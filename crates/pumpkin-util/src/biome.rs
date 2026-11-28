@@ -73,7 +73,6 @@ pub struct Weather {
     /// Modifier affecting the base temperature.
     temperature_modifier: TemperatureModifier,
     /// Rate of rainfall or snowfall in the biome.
-    #[expect(dead_code)]
     downfall: f32,
 }
 
@@ -104,6 +103,12 @@ impl Weather {
     #[must_use]
     pub const fn base_temperature(&self) -> f32 {
         self.temperature
+    }
+
+    /// Returns the biome's downfall (vanilla `ClimateSettings.downfall`, Paper `getHumidity`).
+    #[must_use]
+    pub const fn downfall(&self) -> f32 {
+        self.downfall
     }
 
     #[must_use]

@@ -1267,6 +1267,13 @@ interface %world {
         /// Returns the biome at the specified position.
         get-biome: func(pos: block-pos) -> biome;
 
+        /// Paper `World.getTemperature(x, y, z)`: the biome's temperature at `pos` with vanilla's
+        /// height adjustment above sea level + 17 and the frozen modifier (`Biome.getTemperature`).
+        get-temperature: func(pos: block-pos) -> f32;
+
+        /// Paper `World.getHumidity(x, y, z)`: the downfall of the biome at `pos`.
+        get-humidity: func(pos: block-pos) -> f32;
+
         /// Sets the 4x4x4 biome cell containing the specified position (if the chunk is loaded).
         set-biome: func(pos: block-pos, biome: biome);
 

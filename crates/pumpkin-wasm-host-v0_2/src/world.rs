@@ -1337,6 +1337,28 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         Self::get_wit_biome_v0_2(biome)
     }
 
+    fn get_temperature(
+        &mut self,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<f32> {
+        let world_ref = self.get(&world)?;
+        let internal_pos = BlockPos::new(pos.x, pos.y, pos.z);
+        let biome = world_ref.get_biome(&internal_pos);
+        Ok(biome.weather.compute_temperature(
+            f64::from(pos.x),
+            pos.y,
+            f64::from(pos.z),
+            world_ref.sea_level,
+        ))
+    }
+
+    fn get_humidity(&mut self, world: Resource<World>, pos: WitBlockPos) -> wasmtime::Result<f32> {
+        let world_ref = self.get(&world)?;
+        let biome = world_ref.get_biome(&BlockPos::new(pos.x, pos.y, pos.z));
+        Ok(biome.weather.downfall())
+    }
+
     fn set_biome(
         &mut self,
         world: Resource<World>,
