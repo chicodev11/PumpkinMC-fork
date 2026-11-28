@@ -243,6 +243,11 @@ fn level_data_from_nbt(data: &NbtCompound, seed: i64) -> LevelData {
     if let Some(data_packs) = data.get_compound("DataPacks") {
         level_data.data_packs = data_packs_from_nbt(data_packs);
     }
+    if let Some(features) = data.get_list("enabled_features") {
+        level_data.enabled_features = strings_from_nbt(features);
+    } else {
+        level_data.enabled_features_missing = true;
+    }
     if let Some(data_version) = data.get_int("DataVersion") {
         level_data.data_version = data_version;
     }
@@ -332,6 +337,7 @@ fn level_data_to_nbt(info: &LevelData, data: &mut NbtCompound) {
     data.put_double("BorderWarningBlocks", info.border_warning_blocks);
     data.put_double("BorderWarningTime", info.border_warning_time);
     data.put_compound("DataPacks", data_packs_to_nbt(&info.data_packs));
+    data.put_list("enabled_features", strings_to_nbt(&info.enabled_features));
     data.put_int("DataVersion", info.data_version);
 
     // 26.2 difficulty_settings
@@ -497,7 +503,7 @@ impl WorldInfoWriter for AnvilLevelInfo {
         // ── Write data/minecraft/*.dat files ─────────────────────────────────
 
         // game_rules.dat
-        if let Err(e) = write_game_rules(level_folder, &info.game_rules, data_version) {
+        if let Err(e) = write_game_rules(level_folder, info, data_version) {
             error!("Failed to write game_rules.dat: {e}");
         }
 
@@ -744,9 +750,11 @@ mod test {
             spawn_chance: 35,
             ..data_files::WanderingTraderData::default()
         };
+        let mut level = LevelData::default(Seed(0));
+        level.game_rules = rules.clone();
         data_files::write_game_rules(
             directory.path(),
-            &rules,
+            &level,
             MAXIMUM_SUPPORTED_WORLD_DATA_VERSION,
         )?;
         data_files::write_weather(directory.path(), &weather)?;
@@ -1020,6 +1028,9 @@ mod test {
         original.weather.rain_time = 777;
         original.weather.data_version = original.data_version;
         original.map_id = 3;
+        original
+            .enabled_features
+            .push("minecraft:minecart_improvements".to_string());
 
         AnvilLevelInfo
             .write_world_info(&original, temp_dir.path())
@@ -1100,6 +1111,8 @@ mod test {
                 ],
                 enabled: vec!["vanilla".to_string()],
             },
+            enabled_features: vec!["minecraft:vanilla".to_string()],
+            enabled_features_missing: false,
             data_version: 4189,
             difficulty: Difficulty::Normal,
             difficulty_locked: false,
