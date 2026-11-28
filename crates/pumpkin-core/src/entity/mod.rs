@@ -1156,124 +1156,6 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         entity_push(self, entity);
     }
 
-    #[allow(clippy::too_many_lines)]
-    fn push_entities(&self, dyn_self: &dyn EntityBase) -> bool {
-        let mut picked_up = false;
-        let mut pushed = false;
-        let self_entity = self.get_entity();
-        let entity_bb = self_entity.bounding_box.load();
-
-        if !self.is_pushable() {
-            return false;
-        }
-
-        let world = self_entity.world.load();
-
-        let is_rideable_minecart = self_entity.entity_type.id == EntityType::MINECART.id;
-        let is_abstract_minecart = is_rideable_minecart
-            || self_entity.entity_type.id == EntityType::CHEST_MINECART.id
-            || self_entity.entity_type.id == EntityType::COMMAND_BLOCK_MINECART.id
-            || self_entity.entity_type.id == EntityType::FURNACE_MINECART.id
-            || self_entity.entity_type.id == EntityType::HOPPER_MINECART.id
-            || self_entity.entity_type.id == EntityType::SPAWNER_MINECART.id
-            || self_entity.entity_type.id == EntityType::TNT_MINECART.id;
-
-        let is_minecart_fn = |id| -> bool {
-            id == EntityType::MINECART.id
-                || id == EntityType::CHEST_MINECART.id
-                || id == EntityType::COMMAND_BLOCK_MINECART.id
-                || id == EntityType::FURNACE_MINECART.id
-                || id == EntityType::HOPPER_MINECART.id
-                || id == EntityType::SPAWNER_MINECART.id
-                || id == EntityType::TNT_MINECART.id
-        };
-
-        if is_abstract_minecart {
-            let is_vehicle = self.is_vehicle();
-
-            if is_rideable_minecart && !is_vehicle {
-                let pickup_bb = entity_bb.expand(0.2, 0.0, 0.2);
-                let other_entities = world.get_entities_at_box(&pickup_bb);
-
-                for other in other_entities {
-                    if other.get_entity().entity_id != self_entity.entity_id {
-                        let other_type = other.get_entity().entity_type.id;
-                        let is_iron_golem = other_type == EntityType::IRON_GOLEM.id;
-                        let is_other_minecart = is_minecart_fn(other_type);
-
-                        if !is_iron_golem
-                            && !is_other_minecart
-                            && !other.is_passenger()
-                            && other.is_pushable()
-                            && other.get_entity().riding_cooldown.load(Relaxed) == 0
-                            && let Some(self_arc) = world.get_entity_by_id(self_entity.entity_id)
-                        {
-                            self_entity.add_passenger(self_arc, other.clone());
-                            picked_up = true;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            let push_bb = entity_bb.expand(1.0e-7, 1.0e-7, 1.0e-7);
-
-            let other_entities = world.get_entities_at_box(&push_bb);
-            for other in other_entities {
-                if other.get_entity().entity_id != self_entity.entity_id {
-                    let other_type = other.get_entity().entity_type.id;
-                    let is_other_minecart = is_minecart_fn(other_type);
-                    let is_iron_golem = other_type == EntityType::IRON_GOLEM.id;
-
-                    if is_rideable_minecart {
-                        if (is_iron_golem
-                            || is_other_minecart
-                            || is_vehicle
-                            || !other.get_entity().has_vehicle())
-                            && other.is_pushable()
-                        {
-                            dyn_self.push(other.as_ref());
-                            pushed = true;
-                        }
-                    } else if !self.has_passenger(other.as_ref())
-                        && other.is_pushable()
-                        && is_other_minecart
-                    {
-                        dyn_self.push(other.as_ref());
-                        pushed = true;
-                    }
-                }
-            }
-
-            let players = world.get_players_at_box(&push_bb);
-            for player in players {
-                if player.get_entity().entity_id != self_entity.entity_id && is_rideable_minecart {
-                    dyn_self.push(player.as_ref());
-                    pushed = true;
-                    // Non-rideable minecarts (hoppers, chests) do not push players in vanilla.
-                }
-            }
-        } else {
-            let other_entities = world.get_entities_at_box(&entity_bb);
-            for other in other_entities {
-                if other.get_entity().entity_id != self_entity.entity_id {
-                    dyn_self.push(other.as_ref());
-                    pushed = true;
-                }
-            }
-
-            let players = world.get_players_at_box(&entity_bb);
-            for player in players {
-                if player.get_entity().entity_id != self_entity.entity_id {
-                    dyn_self.push(player.as_ref());
-                    pushed = true;
-                }
-            }
-        }
-
-        picked_up && !pushed
-    }
-
     fn on_hit(&self, _hit: crate::entity::projectile::ProjectileHit) {}
 
     fn set_paddle_state(&self, _left: bool, _right: bool) {}
@@ -2141,13 +2023,18 @@ impl Entity {
         }
     }
 
+    /// Vanilla `Entity.push(x, y, z)`: adds to the motion and sets `needsSync`, so the tracker
+    /// sends it with this tick's changes (watchers only for players, who predict their pushes).
     pub fn add_velocity(&self, velocity: Vector3<f64>) {
-        self.set_velocity(self.velocity.load() + velocity);
+        self.velocity.store(self.velocity.load() + velocity);
+        self.velocity_dirty.store(true, Ordering::SeqCst);
     }
 
+    /// Vanilla `Entity.setDeltaMovement`: no packet of its own. The tracker sends the motion
+    /// for entities that track deltas; use [`Self::mark_hurt`] (vanilla `hurtMarked`) to force
+    /// a send, as Bukkit `setVelocity` does.
     pub fn set_velocity(&self, velocity: Vector3<f64>) {
         self.velocity.store(velocity);
-        self.send_velocity();
     }
 
     /// Updates the world reference for this entity.
@@ -4057,14 +3944,20 @@ impl Entity {
         self.velocity.store(velo);
     }
 
-    pub(crate) fn tick_portal(&self, caller: &dyn EntityBase) {
+    /// Vanilla `Entity.handlePortal`. Returns the portal type when a teleport was started this
+    /// tick (it finishes in a task, so the entity is still in its old world on return).
+    pub(crate) fn tick_portal(
+        &self,
+        caller: &dyn EntityBase,
+    ) -> Option<crate::world::portal::PortalType> {
         if self.portal_cooldown.load(Ordering::Relaxed) > 0 {
             self.portal_cooldown.fetch_sub(1, Ordering::Relaxed);
         }
         let Ok(mut manager_guard) = self.portal_manager.try_lock() else {
-            return;
+            return None;
         };
         let mut should_remove = false;
+        let mut started = None;
         if let Some(portal_processor) = manager_guard.as_mut() {
             if portal_processor.process_portal_teleportation(&self.world.load(), caller, true)
                 && !(portal_processor.portal_type == crate::world::portal::PortalType::Nether
@@ -4097,6 +3990,7 @@ impl Entity {
                 let yaw = self.yaw.load();
 
                 if let Some(server) = world_clone.server.upgrade() {
+                    started = Some(portal_type);
                     let task_server = server.clone();
                     task_server.spawn_task(async move {
                         let Some(entity_arc) = world_clone.get_entity_by_id(entity_id) else {
@@ -4164,6 +4058,7 @@ impl Entity {
         if should_remove {
             *manager_guard = None;
         }
+        started
     }
 
     /// Recursively teleports all passengers (and their passengers) to the destination

@@ -28,6 +28,14 @@ use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::clip::ClipBlock;
 use rand::RngExt;
 
+/// Vanilla `FishingHook.OpenWaterType`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum OpenWaterType {
+    AboveWater,
+    InsideWater,
+    Invalid,
+}
+
 /// Vanilla `FishingHook.FishHookState`.
 const STATE_FLYING: u8 = 0;
 const STATE_HOOKED_IN_ENTITY: u8 = 1;
@@ -53,6 +61,10 @@ pub struct FishingBobberEntity {
     fish_angle: AtomicCell<f32>,
     /// Vanilla synced `DATA_BITING`.
     biting: AtomicBool,
+    /// Vanilla `outOfWaterTime` (0..=10).
+    out_of_water_time: AtomicI32,
+    /// Vanilla `openWater`, read by the `fishing_hook` loot predicate (treasure).
+    open_water: AtomicBool,
 }
 
 impl FishingBobberEntity {
@@ -80,6 +92,8 @@ impl FishingBobberEntity {
             bite_countdown: AtomicI32::new(0),
             fish_angle: AtomicCell::new(0.0),
             biting: AtomicBool::new(false),
+            out_of_water_time: AtomicI32::new(0),
+            open_water: AtomicBool::new(true),
         }
     }
 
@@ -284,7 +298,22 @@ impl FishingBobberEntity {
                     velocity.y - depth * f64::from(rng.random::<f32>()) * 0.2,
                     velocity.z * 0.9,
                 ));
+                // Vanilla: `openWater` is reset while nothing is on its way and only checked
+                // while a fish approaches or bites.
+                if self.bite_countdown.load(Ordering::Relaxed) <= 0
+                    && self.time_until_hooked.load(Ordering::Relaxed) <= 0
+                {
+                    self.open_water.store(true, Ordering::Relaxed);
+                } else {
+                    let open = self.open_water.load(Ordering::Relaxed)
+                        && self.out_of_water_time.load(Ordering::Relaxed) < 10
+                        && Self::calculate_open_water(&world, block_pos);
+                    self.open_water.store(open, Ordering::Relaxed);
+                }
+                let out = self.out_of_water_time.load(Ordering::Relaxed);
                 if in_water {
+                    self.out_of_water_time
+                        .store((out - 1).max(0), Ordering::Relaxed);
                     if self.biting.load(Ordering::Relaxed) {
                         let sink =
                             -0.1 * f64::from(rng.random::<f32>()) * f64::from(rng.random::<f32>());
@@ -293,6 +322,9 @@ impl FishingBobberEntity {
                             .store(entity.velocity.load().add_raw(0.0, sink, 0.0));
                     }
                     self.catching_fish(&world, block_pos);
+                } else {
+                    self.out_of_water_time
+                        .store((out + 1).min(10), Ordering::Relaxed);
                 }
             }
         }
@@ -521,6 +553,70 @@ impl FishingBobberEntity {
                 Ordering::Relaxed,
             );
         }
+    }
+
+    /// Vanilla `isOpenWaterFishing`.
+    #[must_use]
+    pub fn is_open_water_fishing(&self) -> bool {
+        self.open_water.load(Ordering::Relaxed)
+    }
+
+    /// Vanilla `calculateOpenWater`: the 5x5 layers from one below to two above the hook must
+    /// be water layers, then air/lily pad layers, with no mixed or other layer.
+    fn calculate_open_water(world: &World, pos: BlockPos) -> bool {
+        let mut previous = OpenWaterType::Invalid;
+        for dy in -1..=2 {
+            let layer = Self::open_water_type_for_area(
+                world,
+                pos.offset(Vector3::new(-2, dy, -2)),
+                pos.offset(Vector3::new(2, dy, 2)),
+            );
+            match layer {
+                OpenWaterType::Invalid => return false,
+                OpenWaterType::AboveWater if previous == OpenWaterType::Invalid => return false,
+                OpenWaterType::InsideWater if previous == OpenWaterType::AboveWater => {
+                    return false;
+                }
+                _ => {}
+            }
+            previous = layer;
+        }
+        true
+    }
+
+    /// Vanilla `getOpenWaterTypeForArea`: one type when every block agrees, else `INVALID`.
+    fn open_water_type_for_area(world: &World, from: BlockPos, to: BlockPos) -> OpenWaterType {
+        let mut result: Option<OpenWaterType> = None;
+        for x in from.0.x..=to.0.x {
+            for y in from.0.y..=to.0.y {
+                for z in from.0.z..=to.0.z {
+                    let block = Self::open_water_type_for_block(world, BlockPos::new(x, y, z));
+                    result = Some(match result {
+                        None => block,
+                        Some(prev) if prev == block => prev,
+                        Some(_) => OpenWaterType::Invalid,
+                    });
+                }
+            }
+        }
+        result.unwrap_or(OpenWaterType::Invalid)
+    }
+
+    /// Vanilla `getOpenWaterTypeForBlock`.
+    fn open_water_type_for_block(world: &World, pos: BlockPos) -> OpenWaterType {
+        let state = world.get_block_state(&pos);
+        if state.is_air() || state.id.to_block() == &Block::LILY_PAD {
+            return OpenWaterType::AboveWater;
+        }
+        let (_, fluid_state) = world.get_fluid_and_fluid_state(&pos);
+        if !fluid_state.is_empty
+            && fluid_state.is_source
+            && world.fluid_state_has_tag(&pos, &tag::Fluid::MINECRAFT_WATER)
+            && state.get_block_collision_shapes().next().is_none()
+        {
+            return OpenWaterType::InsideWater;
+        }
+        OpenWaterType::Invalid
     }
 
     fn set_hooked_entity(&self, hooked: Option<&Entity>) {

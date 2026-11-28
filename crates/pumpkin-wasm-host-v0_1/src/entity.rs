@@ -170,12 +170,14 @@ impl HostEntity for PluginHostState {
         velocity: Position,
     ) -> wasmtime::Result<()> {
         let entity = self.get(&entity)?;
+        // Bukkit `setVelocity`: `setDeltaMovement` + `hurtMarked`, sent by the tracker.
+        let entity = entity.get_entity();
         entity
-            .get_entity()
             .velocity
             .store(pumpkin_util::math::vector3::Vector3::new(
                 velocity.0, velocity.1, velocity.2,
             ));
+        entity.mark_hurt();
         Ok(())
     }
 

@@ -4449,6 +4449,10 @@ impl World {
 
         player.send_abilities_update();
 
+        // Vanilla: the attributes loaded from the save are all dirty, so the first tick's
+        // `refreshDirtyAttributes` sends every one the client should know.
+        player.living_entity.mark_all_attributes_updated();
+
         // Sync selected slot
         player.enqueue_set_held_item_packet(&CSetSelectedSlot::new(
             player.get_inventory().get_selected_slot() as i8,

@@ -858,20 +858,16 @@ impl EntityBase for MinecartEntity {
                         new_self_vel.x += ovel.x - xa;
                         new_self_vel.z += ovel.z - za;
                         self_entity.velocity.store(new_self_vel);
-                        self_entity.send_velocity();
 
                         other_entity.velocity.store(ovel.multiply(0.95, 1.0, 0.95));
-                        other_entity.send_velocity();
                     } else if !is_other_furnace && is_self_furnace {
                         other_entity.velocity.store(ovel.multiply(0.2, 1.0, 0.2));
                         let mut new_other_vel = other_entity.velocity.load();
                         new_other_vel.x += vel.x + xa;
                         new_other_vel.z += vel.z + za;
                         other_entity.velocity.store(new_other_vel);
-                        other_entity.send_velocity();
 
                         self_entity.velocity.store(vel.multiply(0.95, 1.0, 0.95));
-                        self_entity.send_velocity();
                     } else {
                         #[allow(clippy::manual_midpoint)]
                         let xdd = (ovel.x + vel.x) / 2.0;
@@ -883,14 +879,12 @@ impl EntityBase for MinecartEntity {
                         new_self_vel.x += xdd - xa;
                         new_self_vel.z += zdd - za;
                         self_entity.velocity.store(new_self_vel);
-                        self_entity.send_velocity();
 
                         other_entity.velocity.store(ovel.multiply(0.2, 1.0, 0.2));
                         let mut new_other_vel = other_entity.velocity.load();
                         new_other_vel.x += xdd + xa;
                         new_other_vel.z += zdd + za;
                         other_entity.velocity.store(new_other_vel);
-                        other_entity.send_velocity();
                     }
                 }
             } else {

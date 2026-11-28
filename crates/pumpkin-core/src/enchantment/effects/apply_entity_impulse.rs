@@ -82,8 +82,20 @@ impl ApplyEntityImpulse {
             local_dir.z * scale.z * mag,
         );
 
-        // A player's goes through `PlayerVelocityEvent`
-        entity.add_velocity(impulse);
+        // Vanilla: `addDeltaMovement`, then a motion packet to the player itself (through
+        // `PlayerVelocityEvent` here) with `hurtMarked` cleared, or `hurtMarked` for others.
+        entity.velocity.store(entity.velocity.load() + impulse);
+        if let Some(player) = world.get_player_by_id(entity.entity_id) {
+            entity
+                .sync_velocity
+                .store(false, std::sync::atomic::Ordering::SeqCst);
+            if let Some(velocity) = player.fire_velocity_event(entity.velocity.load()) {
+                entity.velocity.store(velocity);
+                player.send_own_velocity(velocity);
+            }
+        } else {
+            entity.mark_hurt();
+        }
         if let Some(owner) = owner
             && owner.entity_id() == entity.entity_id
         {

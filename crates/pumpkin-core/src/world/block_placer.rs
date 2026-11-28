@@ -1,8 +1,11 @@
+use pumpkin_data::block_properties::blocks_movement;
 use pumpkin_data::{BlockState, BlockStateId};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
+use pumpkin_world::chunk::ChunkHeightmapType;
 use pumpkin_world::generation::structure::template::BlockPlacer;
+use pumpkin_world::generation::structure::template::processor::HeightmapType;
 use pumpkin_world::level::Level;
 
 use crate::world::World;
@@ -65,5 +68,39 @@ impl BlockPlacer for WorldBlockPlacer<'_> {
 
     fn add_block_entity(&mut self, nbt: NbtCompound) {
         self.block_entity_nbts.push(nbt);
+    }
+
+    /// Vanilla `LevelReader.getHeight` (first free Y) on the live world, for the gravity
+    /// processor of terrain-matching pieces. A full chunk primes the `_WG` maps like the
+    /// others, so they read the same as their non-`_WG` counterpart.
+    fn get_height(&self, heightmap: HeightmapType, x: i32, z: i32) -> Option<i32> {
+        let kind = match heightmap {
+            HeightmapType::WorldSurfaceWg | HeightmapType::WorldSurface => {
+                ChunkHeightmapType::WorldSurface
+            }
+            HeightmapType::MotionBlocking => ChunkHeightmapType::MotionBlocking,
+            HeightmapType::MotionBlockingNoLeaves => ChunkHeightmapType::MotionBlockingNoLeaves,
+            HeightmapType::OceanFloorWg | HeightmapType::OceanFloor => {
+                // Not stored for live chunks: the first block below the surface that blocks
+                // motion (`Heightmap.Types.OCEAN_FLOOR`).
+                let top = self
+                    .world
+                    .get_heightmap_height(ChunkHeightmapType::WorldSurface, x, z);
+                let bottom = self.world.min_y;
+                let mut y = top;
+                while y >= bottom {
+                    let state = self
+                        .world
+                        .get_block_state_id(&BlockPos::new(x, y, z))
+                        .to_state();
+                    if blocks_movement(state, state.id.to_block_id()) {
+                        return Some(y + 1);
+                    }
+                    y -= 1;
+                }
+                return Some(bottom);
+            }
+        };
+        Some(self.world.get_heightmap_height(kind, x, z) + 1)
     }
 }

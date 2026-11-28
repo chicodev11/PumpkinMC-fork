@@ -13,7 +13,7 @@ use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::resource_location::ToResourceLocation;
 use pumpkin_world::generation::structure::template::{BlockStateResolver, PaletteEntry};
 use pumpkin_world::world::BlockFlags;
-use std::sync::atomic::{AtomicBool, AtomicI32};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicUsize};
 use std::sync::{Arc, Mutex, atomic::Ordering};
 
 use crate::{
@@ -33,6 +33,8 @@ const AIR_DRAG: f64 = 0.98;
 const TIME_OUT_OF_WORLD: i32 = 100;
 /// Vanilla `FallingBlockEntity.tick`: drop after this many ticks while still falling.
 const TIME_MAX: i32 = 600;
+/// Ticks a falling block waits for its (async) portal teleport before giving up.
+const PORTAL_WAIT_LIMIT: i32 = 200;
 
 fn state_to_nbt(state_id: BlockStateId) -> NbtCompound {
     let block = Block::from_state_id(state_id);
@@ -64,6 +66,11 @@ pub struct FallingEntity {
     /// Vanilla `hurtEntities` with `fallDamagePerDistance` and `fallDamageMax`.
     hurt: Mutex<Option<(f32, i32)>>,
     start_y: AtomicCell<f64>,
+    /// Ticks left waiting for a started portal teleport; the entity is frozen meanwhile, since
+    /// vanilla's entity has already left in that tick.
+    portal_wait: AtomicI32,
+    /// The world the waiting teleport leaves from (`Arc::as_ptr`).
+    portal_from_world: AtomicUsize,
 }
 
 impl FallingEntity {
@@ -78,6 +85,8 @@ impl FallingEntity {
             block_data: Mutex::new(None),
             hurt: Mutex::new(None),
             start_y: AtomicCell::new(f64::NAN),
+            portal_wait: AtomicI32::new(0),
+            portal_from_world: AtomicUsize::new(0),
         }
     }
 
@@ -335,6 +344,21 @@ impl EntityBase for FallingEntity {
             entity.remove();
             return;
         }
+        let waiting = self.portal_wait.load(Ordering::Relaxed);
+        if waiting > 0 {
+            if Arc::as_ptr(&entity.world.load_full()) as usize
+                == self.portal_from_world.load(Ordering::Relaxed)
+            {
+                // Still in the old world: the teleport task has not run yet.
+                if waiting == 1 {
+                    entity.remove();
+                } else {
+                    self.portal_wait.store(waiting - 1, Ordering::Relaxed);
+                }
+                return;
+            }
+            self.portal_wait.store(0, Ordering::Relaxed);
+        }
         // Vanilla `setOldPosAndRot` before the tick.
         entity.update_last_pos();
         if self.start_y.load().is_nan() {
@@ -350,8 +374,24 @@ impl EntityBase for FallingEntity {
         let from = entity.pos.load();
         entity.move_entity(caller, velo);
         entity.tick_block_collisions(caller);
-        // Vanilla `handlePortal` right after the block effects.
-        entity.tick_portal(caller);
+        // Vanilla `handlePortal` right after the block effects. The teleport is a task here, so
+        // this entity becomes the copy in the new world, and `teleport`'s
+        // `forceTickAfterTeleportToDuplicate` (an End crossing) still runs the landing below for
+        // the old one: the gravity block duplication.
+        let portal = entity.tick_portal(caller);
+        let force_duplicate = portal == Some(crate::world::portal::PortalType::End);
+        let copy_velocity = entity.velocity.load();
+        if portal.is_some() {
+            self.portal_wait.store(PORTAL_WAIT_LIMIT, Ordering::Relaxed);
+            self.portal_from_world.store(
+                Arc::as_ptr(&entity.world.load_full()) as usize,
+                Ordering::Relaxed,
+            );
+            if !force_duplicate {
+                // Vanilla: the old entity is removed and skips the rest of its tick.
+                return;
+            }
+        }
         // Vanilla `setRequiresPrecisePosition(horizontalCollision || verticalCollision)`.
         entity.requires_precise_position.store(
             entity.horizontal_collision.load(Ordering::Relaxed)
@@ -431,7 +471,9 @@ impl EntityBase for FallingEntity {
                 } else {
                     self.drop_as_item();
                 }
-                self.entity.remove();
+                if !force_duplicate {
+                    self.entity.remove();
+                }
             }
         } else {
             let pos = entity.block_pos.load();
@@ -439,8 +481,15 @@ impl EntityBase for FallingEntity {
             let out_of_world = pos.0.y <= world.get_bottom_y() || pos.0.y > world.get_top_y();
             if (time > TIME_OUT_OF_WORLD && out_of_world) || time > TIME_MAX {
                 self.drop_as_item();
-                self.entity.remove();
+                if !force_duplicate {
+                    self.entity.remove();
+                }
             }
+        }
+        if force_duplicate {
+            // The copy keeps the motion it had when it went through.
+            entity.velocity.store(copy_velocity);
+            return;
         }
 
         entity.velocity.store(

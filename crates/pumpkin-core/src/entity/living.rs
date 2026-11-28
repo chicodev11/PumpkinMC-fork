@@ -1403,6 +1403,19 @@ impl LivingEntity {
         inst.mark_dirty();
     }
 
+    /// Queues every existing attribute for the next `refresh_dirty_attributes`, for a client that
+    /// starts over from defaults (join, respawn).
+    pub fn mark_all_attributes_updated(&self) {
+        for instance in self
+            .attributes
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .values()
+        {
+            instance.mark_dirty();
+        }
+    }
+
     /// Vanilla `refreshDirtyAttributes`: reports every attribute modified since the last refresh.
     fn refresh_dirty_attributes(&self, caller: &dyn EntityBase) {
         let updated: Vec<u8> = self

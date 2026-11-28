@@ -229,9 +229,18 @@ pub fn apply_attributes(living: &LivingEntity, packed: &[NbtTag]) {
         }) else {
             continue;
         };
-        if let Some(instance) = attributes.get_mut(&attribute.id) {
-            instance.apply(packed);
-        }
+        // Vanilla `AttributeMap.apply` goes through `getInstance`, creating missing instances.
+        let instance = attributes.entry(attribute.id).or_insert_with(|| {
+            let base = living
+                .entity
+                .entity_type
+                .attributes
+                .iter()
+                .find(|(known, _)| known.id == attribute.id)
+                .map_or(attribute.default_value, |(_, base)| *base);
+            AttributeInstance::new(base)
+        });
+        instance.apply(packed);
     }
 }
 

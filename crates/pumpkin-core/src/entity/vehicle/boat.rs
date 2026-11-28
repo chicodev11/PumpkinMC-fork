@@ -15,6 +15,7 @@ use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::{EntityStatus, EntityType};
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::translation;
 use pumpkin_inventory::Inventory;
@@ -80,6 +81,8 @@ pub struct BoatEntity {
     bubble_column_down: AtomicBool,
     /// Vanilla synced `DATA_ID_BUBBLE_TIME`.
     bubble_time: AtomicI32,
+    /// Vanilla `paddlePositions` (left, right), radians.
+    paddle_positions: AtomicCell<[f32; 2]>,
     inventory: Option<Arc<MinecartInventory>>,
 }
 
@@ -102,6 +105,7 @@ impl BoatEntity {
             above_bubble_column: AtomicBool::new(false),
             bubble_column_down: AtomicBool::new(false),
             bubble_time: AtomicI32::new(0),
+            paddle_positions: AtomicCell::new([0.0; 2]),
             inventory,
         }
     }
@@ -480,6 +484,55 @@ impl BoatEntity {
         }
     }
 
+    /// The paddle loop of vanilla `AbstractBoat.tick`: each moving paddle plays its sound to
+    /// everyone (no player skipped) once per stroke, beside the boat.
+    fn tick_paddle_sounds(&self, world: &World) {
+        use std::f32::consts::{FRAC_PI_8 as STROKE, TAU};
+        let entity = &self.vehicle.entity;
+        let mut positions = self.paddle_positions.load();
+        let states = [
+            self.left_paddle_moving.load(Ordering::Relaxed),
+            self.right_paddle_moving.load(Ordering::Relaxed),
+        ];
+        for (side, moving) in states.into_iter().enumerate() {
+            if !moving {
+                positions[side] = 0.0;
+                continue;
+            }
+            if !entity.is_silent()
+                && f64::from(positions[side] % TAU) <= std::f64::consts::FRAC_PI_4
+                && f64::from((positions[side] + STROKE) % TAU) >= std::f64::consts::FRAC_PI_4
+            {
+                // `getPaddleSound` calls `getStatus` again (it also updates the water level).
+                let sound = match self.compute_status(world) {
+                    BoatStatus::InWater
+                    | BoatStatus::UnderWater
+                    | BoatStatus::UnderFlowingWater => Some(Sound::EntityBoatPaddleWater),
+                    BoatStatus::OnLand => Some(Sound::EntityBoatPaddleLand),
+                    BoatStatus::InAir => None,
+                };
+                if let Some(sound) = sound {
+                    let view = entity.rotation();
+                    let (x_off, z_off) = if side == 1 {
+                        (-f64::from(view.z), f64::from(view.x))
+                    } else {
+                        (f64::from(view.z), -f64::from(view.x))
+                    };
+                    let pos = entity.pos.load();
+                    entity.world.load().play_sound_fine(
+                        sound,
+                        SoundCategory::Neutral,
+                        &Vector3::new(pos.x + x_off, pos.y, pos.z + z_off),
+                        1.0,
+                        0.8 + 0.4 * rand::random::<f32>(),
+                    );
+                }
+            }
+            positions[side] += STROKE;
+        }
+        self.paddle_positions.store(positions);
+    }
+
     /// Vanilla `Entity.ejectPassengers`.
     fn eject_passengers(&self) {
         let ids: Vec<i32> = self
@@ -644,6 +697,7 @@ impl EntityBase for BoatEntity {
             return;
         }
         self.tick_bubble_column(controlled_by_player);
+        self.tick_paddle_sounds(&world);
         self.push_and_pickup_entities();
     }
 
@@ -663,12 +717,25 @@ impl EntityBase for BoatEntity {
         }
     }
 
-    /// Vanilla `AbstractBoat.onAboveBubbleColumn`: the column only arms the bubble timer.
+    /// Vanilla `AbstractBoat.onAboveBubbleColumn`: the column arms the bubble timer; the splash
+    /// sound and particles are client-side, the `splash` game event (1 in 100 per tick, not
+    /// under water) is the server's part, credited to the controlling passenger.
     fn on_above_bubble_column(&self, drag_down: bool, _pos: &BlockPos) {
         self.above_bubble_column.store(true, Ordering::Relaxed);
         self.bubble_column_down.store(drag_down, Ordering::Relaxed);
         if self.bubble_time.load(Ordering::Relaxed) == 0 {
             self.set_bubble_time(60);
+        }
+        let entity = &self.vehicle.entity;
+        if !entity.is_under_water() && rand::random_range(0..100) == 0 {
+            let controller = self.get_controlling_passenger();
+            entity.world.load().emit_game_event_with_context(
+                GameEvent::Splash.name(),
+                entity.pos.load(),
+                &GameEventContext {
+                    source_entity: controller.as_deref(),
+                },
+            );
         }
     }
 

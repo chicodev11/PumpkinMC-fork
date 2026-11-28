@@ -6417,17 +6417,9 @@ impl Player {
     pub async fn respawn(self: &Arc<Self>) {
         self.reset_mining();
         self.world().respawn_player(self, false).await;
-        // The client rebuilt its attribute state on respawn, so send the held
-        // weapon modifiers again.
-        crate::entity::attributes::send_attribute_updates_for_living(
-            &self.living_entity,
-            vec![
-                Attributes::ATTACK_SPEED,
-                Attributes::ATTACK_DAMAGE,
-                Attributes::BLOCK_INTERACTION_RANGE,
-                Attributes::ENTITY_INTERACTION_RANGE,
-            ],
-        );
+        // The client rebuilt its attribute state on respawn (modifiers are dropped unless the
+        // respawn keeps them), so the next refresh sends every attribute again.
+        self.living_entity.mark_all_attributes_updated();
     }
 
     pub fn ban(&self, server: &Server, reason: Option<TextComponent>) {
