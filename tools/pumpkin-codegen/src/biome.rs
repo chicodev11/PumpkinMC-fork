@@ -70,7 +70,9 @@ impl Biome {
             .map(|v| v as f32)
     }
 
-    fn apply_natural_mob_spawns(&mut self) {
+    /// Replaces the spawners and spawn costs with the ones from the 26.3
+    /// `natural_mob_spawns` attribute, panicking if the spawn list is malformed.
+    fn apply_natural_mob_spawns(&mut self, name: &str) {
         if self.creature_spawn_probability.is_none() {
             self.creature_spawn_probability =
                 self.attr_f32("minecraft:gameplay/creature_world_gen_spawn_probability");
@@ -81,10 +83,9 @@ impl Biome {
         let Some(argument) = attr.get("argument") else {
             return;
         };
-        if let Some(spawns) = argument.get("spawns_by_category")
-            && let Ok(groups) = serde_json::from_value::<SpawnGroups>(spawns.clone())
-        {
-            self.spawners = groups;
+        if let Some(spawns) = argument.get("spawns_by_category") {
+            self.spawners = serde_json::from_value(spawns.clone())
+                .unwrap_or_else(|e| panic!("Failed to parse spawns for biome {name}: {e}"));
         }
         if let Some(costs) = argument.get("spawn_costs")
             && let Ok(spawn_costs) = serde_json::from_value(costs.clone())
@@ -343,7 +344,7 @@ pub fn build() -> TokenStream {
             .into_owned();
         let content = fs::read_to_string(entry.path()).expect("Failed to read biome file");
         let mut biome: Biome = serde_json::from_str(&content).expect("Failed to parse biome JSON");
-        biome.apply_natural_mob_spawns();
+        biome.apply_natural_mob_spawns(&stem);
         biome.id = i as u8;
         biomes.insert(stem, biome);
     }
