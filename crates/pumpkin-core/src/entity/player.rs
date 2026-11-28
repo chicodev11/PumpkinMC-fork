@@ -3840,12 +3840,14 @@ impl Player {
         // Vanilla updates pose in PlayerEntity#tick after super.tick().
         self.update_player_pose();
         self.check_inventory_advancements();
+        // Vanilla `ServerPlayer.tick` fires `minecraft:tick` every tick; `doTick` fires
+        // `minecraft:location` every 20.
+        self.trigger_advancement(
+            crate::entity::player::advancement::trigger::AdvancementTrigger::Tick,
+        );
         if self.tick_counter.load(Ordering::Relaxed) % 20 == 0 {
             self.trigger_advancement(
                 crate::entity::player::advancement::trigger::AdvancementTrigger::Location,
-            );
-            self.trigger_advancement(
-                crate::entity::player::advancement::trigger::AdvancementTrigger::Tick,
             );
         }
         if let Ok(mut adv) = self.advancements.try_lock() {
