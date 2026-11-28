@@ -2175,9 +2175,11 @@ impl World {
         // Vanilla runs packets as server tasks between ticks, so all of them are handled
         // before the level tick (and outside `isHandlingTick`): a button pressed now moves a
         // piston in this tick's block events.
+        let t_packets = std::time::Instant::now();
         self.players.load().par_iter().for_each(|player| {
             player.process_inbound_packets();
         });
+        let packet_elapsed = t_packets.elapsed();
         self.handling_tick.store(true, Ordering::Relaxed);
         self.update_active_chunks();
         while let Some(chunk) = self.pending_post_processing.pop() {
@@ -2427,8 +2429,9 @@ impl World {
         let total_elapsed = start.elapsed();
         if total_elapsed.as_millis() > 50 {
             debug!(
-                "Slow Tick [{}ms]: Chunks: {:?} | Players({}): {:?} | Entities({}): {:?} | Block Entities({}): {:?}",
+                "Slow Tick [{}ms]: Packets: {:?} | Chunks: {:?} | Players({}): {:?} | Entities({}): {:?} | Block Entities({}): {:?}",
                 total_elapsed.as_millis(),
+                packet_elapsed,
                 chunk_elapsed,
                 player_count,
                 player_elapsed,
