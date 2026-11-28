@@ -1285,6 +1285,27 @@ interface player {
         /// Sets the selected advancement tab for this player (must be a root advancement ID).
         set-selected-advancement-tab: func(tab-id: option<string>);
 
+        /// Paper `Player.discoverRecipe`: the player learns the recipe like vanilla
+        /// `awardRecipes` (special and unknown recipes are skipped). Returns true if it was
+        /// newly learned and sent to the recipe book.
+        discover-recipe: func(recipe-id: string) -> bool;
+
+        /// Paper `Player.discoverRecipes`: returns the number of recipe book entries added.
+        discover-recipes: func(recipe-ids: list<string>) -> u32;
+
+        /// Paper `Player.undiscoverRecipe`: the player forgets the recipe. Returns true if it
+        /// was known.
+        undiscover-recipe: func(recipe-id: string) -> bool;
+
+        /// Paper `Player.undiscoverRecipes`: returns the number of recipe book entries removed.
+        undiscover-recipes: func(recipe-ids: list<string>) -> u32;
+
+        /// Paper `Player.hasDiscoveredRecipe`.
+        has-discovered-recipe: func(recipe-id: string) -> bool;
+
+        /// Paper `Player.getDiscoveredRecipes`: the ids of every recipe the player knows.
+        get-discovered-recipes: func() -> list<string>;
+
         /// Returns a Java-specific player handle, if the player is connected via Java Edition.
         ///
         /// This allows access to Java-exclusive features like sending specific packets
