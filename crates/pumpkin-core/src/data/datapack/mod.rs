@@ -382,6 +382,7 @@ impl DatapackManager {
             .trade_registry
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = all_trade_registry;
+        advancement_loader::apply_advancements(&all_advancements);
         *self
             .advancements
             .write()

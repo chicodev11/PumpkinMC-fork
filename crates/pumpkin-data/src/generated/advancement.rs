@@ -54,7 +54,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["killed_something", "killed_by_something"]],
         criteria: &["killed_by_something", "killed_something"],
@@ -89,7 +91,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &[
@@ -190,7 +194,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["slept_in_bed"]],
         criteria: &["slept_in_bed"],
@@ -218,7 +224,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["spyglass_at_parrot"]],
         criteria: &["spyglass_at_parrot"],
@@ -257,7 +265,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["traded"]],
         criteria: &["traded"],
@@ -285,7 +295,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["trade_at_world_height"]],
         criteria: &["trade_at_world_height"],
@@ -313,7 +325,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&[
             "armor_trimmed_minecraft:bolt_armor_trim_smithing_template_smithing_trim",
@@ -502,7 +516,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["use_lodestone"]],
         criteria: &["use_lodestone"],
@@ -539,7 +555,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["voluntary_exile"]],
         criteria: &["voluntary_exile"],
@@ -585,7 +603,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["walk_on_powder_snow_with_leather_boots"]],
         criteria: &["walk_on_powder_snow_with_leather_boots"],
@@ -622,7 +642,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["entered_end"]],
         criteria: &["entered_end"],
@@ -653,7 +675,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["consumed_item"]],
         criteria: &["consumed_item"],
@@ -681,7 +705,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["safely_harvest_honey"]],
         criteria: &["safely_harvest_honey"],
@@ -718,7 +744,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["silk_touch_nest"]],
         criteria: &["silk_touch_nest"],
@@ -749,7 +777,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["tadpole_bucket"]],
         criteria: &["tadpole_bucket"],
@@ -777,7 +807,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["tamed_animal"]],
         criteria: &["tamed_animal"],
@@ -805,7 +837,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["pick_up_dropped_tnt", "give_tnt_directly"]],
         criteria: &["give_tnt_directly", "pick_up_dropped_tnt"],
@@ -897,7 +931,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["wax_on"]],
         criteria: &["wax_on"],
@@ -998,7 +1034,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 50i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &["minecraft:ashen"],
@@ -1223,7 +1261,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["entered_nether"]],
         criteria: &["entered_nether"],
@@ -1243,7 +1283,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["impossible"]],
         criteria: &["impossible"],
@@ -1260,7 +1302,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_dye"]],
         criteria: &["has_black_dye", "has_the_recipe"],
@@ -1295,7 +1339,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_dye"]],
         criteria: &["has_blue_dye", "has_the_recipe"],
@@ -1330,7 +1376,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_dye"]],
         criteria: &["has_brown_dye", "has_the_recipe"],
@@ -1365,7 +1413,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brush"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -1400,7 +1450,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_string"]],
         criteria: &["has_string", "has_the_recipe"],
@@ -1435,7 +1487,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:clock"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone"]],
         criteria: &["has_redstone", "has_the_recipe"],
@@ -1470,7 +1524,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:compass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone"]],
         criteria: &["has_redstone", "has_the_recipe"],
@@ -1505,7 +1561,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_axe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -1540,7 +1598,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_hoe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -1575,7 +1635,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_pickaxe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -1610,7 +1672,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_shovel"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -1645,7 +1709,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_dye"]],
         criteria: &["has_cyan_dye", "has_the_recipe"],
@@ -1680,7 +1746,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_axe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -1715,7 +1783,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_hoe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -1750,7 +1820,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_pickaxe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -1785,7 +1857,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_shovel"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -1820,7 +1894,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:fishing_rod"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_string"]],
         criteria: &["has_string", "has_the_recipe"],
@@ -1855,7 +1931,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:flint_and_steel"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_flint", "has_obsidian"]],
         criteria: &["has_flint", "has_obsidian", "has_the_recipe"],
@@ -1906,7 +1984,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_axe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -1941,7 +2021,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_hoe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -1976,7 +2058,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_pickaxe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -2011,7 +2095,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_shovel"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -2046,7 +2132,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_dye"]],
         criteria: &["has_gray_dye", "has_the_recipe"],
@@ -2081,7 +2169,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_dye"]],
         criteria: &["has_green_dye", "has_the_recipe"],
@@ -2116,7 +2206,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_axe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -2151,7 +2243,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_hoe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -2186,7 +2280,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_pickaxe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -2221,7 +2317,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_shovel"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -2256,7 +2354,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lead"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_string"]],
         criteria: &["has_string", "has_the_recipe"],
@@ -2291,7 +2391,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_dye"]],
         criteria: &["has_light_blue_dye", "has_the_recipe"],
@@ -2326,7 +2428,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_dye"]],
         criteria: &["has_light_gray_dye", "has_the_recipe"],
@@ -2361,7 +2465,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_dye"]],
         criteria: &["has_lime_dye", "has_the_recipe"],
@@ -2396,7 +2502,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_dye"]],
         criteria: &["has_magenta_dye", "has_the_recipe"],
@@ -2431,7 +2539,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:name_tag"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -2508,7 +2618,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_axe_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -2545,7 +2657,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_hoe_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -2582,7 +2696,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_pickaxe_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -2619,7 +2735,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_shovel_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -2656,7 +2774,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_dye"]],
         criteria: &["has_orange_dye", "has_the_recipe"],
@@ -2691,7 +2811,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_dye"]],
         criteria: &["has_pink_dye", "has_the_recipe"],
@@ -2726,7 +2848,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_dye"]],
         criteria: &["has_purple_dye", "has_the_recipe"],
@@ -2761,7 +2885,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:recovery_compass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_echo_shard"]],
         criteria: &["has_echo_shard", "has_the_recipe"],
@@ -2796,7 +2922,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_dye"]],
         criteria: &["has_red_dye", "has_the_recipe"],
@@ -2831,7 +2959,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:shears"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -2866,7 +2996,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spyglass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_amethyst_shard"]],
         criteria: &["has_amethyst_shard", "has_the_recipe"],
@@ -2901,7 +3033,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_axe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -2936,7 +3070,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_hoe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -2971,7 +3107,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_pickaxe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -3006,7 +3144,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_shovel"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -3041,7 +3181,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_dye"]],
         criteria: &["has_the_recipe", "has_white_dye"],
@@ -3076,7 +3218,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wooden_axe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stick"]],
         criteria: &["has_stick", "has_the_recipe"],
@@ -3111,7 +3255,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wooden_hoe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stick"]],
         criteria: &["has_stick", "has_the_recipe"],
@@ -3146,7 +3292,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wooden_pickaxe"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stick"]],
         criteria: &["has_stick", "has_the_recipe"],
@@ -3181,7 +3329,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wooden_shovel"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stick"]],
         criteria: &["has_stick", "has_the_recipe"],
@@ -3216,7 +3366,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_bundle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_dye"]],
         criteria: &["has_the_recipe", "has_yellow_dye"],
@@ -3251,7 +3403,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -3275,7 +3429,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -3310,7 +3466,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:activator_rail"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_rail"]],
         criteria: &["has_rail", "has_the_recipe"],
@@ -3345,7 +3503,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_chest_raft"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -3380,7 +3540,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_raft"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -3404,7 +3566,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -3428,7 +3592,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -3463,7 +3629,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:carrot_on_a_stick"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_carrot"]],
         criteria: &["has_carrot", "has_the_recipe"],
@@ -3498,7 +3666,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -3522,7 +3692,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -3557,7 +3729,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chest_minecart"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_minecart"]],
         criteria: &["has_minecart", "has_the_recipe"],
@@ -3592,7 +3766,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -3616,7 +3792,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -3651,7 +3829,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:detector_rail"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_rail"]],
         criteria: &["has_rail", "has_the_recipe"],
@@ -3686,7 +3866,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:furnace_minecart"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_minecart"]],
         criteria: &["has_minecart", "has_the_recipe"],
@@ -3721,7 +3903,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:hopper_minecart"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_minecart"]],
         criteria: &["has_minecart", "has_the_recipe"],
@@ -3756,7 +3940,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -3780,7 +3966,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -3815,7 +4003,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -3839,7 +4029,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -3874,7 +4066,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:minecart"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -3909,7 +4103,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -3933,7 +4129,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -3968,7 +4166,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -3992,7 +4192,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -4027,7 +4229,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -4051,7 +4255,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -4086,7 +4292,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:powered_rail"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_rail"]],
         criteria: &["has_rail", "has_the_recipe"],
@@ -4121,7 +4329,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:rail"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_minecart"]],
         criteria: &["has_minecart", "has_the_recipe"],
@@ -4156,7 +4366,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "in_water"]],
         criteria: &["has_the_recipe", "in_water"],
@@ -4180,7 +4392,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_chest_boat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_boat"]],
         criteria: &["has_boat", "has_the_recipe"],
@@ -4215,7 +4429,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tnt_minecart"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_minecart"]],
         criteria: &["has_minecart", "has_the_recipe"],
@@ -4250,7 +4466,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_fungus_on_a_stick"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_warped_fungus"]],
         criteria: &["has_the_recipe", "has_warped_fungus"],
@@ -4298,7 +4516,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["crafting_table"]],
         criteria: &["crafting_table"],
@@ -4340,7 +4560,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 500i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &["minecraft:mushroom_fields"],
@@ -5263,7 +5485,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["avoid_vibration"]],
         criteria: &["avoid_vibration"],
@@ -5291,7 +5515,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["brush_armadillo"]],
         criteria: &["brush_armadillo"],
@@ -5349,7 +5575,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["pot_crafted_using_only_sherds"]],
         criteria: &["pot_crafted_using_only_sherds"],
@@ -5377,7 +5605,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["crafter_crafted_crafter"]],
         criteria: &["crafter_crafted_crafter"],
@@ -5405,7 +5635,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["fall_from_world_height"]],
         criteria: &["fall_from_world_height"],
@@ -5435,7 +5667,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&[
             "place_creaking_heart_dormant",
@@ -5495,7 +5729,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 100i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["hero_of_the_village"]],
         criteria: &["hero_of_the_village"],
@@ -5523,7 +5759,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["honey_block_slide"]],
         criteria: &["honey_block_slide"],
@@ -5551,7 +5789,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&[
             "minecraft:blaze",
@@ -6480,7 +6720,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 100i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &["minecraft:blaze"],
@@ -7409,7 +7651,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["kill_mob_near_sculk_catalyst"]],
         criteria: &["kill_mob_near_sculk_catalyst"],
@@ -7437,7 +7681,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["lightning_rod_with_villager_no_fire"]],
         criteria: &["lightning_rod_with_villager_no_fire"],
@@ -7469,7 +7715,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["minecraft_trials_edition"]],
         criteria: &["minecraft_trials_edition"],
@@ -7506,7 +7754,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["shot_crossbow"]],
         criteria: &["shot_crossbow"],
@@ -7545,7 +7795,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 50i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["overoverkill"]],
         criteria: &["overoverkill"],
@@ -7583,7 +7835,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["play_jukebox_in_meadows"]],
         criteria: &["play_jukebox_in_meadows"],
@@ -7620,7 +7874,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["chiseled_bookshelf", "comparator"]],
         criteria: &["chiseled_bookshelf", "comparator"],
@@ -7661,7 +7917,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["shot_arrow"]],
         criteria: &["shot_arrow"],
@@ -7699,7 +7957,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 50i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["killed_skeleton"]],
         criteria: &["killed_skeleton"],
@@ -7742,7 +8002,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["spear_many_mobs"]],
         criteria: &["spear_many_mobs"],
@@ -7773,7 +8035,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["spyglass_at_ghast"]],
         criteria: &["spyglass_at_ghast"],
@@ -7812,7 +8076,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["summoned_golem"]],
         criteria: &["summoned_golem"],
@@ -7855,7 +8121,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["shot_trident"]],
         criteria: &["shot_trident"],
@@ -7890,7 +8158,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["used_totem"]],
         criteria: &["used_totem"],
@@ -7929,7 +8199,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 150i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &["armor_trimmed_minecraft:rib_armor_trim_smithing_template_smithing_trim"],
@@ -8028,7 +8300,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 65i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["two_birds"]],
         criteria: &["two_birds"],
@@ -8059,7 +8333,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["under_lock_and_key"]],
         criteria: &["under_lock_and_key"],
@@ -8099,7 +8375,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["struck_villager"]],
         criteria: &["struck_villager"],
@@ -8132,7 +8410,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["who_needs_rockets"]],
         criteria: &["who_needs_rockets"],
@@ -8163,7 +8443,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["kill_pillager"]],
         criteria: &["kill_pillager"],
@@ -8191,7 +8473,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["killed_dragon"]],
         criteria: &["killed_dragon"],
@@ -8234,7 +8518,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["summoned_dragon"]],
         criteria: &["summoned_dragon"],
@@ -8277,7 +8563,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["allay_deliver_item_to_player"]],
         criteria: &["allay_deliver_item_to_player"],
@@ -8320,7 +8608,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["bred"]],
         criteria: &["bred"],
@@ -8351,7 +8641,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 50i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &["minecraft:all_black"],
@@ -8620,7 +8912,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["cod", "tropical_fish", "pufferfish", "salmon"]],
         criteria: &["cod", "pufferfish", "salmon", "tropical_fish"],
@@ -8700,7 +8994,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &["minecraft:cold"],
@@ -8825,7 +9121,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["make_a_sign_glow"]],
         criteria: &["make_a_sign_glow"],
@@ -8862,7 +9160,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["obtain_sniffer_egg"]],
         criteria: &["obtain_sniffer_egg"],
@@ -8901,7 +9201,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["place_dried_ghast_in_water"]],
         criteria: &["place_dried_ghast_in_water"],
@@ -8932,7 +9234,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&[
             "wheat",
@@ -9032,7 +9336,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["remove_wolf_armor"]],
         criteria: &["remove_wolf_armor"],
@@ -9089,7 +9395,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["repair_wolf_armor"]],
         criteria: &["repair_wolf_armor"],
@@ -9144,7 +9452,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["ride_a_boat_with_a_goat"]],
         criteria: &["ride_a_boat_with_a_goat"],
@@ -9190,7 +9500,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&[
             "cod_bucket",
@@ -9245,7 +9557,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["wax_off"]],
         criteria: &["wax_off"],
@@ -9351,7 +9665,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["distract_piglin", "distract_piglin_directly"]],
         criteria: &["distract_piglin", "distract_piglin_directly"],
@@ -9470,7 +9786,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 100i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["travelled"]],
         criteria: &["travelled"],
@@ -9500,7 +9818,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["bastion"]],
         criteria: &["bastion"],
@@ -9537,7 +9857,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["fortress"]],
         criteria: &["fortress"],
@@ -9574,7 +9896,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["wither_skull"]],
         criteria: &["wither_skull"],
@@ -9613,7 +9937,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&[
             "loot_bastion_other",
@@ -9676,7 +10002,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["ancient_debris"]],
         criteria: &["ancient_debris"],
@@ -9715,7 +10043,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["blaze_rod"]],
         criteria: &["blaze_rod"],
@@ -9754,7 +10084,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["crying_obsidian"]],
         criteria: &["crying_obsidian"],
@@ -9793,7 +10125,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 50i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["killed_ghast"]],
         criteria: &["killed_ghast"],
@@ -9836,7 +10170,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["used_warped_fungus_on_a_stick"]],
         criteria: &["used_warped_fungus_on_a_stick"],
@@ -9875,7 +10211,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["ride_entity_distance"]],
         criteria: &["ride_entity_distance"],
@@ -9910,7 +10248,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["summoned"]],
         criteria: &["summoned"],
@@ -9956,7 +10296,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 100i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["killed_ghast"]],
         criteria: &["killed_ghast"],
@@ -9988,7 +10330,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blaze_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blaze_rod"]],
         criteria: &["has_blaze_rod", "has_the_recipe"],
@@ -10023,7 +10367,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brewing_stand"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blaze_rod"]],
         criteria: &["has_blaze_rod", "has_the_recipe"],
@@ -10058,7 +10404,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cauldron"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_water_bucket"]],
         criteria: &["has_the_recipe", "has_water_bucket"],
@@ -10093,7 +10441,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:fermented_spider_eye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_spider_eye"]],
         criteria: &["has_spider_eye", "has_the_recipe"],
@@ -10128,7 +10478,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:glass_bottle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -10163,7 +10515,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:glistering_melon_slice"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_melon"]],
         criteria: &["has_melon", "has_the_recipe"],
@@ -10200,7 +10554,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_carrot"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_nugget"]],
         criteria: &["has_gold_nugget", "has_the_recipe"],
@@ -10235,7 +10591,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magma_cream"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blaze_powder"]],
         criteria: &["has_blaze_powder", "has_the_recipe"],
@@ -10270,7 +10628,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -10305,7 +10665,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -10340,7 +10702,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -10375,7 +10739,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -10410,7 +10776,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:amethyst_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_amethyst_shard"]],
         criteria: &["has_amethyst_shard", "has_the_recipe"],
@@ -10445,7 +10813,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:andesite"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -10480,7 +10850,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:andesite_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_andesite"]],
         criteria: &["has_andesite", "has_the_recipe"],
@@ -10517,7 +10889,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:andesite_slab_from_andesite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_andesite"]],
         criteria: &["has_andesite", "has_the_recipe"],
@@ -10554,7 +10928,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:andesite_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_andesite"]],
         criteria: &["has_andesite", "has_the_recipe"],
@@ -10591,7 +10967,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:andesite_stairs_from_andesite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_andesite"]],
         criteria: &["has_andesite", "has_the_recipe"],
@@ -10628,7 +11006,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bamboo"]],
         criteria: &["has_bamboo", "has_the_recipe"],
@@ -10663,7 +11043,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_mosaic_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bamboo_mosaic"]],
         criteria: &["has_bamboo_mosaic", "has_the_recipe"],
@@ -10698,7 +11080,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_mosaic_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bamboo_mosaic"]],
         criteria: &["has_bamboo_mosaic", "has_the_recipe"],
@@ -10733,7 +11117,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_logs"]],
         criteria: &["has_logs", "has_the_recipe"],
@@ -10768,7 +11154,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -10803,7 +11191,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -10838,7 +11228,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_logs"]],
         criteria: &["has_logs", "has_the_recipe"],
@@ -10873,7 +11265,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -10908,7 +11302,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -10943,7 +11339,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -10978,7 +11376,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -11029,7 +11429,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_concrete"]],
         criteria: &["has_black_concrete", "has_the_recipe"],
@@ -11067,7 +11469,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:black_concrete_slab_from_black_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_black_concrete"]],
             criteria: &["has_black_concrete", "has_the_recipe"],
@@ -11106,7 +11510,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_concrete"]],
         criteria: &["has_black_concrete", "has_the_recipe"],
@@ -11144,7 +11550,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_concrete_stairs_from_black_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_concrete"]],
         criteria: &["has_black_concrete", "has_the_recipe"],
@@ -11181,7 +11589,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -11216,7 +11626,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -11251,7 +11663,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_wool"]],
         criteria: &["has_black_wool", "has_the_recipe"],
@@ -11286,7 +11700,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_wool"]],
         criteria: &["has_black_wool", "has_the_recipe"],
@@ -11321,7 +11737,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blackstone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -11358,7 +11776,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blackstone_slab_from_blackstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -11395,7 +11815,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blackstone_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -11433,7 +11855,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:blackstone_stairs_from_blackstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_blackstone"]],
             criteria: &["has_blackstone", "has_the_recipe"],
@@ -11472,7 +11896,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -11523,7 +11949,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_concrete"]],
         criteria: &["has_blue_concrete", "has_the_recipe"],
@@ -11561,7 +11989,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:blue_concrete_slab_from_blue_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_blue_concrete"]],
             criteria: &["has_blue_concrete", "has_the_recipe"],
@@ -11600,7 +12030,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_concrete"]],
         criteria: &["has_blue_concrete", "has_the_recipe"],
@@ -11638,7 +12070,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:blue_concrete_stairs_from_blue_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_blue_concrete"]],
             criteria: &["has_blue_concrete", "has_the_recipe"],
@@ -11677,7 +12111,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_ice"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_packed_ice"]],
         criteria: &["has_packed_ice", "has_the_recipe"],
@@ -11712,7 +12148,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -11747,7 +12185,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -11782,7 +12222,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_wool"]],
         criteria: &["has_blue_wool", "has_the_recipe"],
@@ -11817,7 +12259,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_wool"]],
         criteria: &["has_blue_wool", "has_the_recipe"],
@@ -11852,7 +12296,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bone_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bone_meal"]],
         criteria: &["has_bone_meal", "has_the_recipe"],
@@ -11887,7 +12333,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bookshelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_book"]],
         criteria: &["has_book", "has_the_recipe"],
@@ -11922,7 +12370,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bricks"]],
         criteria: &["has_bricks", "has_the_recipe"],
@@ -11959,7 +12409,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brick_slab_from_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bricks"]],
         criteria: &["has_bricks", "has_the_recipe"],
@@ -11996,7 +12448,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bricks"]],
         criteria: &["has_bricks", "has_the_recipe"],
@@ -12033,7 +12487,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brick_stairs_from_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bricks"]],
         criteria: &["has_bricks", "has_the_recipe"],
@@ -12070,7 +12526,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brick"]],
         criteria: &["has_brick", "has_the_recipe"],
@@ -12105,7 +12563,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -12156,7 +12616,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_concrete"]],
         criteria: &["has_brown_concrete", "has_the_recipe"],
@@ -12194,7 +12656,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:brown_concrete_slab_from_brown_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_brown_concrete"]],
             criteria: &["has_brown_concrete", "has_the_recipe"],
@@ -12233,7 +12697,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_concrete"]],
         criteria: &["has_brown_concrete", "has_the_recipe"],
@@ -12271,7 +12737,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_concrete_stairs_from_brown_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_concrete"]],
         criteria: &["has_brown_concrete", "has_the_recipe"],
@@ -12308,7 +12776,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -12343,7 +12813,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -12378,7 +12850,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_wool"]],
         criteria: &["has_brown_wool", "has_the_recipe"],
@@ -12413,7 +12887,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_wool"]],
         criteria: &["has_brown_wool", "has_the_recipe"],
@@ -12448,7 +12924,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -12483,7 +12961,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -12518,7 +12998,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -12553,7 +13035,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -12588,7 +13072,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_bookshelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_book"]],
         criteria: &["has_book", "has_the_recipe"],
@@ -12623,7 +13109,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_cinnabar"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -12660,7 +13148,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_cinnabar_from_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -12697,7 +13187,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -12735,7 +13227,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:chiseled_copper_from_copper_block_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_copper_block"]],
             criteria: &["has_copper_block", "has_the_recipe"],
@@ -12776,7 +13270,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_copper_from_cut_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_copper"]],
         criteria: &["has_cut_copper", "has_the_recipe"],
@@ -12813,7 +13309,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_deepslate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -12851,7 +13349,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_deepslate_from_cobbled_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -12891,7 +13391,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:chiseled_deepslate_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -12930,7 +13432,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_nether_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -12970,7 +13474,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_nether_bricks_from_nether_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_bricks"]],
         criteria: &["has_nether_bricks", "has_the_recipe"],
@@ -13007,7 +13513,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_polished_blackstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -13047,7 +13555,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_polished_blackstone_from_blackstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -13077,7 +13587,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_CHISELED_POLISHED_BLACKSTONE_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/chiseled_polished_blackstone_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:chiseled_polished_blackstone_from_polished_blackstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:chiseled_polished_blackstone_from_polished_blackstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_CHISELED_POLISHED_BLACKSTONE_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/chiseled_polished_blackstone_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:chiseled_polished_blackstone_from_polished_blackstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:chiseled_polished_blackstone_from_polished_blackstone_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_CHISELED_QUARTZ_BLOCK: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/chiseled_quartz_block"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -13085,7 +13595,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_quartz_block"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -13165,7 +13677,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:chiseled_quartz_block_from_quartz_block_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_quartz_block"]],
             criteria: &["has_quartz_block", "has_the_recipe"],
@@ -13204,7 +13718,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_red_sandstone"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -13286,7 +13802,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_red_sandstone_from_red_sandstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_sandstone"]],
         criteria: &["has_red_sandstone", "has_the_recipe"],
@@ -13323,7 +13841,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_resin_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -13361,7 +13881,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:chiseled_resin_bricks_from_resin_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_resin_bricks"]],
             criteria: &["has_resin_bricks", "has_the_recipe"],
@@ -13400,7 +13922,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_sandstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sandstone_slab"]],
         criteria: &["has_sandstone_slab", "has_the_recipe"],
@@ -13438,7 +13962,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:chiseled_sandstone_from_sandstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_sandstone"]],
             criteria: &["has_sandstone", "has_the_recipe"],
@@ -13477,7 +14003,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_stone_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tag"]],
         criteria: &["has_tag", "has_the_recipe"],
@@ -13515,7 +14043,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:chiseled_stone_bricks_from_stone_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_stone_bricks"]],
             criteria: &["has_stone_bricks", "has_the_recipe"],
@@ -13557,7 +14087,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:chiseled_stone_bricks_from_stone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_stone"]],
             criteria: &["has_stone", "has_the_recipe"],
@@ -13596,7 +14128,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_sulfur"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -13633,7 +14167,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_sulfur_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -13670,7 +14206,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_tuff"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -13705,7 +14243,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_tuff_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -13743,7 +14283,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:chiseled_tuff_bricks_from_polished_tuff_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_tuff"]],
             criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -13785,7 +14327,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:chiseled_tuff_bricks_from_tuff_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_tuff_bricks"]],
             criteria: &["has_the_recipe", "has_tuff_bricks"],
@@ -13826,7 +14370,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_tuff_bricks_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -13865,7 +14411,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chiseled_tuff_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -13902,7 +14450,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar_bricks"]],
         criteria: &["has_cinnabar_bricks", "has_the_recipe"],
@@ -13940,7 +14490,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cinnabar_brick_slab_from_cinnabar_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cinnabar_bricks"]],
             criteria: &["has_cinnabar_bricks", "has_the_recipe"],
@@ -13982,7 +14534,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cinnabar_brick_slab_from_cinnabar_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cinnabar"]],
             criteria: &["has_cinnabar", "has_the_recipe"],
@@ -14024,7 +14578,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_brick_slab_from_polished_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
         criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -14061,7 +14617,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar_bricks"]],
         criteria: &["has_cinnabar_bricks", "has_the_recipe"],
@@ -14099,7 +14657,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_brick_stairs_from_cinnabar_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar_bricks"]],
         criteria: &["has_cinnabar_bricks", "has_the_recipe"],
@@ -14139,7 +14699,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cinnabar_brick_stairs_from_cinnabar_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cinnabar"]],
             criteria: &["has_cinnabar", "has_the_recipe"],
@@ -14181,7 +14743,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_brick_stairs_from_polished_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
         criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -14218,7 +14782,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
         criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -14255,7 +14821,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_bricks_from_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -14295,7 +14863,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cinnabar_bricks_from_polished_cinnabar_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
             criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -14334,7 +14904,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -14371,7 +14943,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_slab_from_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -14408,7 +14982,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -14445,7 +15021,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_stairs_from_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -14482,7 +15060,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:clay"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_clay_ball"]],
         criteria: &["has_clay_ball", "has_the_recipe"],
@@ -14517,7 +15097,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:coal_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_coal"]],
         criteria: &["has_coal", "has_the_recipe"],
@@ -14552,7 +15134,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:coarse_dirt"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gravel"]],
         criteria: &["has_gravel", "has_the_recipe"],
@@ -14590,7 +15174,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cobbled_deepslate_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -14629,7 +15215,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobbled_deepslate_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -14669,7 +15257,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobbled_deepslate_slab_from_cobbled_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -14709,7 +15299,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cobbled_deepslate_slab_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -14748,7 +15340,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobbled_deepslate_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -14778,7 +15372,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_COBBLED_DEEPSLATE_STAIRS_FROM_COBBLED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/cobbled_deepslate_stairs_from_cobbled_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:cobbled_deepslate_stairs_from_cobbled_deepslate_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_cobbled_deepslate"]] , criteria : & ["has_cobbled_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_cobbled_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:cobbled_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:cobbled_deepslate_stairs_from_cobbled_deepslate_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_COBBLED_DEEPSLATE_STAIRS_FROM_COBBLED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/cobbled_deepslate_stairs_from_cobbled_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:cobbled_deepslate_stairs_from_cobbled_deepslate_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_cobbled_deepslate"]] , criteria : & ["has_cobbled_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_cobbled_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:cobbled_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:cobbled_deepslate_stairs_from_cobbled_deepslate_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_COBBLED_DEEPSLATE_STAIRS_FROM_DEEPSLATE_STONECUTTING: &Self =
         &Self {
             id: Identifier::vanilla_static(
@@ -14789,7 +15383,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cobbled_deepslate_stairs_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -14830,7 +15426,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobblestone_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -14867,7 +15465,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobblestone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -14905,7 +15505,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cobblestone_slab_from_cobblestone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cobblestone"]],
             criteria: &["has_cobblestone", "has_the_recipe"],
@@ -14946,7 +15548,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobblestone_slab_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -14983,7 +15587,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobblestone_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -15021,7 +15627,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cobblestone_stairs_from_cobblestone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cobblestone"]],
             criteria: &["has_cobblestone", "has_the_recipe"],
@@ -15062,7 +15670,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobblestone_stairs_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -15099,7 +15709,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -15134,7 +15746,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_grate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_block"]],
         criteria: &["has_copper_block", "has_the_recipe"],
@@ -15171,7 +15785,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_grate_from_copper_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_block"]],
         criteria: &["has_copper_block", "has_the_recipe"],
@@ -15208,7 +15824,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cracked_deepslate_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
         criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -15245,7 +15863,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cracked_deepslate_tiles"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_tiles"]],
         criteria: &["has_deepslate_tiles", "has_the_recipe"],
@@ -15282,7 +15902,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cracked_nether_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_bricks"]],
         criteria: &["has_nether_bricks", "has_the_recipe"],
@@ -15319,7 +15941,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cracked_polished_blackstone_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone_bricks"]],
         criteria: &["has_polished_blackstone_bricks", "has_the_recipe"],
@@ -15356,7 +15980,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cracked_stone_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone_bricks"]],
         criteria: &["has_stone_bricks", "has_the_recipe"],
@@ -15391,7 +16017,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_hyphae"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -15426,7 +16054,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_logs"]],
         criteria: &["has_logs", "has_the_recipe"],
@@ -15461,7 +16091,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -15496,7 +16128,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -15531,7 +16165,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_block"]],
         criteria: &["has_copper_block", "has_the_recipe"],
@@ -15568,7 +16204,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_copper_from_copper_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_block"]],
         criteria: &["has_copper_block", "has_the_recipe"],
@@ -15605,7 +16243,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_copper_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_copper"]],
         criteria: &["has_cut_copper", "has_the_recipe"],
@@ -15643,7 +16283,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cut_copper_slab_from_copper_block_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_copper_block"]],
             criteria: &["has_copper_block", "has_the_recipe"],
@@ -15684,7 +16326,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_copper_slab_from_cut_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_copper"]],
         criteria: &["has_cut_copper", "has_the_recipe"],
@@ -15721,7 +16365,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_copper_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_copper"]],
         criteria: &["has_cut_copper", "has_the_recipe"],
@@ -15759,7 +16405,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cut_copper_stairs_from_copper_block_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_copper_block"]],
             criteria: &["has_copper_block", "has_the_recipe"],
@@ -15801,7 +16449,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cut_copper_stairs_from_cut_copper_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cut_copper"]],
             criteria: &["has_cut_copper", "has_the_recipe"],
@@ -15840,7 +16490,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_red_sandstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_sandstone"]],
         criteria: &["has_red_sandstone", "has_the_recipe"],
@@ -15878,7 +16530,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cut_red_sandstone_from_red_sandstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_red_sandstone"]],
             criteria: &["has_red_sandstone", "has_the_recipe"],
@@ -15917,7 +16571,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_red_sandstone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_red_sandstone"]],
         criteria: &["has_cut_red_sandstone", "has_the_recipe"],
@@ -15957,7 +16613,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_red_sandstone_slab_from_cut_red_sandstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_red_sandstone"]],
         criteria: &["has_cut_red_sandstone", "has_the_recipe"],
@@ -15997,7 +16655,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_red_sandstone_slab_from_red_sandstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_sandstone"]],
         criteria: &["has_red_sandstone", "has_the_recipe"],
@@ -16034,7 +16694,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_sandstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sandstone"]],
         criteria: &["has_sandstone", "has_the_recipe"],
@@ -16071,7 +16733,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_sandstone_from_sandstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sandstone"]],
         criteria: &["has_sandstone", "has_the_recipe"],
@@ -16108,7 +16772,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cut_sandstone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_sandstone"]],
         criteria: &["has_cut_sandstone", "has_the_recipe"],
@@ -16146,7 +16812,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cut_sandstone_slab_from_cut_sandstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cut_sandstone"]],
             criteria: &["has_cut_sandstone", "has_the_recipe"],
@@ -16188,7 +16856,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cut_sandstone_slab_from_sandstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_sandstone"]],
             criteria: &["has_sandstone", "has_the_recipe"],
@@ -16227,7 +16897,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -16278,7 +16950,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_concrete"]],
         criteria: &["has_cyan_concrete", "has_the_recipe"],
@@ -16316,7 +16990,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cyan_concrete_slab_from_cyan_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cyan_concrete"]],
             criteria: &["has_cyan_concrete", "has_the_recipe"],
@@ -16355,7 +17031,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_concrete"]],
         criteria: &["has_cyan_concrete", "has_the_recipe"],
@@ -16393,7 +17071,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cyan_concrete_stairs_from_cyan_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cyan_concrete"]],
             criteria: &["has_cyan_concrete", "has_the_recipe"],
@@ -16432,7 +17112,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -16467,7 +17149,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -16502,7 +17186,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_wool"]],
         criteria: &["has_cyan_wool", "has_the_recipe"],
@@ -16537,7 +17223,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_wool"]],
         criteria: &["has_cyan_wool", "has_the_recipe"],
@@ -16572,7 +17260,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -16607,7 +17297,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -16642,7 +17334,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -16677,7 +17371,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -16712,7 +17408,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_prismarine"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine_shard"]],
         criteria: &["has_prismarine_shard", "has_the_recipe"],
@@ -16747,7 +17445,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_prismarine_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dark_prismarine"]],
         criteria: &["has_dark_prismarine", "has_the_recipe"],
@@ -16785,7 +17485,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_prismarine_slab_from_dark_prismarine_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dark_prismarine"]],
         criteria: &["has_dark_prismarine", "has_the_recipe"],
@@ -16822,7 +17524,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_prismarine_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dark_prismarine"]],
         criteria: &["has_dark_prismarine", "has_the_recipe"],
@@ -16862,7 +17566,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_prismarine_stairs_from_dark_prismarine_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dark_prismarine"]],
         criteria: &["has_dark_prismarine", "has_the_recipe"],
@@ -16899,7 +17605,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -16934,7 +17642,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
         criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -16972,7 +17682,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_brick_slab_from_cobbled_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -17012,7 +17724,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_brick_slab_from_deepslate_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
         criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -17052,7 +17766,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_brick_slab_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -17094,7 +17810,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_brick_slab_from_polished_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
         criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -17131,7 +17849,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
         criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -17171,7 +17891,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_brick_stairs_from_cobbled_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -17211,7 +17933,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_brick_stairs_from_deepslate_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
         criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -17251,7 +17975,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_brick_stairs_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -17283,7 +18009,7 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_DEEPSLATE_BRICK_STAIRS_FROM_POLISHED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/deepslate_brick_stairs_from_polished_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:deepslate_brick_stairs_from_polished_deepslate_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_deepslate"]] , criteria : & ["has_polished_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:deepslate_brick_stairs_from_polished_deepslate_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_DEEPSLATE_BRICK_STAIRS_FROM_POLISHED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/deepslate_brick_stairs_from_polished_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:deepslate_brick_stairs_from_polished_deepslate_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_deepslate"]] , criteria : & ["has_polished_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:deepslate_brick_stairs_from_polished_deepslate_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_DEEPSLATE_BRICKS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/deepslate_bricks"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -17291,7 +18017,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
         criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -17329,7 +18057,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_bricks_from_cobbled_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
             criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -17370,7 +18100,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_bricks_from_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate"]],
         criteria: &["has_deepslate", "has_the_recipe"],
@@ -17410,7 +18142,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_bricks_from_polished_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
             criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -17449,7 +18183,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_tiles"]],
         criteria: &["has_deepslate_tiles", "has_the_recipe"],
@@ -17487,7 +18223,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_slab_from_cobbled_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -17527,7 +18265,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_slab_from_deepslate_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
         criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -17567,7 +18307,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tile_slab_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -17609,7 +18351,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tile_slab_from_deepslate_tiles_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate_tiles"]],
             criteria: &["has_deepslate_tiles", "has_the_recipe"],
@@ -17651,7 +18395,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_slab_from_polished_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
         criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -17688,7 +18434,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_tiles"]],
         criteria: &["has_deepslate_tiles", "has_the_recipe"],
@@ -17726,7 +18474,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_stairs_from_cobbled_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -17766,7 +18516,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_stairs_from_deepslate_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
         criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -17806,7 +18558,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tile_stairs_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -17848,7 +18602,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_stairs_from_deepslate_tiles_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_tiles"]],
         criteria: &["has_deepslate_tiles", "has_the_recipe"],
@@ -17888,7 +18644,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_stairs_from_polished_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
         criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -17925,7 +18683,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tiles"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
         criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -17963,7 +18723,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tiles_from_cobbled_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
             criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -18005,7 +18767,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tiles_from_deepslate_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
             criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -18046,7 +18810,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tiles_from_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate"]],
         criteria: &["has_deepslate", "has_the_recipe"],
@@ -18086,7 +18852,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tiles_from_polished_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
             criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -18125,7 +18893,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -18160,7 +18930,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diorite"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz"]],
         criteria: &["has_quartz", "has_the_recipe"],
@@ -18195,7 +18967,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diorite_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diorite"]],
         criteria: &["has_diorite", "has_the_recipe"],
@@ -18232,7 +19006,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diorite_slab_from_diorite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diorite"]],
         criteria: &["has_diorite", "has_the_recipe"],
@@ -18269,7 +19045,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diorite_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diorite"]],
         criteria: &["has_diorite", "has_the_recipe"],
@@ -18306,7 +19084,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diorite_stairs_from_diorite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diorite"]],
         criteria: &["has_diorite", "has_the_recipe"],
@@ -18343,7 +19123,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dried_ghast"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_ghast_tear"]],
         criteria: &["has_ghast_tear", "has_the_recipe"],
@@ -18378,7 +19160,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dried_kelp_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_kelp"]],
         criteria: &["has_dried_kelp", "has_the_recipe"],
@@ -18413,7 +19197,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dripstone_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pointed_dripstone"]],
         criteria: &["has_pointed_dripstone", "has_the_recipe"],
@@ -18448,7 +19234,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_black_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18483,7 +19271,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_black_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18518,7 +19308,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_black_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18553,7 +19345,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_blue_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18588,7 +19382,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_blue_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18623,7 +19419,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_blue_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18658,7 +19456,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_brown_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18693,7 +19493,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_brown_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18728,7 +19530,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_brown_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18763,7 +19567,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_cyan_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18798,7 +19604,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_cyan_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18833,7 +19641,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_cyan_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18868,7 +19678,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_gray_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18903,7 +19715,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_gray_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18938,7 +19752,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_gray_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -18973,7 +19789,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_green_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19008,7 +19826,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_green_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19043,7 +19863,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_green_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19078,7 +19900,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_blue_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19113,7 +19937,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_blue_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19150,7 +19976,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_blue_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19187,7 +20015,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_gray_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19222,7 +20052,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_gray_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19259,7 +20091,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_gray_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19296,7 +20130,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_lime_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19331,7 +20167,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_lime_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19366,7 +20204,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_lime_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19401,7 +20241,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_magenta_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19436,7 +20278,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_magenta_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19471,7 +20315,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_magenta_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19508,7 +20354,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_orange_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19543,7 +20391,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_orange_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19578,7 +20428,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_orange_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19615,7 +20467,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_pink_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19650,7 +20504,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_pink_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19685,7 +20541,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_pink_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19720,7 +20578,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_purple_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19755,7 +20615,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_purple_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19790,7 +20652,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_purple_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19827,7 +20691,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_red_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19862,7 +20728,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_red_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19897,7 +20765,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_red_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19932,7 +20802,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_white_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -19967,7 +20839,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_white_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -20002,7 +20876,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_white_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -20037,7 +20913,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_yellow_wool"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -20072,7 +20950,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_yellow_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -20107,7 +20987,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_yellow_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -20144,7 +21026,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:emerald_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_emerald"]],
         criteria: &["has_emerald", "has_the_recipe"],
@@ -20179,7 +21063,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_stone_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_end_stone_bricks"]],
         criteria: &["has_end_stone_bricks", "has_the_recipe"],
@@ -20217,7 +21103,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_stone_brick_slab_from_end_stone_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_end_stone_bricks"]],
         criteria: &["has_end_stone_bricks", "has_the_recipe"],
@@ -20257,7 +21145,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:end_stone_brick_slab_from_end_stone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_end_stone"]],
             criteria: &["has_end_stone", "has_the_recipe"],
@@ -20296,7 +21186,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_stone_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_end_stone_bricks"]],
         criteria: &["has_end_stone_bricks", "has_the_recipe"],
@@ -20336,7 +21228,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_stone_brick_stairs_from_end_stone_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_end_stone_bricks"]],
         criteria: &["has_end_stone_bricks", "has_the_recipe"],
@@ -20376,7 +21270,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:end_stone_brick_stairs_from_end_stone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_end_stone"]],
             criteria: &["has_end_stone", "has_the_recipe"],
@@ -20415,7 +21311,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_stone_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_end_stone"]],
         criteria: &["has_end_stone", "has_the_recipe"],
@@ -20452,7 +21350,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_stone_bricks_from_end_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_end_stone"]],
         criteria: &["has_end_stone", "has_the_recipe"],
@@ -20489,7 +21389,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:exposed_chiseled_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -20529,7 +21431,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:exposed_chiseled_copper_from_exposed_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper"]],
         criteria: &["has_exposed_copper", "has_the_recipe"],
@@ -20559,7 +21463,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_EXPOSED_CHISELED_COPPER_FROM_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/exposed_chiseled_copper_from_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:exposed_chiseled_copper_from_exposed_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_exposed_cut_copper"]] , criteria : & ["has_exposed_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:exposed_chiseled_copper_from_exposed_cut_copper_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_EXPOSED_CHISELED_COPPER_FROM_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/exposed_chiseled_copper_from_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:exposed_chiseled_copper_from_exposed_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_exposed_cut_copper"]] , criteria : & ["has_exposed_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:exposed_chiseled_copper_from_exposed_cut_copper_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_EXPOSED_COPPER_GRATE: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/exposed_copper_grate"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -20567,7 +21471,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:exposed_copper_grate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper"]],
         criteria: &["has_exposed_copper", "has_the_recipe"],
@@ -20605,7 +21511,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:exposed_copper_grate_from_exposed_copper_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_exposed_copper"]],
             criteria: &["has_exposed_copper", "has_the_recipe"],
@@ -20644,7 +21552,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:exposed_cut_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper"]],
         criteria: &["has_exposed_copper", "has_the_recipe"],
@@ -20682,7 +21592,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:exposed_cut_copper_from_exposed_copper_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_exposed_copper"]],
             criteria: &["has_exposed_copper", "has_the_recipe"],
@@ -20721,7 +21633,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:exposed_cut_copper_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_cut_copper"]],
         criteria: &["has_exposed_cut_copper", "has_the_recipe"],
@@ -20761,7 +21675,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:exposed_cut_copper_slab_from_exposed_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper"]],
         criteria: &["has_exposed_copper", "has_the_recipe"],
@@ -20791,7 +21707,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_EXPOSED_CUT_COPPER_SLAB_FROM_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/exposed_cut_copper_slab_from_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:exposed_cut_copper_slab_from_exposed_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_exposed_cut_copper"]] , criteria : & ["has_exposed_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:exposed_cut_copper_slab_from_exposed_cut_copper_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_EXPOSED_CUT_COPPER_SLAB_FROM_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/exposed_cut_copper_slab_from_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:exposed_cut_copper_slab_from_exposed_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_exposed_cut_copper"]] , criteria : & ["has_exposed_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:exposed_cut_copper_slab_from_exposed_cut_copper_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_EXPOSED_CUT_COPPER_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/exposed_cut_copper_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -20799,7 +21715,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:exposed_cut_copper_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_cut_copper"]],
         criteria: &["has_exposed_cut_copper", "has_the_recipe"],
@@ -20839,7 +21757,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:exposed_cut_copper_stairs_from_exposed_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper"]],
         criteria: &["has_exposed_copper", "has_the_recipe"],
@@ -20869,7 +21789,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_EXPOSED_CUT_COPPER_STAIRS_FROM_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/exposed_cut_copper_stairs_from_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:exposed_cut_copper_stairs_from_exposed_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_exposed_cut_copper"]] , criteria : & ["has_exposed_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:exposed_cut_copper_stairs_from_exposed_cut_copper_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_EXPOSED_CUT_COPPER_STAIRS_FROM_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/exposed_cut_copper_stairs_from_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:exposed_cut_copper_stairs_from_exposed_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_exposed_cut_copper"]] , criteria : & ["has_exposed_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:exposed_cut_copper_stairs_from_exposed_cut_copper_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_GLASS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/glass"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -20877,7 +21797,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smelts_to_glass"]],
         criteria: &["has_smelts_to_glass", "has_the_recipe"],
@@ -20912,7 +21834,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:glowstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glowstone_dust"]],
         criteria: &["has_glowstone_dust", "has_the_recipe"],
@@ -20947,7 +21871,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -20982,7 +21908,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:granite"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz"]],
         criteria: &["has_quartz", "has_the_recipe"],
@@ -21017,7 +21945,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:granite_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_granite"]],
         criteria: &["has_granite", "has_the_recipe"],
@@ -21054,7 +21984,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:granite_slab_from_granite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_granite"]],
         criteria: &["has_granite", "has_the_recipe"],
@@ -21091,7 +22023,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:granite_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_granite"]],
         criteria: &["has_granite", "has_the_recipe"],
@@ -21128,7 +22062,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:granite_stairs_from_granite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_granite"]],
         criteria: &["has_granite", "has_the_recipe"],
@@ -21165,7 +22101,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -21216,7 +22154,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_concrete"]],
         criteria: &["has_gray_concrete", "has_the_recipe"],
@@ -21254,7 +22194,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:gray_concrete_slab_from_gray_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_gray_concrete"]],
             criteria: &["has_gray_concrete", "has_the_recipe"],
@@ -21293,7 +22235,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_concrete"]],
         criteria: &["has_gray_concrete", "has_the_recipe"],
@@ -21331,7 +22275,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:gray_concrete_stairs_from_gray_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_gray_concrete"]],
             criteria: &["has_gray_concrete", "has_the_recipe"],
@@ -21370,7 +22316,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -21405,7 +22353,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -21440,7 +22390,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_wool"]],
         criteria: &["has_gray_wool", "has_the_recipe"],
@@ -21475,7 +22427,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_wool"]],
         criteria: &["has_gray_wool", "has_the_recipe"],
@@ -21510,7 +22464,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -21561,7 +22517,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_concrete"]],
         criteria: &["has_green_concrete", "has_the_recipe"],
@@ -21599,7 +22557,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:green_concrete_slab_from_green_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_green_concrete"]],
             criteria: &["has_green_concrete", "has_the_recipe"],
@@ -21638,7 +22598,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_concrete"]],
         criteria: &["has_green_concrete", "has_the_recipe"],
@@ -21676,7 +22638,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_concrete_stairs_from_green_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_concrete"]],
         criteria: &["has_green_concrete", "has_the_recipe"],
@@ -21713,7 +22677,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -21748,7 +22714,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -21783,7 +22751,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_wool"]],
         criteria: &["has_green_wool", "has_the_recipe"],
@@ -21818,7 +22788,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_wool"]],
         criteria: &["has_green_wool", "has_the_recipe"],
@@ -21853,7 +22825,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:hay_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wheat"]],
         criteria: &["has_the_recipe", "has_wheat"],
@@ -21888,7 +22862,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -21923,7 +22899,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jack_o_lantern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_carved_pumpkin"]],
         criteria: &["has_carved_pumpkin", "has_the_recipe"],
@@ -21958,7 +22936,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_logs"]],
         criteria: &["has_logs", "has_the_recipe"],
@@ -21993,7 +22973,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -22028,7 +23010,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -22063,7 +23047,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -22098,7 +23084,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lapis_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lapis_lazuli"]],
         criteria: &["has_lapis_lazuli", "has_the_recipe"],
@@ -22133,7 +23121,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -22186,7 +23176,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_concrete"]],
         criteria: &["has_light_blue_concrete", "has_the_recipe"],
@@ -22216,7 +23208,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_LIGHT_BLUE_CONCRETE_SLAB_FROM_LIGHT_BLUE_CONCRETE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/light_blue_concrete_slab_from_light_blue_concrete_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:light_blue_concrete_slab_from_light_blue_concrete_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_light_blue_concrete"]] , criteria : & ["has_light_blue_concrete" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_light_blue_concrete" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:light_blue_concrete"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:light_blue_concrete_slab_from_light_blue_concrete_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_LIGHT_BLUE_CONCRETE_SLAB_FROM_LIGHT_BLUE_CONCRETE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/light_blue_concrete_slab_from_light_blue_concrete_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:light_blue_concrete_slab_from_light_blue_concrete_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_light_blue_concrete"]] , criteria : & ["has_light_blue_concrete" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_light_blue_concrete" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:light_blue_concrete"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:light_blue_concrete_slab_from_light_blue_concrete_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_LIGHT_BLUE_CONCRETE_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/light_blue_concrete_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -22224,7 +23216,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_concrete"]],
         criteria: &["has_light_blue_concrete", "has_the_recipe"],
@@ -22254,7 +23248,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_LIGHT_BLUE_CONCRETE_STAIRS_FROM_LIGHT_BLUE_CONCRETE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/light_blue_concrete_stairs_from_light_blue_concrete_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:light_blue_concrete_stairs_from_light_blue_concrete_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_light_blue_concrete"]] , criteria : & ["has_light_blue_concrete" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_light_blue_concrete" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:light_blue_concrete"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:light_blue_concrete_stairs_from_light_blue_concrete_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_LIGHT_BLUE_CONCRETE_STAIRS_FROM_LIGHT_BLUE_CONCRETE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/light_blue_concrete_stairs_from_light_blue_concrete_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:light_blue_concrete_stairs_from_light_blue_concrete_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_light_blue_concrete"]] , criteria : & ["has_light_blue_concrete" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_light_blue_concrete" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:light_blue_concrete"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:light_blue_concrete_stairs_from_light_blue_concrete_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_LIGHT_BLUE_STAINED_GLASS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/light_blue_stained_glass"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -22262,7 +23256,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -22299,7 +23295,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -22334,7 +23332,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_wool"]],
         criteria: &["has_light_blue_wool", "has_the_recipe"],
@@ -22369,7 +23369,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_wool"]],
         criteria: &["has_light_blue_wool", "has_the_recipe"],
@@ -22406,7 +23408,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -22459,7 +23463,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_concrete"]],
         criteria: &["has_light_gray_concrete", "has_the_recipe"],
@@ -22489,7 +23495,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_LIGHT_GRAY_CONCRETE_SLAB_FROM_LIGHT_GRAY_CONCRETE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/light_gray_concrete_slab_from_light_gray_concrete_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:light_gray_concrete_slab_from_light_gray_concrete_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_light_gray_concrete"]] , criteria : & ["has_light_gray_concrete" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_light_gray_concrete" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:light_gray_concrete"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:light_gray_concrete_slab_from_light_gray_concrete_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_LIGHT_GRAY_CONCRETE_SLAB_FROM_LIGHT_GRAY_CONCRETE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/light_gray_concrete_slab_from_light_gray_concrete_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:light_gray_concrete_slab_from_light_gray_concrete_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_light_gray_concrete"]] , criteria : & ["has_light_gray_concrete" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_light_gray_concrete" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:light_gray_concrete"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:light_gray_concrete_slab_from_light_gray_concrete_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_LIGHT_GRAY_CONCRETE_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/light_gray_concrete_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -22497,7 +23503,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_concrete"]],
         criteria: &["has_light_gray_concrete", "has_the_recipe"],
@@ -22527,7 +23535,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_LIGHT_GRAY_CONCRETE_STAIRS_FROM_LIGHT_GRAY_CONCRETE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/light_gray_concrete_stairs_from_light_gray_concrete_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:light_gray_concrete_stairs_from_light_gray_concrete_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_light_gray_concrete"]] , criteria : & ["has_light_gray_concrete" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_light_gray_concrete" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:light_gray_concrete"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:light_gray_concrete_stairs_from_light_gray_concrete_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_LIGHT_GRAY_CONCRETE_STAIRS_FROM_LIGHT_GRAY_CONCRETE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/light_gray_concrete_stairs_from_light_gray_concrete_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:light_gray_concrete_stairs_from_light_gray_concrete_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_light_gray_concrete"]] , criteria : & ["has_light_gray_concrete" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_light_gray_concrete" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:light_gray_concrete"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:light_gray_concrete_stairs_from_light_gray_concrete_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_LIGHT_GRAY_STAINED_GLASS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/light_gray_stained_glass"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -22535,7 +23543,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -22572,7 +23582,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -22607,7 +23619,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_wool"]],
         criteria: &["has_light_gray_wool", "has_the_recipe"],
@@ -22642,7 +23656,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_wool"]],
         criteria: &["has_light_gray_wool", "has_the_recipe"],
@@ -22679,7 +23695,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -22730,7 +23748,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_concrete"]],
         criteria: &["has_lime_concrete", "has_the_recipe"],
@@ -22768,7 +23788,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:lime_concrete_slab_from_lime_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_lime_concrete"]],
             criteria: &["has_lime_concrete", "has_the_recipe"],
@@ -22807,7 +23829,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_concrete"]],
         criteria: &["has_lime_concrete", "has_the_recipe"],
@@ -22845,7 +23869,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:lime_concrete_stairs_from_lime_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_lime_concrete"]],
             criteria: &["has_lime_concrete", "has_the_recipe"],
@@ -22884,7 +23910,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -22919,7 +23947,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -22954,7 +23984,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_wool"]],
         criteria: &["has_lime_wool", "has_the_recipe"],
@@ -22989,7 +24021,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_wool"]],
         criteria: &["has_lime_wool", "has_the_recipe"],
@@ -23024,7 +24058,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -23077,7 +24113,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_concrete"]],
         criteria: &["has_magenta_concrete", "has_the_recipe"],
@@ -23115,7 +24153,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_concrete_slab_from_magenta_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_concrete"]],
         criteria: &["has_magenta_concrete", "has_the_recipe"],
@@ -23152,7 +24192,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_concrete"]],
         criteria: &["has_magenta_concrete", "has_the_recipe"],
@@ -23192,7 +24234,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_concrete_stairs_from_magenta_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_concrete"]],
         criteria: &["has_magenta_concrete", "has_the_recipe"],
@@ -23229,7 +24273,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -23264,7 +24310,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -23299,7 +24347,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_wool"]],
         criteria: &["has_magenta_wool", "has_the_recipe"],
@@ -23334,7 +24384,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_wool"]],
         criteria: &["has_magenta_wool", "has_the_recipe"],
@@ -23369,7 +24421,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magma_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magma_cream"]],
         criteria: &["has_magma_cream", "has_the_recipe"],
@@ -23404,7 +24458,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_logs"]],
         criteria: &["has_logs", "has_the_recipe"],
@@ -23439,7 +24495,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -23474,7 +24532,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -23509,7 +24569,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -23544,7 +24606,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:melon"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_melon"]],
         criteria: &["has_melon", "has_the_recipe"],
@@ -23579,7 +24643,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_cobblestone_from_moss_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_moss_block"]],
         criteria: &["has_moss_block", "has_the_recipe"],
@@ -23616,7 +24682,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_cobblestone_from_vine"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_vine"]],
         criteria: &["has_the_recipe", "has_vine"],
@@ -23653,7 +24721,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_cobblestone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mossy_cobblestone"]],
         criteria: &["has_mossy_cobblestone", "has_the_recipe"],
@@ -23693,7 +24763,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_cobblestone_slab_from_mossy_cobblestone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mossy_cobblestone"]],
         criteria: &["has_mossy_cobblestone", "has_the_recipe"],
@@ -23730,7 +24802,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_cobblestone_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mossy_cobblestone"]],
         criteria: &["has_mossy_cobblestone", "has_the_recipe"],
@@ -23760,7 +24834,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_MOSSY_COBBLESTONE_STAIRS_FROM_MOSSY_COBBLESTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/mossy_cobblestone_stairs_from_mossy_cobblestone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:mossy_cobblestone_stairs_from_mossy_cobblestone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_mossy_cobblestone"]] , criteria : & ["has_mossy_cobblestone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_mossy_cobblestone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:mossy_cobblestone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:mossy_cobblestone_stairs_from_mossy_cobblestone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_MOSSY_COBBLESTONE_STAIRS_FROM_MOSSY_COBBLESTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/mossy_cobblestone_stairs_from_mossy_cobblestone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:mossy_cobblestone_stairs_from_mossy_cobblestone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_mossy_cobblestone"]] , criteria : & ["has_mossy_cobblestone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_mossy_cobblestone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:mossy_cobblestone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:mossy_cobblestone_stairs_from_mossy_cobblestone_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_MOSSY_STONE_BRICK_SLAB: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/mossy_stone_brick_slab"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -23768,7 +24842,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_stone_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mossy_stone_bricks"]],
         criteria: &["has_mossy_stone_bricks", "has_the_recipe"],
@@ -23798,7 +24874,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_MOSSY_STONE_BRICK_SLAB_FROM_MOSSY_STONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/mossy_stone_brick_slab_from_mossy_stone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:mossy_stone_brick_slab_from_mossy_stone_bricks_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_mossy_stone_bricks"]] , criteria : & ["has_mossy_stone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_mossy_stone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:mossy_stone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:mossy_stone_brick_slab_from_mossy_stone_bricks_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_MOSSY_STONE_BRICK_SLAB_FROM_MOSSY_STONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/mossy_stone_brick_slab_from_mossy_stone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:mossy_stone_brick_slab_from_mossy_stone_bricks_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_mossy_stone_bricks"]] , criteria : & ["has_mossy_stone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_mossy_stone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:mossy_stone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:mossy_stone_brick_slab_from_mossy_stone_bricks_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_MOSSY_STONE_BRICK_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/mossy_stone_brick_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -23806,7 +24882,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_stone_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mossy_stone_bricks"]],
         criteria: &["has_mossy_stone_bricks", "has_the_recipe"],
@@ -23836,7 +24914,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_MOSSY_STONE_BRICK_STAIRS_FROM_MOSSY_STONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/mossy_stone_brick_stairs_from_mossy_stone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:mossy_stone_brick_stairs_from_mossy_stone_bricks_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_mossy_stone_bricks"]] , criteria : & ["has_mossy_stone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_mossy_stone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:mossy_stone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:mossy_stone_brick_stairs_from_mossy_stone_bricks_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_MOSSY_STONE_BRICK_STAIRS_FROM_MOSSY_STONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/mossy_stone_brick_stairs_from_mossy_stone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:mossy_stone_brick_stairs_from_mossy_stone_bricks_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_mossy_stone_bricks"]] , criteria : & ["has_mossy_stone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_mossy_stone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:mossy_stone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:mossy_stone_brick_stairs_from_mossy_stone_bricks_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_MOSSY_STONE_BRICKS_FROM_MOSS_BLOCK: &Self = &Self {
         id: Identifier::vanilla_static(
             "recipes/building_blocks/mossy_stone_bricks_from_moss_block",
@@ -23846,7 +24924,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_stone_bricks_from_moss_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_moss_block"]],
         criteria: &["has_moss_block", "has_the_recipe"],
@@ -23883,7 +24963,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_stone_bricks_from_vine"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_vine"]],
         criteria: &["has_the_recipe", "has_vine"],
@@ -23920,7 +25002,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mud_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mud_bricks"]],
         criteria: &["has_mud_bricks", "has_the_recipe"],
@@ -23957,7 +25041,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mud_brick_slab_from_mud_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mud_bricks"]],
         criteria: &["has_mud_bricks", "has_the_recipe"],
@@ -23994,7 +25080,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mud_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mud_bricks"]],
         criteria: &["has_mud_bricks", "has_the_recipe"],
@@ -24032,7 +25120,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:mud_brick_stairs_from_mud_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_mud_bricks"]],
             criteria: &["has_mud_bricks", "has_the_recipe"],
@@ -24071,7 +25161,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mud_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_packed_mud"]],
         criteria: &["has_packed_mud", "has_the_recipe"],
@@ -24106,7 +25198,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:muddy_mangrove_roots"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mangrove_roots"]],
         criteria: &["has_mangrove_roots", "has_the_recipe"],
@@ -24141,7 +25235,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:nether_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_bricks"]],
         criteria: &["has_nether_bricks", "has_the_recipe"],
@@ -24179,7 +25275,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:nether_brick_slab_from_nether_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_nether_bricks"]],
             criteria: &["has_nether_bricks", "has_the_recipe"],
@@ -24218,7 +25316,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:nether_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_bricks"]],
         criteria: &["has_nether_bricks", "has_the_recipe"],
@@ -24256,7 +25356,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:nether_brick_stairs_from_nether_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_nether_bricks"]],
             criteria: &["has_nether_bricks", "has_the_recipe"],
@@ -24295,7 +25397,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:nether_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_brick"]],
         criteria: &["has_nether_brick", "has_the_recipe"],
@@ -24330,7 +25434,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:nether_wart_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_wart"]],
         criteria: &["has_nether_wart", "has_the_recipe"],
@@ -24365,7 +25471,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -24400,7 +25508,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_logs"]],
         criteria: &["has_logs", "has_the_recipe"],
@@ -24435,7 +25545,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -24470,7 +25582,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -24505,7 +25619,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -24540,7 +25656,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -24593,7 +25711,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_concrete"]],
         criteria: &["has_orange_concrete", "has_the_recipe"],
@@ -24631,7 +25751,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_concrete_slab_from_orange_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_concrete"]],
         criteria: &["has_orange_concrete", "has_the_recipe"],
@@ -24668,7 +25790,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_concrete"]],
         criteria: &["has_orange_concrete", "has_the_recipe"],
@@ -24708,7 +25832,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_concrete_stairs_from_orange_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_concrete"]],
         criteria: &["has_orange_concrete", "has_the_recipe"],
@@ -24745,7 +25871,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -24780,7 +25908,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -24815,7 +25945,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_wool"]],
         criteria: &["has_orange_wool", "has_the_recipe"],
@@ -24850,7 +25982,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_wool"]],
         criteria: &["has_orange_wool", "has_the_recipe"],
@@ -24885,7 +26019,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oxidized_chiseled_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -24925,7 +26061,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oxidized_chiseled_copper_from_oxidized_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper"]],
         criteria: &["has_oxidized_copper", "has_the_recipe"],
@@ -24955,7 +26093,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_CHISELED_COPPER_FROM_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/oxidized_chiseled_copper_from_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:oxidized_chiseled_copper_from_oxidized_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_oxidized_cut_copper"]] , criteria : & ["has_oxidized_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:oxidized_chiseled_copper_from_oxidized_cut_copper_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_CHISELED_COPPER_FROM_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/oxidized_chiseled_copper_from_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:oxidized_chiseled_copper_from_oxidized_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_oxidized_cut_copper"]] , criteria : & ["has_oxidized_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:oxidized_chiseled_copper_from_oxidized_cut_copper_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_COPPER_GRATE: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/oxidized_copper_grate"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -24963,7 +26101,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oxidized_copper_grate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper"]],
         criteria: &["has_oxidized_copper", "has_the_recipe"],
@@ -25001,7 +26141,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oxidized_copper_grate_from_oxidized_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper"]],
         criteria: &["has_oxidized_copper", "has_the_recipe"],
@@ -25038,7 +26180,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oxidized_cut_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper"]],
         criteria: &["has_oxidized_copper", "has_the_recipe"],
@@ -25076,7 +26220,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:oxidized_cut_copper_from_oxidized_copper_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_oxidized_copper"]],
             criteria: &["has_oxidized_copper", "has_the_recipe"],
@@ -25115,7 +26261,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oxidized_cut_copper_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_cut_copper"]],
         criteria: &["has_oxidized_cut_copper", "has_the_recipe"],
@@ -25155,7 +26303,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oxidized_cut_copper_slab_from_oxidized_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper"]],
         criteria: &["has_oxidized_copper", "has_the_recipe"],
@@ -25185,7 +26335,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_CUT_COPPER_SLAB_FROM_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/oxidized_cut_copper_slab_from_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:oxidized_cut_copper_slab_from_oxidized_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_oxidized_cut_copper"]] , criteria : & ["has_oxidized_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:oxidized_cut_copper_slab_from_oxidized_cut_copper_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_CUT_COPPER_SLAB_FROM_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/oxidized_cut_copper_slab_from_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:oxidized_cut_copper_slab_from_oxidized_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_oxidized_cut_copper"]] , criteria : & ["has_oxidized_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:oxidized_cut_copper_slab_from_oxidized_cut_copper_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_CUT_COPPER_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/oxidized_cut_copper_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -25193,7 +26343,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oxidized_cut_copper_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_cut_copper"]],
         criteria: &["has_oxidized_cut_copper", "has_the_recipe"],
@@ -25223,8 +26375,8 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_CUT_COPPER_STAIRS_FROM_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/oxidized_cut_copper_stairs_from_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:oxidized_cut_copper_stairs_from_oxidized_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_oxidized_copper"]] , criteria : & ["has_oxidized_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:oxidized_cut_copper_stairs_from_oxidized_copper_stonecutting") , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_CUT_COPPER_STAIRS_FROM_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/oxidized_cut_copper_stairs_from_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:oxidized_cut_copper_stairs_from_oxidized_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_oxidized_cut_copper"]] , criteria : & ["has_oxidized_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:oxidized_cut_copper_stairs_from_oxidized_cut_copper_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_CUT_COPPER_STAIRS_FROM_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/oxidized_cut_copper_stairs_from_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:oxidized_cut_copper_stairs_from_oxidized_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_oxidized_copper"]] , criteria : & ["has_oxidized_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:oxidized_cut_copper_stairs_from_oxidized_copper_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_OXIDIZED_CUT_COPPER_STAIRS_FROM_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/oxidized_cut_copper_stairs_from_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:oxidized_cut_copper_stairs_from_oxidized_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_oxidized_cut_copper"]] , criteria : & ["has_oxidized_cut_copper" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:oxidized_cut_copper_stairs_from_oxidized_cut_copper_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_PACKED_ICE: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/packed_ice"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -25232,7 +26384,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:packed_ice"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_ice"]],
         criteria: &["has_ice", "has_the_recipe"],
@@ -25267,7 +26421,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:packed_mud"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mud"]],
         criteria: &["has_mud", "has_the_recipe"],
@@ -25302,7 +26458,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -25337,7 +26495,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -25372,7 +26532,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -25407,7 +26569,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -25442,7 +26606,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -25493,7 +26659,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_concrete"]],
         criteria: &["has_pink_concrete", "has_the_recipe"],
@@ -25531,7 +26699,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:pink_concrete_slab_from_pink_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_pink_concrete"]],
             criteria: &["has_pink_concrete", "has_the_recipe"],
@@ -25570,7 +26740,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_concrete"]],
         criteria: &["has_pink_concrete", "has_the_recipe"],
@@ -25608,7 +26780,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:pink_concrete_stairs_from_pink_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_pink_concrete"]],
             criteria: &["has_pink_concrete", "has_the_recipe"],
@@ -25647,7 +26821,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -25682,7 +26858,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -25717,7 +26895,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_wool"]],
         criteria: &["has_pink_wool", "has_the_recipe"],
@@ -25752,7 +26932,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_wool"]],
         criteria: &["has_pink_wool", "has_the_recipe"],
@@ -25787,7 +26969,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_andesite"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_andesite"]],
         criteria: &["has_andesite", "has_the_recipe"],
@@ -25824,7 +27008,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_andesite_from_andesite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_andesite"]],
         criteria: &["has_andesite", "has_the_recipe"],
@@ -25861,7 +27047,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_andesite_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_andesite"]],
         criteria: &["has_polished_andesite", "has_the_recipe"],
@@ -25901,7 +27089,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_andesite_slab_from_andesite_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_andesite"]],
             criteria: &["has_andesite", "has_the_recipe"],
@@ -25943,7 +27133,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_andesite_slab_from_polished_andesite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_andesite"]],
         criteria: &["has_polished_andesite", "has_the_recipe"],
@@ -25980,7 +27172,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_andesite_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_andesite"]],
         criteria: &["has_polished_andesite", "has_the_recipe"],
@@ -26020,7 +27214,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_andesite_stairs_from_andesite_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_andesite"]],
             criteria: &["has_andesite", "has_the_recipe"],
@@ -26052,7 +27248,7 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_ANDESITE_STAIRS_FROM_POLISHED_ANDESITE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_andesite_stairs_from_polished_andesite_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_andesite_stairs_from_polished_andesite_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_andesite"]] , criteria : & ["has_polished_andesite" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_andesite" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_andesite"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_andesite_stairs_from_polished_andesite_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_ANDESITE_STAIRS_FROM_POLISHED_ANDESITE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_andesite_stairs_from_polished_andesite_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_andesite_stairs_from_polished_andesite_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_andesite"]] , criteria : & ["has_polished_andesite" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_andesite" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_andesite"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_andesite_stairs_from_polished_andesite_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_BASALT: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/polished_basalt"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -26060,7 +27256,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_basalt"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_basalt"]],
         criteria: &["has_basalt", "has_the_recipe"],
@@ -26097,7 +27295,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_basalt_from_basalt_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_basalt"]],
         criteria: &["has_basalt", "has_the_recipe"],
@@ -26134,7 +27334,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -26169,7 +27371,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone_bricks"]],
         criteria: &["has_polished_blackstone_bricks", "has_the_recipe"],
@@ -26199,9 +27403,9 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_SLAB_FROM_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_slab_from_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_brick_slab_from_blackstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_blackstone"]] , criteria : & ["has_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_slab_from_blackstone_stonecutting") , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_SLAB_FROM_POLISHED_BLACKSTONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_slab_from_polished_blackstone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_brick_slab_from_polished_blackstone_bricks_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone_bricks"]] , criteria : & ["has_polished_blackstone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_slab_from_polished_blackstone_bricks_stonecutting") , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_SLAB_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_slab_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_brick_slab_from_polished_blackstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_slab_from_polished_blackstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_SLAB_FROM_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_slab_from_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_brick_slab_from_blackstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_blackstone"]] , criteria : & ["has_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_slab_from_blackstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_SLAB_FROM_POLISHED_BLACKSTONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_slab_from_polished_blackstone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_brick_slab_from_polished_blackstone_bricks_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone_bricks"]] , criteria : & ["has_polished_blackstone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_slab_from_polished_blackstone_bricks_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_SLAB_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_slab_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_brick_slab_from_polished_blackstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_slab_from_polished_blackstone_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/polished_blackstone_brick_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -26209,7 +27413,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone_bricks"]],
         criteria: &["has_polished_blackstone_bricks", "has_the_recipe"],
@@ -26239,9 +27445,9 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_STAIRS_FROM_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_stairs_from_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_brick_stairs_from_blackstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_blackstone"]] , criteria : & ["has_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_stairs_from_blackstone_stonecutting") , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_STAIRS_FROM_POLISHED_BLACKSTONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_stairs_from_polished_blackstone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_bricks_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone_bricks"]] , criteria : & ["has_polished_blackstone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_bricks_stonecutting") , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_STAIRS_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_stairs_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_STAIRS_FROM_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_stairs_from_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_brick_stairs_from_blackstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_blackstone"]] , criteria : & ["has_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_stairs_from_blackstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_STAIRS_FROM_POLISHED_BLACKSTONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_stairs_from_polished_blackstone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_bricks_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone_bricks"]] , criteria : & ["has_polished_blackstone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_bricks_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICK_STAIRS_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_brick_stairs_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_stairs_from_polished_blackstone_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICKS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/polished_blackstone_bricks"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -26249,7 +27455,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone"]],
         criteria: &["has_polished_blackstone", "has_the_recipe"],
@@ -26289,7 +27497,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_bricks_from_blackstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -26319,7 +27529,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICKS_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_bricks_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_bricks_from_polished_blackstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_bricks_from_polished_blackstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_BRICKS_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_bricks_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_bricks_from_polished_blackstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_bricks_from_polished_blackstone_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_FROM_BLACKSTONE_STONECUTTING: &Self =
         &Self {
             id: Identifier::vanilla_static(
@@ -26330,7 +27540,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_blackstone_from_blackstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_blackstone"]],
             criteria: &["has_blackstone", "has_the_recipe"],
@@ -26369,7 +27581,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone"]],
         criteria: &["has_polished_blackstone", "has_the_recipe"],
@@ -26409,7 +27623,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_blackstone_slab_from_blackstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_blackstone"]],
             criteria: &["has_blackstone", "has_the_recipe"],
@@ -26441,7 +27657,7 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_SLAB_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_slab_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_slab_from_polished_blackstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_slab_from_polished_blackstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_SLAB_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_slab_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_slab_from_polished_blackstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_slab_from_polished_blackstone_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/polished_blackstone_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -26449,7 +27665,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone"]],
         criteria: &["has_polished_blackstone", "has_the_recipe"],
@@ -26489,7 +27707,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_stairs_from_blackstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -26519,7 +27739,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_STAIRS_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_stairs_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_stairs_from_polished_blackstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_stairs_from_polished_blackstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_BLACKSTONE_STAIRS_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_blackstone_stairs_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_stairs_from_polished_blackstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_stairs_from_polished_blackstone_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_CINNABAR: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/polished_cinnabar"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -26527,7 +27747,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_cinnabar"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -26564,7 +27786,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_cinnabar_from_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -26601,7 +27825,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_cinnabar_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
         criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -26641,7 +27867,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_cinnabar_slab_from_cinnabar_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cinnabar"]],
             criteria: &["has_cinnabar", "has_the_recipe"],
@@ -26683,7 +27911,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_cinnabar_slab_from_polished_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
         criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -26720,7 +27950,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_cinnabar_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
         criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -26760,7 +27992,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_cinnabar_stairs_from_cinnabar_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cinnabar"]],
             criteria: &["has_cinnabar", "has_the_recipe"],
@@ -26792,7 +28026,7 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_CINNABAR_STAIRS_FROM_POLISHED_CINNABAR_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_cinnabar_stairs_from_polished_cinnabar_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_cinnabar_stairs_from_polished_cinnabar_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_cinnabar"]] , criteria : & ["has_polished_cinnabar" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_cinnabar" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_cinnabar"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_cinnabar_stairs_from_polished_cinnabar_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_CINNABAR_STAIRS_FROM_POLISHED_CINNABAR_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_cinnabar_stairs_from_polished_cinnabar_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_cinnabar_stairs_from_polished_cinnabar_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_cinnabar"]] , criteria : & ["has_polished_cinnabar" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_cinnabar" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_cinnabar"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_cinnabar_stairs_from_polished_cinnabar_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/polished_deepslate"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -26800,7 +28034,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_deepslate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -26838,7 +28074,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_deepslate_from_cobbled_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -26878,7 +28116,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_deepslate_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -26917,7 +28157,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_deepslate_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
         criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -26947,7 +28189,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_SLAB_FROM_COBBLED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_deepslate_slab_from_cobbled_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_deepslate_slab_from_cobbled_deepslate_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_cobbled_deepslate"]] , criteria : & ["has_cobbled_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_cobbled_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:cobbled_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_deepslate_slab_from_cobbled_deepslate_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_SLAB_FROM_COBBLED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_deepslate_slab_from_cobbled_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_deepslate_slab_from_cobbled_deepslate_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_cobbled_deepslate"]] , criteria : & ["has_cobbled_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_cobbled_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:cobbled_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_deepslate_slab_from_cobbled_deepslate_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_SLAB_FROM_DEEPSLATE_STONECUTTING: &Self =
         &Self {
             id: Identifier::vanilla_static(
@@ -26958,7 +28200,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_deepslate_slab_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -26990,7 +28234,7 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_SLAB_FROM_POLISHED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_deepslate_slab_from_polished_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_deepslate_slab_from_polished_deepslate_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_deepslate"]] , criteria : & ["has_polished_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_deepslate_slab_from_polished_deepslate_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_SLAB_FROM_POLISHED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_deepslate_slab_from_polished_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_deepslate_slab_from_polished_deepslate_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_deepslate"]] , criteria : & ["has_polished_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_deepslate_slab_from_polished_deepslate_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/polished_deepslate_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -26998,7 +28242,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_deepslate_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
         criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -27028,7 +28274,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_STAIRS_FROM_COBBLED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_deepslate_stairs_from_cobbled_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_deepslate_stairs_from_cobbled_deepslate_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_cobbled_deepslate"]] , criteria : & ["has_cobbled_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_cobbled_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:cobbled_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_deepslate_stairs_from_cobbled_deepslate_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_STAIRS_FROM_COBBLED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_deepslate_stairs_from_cobbled_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_deepslate_stairs_from_cobbled_deepslate_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_cobbled_deepslate"]] , criteria : & ["has_cobbled_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_cobbled_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:cobbled_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_deepslate_stairs_from_cobbled_deepslate_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_STAIRS_FROM_DEEPSLATE_STONECUTTING: &Self =
         &Self {
             id: Identifier::vanilla_static(
@@ -27039,7 +28285,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_deepslate_stairs_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -27071,7 +28319,7 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_STAIRS_FROM_POLISHED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_deepslate_stairs_from_polished_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_deepslate_stairs_from_polished_deepslate_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_deepslate"]] , criteria : & ["has_polished_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_deepslate_stairs_from_polished_deepslate_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_POLISHED_DEEPSLATE_STAIRS_FROM_POLISHED_DEEPSLATE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/polished_deepslate_stairs_from_polished_deepslate_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_deepslate_stairs_from_polished_deepslate_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_deepslate"]] , criteria : & ["has_polished_deepslate" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_deepslate" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_deepslate"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_deepslate_stairs_from_polished_deepslate_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_POLISHED_DIORITE: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/polished_diorite"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -27079,7 +28327,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_diorite"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diorite"]],
         criteria: &["has_diorite", "has_the_recipe"],
@@ -27116,7 +28366,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_diorite_from_diorite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diorite"]],
         criteria: &["has_diorite", "has_the_recipe"],
@@ -27153,7 +28405,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_diorite_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_diorite"]],
         criteria: &["has_polished_diorite", "has_the_recipe"],
@@ -27191,7 +28445,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_diorite_slab_from_diorite_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_diorite"]],
             criteria: &["has_diorite", "has_the_recipe"],
@@ -27233,7 +28489,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_diorite_slab_from_polished_diorite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_diorite"]],
         criteria: &["has_polished_diorite", "has_the_recipe"],
@@ -27270,7 +28528,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_diorite_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_diorite"]],
         criteria: &["has_polished_diorite", "has_the_recipe"],
@@ -27310,7 +28570,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_diorite_stairs_from_diorite_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_diorite"]],
             criteria: &["has_diorite", "has_the_recipe"],
@@ -27352,7 +28614,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_diorite_stairs_from_polished_diorite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_diorite"]],
         criteria: &["has_polished_diorite", "has_the_recipe"],
@@ -27389,7 +28653,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_granite"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_granite"]],
         criteria: &["has_granite", "has_the_recipe"],
@@ -27426,7 +28692,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_granite_from_granite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_granite"]],
         criteria: &["has_granite", "has_the_recipe"],
@@ -27463,7 +28731,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_granite_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_granite"]],
         criteria: &["has_polished_granite", "has_the_recipe"],
@@ -27501,7 +28771,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_granite_slab_from_granite_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_granite"]],
             criteria: &["has_granite", "has_the_recipe"],
@@ -27543,7 +28815,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_granite_slab_from_polished_granite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_granite"]],
         criteria: &["has_polished_granite", "has_the_recipe"],
@@ -27580,7 +28854,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_granite_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_granite"]],
         criteria: &["has_polished_granite", "has_the_recipe"],
@@ -27620,7 +28896,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_granite_stairs_from_granite_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_granite"]],
             criteria: &["has_granite", "has_the_recipe"],
@@ -27662,7 +28940,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_granite_stairs_from_polished_granite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_granite"]],
         criteria: &["has_polished_granite", "has_the_recipe"],
@@ -27699,7 +28979,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_sulfur"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -27736,7 +29018,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_sulfur_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -27773,7 +29057,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_sulfur_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
         criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -27811,7 +29097,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_sulfur_slab_from_polished_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
         criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -27851,7 +29139,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_sulfur_slab_from_sulfur_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_sulfur"]],
             criteria: &["has_sulfur", "has_the_recipe"],
@@ -27890,7 +29180,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_sulfur_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
         criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -27930,7 +29222,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_sulfur_stairs_from_polished_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
         criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -27970,7 +29264,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_sulfur_stairs_from_sulfur_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_sulfur"]],
             criteria: &["has_sulfur", "has_the_recipe"],
@@ -28009,7 +29305,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_tuff"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -28046,7 +29344,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_tuff_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -28083,7 +29383,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_tuff_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_tuff"]],
         criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -28121,7 +29423,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_tuff_slab_from_polished_tuff_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_tuff"]],
             criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -28162,7 +29466,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_tuff_slab_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -28199,7 +29505,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_tuff_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_tuff"]],
         criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -28237,7 +29545,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_tuff_stairs_from_polished_tuff_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_tuff"]],
             criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -28278,7 +29588,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_tuff_stairs_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -28315,7 +29627,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_logs"]],
         criteria: &["has_logs", "has_the_recipe"],
@@ -28350,7 +29664,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -28385,7 +29701,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -28420,7 +29738,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -28455,7 +29775,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:potent_sulfur"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -28490,7 +29812,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine_shard"]],
         criteria: &["has_prismarine_shard", "has_the_recipe"],
@@ -28525,7 +29849,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine_bricks"]],
         criteria: &["has_prismarine_bricks", "has_the_recipe"],
@@ -28563,7 +29889,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine_brick_slab_from_prismarine_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine_bricks"]],
         criteria: &["has_prismarine_bricks", "has_the_recipe"],
@@ -28600,7 +29928,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine_bricks"]],
         criteria: &["has_prismarine_bricks", "has_the_recipe"],
@@ -28630,7 +29960,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_PRISMARINE_BRICK_STAIRS_FROM_PRISMARINE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/prismarine_brick_stairs_from_prismarine_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:prismarine_brick_stairs_from_prismarine_bricks_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_prismarine_bricks"]] , criteria : & ["has_prismarine_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_prismarine_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:prismarine_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:prismarine_brick_stairs_from_prismarine_bricks_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_PRISMARINE_BRICK_STAIRS_FROM_PRISMARINE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/prismarine_brick_stairs_from_prismarine_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:prismarine_brick_stairs_from_prismarine_bricks_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_prismarine_bricks"]] , criteria : & ["has_prismarine_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_prismarine_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:prismarine_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:prismarine_brick_stairs_from_prismarine_bricks_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_PRISMARINE_BRICKS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/prismarine_bricks"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -28638,7 +29968,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine_shard"]],
         criteria: &["has_prismarine_shard", "has_the_recipe"],
@@ -28673,7 +30005,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine"]],
         criteria: &["has_prismarine", "has_the_recipe"],
@@ -28710,7 +30044,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine_slab_from_prismarine_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine"]],
         criteria: &["has_prismarine", "has_the_recipe"],
@@ -28747,7 +30083,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine"]],
         criteria: &["has_prismarine", "has_the_recipe"],
@@ -28785,7 +30123,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:prismarine_stairs_from_prismarine_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_prismarine"]],
             criteria: &["has_prismarine", "has_the_recipe"],
@@ -28824,7 +30164,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -28877,7 +30219,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_concrete"]],
         criteria: &["has_purple_concrete", "has_the_recipe"],
@@ -28915,7 +30259,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_concrete_slab_from_purple_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_concrete"]],
         criteria: &["has_purple_concrete", "has_the_recipe"],
@@ -28952,7 +30298,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_concrete"]],
         criteria: &["has_purple_concrete", "has_the_recipe"],
@@ -28992,7 +30340,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_concrete_stairs_from_purple_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_concrete"]],
         criteria: &["has_purple_concrete", "has_the_recipe"],
@@ -29029,7 +30379,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -29064,7 +30416,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -29099,7 +30453,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_wool"]],
         criteria: &["has_purple_wool", "has_the_recipe"],
@@ -29134,7 +30490,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_wool"]],
         criteria: &["has_purple_wool", "has_the_recipe"],
@@ -29169,7 +30527,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purpur_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_chorus_fruit_popped"]],
         criteria: &["has_chorus_fruit_popped", "has_the_recipe"],
@@ -29204,7 +30564,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purpur_pillar"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purpur_block"]],
         criteria: &["has_purpur_block", "has_the_recipe"],
@@ -29241,7 +30603,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purpur_pillar_from_purpur_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purpur_block"]],
         criteria: &["has_purpur_block", "has_the_recipe"],
@@ -29278,7 +30642,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purpur_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purpur_block"]],
         criteria: &["has_purpur_block", "has_the_recipe"],
@@ -29315,7 +30681,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purpur_slab_from_purpur_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purpur_block"]],
         criteria: &["has_purpur_block", "has_the_recipe"],
@@ -29352,7 +30720,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purpur_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purpur_block"]],
         criteria: &["has_purpur_block", "has_the_recipe"],
@@ -29389,7 +30759,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purpur_stairs_from_purpur_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purpur_block"]],
         criteria: &["has_purpur_block", "has_the_recipe"],
@@ -29426,7 +30798,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz"]],
         criteria: &["has_quartz", "has_the_recipe"],
@@ -29461,7 +30835,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz_block"]],
         criteria: &["has_quartz_block", "has_the_recipe"],
@@ -29498,7 +30874,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_bricks_from_quartz_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz_block"]],
         criteria: &["has_quartz_block", "has_the_recipe"],
@@ -29535,7 +30913,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_pillar"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -29614,7 +30994,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_pillar_from_quartz_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz_block"]],
         criteria: &["has_quartz_block", "has_the_recipe"],
@@ -29651,7 +31033,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_slab"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -29730,7 +31114,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_slab_from_quartz_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz_block"]],
         criteria: &["has_quartz_block", "has_the_recipe"],
@@ -29767,7 +31153,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_stairs"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -29846,7 +31234,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_stairs_from_quartz_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz_block"]],
         criteria: &["has_quartz_block", "has_the_recipe"],
@@ -29883,7 +31273,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:raw_copper_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_copper"]],
         criteria: &["has_raw_copper", "has_the_recipe"],
@@ -29918,7 +31310,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:raw_gold_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_gold"]],
         criteria: &["has_raw_gold", "has_the_recipe"],
@@ -29953,7 +31347,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:raw_iron_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_iron"]],
         criteria: &["has_raw_iron", "has_the_recipe"],
@@ -29988,7 +31384,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -30039,7 +31437,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_concrete"]],
         criteria: &["has_red_concrete", "has_the_recipe"],
@@ -30077,7 +31477,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:red_concrete_slab_from_red_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_red_concrete"]],
             criteria: &["has_red_concrete", "has_the_recipe"],
@@ -30116,7 +31518,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_concrete"]],
         criteria: &["has_red_concrete", "has_the_recipe"],
@@ -30154,7 +31558,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:red_concrete_stairs_from_red_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_red_concrete"]],
             criteria: &["has_red_concrete", "has_the_recipe"],
@@ -30193,7 +31599,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_nether_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_nether_bricks"]],
         criteria: &["has_red_nether_bricks", "has_the_recipe"],
@@ -30231,7 +31639,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_nether_brick_slab_from_red_nether_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_nether_bricks"]],
         criteria: &["has_red_nether_bricks", "has_the_recipe"],
@@ -30268,7 +31678,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_nether_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_nether_bricks"]],
         criteria: &["has_red_nether_bricks", "has_the_recipe"],
@@ -30298,7 +31710,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_RED_NETHER_BRICK_STAIRS_FROM_RED_NETHER_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/red_nether_brick_stairs_from_red_nether_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:red_nether_brick_stairs_from_red_nether_bricks_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_red_nether_bricks"]] , criteria : & ["has_red_nether_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_red_nether_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:red_nether_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:red_nether_brick_stairs_from_red_nether_bricks_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_RED_NETHER_BRICK_STAIRS_FROM_RED_NETHER_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/red_nether_brick_stairs_from_red_nether_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:red_nether_brick_stairs_from_red_nether_bricks_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_red_nether_bricks"]] , criteria : & ["has_red_nether_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_red_nether_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:red_nether_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:red_nether_brick_stairs_from_red_nether_bricks_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_RED_NETHER_BRICKS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/red_nether_bricks"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -30306,7 +31718,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_nether_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_wart"]],
         criteria: &["has_nether_wart", "has_the_recipe"],
@@ -30341,7 +31755,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_sandstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand"]],
         criteria: &["has_sand", "has_the_recipe"],
@@ -30376,7 +31792,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_sandstone_slab"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -30438,7 +31856,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:red_sandstone_slab_from_red_sandstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_red_sandstone"]],
             criteria: &["has_red_sandstone", "has_the_recipe"],
@@ -30477,7 +31897,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_sandstone_stairs"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -30557,7 +31979,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:red_sandstone_stairs_from_red_sandstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_red_sandstone"]],
             criteria: &["has_red_sandstone", "has_the_recipe"],
@@ -30596,7 +32020,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -30631,7 +32057,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -30666,7 +32094,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_wool"]],
         criteria: &["has_red_wool", "has_the_recipe"],
@@ -30701,7 +32131,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_wool"]],
         criteria: &["has_red_wool", "has_the_recipe"],
@@ -30736,7 +32168,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:resin_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_resin_clump"]],
         criteria: &["has_resin_clump", "has_the_recipe"],
@@ -30771,7 +32205,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:resin_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_resin_bricks"]],
         criteria: &["has_resin_bricks", "has_the_recipe"],
@@ -30809,7 +32245,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:resin_brick_slab_from_resin_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_resin_bricks"]],
             criteria: &["has_resin_bricks", "has_the_recipe"],
@@ -30848,7 +32286,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:resin_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_resin_bricks"]],
         criteria: &["has_resin_bricks", "has_the_recipe"],
@@ -30886,7 +32326,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:resin_brick_stairs_from_resin_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_resin_bricks"]],
             criteria: &["has_resin_bricks", "has_the_recipe"],
@@ -30925,7 +32367,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:resin_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_resin_brick"]],
         criteria: &["has_resin_brick", "has_the_recipe"],
@@ -30960,7 +32404,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sandstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand"]],
         criteria: &["has_sand", "has_the_recipe"],
@@ -30995,7 +32441,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sandstone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sandstone", "has_chiseled_sandstone"]],
         criteria: &["has_chiseled_sandstone", "has_sandstone", "has_the_recipe"],
@@ -31048,7 +32496,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sandstone_slab_from_sandstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sandstone"]],
         criteria: &["has_sandstone", "has_the_recipe"],
@@ -31085,7 +32535,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sandstone_stairs"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -31164,7 +32616,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sandstone_stairs_from_sandstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sandstone"]],
         criteria: &["has_sandstone", "has_the_recipe"],
@@ -31201,7 +32655,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sea_lantern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine_crystals"]],
         criteria: &["has_prismarine_crystals", "has_the_recipe"],
@@ -31236,7 +32692,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_basalt"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_basalt"]],
         criteria: &["has_basalt", "has_the_recipe"],
@@ -31271,7 +32729,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_quartz"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz_block"]],
         criteria: &["has_quartz_block", "has_the_recipe"],
@@ -31306,7 +32766,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_quartz_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_quartz"]],
         criteria: &["has_smooth_quartz", "has_the_recipe"],
@@ -31344,7 +32806,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:smooth_quartz_slab_from_smooth_quartz_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_smooth_quartz"]],
             criteria: &["has_smooth_quartz", "has_the_recipe"],
@@ -31383,7 +32847,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_quartz_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_quartz"]],
         criteria: &["has_smooth_quartz", "has_the_recipe"],
@@ -31421,7 +32887,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:smooth_quartz_stairs_from_smooth_quartz_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_smooth_quartz"]],
             criteria: &["has_smooth_quartz", "has_the_recipe"],
@@ -31460,7 +32928,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_red_sandstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_sandstone"]],
         criteria: &["has_red_sandstone", "has_the_recipe"],
@@ -31495,7 +32965,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_red_sandstone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_red_sandstone"]],
         criteria: &["has_smooth_red_sandstone", "has_the_recipe"],
@@ -31525,7 +32997,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_SMOOTH_RED_SANDSTONE_SLAB_FROM_SMOOTH_RED_SANDSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/smooth_red_sandstone_slab_from_smooth_red_sandstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:smooth_red_sandstone_slab_from_smooth_red_sandstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_smooth_red_sandstone"]] , criteria : & ["has_smooth_red_sandstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_smooth_red_sandstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:smooth_red_sandstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:smooth_red_sandstone_slab_from_smooth_red_sandstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_SMOOTH_RED_SANDSTONE_SLAB_FROM_SMOOTH_RED_SANDSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/smooth_red_sandstone_slab_from_smooth_red_sandstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:smooth_red_sandstone_slab_from_smooth_red_sandstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_smooth_red_sandstone"]] , criteria : & ["has_smooth_red_sandstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_smooth_red_sandstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:smooth_red_sandstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:smooth_red_sandstone_slab_from_smooth_red_sandstone_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_SMOOTH_RED_SANDSTONE_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/smooth_red_sandstone_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -31533,7 +33005,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_red_sandstone_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_red_sandstone"]],
         criteria: &["has_smooth_red_sandstone", "has_the_recipe"],
@@ -31563,7 +33037,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_SMOOTH_RED_SANDSTONE_STAIRS_FROM_SMOOTH_RED_SANDSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/smooth_red_sandstone_stairs_from_smooth_red_sandstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:smooth_red_sandstone_stairs_from_smooth_red_sandstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_smooth_red_sandstone"]] , criteria : & ["has_smooth_red_sandstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_smooth_red_sandstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:smooth_red_sandstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:smooth_red_sandstone_stairs_from_smooth_red_sandstone_stonecutting") , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_SMOOTH_RED_SANDSTONE_STAIRS_FROM_SMOOTH_RED_SANDSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/smooth_red_sandstone_stairs_from_smooth_red_sandstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:smooth_red_sandstone_stairs_from_smooth_red_sandstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_smooth_red_sandstone"]] , criteria : & ["has_smooth_red_sandstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_smooth_red_sandstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:smooth_red_sandstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:smooth_red_sandstone_stairs_from_smooth_red_sandstone_stonecutting") , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_SMOOTH_SANDSTONE: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/smooth_sandstone"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -31571,7 +33045,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_sandstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sandstone"]],
         criteria: &["has_sandstone", "has_the_recipe"],
@@ -31606,7 +33082,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_sandstone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_sandstone"]],
         criteria: &["has_smooth_sandstone", "has_the_recipe"],
@@ -31644,7 +33122,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_sandstone_slab_from_smooth_sandstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_sandstone"]],
         criteria: &["has_smooth_sandstone", "has_the_recipe"],
@@ -31681,7 +33161,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_sandstone_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_sandstone"]],
         criteria: &["has_smooth_sandstone", "has_the_recipe"],
@@ -31721,7 +33203,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_sandstone_stairs_from_smooth_sandstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_sandstone"]],
         criteria: &["has_smooth_sandstone", "has_the_recipe"],
@@ -31758,7 +33242,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_stone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -31793,7 +33279,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smooth_stone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_stone"]],
         criteria: &["has_smooth_stone", "has_the_recipe"],
@@ -31831,7 +33319,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:smooth_stone_slab_from_smooth_stone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_smooth_stone"]],
             criteria: &["has_smooth_stone", "has_the_recipe"],
@@ -31870,7 +33360,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:snow_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_snowball"]],
         criteria: &["has_snowball", "has_the_recipe"],
@@ -31905,7 +33397,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sponge"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wet_sponge"]],
         criteria: &["has_the_recipe", "has_wet_sponge"],
@@ -31940,7 +33434,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_logs"]],
         criteria: &["has_logs", "has_the_recipe"],
@@ -31975,7 +33471,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -32010,7 +33508,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -32045,7 +33545,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32080,7 +33582,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -32115,7 +33619,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone_bricks"]],
         criteria: &["has_stone_bricks", "has_the_recipe"],
@@ -32153,7 +33659,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:stone_brick_slab_from_stone_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_stone_bricks"]],
             criteria: &["has_stone_bricks", "has_the_recipe"],
@@ -32194,7 +33702,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_brick_slab_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -32231,7 +33741,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone_bricks"]],
         criteria: &["has_stone_bricks", "has_the_recipe"],
@@ -32269,7 +33781,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:stone_brick_stairs_from_stone_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_stone_bricks"]],
             criteria: &["has_stone_bricks", "has_the_recipe"],
@@ -32310,7 +33824,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_brick_stairs_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -32347,7 +33863,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -32384,7 +33902,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_bricks_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -32421,7 +33941,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -32458,7 +33980,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_slab_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -32495,7 +34019,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -32532,7 +34058,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_stairs_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -32569,7 +34097,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_acacia_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32604,7 +34134,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_birch_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32639,7 +34171,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_cherry_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32674,7 +34208,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_crimson_hyphae"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32711,7 +34247,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_dark_oak_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32748,7 +34286,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_jungle_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32783,7 +34323,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_mangrove_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32820,7 +34362,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_oak_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32855,7 +34399,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_pale_oak_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32892,7 +34438,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_poplar_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32927,7 +34475,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_spruce_wood"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32962,7 +34512,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stripped_warped_hyphae"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -32999,7 +34551,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur_bricks"]],
         criteria: &["has_sulfur_bricks", "has_the_recipe"],
@@ -33037,7 +34591,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:sulfur_brick_slab_from_polished_sulfur_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
             criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -33079,7 +34635,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:sulfur_brick_slab_from_sulfur_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_sulfur_bricks"]],
             criteria: &["has_sulfur_bricks", "has_the_recipe"],
@@ -33120,7 +34678,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_brick_slab_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -33157,7 +34717,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur_bricks"]],
         criteria: &["has_sulfur_bricks", "has_the_recipe"],
@@ -33195,7 +34757,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:sulfur_brick_stairs_from_polished_sulfur_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
             criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -33237,7 +34801,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:sulfur_brick_stairs_from_sulfur_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_sulfur_bricks"]],
             criteria: &["has_sulfur_bricks", "has_the_recipe"],
@@ -33278,7 +34844,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_brick_stairs_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -33315,7 +34883,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
         criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -33353,7 +34923,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:sulfur_bricks_from_polished_sulfur_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
             criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -33394,7 +34966,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_bricks_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -33431,7 +35005,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_from_sulfur_spikes"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur_spike"]],
         criteria: &["has_sulfur_spike", "has_the_recipe"],
@@ -33468,7 +35044,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -33505,7 +35083,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_slab_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -33542,7 +35122,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -33579,7 +35161,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_stairs_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -33616,7 +35200,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_clay_block"]],
         criteria: &["has_clay_block", "has_the_recipe"],
@@ -33651,7 +35237,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tinted_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_amethyst_shard"]],
         criteria: &["has_amethyst_shard", "has_the_recipe"],
@@ -33686,7 +35274,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_brick_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff_bricks"]],
         criteria: &["has_the_recipe", "has_tuff_bricks"],
@@ -33724,7 +35314,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:tuff_brick_slab_from_polished_tuff_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_tuff"]],
             criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -33766,7 +35358,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:tuff_brick_slab_from_tuff_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_tuff_bricks"]],
             criteria: &["has_the_recipe", "has_tuff_bricks"],
@@ -33807,7 +35401,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_brick_slab_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -33844,7 +35440,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_brick_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff_bricks"]],
         criteria: &["has_the_recipe", "has_tuff_bricks"],
@@ -33882,7 +35480,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:tuff_brick_stairs_from_polished_tuff_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_tuff"]],
             criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -33924,7 +35524,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:tuff_brick_stairs_from_tuff_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_tuff_bricks"]],
             criteria: &["has_the_recipe", "has_tuff_bricks"],
@@ -33965,7 +35567,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_brick_stairs_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -34002,7 +35606,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_bricks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_tuff"]],
         criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -34039,7 +35645,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_bricks_from_polished_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_tuff"]],
         criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -34078,7 +35686,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_bricks_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -34115,7 +35725,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -34150,7 +35762,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_slab_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -34187,7 +35801,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -34224,7 +35840,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_stairs_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -34261,7 +35879,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_hyphae"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -34296,7 +35916,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_planks"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_logs"]],
         criteria: &["has_logs", "has_the_recipe"],
@@ -34331,7 +35953,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -34366,7 +35990,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -34401,7 +36027,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_chiseled_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_cut_copper_slab"]],
         criteria: &["has_the_recipe", "has_waxed_cut_copper_slab"],
@@ -34438,7 +36066,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_chiseled_copper_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_chiseled_copper"]],
         criteria: &["has_chiseled_copper", "has_the_recipe"],
@@ -34478,7 +36108,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_chiseled_copper_from_waxed_copper_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_copper_block"]],
         criteria: &["has_the_recipe", "has_waxed_copper_block"],
@@ -34518,7 +36150,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_chiseled_copper_from_waxed_cut_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_cut_copper"],
@@ -34555,7 +36189,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_bars_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_bars"]],
         criteria: &["has_copper_bars", "has_the_recipe"],
@@ -34592,7 +36228,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_block_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_block"]],
         criteria: &["has_copper_block", "has_the_recipe"],
@@ -34629,7 +36267,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_chain_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_chain"]],
         criteria: &["has_copper_chain", "has_the_recipe"],
@@ -34666,7 +36306,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_chest_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_chest"]],
         criteria: &["has_copper_chest", "has_the_recipe"],
@@ -34705,7 +36347,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_golem_statue_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_golem_statue"]],
         criteria: &["has_copper_golem_statue", "has_the_recipe"],
@@ -34742,7 +36386,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_grate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_copper_block"]],
         criteria: &["has_the_recipe", "has_waxed_copper_block"],
@@ -34777,7 +36423,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_grate_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_grate"]],
         criteria: &["has_copper_grate", "has_the_recipe"],
@@ -34817,7 +36465,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_grate_from_waxed_copper_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_copper_block"]],
         criteria: &["has_the_recipe", "has_waxed_copper_block"],
@@ -34856,7 +36506,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_lantern_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_lantern"]],
         criteria: &["has_copper_lantern", "has_the_recipe"],
@@ -34893,7 +36545,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_cut_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_copper_block"]],
         criteria: &["has_the_recipe", "has_waxed_copper_block"],
@@ -34928,7 +36582,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_cut_copper_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_copper"]],
         criteria: &["has_cut_copper", "has_the_recipe"],
@@ -34968,7 +36624,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_cut_copper_from_waxed_copper_block_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_waxed_copper_block"]],
             criteria: &["has_the_recipe", "has_waxed_copper_block"],
@@ -35007,7 +36665,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_cut_copper_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_cut_copper"],
@@ -35044,7 +36704,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_cut_copper_slab_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_copper_slab"]],
         criteria: &["has_cut_copper_slab", "has_the_recipe"],
@@ -35084,7 +36746,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_cut_copper_slab_from_waxed_copper_block_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_copper_block"]],
         criteria: &["has_the_recipe", "has_waxed_copper_block"],
@@ -35124,7 +36788,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_cut_copper_slab_from_waxed_cut_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_cut_copper"],
@@ -35161,7 +36827,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_cut_copper_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_cut_copper"],
@@ -35200,7 +36868,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_cut_copper_stairs_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cut_copper_stairs"]],
         criteria: &["has_cut_copper_stairs", "has_the_recipe"],
@@ -35230,7 +36900,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_CUT_COPPER_STAIRS_FROM_WAXED_COPPER_BLOCK_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_copper_block"]] , criteria : & ["has_the_recipe" , "has_waxed_copper_block"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting") , } , AdvancementCriterion { name : "has_waxed_copper_block" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_copper_block"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_CUT_COPPER_STAIRS_FROM_WAXED_COPPER_BLOCK_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_copper_block"]] , criteria : & ["has_the_recipe" , "has_waxed_copper_block"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting") , } , AdvancementCriterion { name : "has_waxed_copper_block" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_copper_block"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_CUT_COPPER_STAIRS_FROM_WAXED_CUT_COPPER_STONECUTTING:
         &Self = &Self {
         id: Identifier::vanilla_static(
@@ -35241,7 +36911,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_cut_copper_stairs_from_waxed_cut_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_cut_copper"],
@@ -35278,7 +36950,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_chiseled_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_exposed_cut_copper_slab"]],
         criteria: &["has_the_recipe", "has_waxed_exposed_cut_copper_slab"],
@@ -35317,7 +36991,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_chiseled_copper_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_chiseled_copper"]],
         criteria: &["has_exposed_chiseled_copper", "has_the_recipe"],
@@ -35347,8 +37023,8 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CHISELED_COPPER_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_chiseled_copper_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CHISELED_COPPER_FROM_WAXED_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_chiseled_copper_from_waxed_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CHISELED_COPPER_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_chiseled_copper_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CHISELED_COPPER_FROM_WAXED_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_chiseled_copper_from_waxed_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_COPPER_BARS_FROM_HONEYCOMB: &Self = &Self {
         id: Identifier::vanilla_static(
             "recipes/building_blocks/waxed_exposed_copper_bars_from_honeycomb",
@@ -35358,7 +37034,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_bars_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper_bars"]],
         criteria: &["has_exposed_copper_bars", "has_the_recipe"],
@@ -35397,7 +37075,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_chain_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper_chain"]],
         criteria: &["has_exposed_copper_chain", "has_the_recipe"],
@@ -35436,7 +37116,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_chest_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper_chest"]],
         criteria: &["has_exposed_copper_chest", "has_the_recipe"],
@@ -35475,7 +37157,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper"]],
         criteria: &["has_exposed_copper", "has_the_recipe"],
@@ -35515,7 +37199,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_exposed_copper_golem_statue_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_exposed_copper_golem_statue"]],
             criteria: &["has_exposed_copper_golem_statue", "has_the_recipe"],
@@ -35554,7 +37240,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_grate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_exposed_copper"]],
         criteria: &["has_the_recipe", "has_waxed_exposed_copper"],
@@ -35593,7 +37281,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_grate_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper_grate"]],
         criteria: &["has_exposed_copper_grate", "has_the_recipe"],
@@ -35623,7 +37313,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_COPPER_GRATE_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_copper_grate_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_exposed_copper_grate_from_waxed_exposed_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_copper_grate_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_COPPER_GRATE_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_copper_grate_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_exposed_copper_grate_from_waxed_exposed_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_copper_grate_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_COPPER_LANTERN_FROM_HONEYCOMB: &Self = &Self {
         id: Identifier::vanilla_static(
             "recipes/building_blocks/waxed_exposed_copper_lantern_from_honeycomb",
@@ -35633,7 +37323,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_lantern_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper_lantern"]],
         criteria: &["has_exposed_copper_lantern", "has_the_recipe"],
@@ -35670,7 +37362,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_cut_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_exposed_copper"]],
         criteria: &["has_the_recipe", "has_waxed_exposed_copper"],
@@ -35709,7 +37403,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_cut_copper_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_cut_copper"]],
         criteria: &["has_exposed_cut_copper", "has_the_recipe"],
@@ -35739,7 +37435,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_exposed_cut_copper_from_waxed_exposed_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_exposed_cut_copper_from_waxed_exposed_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_SLAB: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/waxed_exposed_cut_copper_slab"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -35747,7 +37443,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_cut_copper_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_exposed_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_exposed_cut_copper"],
@@ -35786,7 +37484,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_cut_copper_slab_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_cut_copper_slab"]],
         criteria: &["has_exposed_cut_copper_slab", "has_the_recipe"],
@@ -35816,8 +37516,8 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_SLAB_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_slab_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_SLAB_FROM_WAXED_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_slab_from_waxed_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_SLAB_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_slab_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_SLAB_FROM_WAXED_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_slab_from_waxed_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/waxed_exposed_cut_copper_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -35825,7 +37525,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_cut_copper_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_exposed_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_exposed_cut_copper"],
@@ -35865,7 +37567,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_exposed_cut_copper_stairs_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_exposed_cut_copper_stairs"]],
             criteria: &["has_exposed_cut_copper_stairs", "has_the_recipe"],
@@ -35897,8 +37601,8 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_STAIRS_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_stairs_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_STAIRS_FROM_WAXED_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_stairs_from_waxed_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_STAIRS_FROM_WAXED_EXPOSED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_stairs_from_waxed_exposed_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_CUT_COPPER_STAIRS_FROM_WAXED_EXPOSED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_exposed_cut_copper_stairs_from_waxed_exposed_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_exposed_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_exposed_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_exposed_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_exposed_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_EXPOSED_LIGHTNING_ROD_FROM_HONEYCOMB: &Self = &Self {
         id: Identifier::vanilla_static(
             "recipes/building_blocks/waxed_exposed_lightning_rod_from_honeycomb",
@@ -35908,7 +37612,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_lightning_rod_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_lightning_rod"]],
         criteria: &["has_exposed_lightning_rod", "has_the_recipe"],
@@ -35947,7 +37653,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_lightning_rod_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lightning_rod"]],
         criteria: &["has_lightning_rod", "has_the_recipe"],
@@ -35984,7 +37692,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_chiseled_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_oxidized_cut_copper_slab"]],
         criteria: &["has_the_recipe", "has_waxed_oxidized_cut_copper_slab"],
@@ -36024,7 +37734,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_oxidized_chiseled_copper_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_oxidized_chiseled_copper"]],
             criteria: &["has_oxidized_chiseled_copper", "has_the_recipe"],
@@ -36056,8 +37768,8 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CHISELED_COPPER_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_chiseled_copper_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CHISELED_COPPER_FROM_WAXED_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_chiseled_copper_from_waxed_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CHISELED_COPPER_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_chiseled_copper_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CHISELED_COPPER_FROM_WAXED_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_chiseled_copper_from_waxed_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_COPPER_BARS_FROM_HONEYCOMB: &Self = &Self {
         id: Identifier::vanilla_static(
             "recipes/building_blocks/waxed_oxidized_copper_bars_from_honeycomb",
@@ -36067,7 +37779,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_bars_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper_bars"]],
         criteria: &["has_oxidized_copper_bars", "has_the_recipe"],
@@ -36106,7 +37820,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_chain_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper_chain"]],
         criteria: &["has_oxidized_copper_chain", "has_the_recipe"],
@@ -36145,7 +37861,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_chest_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper_chest"]],
         criteria: &["has_oxidized_copper_chest", "has_the_recipe"],
@@ -36184,7 +37902,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper"]],
         criteria: &["has_oxidized_copper", "has_the_recipe"],
@@ -36224,7 +37944,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_oxidized_copper_golem_statue_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_oxidized_copper_golem_statue"]],
             criteria: &["has_oxidized_copper_golem_statue", "has_the_recipe"],
@@ -36263,7 +37985,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_grate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_oxidized_copper"]],
         criteria: &["has_the_recipe", "has_waxed_oxidized_copper"],
@@ -36302,7 +38026,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_grate_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper_grate"]],
         criteria: &["has_oxidized_copper_grate", "has_the_recipe"],
@@ -36332,7 +38058,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_COPPER_GRATE_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_copper_grate_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_oxidized_copper_grate_from_waxed_oxidized_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_copper_grate_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_COPPER_GRATE_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_copper_grate_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_oxidized_copper_grate_from_waxed_oxidized_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_copper_grate_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_COPPER_LANTERN_FROM_HONEYCOMB: &Self = &Self {
         id: Identifier::vanilla_static(
             "recipes/building_blocks/waxed_oxidized_copper_lantern_from_honeycomb",
@@ -36342,7 +38068,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_lantern_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper_lantern"]],
         criteria: &["has_oxidized_copper_lantern", "has_the_recipe"],
@@ -36379,7 +38107,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_cut_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_oxidized_copper"]],
         criteria: &["has_the_recipe", "has_waxed_oxidized_copper"],
@@ -36418,7 +38148,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_cut_copper_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_cut_copper"]],
         criteria: &["has_oxidized_cut_copper", "has_the_recipe"],
@@ -36448,7 +38180,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_oxidized_cut_copper_from_waxed_oxidized_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_oxidized_cut_copper_from_waxed_oxidized_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_SLAB: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/waxed_oxidized_cut_copper_slab"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -36456,7 +38188,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_cut_copper_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_oxidized_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_oxidized_cut_copper"],
@@ -36496,7 +38230,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_oxidized_cut_copper_slab_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_oxidized_cut_copper_slab"]],
             criteria: &["has_oxidized_cut_copper_slab", "has_the_recipe"],
@@ -36528,8 +38264,8 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_SLAB_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_slab_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_SLAB_FROM_WAXED_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_slab_from_waxed_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_SLAB_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_slab_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_SLAB_FROM_WAXED_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_slab_from_waxed_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/waxed_oxidized_cut_copper_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -36537,7 +38273,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_cut_copper_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_oxidized_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_oxidized_cut_copper"],
@@ -36577,7 +38315,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_oxidized_cut_copper_stairs_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_oxidized_cut_copper_stairs"]],
             criteria: &["has_oxidized_cut_copper_stairs", "has_the_recipe"],
@@ -36609,8 +38349,8 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_STAIRS_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_STAIRS_FROM_WAXED_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_STAIRS_FROM_WAXED_OXIDIZED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_CUT_COPPER_STAIRS_FROM_WAXED_OXIDIZED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_oxidized_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_oxidized_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_oxidized_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_oxidized_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_OXIDIZED_LIGHTNING_ROD_FROM_HONEYCOMB: &Self = &Self {
         id: Identifier::vanilla_static(
             "recipes/building_blocks/waxed_oxidized_lightning_rod_from_honeycomb",
@@ -36620,7 +38360,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_lightning_rod_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_lightning_rod"]],
         criteria: &["has_oxidized_lightning_rod", "has_the_recipe"],
@@ -36657,7 +38399,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_chiseled_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_weathered_cut_copper_slab"]],
         criteria: &["has_the_recipe", "has_waxed_weathered_cut_copper_slab"],
@@ -36697,7 +38441,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_weathered_chiseled_copper_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_weathered_chiseled_copper"]],
             criteria: &["has_the_recipe", "has_weathered_chiseled_copper"],
@@ -36729,8 +38475,8 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CHISELED_COPPER_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_chiseled_copper_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CHISELED_COPPER_FROM_WAXED_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_chiseled_copper_from_waxed_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CHISELED_COPPER_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_chiseled_copper_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CHISELED_COPPER_FROM_WAXED_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_chiseled_copper_from_waxed_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_COPPER_BARS_FROM_HONEYCOMB: &Self = &Self {
         id: Identifier::vanilla_static(
             "recipes/building_blocks/waxed_weathered_copper_bars_from_honeycomb",
@@ -36740,7 +38486,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_bars_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper_bars"]],
         criteria: &["has_the_recipe", "has_weathered_copper_bars"],
@@ -36779,7 +38527,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_chain_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper_chain"]],
         criteria: &["has_the_recipe", "has_weathered_copper_chain"],
@@ -36818,7 +38568,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_chest_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper_chest"]],
         criteria: &["has_the_recipe", "has_weathered_copper_chest"],
@@ -36857,7 +38609,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper"]],
         criteria: &["has_the_recipe", "has_weathered_copper"],
@@ -36897,7 +38651,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_weathered_copper_golem_statue_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_weathered_copper_golem_statue"]],
             criteria: &["has_the_recipe", "has_weathered_copper_golem_statue"],
@@ -36936,7 +38692,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_grate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_weathered_copper"]],
         criteria: &["has_the_recipe", "has_waxed_weathered_copper"],
@@ -36975,7 +38733,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_grate_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper_grate"]],
         criteria: &["has_the_recipe", "has_weathered_copper_grate"],
@@ -37005,7 +38765,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_COPPER_GRATE_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_copper_grate_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_weathered_copper_grate_from_waxed_weathered_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_copper_grate_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_COPPER_GRATE_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_copper_grate_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_weathered_copper_grate_from_waxed_weathered_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_copper_grate_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_COPPER_LANTERN_FROM_HONEYCOMB: &Self =
         &Self {
             id: Identifier::vanilla_static(
@@ -37016,7 +38776,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_weathered_copper_lantern_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_weathered_copper_lantern"]],
             criteria: &["has_the_recipe", "has_weathered_copper_lantern"],
@@ -37055,7 +38817,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_cut_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_weathered_copper"]],
         criteria: &["has_the_recipe", "has_waxed_weathered_copper"],
@@ -37094,7 +38858,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_cut_copper_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_cut_copper"]],
         criteria: &["has_the_recipe", "has_weathered_cut_copper"],
@@ -37124,7 +38890,7 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_weathered_cut_copper_from_waxed_weathered_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_weathered_cut_copper_from_waxed_weathered_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_SLAB: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/waxed_weathered_cut_copper_slab"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -37132,7 +38898,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_cut_copper_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_weathered_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_weathered_cut_copper"],
@@ -37172,7 +38940,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_weathered_cut_copper_slab_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_weathered_cut_copper_slab"]],
             criteria: &["has_the_recipe", "has_weathered_cut_copper_slab"],
@@ -37204,8 +38974,8 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_SLAB_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_slab_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_SLAB_FROM_WAXED_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_slab_from_waxed_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_SLAB_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_slab_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_SLAB_FROM_WAXED_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_slab_from_waxed_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/waxed_weathered_cut_copper_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -37213,7 +38983,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_cut_copper_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_weathered_cut_copper"]],
         criteria: &["has_the_recipe", "has_waxed_weathered_cut_copper"],
@@ -37253,7 +39025,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:waxed_weathered_cut_copper_stairs_from_honeycomb"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_weathered_cut_copper_stairs"]],
             criteria: &["has_the_recipe", "has_weathered_cut_copper_stairs"],
@@ -37285,8 +39059,8 @@ impl Advancement {
                 },
             ],
         };
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_STAIRS_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_stairs_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_STAIRS_FROM_WAXED_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_stairs_from_waxed_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_STAIRS_FROM_WAXED_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_stairs_from_waxed_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_CUT_COPPER_STAIRS_FROM_WAXED_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/waxed_weathered_cut_copper_stairs_from_waxed_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_waxed_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_waxed_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_waxed_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:waxed_weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WAXED_WEATHERED_LIGHTNING_ROD_FROM_HONEYCOMB: &Self = &Self {
         id: Identifier::vanilla_static(
             "recipes/building_blocks/waxed_weathered_lightning_rod_from_honeycomb",
@@ -37296,7 +39070,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_lightning_rod_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_lightning_rod"]],
         criteria: &["has_the_recipe", "has_weathered_lightning_rod"],
@@ -37333,7 +39109,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:weathered_chiseled_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slab"]],
         criteria: &["has_slab", "has_the_recipe"],
@@ -37363,8 +39141,8 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CHISELED_COPPER_FROM_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_chiseled_copper_from_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:weathered_chiseled_copper_from_weathered_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_chiseled_copper_from_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CHISELED_COPPER_FROM_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_chiseled_copper_from_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:weathered_chiseled_copper_from_weathered_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_chiseled_copper_from_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CHISELED_COPPER_FROM_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_chiseled_copper_from_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:weathered_chiseled_copper_from_weathered_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_chiseled_copper_from_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CHISELED_COPPER_FROM_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_chiseled_copper_from_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:weathered_chiseled_copper_from_weathered_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_chiseled_copper_from_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WEATHERED_COPPER_GRATE: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/weathered_copper_grate"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -37372,7 +39150,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:weathered_copper_grate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper"]],
         criteria: &["has_the_recipe", "has_weathered_copper"],
@@ -37412,7 +39192,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:weathered_copper_grate_from_weathered_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper"]],
         criteria: &["has_the_recipe", "has_weathered_copper"],
@@ -37449,7 +39231,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:weathered_cut_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper"]],
         criteria: &["has_the_recipe", "has_weathered_copper"],
@@ -37487,7 +39271,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:weathered_cut_copper_from_weathered_copper_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper"]],
         criteria: &["has_the_recipe", "has_weathered_copper"],
@@ -37524,7 +39310,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:weathered_cut_copper_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_cut_copper"]],
         criteria: &["has_the_recipe", "has_weathered_cut_copper"],
@@ -37554,8 +39342,8 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CUT_COPPER_SLAB_FROM_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_cut_copper_slab_from_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:weathered_cut_copper_slab_from_weathered_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_cut_copper_slab_from_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CUT_COPPER_SLAB_FROM_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_cut_copper_slab_from_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:weathered_cut_copper_slab_from_weathered_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_cut_copper_slab_from_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CUT_COPPER_SLAB_FROM_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_cut_copper_slab_from_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:weathered_cut_copper_slab_from_weathered_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_cut_copper_slab_from_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CUT_COPPER_SLAB_FROM_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_cut_copper_slab_from_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:weathered_cut_copper_slab_from_weathered_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_cut_copper_slab_from_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CUT_COPPER_STAIRS: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/weathered_cut_copper_stairs"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -37563,7 +39351,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:weathered_cut_copper_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_cut_copper"]],
         criteria: &["has_the_recipe", "has_weathered_cut_copper"],
@@ -37593,8 +39383,8 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CUT_COPPER_STAIRS_FROM_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_cut_copper_stairs_from_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:weathered_cut_copper_stairs_from_weathered_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_cut_copper_stairs_from_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
-    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CUT_COPPER_STAIRS_FROM_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_cut_copper_stairs_from_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:weathered_cut_copper_stairs_from_weathered_cut_copper_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_cut_copper_stairs_from_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CUT_COPPER_STAIRS_FROM_WEATHERED_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_cut_copper_stairs_from_weathered_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:weathered_cut_copper_stairs_from_weathered_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_weathered_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_cut_copper_stairs_from_weathered_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
+    pub const RECIPES_BUILDING_BLOCKS_WEATHERED_CUT_COPPER_STAIRS_FROM_WEATHERED_CUT_COPPER_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/building_blocks/weathered_cut_copper_stairs_from_weathered_cut_copper_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:weathered_cut_copper_stairs_from_weathered_cut_copper_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_weathered_cut_copper"]] , criteria : & ["has_the_recipe" , "has_weathered_cut_copper"] , criteria_definitions : & [AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:weathered_cut_copper_stairs_from_weathered_cut_copper_stonecutting") , } , AdvancementCriterion { name : "has_weathered_cut_copper" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:weathered_cut_copper"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , }] , } ;
     pub const RECIPES_BUILDING_BLOCKS_WHITE_CONCRETE_POWDER: &Self = &Self {
         id: Identifier::vanilla_static("recipes/building_blocks/white_concrete_powder"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -37602,7 +39392,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -37653,7 +39445,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_concrete"]],
         criteria: &["has_the_recipe", "has_white_concrete"],
@@ -37691,7 +39485,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:white_concrete_slab_from_white_concrete_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_white_concrete"]],
             criteria: &["has_the_recipe", "has_white_concrete"],
@@ -37730,7 +39526,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_concrete"]],
         criteria: &["has_the_recipe", "has_white_concrete"],
@@ -37768,7 +39566,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_concrete_stairs_from_white_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_concrete"]],
         criteria: &["has_the_recipe", "has_white_concrete"],
@@ -37805,7 +39605,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -37840,7 +39642,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -37875,7 +39679,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_wool_from_string"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_string"]],
         criteria: &["has_string", "has_the_recipe"],
@@ -37912,7 +39718,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_wool"]],
         criteria: &["has_the_recipe", "has_white_wool"],
@@ -37947,7 +39755,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_wool"]],
         criteria: &["has_the_recipe", "has_white_wool"],
@@ -37982,7 +39792,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_concrete_powder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sand", "has_gravel"]],
         criteria: &["has_gravel", "has_sand", "has_the_recipe"],
@@ -38035,7 +39847,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_concrete_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_concrete"]],
         criteria: &["has_the_recipe", "has_yellow_concrete"],
@@ -38073,7 +39887,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_concrete_slab_from_yellow_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_concrete"]],
         criteria: &["has_the_recipe", "has_yellow_concrete"],
@@ -38110,7 +39926,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_concrete_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_concrete"]],
         criteria: &["has_the_recipe", "has_yellow_concrete"],
@@ -38150,7 +39968,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_concrete_stairs_from_yellow_concrete_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_concrete"]],
         criteria: &["has_the_recipe", "has_yellow_concrete"],
@@ -38187,7 +40007,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_stained_glass"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -38222,7 +40044,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_terracotta"]],
         criteria: &["has_terracotta", "has_the_recipe"],
@@ -38257,7 +40081,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_wool_slab"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_wool"]],
         criteria: &["has_the_recipe", "has_yellow_wool"],
@@ -38292,7 +40118,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_wool_stairs"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_wool"]],
         criteria: &["has_the_recipe", "has_yellow_wool"],
@@ -38327,7 +40155,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:arrow"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_feather", "has_flint"]],
         criteria: &["has_feather", "has_flint", "has_the_recipe"],
@@ -38378,7 +40208,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -38413,7 +40245,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -38448,7 +40282,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bow"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_string"]],
         criteria: &["has_string", "has_the_recipe"],
@@ -38483,7 +40319,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -38518,7 +40356,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_boots"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -38553,7 +40393,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_chestplate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -38588,7 +40430,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_helmet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -38623,7 +40467,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_leggings"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -38658,7 +40504,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_spear"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -38693,7 +40541,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_sword"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -38728,7 +40578,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crossbow"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -38805,7 +40657,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -38840,7 +40694,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_boots"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -38875,7 +40731,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_chestplate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -38910,7 +40768,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_helmet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -38945,7 +40805,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_leggings"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -38980,7 +40842,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_spear"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -39015,7 +40879,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_sword"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -39050,7 +40916,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_black_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39085,7 +40953,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_blue_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39120,7 +40990,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_brown_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39155,7 +41027,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_cyan_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39190,7 +41064,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_gray_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39225,7 +41101,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_green_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39260,7 +41138,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_blue_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39297,7 +41177,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_gray_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39334,7 +41216,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_lime_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39369,7 +41253,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_magenta_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39404,7 +41290,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_orange_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39439,7 +41327,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_pink_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39474,7 +41364,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_purple_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39509,7 +41401,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_red_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39544,7 +41438,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_white_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39579,7 +41475,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_yellow_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -39614,7 +41512,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_boots"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -39649,7 +41549,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_chestplate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -39684,7 +41586,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_helmet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -39719,7 +41623,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_leggings"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -39754,7 +41660,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_spear"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -39789,7 +41697,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_sword"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -39824,7 +41734,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -39859,7 +41771,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -39894,7 +41808,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_boots"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -39929,7 +41845,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_chestplate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -39964,7 +41882,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_helmet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -39999,7 +41919,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_leggings"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -40034,7 +41956,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_spear"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -40069,7 +41993,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_sword"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -40104,7 +42030,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_boots"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather"]],
         criteria: &["has_leather", "has_the_recipe"],
@@ -40139,7 +42067,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_chestplate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather"]],
         criteria: &["has_leather", "has_the_recipe"],
@@ -40174,7 +42104,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_helmet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather"]],
         criteria: &["has_leather", "has_the_recipe"],
@@ -40209,7 +42141,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_leggings"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather"]],
         criteria: &["has_leather", "has_the_recipe"],
@@ -40244,7 +42178,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -40279,7 +42215,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -40314,7 +42252,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -40349,7 +42289,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mace"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_breeze_rod", "has_heavy_core"]],
         criteria: &["has_breeze_rod", "has_heavy_core", "has_the_recipe"],
@@ -40400,7 +42342,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -40435,7 +42379,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_boots_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -40472,7 +42418,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_chestplate_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -40509,7 +42457,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_helmet_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -40546,7 +42496,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_horse_armor_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -40583,7 +42535,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_leggings_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -40620,7 +42574,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_nautilus_armor_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -40657,7 +42613,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_spear_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -40694,7 +42652,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_sword_smithing"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_ingot"]],
         criteria: &["has_netherite_ingot", "has_the_recipe"],
@@ -40731,7 +42691,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -40766,7 +42728,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -40801,7 +42765,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -40836,7 +42802,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -40871,7 +42839,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:saddle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather"]],
         criteria: &["has_leather", "has_the_recipe"],
@@ -40906,7 +42876,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:shield"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -40941,7 +42913,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spectral_arrow"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glowstone_dust"]],
         criteria: &["has_glowstone_dust", "has_the_recipe"],
@@ -40976,7 +42950,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_spear"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -41011,7 +42987,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_sword"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -41046,7 +43024,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:turtle_helmet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_turtle_scute"]],
         criteria: &["has_the_recipe", "has_turtle_scute"],
@@ -41081,7 +43061,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -41116,7 +43098,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wolf_armor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_armadillo_scute"]],
         criteria: &["has_armadillo_scute", "has_the_recipe"],
@@ -41151,7 +43135,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wooden_spear"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stick"]],
         criteria: &["has_stick", "has_the_recipe"],
@@ -41186,7 +43172,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wooden_sword"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stick"]],
         criteria: &["has_stick", "has_the_recipe"],
@@ -41221,7 +43209,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_harness"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_ghast"]],
         criteria: &["has_dried_ghast", "has_the_recipe"],
@@ -41256,7 +43246,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -41291,7 +43283,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -41326,7 +43320,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_acacia_log"]],
         criteria: &["has_stripped_acacia_log", "has_the_recipe"],
@@ -41361,7 +43357,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -41396,7 +43394,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:andesite_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_andesite"]],
         criteria: &["has_andesite", "has_the_recipe"],
@@ -41433,7 +43433,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:andesite_wall_from_andesite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_andesite"]],
         criteria: &["has_andesite", "has_the_recipe"],
@@ -41470,7 +43472,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:anvil"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_block"]],
         criteria: &["has_iron_block", "has_the_recipe"],
@@ -41505,7 +43509,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:armor_stand"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone_slab"]],
         criteria: &["has_stone_slab", "has_the_recipe"],
@@ -41540,7 +43546,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -41575,7 +43583,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -41610,7 +43620,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_mosaic"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bamboo_slab"]],
         criteria: &["has_bamboo_slab", "has_the_recipe"],
@@ -41645,7 +43657,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_bamboo_block"]],
         criteria: &["has_stripped_bamboo_block", "has_the_recipe"],
@@ -41680,7 +43694,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -41715,7 +43731,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:barrel"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks", "has_wood_slab"]],
         criteria: &["has_planks", "has_the_recipe", "has_wood_slab"],
@@ -41766,7 +43784,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:beehive"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_honeycomb"]],
         criteria: &["has_honeycomb", "has_the_recipe"],
@@ -41801,7 +43821,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -41836,7 +43858,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -41871,7 +43895,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_birch_log"]],
         criteria: &["has_stripped_birch_log", "has_the_recipe"],
@@ -41906,7 +43932,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -41941,7 +43969,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_wool"]],
         criteria: &["has_black_wool", "has_the_recipe"],
@@ -41976,7 +44006,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_wool"]],
         criteria: &["has_black_wool", "has_the_recipe"],
@@ -42011,7 +44043,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_dye"]],
         criteria: &["has_black_dye", "has_the_recipe"],
@@ -42046,7 +44080,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_wool"]],
         criteria: &["has_black_wool", "has_the_recipe"],
@@ -42081,7 +44117,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_wool_slab"]],
         criteria: &["has_black_wool_slab", "has_the_recipe"],
@@ -42116,7 +44154,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_black_terracotta"]],
         criteria: &["has_black_terracotta", "has_the_recipe"],
@@ -42153,7 +44193,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -42188,7 +44230,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -42227,7 +44271,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_black_dye"]],
         criteria: &["has_black_dye", "has_glass_pane", "has_the_recipe"],
@@ -42280,7 +44326,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blackstone_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -42317,7 +44365,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blackstone_wall_from_blackstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -42354,7 +44404,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blast_furnace"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smooth_stone"]],
         criteria: &["has_smooth_stone", "has_the_recipe"],
@@ -42389,7 +44441,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_wool"]],
         criteria: &["has_blue_wool", "has_the_recipe"],
@@ -42424,7 +44478,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_wool"]],
         criteria: &["has_blue_wool", "has_the_recipe"],
@@ -42459,7 +44515,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_dye"]],
         criteria: &["has_blue_dye", "has_the_recipe"],
@@ -42494,7 +44552,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_wool"]],
         criteria: &["has_blue_wool", "has_the_recipe"],
@@ -42529,7 +44589,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_wool_slab"]],
         criteria: &["has_blue_wool_slab", "has_the_recipe"],
@@ -42564,7 +44626,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_terracotta"]],
         criteria: &["has_blue_terracotta", "has_the_recipe"],
@@ -42601,7 +44665,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -42636,7 +44702,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -42675,7 +44743,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_blue_dye"]],
         criteria: &["has_blue_dye", "has_glass_pane", "has_the_recipe"],
@@ -42728,7 +44798,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bricks"]],
         criteria: &["has_bricks", "has_the_recipe"],
@@ -42763,7 +44835,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brick_wall_from_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bricks"]],
         criteria: &["has_bricks", "has_the_recipe"],
@@ -42800,7 +44874,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_wool"]],
         criteria: &["has_brown_wool", "has_the_recipe"],
@@ -42835,7 +44911,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_wool"]],
         criteria: &["has_brown_wool", "has_the_recipe"],
@@ -42870,7 +44948,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_dye"]],
         criteria: &["has_brown_dye", "has_the_recipe"],
@@ -42905,7 +44985,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_wool"]],
         criteria: &["has_brown_wool", "has_the_recipe"],
@@ -42940,7 +45022,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_wool_slab"]],
         criteria: &["has_brown_wool_slab", "has_the_recipe"],
@@ -42975,7 +45059,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brown_terracotta"]],
         criteria: &["has_brown_terracotta", "has_the_recipe"],
@@ -43012,7 +45098,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -43047,7 +45135,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -43086,7 +45176,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_brown_dye"]],
         criteria: &["has_brown_dye", "has_glass_pane", "has_the_recipe"],
@@ -43139,7 +45231,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:campfire"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stick", "has_coal"]],
         criteria: &["has_coal", "has_stick", "has_the_recipe"],
@@ -43190,7 +45284,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_string", "has_honeycomb"]],
         criteria: &["has_honeycomb", "has_string", "has_the_recipe"],
@@ -43241,7 +45337,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cartography_table"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_paper"]],
         criteria: &["has_paper", "has_the_recipe"],
@@ -43276,7 +45374,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -43311,7 +45411,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -43346,7 +45448,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_cherry_log"]],
         criteria: &["has_stripped_cherry_log", "has_the_recipe"],
@@ -43381,7 +45485,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -43416,7 +45522,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:chest"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lots_of_items"]],
         criteria: &["has_lots_of_items", "has_the_recipe"],
@@ -43443,7 +45551,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar_bricks"]],
         criteria: &["has_cinnabar_bricks", "has_the_recipe"],
@@ -43481,7 +45591,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cinnabar_brick_wall_from_cinnabar_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cinnabar_bricks"]],
             criteria: &["has_cinnabar_bricks", "has_the_recipe"],
@@ -43522,7 +45634,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_brick_wall_from_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -43562,7 +45676,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cinnabar_brick_wall_from_polished_cinnabar_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
             criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -43601,7 +45717,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -43638,7 +45756,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cinnabar_wall_from_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cinnabar"]],
         criteria: &["has_cinnabar", "has_the_recipe"],
@@ -43675,7 +45795,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobbled_deepslate_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -43715,7 +45837,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobbled_deepslate_wall_from_cobbled_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -43755,7 +45879,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:cobbled_deepslate_wall_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -43794,7 +45920,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobblestone_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -43831,7 +45959,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobblestone_wall_from_cobblestone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -43870,7 +46000,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cobblestone_wall_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -43907,7 +46039,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:composter"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wood_slab"]],
         criteria: &["has_the_recipe", "has_wood_slab"],
@@ -43942,7 +46076,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_bars"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -43977,7 +46113,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_chain"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_nugget", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_copper_nugget", "has_the_recipe"],
@@ -44028,7 +46166,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_chest"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_chest"]],
         criteria: &["has_copper_chest", "has_the_recipe"],
@@ -44063,7 +46203,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_lantern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_torch"]],
         criteria: &["has_copper_torch", "has_the_recipe"],
@@ -44098,7 +46240,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_torch"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_nugget"]],
         criteria: &["has_copper_nugget", "has_the_recipe"],
@@ -44133,7 +46277,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crafting_table"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "unlock_right_away"]],
         criteria: &["has_the_recipe", "unlock_right_away"],
@@ -44157,7 +46303,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -44192,7 +46340,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -44227,7 +46377,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_crimson_stem"]],
         criteria: &["has_stripped_crimson_stem", "has_the_recipe"],
@@ -44262,7 +46414,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -44297,7 +46451,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_wool"]],
         criteria: &["has_cyan_wool", "has_the_recipe"],
@@ -44332,7 +46488,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_wool"]],
         criteria: &["has_cyan_wool", "has_the_recipe"],
@@ -44367,7 +46525,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_dye"]],
         criteria: &["has_cyan_dye", "has_the_recipe"],
@@ -44402,7 +46562,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_wool"]],
         criteria: &["has_cyan_wool", "has_the_recipe"],
@@ -44437,7 +46599,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_wool_slab"]],
         criteria: &["has_cyan_wool_slab", "has_the_recipe"],
@@ -44472,7 +46636,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cyan_terracotta"]],
         criteria: &["has_cyan_terracotta", "has_the_recipe"],
@@ -44509,7 +46675,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -44544,7 +46712,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -44583,7 +46753,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_cyan_dye"]],
         criteria: &["has_cyan_dye", "has_glass_pane", "has_the_recipe"],
@@ -44636,7 +46808,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -44671,7 +46845,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -44706,7 +46882,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_dark_oak_log"]],
         criteria: &["has_stripped_dark_oak_log", "has_the_recipe"],
@@ -44741,7 +46919,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -44776,7 +46956,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:decorated_pot_simple"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brick"]],
         criteria: &["has_brick", "has_the_recipe"],
@@ -44811,7 +46993,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
         criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -44849,7 +47033,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_brick_wall_from_cobbled_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
             criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -44891,7 +47077,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_brick_wall_from_deepslate_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
             criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -44932,7 +47120,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_brick_wall_from_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate"]],
         criteria: &["has_deepslate", "has_the_recipe"],
@@ -44972,7 +47162,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_brick_wall_from_polished_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
             criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -45011,7 +47203,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_tiles"]],
         criteria: &["has_deepslate_tiles", "has_the_recipe"],
@@ -45049,7 +47243,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tile_wall_from_cobbled_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
             criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -45091,7 +47287,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tile_wall_from_deepslate_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate_bricks"]],
             criteria: &["has_deepslate_bricks", "has_the_recipe"],
@@ -45132,7 +47330,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:deepslate_tile_wall_from_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate"]],
         criteria: &["has_deepslate", "has_the_recipe"],
@@ -45172,7 +47372,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tile_wall_from_deepslate_tiles_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate_tiles"]],
             criteria: &["has_deepslate_tiles", "has_the_recipe"],
@@ -45214,7 +47416,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:deepslate_tile_wall_from_polished_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
             criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -45253,7 +47457,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diorite_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diorite"]],
         criteria: &["has_diorite", "has_the_recipe"],
@@ -45290,7 +47496,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diorite_wall_from_diorite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diorite"]],
         criteria: &["has_diorite", "has_the_recipe"],
@@ -45327,7 +47535,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_black_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45362,7 +47572,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_black_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45397,7 +47609,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_black_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45432,7 +47646,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_blue_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45467,7 +47683,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_blue_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45502,7 +47720,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_blue_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45537,7 +47757,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_brown_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45572,7 +47794,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_brown_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45607,7 +47831,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_brown_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45642,7 +47868,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_cyan_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45677,7 +47905,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_cyan_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45712,7 +47942,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_cyan_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45747,7 +47979,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_gray_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45782,7 +48016,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_gray_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45817,7 +48053,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_gray_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45852,7 +48090,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_green_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45887,7 +48127,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_green_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45922,7 +48164,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_green_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45957,7 +48201,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_blue_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -45992,7 +48238,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_blue_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46027,7 +48275,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_blue_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46064,7 +48314,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_gray_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46099,7 +48351,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_gray_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46134,7 +48388,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_light_gray_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46171,7 +48427,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_lime_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46206,7 +48464,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_lime_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46241,7 +48501,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_lime_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46276,7 +48538,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_magenta_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46311,7 +48575,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_magenta_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46346,7 +48612,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_magenta_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46381,7 +48649,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_orange_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46416,7 +48686,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_orange_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46451,7 +48723,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_orange_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46486,7 +48760,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_pink_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46521,7 +48797,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_pink_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46556,7 +48834,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_pink_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46591,7 +48871,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_purple_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46626,7 +48908,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_purple_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46661,7 +48945,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_purple_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46696,7 +48982,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_red_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46731,7 +49019,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_red_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46766,7 +49056,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_red_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46801,7 +49093,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_white_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46836,7 +49130,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_white_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46871,7 +49167,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_white_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46906,7 +49204,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_yellow_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46941,7 +49241,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_yellow_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -46976,7 +49278,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dye_yellow_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_needed_dye"]],
         criteria: &["has_needed_dye", "has_the_recipe"],
@@ -47011,7 +49315,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:enchanting_table"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_obsidian"]],
         criteria: &["has_obsidian", "has_the_recipe"],
@@ -47046,7 +49352,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_crystal"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_ender_eye"]],
         criteria: &["has_ender_eye", "has_the_recipe"],
@@ -47081,7 +49389,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_rod"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_chorus_fruit_popped"]],
         criteria: &["has_chorus_fruit_popped", "has_the_recipe"],
@@ -47116,7 +49426,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_stone_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_end_stone_bricks"]],
         criteria: &["has_end_stone_bricks", "has_the_recipe"],
@@ -47154,7 +49466,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:end_stone_brick_wall_from_end_stone_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_end_stone_bricks"]],
             criteria: &["has_end_stone_bricks", "has_the_recipe"],
@@ -47195,7 +49509,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:end_stone_brick_wall_from_end_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_end_stone"]],
         criteria: &["has_end_stone", "has_the_recipe"],
@@ -47232,7 +49548,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:ender_chest"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_ender_eye"]],
         criteria: &["has_ender_eye", "has_the_recipe"],
@@ -47267,7 +49585,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:fletching_table"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_flint"]],
         criteria: &["has_flint", "has_the_recipe"],
@@ -47302,7 +49622,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:flower_pot"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_brick"]],
         criteria: &["has_brick", "has_the_recipe"],
@@ -47337,7 +49659,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:furnace"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -47372,7 +49696,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -47407,7 +49733,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:glow_item_frame"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_item_frame", "has_glow_ink_sac"]],
         criteria: &["has_glow_ink_sac", "has_item_frame", "has_the_recipe"],
@@ -47458,7 +49786,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_dandelion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_nugget", "has_dandelion"]],
         criteria: &["has_dandelion", "has_gold_nugget", "has_the_recipe"],
@@ -47509,7 +49839,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:granite_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_granite"]],
         criteria: &["has_granite", "has_the_recipe"],
@@ -47546,7 +49878,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:granite_wall_from_granite_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_granite"]],
         criteria: &["has_granite", "has_the_recipe"],
@@ -47583,7 +49917,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_wool"]],
         criteria: &["has_gray_wool", "has_the_recipe"],
@@ -47618,7 +49954,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_wool"]],
         criteria: &["has_gray_wool", "has_the_recipe"],
@@ -47653,7 +49991,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_dye"]],
         criteria: &["has_gray_dye", "has_the_recipe"],
@@ -47688,7 +50028,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_wool"]],
         criteria: &["has_gray_wool", "has_the_recipe"],
@@ -47723,7 +50065,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_wool_slab"]],
         criteria: &["has_gray_wool_slab", "has_the_recipe"],
@@ -47758,7 +50102,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_terracotta"]],
         criteria: &["has_gray_terracotta", "has_the_recipe"],
@@ -47795,7 +50141,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -47830,7 +50178,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -47869,7 +50219,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_gray_dye"]],
         criteria: &["has_glass_pane", "has_gray_dye", "has_the_recipe"],
@@ -47922,7 +50274,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_wool"]],
         criteria: &["has_green_wool", "has_the_recipe"],
@@ -47957,7 +50311,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_wool"]],
         criteria: &["has_green_wool", "has_the_recipe"],
@@ -47992,7 +50348,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_dye"]],
         criteria: &["has_green_dye", "has_the_recipe"],
@@ -48027,7 +50385,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_wool"]],
         criteria: &["has_green_wool", "has_the_recipe"],
@@ -48062,7 +50422,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_wool_slab"]],
         criteria: &["has_green_wool_slab", "has_the_recipe"],
@@ -48097,7 +50459,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_terracotta"]],
         criteria: &["has_green_terracotta", "has_the_recipe"],
@@ -48134,7 +50498,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -48169,7 +50535,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -48208,7 +50576,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_green_dye"]],
         criteria: &["has_glass_pane", "has_green_dye", "has_the_recipe"],
@@ -48261,7 +50631,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:grindstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone_slab"]],
         criteria: &["has_stone_slab", "has_the_recipe"],
@@ -48296,7 +50668,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:honeycomb_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_honeycomb"]],
         criteria: &["has_honeycomb", "has_the_recipe"],
@@ -48331,7 +50705,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_bars"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -48366,7 +50742,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_chain"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_nugget", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_iron_nugget", "has_the_recipe"],
@@ -48417,7 +50795,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:item_frame"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather"]],
         criteria: &["has_leather", "has_the_recipe"],
@@ -48452,7 +50832,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jukebox"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond"]],
         criteria: &["has_diamond", "has_the_recipe"],
@@ -48487,7 +50869,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -48522,7 +50906,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -48557,7 +50943,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_jungle_log"]],
         criteria: &["has_stripped_jungle_log", "has_the_recipe"],
@@ -48592,7 +50980,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -48627,7 +51017,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:ladder"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stick"]],
         criteria: &["has_stick", "has_the_recipe"],
@@ -48662,7 +51054,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lantern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_nugget", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_iron_nugget", "has_the_recipe"],
@@ -48713,7 +51107,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_wool"]],
         criteria: &["has_light_blue_wool", "has_the_recipe"],
@@ -48748,7 +51144,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_wool"]],
         criteria: &["has_light_blue_wool", "has_the_recipe"],
@@ -48783,7 +51181,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_dye"]],
         criteria: &["has_light_blue_dye", "has_the_recipe"],
@@ -48818,7 +51218,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_wool"]],
         criteria: &["has_light_blue_wool", "has_the_recipe"],
@@ -48853,7 +51255,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_wool_slab"]],
         criteria: &["has_light_blue_wool_slab", "has_the_recipe"],
@@ -48888,7 +51292,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_blue_terracotta"]],
         criteria: &["has_light_blue_terracotta", "has_the_recipe"],
@@ -48925,7 +51331,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -48962,7 +51370,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -49001,7 +51411,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_light_blue_dye"]],
         criteria: &["has_glass_pane", "has_light_blue_dye", "has_the_recipe"],
@@ -49054,7 +51466,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_wool"]],
         criteria: &["has_light_gray_wool", "has_the_recipe"],
@@ -49089,7 +51503,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_wool"]],
         criteria: &["has_light_gray_wool", "has_the_recipe"],
@@ -49124,7 +51540,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_dye"]],
         criteria: &["has_light_gray_dye", "has_the_recipe"],
@@ -49159,7 +51577,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_wool"]],
         criteria: &["has_light_gray_wool", "has_the_recipe"],
@@ -49194,7 +51614,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_wool_slab"]],
         criteria: &["has_light_gray_wool_slab", "has_the_recipe"],
@@ -49229,7 +51651,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_light_gray_terracotta"]],
         criteria: &["has_light_gray_terracotta", "has_the_recipe"],
@@ -49266,7 +51690,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -49303,7 +51729,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -49342,7 +51770,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_light_gray_dye"]],
         criteria: &["has_glass_pane", "has_light_gray_dye", "has_the_recipe"],
@@ -49395,7 +51825,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_wool"]],
         criteria: &["has_lime_wool", "has_the_recipe"],
@@ -49430,7 +51862,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_wool"]],
         criteria: &["has_lime_wool", "has_the_recipe"],
@@ -49465,7 +51899,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_dye"]],
         criteria: &["has_lime_dye", "has_the_recipe"],
@@ -49500,7 +51936,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_wool"]],
         criteria: &["has_lime_wool", "has_the_recipe"],
@@ -49535,7 +51973,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_wool_slab"]],
         criteria: &["has_lime_wool_slab", "has_the_recipe"],
@@ -49570,7 +52010,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lime_terracotta"]],
         criteria: &["has_lime_terracotta", "has_the_recipe"],
@@ -49607,7 +52049,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -49642,7 +52086,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -49681,7 +52127,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_lime_dye"]],
         criteria: &["has_glass_pane", "has_lime_dye", "has_the_recipe"],
@@ -49734,7 +52182,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lodestone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot", "has_lodestone"]],
         criteria: &["has_iron_ingot", "has_lodestone", "has_the_recipe"],
@@ -49785,7 +52235,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:loom"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_string"]],
         criteria: &["has_string", "has_the_recipe"],
@@ -49820,7 +52272,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_wool"]],
         criteria: &["has_magenta_wool", "has_the_recipe"],
@@ -49855,7 +52309,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_wool"]],
         criteria: &["has_magenta_wool", "has_the_recipe"],
@@ -49890,7 +52346,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_dye"]],
         criteria: &["has_magenta_dye", "has_the_recipe"],
@@ -49925,7 +52383,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_wool"]],
         criteria: &["has_magenta_wool", "has_the_recipe"],
@@ -49960,7 +52420,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_wool_slab"]],
         criteria: &["has_magenta_wool_slab", "has_the_recipe"],
@@ -49995,7 +52457,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_magenta_terracotta"]],
         criteria: &["has_magenta_terracotta", "has_the_recipe"],
@@ -50032,7 +52496,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -50067,7 +52533,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -50106,7 +52574,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_magenta_dye"]],
         criteria: &["has_glass_pane", "has_magenta_dye", "has_the_recipe"],
@@ -50159,7 +52629,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -50194,7 +52666,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -50229,7 +52703,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_mangrove_log"]],
         criteria: &["has_stripped_mangrove_log", "has_the_recipe"],
@@ -50264,7 +52740,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -50299,7 +52777,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:moss_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_moss_block"]],
         criteria: &["has_moss_block", "has_the_recipe"],
@@ -50334,7 +52814,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_cobblestone_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mossy_cobblestone"]],
         criteria: &["has_mossy_cobblestone", "has_the_recipe"],
@@ -50374,7 +52856,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_cobblestone_wall_from_mossy_cobblestone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mossy_cobblestone"]],
         criteria: &["has_mossy_cobblestone", "has_the_recipe"],
@@ -50411,7 +52895,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_stone_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mossy_stone_bricks"]],
         criteria: &["has_mossy_stone_bricks", "has_the_recipe"],
@@ -50451,7 +52937,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mossy_stone_brick_wall_from_mossy_stone_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mossy_stone_bricks"]],
         criteria: &["has_mossy_stone_bricks", "has_the_recipe"],
@@ -50488,7 +52976,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mud_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mud_bricks"]],
         criteria: &["has_mud_bricks", "has_the_recipe"],
@@ -50525,7 +53015,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mud_brick_wall_from_mud_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mud_bricks"]],
         criteria: &["has_mud_bricks", "has_the_recipe"],
@@ -50562,7 +53054,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:nether_brick_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_bricks"]],
         criteria: &["has_nether_bricks", "has_the_recipe"],
@@ -50597,7 +53091,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:nether_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_bricks"]],
         criteria: &["has_nether_bricks", "has_the_recipe"],
@@ -50635,7 +53131,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:nether_brick_wall_from_nether_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_nether_bricks"]],
             criteria: &["has_nether_bricks", "has_the_recipe"],
@@ -50674,7 +53172,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -50709,7 +53209,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -50744,7 +53246,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_oak_log"]],
         criteria: &["has_stripped_oak_log", "has_the_recipe"],
@@ -50779,7 +53283,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -50814,7 +53320,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_wool"]],
         criteria: &["has_orange_wool", "has_the_recipe"],
@@ -50849,7 +53357,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_wool"]],
         criteria: &["has_orange_wool", "has_the_recipe"],
@@ -50884,7 +53394,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_dye"]],
         criteria: &["has_orange_dye", "has_the_recipe"],
@@ -50919,7 +53431,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_wool"]],
         criteria: &["has_orange_wool", "has_the_recipe"],
@@ -50954,7 +53468,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_wool_slab"]],
         criteria: &["has_orange_wool_slab", "has_the_recipe"],
@@ -50989,7 +53505,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_terracotta"]],
         criteria: &["has_orange_terracotta", "has_the_recipe"],
@@ -51026,7 +53544,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -51061,7 +53581,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -51100,7 +53622,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_orange_dye"]],
         criteria: &["has_glass_pane", "has_orange_dye", "has_the_recipe"],
@@ -51153,7 +53677,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:painting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wool"]],
         criteria: &["has_the_recipe", "has_wool"],
@@ -51188,7 +53714,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_moss_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pale_moss_block"]],
         criteria: &["has_pale_moss_block", "has_the_recipe"],
@@ -51223,7 +53751,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -51258,7 +53788,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -51293,7 +53825,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_pale_oak_log"]],
         criteria: &["has_stripped_pale_oak_log", "has_the_recipe"],
@@ -51328,7 +53862,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -51363,7 +53899,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_wool"]],
         criteria: &["has_pink_wool", "has_the_recipe"],
@@ -51398,7 +53936,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_wool"]],
         criteria: &["has_pink_wool", "has_the_recipe"],
@@ -51433,7 +53973,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_dye"]],
         criteria: &["has_pink_dye", "has_the_recipe"],
@@ -51468,7 +54010,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_wool"]],
         criteria: &["has_pink_wool", "has_the_recipe"],
@@ -51503,7 +54047,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_wool_slab"]],
         criteria: &["has_pink_wool_slab", "has_the_recipe"],
@@ -51538,7 +54084,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_terracotta"]],
         criteria: &["has_pink_terracotta", "has_the_recipe"],
@@ -51575,7 +54123,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -51610,7 +54160,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -51649,7 +54201,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_pink_dye"]],
         criteria: &["has_glass_pane", "has_pink_dye", "has_the_recipe"],
@@ -51702,7 +54256,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone_bricks"]],
         criteria: &["has_polished_blackstone_bricks", "has_the_recipe"],
@@ -51742,7 +54298,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_brick_wall_from_blackstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blackstone"]],
         criteria: &["has_blackstone", "has_the_recipe"],
@@ -51772,8 +54330,8 @@ impl Advancement {
             },
         ],
     };
-    pub const RECIPES_DECORATIONS_POLISHED_BLACKSTONE_BRICK_WALL_FROM_POLISHED_BLACKSTONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/decorations/polished_blackstone_brick_wall_from_polished_blackstone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_brick_wall_from_polished_blackstone_bricks_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone_bricks"]] , criteria : & ["has_polished_blackstone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_wall_from_polished_blackstone_bricks_stonecutting") , }] , } ;
-    pub const RECIPES_DECORATIONS_POLISHED_BLACKSTONE_BRICK_WALL_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/decorations/polished_blackstone_brick_wall_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , recipes : & ["minecraft:polished_blackstone_brick_wall_from_polished_blackstone_stonecutting"] , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_wall_from_polished_blackstone_stonecutting") , }] , } ;
+    pub const RECIPES_DECORATIONS_POLISHED_BLACKSTONE_BRICK_WALL_FROM_POLISHED_BLACKSTONE_BRICKS_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/decorations/polished_blackstone_brick_wall_from_polished_blackstone_bricks_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_brick_wall_from_polished_blackstone_bricks_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone_bricks"]] , criteria : & ["has_polished_blackstone_bricks" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone_bricks" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone_bricks"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_wall_from_polished_blackstone_bricks_stonecutting") , }] , } ;
+    pub const RECIPES_DECORATIONS_POLISHED_BLACKSTONE_BRICK_WALL_FROM_POLISHED_BLACKSTONE_STONECUTTING : & Self = & Self { id : Identifier :: vanilla_static ("recipes/decorations/polished_blackstone_brick_wall_from_polished_blackstone_stonecutting") , parent : Some (Identifier :: from_static ("minecraft" , "recipes/root")) , send_telemetry : false , display : None , reward : & AdvancementReward { experience : 0i32 , loot : & [] , recipes : & ["minecraft:polished_blackstone_brick_wall_from_polished_blackstone_stonecutting"] , function : None , } , requirements : & [& ["has_the_recipe" , "has_polished_blackstone"]] , criteria : & ["has_polished_blackstone" , "has_the_recipe"] , criteria_definitions : & [AdvancementCriterion { name : "has_polished_blackstone" , trigger : "minecraft:inventory_changed" , conditions : AdvancementCondition :: InventoryChanged (& InventoryChangedCondition { items : & [ItemCondition { items : & ["minecraft:polished_blackstone"] , tag : None , count_min : None , count_max : None , durability_min : None , durability_max : None , enchantments : & [] , }] , slots : None , }) , } , AdvancementCriterion { name : "has_the_recipe" , trigger : "minecraft:recipe_unlocked" , conditions : AdvancementCondition :: RecipeUnlocked ("minecraft:polished_blackstone_brick_wall_from_polished_blackstone_stonecutting") , }] , } ;
     pub const RECIPES_DECORATIONS_POLISHED_BLACKSTONE_WALL: &Self = &Self {
         id: Identifier::vanilla_static("recipes/decorations/polished_blackstone_wall"),
         parent: Some(Identifier::from_static("minecraft", "recipes/root")),
@@ -51781,7 +54339,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone"]],
         criteria: &["has_polished_blackstone", "has_the_recipe"],
@@ -51821,7 +54381,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_blackstone_wall_from_blackstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_blackstone"]],
             criteria: &["has_blackstone", "has_the_recipe"],
@@ -51863,7 +54425,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_wall_from_polished_blackstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone"]],
         criteria: &["has_polished_blackstone", "has_the_recipe"],
@@ -51900,7 +54464,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_cinnabar_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
         criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -51940,7 +54506,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_cinnabar_wall_from_cinnabar_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_cinnabar"]],
             criteria: &["has_cinnabar", "has_the_recipe"],
@@ -51982,7 +54550,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_cinnabar_wall_from_polished_cinnabar_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_cinnabar"]],
         criteria: &["has_polished_cinnabar", "has_the_recipe"],
@@ -52019,7 +54589,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_deepslate_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
         criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -52059,7 +54631,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_deepslate_wall_from_cobbled_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobbled_deepslate"]],
         criteria: &["has_cobbled_deepslate", "has_the_recipe"],
@@ -52099,7 +54673,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_deepslate_wall_from_deepslate_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_deepslate"]],
             criteria: &["has_deepslate", "has_the_recipe"],
@@ -52141,7 +54717,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_deepslate_wall_from_polished_deepslate_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_deepslate"]],
         criteria: &["has_polished_deepslate", "has_the_recipe"],
@@ -52178,7 +54756,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_sulfur_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
         criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -52216,7 +54796,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_sulfur_wall_from_polished_sulfur_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
             criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -52257,7 +54839,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_sulfur_wall_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -52294,7 +54878,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_tuff_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_tuff"]],
         criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -52332,7 +54918,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:polished_tuff_wall_from_polished_tuff_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_tuff"]],
             criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -52373,7 +54961,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_tuff_wall_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -52410,7 +55000,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -52445,7 +55037,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -52480,7 +55074,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_poplar_log"]],
         criteria: &["has_stripped_poplar_log", "has_the_recipe"],
@@ -52515,7 +55111,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -52550,7 +55148,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine"]],
         criteria: &["has_prismarine", "has_the_recipe"],
@@ -52587,7 +55187,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:prismarine_wall_from_prismarine_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_prismarine"]],
         criteria: &["has_prismarine", "has_the_recipe"],
@@ -52624,7 +55226,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_wool"]],
         criteria: &["has_purple_wool", "has_the_recipe"],
@@ -52659,7 +55263,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_wool"]],
         criteria: &["has_purple_wool", "has_the_recipe"],
@@ -52694,7 +55300,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_dye"]],
         criteria: &["has_purple_dye", "has_the_recipe"],
@@ -52729,7 +55337,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_wool"]],
         criteria: &["has_purple_wool", "has_the_recipe"],
@@ -52764,7 +55374,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_wool_slab"]],
         criteria: &["has_purple_wool_slab", "has_the_recipe"],
@@ -52799,7 +55411,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_purple_terracotta"]],
         criteria: &["has_purple_terracotta", "has_the_recipe"],
@@ -52836,7 +55450,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -52871,7 +55487,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -52910,7 +55528,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_purple_dye"]],
         criteria: &["has_glass_pane", "has_purple_dye", "has_the_recipe"],
@@ -52963,7 +55583,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_wool"]],
         criteria: &["has_red_wool", "has_the_recipe"],
@@ -52998,7 +55620,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_wool"]],
         criteria: &["has_red_wool", "has_the_recipe"],
@@ -53033,7 +55657,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_dye"]],
         criteria: &["has_red_dye", "has_the_recipe"],
@@ -53068,7 +55694,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_wool"]],
         criteria: &["has_red_wool", "has_the_recipe"],
@@ -53103,7 +55731,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_wool_slab"]],
         criteria: &["has_red_wool_slab", "has_the_recipe"],
@@ -53138,7 +55768,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_terracotta"]],
         criteria: &["has_red_terracotta", "has_the_recipe"],
@@ -53173,7 +55805,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_nether_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_nether_bricks"]],
         criteria: &["has_red_nether_bricks", "has_the_recipe"],
@@ -53211,7 +55845,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:red_nether_brick_wall_from_red_nether_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_red_nether_bricks"]],
             criteria: &["has_red_nether_bricks", "has_the_recipe"],
@@ -53250,7 +55886,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_sandstone_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_sandstone"]],
         criteria: &["has_red_sandstone", "has_the_recipe"],
@@ -53288,7 +55926,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:red_sandstone_wall_from_red_sandstone_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_red_sandstone"]],
             criteria: &["has_red_sandstone", "has_the_recipe"],
@@ -53327,7 +55967,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -53362,7 +56004,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -53401,7 +56045,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_red_dye"]],
         criteria: &["has_glass_pane", "has_red_dye", "has_the_recipe"],
@@ -53454,7 +56100,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:resin_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_resin_bricks"]],
         criteria: &["has_resin_bricks", "has_the_recipe"],
@@ -53491,7 +56139,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:resin_brick_wall_from_resin_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_resin_bricks"]],
         criteria: &["has_resin_bricks", "has_the_recipe"],
@@ -53528,7 +56178,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:respawn_anchor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_obsidian"]],
         criteria: &["has_obsidian", "has_the_recipe"],
@@ -53563,7 +56215,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sandstone_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sandstone"]],
         criteria: &["has_sandstone", "has_the_recipe"],
@@ -53600,7 +56254,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sandstone_wall_from_sandstone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sandstone"]],
         criteria: &["has_sandstone", "has_the_recipe"],
@@ -53637,7 +56293,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:scaffolding"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bamboo"]],
         criteria: &["has_bamboo", "has_the_recipe"],
@@ -53672,7 +56330,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_shell"]],
         criteria: &["has_shulker_shell", "has_the_recipe"],
@@ -53707,7 +56367,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smithing_table"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -53742,7 +56404,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:smoker"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_furnace"]],
         criteria: &["has_furnace", "has_the_recipe"],
@@ -53777,7 +56441,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:snow"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_snowball"]],
         criteria: &["has_snowball", "has_the_recipe"],
@@ -53812,7 +56478,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:soul_campfire"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_soul_sand"]],
         criteria: &["has_soul_sand", "has_the_recipe"],
@@ -53847,7 +56515,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:soul_lantern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_soul_torch"]],
         criteria: &["has_soul_torch", "has_the_recipe"],
@@ -53882,7 +56552,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:soul_torch"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_soul_sand"]],
         criteria: &["has_soul_sand", "has_the_recipe"],
@@ -53917,7 +56589,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -53952,7 +56626,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -53987,7 +56663,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_spruce_log"]],
         criteria: &["has_stripped_spruce_log", "has_the_recipe"],
@@ -54022,7 +56700,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -54057,7 +56737,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone_bricks"]],
         criteria: &["has_stone_bricks", "has_the_recipe"],
@@ -54094,7 +56776,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_brick_wall_from_stone_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone_bricks"]],
         criteria: &["has_stone_bricks", "has_the_recipe"],
@@ -54133,7 +56817,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_brick_wall_from_stone_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -54170,7 +56856,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stonecutter"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -54205,7 +56893,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:straw_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_hay_block", "has_straw_bed"]],
         criteria: &["has_hay_block", "has_straw_bed", "has_the_recipe"],
@@ -54256,7 +56946,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur_bricks"]],
         criteria: &["has_sulfur_bricks", "has_the_recipe"],
@@ -54294,7 +56986,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:sulfur_brick_wall_from_polished_sulfur_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_polished_sulfur"]],
             criteria: &["has_polished_sulfur", "has_the_recipe"],
@@ -54336,7 +57030,9 @@ impl Advancement {
             display: None,
             reward: &AdvancementReward {
                 experience: 0i32,
+                loot: &[],
                 recipes: &["minecraft:sulfur_brick_wall_from_sulfur_bricks_stonecutting"],
+                function: None,
             },
             requirements: &[&["has_the_recipe", "has_sulfur_bricks"]],
             criteria: &["has_sulfur_bricks", "has_the_recipe"],
@@ -54377,7 +57073,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_brick_wall_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -54414,7 +57112,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -54449,7 +57149,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sulfur_wall_from_sulfur_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sulfur"]],
         criteria: &["has_sulfur", "has_the_recipe"],
@@ -54486,7 +57188,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:torch"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone_pickaxe"]],
         criteria: &["has_stone_pickaxe", "has_the_recipe"],
@@ -54521,7 +57225,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_brick_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff_bricks"]],
         criteria: &["has_the_recipe", "has_tuff_bricks"],
@@ -54558,7 +57264,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_brick_wall_from_polished_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_tuff"]],
         criteria: &["has_polished_tuff", "has_the_recipe"],
@@ -54597,7 +57305,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_brick_wall_from_tuff_bricks_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff_bricks"]],
         criteria: &["has_the_recipe", "has_tuff_bricks"],
@@ -54636,7 +57346,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_brick_wall_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -54673,7 +57385,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_wall"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -54708,7 +57422,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tuff_wall_from_tuff_stonecutting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tuff"]],
         criteria: &["has_the_recipe", "has_tuff"],
@@ -54745,7 +57461,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_fence"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -54780,7 +57498,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_hanging_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_log"]],
         criteria: &["has_stripped_log", "has_the_recipe"],
@@ -54815,7 +57535,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_shelf"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stripped_warped_stem"]],
         criteria: &["has_stripped_warped_stem", "has_the_recipe"],
@@ -54850,7 +57572,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_sign"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -54885,7 +57609,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_wool"]],
         criteria: &["has_the_recipe", "has_white_wool"],
@@ -54920,7 +57646,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_wool"]],
         criteria: &["has_the_recipe", "has_white_wool"],
@@ -54955,7 +57683,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_dye"]],
         criteria: &["has_the_recipe", "has_white_dye"],
@@ -54990,7 +57720,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_wool"]],
         criteria: &["has_the_recipe", "has_white_wool"],
@@ -55025,7 +57757,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_wool_slab"]],
         criteria: &["has_the_recipe", "has_white_wool_slab"],
@@ -55060,7 +57794,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_terracotta"]],
         criteria: &["has_the_recipe", "has_white_terracotta"],
@@ -55097,7 +57833,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -55132,7 +57870,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -55171,7 +57911,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_white_dye"]],
         criteria: &["has_glass_pane", "has_the_recipe", "has_white_dye"],
@@ -55224,7 +57966,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_banner"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_wool"]],
         criteria: &["has_the_recipe", "has_yellow_wool"],
@@ -55259,7 +58003,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_bed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_wool"]],
         criteria: &["has_the_recipe", "has_yellow_wool"],
@@ -55294,7 +58040,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_candle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_dye"]],
         criteria: &["has_the_recipe", "has_yellow_dye"],
@@ -55329,7 +58077,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_carpet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_wool"]],
         criteria: &["has_the_recipe", "has_yellow_wool"],
@@ -55364,7 +58114,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_cushion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_wool_slab"]],
         criteria: &["has_the_recipe", "has_yellow_wool_slab"],
@@ -55399,7 +58151,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_glazed_terracotta"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_yellow_terracotta"]],
         criteria: &["has_the_recipe", "has_yellow_terracotta"],
@@ -55436,7 +58190,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_shulker_box"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shulker_box"]],
         criteria: &["has_shulker_box", "has_the_recipe"],
@@ -55471,7 +58227,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_stained_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass"]],
         criteria: &["has_glass", "has_the_recipe"],
@@ -55510,7 +58268,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_stained_glass_pane_from_glass_pane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glass_pane", "has_yellow_dye"]],
         criteria: &["has_glass_pane", "has_the_recipe", "has_yellow_dye"],
@@ -55563,7 +58323,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:baked_potato"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_potato"]],
         criteria: &["has_potato", "has_the_recipe"],
@@ -55598,7 +58360,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:baked_potato_from_campfire_cooking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_potato"]],
         criteria: &["has_potato", "has_the_recipe"],
@@ -55635,7 +58399,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:baked_potato_from_smoking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_potato"]],
         criteria: &["has_potato", "has_the_recipe"],
@@ -55672,7 +58438,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:beetroot_soup"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_beetroot"]],
         criteria: &["has_beetroot", "has_the_recipe"],
@@ -55707,7 +58475,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bread"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wheat"]],
         criteria: &["has_the_recipe", "has_wheat"],
@@ -55742,7 +58512,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cake"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_egg"]],
         criteria: &["has_egg", "has_the_recipe"],
@@ -55777,7 +58549,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_beef"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_beef"]],
         criteria: &["has_beef", "has_the_recipe"],
@@ -55812,7 +58586,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_beef_from_campfire_cooking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_beef"]],
         criteria: &["has_beef", "has_the_recipe"],
@@ -55849,7 +58625,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_beef_from_smoking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_beef"]],
         criteria: &["has_beef", "has_the_recipe"],
@@ -55886,7 +58664,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_chicken"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_chicken"]],
         criteria: &["has_chicken", "has_the_recipe"],
@@ -55921,7 +58701,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_chicken_from_campfire_cooking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_chicken"]],
         criteria: &["has_chicken", "has_the_recipe"],
@@ -55958,7 +58740,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_chicken_from_smoking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_chicken"]],
         criteria: &["has_chicken", "has_the_recipe"],
@@ -55995,7 +58779,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_cod"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cod"]],
         criteria: &["has_cod", "has_the_recipe"],
@@ -56030,7 +58816,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_cod_from_campfire_cooking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cod"]],
         criteria: &["has_cod", "has_the_recipe"],
@@ -56067,7 +58855,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_cod_from_smoking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cod"]],
         criteria: &["has_cod", "has_the_recipe"],
@@ -56104,7 +58894,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_mutton"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mutton"]],
         criteria: &["has_mutton", "has_the_recipe"],
@@ -56139,7 +58931,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_mutton_from_campfire_cooking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mutton"]],
         criteria: &["has_mutton", "has_the_recipe"],
@@ -56176,7 +58970,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_mutton_from_smoking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mutton"]],
         criteria: &["has_mutton", "has_the_recipe"],
@@ -56213,7 +59009,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_porkchop"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_porkchop"]],
         criteria: &["has_porkchop", "has_the_recipe"],
@@ -56248,7 +59046,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_porkchop_from_campfire_cooking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_porkchop"]],
         criteria: &["has_porkchop", "has_the_recipe"],
@@ -56285,7 +59085,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_porkchop_from_smoking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_porkchop"]],
         criteria: &["has_porkchop", "has_the_recipe"],
@@ -56322,7 +59124,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_rabbit"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_rabbit"]],
         criteria: &["has_rabbit", "has_the_recipe"],
@@ -56357,7 +59161,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_rabbit_from_campfire_cooking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_rabbit"]],
         criteria: &["has_rabbit", "has_the_recipe"],
@@ -56394,7 +59200,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_rabbit_from_smoking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_rabbit"]],
         criteria: &["has_rabbit", "has_the_recipe"],
@@ -56431,7 +59239,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_salmon"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_salmon"]],
         criteria: &["has_salmon", "has_the_recipe"],
@@ -56466,7 +59276,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_salmon_from_campfire_cooking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_salmon"]],
         criteria: &["has_salmon", "has_the_recipe"],
@@ -56503,7 +59315,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cooked_salmon_from_smoking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_salmon"]],
         criteria: &["has_salmon", "has_the_recipe"],
@@ -56540,7 +59354,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cookie"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cocoa"]],
         criteria: &["has_cocoa", "has_the_recipe"],
@@ -56575,7 +59391,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dried_kelp"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dried_kelp_block"]],
         criteria: &["has_dried_kelp_block", "has_the_recipe"],
@@ -56610,7 +59428,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dried_kelp_from_campfire_cooking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_kelp"]],
         criteria: &["has_kelp", "has_the_recipe"],
@@ -56647,7 +59467,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dried_kelp_from_smelting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_kelp"]],
         criteria: &["has_kelp", "has_the_recipe"],
@@ -56684,7 +59506,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dried_kelp_from_smoking"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_kelp"]],
         criteria: &["has_kelp", "has_the_recipe"],
@@ -56721,7 +59545,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:golden_apple"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -56756,7 +59582,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:honey_bottle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_honey_block"]],
         criteria: &["has_honey_block", "has_the_recipe"],
@@ -56791,7 +59619,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mushroom_stew"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -56868,7 +59698,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pumpkin_pie"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_carved_pumpkin", "has_pumpkin"]],
         criteria: &["has_carved_pumpkin", "has_pumpkin", "has_the_recipe"],
@@ -56919,7 +59751,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:rabbit_stew_from_brown_mushroom"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cooked_rabbit"]],
         criteria: &["has_cooked_rabbit", "has_the_recipe"],
@@ -56956,7 +59790,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:rabbit_stew_from_red_mushroom"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cooked_rabbit"]],
         criteria: &["has_cooked_rabbit", "has_the_recipe"],
@@ -56993,7 +59829,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:rabbit_stew_from_shelf_mushroom"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cooked_rabbit"]],
         criteria: &["has_cooked_rabbit", "has_the_recipe"],
@@ -57030,7 +59868,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_allium"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_allium"]],
         criteria: &["has_allium", "has_the_recipe"],
@@ -57067,7 +59907,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_azure_bluet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_azure_bluet"]],
         criteria: &["has_azure_bluet", "has_the_recipe"],
@@ -57104,7 +59946,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_blue_orchid"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_orchid"]],
         criteria: &["has_blue_orchid", "has_the_recipe"],
@@ -57141,7 +59985,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_closed_eyeblossom"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_closed_eyeblossom"]],
         criteria: &["has_closed_eyeblossom", "has_the_recipe"],
@@ -57178,7 +60024,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_cornflower"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cornflower"]],
         criteria: &["has_cornflower", "has_the_recipe"],
@@ -57215,7 +60063,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_dandelion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dandelion"]],
         criteria: &["has_dandelion", "has_the_recipe"],
@@ -57252,7 +60102,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_golden_dandelion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_golden_dandelion"]],
         criteria: &["has_golden_dandelion", "has_the_recipe"],
@@ -57289,7 +60141,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_lily_of_the_valley"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lily_of_the_valley"]],
         criteria: &["has_lily_of_the_valley", "has_the_recipe"],
@@ -57326,7 +60180,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_open_eyeblossom"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_open_eyeblossom"]],
         criteria: &["has_open_eyeblossom", "has_the_recipe"],
@@ -57363,7 +60219,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_orange_tulip"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_tulip"]],
         criteria: &["has_orange_tulip", "has_the_recipe"],
@@ -57400,7 +60258,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_oxeye_daisy"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxeye_daisy"]],
         criteria: &["has_oxeye_daisy", "has_the_recipe"],
@@ -57437,7 +60297,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_pink_tulip"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_tulip"]],
         criteria: &["has_pink_tulip", "has_the_recipe"],
@@ -57474,7 +60336,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_poppy"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_poppy"]],
         criteria: &["has_poppy", "has_the_recipe"],
@@ -57511,7 +60375,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_red_tulip"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_tulip"]],
         criteria: &["has_red_tulip", "has_the_recipe"],
@@ -57548,7 +60414,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_torchflower"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_torchflower"]],
         criteria: &["has_the_recipe", "has_torchflower"],
@@ -57585,7 +60453,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_white_tulip"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_tulip"]],
         criteria: &["has_the_recipe", "has_white_tulip"],
@@ -57622,7 +60492,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:suspicious_stew_from_wither_rose"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wither_rose"]],
         criteria: &["has_the_recipe", "has_wither_rose"],
@@ -57659,7 +60531,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:beacon"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_star"]],
         criteria: &["has_nether_star", "has_the_recipe"],
@@ -57694,7 +60568,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_ink_sac"]],
         criteria: &["has_ink_sac", "has_the_recipe"],
@@ -57729,7 +60605,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:black_dye_from_wither_rose"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wither_rose"]],
         criteria: &["has_the_recipe", "has_wither_rose"],
@@ -57766,7 +60644,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lapis_lazuli"]],
         criteria: &["has_lapis_lazuli", "has_the_recipe"],
@@ -57801,7 +60681,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:blue_dye_from_cornflower"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cornflower"]],
         criteria: &["has_cornflower", "has_the_recipe"],
@@ -57838,7 +60720,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bolt_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bolt_armor_trim_smithing_template"]],
         criteria: &["has_bolt_armor_trim_smithing_template", "has_the_recipe"],
@@ -57877,7 +60761,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bolt_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -57914,7 +60800,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bone_meal"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bone"]],
         criteria: &["has_bone", "has_the_recipe"],
@@ -57949,7 +60837,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bone_meal_from_bone_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bone_block"]],
         criteria: &["has_bone_block", "has_the_recipe"],
@@ -57986,7 +60876,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:book"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_paper"]],
         criteria: &["has_paper", "has_the_recipe"],
@@ -58021,7 +60913,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bordure_indented_banner_pattern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_vines"]],
         criteria: &["has_the_recipe", "has_vines"],
@@ -58058,7 +60952,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bowl"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_mushroom", "has_mushroom_stew"]],
         criteria: &["has_mushroom", "has_mushroom_stew", "has_the_recipe"],
@@ -58109,7 +61005,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brick"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_clay_ball"]],
         criteria: &["has_clay_ball", "has_the_recipe"],
@@ -58144,7 +61042,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:brown_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cocoa_beans"]],
         criteria: &["has_cocoa_beans", "has_the_recipe"],
@@ -58179,7 +61079,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bucket"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -58214,7 +61116,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:charcoal"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_log"]],
         criteria: &["has_log", "has_the_recipe"],
@@ -58249,7 +61153,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:coal"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_coal_block"]],
         criteria: &["has_coal_block", "has_the_recipe"],
@@ -58284,7 +61190,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:coal_from_blasting_coal_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_coal_ore"]],
         criteria: &["has_coal_ore", "has_the_recipe"],
@@ -58321,7 +61229,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:coal_from_blasting_deepslate_coal_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_coal_ore"]],
         criteria: &["has_deepslate_coal_ore", "has_the_recipe"],
@@ -58358,7 +61268,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:coal_from_smelting_coal_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_coal_ore"]],
         criteria: &["has_coal_ore", "has_the_recipe"],
@@ -58395,7 +61307,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:coal_from_smelting_deepslate_coal_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_coal_ore"]],
         criteria: &["has_deepslate_coal_ore", "has_the_recipe"],
@@ -58432,7 +61346,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:coast_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_coast_armor_trim_smithing_template"]],
         criteria: &["has_coast_armor_trim_smithing_template", "has_the_recipe"],
@@ -58471,7 +61387,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:coast_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -58508,7 +61426,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:conduit"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nautilus_core", "has_nautilus_shell"]],
         criteria: &["has_nautilus_core", "has_nautilus_shell", "has_the_recipe"],
@@ -58559,7 +61479,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_ingot"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_block"]],
         criteria: &["has_copper_block", "has_the_recipe"],
@@ -58594,7 +61516,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_ingot_from_blasting_copper_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ore"]],
         criteria: &["has_copper_ore", "has_the_recipe"],
@@ -58633,7 +61557,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_ingot_from_blasting_deepslate_copper_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_copper_ore"]],
         criteria: &["has_deepslate_copper_ore", "has_the_recipe"],
@@ -58670,7 +61596,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_ingot_from_blasting_raw_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_copper"]],
         criteria: &["has_raw_copper", "has_the_recipe"],
@@ -58707,7 +61635,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_ingot_from_nuggets"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_nugget"]],
         criteria: &["has_copper_nugget", "has_the_recipe"],
@@ -58744,7 +61674,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_ingot_from_smelting_copper_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ore"]],
         criteria: &["has_copper_ore", "has_the_recipe"],
@@ -58783,7 +61715,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_ingot_from_smelting_deepslate_copper_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_copper_ore"]],
         criteria: &["has_deepslate_copper_ore", "has_the_recipe"],
@@ -58820,7 +61754,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_ingot_from_smelting_raw_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_copper"]],
         criteria: &["has_raw_copper", "has_the_recipe"],
@@ -58857,7 +61793,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_ingot_from_waxed_copper_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_copper_block"]],
         criteria: &["has_the_recipe", "has_waxed_copper_block"],
@@ -58894,7 +61832,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_nugget"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -58929,7 +61869,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_nugget_from_blasting"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -59170,7 +62112,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_nugget_from_smelting"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -59411,7 +62355,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:creaking_heart"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_resin_block"]],
         criteria: &["has_resin_block", "has_the_recipe"],
@@ -59446,7 +62392,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:creeper_banner_pattern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_creeper_head"]],
         criteria: &["has_creeper_head", "has_the_recipe"],
@@ -59483,7 +62431,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_dye", "has_blue_dye"]],
         criteria: &["has_blue_dye", "has_green_dye", "has_the_recipe"],
@@ -59534,7 +62484,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cyan_dye_from_pitcher_plant"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pitcher_plant"]],
         criteria: &["has_pitcher_plant", "has_the_recipe"],
@@ -59571,7 +62523,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond_block"]],
         criteria: &["has_diamond_block", "has_the_recipe"],
@@ -59606,7 +62560,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_from_blasting_deepslate_diamond_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_diamond_ore"]],
         criteria: &["has_deepslate_diamond_ore", "has_the_recipe"],
@@ -59643,7 +62599,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_from_blasting_diamond_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond_ore"]],
         criteria: &["has_diamond_ore", "has_the_recipe"],
@@ -59680,7 +62638,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_from_smelting_deepslate_diamond_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_diamond_ore"]],
         criteria: &["has_deepslate_diamond_ore", "has_the_recipe"],
@@ -59717,7 +62677,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:diamond_from_smelting_diamond_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_diamond_ore"]],
         criteria: &["has_diamond_ore", "has_the_recipe"],
@@ -59754,7 +62716,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dune_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dune_armor_trim_smithing_template"]],
         criteria: &["has_dune_armor_trim_smithing_template", "has_the_recipe"],
@@ -59793,7 +62757,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dune_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -59830,7 +62796,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:emerald"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_emerald_block"]],
         criteria: &["has_emerald_block", "has_the_recipe"],
@@ -59865,7 +62833,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:emerald_from_blasting_deepslate_emerald_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_emerald_ore"]],
         criteria: &["has_deepslate_emerald_ore", "has_the_recipe"],
@@ -59902,7 +62872,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:emerald_from_blasting_emerald_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_emerald_ore"]],
         criteria: &["has_emerald_ore", "has_the_recipe"],
@@ -59939,7 +62911,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:emerald_from_smelting_deepslate_emerald_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_emerald_ore"]],
         criteria: &["has_deepslate_emerald_ore", "has_the_recipe"],
@@ -59976,7 +62950,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:emerald_from_smelting_emerald_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_emerald_ore"]],
         criteria: &["has_emerald_ore", "has_the_recipe"],
@@ -60013,7 +62989,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:ender_eye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blaze_powder"]],
         criteria: &["has_blaze_powder", "has_the_recipe"],
@@ -60048,7 +63026,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:eye_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_eye_armor_trim_smithing_template"]],
         criteria: &["has_eye_armor_trim_smithing_template", "has_the_recipe"],
@@ -60087,7 +63067,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:eye_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -60124,7 +63106,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:field_masoned_banner_pattern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bricks"]],
         criteria: &["has_bricks", "has_the_recipe"],
@@ -60161,7 +63145,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:fire_charge"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blaze_powder"]],
         criteria: &["has_blaze_powder", "has_the_recipe"],
@@ -60196,7 +63182,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:firework_rocket_simple"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gunpowder"]],
         criteria: &["has_gunpowder", "has_the_recipe"],
@@ -60233,7 +63221,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:flow_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_flow_armor_trim_smithing_template"]],
         criteria: &["has_flow_armor_trim_smithing_template", "has_the_recipe"],
@@ -60272,7 +63262,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:flow_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -60309,7 +63301,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:flower_banner_pattern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxeye_daisy"]],
         criteria: &["has_oxeye_daisy", "has_the_recipe"],
@@ -60344,7 +63338,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_blasting_deepslate_gold_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_gold_ore"]],
         criteria: &["has_deepslate_gold_ore", "has_the_recipe"],
@@ -60381,7 +63377,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_blasting_gold_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ore"]],
         criteria: &["has_gold_ore", "has_the_recipe"],
@@ -60418,7 +63416,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_blasting_nether_gold_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_gold_ore"]],
         criteria: &["has_nether_gold_ore", "has_the_recipe"],
@@ -60455,7 +63455,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_blasting_raw_gold"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_gold"]],
         criteria: &["has_raw_gold", "has_the_recipe"],
@@ -60492,7 +63494,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_gold_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_block"]],
         criteria: &["has_gold_block", "has_the_recipe"],
@@ -60529,7 +63533,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_nuggets"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_nugget"]],
         criteria: &["has_gold_nugget", "has_the_recipe"],
@@ -60566,7 +63572,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_smelting_deepslate_gold_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_gold_ore"]],
         criteria: &["has_deepslate_gold_ore", "has_the_recipe"],
@@ -60603,7 +63611,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_smelting_gold_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ore"]],
         criteria: &["has_gold_ore", "has_the_recipe"],
@@ -60640,7 +63650,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_smelting_nether_gold_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_gold_ore"]],
         criteria: &["has_nether_gold_ore", "has_the_recipe"],
@@ -60677,7 +63689,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_ingot_from_smelting_raw_gold"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_gold"]],
         criteria: &["has_raw_gold", "has_the_recipe"],
@@ -60714,7 +63728,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_nugget"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -60749,7 +63765,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_nugget_from_blasting"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -60990,7 +64008,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gold_nugget_from_smelting"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -61231,7 +64251,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_dye", "has_black_dye"]],
         criteria: &["has_black_dye", "has_the_recipe", "has_white_dye"],
@@ -61282,7 +64304,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:gray_dye_from_closed_eyeblossom"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_closed_eyeblossom"]],
         criteria: &["has_closed_eyeblossom", "has_the_recipe"],
@@ -61319,7 +64343,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:green_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cactus"]],
         criteria: &["has_cactus", "has_the_recipe"],
@@ -61354,7 +64380,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:host_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_host_armor_trim_smithing_template"]],
         criteria: &["has_host_armor_trim_smithing_template", "has_the_recipe"],
@@ -61393,7 +64421,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:host_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -61430,7 +64460,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_ingot_from_blasting_deepslate_iron_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_iron_ore"]],
         criteria: &["has_deepslate_iron_ore", "has_the_recipe"],
@@ -61467,7 +64499,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_ingot_from_blasting_iron_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ore"]],
         criteria: &["has_iron_ore", "has_the_recipe"],
@@ -61504,7 +64538,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_ingot_from_blasting_raw_iron"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_iron"]],
         criteria: &["has_raw_iron", "has_the_recipe"],
@@ -61541,7 +64577,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_ingot_from_iron_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_block"]],
         criteria: &["has_iron_block", "has_the_recipe"],
@@ -61578,7 +64616,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_ingot_from_nuggets"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_nugget"]],
         criteria: &["has_iron_nugget", "has_the_recipe"],
@@ -61615,7 +64655,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_ingot_from_smelting_deepslate_iron_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_iron_ore"]],
         criteria: &["has_deepslate_iron_ore", "has_the_recipe"],
@@ -61652,7 +64694,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_ingot_from_smelting_iron_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ore"]],
         criteria: &["has_iron_ore", "has_the_recipe"],
@@ -61689,7 +64733,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_ingot_from_smelting_raw_iron"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_iron"]],
         criteria: &["has_raw_iron", "has_the_recipe"],
@@ -61726,7 +64772,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_nugget"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -61761,7 +64809,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_nugget_from_blasting"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -62074,7 +65124,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_nugget_from_smelting"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -62387,7 +65439,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lapis_lazuli"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lapis_block"]],
         criteria: &["has_lapis_block", "has_the_recipe"],
@@ -62424,7 +65478,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lapis_lazuli_from_blasting_deepslate_lapis_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_lapis_ore"]],
         criteria: &["has_deepslate_lapis_ore", "has_the_recipe"],
@@ -62461,7 +65517,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lapis_lazuli_from_blasting_lapis_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lapis_ore"]],
         criteria: &["has_lapis_ore", "has_the_recipe"],
@@ -62500,7 +65558,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lapis_lazuli_from_smelting_deepslate_lapis_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_lapis_ore"]],
         criteria: &["has_deepslate_lapis_ore", "has_the_recipe"],
@@ -62537,7 +65597,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lapis_lazuli_from_smelting_lapis_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lapis_ore"]],
         criteria: &["has_lapis_ore", "has_the_recipe"],
@@ -62574,7 +65636,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leaf_litter"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leaves"]],
         criteria: &["has_leaves", "has_the_recipe"],
@@ -62609,7 +65673,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_rabbit_hide"]],
         criteria: &["has_rabbit_hide", "has_the_recipe"],
@@ -62644,7 +65710,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_boots_dyed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather_boots"]],
         criteria: &["has_leather_boots", "has_the_recipe"],
@@ -62679,7 +65747,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_chestplate_dyed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather_chestplate"]],
         criteria: &["has_leather_chestplate", "has_the_recipe"],
@@ -62716,7 +65786,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_helmet_dyed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather_helmet"]],
         criteria: &["has_leather_helmet", "has_the_recipe"],
@@ -62751,7 +65823,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_horse_armor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather"]],
         criteria: &["has_leather", "has_the_recipe"],
@@ -62786,7 +65860,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_horse_armor_dyed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather_horse_armor"]],
         criteria: &["has_leather_horse_armor", "has_the_recipe"],
@@ -62823,7 +65899,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:leather_leggings_dyed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_leather_leggings"]],
         criteria: &["has_leather_leggings", "has_the_recipe"],
@@ -62858,7 +65936,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_dye_from_blue_orchid"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_orchid"]],
         criteria: &["has_blue_orchid", "has_the_recipe"],
@@ -62895,7 +65975,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_blue_dye_from_blue_white_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_dye", "has_white_dye"]],
         criteria: &["has_blue_dye", "has_the_recipe", "has_white_dye"],
@@ -62948,7 +66030,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_dye_from_azure_bluet"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_azure_bluet"]],
         criteria: &["has_azure_bluet", "has_the_recipe"],
@@ -62985,7 +66069,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_dye_from_black_white_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_dye", "has_black_dye"]],
         criteria: &["has_black_dye", "has_the_recipe", "has_white_dye"],
@@ -63038,7 +66124,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_dye_from_gray_white_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gray_dye", "has_white_dye"]],
         criteria: &["has_gray_dye", "has_the_recipe", "has_white_dye"],
@@ -63091,7 +66179,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_dye_from_oxeye_daisy"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxeye_daisy"]],
         criteria: &["has_oxeye_daisy", "has_the_recipe"],
@@ -63128,7 +66218,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_gray_dye_from_white_tulip"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_tulip"]],
         criteria: &["has_the_recipe", "has_white_tulip"],
@@ -63165,7 +66257,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_green_dye", "has_white_dye"]],
         criteria: &["has_green_dye", "has_the_recipe", "has_white_dye"],
@@ -63216,7 +66310,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lime_dye_from_smelting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sea_pickle"]],
         criteria: &["has_sea_pickle", "has_the_recipe"],
@@ -63253,7 +66349,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_dye_from_allium"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_allium"]],
         criteria: &["has_allium", "has_the_recipe"],
@@ -63290,7 +66388,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_dye_from_blue_red_pink"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -63369,7 +66469,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_dye_from_blue_red_white_dye"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -63448,7 +66550,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_dye_from_lilac"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lilac"]],
         criteria: &["has_lilac", "has_the_recipe"],
@@ -63485,7 +66589,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:magenta_dye_from_purple_and_pink"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_dye", "has_purple_dye"]],
         criteria: &["has_pink_dye", "has_purple_dye", "has_the_recipe"],
@@ -63538,7 +66644,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:map"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_compass"]],
         criteria: &["has_compass", "has_the_recipe"],
@@ -63573,7 +66681,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:map_cloning"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_filled_map"]],
         criteria: &["has_filled_map", "has_the_recipe"],
@@ -63608,7 +66718,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:melon_seeds"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_melon"]],
         criteria: &["has_melon", "has_the_recipe"],
@@ -63643,7 +66755,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mojang_banner_pattern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_enchanted_golden_apple"]],
         criteria: &["has_enchanted_golden_apple", "has_the_recipe"],
@@ -63678,7 +66792,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:music_disc_5"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_disc_fragment_5"]],
         criteria: &["has_disc_fragment_5", "has_the_recipe"],
@@ -63713,7 +66829,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:nether_brick"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherrack"]],
         criteria: &["has_netherrack", "has_the_recipe"],
@@ -63748,7 +66866,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_ingot"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_scrap"]],
         criteria: &["has_netherite_scrap", "has_the_recipe"],
@@ -63783,7 +66903,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_ingot_from_netherite_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_block"]],
         criteria: &["has_netherite_block", "has_the_recipe"],
@@ -63820,7 +66942,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_scrap"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_ancient_debris"]],
         criteria: &["has_ancient_debris", "has_the_recipe"],
@@ -63855,7 +66979,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_scrap_from_blasting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_ancient_debris"]],
         criteria: &["has_ancient_debris", "has_the_recipe"],
@@ -63892,7 +67018,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:netherite_upgrade_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_netherite_upgrade_smithing_template"]],
         criteria: &["has_netherite_upgrade_smithing_template", "has_the_recipe"],
@@ -63929,7 +67057,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_dye_from_open_eyeblossom"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_open_eyeblossom"]],
         criteria: &["has_open_eyeblossom", "has_the_recipe"],
@@ -63966,7 +67096,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_dye_from_orange_tulip"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_orange_tulip"]],
         criteria: &["has_orange_tulip", "has_the_recipe"],
@@ -64003,7 +67135,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_dye_from_red_yellow"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_dye", "has_yellow_dye"]],
         criteria: &["has_red_dye", "has_the_recipe", "has_yellow_dye"],
@@ -64056,7 +67190,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:orange_dye_from_torchflower"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_torchflower"]],
         criteria: &["has_the_recipe", "has_torchflower"],
@@ -64093,7 +67229,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:paper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_reeds"]],
         criteria: &["has_reeds", "has_the_recipe"],
@@ -64128,7 +67266,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_dye_from_cactus_flower"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cactus_flower"]],
         criteria: &["has_cactus_flower", "has_the_recipe"],
@@ -64165,7 +67305,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_dye_from_peony"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_peony"]],
         criteria: &["has_peony", "has_the_recipe"],
@@ -64200,7 +67342,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_dye_from_pink_petals"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_petals"]],
         criteria: &["has_pink_petals", "has_the_recipe"],
@@ -64237,7 +67381,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_dye_from_pink_tulip"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pink_tulip"]],
         criteria: &["has_pink_tulip", "has_the_recipe"],
@@ -64274,7 +67420,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pink_dye_from_red_white_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_white_dye", "has_red_dye"]],
         criteria: &["has_red_dye", "has_the_recipe", "has_white_dye"],
@@ -64327,7 +67475,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:popped_chorus_fruit"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_chorus_fruit"]],
         criteria: &["has_chorus_fruit", "has_the_recipe"],
@@ -64362,7 +67512,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pumpkin_seeds"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_pumpkin"]],
         criteria: &["has_pumpkin", "has_the_recipe"],
@@ -64397,7 +67549,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:purple_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_blue_dye", "has_red_dye"]],
         criteria: &["has_blue_dye", "has_red_dye", "has_the_recipe"],
@@ -64448,7 +67602,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_quartz_ore"]],
         criteria: &["has_nether_quartz_ore", "has_the_recipe"],
@@ -64483,7 +67639,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:quartz_from_blasting"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_nether_quartz_ore"]],
         criteria: &["has_nether_quartz_ore", "has_the_recipe"],
@@ -64518,7 +67676,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:raiser_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raiser_armor_trim_smithing_template"]],
         criteria: &["has_raiser_armor_trim_smithing_template", "has_the_recipe"],
@@ -64557,7 +67717,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:raiser_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -64594,7 +67756,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:raw_copper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_copper_block"]],
         criteria: &["has_raw_copper_block", "has_the_recipe"],
@@ -64629,7 +67793,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:raw_gold"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_gold_block"]],
         criteria: &["has_raw_gold_block", "has_the_recipe"],
@@ -64664,7 +67830,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:raw_iron"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_raw_iron_block"]],
         criteria: &["has_raw_iron_block", "has_the_recipe"],
@@ -64699,7 +67867,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_dye_from_beetroot"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_beetroot"]],
         criteria: &["has_beetroot", "has_the_recipe"],
@@ -64734,7 +67904,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_dye_from_poppy"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_poppy"]],
         criteria: &["has_poppy", "has_the_recipe"],
@@ -64769,7 +67941,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_dye_from_rose_bush"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_rose_bush"]],
         criteria: &["has_rose_bush", "has_the_recipe"],
@@ -64806,7 +67980,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:red_dye_from_tulip"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_red_flower"]],
         criteria: &["has_red_flower", "has_the_recipe"],
@@ -64841,7 +68017,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:resin_brick"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_resin_clump"]],
         criteria: &["has_resin_clump", "has_the_recipe"],
@@ -64876,7 +68054,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:resin_clump"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_resin_block"]],
         criteria: &["has_resin_block", "has_the_recipe"],
@@ -64911,7 +68091,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:rib_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_rib_armor_trim_smithing_template"]],
         criteria: &["has_rib_armor_trim_smithing_template", "has_the_recipe"],
@@ -64950,7 +68132,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:rib_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -64987,7 +68171,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sentry_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sentry_armor_trim_smithing_template"]],
         criteria: &["has_sentry_armor_trim_smithing_template", "has_the_recipe"],
@@ -65026,7 +68212,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sentry_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -65063,7 +68251,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:shaper_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_shaper_armor_trim_smithing_template"]],
         criteria: &["has_shaper_armor_trim_smithing_template", "has_the_recipe"],
@@ -65102,7 +68292,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:shaper_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -65139,7 +68331,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:silence_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_silence_armor_trim_smithing_template"]],
         criteria: &["has_silence_armor_trim_smithing_template", "has_the_recipe"],
@@ -65178,7 +68372,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:silence_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -65215,7 +68411,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:skull_banner_pattern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wither_skeleton_skull"]],
         criteria: &["has_the_recipe", "has_wither_skeleton_skull"],
@@ -65250,7 +68448,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:slime_ball"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slime_block"]],
         criteria: &["has_slime_block", "has_the_recipe"],
@@ -65285,7 +68485,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:snout_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_snout_armor_trim_smithing_template"]],
         criteria: &["has_snout_armor_trim_smithing_template", "has_the_recipe"],
@@ -65324,7 +68526,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:snout_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -65361,7 +68565,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spire_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_spire_armor_trim_smithing_template"]],
         criteria: &["has_spire_armor_trim_smithing_template", "has_the_recipe"],
@@ -65400,7 +68606,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spire_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -65437,7 +68645,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stick"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -65472,7 +68682,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stick_from_bamboo_item"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bamboo"]],
         criteria: &["has_bamboo", "has_the_recipe"],
@@ -65509,7 +68721,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sugar_from_honey_bottle"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_honey_bottle"]],
         criteria: &["has_honey_bottle", "has_the_recipe"],
@@ -65546,7 +68760,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sugar_from_sugar_cane"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sugar_cane"]],
         criteria: &["has_sugar_cane", "has_the_recipe"],
@@ -65581,7 +68797,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tide_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tide_armor_trim_smithing_template"]],
         criteria: &["has_the_recipe", "has_tide_armor_trim_smithing_template"],
@@ -65620,7 +68838,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tide_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -65657,7 +68877,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tipped_arrow"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lingering_potion"]],
         criteria: &["has_lingering_potion", "has_the_recipe"],
@@ -65692,7 +68914,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:vex_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_vex_armor_trim_smithing_template"]],
         criteria: &["has_the_recipe", "has_vex_armor_trim_smithing_template"],
@@ -65731,7 +68955,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:vex_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -65768,7 +68994,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:ward_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_ward_armor_trim_smithing_template"]],
         criteria: &["has_the_recipe", "has_ward_armor_trim_smithing_template"],
@@ -65807,7 +69035,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:ward_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -65844,7 +69074,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wayfinder_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&[
             "has_the_recipe",
@@ -65889,7 +69121,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wayfinder_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -65926,7 +69160,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wheat"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_hay_block"]],
         criteria: &["has_hay_block", "has_the_recipe"],
@@ -65961,7 +69197,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_dye"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bone_meal"]],
         criteria: &["has_bone_meal", "has_the_recipe"],
@@ -65996,7 +69234,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:white_dye_from_lily_of_the_valley"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_lily_of_the_valley"]],
         criteria: &["has_lily_of_the_valley", "has_the_recipe"],
@@ -66033,7 +69273,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wild_armor_trim_smithing_template"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wild_armor_trim_smithing_template"]],
         criteria: &["has_the_recipe", "has_wild_armor_trim_smithing_template"],
@@ -66072,7 +69314,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wild_armor_trim_smithing_template_smithing_trim"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_smithing_trim_template"]],
         criteria: &["has_smithing_trim_template", "has_the_recipe"],
@@ -66109,7 +69353,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wind_charge"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_breeze_rod"]],
         criteria: &["has_breeze_rod", "has_the_recipe"],
@@ -66144,7 +69390,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:wolf_armor_dyed"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wolf_armor"]],
         criteria: &["has_the_recipe", "has_wolf_armor"],
@@ -66179,7 +69427,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:writable_book"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_book"]],
         criteria: &["has_book", "has_the_recipe"],
@@ -66214,7 +69464,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_dye_from_dandelion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dandelion"]],
         criteria: &["has_dandelion", "has_the_recipe"],
@@ -66251,7 +69503,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_dye_from_golden_dandelion"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_golden_dandelion"]],
         criteria: &["has_golden_dandelion", "has_the_recipe"],
@@ -66288,7 +69542,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_dye_from_sunflower"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_sunflower"]],
         criteria: &["has_sunflower", "has_the_recipe"],
@@ -66325,7 +69581,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:yellow_dye_from_wildflowers"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_wildflowers"]],
         criteria: &["has_the_recipe", "has_wildflowers"],
@@ -66362,7 +69620,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66397,7 +69657,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66432,7 +69694,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66467,7 +69731,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66502,7 +69768,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:acacia_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66537,7 +69805,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66572,7 +69842,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66607,7 +69879,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66642,7 +69916,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66677,7 +69953,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:bamboo_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66712,7 +69990,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66747,7 +70027,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66782,7 +70064,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66817,7 +70101,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66852,7 +70138,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:birch_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66887,7 +70175,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:calibrated_sculk_sensor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_amethyst_shard"]],
         criteria: &["has_amethyst_shard", "has_the_recipe"],
@@ -66924,7 +70214,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66959,7 +70251,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -66994,7 +70288,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67029,7 +70325,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67064,7 +70362,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:cherry_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67099,7 +70399,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:comparator"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz"]],
         criteria: &["has_quartz", "has_the_recipe"],
@@ -67134,7 +70436,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_bulb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_block"]],
         criteria: &["has_copper_block", "has_the_recipe"],
@@ -67169,7 +70473,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -67204,7 +70510,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:copper_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -67239,7 +70547,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crafter"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_dropper"]],
         criteria: &["has_dropper", "has_the_recipe"],
@@ -67274,7 +70584,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67309,7 +70621,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67344,7 +70658,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67379,7 +70695,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67416,7 +70734,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:crimson_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67451,7 +70771,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67486,7 +70808,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67521,7 +70845,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67556,7 +70882,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67593,7 +70921,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dark_oak_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67628,7 +70958,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:daylight_detector"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz"]],
         criteria: &["has_quartz", "has_the_recipe"],
@@ -67663,7 +70995,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dispenser"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_bow"]],
         criteria: &["has_bow", "has_the_recipe"],
@@ -67698,7 +71032,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:dropper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone"]],
         criteria: &["has_redstone", "has_the_recipe"],
@@ -67733,7 +71069,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:exposed_copper_bulb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper"]],
         criteria: &["has_exposed_copper", "has_the_recipe"],
@@ -67768,7 +71106,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:heavy_weighted_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -67805,7 +71145,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:honey_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_honey_bottle"]],
         criteria: &["has_honey_bottle", "has_the_recipe"],
@@ -67840,7 +71182,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:hopper"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -67875,7 +71219,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -67910,7 +71256,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:iron_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_iron_ingot"]],
         criteria: &["has_iron_ingot", "has_the_recipe"],
@@ -67945,7 +71293,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -67980,7 +71330,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68015,7 +71367,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68050,7 +71404,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68085,7 +71441,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:jungle_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68120,7 +71478,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lectern"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_book"]],
         criteria: &["has_book", "has_the_recipe"],
@@ -68155,7 +71515,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lever"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_cobblestone"]],
         criteria: &["has_cobblestone", "has_the_recipe"],
@@ -68190,7 +71552,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:light_weighted_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gold_ingot"]],
         criteria: &["has_gold_ingot", "has_the_recipe"],
@@ -68227,7 +71591,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:lightning_rod"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_ingot"]],
         criteria: &["has_copper_ingot", "has_the_recipe"],
@@ -68262,7 +71628,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68297,7 +71665,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68332,7 +71702,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68367,7 +71739,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68404,7 +71778,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:mangrove_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68439,7 +71815,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:note_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone"]],
         criteria: &["has_redstone", "has_the_recipe"],
@@ -68474,7 +71852,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68509,7 +71889,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68544,7 +71926,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68579,7 +71963,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68614,7 +72000,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oak_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68649,7 +72037,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:observer"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_quartz"]],
         criteria: &["has_quartz", "has_the_recipe"],
@@ -68684,7 +72074,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:oxidized_copper_bulb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper"]],
         criteria: &["has_oxidized_copper", "has_the_recipe"],
@@ -68719,7 +72111,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68754,7 +72148,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68789,7 +72185,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68824,7 +72222,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68861,7 +72261,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:pale_oak_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -68896,7 +72298,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:piston"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone"]],
         criteria: &["has_redstone", "has_the_recipe"],
@@ -68931,7 +72335,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone"]],
         criteria: &["has_polished_blackstone", "has_the_recipe"],
@@ -68968,7 +72374,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:polished_blackstone_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_polished_blackstone"]],
         criteria: &["has_polished_blackstone", "has_the_recipe"],
@@ -69005,7 +72413,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69040,7 +72450,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69075,7 +72487,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69110,7 +72524,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69145,7 +72561,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:poplar_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69180,7 +72598,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:redstone"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone_block"]],
         criteria: &["has_redstone_block", "has_the_recipe"],
@@ -69215,7 +72635,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:redstone_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone"]],
         criteria: &["has_redstone", "has_the_recipe"],
@@ -69252,7 +72674,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:redstone_from_blasting_deepslate_redstone_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_redstone_ore"]],
         criteria: &["has_deepslate_redstone_ore", "has_the_recipe"],
@@ -69289,7 +72713,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:redstone_from_blasting_redstone_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone_ore"]],
         criteria: &["has_redstone_ore", "has_the_recipe"],
@@ -69328,7 +72754,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:redstone_from_smelting_deepslate_redstone_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_deepslate_redstone_ore"]],
         criteria: &["has_deepslate_redstone_ore", "has_the_recipe"],
@@ -69365,7 +72793,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:redstone_from_smelting_redstone_ore"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone_ore"]],
         criteria: &["has_redstone_ore", "has_the_recipe"],
@@ -69402,7 +72832,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:redstone_lamp"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_glowstone"]],
         criteria: &["has_glowstone", "has_the_recipe"],
@@ -69437,7 +72869,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:redstone_torch"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone"]],
         criteria: &["has_redstone", "has_the_recipe"],
@@ -69472,7 +72906,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:repeater"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone_torch"]],
         criteria: &["has_redstone_torch", "has_the_recipe"],
@@ -69507,7 +72943,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:slime_block"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slime_ball"]],
         criteria: &["has_slime_ball", "has_the_recipe"],
@@ -69542,7 +72980,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69577,7 +73017,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69612,7 +73054,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69647,7 +73091,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69682,7 +73128,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:spruce_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -69717,7 +73165,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:sticky_piston"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_slime_ball"]],
         criteria: &["has_slime_ball", "has_the_recipe"],
@@ -69752,7 +73202,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -69787,7 +73239,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:stone_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_stone"]],
         criteria: &["has_stone", "has_the_recipe"],
@@ -69822,7 +73276,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:target"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_redstone", "has_hay_block"]],
         criteria: &["has_hay_block", "has_redstone", "has_the_recipe"],
@@ -69873,7 +73329,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tnt"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_gunpowder"]],
         criteria: &["has_gunpowder", "has_the_recipe"],
@@ -69908,7 +73366,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:trapped_chest"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_tripwire_hook"]],
         criteria: &["has_the_recipe", "has_tripwire_hook"],
@@ -69943,7 +73403,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:tripwire_hook"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_string"]],
         criteria: &["has_string", "has_the_recipe"],
@@ -69978,7 +73440,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_button"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -70013,7 +73477,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_door"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -70048,7 +73514,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_fence_gate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -70083,7 +73551,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_pressure_plate"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -70118,7 +73588,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:warped_trapdoor"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_planks"]],
         criteria: &["has_planks", "has_the_recipe"],
@@ -70153,7 +73625,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_bulb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_copper_block"]],
         criteria: &["has_the_recipe", "has_waxed_copper_block"],
@@ -70188,7 +73662,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_bulb_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_bulb"]],
         criteria: &["has_copper_bulb", "has_the_recipe"],
@@ -70225,7 +73701,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_door_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_door"]],
         criteria: &["has_copper_door", "has_the_recipe"],
@@ -70262,7 +73740,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_copper_trapdoor_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_copper_trapdoor"]],
         criteria: &["has_copper_trapdoor", "has_the_recipe"],
@@ -70299,7 +73779,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_bulb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_exposed_copper"]],
         criteria: &["has_the_recipe", "has_waxed_exposed_copper"],
@@ -70336,7 +73818,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_bulb_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper_bulb"]],
         criteria: &["has_exposed_copper_bulb", "has_the_recipe"],
@@ -70373,7 +73857,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_door_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper_door"]],
         criteria: &["has_exposed_copper_door", "has_the_recipe"],
@@ -70412,7 +73898,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_exposed_copper_trapdoor_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_exposed_copper_trapdoor"]],
         criteria: &["has_exposed_copper_trapdoor", "has_the_recipe"],
@@ -70449,7 +73937,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_bulb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_oxidized_copper"]],
         criteria: &["has_the_recipe", "has_waxed_oxidized_copper"],
@@ -70488,7 +73978,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_bulb_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper_bulb"]],
         criteria: &["has_oxidized_copper_bulb", "has_the_recipe"],
@@ -70527,7 +74019,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_door_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper_door"]],
         criteria: &["has_oxidized_copper_door", "has_the_recipe"],
@@ -70566,7 +74060,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_oxidized_copper_trapdoor_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_oxidized_copper_trapdoor"]],
         criteria: &["has_oxidized_copper_trapdoor", "has_the_recipe"],
@@ -70603,7 +74099,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_bulb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_waxed_weathered_copper"]],
         criteria: &["has_the_recipe", "has_waxed_weathered_copper"],
@@ -70642,7 +74140,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_bulb_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper_bulb"]],
         criteria: &["has_the_recipe", "has_weathered_copper_bulb"],
@@ -70681,7 +74181,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_door_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper_door"]],
         criteria: &["has_the_recipe", "has_weathered_copper_door"],
@@ -70720,7 +74222,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:waxed_weathered_copper_trapdoor_from_honeycomb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper_trapdoor"]],
         criteria: &["has_the_recipe", "has_weathered_copper_trapdoor"],
@@ -70757,7 +74261,9 @@ impl Advancement {
         display: None,
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &["minecraft:weathered_copper_bulb"],
+            function: None,
         },
         requirements: &[&["has_the_recipe", "has_weathered_copper"]],
         criteria: &["has_the_recipe", "has_weathered_copper"],
@@ -70803,7 +74309,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["get_stone"]],
         criteria: &["get_stone"],
@@ -70842,7 +74350,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["stone_pickaxe"]],
         criteria: &["stone_pickaxe"],
@@ -70881,7 +74391,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 85i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["arbalistic"]],
         criteria: &["arbalistic"],
@@ -70912,7 +74424,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 40i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["blowback"]],
         criteria: &["blowback"],
@@ -70958,7 +74472,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 50i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["bullseye"]],
         criteria: &["bullseye"],
@@ -70992,7 +74508,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["lighten_up"]],
         criteria: &["lighten_up"],
@@ -71047,7 +74565,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["revaulting"]],
         criteria: &["revaulting"],
@@ -71087,7 +74607,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["spyglass_at_dragon"]],
         criteria: &["spyglass_at_dragon"],
@@ -71126,7 +74648,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["dragon_breath"]],
         criteria: &["dragon_breath"],
@@ -71165,7 +74689,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["dragon_egg"]],
         criteria: &["dragon_egg"],
@@ -71204,7 +74730,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["entered_end_gateway"]],
         criteria: &["entered_end_gateway"],
@@ -71235,7 +74763,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["in_city"]],
         criteria: &["in_city"],
@@ -71272,7 +74802,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 50i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["levitated"]],
         criteria: &["levitated"],
@@ -71305,7 +74837,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["allay_deliver_cake_to_note_block"]],
         criteria: &["allay_deliver_cake_to_note_block"],
@@ -71345,7 +74879,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["axolotl_bucket"]],
         criteria: &["axolotl_bucket"],
@@ -71373,7 +74909,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 100i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &["apple"],
@@ -72003,7 +75541,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 100i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &["minecraft:horse"],
@@ -72754,7 +76294,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["feed_snifflet"]],
         criteria: &["feed_snifflet"],
@@ -72812,7 +76354,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["froglights"]],
         criteria: &["froglights"],
@@ -72874,7 +76418,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["kill_axolotl_target"]],
         criteria: &["kill_axolotl_target"],
@@ -72920,7 +76466,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 100i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["netherite_hoe"]],
         criteria: &["netherite_hoe"],
@@ -72962,7 +76510,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["torchflower", "pitcher_pod"]],
         criteria: &["pitcher_pod", "torchflower"],
@@ -73006,7 +76556,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["potion"]],
         criteria: &["potion"],
@@ -73037,7 +76589,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["charge_respawn_anchor"]],
         criteria: &["charge_respawn_anchor"],
@@ -73074,7 +76628,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["beacon"]],
         criteria: &["beacon"],
@@ -73104,7 +76660,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["beacon"]],
         criteria: &["beacon"],
@@ -73134,7 +76692,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 500i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[
             &["minecraft:nether_wastes"],
@@ -73244,7 +76804,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 100i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["netherite_armor"]],
         criteria: &["netherite_armor"],
@@ -73312,7 +76874,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["iron"]],
         criteria: &["iron"],
@@ -73351,7 +76915,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["elytra"]],
         criteria: &["elytra"],
@@ -73390,7 +76956,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 100i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["all_effects"]],
         criteria: &["all_effects"],
@@ -73575,7 +77143,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["iron_pickaxe"]],
         criteria: &["iron_pickaxe"],
@@ -73614,7 +77184,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["lava_bucket"]],
         criteria: &["lava_bucket"],
@@ -73653,7 +77225,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["diamond"]],
         criteria: &["diamond"],
@@ -73692,7 +77266,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&[
             "iron_helmet",
@@ -73791,7 +77367,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&[
             "diamond_helmet",
@@ -73890,7 +77468,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 1000i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["all_effects"]],
         criteria: &["all_effects"],
@@ -74228,7 +77808,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["deflected_projectile"]],
         criteria: &["deflected_projectile"],
@@ -74263,7 +77845,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["enchanted_item"]],
         criteria: &["enchanted_item"],
@@ -74291,7 +77875,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["obsidian"]],
         criteria: &["obsidian"],
@@ -74330,7 +77916,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["entered_nether"]],
         criteria: &["entered_nether"],
@@ -74364,7 +77952,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["in_stronghold"]],
         criteria: &["in_stronghold"],
@@ -74404,7 +77994,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["cured_zombie"]],
         criteria: &["cured_zombie"],
@@ -74435,7 +78027,9 @@ impl Advancement {
         )),
         reward: &AdvancementReward {
             experience: 0i32,
+            loot: &[],
             recipes: &[],
+            function: None,
         },
         requirements: &[&["entered_end"]],
         criteria: &["entered_end"],

@@ -148,7 +148,9 @@ impl ToTokens for AdvancementRewards {
         tokens.extend(quote! {
             AdvancementReward {
                 experience: #experience,
+                loot: &[],
                 recipes: &[#(#recipes),*],
+                function: None,
             }
         })
     }

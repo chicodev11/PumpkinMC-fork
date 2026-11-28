@@ -8,7 +8,8 @@ use crate::entity::player::Player;
 use indexmap::IndexMap;
 use pumpkin_data::advancement_data::advancement_tree;
 use pumpkin_data::advancement_data::{
-    AdvancementNode, AdvancementProgressData, AdvancementRequirement, AdvancementReward, Criteria,
+    AdvancementCriterion, AdvancementNode, AdvancementProgressData, AdvancementRequirement,
+    AdvancementReward, Criteria,
 };
 use pumpkin_data::{ADVANCEMENT_TREE, Advancement, translation};
 use pumpkin_protocol::bedrock::server::text::SText;
@@ -231,6 +232,41 @@ static VANILLA_CONDITIONS_CACHE: std::sync::LazyLock<
     map
 });
 
+/// Parsed criteria conditions of datapack advancements, by (advancement id, criterion name).
+pub type DatapackConditions = HashMap<(String, String), Arc<predicate::CriterionConditions>>;
+
+static DATAPACK_CONDITIONS: std::sync::LazyLock<std::sync::RwLock<DatapackConditions>> =
+    std::sync::LazyLock::new(|| std::sync::RwLock::new(HashMap::new()));
+
+/// Sets the criteria conditions of the datapack advancements (on every datapack load).
+pub fn set_datapack_conditions(conditions: DatapackConditions) {
+    *DATAPACK_CONDITIONS
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = conditions;
+}
+
+/// The conditions a criterion's listener tests: a datapack's (which may override a vanilla
+/// advancement with the same id), else vanilla's.
+fn criterion_conditions(
+    advancement: &'static Advancement,
+    criterion: &'static AdvancementCriterion,
+) -> Arc<predicate::CriterionConditions> {
+    let datapack = DATAPACK_CONDITIONS
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !datapack.is_empty()
+        && let Some(conditions) =
+            datapack.get(&(advancement.id.to_string(), criterion.name.to_string()))
+    {
+        return conditions.clone();
+    }
+    drop(datapack);
+    VANILLA_CONDITIONS_CACHE
+        .get(&(advancement, criterion.name))
+        .cloned()
+        .unwrap_or_else(|| Arc::new(predicate::CriterionConditions::from(criterion.conditions)))
+}
+
 /// Manages a player's collection of advancements.
 ///
 /// This handles saving, loading, and tracking the state of granted / revoked advancements.
@@ -329,14 +365,7 @@ impl PlayerAdvancement {
             if !progress.is_done() {
                 for criterion_def in advancement.criteria_definitions {
                     if !progress.is_criterion_done(criterion_def.name) {
-                        let conditions = VANILLA_CONDITIONS_CACHE
-                            .get(&(advancement, criterion_def.name))
-                            .cloned()
-                            .unwrap_or_else(|| {
-                                Arc::new(predicate::CriterionConditions::from(
-                                    criterion_def.conditions,
-                                ))
-                            });
+                        let conditions = criterion_conditions(advancement, criterion_def);
                         self.active_listeners
                             .entry(criterion_def.trigger)
                             .or_default()
@@ -351,14 +380,7 @@ impl PlayerAdvancement {
         } else {
             // Not in progress map means 0 criteria completed: register all criteria
             for criterion_def in advancement.criteria_definitions {
-                let conditions = VANILLA_CONDITIONS_CACHE
-                    .get(&(advancement, criterion_def.name))
-                    .cloned()
-                    .unwrap_or_else(|| {
-                        Arc::new(predicate::CriterionConditions::from(
-                            criterion_def.conditions,
-                        ))
-                    });
+                let conditions = criterion_conditions(advancement, criterion_def);
                 self.active_listeners
                     .entry(criterion_def.trigger)
                     .or_default()
@@ -568,13 +590,76 @@ impl PlayerAdvancement {
     }
 
     /// Grants the rewards (like experience) associated with completing an advancement.
-    /// Vanilla `AdvancementRewards.grant`: experience, then the reward recipes
-    /// (`awardRecipesByKey`). This is how players learn most recipes: each `recipes/*`
-    /// advancement completes on its `inventory_changed` criterion and rewards its recipe.
+    /// Vanilla `AdvancementRewards.grant`: experience, the loot tables, the reward recipes
+    /// (`awardRecipesByKey`), then the function. This is how players learn most recipes:
+    /// each `recipes/*` advancement completes on its `inventory_changed` criterion and
+    /// rewards its recipe.
     pub fn grant_reward(player: &Arc<Player>, reward: &'static AdvancementReward) {
         player.add_experience_points(reward.experience);
+        if !reward.loot.is_empty() {
+            Self::grant_loot(player, reward.loot);
+        }
         if !reward.recipes.is_empty() {
             player.award_recipes_by_id(reward.recipes);
+        }
+        if let Some(function) = reward.function
+            && let Some(server) = player.world().server.upgrade()
+        {
+            // Vanilla runs it as the player, output suppressed, at permission level 2; the
+            // console source's permissions stand in for the level (like `#minecraft:load`).
+            let player_source = player.get_command_source(&server);
+            let mut source = crate::command::CommandSender::Console
+                .into_source(&server)
+                .with_silent();
+            source.world = player_source.world;
+            source.entity = player_source.entity;
+            source.position = player_source.position;
+            source.rotation = player_source.rotation;
+            source.name = player_source.name;
+            source.display_name = player_source.display_name;
+            let _ = server
+                .datapack_manager
+                .execute_function(&server, &source, function);
+        }
+    }
+
+    /// The loot part of vanilla `AdvancementRewards.grant`: each table is rolled with the
+    /// player as `this_entity` at their position; what fits goes into the inventory with the
+    /// pickup sound, what does not drops at once pickable by them only.
+    fn grant_loot(player: &Arc<Player>, loot: &[&str]) {
+        let world = player.world();
+        let position = player.position();
+        for key in loot {
+            let Some(table) = world.get_loot_table(key) else {
+                continue;
+            };
+            let params = crate::world::loot::LootContextParameters {
+                world: Some(&world),
+                position: Some(position),
+                this_entity: Some(player.as_ref() as &dyn crate::entity::EntityBase),
+                ..Default::default()
+            };
+            let items = crate::world::loot::generate_loot_from_handle(
+                &table,
+                rand::random::<i64>(),
+                &params,
+            );
+            for mut stack in items {
+                if player.inventory().insert_stack_anywhere(&mut stack) {
+                    let pitch = ((rand::random::<f32>() - rand::random::<f32>()) * 0.7 + 1.0) * 2.0;
+                    world.play_sound_fine(
+                        pumpkin_data::sound::Sound::EntityItemPickup,
+                        pumpkin_data::sound::SoundCategory::Players,
+                        &position,
+                        0.2,
+                        pitch,
+                    );
+                } else {
+                    let item = player.spawn_dropped_item(stack);
+                    item.set_pickup_delay(0);
+                    item.set_target(Some(player.get_entity().entity_uuid));
+                }
+            }
         }
     }
 

@@ -786,6 +786,15 @@ impl Server {
 
         self.recipe_manager.take_dirty();
         self.sync_recipes_to_players();
+        // Vanilla `PlayerList.reloadResources`: advancements are resent for the new tree.
+        for player in self.get_all_players() {
+            let mut advancements = player
+                .advancements
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            advancements.refresh_tree();
+            advancements.flush_dirty(&player, false);
+        }
         // Paper `ServerResourcesReloadedEvent`
         if server
             .plugin_manager

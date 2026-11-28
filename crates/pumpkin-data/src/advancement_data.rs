@@ -109,8 +109,12 @@ impl FrameType {
 #[derive(Clone)]
 pub struct AdvancementReward {
     pub experience: i32,
+    /// Loot tables rolled for the player on completion (vanilla `AdvancementRewards.loot`).
+    pub loot: &'static [&'static str],
     /// Recipe ids the player learns on completion (vanilla `AdvancementRewards.recipes`).
     pub recipes: &'static [&'static str],
+    /// Function run as the player on completion (vanilla `AdvancementRewards.function`).
+    pub function: Option<&'static str>,
 }
 
 pub struct AdvancementNode {
@@ -487,6 +491,9 @@ pub trait Criterion {}
 static CURRENT_TREE: RwLock<Option<&'static AdvancementTree>> = RwLock::new(None);
 /// Plugin advancements in registration order (a parent always before its children).
 static PLUGIN_ADVANCEMENTS: Mutex<Vec<&'static Advancement>> = Mutex::new(Vec::new());
+/// Advancements from datapacks (new ids and overrides of vanilla ones), set on every datapack
+/// load like vanilla `ServerAdvancementManager`. Lock order: plugins, then datapacks.
+static DATAPACK_ADVANCEMENTS: Mutex<Vec<&'static Advancement>> = Mutex::new(Vec::new());
 
 /// The advancement tree in use: vanilla's, plus the advancements plugins registered.
 #[must_use]
@@ -541,8 +548,96 @@ pub struct PluginAdvancement {
     pub recipes: Vec<String>,
 }
 
+/// An advancement from a datapack `advancement/` folder (vanilla `Advancement.CODEC`).
+pub struct DatapackAdvancement {
+    pub id: Identifier,
+    pub parent: Option<Identifier>,
+    /// Its position is computed with the rest of its tab (vanilla `TreeNodePosition`).
+    pub display: Option<PluginAdvancementDisplay>,
+    /// Criterion names with their trigger ids, in file order.
+    pub criteria: Vec<(String, String)>,
+    /// Groups of criteria where one per group is needed; empty means every criterion.
+    pub requirements: Vec<Vec<String>>,
+    pub experience: i32,
+    pub loot: Vec<String>,
+    pub recipes: Vec<String>,
+    pub function: Option<String>,
+    pub sends_telemetry_event: bool,
+}
+
 fn leak_str(value: &str) -> &'static str {
     Box::leak(value.to_owned().into_boxed_str())
+}
+
+fn leak_strs(values: &[String]) -> &'static [&'static str] {
+    Box::leak(
+        values
+            .iter()
+            .map(|value| leak_str(value))
+            .collect::<Vec<_>>()
+            .into_boxed_slice(),
+    )
+}
+
+fn leak_display(display: PluginAdvancementDisplay) -> &'static AdvancementDisplay {
+    Box::leak(Box::new(AdvancementDisplay {
+        title: "",
+        description: "",
+        item_icon: display.icon,
+        frame_type: display.frame,
+        background_texture: display.background.as_deref().map(leak_str),
+        show_toast: display.show_toast,
+        hidden: display.hidden,
+        announce_to_chat: display.announce_to_chat,
+        x: display.x,
+        y: display.y,
+        title_text: Some(display.title),
+        description_text: Some(display.description),
+    }))
+}
+
+fn leak_datapack_advancement(def: DatapackAdvancement) -> &'static Advancement {
+    let names: Vec<String> = def.criteria.iter().map(|(name, _)| name.clone()).collect();
+    let criteria = leak_strs(&names);
+    let requirements: Vec<&'static [&'static str]> = if def.requirements.is_empty() {
+        // Vanilla `AdvancementRequirements.allOf(criteria.keySet())`.
+        criteria
+            .iter()
+            .map(|c| -> &'static [&'static str] { Box::leak(Box::new([*c])) })
+            .collect()
+    } else {
+        def.requirements
+            .iter()
+            .map(|group| leak_strs(group))
+            .collect()
+    };
+    let criteria_definitions: &'static [AdvancementCriterion] = Box::leak(
+        criteria
+            .iter()
+            .zip(&def.criteria)
+            .map(|(name, (_, trigger))| AdvancementCriterion {
+                name,
+                trigger: leak_str(trigger),
+                conditions: AdvancementCondition::Empty,
+            })
+            .collect::<Vec<_>>()
+            .into_boxed_slice(),
+    );
+    Box::leak(Box::new(Advancement {
+        id: def.id,
+        parent: def.parent,
+        send_telemetry: def.sends_telemetry_event,
+        display: def.display.map(leak_display),
+        reward: Box::leak(Box::new(AdvancementReward {
+            experience: def.experience,
+            loot: leak_strs(&def.loot),
+            recipes: leak_strs(&def.recipes),
+            function: def.function.as_deref().map(leak_str),
+        })),
+        requirements: Box::leak(requirements.into_boxed_slice()),
+        criteria,
+        criteria_definitions,
+    }))
 }
 
 fn leak_plugin_advancement(def: PluginAdvancement) -> &'static Advancement {
@@ -583,22 +678,7 @@ fn leak_plugin_advancement(def: PluginAdvancement) -> &'static Advancement {
             .collect::<Vec<_>>()
             .into_boxed_slice(),
     );
-    let display = def.display.map(|display| {
-        &*Box::leak(Box::new(AdvancementDisplay {
-            title: "",
-            description: "",
-            item_icon: display.icon,
-            frame_type: display.frame,
-            background_texture: display.background.as_deref().map(leak_str),
-            show_toast: display.show_toast,
-            hidden: display.hidden,
-            announce_to_chat: display.announce_to_chat,
-            x: display.x,
-            y: display.y,
-            title_text: Some(display.title),
-            description_text: Some(display.description),
-        }))
-    });
+    let display = def.display.map(leak_display);
     Box::leak(Box::new(Advancement {
         id: def.id,
         parent: def.parent,
@@ -606,6 +686,8 @@ fn leak_plugin_advancement(def: PluginAdvancement) -> &'static Advancement {
         display,
         reward: Box::leak(Box::new(AdvancementReward {
             experience: def.experience,
+            loot: &[],
+            function: None,
             recipes: Box::leak(
                 def.recipes
                     .iter()
@@ -620,14 +702,29 @@ fn leak_plugin_advancement(def: PluginAdvancement) -> &'static Advancement {
     }))
 }
 
-/// Builds the vanilla tree plus `plugins` and makes it the tree in use. Each rebuilt tree is
-/// leaked, since players and packets hold `'static` references into it; plugins register
-/// advancements rarely (usually once at start-up).
-fn rebuild_tree(plugins: &[&'static Advancement]) {
+/// Builds the tree in use like vanilla `AdvancementTree.addAll`: vanilla's advancements (a
+/// datapack one with the same id replaces it), then the other datapack advancements, each
+/// inserted once its parent is in (the rest are dropped and returned), then the plugin
+/// advancements. Tabs that hold datapack advancements are laid out again (vanilla
+/// `TreeNodePosition`); plugin advancements keep their own position.
+///
+/// Each rebuilt tree is leaked, since players and packets hold `'static` references into it;
+/// datapacks and plugins change advancements rarely (start-up, `/reload`).
+fn rebuild_tree(plugins: &[&'static Advancement]) -> Vec<Identifier> {
+    let datapack = DATAPACK_ADVANCEMENTS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone();
     let vanilla = &*ADVANCEMENT_TREE;
-    let mut tree = AdvancementTree {
-        nodes: vanilla.nodes.clone(),
-        nodes_vector: vanilla
+    if datapack.is_empty() && plugins.is_empty() {
+        *CURRENT_TREE.write().unwrap_or_else(PoisonError::into_inner) = None;
+        return Vec::new();
+    }
+    let mut tree = AdvancementTree::default();
+    let mut dropped = Vec::new();
+    if datapack.is_empty() {
+        tree.nodes = vanilla.nodes.clone();
+        tree.nodes_vector = vanilla
             .nodes_vector
             .iter()
             .map(|node| AdvancementNode {
@@ -635,27 +732,393 @@ fn rebuild_tree(plugins: &[&'static Advancement]) {
                 parent: node.parent,
                 value: node.value,
             })
-            .collect(),
-        roots: vanilla.roots.clone(),
-        tasks: vanilla.tasks.clone(),
+            .collect();
+        tree.roots = vanilla.roots.clone();
+        tree.tasks = vanilla.tasks.clone();
+    } else {
+        let overrides: BTreeMap<&Identifier, &'static Advancement> =
+            datapack.iter().map(|a| (&a.id, *a)).collect();
+        let mut pending: Vec<&'static Advancement> = vanilla
+            .nodes_vector
+            .iter()
+            .map(|node| overrides.get(&node.value.id).copied().unwrap_or(node.value))
+            .collect();
+        pending.extend(
+            datapack
+                .iter()
+                .filter(|a| !vanilla.nodes.contains_key(&a.id))
+                .copied(),
+        );
+        // Vanilla `addAll`: insert whatever has its parent in, until nothing more fits.
+        loop {
+            let before = pending.len();
+            pending.retain(|advancement| !try_insert(&mut tree, advancement, false));
+            if pending.is_empty() || pending.len() == before {
+                break;
+            }
+        }
+        dropped = pending.iter().map(|a| a.id.clone()).collect();
+    }
+    let datapack_roots: Vec<usize> = {
+        let mut roots = Vec::new();
+        for advancement in &datapack {
+            if let Some(mut idx) = tree.get_idx(&advancement.id) {
+                while let Some(parent) = tree.nodes_vector[idx].parent {
+                    idx = parent;
+                }
+                if !roots.contains(&idx) {
+                    roots.push(idx);
+                }
+            }
+        }
+        roots
     };
+    let plugin_start = tree.nodes_vector.len();
     for advancement in plugins {
-        let idx = tree.nodes_vector.len();
-        let parent = advancement
-            .parent
-            .as_ref()
-            .and_then(|parent| tree.nodes.get(parent).copied());
-        tree.nodes_vector
-            .push(AdvancementNode::new(advancement, parent));
-        tree.nodes.insert(advancement.id.clone(), idx);
-        if let Some(parent) = parent {
-            tree.nodes_vector[parent].add_child(idx);
-            tree.tasks.push(idx);
-        } else {
-            tree.roots.push(idx);
+        // A plugin advancement whose parent is gone (a datapack reload) becomes a root.
+        try_insert(&mut tree, advancement, true);
+    }
+    for root in datapack_roots {
+        if tree.nodes_vector[root].has_display() {
+            for (idx, x, y) in TreeNodePosition::run(&tree, root) {
+                if idx < plugin_start {
+                    set_location(&mut tree, idx, x, y);
+                }
+            }
         }
     }
     *CURRENT_TREE.write().unwrap_or_else(PoisonError::into_inner) = Some(Box::leak(Box::new(tree)));
+    dropped
+}
+
+/// Vanilla `AdvancementTree.tryInsert`; with `orphan_as_root` a missing parent makes a root
+/// instead of failing.
+fn try_insert(
+    tree: &mut AdvancementTree,
+    advancement: &'static Advancement,
+    orphan_as_root: bool,
+) -> bool {
+    let parent = match &advancement.parent {
+        Some(parent) => match tree.nodes.get(parent) {
+            Some(idx) => Some(*idx),
+            None if orphan_as_root => None,
+            None => return false,
+        },
+        None => None,
+    };
+    let idx = tree.nodes_vector.len();
+    tree.nodes_vector
+        .push(AdvancementNode::new(advancement, parent));
+    tree.nodes.insert(advancement.id.clone(), idx);
+    if let Some(parent) = parent {
+        tree.nodes_vector[parent].add_child(idx);
+        tree.tasks.push(idx);
+    } else {
+        tree.roots.push(idx);
+    }
+    true
+}
+
+/// Moves a node to its laid-out position, with a copy of its advancement when it changes.
+fn set_location(tree: &mut AdvancementTree, idx: usize, x: f32, y: f32) {
+    let advancement = tree.nodes_vector[idx].value;
+    let Some(display) = advancement.display else {
+        return;
+    };
+    #[expect(clippy::float_cmp, reason = "same layout, nothing to copy")]
+    if display.x == x && display.y == y {
+        return;
+    }
+    let mut moved = display.clone();
+    moved.x = x;
+    moved.y = y;
+    tree.nodes_vector[idx].value = Box::leak(Box::new(Advancement {
+        id: advancement.id.clone(),
+        parent: advancement.parent.clone(),
+        send_telemetry: advancement.send_telemetry,
+        display: Some(Box::leak(Box::new(moved))),
+        reward: advancement.reward,
+        requirements: advancement.requirements,
+        criteria: advancement.criteria,
+        criteria_definitions: advancement.criteria_definitions,
+    }));
+}
+
+/// Vanilla `TreeNodePosition` (the Buchheim/Walker tree layout of one advancement tab), the
+/// same as the codegen that placed vanilla's advancements; advancements without a display are
+/// skipped and their children placed under the nearest shown ancestor.
+struct TreeNodePosition {
+    node: usize,
+    parent: Option<usize>,
+    previous_sibling: Option<usize>,
+    child_index: usize,
+    children: Vec<usize>,
+    ancestor: usize,
+    thread: Option<usize>,
+    x: i32,
+    y: f32,
+    mod_field: f32,
+    change: f32,
+    shift: f32,
+}
+
+impl TreeNodePosition {
+    const fn new(
+        node: usize,
+        parent: Option<usize>,
+        previous_sibling: Option<usize>,
+        child_index: usize,
+        own_idx: usize,
+        x: i32,
+    ) -> Self {
+        Self {
+            node,
+            parent,
+            previous_sibling,
+            child_index,
+            children: Vec::new(),
+            ancestor: own_idx,
+            thread: None,
+            x,
+            y: -1.0,
+            mod_field: 0.0,
+            change: 0.0,
+            shift: 0.0,
+        }
+    }
+
+    /// Vanilla `TreeNodePosition.run`: the positions (tree index, x, y) of every shown
+    /// advancement under `root`.
+    fn run(tree: &AdvancementTree, root: usize) -> Vec<(usize, f32, f32)> {
+        let mut nodes = vec![Self::new(root, None, None, 1, 0, 0)];
+        let mut previous = None;
+        for &child in &tree.nodes_vector[root].children {
+            previous = Self::add_child(&mut nodes, tree, 0, child, previous);
+        }
+        Self::first_walk(&mut nodes, 0);
+        let root_y = nodes[0].y;
+        let min = Self::second_walk(&mut nodes, 0, 0.0, 0, root_y);
+        if min < 0.0 {
+            for node in &mut nodes {
+                node.y -= min;
+            }
+        }
+        #[expect(clippy::cast_precision_loss, reason = "tree depth")]
+        nodes
+            .iter()
+            .map(|node| (node.node, node.x as f32, node.y))
+            .collect()
+    }
+
+    fn add_child(
+        nodes: &mut Vec<Self>,
+        tree: &AdvancementTree,
+        parent: usize,
+        tree_idx: usize,
+        mut previous: Option<usize>,
+    ) -> Option<usize> {
+        let tree_node = &tree.nodes_vector[tree_idx];
+        if tree_node.has_display() {
+            let idx = nodes.len();
+            let child_index = nodes[parent].children.len() + 1;
+            let x = nodes[parent].x + 1;
+            nodes[parent].children.push(idx);
+            nodes.push(Self::new(
+                tree_idx,
+                Some(parent),
+                previous,
+                child_index,
+                idx,
+                x,
+            ));
+            let mut child_previous = None;
+            for &child in &tree_node.children {
+                child_previous = Self::add_child(nodes, tree, idx, child, child_previous);
+            }
+            Some(idx)
+        } else {
+            for &child in &tree_node.children {
+                previous = Self::add_child(nodes, tree, parent, child, previous);
+            }
+            previous
+        }
+    }
+
+    fn first_walk(nodes: &mut [Self], idx: usize) {
+        let num_children = nodes[idx].children.len();
+        if num_children == 0 {
+            nodes[idx].y = nodes[idx]
+                .previous_sibling
+                .map_or(0.0, |previous| nodes[previous].y + 1.0);
+            return;
+        }
+        let mut default_ancestor: Option<usize> = None;
+        for i in 0..num_children {
+            let child = nodes[idx].children[i];
+            Self::first_walk(nodes, child);
+            let ancestor = default_ancestor.unwrap_or(child);
+            default_ancestor = Some(Self::apportion(nodes, child, ancestor));
+        }
+        Self::execute_shifts(nodes, idx);
+        let first = nodes[idx].children[0];
+        let last = nodes[idx].children[num_children - 1];
+        let midpoint = (nodes[first].y + nodes[last].y) / 2.0;
+        if let Some(previous) = nodes[idx].previous_sibling {
+            nodes[idx].y = nodes[previous].y + 1.0;
+            nodes[idx].mod_field = nodes[idx].y - midpoint;
+        } else {
+            nodes[idx].y = midpoint;
+        }
+    }
+
+    fn second_walk(nodes: &mut [Self], idx: usize, mod_sum: f32, depth: i32, mut min: f32) -> f32 {
+        nodes[idx].y += mod_sum;
+        nodes[idx].x = depth;
+        if nodes[idx].y < min {
+            min = nodes[idx].y;
+        }
+        let current_mod = nodes[idx].mod_field;
+        for i in 0..nodes[idx].children.len() {
+            let child = nodes[idx].children[i];
+            min = Self::second_walk(nodes, child, mod_sum + current_mod, depth + 1, min);
+        }
+        min
+    }
+
+    fn execute_shifts(nodes: &mut [Self], idx: usize) {
+        let mut shift = 0.0;
+        let mut change = 0.0;
+        for i in (0..nodes[idx].children.len()).rev() {
+            let child = nodes[idx].children[i];
+            nodes[child].y += shift;
+            nodes[child].mod_field += shift;
+            change += nodes[child].change;
+            shift += nodes[child].shift + change;
+        }
+    }
+
+    fn previous_or_thread(nodes: &[Self], idx: usize) -> Option<usize> {
+        nodes[idx]
+            .thread
+            .or_else(|| nodes[idx].children.first().copied())
+    }
+
+    fn next_or_thread(nodes: &[Self], idx: usize) -> Option<usize> {
+        nodes[idx]
+            .thread
+            .or_else(|| nodes[idx].children.last().copied())
+    }
+
+    fn apportion(nodes: &mut [Self], idx: usize, mut default_ancestor: usize) -> usize {
+        let Some(previous) = nodes[idx].previous_sibling else {
+            return default_ancestor;
+        };
+        let Some(parent) = nodes[idx].parent else {
+            return default_ancestor;
+        };
+        let mut inner_right = idx;
+        let mut outer_right = idx;
+        let mut inner_left = previous;
+        let mut outer_left = nodes[parent].children[0];
+        let mut shift_inner_right = nodes[idx].mod_field;
+        let mut shift_outer_right = nodes[idx].mod_field;
+        let mut shift_inner_left = nodes[inner_left].mod_field;
+        let mut shift_outer_left = nodes[outer_left].mod_field;
+        while let Some(next_inner_left) = Self::next_or_thread(nodes, inner_left)
+            && let Some(next_inner_right) = Self::previous_or_thread(nodes, inner_right)
+        {
+            inner_left = next_inner_left;
+            inner_right = next_inner_right;
+            // Both exist whenever the inner contours do (vanilla dereferences them).
+            let (Some(next_outer_left), Some(next_outer_right)) = (
+                Self::previous_or_thread(nodes, outer_left),
+                Self::next_or_thread(nodes, outer_right),
+            ) else {
+                break;
+            };
+            outer_left = next_outer_left;
+            outer_right = next_outer_right;
+            nodes[outer_right].ancestor = idx;
+            let shift = (nodes[inner_left].y + shift_inner_left)
+                - (nodes[inner_right].y + shift_inner_right)
+                + 1.0;
+            if shift > 0.0 {
+                let ancestor = Self::get_ancestor(nodes, inner_left, idx, default_ancestor);
+                Self::move_subtree(nodes, ancestor, idx, shift);
+                shift_inner_right += shift;
+                shift_outer_right += shift;
+            }
+            shift_inner_left += nodes[inner_left].mod_field;
+            shift_inner_right += nodes[inner_right].mod_field;
+            shift_outer_left += nodes[outer_left].mod_field;
+            shift_outer_right += nodes[outer_right].mod_field;
+        }
+        if let Some(next_inner_left) = Self::next_or_thread(nodes, inner_left)
+            && Self::next_or_thread(nodes, outer_right).is_none()
+        {
+            nodes[outer_right].thread = Some(next_inner_left);
+            nodes[outer_right].mod_field += shift_inner_left - shift_outer_right;
+        } else {
+            if let Some(next_inner_right) = Self::previous_or_thread(nodes, inner_right)
+                && Self::previous_or_thread(nodes, outer_left).is_none()
+            {
+                nodes[outer_left].thread = Some(next_inner_right);
+                nodes[outer_left].mod_field += shift_inner_right - shift_outer_left;
+            }
+            default_ancestor = idx;
+        }
+        default_ancestor
+    }
+
+    fn move_subtree(nodes: &mut [Self], left: usize, right: usize, shift: f32) {
+        #[expect(clippy::cast_precision_loss, reason = "sibling counts")]
+        let subtrees = nodes[right].child_index as f32 - nodes[left].child_index as f32;
+        if subtrees != 0.0 {
+            nodes[right].change -= shift / subtrees;
+            nodes[left].change += shift / subtrees;
+        }
+        nodes[right].shift += shift;
+        nodes[right].y += shift;
+        nodes[right].mod_field += shift;
+    }
+
+    fn get_ancestor(nodes: &[Self], idx: usize, other: usize, default_ancestor: usize) -> usize {
+        let ancestor = nodes[idx].ancestor;
+        let in_same_parent = nodes[other]
+            .parent
+            .is_some_and(|parent| nodes[parent].children.contains(&ancestor));
+        if in_same_parent {
+            ancestor
+        } else {
+            default_ancestor
+        }
+    }
+}
+
+/// Sets the datapack advancements (vanilla `ServerAdvancementManager` on load and `/reload`)
+/// and rebuilds the tree in use. Returns the advancements dropped because their parent is
+/// missing (vanilla logs them as "Couldn't load advancements"). Online players then need
+/// their advancements resent.
+pub fn set_datapack_advancements(defs: Vec<DatapackAdvancement>) -> Vec<Identifier> {
+    let leaked: Vec<&'static Advancement> =
+        defs.into_iter().map(leak_datapack_advancement).collect();
+    *DATAPACK_ADVANCEMENTS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = leaked;
+    let plugins = PLUGIN_ADVANCEMENTS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    rebuild_tree(&plugins)
+}
+
+/// Whether `id` is an advancement a datapack defines (a new one or a vanilla override).
+#[must_use]
+pub fn is_datapack_advancement(id: &Identifier) -> bool {
+    DATAPACK_ADVANCEMENTS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .iter()
+        .any(|a| &a.id == id)
 }
 
 /// Adds (or replaces) a plugin advancement. Its parent must already exist; vanilla
@@ -663,6 +1126,9 @@ fn rebuild_tree(plugins: &[&'static Advancement]) {
 pub fn register_plugin_advancement(def: PluginAdvancement) -> Result<(), String> {
     if ADVANCEMENT_TREE.nodes.contains_key(&def.id) {
         return Err(format!("{} is a vanilla advancement", def.id));
+    }
+    if is_datapack_advancement(&def.id) {
+        return Err(format!("{} is a datapack advancement", def.id));
     }
     if def.criteria.is_empty() {
         return Err("an advancement needs at least one criterion".to_string());
@@ -678,6 +1144,7 @@ pub fn register_plugin_advancement(def: PluginAdvancement) -> Result<(), String>
     let existing = plugins.iter().position(|a| a.id == def.id);
     if let Some(parent) = &def.parent {
         let known = ADVANCEMENT_TREE.nodes.contains_key(parent)
+            || is_datapack_advancement(parent)
             || plugins[..existing.unwrap_or(plugins.len())]
                 .iter()
                 .any(|a| &a.id == parent);
@@ -727,6 +1194,9 @@ pub fn unregister_plugin_advancement(id: &Identifier) -> Vec<Identifier> {
 mod plugin_advancement_tests {
     use super::*;
 
+    /// The tree in use is global; tests that change it run one at a time.
+    static TREE_LOCK: Mutex<()> = Mutex::new(());
+
     fn def(id: &str, parent: Option<&str>) -> PluginAdvancement {
         PluginAdvancement {
             id: Identifier::parse(id).unwrap(),
@@ -741,6 +1211,7 @@ mod plugin_advancement_tests {
 
     #[test]
     fn plugin_advancements_join_and_leave_the_tree() {
+        let _guard = TREE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
         let vanilla_len = ADVANCEMENT_TREE.nodes_vector.len();
         assert!(
             register_plugin_advancement(def("test:missing_parent", Some("test:nope"))).is_err()
@@ -772,5 +1243,111 @@ mod plugin_advancement_tests {
         assert!(find_advancement("test:under_vanilla").is_some());
         assert_eq!(advancement_tree().nodes_vector.len(), vanilla_len + 1);
         unregister_plugin_advancement(&Identifier::parse("test:under_vanilla").unwrap());
+    }
+
+    #[test]
+    fn runtime_layout_matches_vanilla_positions() {
+        let tree = &*ADVANCEMENT_TREE;
+        let mut mismatches = Vec::new();
+        for &root in &tree.roots {
+            if !tree.nodes_vector[root].has_display() {
+                continue;
+            }
+            for (idx, x, y) in TreeNodePosition::run(tree, root) {
+                let node = &tree.nodes_vector[idx];
+                let display = node.value.display.unwrap();
+                if (display.x - x).abs() > f32::EPSILON || (display.y - y).abs() > f32::EPSILON {
+                    mismatches.push(format!(
+                        "{} at ({}, {}), laid out at ({x}, {y})",
+                        node.value.id, display.x, display.y
+                    ));
+                }
+            }
+        }
+        assert!(mismatches.is_empty(), "{mismatches:#?}");
+    }
+
+    fn datapack_def(id: &str, parent: Option<&str>, shown: bool) -> DatapackAdvancement {
+        DatapackAdvancement {
+            id: Identifier::parse(id).unwrap(),
+            parent: parent.map(|p| Identifier::parse(p).unwrap()),
+            display: shown.then(|| PluginAdvancementDisplay {
+                title: TextComponent::text(id.to_string()),
+                description: TextComponent::text(""),
+                icon: ItemStack::EMPTY.clone(),
+                frame: FrameType::Task,
+                background: None,
+                show_toast: true,
+                hidden: false,
+                announce_to_chat: true,
+                x: 0.0,
+                y: 0.0,
+            }),
+            criteria: vec![("tick".to_string(), "minecraft:tick".to_string())],
+            requirements: Vec::new(),
+            experience: 5,
+            loot: vec!["minecraft:chests/simple_dungeon".to_string()],
+            recipes: Vec::new(),
+            function: Some("test:reward".to_string()),
+            sends_telemetry_event: false,
+        }
+    }
+
+    #[test]
+    fn datapack_advancements_join_the_tree_like_vanilla() {
+        let _guard = TREE_LOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        let vanilla_len = ADVANCEMENT_TREE.nodes_vector.len();
+        // Children before parents and an orphan: vanilla `addAll` still inserts the first two.
+        let dropped = set_datapack_advancements(vec![
+            datapack_def("dp:child", Some("dp:root"), true),
+            datapack_def("dp:root", None, true),
+            datapack_def("dp:orphan", Some("dp:missing"), true),
+            datapack_def("dp:under_story", Some("minecraft:story/root"), true),
+            datapack_def(
+                "minecraft:story/mine_stone",
+                Some("minecraft:story/root"),
+                false,
+            ),
+        ]);
+        assert_eq!(dropped, vec![Identifier::parse("dp:orphan").unwrap()]);
+        let tree = advancement_tree();
+        assert_eq!(tree.nodes_vector.len(), vanilla_len + 3);
+        let child = find_advancement("dp:child").unwrap();
+        assert_eq!(child.criteria_definitions[0].trigger, "minecraft:tick");
+        assert_eq!(child.requirements, &[&["tick"][..]]);
+        assert_eq!(child.reward.loot, &["minecraft:chests/simple_dungeon"]);
+        assert_eq!(child.reward.function, Some("test:reward"));
+        // Laid out like vanilla: the root at (0, 0), its child one column to the right.
+        let root = find_advancement("dp:root").unwrap().display.unwrap();
+        let child_display = child.display.unwrap();
+        assert!(root.x.abs() < f32::EPSILON && root.y.abs() < f32::EPSILON);
+        assert!((child_display.x - 1.0).abs() < f32::EPSILON);
+        // The override replaces vanilla's (no display now) and keeps its place in the tree.
+        let mine_stone = find_advancement("story/mine_stone").unwrap();
+        assert!(mine_stone.display.is_none());
+        assert!(
+            tree.get_node_from_id(&mine_stone.id)
+                .is_some_and(|node| !node.children.is_empty())
+        );
+        assert!(
+            find_advancement("dp:under_story")
+                .unwrap()
+                .display
+                .is_some()
+        );
+        // A plugin advancement may hang under a datapack one.
+        register_plugin_advancement(def("test:under_datapack", Some("dp:root"))).unwrap();
+        assert!(find_advancement("test:under_datapack").is_some());
+        unregister_plugin_advancement(&Identifier::parse("test:under_datapack").unwrap());
+
+        assert!(set_datapack_advancements(Vec::new()).is_empty());
+        assert!(find_advancement("dp:root").is_none());
+        assert!(
+            find_advancement("story/mine_stone")
+                .unwrap()
+                .display
+                .is_some()
+        );
+        assert_eq!(advancement_tree().nodes_vector.len(), vanilla_len);
     }
 }
