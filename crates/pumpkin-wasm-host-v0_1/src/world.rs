@@ -974,6 +974,27 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         Self::get_wit_biome(biome)
     }
 
+    fn get_temperature(
+        &mut self,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<f32> {
+        let world_ref = self.get(&world)?;
+        let biome = world_ref.get_biome(&BlockPos::new(pos.x, pos.y, pos.z));
+        Ok(biome.weather.compute_temperature(
+            f64::from(pos.x),
+            pos.y,
+            f64::from(pos.z),
+            world_ref.sea_level,
+        ))
+    }
+
+    fn get_humidity(&mut self, world: Resource<World>, pos: WitBlockPos) -> wasmtime::Result<f32> {
+        let world_ref = self.get(&world)?;
+        let biome = world_ref.get_biome(&BlockPos::new(pos.x, pos.y, pos.z));
+        Ok(biome.weather.downfall())
+    }
+
     fn get_entities(
         &mut self,
         world: Resource<World>,
@@ -1385,6 +1406,48 @@ impl pumpkin::plugin::world::HostWorldWithStore<PluginHostState> for HasSelf<Plu
             .pump_blocking(&mut host, move || world.spawn_entity(spawned))
             .await?;
         host.get().add(item_entity)
+    }
+
+    async fn apply_bone_meal(
+        mut host: Access<'_, PluginHostState, Self>,
+        world: Resource<World>,
+        pos: WitBlockPos,
+        face: WitBlockDirection,
+    ) -> wasmtime::Result<bool> {
+        let (world, plugin) = world_and_plugin(host.get(), &world)?;
+        let pos = BlockPos::new(pos.x, pos.y, pos.z);
+        let face = super::mob::from_wit_block_direction(face);
+        plugin
+            .store
+            .pump_blocking(&mut host, move || {
+                pumpkin_core::item::items::bone_meal::BoneMealItem::apply_without_player(
+                    &world, pos, face,
+                )
+            })
+            .await
+    }
+
+    async fn spawn_falling_block(
+        mut host: Access<'_, PluginHostState, Self>,
+        world: Resource<World>,
+        pos: WitPosition,
+        state_id: u16,
+    ) -> wasmtime::Result<Resource<pumpkin::plugin::world::Entity>> {
+        let (world, plugin) = world_and_plugin(host.get(), &world)?;
+        let pos = super::events::from_wasm_position(pos);
+        let Some(state) = BlockStateId::new(state_id) else {
+            return Err(wasmtime::Error::msg(format!(
+                "unknown block state id {state_id}"
+            )));
+        };
+        let entity = plugin
+            .store
+            .pump_blocking(&mut host, move || {
+                pumpkin_core::entity::falling::FallingEntity::spawn_at(&world, pos, state)
+            })
+            .await?;
+        host.get()
+            .add(entity as Arc<dyn pumpkin_core::entity::EntityBase>)
     }
 
     async fn spawn_experience_orb(

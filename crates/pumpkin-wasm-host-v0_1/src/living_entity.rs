@@ -133,6 +133,160 @@ pub fn from_wit_damage_type(wit: WitDamageType) -> pumpkin_data::damage::DamageT
 }
 
 impl HostLivingEntity for PluginHostState {
+    fn has_line_of_sight(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        other: Resource<Entity>,
+    ) -> wasmtime::Result<bool> {
+        let entity = self.get(&this)?.clone();
+        let other = self.get(&other)?.clone();
+        let (me, them) = (entity.get_entity(), other.get_entity());
+        // Vanilla `LivingEntity.hasLineOfSight(entity)`.
+        if !Arc::ptr_eq(&me.world.load_full(), &them.world.load_full()) {
+            return Ok(false);
+        }
+        let from = me.get_eye_pos();
+        let to = them.get_eye_pos();
+        let distance = from.squared_distance_to_vec(&to).sqrt();
+        if distance.is_nan() || distance > 128.0 {
+            return Ok(false);
+        }
+        Ok(me
+            .world
+            .load()
+            .clip(&pumpkin_world::clip::ClipContext::new(
+                from,
+                to,
+                pumpkin_world::clip::ClipBlock::Collider,
+                pumpkin_world::clip::ClipFluid::None,
+            ))
+            .is_miss)
+    }
+
+    fn get_active_item(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+    ) -> wasmtime::Result<Option<Resource<WitHostItemStack>>> {
+        let entity = self.get(&this)?.clone();
+        let stack = entity
+            .get_living_entity()
+            .and_then(|living| {
+                living
+                    .item_in_use
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone()
+            })
+            .filter(|stack| !stack.is_empty());
+        stack
+            .map(|stack| self.add(Arc::new(tokio::sync::Mutex::new(stack))))
+            .transpose()
+    }
+
+    fn get_active_item_hand(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+    ) -> wasmtime::Result<Option<crate::pumpkin::plugin::common::Hand>> {
+        let entity = self.get(&this)?;
+        let Some(living) = entity.get_living_entity() else {
+            return Ok(None);
+        };
+        if !is_using_item(living) {
+            return Ok(None);
+        }
+        let hand = *living
+            .active_hand
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(hand.map(|hand| match hand {
+            pumpkin_util::Hand::Left => crate::pumpkin::plugin::common::Hand::Left,
+            pumpkin_util::Hand::Right => crate::pumpkin::plugin::common::Hand::Right,
+        }))
+    }
+
+    fn get_active_item_remaining_ticks(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+    ) -> wasmtime::Result<i32> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_living_entity().map_or(0, |living| {
+            if is_using_item(living) {
+                living
+                    .item_use_time
+                    .load(std::sync::atomic::Ordering::Relaxed)
+            } else {
+                0
+            }
+        }))
+    }
+
+    fn is_hand_raised(&mut self, this: Resource<WitLivingEntity>) -> wasmtime::Result<bool> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_living_entity().is_some_and(is_using_item))
+    }
+
+    fn get_arrows_in_body(&mut self, this: Resource<WitLivingEntity>) -> wasmtime::Result<i32> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_living_entity().map_or(
+            0,
+            pumpkin_core::entity::living::LivingEntity::get_arrow_count,
+        ))
+    }
+
+    fn set_arrows_in_body(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        count: i32,
+        fire_event: bool,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(living) = entity.get_living_entity() {
+            let count = count.max(0);
+            if fire_event {
+                living.set_arrow_count(count);
+            } else {
+                living.set_arrow_count_silent(count);
+            }
+        }
+        Ok(())
+    }
+
+    fn get_bee_stingers_in_body(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+    ) -> wasmtime::Result<i32> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_living_entity().map_or(
+            0,
+            pumpkin_core::entity::living::LivingEntity::get_stinger_count,
+        ))
+    }
+
+    fn set_bee_stingers_in_body(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        count: i32,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(living) = entity.get_living_entity() {
+            living.set_stinger_count(count.max(0));
+        }
+        Ok(())
+    }
+
+    fn get_killer(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+    ) -> wasmtime::Result<Option<Resource<Entity>>> {
+        let entity = self.get(&this)?.clone();
+        let killer = entity
+            .get_living_entity()
+            .and_then(pumpkin_core::entity::living::LivingEntity::get_last_hurt_by_player);
+        killer
+            .map(|player| self.add(player as Arc<dyn pumpkin_core::entity::EntityBase>))
+            .transpose()
+    }
+
     fn launch_projectile(
         &mut self,
         this: Resource<WitLivingEntity>,
@@ -695,6 +849,14 @@ impl crate::pumpkin::plugin::world::HostLivingEntityWithStore<PluginHostState>
             })
             .await
     }
+}
+
+fn is_using_item(living: &pumpkin_core::entity::living::LivingEntity) -> bool {
+    living
+        .item_in_use
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .is_some()
 }
 
 fn status_effect_of(

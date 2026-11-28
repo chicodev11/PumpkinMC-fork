@@ -1,5 +1,5 @@
 interface %world {
-    use common.{position, entity-pose, block-pos, nbt-tree};
+    use common.{position, entity-pose, block-pos, nbt-tree, hand};
     use block-entity.{block-entity, command-block-entity, block-entity-type};
     use text.{text-component};
     use scoreboard.{scoreboard};
@@ -647,6 +647,28 @@ interface %world {
         get-age: func() -> s32;
         set-age: func(age: s32);
         send-system-message: func(message: text-component);
+
+        /// Paper `hasLineOfSight(entity)`: same world, eyes at most 128 blocks apart and no
+        /// collision shape between them (vanilla `ClipContext.Block.COLLIDER`, fluids ignored).
+        has-line-of-sight: func(other: borrow<entity>) -> bool;
+        /// Paper `getActiveItem`: the item being used (eaten, drawn, blocked with), if any.
+        get-active-item: func() -> option<item-stack>;
+        /// Paper `getActiveItemHand`: the hand of the item being used.
+        get-active-item-hand: func() -> option<hand>;
+        /// Paper `getActiveItemRemainingTime` (vanilla `useItemRemaining`), 0 when not using.
+        get-active-item-remaining-ticks: func() -> s32;
+        /// Paper `isHandRaised`: an item is being used.
+        is-hand-raised: func() -> bool;
+        /// Paper `getArrowsInBody`.
+        get-arrows-in-body: func() -> s32;
+        /// Paper `setArrowsInBody(count, fireEvent)`; the event is `arrow-body-count-change-event`.
+        set-arrows-in-body: func(count: s32, fire-event: bool);
+        /// Paper `getBeeStingersInBody`.
+        get-bee-stingers-in-body: func() -> s32;
+        /// Paper `setBeeStingersInBody`.
+        set-bee-stingers-in-body: func(count: s32);
+        /// Paper `getKiller`: the player that last hurt this entity (vanilla `lastHurtByPlayer`).
+        get-killer: func() -> option<entity>;
     }
 
     /// Represents an AI-driven mob entity with goals, targeting, and pathfinding navigation (e.g. zombies, villagers).
@@ -986,6 +1008,21 @@ interface %world {
 
         /// Returns the biome at the specified position.
         get-biome: func(pos: block-pos) -> biome;
+
+        /// Paper `World.getTemperature(x, y, z)`: the biome's temperature at `pos` with vanilla's
+        /// height adjustment above sea level + 17 and the frozen modifier (`Biome.getTemperature`).
+        get-temperature: func(pos: block-pos) -> f32;
+
+        /// Paper `World.getHumidity(x, y, z)`: the downfall of the biome at `pos`.
+        get-humidity: func(pos: block-pos) -> f32;
+
+        /// Paper `Block.applyBoneMeal(face)`: grows the block at `pos` as bone meal used on it
+        /// from `face` would (or water plants in front of that face), with the growth particles.
+        apply-bone-meal: func(pos: block-pos, face: block-direction) -> bool;
+
+        /// Paper `World.spawnFallingBlock(location, data)`: spawns a falling block entity of
+        /// `state-id` at `pos` without changing the block there.
+        spawn-falling-block: func(pos: position, state-id: u16) -> entity;
 
         /// Spawns an entity of the specified type at the given position.
         spawn-entity: func(entity-type: entity-type, pos: position) -> entity;
