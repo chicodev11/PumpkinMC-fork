@@ -182,6 +182,27 @@ impl BoneMealItem {
         }
         true
     }
+
+    /// Paper `Block.applyBoneMeal(face)`: bone meal used on `pos` from `face` with no player,
+    /// like `useOn` (the block itself, else water plants in front of a sturdy face).
+    pub fn apply_without_player(world: &Arc<World>, pos: BlockPos, face: BlockDirection) -> bool {
+        let mut stack = ItemStack::new(1, &Item::BONE_MEAL);
+        let water_pos = pos.offset(face.to_offset());
+        let grown_at = if Self::grow_crop(&mut stack, world, &pos) {
+            Some(pos)
+        } else if world.is_face_sturdy(&pos, face)
+            && Self::grow_water_plant(&mut stack, world, &water_pos, Some(face))
+        {
+            Some(water_pos)
+        } else {
+            None
+        };
+        let Some(grown) = grown_at else {
+            return false;
+        };
+        world.sync_world_event(WorldEvent::ParticlesAndSoundPlantGrowth, grown, 15);
+        true
+    }
 }
 
 impl ItemMetadata for BoneMealItem {

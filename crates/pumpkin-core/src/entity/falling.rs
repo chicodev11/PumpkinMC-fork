@@ -170,6 +170,22 @@ impl FallingEntity {
     }
 
     /// Replaced the current Block and Spawns a new Falling one (synchronous)
+    /// Paper `World.spawnFallingBlock(location, data)`: a falling block entity at `position`
+    /// without touching the block there.
+    pub fn spawn_at(
+        world: &Arc<World>,
+        position: pumpkin_util::math::vector3::Vector3<f64>,
+        block_state: BlockStateId,
+    ) -> Arc<Self> {
+        let entity = Entity::new(world.clone(), position, &EntityType::FALLING_BLOCK);
+        entity
+            .data
+            .store(i32::from(block_state.as_u16()), Ordering::Relaxed);
+        let falling = Arc::new(Self::new(entity, block_state));
+        world.spawn_entity(falling.clone());
+        falling
+    }
+
     pub fn replace_spawn(
         world: &Arc<World>,
         position: BlockPos,

@@ -1471,6 +1471,16 @@ impl LivingEntity {
         );
     }
 
+    /// Sets the stuck arrow count without `ArrowBodyCountChangeEvent` (Paper
+    /// `setArrowsInBody(count, false)`).
+    pub fn set_arrow_count_silent(&self, count: i32) {
+        self.arrow_count.store(count, Relaxed);
+        self.entity.set_synced_data(
+            tracked_data::living_entity::DATA_ARROW_COUNT_ID,
+            VarInt(count),
+        );
+    }
+
     pub fn get_stinger_count(&self) -> i32 {
         self.stinger_count.load(Relaxed)
     }

@@ -2031,6 +2031,43 @@ impl pumpkin::plugin::world::HostWorldWithStore<PluginHostState> for HasSelf<Plu
         .await
     }
 
+    async fn apply_bone_meal(
+        accessor: &Accessor<PluginHostState, Self>,
+        world: Resource<World>,
+        pos: WitBlockPos,
+        face: pumpkin::plugin::world::BlockDirection,
+    ) -> wasmtime::Result<bool> {
+        let world = accessor.with(|mut host| world_from_state(host.get(), &world))?;
+        let pos = BlockPos::new(pos.x, pos.y, pos.z);
+        let face = super::mob::from_wit_block_direction(face);
+        run_blocking(accessor, move || {
+            pumpkin_core::item::items::bone_meal::BoneMealItem::apply_without_player(
+                &world, pos, face,
+            )
+        })
+        .await
+    }
+
+    async fn spawn_falling_block(
+        accessor: &Accessor<PluginHostState, Self>,
+        world: Resource<World>,
+        pos: WitPosition,
+        state_id: u16,
+    ) -> wasmtime::Result<Resource<pumpkin::plugin::world::Entity>> {
+        let world = accessor.with(|mut host| world_from_state(host.get(), &world))?;
+        let pos = super::events::from_wasm_position(pos);
+        let Some(state) = pumpkin_data::BlockStateId::new(state_id) else {
+            return Err(wasmtime::Error::msg(format!(
+                "unknown block state id {state_id}"
+            )));
+        };
+        let entity = run_blocking(accessor, move || {
+            pumpkin_core::entity::falling::FallingEntity::spawn_at(&world, pos, state)
+        })
+        .await?;
+        accessor.add_res(entity as Arc<dyn pumpkin_core::entity::EntityBase>)
+    }
+
     async fn get_block_drops(
         accessor: &Accessor<PluginHostState, Self>,
         world: Resource<World>,
