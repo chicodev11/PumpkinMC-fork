@@ -16,8 +16,8 @@ use pumpkin_data::data_component_impl::{ProvidesTrimMaterialImpl, TrimImpl};
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::recipes::{
-    RECIPES_SMITHING_TRANSFORM, RECIPES_SMITHING_TRIM, get_smithing_transform_recipe,
-    get_smithing_trim_recipe,
+    RECIPES_SMITHING_TRANSFORM, RECIPES_SMITHING_TRANSFORM_IDS, RECIPES_SMITHING_TRIM,
+    RECIPES_SMITHING_TRIM_IDS, get_smithing_transform_recipe, get_smithing_trim_recipe,
 };
 use pumpkin_data::screen::WindowType;
 use pumpkin_data::statistic::StatisticCategory;
@@ -164,6 +164,21 @@ pub struct SmithingTableScreenHandler {
     pub output_inventory: Arc<SimpleInventory>,
     pub has_recipe_error: Arc<AtomicI32>,
     pub recipe_provider: Option<Arc<dyn RecipeProvider>>,
+    /// The recipe behind the current result (vanilla `ResultContainer.recipeUsed`).
+    pub recipe_used: Arc<std::sync::Mutex<Option<String>>>,
+}
+
+/// The vanilla id of a generated smithing recipe, found by its place in the list.
+fn vanilla_recipe_id<T>(
+    recipes: &'static [T],
+    ids: &'static [&'static str],
+    recipe: &T,
+) -> Option<String> {
+    recipes
+        .iter()
+        .position(|candidate| std::ptr::eq(candidate, recipe))
+        .and_then(|index| ids.get(index))
+        .map(|id| (*id).to_string())
 }
 
 impl SmithingTableScreenHandler {
@@ -183,6 +198,7 @@ impl SmithingTableScreenHandler {
             output_inventory,
             has_recipe_error: has_recipe_error.clone(),
             recipe_provider: recipe_provider.clone(),
+            recipe_used: Arc::new(std::sync::Mutex::new(None)),
         };
 
         handler.add_slot(Arc::new(SmithingInputSlot::new(
@@ -203,11 +219,13 @@ impl SmithingTableScreenHandler {
             SmithingInputSlotKind::Addition,
             recipe_provider,
         )));
-        handler.add_slot(Arc::new(SmithingOutputSlot::new(
+        let mut output_slot = SmithingOutputSlot::new(
             handler.output_inventory.clone(),
             handler.input_inventory.clone(),
             0,
-        )));
+        );
+        output_slot.recipe_used = handler.recipe_used.clone();
+        handler.add_slot(Arc::new(output_slot));
 
         let player_inventory: Arc<dyn Inventory> = player_inventory.clone();
         handler.add_player_slots(&player_inventory);
@@ -227,6 +245,11 @@ impl SmithingTableScreenHandler {
     ) -> Option<ItemStack> {
         if let Some(recipe) = get_smithing_transform_recipe(template.item, base.item, addition.item)
         {
+            self.set_recipe_used(vanilla_recipe_id(
+                RECIPES_SMITHING_TRANSFORM,
+                RECIPES_SMITHING_TRANSFORM_IDS,
+                recipe,
+            ));
             let res_key = recipe
                 .result
                 .id
@@ -253,6 +276,7 @@ impl SmithingTableScreenHandler {
                     && recipe.base.match_stack(base)
                     && recipe.addition.match_stack(addition)
                 {
+                    self.set_recipe_used(Some(recipe.recipe_id.clone()));
                     // A plugin result with components: vanilla `SmithingTransformRecipe`
                     // copies the base's components onto the result, then applies its own.
                     if let Some(stack) = &recipe.result.stack {
@@ -284,6 +308,11 @@ impl SmithingTableScreenHandler {
         addition: &ItemStack,
     ) -> Option<String> {
         if let Some(recipe) = get_smithing_trim_recipe(template.item, base.item, addition.item) {
+            self.set_recipe_used(vanilla_recipe_id(
+                RECIPES_SMITHING_TRIM,
+                RECIPES_SMITHING_TRIM_IDS,
+                recipe,
+            ));
             return Some(recipe.pattern.to_string());
         }
         let provider = self.recipe_provider.as_ref()?;
@@ -293,6 +322,7 @@ impl SmithingTableScreenHandler {
                 && recipe.base.match_item(base.item)
                 && recipe.addition.match_item(addition.item)
             {
+                self.set_recipe_used(Some(recipe.recipe_id.clone()));
                 let pattern = template
                     .item
                     .registry_key
@@ -315,7 +345,15 @@ impl SmithingTableScreenHandler {
                 && self.input_inventory.get_stack(2).is_empty())
     }
 
+    fn set_recipe_used(&self, recipe_id: Option<String>) {
+        *self
+            .recipe_used
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = recipe_id;
+    }
+
     pub fn update_output(&self) {
+        self.set_recipe_used(None);
         let template_stack = self.input_inventory.get_stack(0);
         let base_stack = self.input_inventory.get_stack(1);
         let addition_stack = self.input_inventory.get_stack(2);
@@ -471,6 +509,8 @@ pub struct SmithingOutputSlot {
     pub input_inventory: Arc<dyn Inventory>,
     pub index: usize,
     pub id: AtomicU8,
+    /// Shared with the screen handler: the recipe behind the current result.
+    pub recipe_used: Arc<std::sync::Mutex<Option<String>>>,
 }
 
 impl SmithingOutputSlot {
@@ -484,6 +524,7 @@ impl SmithingOutputSlot {
             input_inventory,
             index,
             id: AtomicU8::new(0),
+            recipe_used: Arc::new(std::sync::Mutex::new(None)),
         }
     }
 }
@@ -508,6 +549,16 @@ impl Slot for SmithingOutputSlot {
             stack.item_count as i32,
         );
         player.on_recipe_crafted(stack);
+        // Vanilla `ResultContainer.awardUsedRecipes`.
+        let recipe_used = self
+            .recipe_used
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let Some(recipe_id) = recipe_used {
+            player.trigger_recipe_crafted(&recipe_id);
+            player.award_recipes(&[&recipe_id]);
+        }
         self.input_inventory.remove_stack_specific(0, 1);
         self.input_inventory.remove_stack_specific(1, 1);
         self.input_inventory.remove_stack_specific(2, 1);

@@ -2,6 +2,13 @@ use pumpkin_protocol::codec::recipe::DynamicRecipe;
 
 pub trait RecipeProvider: Send + Sync {
     fn get_dynamic_recipes(&self) -> Vec<DynamicRecipe>;
+
+    /// Vanilla `RecipeCraftingHolder.setRecipeUsed(ServerPlayer, recipe)`: whether the crafter
+    /// may use this recipe. A player's provider refuses recipes they do not know while the
+    /// `limited_crafting` game rule is on.
+    fn can_craft(&self, _recipe_id: Option<&str>, _special: bool) -> bool {
+        true
+    }
 }
 
 #[derive(Clone, Copy)]

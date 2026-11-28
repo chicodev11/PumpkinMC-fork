@@ -16,7 +16,7 @@ use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::DataComponentImpl;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::recipes::RECIPES_STONECUTTING;
+use pumpkin_data::recipes::{RECIPES_STONECUTTING, RECIPES_STONECUTTING_IDS};
 use pumpkin_data::screen::WindowType;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::statistic::StatisticCategory;
@@ -32,6 +32,8 @@ pub struct StonecutterRecipeChoice {
     /// A plugin's exact ingredient. The option is still listed for any stack of the item (the
     /// client lists it that way, so indexes stay in step) but only crafts for a match.
     pub exact_input: Option<ItemStack>,
+    /// The recipe id, learned when the result is taken.
+    pub recipe_id: Option<String>,
 }
 
 impl StonecutterRecipeChoice {
@@ -76,7 +78,7 @@ pub fn get_stonecutter_recipes(
     }
     let item = input.item;
     let mut results = Vec::new();
-    for r in RECIPES_STONECUTTING {
+    for (index, r) in RECIPES_STONECUTTING.iter().enumerate() {
         if r.ingredient.match_item(item) {
             results.push(StonecutterRecipeChoice {
                 result_id: r.result.id.to_string(),
@@ -84,6 +86,9 @@ pub fn get_stonecutter_recipes(
                 components: r.result.components,
                 stack: None,
                 exact_input: None,
+                recipe_id: RECIPES_STONECUTTING_IDS
+                    .get(index)
+                    .map(|id| (*id).to_string()),
             });
         }
     }
@@ -99,6 +104,7 @@ pub fn get_stonecutter_recipes(
                     _ => None,
                 };
                 results.push(StonecutterRecipeChoice {
+                    recipe_id: Some(r.recipe_id),
                     stack: r.result.stack.map(|stack| stack.0),
                     result_id: r.result.item_id,
                     count: r.result.count,
@@ -429,6 +435,18 @@ impl Slot for StonecutterOutputSlot {
             stack.item_count as i32,
         );
         player.on_recipe_crafted(stack);
+        // Vanilla `ResultContainer.awardUsedRecipes` for the selected stonecutter recipe.
+        let selected = self.state.selected_recipe_index.load(Ordering::Relaxed);
+        if selected >= 0
+            && let Some(recipe_id) = self
+                .state
+                .recipes_for_input()
+                .get(selected as usize)
+                .and_then(|choice| choice.recipe_id.clone())
+        {
+            player.trigger_recipe_crafted(&recipe_id);
+            player.award_recipes(&[&recipe_id]);
+        }
         let remaining = self.state.input_inventory.remove_stack_specific(0, 1);
         if !remaining.is_empty() {
             self.state

@@ -568,8 +568,14 @@ impl PlayerAdvancement {
     }
 
     /// Grants the rewards (like experience) associated with completing an advancement.
+    /// Vanilla `AdvancementRewards.grant`: experience, then the reward recipes
+    /// (`awardRecipesByKey`). This is how players learn most recipes: each `recipes/*`
+    /// advancement completes on its `inventory_changed` criterion and rewards its recipe.
     pub fn grant_reward(player: &Arc<Player>, reward: &'static AdvancementReward) {
         player.add_experience_points(reward.experience);
+        if !reward.recipes.is_empty() {
+            player.award_recipes_by_id(reward.recipes);
+        }
     }
 
     /// Records a criterion award while the player's advancement state is locked.

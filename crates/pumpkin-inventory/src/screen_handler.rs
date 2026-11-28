@@ -259,6 +259,12 @@ pub trait InventoryPlayer: Send + Sync {
     /// Called when the player takes a crafted item from a crafting result slot.
     fn on_recipe_crafted(&self, _item: &ItemStack) {}
 
+    /// Vanilla `Player.triggerRecipeCrafted`: the `recipe_crafted` advancement trigger.
+    fn trigger_recipe_crafted(&self, _recipe_id: &str) {}
+
+    /// Vanilla `Player.awardRecipes`: the player learns these recipes.
+    fn award_recipes(&self, _recipe_ids: &[&str]) {}
+
     /// Called when the player takes a brewed potion from a brewing stand potion slot.
     fn on_brewed_potion(&self) {}
 

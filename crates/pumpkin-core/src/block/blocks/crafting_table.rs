@@ -52,10 +52,19 @@ impl ScreenHandlerFactory for CraftingTableScreenFactory {
         &self,
         sync_id: u8,
         player_inventory: &Arc<PlayerInventory>,
-        _player: &dyn InventoryPlayer,
+        player: &dyn InventoryPlayer,
     ) -> Option<SharedScreenHandler> {
-        let handler =
-            CraftingTableScreenHandler::new(sync_id, player_inventory, Some(self.0.clone()));
+        // The player's own provider, so `limited_crafting` checks their recipe book.
+        let provider: Arc<dyn pumpkin_inventory::crafting::recipe_provider::RecipeProvider> =
+            player
+                .as_any()
+                .downcast_ref::<crate::entity::player::Player>()
+                .and_then(|player| {
+                    let server = player.world().server.upgrade()?;
+                    Some(player.recipe_provider(&server))
+                })
+                .unwrap_or_else(|| self.0.clone());
+        let handler = CraftingTableScreenHandler::new(sync_id, player_inventory, Some(provider));
         let concrete_arc = Arc::new(Mutex::new(handler));
 
         Some(concrete_arc as SharedScreenHandler)

@@ -805,16 +805,9 @@ impl Server {
         for player in self.get_all_players() {
             if let crate::net::ClientPlatform::Java(java_client) = player.client.as_ref() {
                 send_update_recipes(java_client, &dynamic_recipes);
-                if self.advanced_config.recipe.send_recipes {
-                    let add_packet = pumpkin_protocol::java::client::play::CRecipeBookAdd::new(
-                        true,
-                        &dynamic_recipes,
-                    );
-                    if let Ok(data) = java_client.serialize_packet(&add_packet) {
-                        java_client.try_enqueue_packet(data);
-                    }
-                }
             }
+            // Vanilla `PlayerList.reloadResources` sends the recipe book again.
+            player.send_initial_recipe_book(self);
         }
     }
 

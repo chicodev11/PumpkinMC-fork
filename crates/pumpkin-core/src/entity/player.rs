@@ -1,6 +1,7 @@
 pub mod advancement;
 pub mod client_move;
 pub mod client_push;
+pub mod recipe_book;
 mod shoulders;
 pub mod statistics;
 
@@ -755,6 +756,8 @@ pub struct Player {
     /// Entities that are not visible by default but shown to this player (`show-entity`).
     pub shown_entities: Mutex<std::collections::HashSet<uuid::Uuid>>,
     pub advancements: Arc<Mutex<PlayerAdvancement>>,
+    /// Vanilla `ServerPlayer.recipeBook`.
+    pub recipe_book: Arc<Mutex<recipe_book::ServerRecipeBook>>,
     pub enchantment_seed: AtomicI32,
     /// Ticks spent gliding, vanilla `fallFlyTicks`
     pub fall_fly_ticks: AtomicI32,
@@ -973,11 +976,16 @@ impl Player {
 
         let ender_chest_inventory = Arc::new(EnderChestInventory::new());
 
+        let recipe_book = Arc::new(Mutex::new(recipe_book::ServerRecipeBook::default()));
         let player_screen_handler = Arc::new(std::sync::Mutex::new(PlayerScreenHandler::new(
             &inventory,
             None,
             0,
-            Some(server.recipe_manager.clone()),
+            Some(Arc::new(recipe_book::PlayerRecipeProvider::new(
+                server.recipe_manager.clone(),
+                recipe_book.clone(),
+                world.level_info.clone(),
+            ))),
         )));
 
         // Initialize abilities based on gamemode (like vanilla's GameMode.setAbilities())
@@ -1010,6 +1018,7 @@ impl Player {
                     .clone()
                     .new_player_advancement(gameprofile.id),
             )),
+            recipe_book,
             gameprofile,
             client,
             awaiting_teleport: Mutex::new(None),
@@ -9247,6 +9256,10 @@ impl EntityBase for Player {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .to_nbt(),
         );
+        self.recipe_book
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .write_nbt(nbt);
         nbt.put_bool(
             "spawn_extra_particles_on_fall",
             self.spawn_extra_particles_on_fall.load(Ordering::Relaxed),
@@ -9378,6 +9391,10 @@ impl EntityBase for Player {
             .get_compound("warden_spawn_tracker")
             .map(WardenSpawnTracker::from_nbt)
             .unwrap_or_default();
+        self.recipe_book
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .read_nbt(nbt);
         self.spawn_extra_particles_on_fall.store(
             nbt.get_bool("spawn_extra_particles_on_fall")
                 .unwrap_or(false),
@@ -10507,20 +10524,21 @@ impl InventoryPlayer for Player {
                 crafted_item: item.clone(),
             }
         });
-        let key = item.item.registry_key.to_string();
-        self.trigger_advancement(
-            crate::entity::player::advancement::trigger::AdvancementTrigger::RecipeCrafted {
-                recipe_id: format!("minecraft:{key}"),
-            },
-        );
-        self.trigger_advancement(
-            crate::entity::player::advancement::trigger::AdvancementTrigger::RecipeUnlocked {
-                recipe_id: format!("minecraft:{key}"),
-            },
-        );
         self.trigger_advancement(
             crate::entity::player::advancement::trigger::AdvancementTrigger::InventoryChanged,
         );
+    }
+
+    fn trigger_recipe_crafted(&self, recipe_id: &str) {
+        self.trigger_advancement(
+            crate::entity::player::advancement::trigger::AdvancementTrigger::RecipeCrafted {
+                recipe_id: recipe_id.to_string(),
+            },
+        );
+    }
+
+    fn award_recipes(&self, recipe_ids: &[&str]) {
+        self.award_recipes_by_id(recipe_ids);
     }
 
     fn on_brewed_potion(&self) {

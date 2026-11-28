@@ -2,16 +2,13 @@
 use super::*;
 
 impl JavaClient {
+    /// Vanilla `handleRecipeBookSeenRecipePacket`: the recipe stops being highlighted.
     pub fn handle_recipe_book_seen_recipe(
         &self,
         server: &Arc<Server>,
         player: &Arc<Player>,
         packet: &SRecipeBookSeenRecipe,
     ) {
-        let mut event = crate::plugin::api::events::player::player_recipe_discover::PlayerRecipeDiscoverEvent::new(
-            player.clone(),
-            format!("display_{}", packet.recipe_display_id.0),
-        );
-        server.plugin_manager.fire_blocking(server, &mut event);
+        player.recipe_book_seen(server, packet.recipe_display_id.0);
     }
 }

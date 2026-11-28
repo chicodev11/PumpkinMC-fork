@@ -59,7 +59,77 @@ impl<'a> CRecipeBookAdd<'a> {
             dynamic_recipes,
         }
     }
+
+    /// Only the displays in `entries` (display id to entry flags), like vanilla
+    /// `ServerRecipeBook` sends only the player's known recipes.
+    #[must_use]
+    pub const fn with_entries(
+        replace: bool,
+        dynamic_recipes: &'a [DynamicRecipe],
+        entries: &'a HashMap<i32, u8>,
+    ) -> CRecipeBookAddEntries<'a> {
+        CRecipeBookAddEntries {
+            replace,
+            dynamic_recipes,
+            entries,
+        }
+    }
 }
+
+/// The recipe book add packet with only some displays.
+///
+/// Each display has its entry flags (`0x01` notification, `0x02` highlight). Kept apart from [`CRecipeBookAdd`] so the plugin packet
+/// mapping, which cannot express the entries, stays as it is.
+pub struct CRecipeBookAddEntries<'a> {
+    pub replace: bool,
+    pub dynamic_recipes: &'a [DynamicRecipe],
+    pub entries: &'a HashMap<i32, u8>,
+}
+
+impl crate::packet::MultiVersionJavaPacket for CRecipeBookAddEntries<'_> {
+    #[inline]
+    fn to_id(version: JavaMinecraftVersion) -> i32 {
+        RECIPE_BOOK_ADD.to_id(version)
+    }
+}
+
+impl ClientPacket for CRecipeBookAddEntries<'_> {
+    fn write_packet_data(
+        &self,
+        write: impl Write,
+        version: &JavaMinecraftVersion,
+    ) -> Result<(), WritingError> {
+        write_recipe_book_add(
+            write,
+            *version,
+            self.replace,
+            self.dynamic_recipes,
+            Some(self.entries),
+        )
+    }
+}
+
+impl ClientPacket for CRecipeBookAdd<'_> {
+    fn write_packet_data(
+        &self,
+        write: impl Write,
+        version: &JavaMinecraftVersion,
+    ) -> Result<(), WritingError> {
+        write_recipe_book_add(write, *version, self.replace, self.dynamic_recipes, None)
+    }
+}
+
+/// The flags of a display, or `None` when it is not sent.
+fn flags_for(entries: Option<&HashMap<i32, u8>>, display_id: i32, default_flags: u8) -> Option<u8> {
+    entries.map_or(Some(default_flags), |entries| {
+        entries.get(&display_id).copied()
+    })
+}
+
+/// Recipe book entry flag: show the "new recipe" toast.
+pub const RECIPE_ENTRY_NOTIFICATION: u8 = ENTRY_FLAG_NOTIFICATION;
+/// Recipe book entry flag: highlight the recipe as new.
+pub const RECIPE_ENTRY_HIGHLIGHT: u8 = ENTRY_FLAG_HIGHLIGHT;
 
 fn write_item_slot_display(
     write: &mut impl Write,
@@ -477,13 +547,20 @@ fn write_entry(
 }
 
 #[allow(clippy::too_many_lines)]
-impl ClientPacket for CRecipeBookAdd<'_> {
-    fn write_packet_data(
-        &self,
-        write: impl Write,
-        version: &JavaMinecraftVersion,
-    ) -> Result<(), WritingError> {
-        let mut write = write;
+fn write_recipe_book_add(
+    write: impl Write,
+    version: JavaMinecraftVersion,
+    replace: bool,
+    dynamic_recipes: &[DynamicRecipe],
+    entries: Option<&HashMap<i32, u8>>,
+) -> Result<(), WritingError> {
+    {
+        let mut out = write;
+        // Entries go to a buffer first: with `entries` only some displays are written, and the
+        // count comes before them.
+        let mut body: Vec<u8> = Vec::new();
+        let mut written_count: i32 = 0;
+        let write = &mut body;
 
         // Station items (these IDs are stable across all versions we support)
         let crafting_table = Item::from_registry_key("crafting_table")
@@ -497,31 +574,10 @@ impl ClientPacket for CRecipeBookAdd<'_> {
         let campfire = Item::from_registry_key("campfire")
             .ok_or_else(|| WritingError::Message("campfire item must exist".into()))?;
 
-        // First pass - count and skip CraftingSpecial and CraftingDecoratedPot entries.
-        let crafting_count: usize = RECIPES_CRAFTING
-            .iter()
-            .filter(|r| {
-                !matches!(
-                    r,
-                    CraftingRecipeTypes::CraftingSpecial(_)
-                        | CraftingRecipeTypes::CraftingDecoratedPot { .. }
-                )
-            })
-            .count();
-        let dynamic_count = self
-            .dynamic_recipes
-            .iter()
-            .filter(|r| matches!(r, DynamicRecipe::Crafting(_) | DynamicRecipe::Cooking(_)))
-            .count();
-        let total = crafting_count + RECIPES_COOKING.len() + dynamic_count;
-
-        // Entry count (VarInt)
-        write.write_var_int(&VarInt(total as i32))?;
-
         let mut display_id: i32 = 0;
         let mut group_ids: HashMap<Cow<'_, str>, i32> = HashMap::new();
         let mut next_group_id: i32 = 0;
-        let highlight = !self.replace;
+        let highlight = !replace;
 
         // Write crafting recipes
         for recipe in RECIPES_CRAFTING {
@@ -539,11 +595,26 @@ impl ClientPacket for CRecipeBookAdd<'_> {
                 | CraftingRecipeTypes::CraftingSpecial(_) => (None, true),
             };
             let group_id = resolve_group_id_owned(&mut group_ids, &mut next_group_id, group);
-            let flags = entry_flags(self.replace, notification, highlight);
-            let written = write_entry(
-                &mut write,
+            let has_display = !matches!(
+                recipe,
+                CraftingRecipeTypes::CraftingSpecial(_)
+                    | CraftingRecipeTypes::CraftingDecoratedPot { .. }
+            );
+            if !has_display {
+                continue;
+            }
+            let Some(flags) = flags_for(
+                entries,
                 display_id,
-                *version,
+                entry_flags(replace, notification, highlight),
+            ) else {
+                display_id += 1;
+                continue;
+            };
+            let written = write_entry(
+                write,
+                display_id,
+                version,
                 group_id,
                 flags,
                 crafting_table,
@@ -555,6 +626,7 @@ impl ClientPacket for CRecipeBookAdd<'_> {
                 None,
             )?;
             if written {
+                written_count += 1;
                 display_id += 1;
             }
         }
@@ -585,11 +657,15 @@ impl ClientPacket for CRecipeBookAdd<'_> {
                 &mut next_group_id,
                 group.map(Cow::Borrowed),
             );
-            let flags = entry_flags(self.replace, true, highlight);
+            let Some(flags) = flags_for(entries, display_id, entry_flags(replace, true, highlight))
+            else {
+                display_id += 1;
+                continue;
+            };
             write_entry(
-                &mut write,
+                write,
                 display_id,
-                *version,
+                version,
                 group_id,
                 flags,
                 crafting_table,
@@ -600,11 +676,12 @@ impl ClientPacket for CRecipeBookAdd<'_> {
                 None,
                 Some((recipe, book_category)),
             )?;
+            written_count += 1;
             display_id += 1;
         }
 
         // Write dynamic recipes
-        for recipe in self.dynamic_recipes {
+        for recipe in dynamic_recipes {
             match recipe {
                 DynamicRecipe::Crafting(crafting) => {
                     let (group, flags) = match crafting {
@@ -614,19 +691,23 @@ impl ClientPacket for CRecipeBookAdd<'_> {
                             ..
                         } => (
                             group.as_deref().map(Cow::Borrowed),
-                            entry_flags(self.replace, *show_notification, highlight),
+                            entry_flags(replace, *show_notification, highlight),
                         ),
                         crate::codec::recipe::OwnedCraftingRecipe::Shapeless { group, .. } => (
                             group.as_deref().map(Cow::Borrowed),
-                            entry_flags(self.replace, true, highlight),
+                            entry_flags(replace, true, highlight),
                         ),
                     };
                     let group_id =
                         resolve_group_id_owned(&mut group_ids, &mut next_group_id, group);
+                    let Some(flags) = flags_for(entries, display_id, flags) else {
+                        display_id += 1;
+                        continue;
+                    };
                     write_dynamic_crafting_entry(
-                        &mut write,
+                        write,
                         display_id,
-                        *version,
+                        version,
                         group_id,
                         flags,
                         crafting_table,
@@ -672,11 +753,16 @@ impl ClientPacket for CRecipeBookAdd<'_> {
 
                     let group_id =
                         resolve_group_id_owned(&mut group_ids, &mut next_group_id, group);
-                    let flags = entry_flags(self.replace, true, highlight);
+                    let Some(flags) =
+                        flags_for(entries, display_id, entry_flags(replace, true, highlight))
+                    else {
+                        display_id += 1;
+                        continue;
+                    };
                     write_dynamic_cooking_entry(
-                        &mut write,
+                        write,
                         display_id,
-                        *version,
+                        version,
                         group_id,
                         flags,
                         station,
@@ -693,11 +779,15 @@ impl ClientPacket for CRecipeBookAdd<'_> {
                     continue;
                 }
             }
+            written_count += 1;
             display_id += 1;
         }
 
+        out.write_var_int(&VarInt(written_count))?;
+        out.write_all(&body)
+            .map_err(|err| WritingError::Message(err.to_string()))?;
         // replace flag
-        write.write_bool(self.replace)?;
+        out.write_bool(replace)?;
         Ok(())
     }
 }

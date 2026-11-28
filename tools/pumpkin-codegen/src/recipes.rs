@@ -758,8 +758,20 @@ pub fn build() -> TokenStream {
     let mut stonecutting_recipes = Vec::new();
     let mut smithing_trim_recipes = Vec::new();
     let mut smithing_transform_recipes = Vec::new();
+    // Vanilla recipe ids, index for index with the lists above (the recipe book and
+    // `ServerRecipeBook` key recipes by id).
+    let mut crafting_ids: Vec<String> = Vec::new();
+    let mut stonecutting_ids: Vec<String> = Vec::new();
+    let mut smithing_trim_ids: Vec<String> = Vec::new();
+    let mut smithing_transform_ids: Vec<String> = Vec::new();
 
     for (recipe_id, recipe) in recipes_assets {
+        let lengths_before = (
+            crafting_recipes.len(),
+            stonecutting_recipes.len(),
+            smithing_trim_recipes.len(),
+            smithing_transform_recipes.len(),
+        );
         match recipe {
             RecipeTypes::Blasting(recipe) => {
                 let mut common_cooking_token = TokenStream::new();
@@ -953,6 +965,18 @@ pub fn build() -> TokenStream {
                 });
             }
             RecipeTypes::CraftingSpecial => {}
+        }
+        if crafting_recipes.len() > lengths_before.0 {
+            crafting_ids.push(recipe_id.clone());
+        }
+        if stonecutting_recipes.len() > lengths_before.1 {
+            stonecutting_ids.push(recipe_id.clone());
+        }
+        if smithing_trim_recipes.len() > lengths_before.2 {
+            smithing_trim_ids.push(recipe_id.clone());
+        }
+        if smithing_transform_recipes.len() > lengths_before.3 {
+            smithing_transform_ids.push(recipe_id.clone());
         }
     }
 
@@ -1182,6 +1206,22 @@ pub fn build() -> TokenStream {
         ];
         pub static RECIPES_SMITHING_TRANSFORM: &[SmithingTransformRecipe] = &[
             #(#smithing_transform_recipes),*
+        ];
+        /// Vanilla recipe ids of `RECIPES_CRAFTING`, index for index.
+        pub static RECIPES_CRAFTING_IDS: &[&str] = &[
+            #(#crafting_ids),*
+        ];
+        /// Vanilla recipe ids of `RECIPES_STONECUTTING`, index for index.
+        pub static RECIPES_STONECUTTING_IDS: &[&str] = &[
+            #(#stonecutting_ids),*
+        ];
+        /// Vanilla recipe ids of `RECIPES_SMITHING_TRIM`, index for index.
+        pub static RECIPES_SMITHING_TRIM_IDS: &[&str] = &[
+            #(#smithing_trim_ids),*
+        ];
+        /// Vanilla recipe ids of `RECIPES_SMITHING_TRANSFORM`, index for index.
+        pub static RECIPES_SMITHING_TRANSFORM_IDS: &[&str] = &[
+            #(#smithing_transform_ids),*
         ];
 
         #[derive(Clone, Debug, Serialize)]

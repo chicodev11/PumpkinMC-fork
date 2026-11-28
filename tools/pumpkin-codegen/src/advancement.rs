@@ -135,11 +135,15 @@ pub struct AdvancementRewards {
 impl ToTokens for AdvancementRewards {
     fn to_tokens(&self, tokens: &mut TokenStream) {
         let experience = self.experience;
-        let recipes = self.recipes.iter().map(|_recipe| {
-            quote! {
-                //TODO implement recipe reward
-                //Recipe::from_id(#recipe)
-            }
+        // Vanilla `AdvancementRewards.recipes`: recipe ids the player learns on completion.
+        let recipes = self.recipes.iter().map(|recipe| {
+            let id = recipe.to_string();
+            let id = if id.contains(':') {
+                id
+            } else {
+                format!("minecraft:{id}")
+            };
+            quote! { #id }
         });
         tokens.extend(quote! {
             AdvancementReward {

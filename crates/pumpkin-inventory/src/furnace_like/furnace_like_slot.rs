@@ -148,8 +148,18 @@ impl Slot for FurnaceOutputSlot {
             stack.item.id as i32,
             stack.item_count as i32,
         );
+        // Vanilla `AbstractFurnaceBlockEntity.awardUsedRecipesAndPopExperience`: the player
+        // learns every recipe used since the last take, then gets the stored experience.
+        let used_recipes = self.experience_container.used_recipe_ids();
         // Extract accumulated experience and award to player
         let experience = self.experience_container.extract_experience();
+        if !used_recipes.is_empty() {
+            let ids: Vec<&str> = used_recipes.iter().map(String::as_str).collect();
+            player.award_recipes(&ids);
+            for recipe_id in &ids {
+                player.trigger_recipe_crafted(recipe_id);
+            }
+        }
         debug!("FurnaceOutputSlot: extracted experience = {experience}");
         if experience > 0 {
             debug!("FurnaceOutputSlot: awarding {experience} xp to player");

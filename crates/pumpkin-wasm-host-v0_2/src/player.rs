@@ -2934,6 +2934,66 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         Ok(list)
     }
 
+    fn discover_recipe(
+        &mut self,
+        player: Resource<Player>,
+        recipe_id: String,
+    ) -> wasmtime::Result<bool> {
+        let player = self.get(&player)?;
+        // Newly learned, also for recipes without a recipe book entry (stonecutting, smithing).
+        let known_before = player.has_discovered_recipe(&recipe_id);
+        player.award_recipes_by_id(&[&recipe_id]);
+        Ok(!known_before && player.has_discovered_recipe(&recipe_id))
+    }
+
+    fn discover_recipes(
+        &mut self,
+        player: Resource<Player>,
+        recipe_ids: Vec<String>,
+    ) -> wasmtime::Result<u32> {
+        let player = self.get(&player)?;
+        let ids: Vec<&str> = recipe_ids.iter().map(String::as_str).collect();
+        Ok(player.award_recipes_by_id(&ids).max(0) as u32)
+    }
+
+    fn undiscover_recipe(
+        &mut self,
+        player: Resource<Player>,
+        recipe_id: String,
+    ) -> wasmtime::Result<bool> {
+        let player = self.get(&player)?;
+        let known_before = player.has_discovered_recipe(&recipe_id);
+        player.reset_recipes_by_id(&[&recipe_id]);
+        Ok(known_before && !player.has_discovered_recipe(&recipe_id))
+    }
+
+    fn undiscover_recipes(
+        &mut self,
+        player: Resource<Player>,
+        recipe_ids: Vec<String>,
+    ) -> wasmtime::Result<u32> {
+        let player = self.get(&player)?;
+        let ids: Vec<&str> = recipe_ids.iter().map(String::as_str).collect();
+        Ok(player.reset_recipes_by_id(&ids).max(0) as u32)
+    }
+
+    fn has_discovered_recipe(
+        &mut self,
+        player: Resource<Player>,
+        recipe_id: String,
+    ) -> wasmtime::Result<bool> {
+        let player = self.get(&player)?;
+        Ok(player.has_discovered_recipe(&recipe_id))
+    }
+
+    fn get_discovered_recipes(
+        &mut self,
+        player: Resource<Player>,
+    ) -> wasmtime::Result<Vec<String>> {
+        let player = self.get(&player)?;
+        Ok(player.discovered_recipes())
+    }
+
     fn get_selected_advancement_tab(
         &mut self,
         player: Resource<Player>,

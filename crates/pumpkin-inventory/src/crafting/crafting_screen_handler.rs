@@ -40,7 +40,8 @@ use pumpkin_data::dye_color::DyeColor;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::recipes::{
-    CraftingRecipeTypes, RECIPES_CRAFTING, RecipeResultStruct, SpecialCraftingRecipe,
+    CraftingRecipeTypes, RECIPES_CRAFTING, RECIPES_CRAFTING_IDS, RecipeResultStruct,
+    SpecialCraftingRecipe,
 };
 use pumpkin_data::screen::WindowType;
 use pumpkin_data::statistic::StatisticCategory;
@@ -67,6 +68,11 @@ pub struct RecipeResult {
     pub components: &'static [(DataComponent, &'static dyn DataComponentImpl)],
     pub assembled_stack: Option<ItemStack>,
     pub remaining_items: Option<Vec<Option<ItemStack>>>,
+    /// The id of the matched recipe (vanilla `RecipeHolder.id`), set by
+    /// [`match_crafting_recipe`].
+    pub recipe_id: Option<String>,
+    /// Vanilla `Recipe.isSpecial` of the matched recipe.
+    pub special: bool,
 }
 
 impl RecipeResult {
@@ -83,6 +89,8 @@ impl RecipeResult {
             components,
             assembled_stack: None,
             remaining_items: None,
+            recipe_id: None,
+            special: false,
         }
     }
 
@@ -95,6 +103,8 @@ impl RecipeResult {
             components: &[],
             assembled_stack: Some(stack),
             remaining_items,
+            recipe_id: None,
+            special: false,
         }
     }
 
@@ -914,6 +924,8 @@ fn recipe_matches(
                 components: &[],
                 assembled_stack: None,
                 remaining_items: None,
+                recipe_id: None,
+                special: false,
             })
         }
         GenericRecipe::Vanilla(CraftingRecipeTypes::CraftingSpecial(special)) => {
@@ -1033,7 +1045,17 @@ pub fn match_crafting_recipe(
     let input_width = bottom_x + 1 - top_x;
     let input_height = bottom_y + 1 - top_y;
 
-    for recipe in RECIPES_CRAFTING {
+    // Vanilla `CraftingMenu.slotChangedCraftingGrid`: the first matching recipe, and no result
+    // when `ResultContainer.setRecipeUsed` refuses it (the `limited_crafting` rule).
+    let gate = |mut result: RecipeResult, recipe_id: Option<&str>, special: bool| {
+        result.recipe_id = recipe_id.map(ToString::to_string);
+        result.special = special;
+        provider
+            .is_none_or(|provider| provider.can_craft(recipe_id, special))
+            .then_some(result)
+    };
+
+    for (index, recipe) in RECIPES_CRAFTING.iter().enumerate() {
         if let Some(result) = recipe_matches(
             GenericRecipe::Vanilla(recipe),
             input_height,
@@ -1043,7 +1065,15 @@ pub fn match_crafting_recipe(
             count,
             inventory,
         ) {
-            return Some(result);
+            let special = match recipe {
+                CraftingRecipeTypes::CraftingDecoratedPot { .. } => true,
+                CraftingRecipeTypes::CraftingSpecial(special) => !matches!(
+                    special,
+                    SpecialCraftingRecipe::Dye { .. } | SpecialCraftingRecipe::Imbue { .. }
+                ),
+                _ => false,
+            };
+            return gate(result, RECIPES_CRAFTING_IDS.get(index).copied(), special);
         }
     }
 
@@ -1061,7 +1091,7 @@ pub fn match_crafting_recipe(
                     inventory,
                 )
             {
-                return Some(result);
+                return gate(result, recipe.recipe_id(), false);
             }
         }
     }
@@ -1120,6 +1150,14 @@ impl Slot for ResultSlot {
         );
         player.on_recipe_crafted(stack);
         let matched_recipe = self.match_recipe();
+        // Vanilla `RecipeCraftingHolder.awardUsedRecipes`: the recipe_crafted trigger, then the
+        // recipe is learned unless it is special.
+        if let Some(recipe_id) = matched_recipe.as_ref().and_then(|m| m.recipe_id.as_deref()) {
+            player.trigger_recipe_crafted(recipe_id);
+            if matched_recipe.as_ref().is_some_and(|m| !m.special) {
+                player.award_recipes(&[recipe_id]);
+            }
+        }
         for i in 0..self.inventory.size() {
             let ingredient = self.inventory.get_stack(i);
             if ingredient.is_empty() {
