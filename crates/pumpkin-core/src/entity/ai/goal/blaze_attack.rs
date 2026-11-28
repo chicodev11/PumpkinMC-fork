@@ -1,4 +1,5 @@
 use crate::entity::ai::util::RandomExt;
+use pumpkin_data::attributes::Attributes;
 use pumpkin_protocol::java::client::play::CWorldEvent;
 use pumpkin_util::math::vector3::Vector3;
 use std::sync::Arc;
@@ -29,12 +30,13 @@ impl BlazeShootFireballGoal {
         }
     }
 
-    /// Vanilla `getFollowDistance`: the blaze's follow range attribute.
+    /// Vanilla `BlazeAttackGoal.getFollowDistance`. Read from the attribute so the
+    /// random follow range bonus `finalizeSpawn` rolls still applies.
     fn get_follow_distance(blaze: &BlazeEntity) -> f64 {
         blaze
             .entity
             .living_entity
-            .get_attribute_value(&pumpkin_data::attributes::Attributes::FOLLOW_RANGE)
+            .get_attribute_value(&Attributes::FOLLOW_RANGE)
     }
 }
 
