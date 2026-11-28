@@ -864,6 +864,7 @@ mod tests {
             criteria: criteria.iter().map(ToString::to_string).collect(),
             requirements: Vec::new(),
             experience: 0,
+            recipes: Vec::new(),
         };
         let temp_dir = tempdir().unwrap();
         let manager = Arc::new(AdvancementManager::new(temp_dir.path(), true, true));

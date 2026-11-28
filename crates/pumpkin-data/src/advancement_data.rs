@@ -537,6 +537,8 @@ pub struct PluginAdvancement {
     pub requirements: Vec<Vec<String>>,
     /// Experience given on completion.
     pub experience: i32,
+    /// Recipe ids learned on completion (vanilla `AdvancementRewards.recipes`).
+    pub recipes: Vec<String>,
 }
 
 fn leak_str(value: &str) -> &'static str {
@@ -604,7 +606,13 @@ fn leak_plugin_advancement(def: PluginAdvancement) -> &'static Advancement {
         display,
         reward: Box::leak(Box::new(AdvancementReward {
             experience: def.experience,
-            recipes: &[],
+            recipes: Box::leak(
+                def.recipes
+                    .iter()
+                    .map(|recipe| leak_str(recipe))
+                    .collect::<Vec<_>>()
+                    .into_boxed_slice(),
+            ),
         })),
         requirements: Box::leak(requirements.into_boxed_slice()),
         criteria,
@@ -727,6 +735,7 @@ mod plugin_advancement_tests {
             criteria: vec!["done".to_string()],
             requirements: Vec::new(),
             experience: 0,
+            recipes: vec!["minecraft:oak_planks".to_string()],
         }
     }
 
@@ -746,6 +755,7 @@ mod plugin_advancement_tests {
         assert_eq!(tree.nodes_vector.len(), vanilla_len + 3);
         let child = find_advancement("test:child").unwrap();
         assert_eq!(child.requirements, &[&["done"][..]]);
+        assert_eq!(child.reward.recipes, &["minecraft:oak_planks"]);
         let root_idx = tree
             .get_idx(&Identifier::parse("test:root").unwrap())
             .unwrap();

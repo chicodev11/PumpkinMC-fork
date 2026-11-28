@@ -51,6 +51,8 @@ interface advancement {
         requirements: list<list<string>>,
         /// Experience given on completion.
         experience: s32,
+        /// Recipe ids the player learns on completion (vanilla `rewards.recipes`).
+        recipes: list<string>,
     }
 
     /// Represents progress of an advancement for a player.

@@ -70,6 +70,7 @@ pub fn from_wasm_advancement_definition(
         criteria: definition.criteria,
         requirements: definition.requirements,
         experience: definition.experience,
+        recipes: definition.recipes,
     }))
 }
 
