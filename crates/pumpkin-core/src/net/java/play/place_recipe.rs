@@ -15,11 +15,12 @@ impl JavaClient {
         use crate::server::recipe::DynamicRecipe;
         use pumpkin_data::recipes::{
             CookingRecipeType, CraftingRecipeTypes, RECIPES_COOKING, RECIPES_CRAFTING,
+            SpecialCraftingRecipe,
         };
         use pumpkin_data::screen::WindowType;
         use pumpkin_inventory::crafting::recipe_provider::RecipeProvider;
+        use pumpkin_protocol::java::client::play::RecipeBookDisplay;
 
-        let target_id = packet.recipe_display_id.0 as usize;
         let use_max = packet.use_max_items;
 
         // Vanilla `handlePlaceRecipe` only places recipes the player knows.
@@ -39,30 +40,15 @@ impl JavaClient {
             return;
         }
 
-        // Count crafting display IDs.
-        let crafting_display_count = RECIPES_CRAFTING
-            .iter()
-            .filter(|r| {
-                !matches!(
-                    r,
-                    CraftingRecipeTypes::CraftingSpecial(_)
-                        | CraftingRecipeTypes::CraftingDecoratedPot { .. }
-                )
-            })
-            .count();
-        let cooking_display_count = RECIPES_COOKING.len();
+        // The recipe behind the display (vanilla `getRecipeFromDisplay`).
+        let Some(display) = server
+            .recipe_manager
+            .book_index()
+            .display(packet.recipe_display_id.0)
+        else {
+            return;
+        };
         let dynamic_recipes = server.recipe_manager.get_dynamic_recipes();
-        // The recipe book only lists crafting and cooking recipes, so its display ids count
-        // only those (see `CRecipeBookAdd`).
-        let book_dynamic: Vec<&DynamicRecipe> = dynamic_recipes
-            .iter()
-            .filter(|recipe| {
-                matches!(
-                    recipe,
-                    DynamicRecipe::Crafting(_) | DynamicRecipe::Cooking(_)
-                )
-            })
-            .collect();
 
         let (window_type, grid_width, crafting_inv) = {
             let screen_handler_arc = player
@@ -106,52 +92,38 @@ impl JavaClient {
         let mut ingredient_slots: Vec<Option<GenericIngredient<'_>>> = vec![None; grid_size];
 
         if is_cooking_window {
-            if target_id < crafting_display_count {
-                return;
-            }
-            if target_id < crafting_display_count + cooking_display_count {
-                let cooking_recipe = &RECIPES_COOKING[target_id - crafting_display_count];
-                let ingredient = match (window_type, cooking_recipe) {
-                    (Some(WindowType::Furnace), CookingRecipeType::Smelting(r))
-                    | (Some(WindowType::BlastFurnace), CookingRecipeType::Blasting(r))
-                    | (Some(WindowType::Smoker), CookingRecipeType::Smoking(r)) => &r.ingredient,
-                    _ => return,
-                };
-                ingredient_slots[0] = Some(GenericIngredient::Vanilla(ingredient));
-            } else {
-                // A plugin or datapack cooking recipe.
-                use pumpkin_protocol::codec::recipe::OwnedCookingRecipeType;
-                let dynamic_id = target_id - crafting_display_count - cooking_display_count;
-                let Some(DynamicRecipe::Cooking(cooking)) = book_dynamic.get(dynamic_id) else {
-                    return;
-                };
-                let ingredient = match (window_type, cooking) {
-                    (Some(WindowType::Furnace), OwnedCookingRecipeType::Smelting(r))
-                    | (Some(WindowType::BlastFurnace), OwnedCookingRecipeType::Blasting(r))
-                    | (Some(WindowType::Smoker), OwnedCookingRecipeType::Smoking(r)) => {
-                        &r.ingredient
-                    }
-                    _ => return,
-                };
-                ingredient_slots[0] = Some(GenericIngredient::Dynamic(ingredient));
-            }
-        } else if target_id < crafting_display_count {
-            // Crafting recipe
-            let mut counter = 0usize;
-            let recipe = RECIPES_CRAFTING.iter().find(|r| {
-                if matches!(
-                    r,
-                    CraftingRecipeTypes::CraftingSpecial(_)
-                        | CraftingRecipeTypes::CraftingDecoratedPot { .. }
-                ) {
-                    return false;
+            match display {
+                RecipeBookDisplay::Cooking(index) => {
+                    let ingredient = match (window_type, &RECIPES_COOKING[index]) {
+                        (Some(WindowType::Furnace), CookingRecipeType::Smelting(r))
+                        | (Some(WindowType::BlastFurnace), CookingRecipeType::Blasting(r))
+                        | (Some(WindowType::Smoker), CookingRecipeType::Smoking(r)) => {
+                            &r.ingredient
+                        }
+                        _ => return,
+                    };
+                    ingredient_slots[0] = Some(GenericIngredient::Vanilla(ingredient));
                 }
-                let found = counter == target_id;
-                counter += 1;
-                found
-            });
-            let Some(recipe) = recipe else { return };
-
+                RecipeBookDisplay::Dynamic(index) => {
+                    // A plugin or datapack cooking recipe.
+                    use pumpkin_protocol::codec::recipe::OwnedCookingRecipeType;
+                    let Some(DynamicRecipe::Cooking(cooking)) = dynamic_recipes.get(index) else {
+                        return;
+                    };
+                    let ingredient = match (window_type, cooking) {
+                        (Some(WindowType::Furnace), OwnedCookingRecipeType::Smelting(r))
+                        | (Some(WindowType::BlastFurnace), OwnedCookingRecipeType::Blasting(r))
+                        | (Some(WindowType::Smoker), OwnedCookingRecipeType::Smoking(r)) => {
+                            &r.ingredient
+                        }
+                        _ => return,
+                    };
+                    ingredient_slots[0] = Some(GenericIngredient::Dynamic(ingredient));
+                }
+                _ => return,
+            }
+        } else if let RecipeBookDisplay::Crafting(index) = display {
+            let recipe = &RECIPES_CRAFTING[index];
             match recipe {
                 CraftingRecipeTypes::CraftingShaped { pattern, key, .. } => {
                     for (row, row_str) in pattern.iter().enumerate() {
@@ -186,14 +158,42 @@ impl JavaClient {
                         }
                     }
                 }
+                // Vanilla `DyeRecipe.placementInfo`: target, then dye.
+                CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Dye {
+                    target,
+                    dye,
+                    ..
+                }) => {
+                    if grid_size < 2 {
+                        return;
+                    }
+                    ingredient_slots[0] = Some(GenericIngredient::Vanilla(target));
+                    ingredient_slots[1] = Some(GenericIngredient::Vanilla(dye));
+                }
+                // Vanilla `ImbueRecipe`: needs the 3x3 grid, `source` in the middle.
+                CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Imbue {
+                    source,
+                    material,
+                    ..
+                }) => {
+                    if grid_size != 9 {
+                        return;
+                    }
+                    for (slot, ingredient) in ingredient_slots.iter_mut().enumerate() {
+                        *ingredient = Some(GenericIngredient::Vanilla(if slot == 4 {
+                            source
+                        } else {
+                            material
+                        }));
+                    }
+                }
                 _ => return,
             }
         } else {
-            if target_id < crafting_display_count + cooking_display_count {
+            let RecipeBookDisplay::Dynamic(index) = display else {
                 return;
-            }
-            let dynamic_id = target_id - crafting_display_count - cooking_display_count;
-            let Some(DynamicRecipe::Crafting(crafting)) = book_dynamic.get(dynamic_id) else {
+            };
+            let Some(DynamicRecipe::Crafting(crafting)) = dynamic_recipes.get(index) else {
                 return;
             };
 

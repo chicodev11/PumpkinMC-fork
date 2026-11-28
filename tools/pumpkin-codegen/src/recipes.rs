@@ -116,6 +116,9 @@ impl IntBoundsStruct {
 
 #[derive(Deserialize)]
 pub struct CraftingDyeStruct {
+    #[serde(default)]
+    group: Option<String>,
+    category: Option<RecipeCategoryTypes>,
     target: RecipeIngredientTypes,
     dye: RecipeIngredientTypes,
     result: RecipeResultStruct,
@@ -123,6 +126,9 @@ pub struct CraftingDyeStruct {
 
 #[derive(Deserialize)]
 pub struct CraftingImbueStruct {
+    #[serde(default)]
+    group: Option<String>,
+    category: Option<RecipeCategoryTypes>,
     source: RecipeIngredientTypes,
     material: RecipeIngredientTypes,
     result: RecipeResultStruct,
@@ -838,8 +844,16 @@ pub fn build() -> TokenStream {
                 let target = r.target.to_token_stream();
                 let dye = r.dye.to_token_stream();
                 let result = r.result.to_token_stream();
+                let group = optional_str_tokens(r.group.as_deref());
+                let category = r
+                    .category
+                    .as_ref()
+                    .unwrap_or(&RecipeCategoryTypes::Misc)
+                    .to_token_stream();
                 crafting_recipes.push(quote! {
                     CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Dye {
+                        group: #group,
+                        category: #category,
                         target: #target,
                         dye: #dye,
                         result: #result,
@@ -850,8 +864,16 @@ pub fn build() -> TokenStream {
                 let source = r.source.to_token_stream();
                 let material = r.material.to_token_stream();
                 let result = r.result.to_token_stream();
+                let group = optional_str_tokens(r.group.as_deref());
+                let category = r
+                    .category
+                    .as_ref()
+                    .unwrap_or(&RecipeCategoryTypes::Misc)
+                    .to_token_stream();
                 crafting_recipes.push(quote! {
                     CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Imbue {
+                        group: #group,
+                        category: #category,
                         source: #source,
                         material: #material,
                         result: #result,
@@ -987,12 +1009,18 @@ pub fn build() -> TokenStream {
 
         #[derive(Clone, Debug, Serialize)]
         pub enum SpecialCraftingRecipe {
+            /// Vanilla `DyeRecipe`, a normal crafting recipe with a recipe book entry.
             Dye {
+                group: Option<&'static str>,
+                category: RecipeCategoryTypes,
                 target: RecipeIngredientTypes,
                 dye: RecipeIngredientTypes,
                 result: RecipeResultStruct,
             },
+            /// Vanilla `ImbueRecipe`, a normal crafting recipe with a recipe book entry.
             Imbue {
+                group: Option<&'static str>,
+                category: RecipeCategoryTypes,
                 source: RecipeIngredientTypes,
                 material: RecipeIngredientTypes,
                 result: RecipeResultStruct,
@@ -1343,4 +1371,9 @@ mod tests {
     fn test_build_recipes() {
         let _ = build();
     }
+}
+
+/// `Some("...")` or `None` as tokens.
+fn optional_str_tokens(value: Option<&str>) -> TokenStream {
+    value.map_or_else(|| quote! { None }, |value| quote! { Some(#value) })
 }

@@ -466,7 +466,7 @@ mod tests {
         );
         assert!(index.get("oak_planks").is_some());
         assert!(!index.learnable().any(|id| id == "minecraft:repair_item"));
-        // Cooking recipes have displays, stonecutting ones are learnable without one.
+        // Cooking, stonecutting, smithing and dye recipes have displays too.
         assert_eq!(
             index.get("minecraft:baked_potato").unwrap().displays.len(),
             1
@@ -474,7 +474,17 @@ mod tests {
         let cut = index
             .get("minecraft:andesite_slab_from_andesite_stonecutting")
             .unwrap();
-        assert!(!cut.special && cut.displays.is_empty());
+        assert!(!cut.special && cut.displays.len() == 1);
+        for id in [
+            "minecraft:netherite_axe_smithing",
+            "minecraft:bolt_armor_trim_smithing_template_smithing_trim",
+            "minecraft:leather_boots_dyed",
+            "minecraft:tipped_arrow",
+        ] {
+            let info = index.get(id).unwrap_or_else(|| panic!("{id}"));
+            assert!(!info.special && info.displays.len() == 1, "{id}");
+            assert_eq!(index.recipe_for_display(info.displays[0]), Some(id));
+        }
 
         let mut book = ServerRecipeBook::default();
         book.add("minecraft:oak_planks");

@@ -4,12 +4,18 @@ use crate::tag::Taggable;
 use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Serialize)]
 pub enum SpecialCraftingRecipe {
+    #[doc = r" Vanilla `DyeRecipe`, a normal crafting recipe with a recipe book entry."]
     Dye {
+        group: Option<&'static str>,
+        category: RecipeCategoryTypes,
         target: RecipeIngredientTypes,
         dye: RecipeIngredientTypes,
         result: RecipeResultStruct,
     },
+    #[doc = r" Vanilla `ImbueRecipe`, a normal crafting recipe with a recipe book entry."]
     Imbue {
+        group: Option<&'static str>,
+        category: RecipeCategoryTypes,
         source: RecipeIngredientTypes,
         material: RecipeIngredientTypes,
         result: RecipeResultStruct,
@@ -10280,6 +10286,8 @@ pub static RECIPES_CRAFTING: &[CraftingRecipeTypes] = &[
         },
     },
     CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Dye {
+        group: Some("dyed_armor"),
+        category: RecipeCategoryTypes::Misc,
         target: RecipeIngredientTypes::Simple("minecraft:leather_boots"),
         dye: RecipeIngredientTypes::Tagged("#minecraft:dyes"),
         result: RecipeResultStruct {
@@ -10301,6 +10309,8 @@ pub static RECIPES_CRAFTING: &[CraftingRecipeTypes] = &[
         },
     },
     CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Dye {
+        group: Some("dyed_armor"),
+        category: RecipeCategoryTypes::Misc,
         target: RecipeIngredientTypes::Simple("minecraft:leather_chestplate"),
         dye: RecipeIngredientTypes::Tagged("#minecraft:dyes"),
         result: RecipeResultStruct {
@@ -10322,6 +10332,8 @@ pub static RECIPES_CRAFTING: &[CraftingRecipeTypes] = &[
         },
     },
     CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Dye {
+        group: Some("dyed_armor"),
+        category: RecipeCategoryTypes::Misc,
         target: RecipeIngredientTypes::Simple("minecraft:leather_helmet"),
         dye: RecipeIngredientTypes::Tagged("#minecraft:dyes"),
         result: RecipeResultStruct {
@@ -10343,6 +10355,8 @@ pub static RECIPES_CRAFTING: &[CraftingRecipeTypes] = &[
         },
     },
     CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Dye {
+        group: Some("dyed_armor"),
+        category: RecipeCategoryTypes::Misc,
         target: RecipeIngredientTypes::Simple("minecraft:leather_horse_armor"),
         dye: RecipeIngredientTypes::Tagged("#minecraft:dyes"),
         result: RecipeResultStruct {
@@ -10364,6 +10378,8 @@ pub static RECIPES_CRAFTING: &[CraftingRecipeTypes] = &[
         },
     },
     CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Dye {
+        group: Some("dyed_armor"),
+        category: RecipeCategoryTypes::Misc,
         target: RecipeIngredientTypes::Simple("minecraft:leather_leggings"),
         dye: RecipeIngredientTypes::Tagged("#minecraft:dyes"),
         result: RecipeResultStruct {
@@ -17575,6 +17591,8 @@ pub static RECIPES_CRAFTING: &[CraftingRecipeTypes] = &[
         },
     },
     CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Imbue {
+        group: None,
+        category: RecipeCategoryTypes::Misc,
         source: RecipeIngredientTypes::Simple("minecraft:lingering_potion"),
         material: RecipeIngredientTypes::Simple("minecraft:arrow"),
         result: RecipeResultStruct {
@@ -19628,6 +19646,8 @@ pub static RECIPES_CRAFTING: &[CraftingRecipeTypes] = &[
         },
     },
     CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Dye {
+        group: Some("dyed_armor"),
+        category: RecipeCategoryTypes::Misc,
         target: RecipeIngredientTypes::Simple("minecraft:wolf_armor"),
         dye: RecipeIngredientTypes::Tagged("#minecraft:dyes"),
         result: RecipeResultStruct {

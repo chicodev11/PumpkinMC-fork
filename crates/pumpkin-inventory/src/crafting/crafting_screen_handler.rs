@@ -240,6 +240,7 @@ fn match_special_recipe(
             target,
             dye,
             result,
+            ..
         } => {
             if count < 2 {
                 return None;
@@ -278,6 +279,7 @@ fn match_special_recipe(
             source,
             material,
             result,
+            ..
         } => {
             if count != 9 || inventory.get_width() != 3 || inventory.get_height() != 3 {
                 return None;

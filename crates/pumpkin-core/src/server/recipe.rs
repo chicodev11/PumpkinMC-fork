@@ -4,11 +4,14 @@ use std::sync::{Arc, RwLock};
 
 use indexmap::IndexMap;
 use pumpkin_data::recipes::{
-    CraftingRecipeTypes, RECIPES_COOKING, RECIPES_CRAFTING, RECIPES_CRAFTING_IDS,
-    RECIPES_SMITHING_TRANSFORM_IDS, RECIPES_SMITHING_TRIM_IDS, RECIPES_STONECUTTING_IDS,
-    SpecialCraftingRecipe,
+    CookingRecipeType, CraftingRecipeTypes, RECIPES_COOKING, RECIPES_CRAFTING,
+    RECIPES_CRAFTING_IDS, RECIPES_SMITHING_TRANSFORM_IDS, RECIPES_SMITHING_TRIM_IDS,
+    RECIPES_STONECUTTING_IDS,
 };
 use pumpkin_protocol::codec::recipe::OwnedCraftingRecipe;
+use pumpkin_protocol::java::client::play::{
+    RecipeBookDisplay, crafting_has_display, recipe_book_displays,
+};
 
 use pumpkin_inventory::crafting::recipe_provider::RecipeProvider;
 pub use pumpkin_protocol::codec::recipe::DynamicRecipe;
@@ -32,19 +35,30 @@ pub struct RecipeBookInfo {
     pub special: bool,
     /// Vanilla `Recipe.showNotification`.
     pub notification: bool,
-    /// The recipe book display ids of this recipe (crafting and cooking recipes have one).
+    /// The recipe book display ids of this recipe (special recipes have none).
     pub displays: Vec<i32>,
 }
 
 /// Every recipe by id, with its recipe book displays.
 ///
-/// Like vanilla `RecipeManager` with its `ServerDisplayInfo` list. Display ids count the crafting and cooking displays in the order
-/// `CRecipeBookAdd` writes them: vanilla crafting, vanilla cooking, then plugin and datapack
-/// crafting and cooking recipes.
+/// Like vanilla `RecipeManager` with its `ServerDisplayInfo` list. Display ids follow
+/// `recipe_book_displays`, the order `CRecipeBookAdd` writes them in.
 #[derive(Debug, Default)]
 pub struct RecipeBookIndex {
     recipes: IndexMap<String, RecipeBookInfo>,
     display_recipes: HashMap<i32, String>,
+    /// Display id to source, see `recipe_book_displays`.
+    displays: Vec<RecipeBookDisplay>,
+}
+
+/// The id of a vanilla cooking recipe.
+const fn cooking_recipe_id(recipe: &CookingRecipeType) -> &'static str {
+    match recipe {
+        CookingRecipeType::Smelting(r)
+        | CookingRecipeType::Blasting(r)
+        | CookingRecipeType::Smoking(r)
+        | CookingRecipeType::CampfireCooking(r) => r.recipe_id,
+    }
 }
 
 impl RecipeBookIndex {
@@ -52,67 +66,71 @@ impl RecipeBookIndex {
     #[must_use]
     pub fn build(dynamic: &[DynamicRecipe]) -> Self {
         let mut index = Self::default();
-        let mut next_display = 0i32;
-        let mut take_display = || {
-            let id = next_display;
-            next_display += 1;
-            id
-        };
         for (recipe, id) in RECIPES_CRAFTING.iter().zip(RECIPES_CRAFTING_IDS) {
-            let (special, notification, display) = match recipe {
+            let (special, notification) = match recipe {
                 CraftingRecipeTypes::CraftingShaped {
                     show_notification, ..
-                } => (false, *show_notification, Some(take_display())),
-                CraftingRecipeTypes::CraftingShapeless { .. }
-                | CraftingRecipeTypes::CraftingTransmute { .. } => {
-                    (false, true, Some(take_display()))
-                }
-                // `DyeRecipe` and `ImbueRecipe` are normal crafting recipes in vanilla; Pumpkin
-                // has no recipe book display for them.
-                CraftingRecipeTypes::CraftingSpecial(
-                    SpecialCraftingRecipe::Dye { .. } | SpecialCraftingRecipe::Imbue { .. },
-                ) => (false, true, None),
-                CraftingRecipeTypes::CraftingDecoratedPot { .. }
-                | CraftingRecipeTypes::CraftingSpecial(_) => (true, true, None),
+                } => (false, *show_notification),
+                // `DyeRecipe` and `ImbueRecipe` are normal crafting recipes in vanilla.
+                _ => (!crafting_has_display(recipe), true),
             };
-            index.insert(id, special, notification, display);
+            index.insert(id, special, notification);
         }
         for recipe in RECIPES_COOKING {
-            let id = match recipe {
-                pumpkin_data::recipes::CookingRecipeType::Smelting(r)
-                | pumpkin_data::recipes::CookingRecipeType::Blasting(r)
-                | pumpkin_data::recipes::CookingRecipeType::Smoking(r)
-                | pumpkin_data::recipes::CookingRecipeType::CampfireCooking(r) => r.recipe_id,
-            };
-            index.insert(id, false, true, Some(take_display()));
+            index.insert(cooking_recipe_id(recipe), false, true);
         }
         for id in RECIPES_STONECUTTING_IDS
             .iter()
-            .chain(RECIPES_SMITHING_TRIM_IDS)
             .chain(RECIPES_SMITHING_TRANSFORM_IDS)
+            .chain(RECIPES_SMITHING_TRIM_IDS)
         {
-            index.insert(id, false, true, None);
+            index.insert(id, false, true);
         }
         for recipe in dynamic {
-            let (special, notification, display) = match recipe {
+            let (special, notification) = match recipe {
                 DynamicRecipe::Crafting(OwnedCraftingRecipe::Shaped {
                     show_notification, ..
-                }) => (false, *show_notification, Some(take_display())),
-                DynamicRecipe::Crafting(OwnedCraftingRecipe::Shapeless { .. })
-                | DynamicRecipe::Cooking(_) => (false, true, Some(take_display())),
-                DynamicRecipe::Stonecutting(_)
-                | DynamicRecipe::SmithingTransform(_)
-                | DynamicRecipe::SmithingTrim(_) => (false, true, None),
-                DynamicRecipe::Brewing(_) | DynamicRecipe::SpecialCrafting(_) => (true, true, None),
+                }) => (false, *show_notification),
+                DynamicRecipe::Brewing(_) | DynamicRecipe::SpecialCrafting(_) => (true, true),
+                _ => (false, true),
             };
             if let Some(id) = recipe.recipe_id() {
-                index.insert(id, special, notification, display);
+                index.insert(id, special, notification);
+            }
+        }
+        index.displays = recipe_book_displays(dynamic);
+        for (display_id, display) in index.displays.clone().into_iter().enumerate() {
+            let id = match display {
+                RecipeBookDisplay::Crafting(i) => Some(RECIPES_CRAFTING_IDS[i]),
+                RecipeBookDisplay::Cooking(i) => Some(cooking_recipe_id(&RECIPES_COOKING[i])),
+                RecipeBookDisplay::Stonecutting(i) => Some(RECIPES_STONECUTTING_IDS[i]),
+                RecipeBookDisplay::SmithingTransform(i) => Some(RECIPES_SMITHING_TRANSFORM_IDS[i]),
+                RecipeBookDisplay::SmithingTrim(i) => Some(RECIPES_SMITHING_TRIM_IDS[i]),
+                RecipeBookDisplay::Dynamic(i) => dynamic[i].recipe_id(),
+            };
+            if let Some(id) = id {
+                index.add_display(id, display_id as i32);
             }
         }
         index
     }
 
-    fn insert(&mut self, id: &str, special: bool, notification: bool, display: Option<i32>) {
+    fn add_display(&mut self, id: &str, display_id: i32) {
+        if let Some(info) = self.recipes.get_mut(id) {
+            info.displays.push(display_id);
+            self.display_recipes.insert(display_id, id.to_string());
+        }
+    }
+
+    /// Where a recipe book display comes from.
+    #[must_use]
+    pub fn display(&self, display_id: i32) -> Option<RecipeBookDisplay> {
+        usize::try_from(display_id)
+            .ok()
+            .and_then(|index| self.displays.get(index).copied())
+    }
+
+    fn insert(&mut self, id: &str, special: bool, notification: bool) {
         let info = self
             .recipes
             .entry(id.to_string())
@@ -124,10 +142,6 @@ impl RecipeBookIndex {
         // A datapack or plugin recipe with a vanilla id replaces it.
         info.special = special;
         info.notification = notification;
-        if let Some(display) = display {
-            info.displays.push(display);
-            self.display_recipes.insert(display, id.to_string());
-        }
     }
 
     /// The recipe with this id (`minecraft:` may be left out).
