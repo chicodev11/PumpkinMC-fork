@@ -4089,13 +4089,7 @@ impl World {
                 entity_id,
                 base_config.hardcore,
                 &dimensions,
-                server
-                    .advanced_config
-                    .networking
-                    .java
-                    .max_players
-                    .try_into()
-                    .unwrap_or(u16::MAX.into()),
+                server.max_players().try_into().unwrap_or(u16::MAX.into()),
                 server
                     .advanced_config
                     .networking

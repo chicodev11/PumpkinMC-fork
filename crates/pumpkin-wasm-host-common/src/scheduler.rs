@@ -125,6 +125,58 @@ impl TaskScheduler {
             .insert(id);
     }
 
+    /// Paper `BukkitScheduler.isQueued`: the task is waiting for a later run and not cancelled.
+    #[must_use]
+    pub fn is_queued(&self, id: TaskId) -> bool {
+        let cancelled = self
+            .cancelled_tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if cancelled.contains(&id) {
+            return false;
+        }
+        self.tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .any(|task| task.id == id)
+    }
+
+    /// Paper `BukkitScheduler.getPendingTasks` for one plugin: the queued, not cancelled tasks.
+    #[must_use]
+    pub fn pending_tasks(&self, plugin: &Arc<WasmPlugin>) -> Vec<TaskId> {
+        let cancelled = self
+            .cancelled_tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut ids: Vec<TaskId> = self
+            .tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .filter(|task| Arc::ptr_eq(&task.plugin, plugin) && !cancelled.contains(&task.id))
+            .map(|task| task.id)
+            .collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// Paper `BukkitScheduler.cancelTasks(plugin)`: cancels every queued task of the plugin.
+    pub fn cancel_plugin_tasks(&self, plugin: &Arc<WasmPlugin>) {
+        let ids: Vec<TaskId> = self
+            .tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .filter(|task| Arc::ptr_eq(&task.plugin, plugin))
+            .map(|task| task.id)
+            .collect();
+        self.cancelled_tasks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .extend(ids);
+    }
+
     pub fn disable_plugin(&self, plugin: &Arc<WasmPlugin>) {
         let mut disabled_plugins = self
             .disabled_plugins

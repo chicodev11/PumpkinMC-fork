@@ -333,7 +333,7 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
             .as_ref()
             .ok_or_else(|| wasmtime::Error::msg("Server not available"))?;
 
-        Ok(server.advanced_config.networking.java.max_players)
+        Ok(server.max_players())
     }
 
     fn is_hardcore(&mut self, _rep: Resource<Server>) -> wasmtime::Result<bool> {
@@ -360,7 +360,7 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
             .as_ref()
             .ok_or_else(|| wasmtime::Error::msg("Server not available"))?;
 
-        Ok(server.advanced_config.networking.java.motd.clone())
+        Ok(server.motd().to_string())
     }
 
     fn has_whitelist(&mut self, _rep: Resource<Server>) -> wasmtime::Result<bool> {

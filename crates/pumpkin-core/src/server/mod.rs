@@ -1373,10 +1373,34 @@ impl Server {
         false
     }
 
-    /// Returns the maximum number of players allowed on the server.
+    /// Returns the maximum number of Java players allowed on the server: the config value until
+    /// MSMP `serversettings/max_players/set` or a plugin (Paper `setMaxPlayers`) changes it.
     #[must_use]
-    pub const fn max_players(&self) -> u32 {
-        self.advanced_config.networking.java.max_players
+    pub fn max_players(&self) -> u32 {
+        self.management_hub
+            .settings
+            .max_players
+            .load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// Paper `setMaxPlayers` / MSMP `serversettings/max_players/set`.
+    pub fn set_max_players(&self, max_players: u32) {
+        self.management_hub
+            .settings
+            .max_players
+            .store(max_players, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The server list MOTD: the config value until MSMP `serversettings/motd/set` or a plugin
+    /// (Paper `setMotd`) changes it.
+    #[must_use]
+    pub fn motd(&self) -> Arc<String> {
+        self.management_hub.settings.motd.load_full()
+    }
+
+    /// Paper `setMotd` / MSMP `serversettings/motd/set`.
+    pub fn set_motd(&self, motd: String) {
+        self.management_hub.settings.motd.store(Arc::new(motd));
     }
 
     /// Starts the background telemetry task if enabled in configuration.

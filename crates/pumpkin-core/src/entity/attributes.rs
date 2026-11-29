@@ -258,7 +258,6 @@ pub fn send_attribute_updates_for_living(
     use pumpkin_protocol::codec::var_int::VarInt;
     use pumpkin_protocol::codec::var_ulong::VarULong;
     use pumpkin_protocol::java::client::play::AttributeModifier as JeAttrMod;
-    use pumpkin_protocol::java::client::play::CUpdateAttributes as JePacket;
     use pumpkin_protocol::java::client::play::Property as JeProperty;
 
     let mut je_properties: Vec<JeProperty> = Vec::with_capacity(attributes.len());
@@ -338,30 +337,57 @@ pub fn send_attribute_updates_for_living(
     }
 
     let world = living.entity.world.load();
-    match (!je_properties.is_empty(), !be_attributes.is_empty()) {
-        (false, false) => {}
-        (true, false) => {
-            let je_packet = JePacket::new(living.entity.entity_id.into(), je_properties);
+    send_java_attributes(living, &world, je_properties);
+    if !be_attributes.is_empty() {
+        let be_packet = BePacket {
+            target_runtime_id: VarULong(living.entity.entity_id as u64),
+            attribute_list: be_attributes,
+            tick: VarULong(0),
+        };
+        world.broadcast_bedrock_all(&be_packet);
+    }
+}
+
+fn send_java_attributes(
+    living: &crate::entity::living::LivingEntity,
+    world: &crate::world::World,
+    je_properties: Vec<pumpkin_protocol::java::client::play::Property>,
+) {
+    use pumpkin_protocol::java::client::play::CUpdateAttributes as JePacket;
+    use pumpkin_protocol::java::client::play::Property as JeProperty;
+    // Paper `CraftPlayer.injectScaledMaxHealth`: with health scaling on, the own client gets
+    // `max_health` as the scale (no modifiers); everyone else gets the real value.
+    let scaled_self = (living
+        .health_scaled
+        .load(std::sync::atomic::Ordering::Relaxed)
+        && je_properties
+            .iter()
+            .any(|property| property.id.0 == i32::from(Attributes::MAX_HEALTH.id)))
+    .then(|| {
+        let scale = living.health_scale.load();
+        je_properties
+            .iter()
+            .map(|property| {
+                if property.id.0 == i32::from(Attributes::MAX_HEALTH.id) {
+                    JeProperty::new(property.id, scale, Vec::new())
+                } else {
+                    property.clone()
+                }
+            })
+            .collect::<Vec<_>>()
+    });
+    if !je_properties.is_empty() {
+        let je_packet = JePacket::new(living.entity.entity_id.into(), je_properties);
+        if let Some(self_properties) = scaled_self {
+            world.broadcast_packet_except(&[living.entity.entity_uuid], &je_packet);
+            if let Some(player) = world.get_player_by_uuid(living.entity.entity_uuid) {
+                player.try_send_client_packet(&JePacket::new(
+                    living.entity.entity_id.into(),
+                    self_properties,
+                ));
+            }
+        } else {
             world.broadcast_packet_all(&je_packet);
-        }
-        (false, true) => {
-            let runtime_id = living.entity.entity_id as u64;
-            let be_packet = BePacket {
-                target_runtime_id: VarULong(runtime_id),
-                attribute_list: be_attributes,
-                tick: VarULong(0),
-            };
-            world.broadcast_bedrock_all(&be_packet);
-        }
-        (true, true) => {
-            let je_packet = JePacket::new(living.entity.entity_id.into(), je_properties);
-            let runtime_id = living.entity.entity_id as u64;
-            let be_packet = BePacket {
-                target_runtime_id: VarULong(runtime_id),
-                attribute_list: be_attributes,
-                tick: VarULong(0),
-            };
-            world.broadcast_editioned(&je_packet, &be_packet);
         }
     }
 }

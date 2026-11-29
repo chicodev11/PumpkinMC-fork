@@ -21,4 +21,15 @@ interface scheduler {
     ///
     /// * `task-id`: The ID of the task to cancel.
     cancel-task: func(task-id: u32);
+
+    /// Paper `isQueued`: whether the task waits for a later run (false once a one-shot task ran
+    /// or the task was cancelled).
+    is-task-queued: func(task-id: u32) -> bool;
+
+    /// Paper `getPendingTasks`: this plugin's queued tasks.
+    get-pending-tasks: func() -> list<u32>;
+
+    /// Paper `cancelTasks(plugin)`: cancels all of this plugin's queued tasks. A repeating task
+    /// that is running right now is only cancelled by `cancel-task` with its id.
+    cancel-all-tasks: func();
 }

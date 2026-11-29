@@ -18,7 +18,7 @@ impl PendingConnection {
         }
         self.login_started = true;
 
-        let max_players = server.advanced_config.networking.java.max_players;
+        let max_players = server.max_players();
         if crate::net::server_full_kick(
             server,
             &login_start.name,

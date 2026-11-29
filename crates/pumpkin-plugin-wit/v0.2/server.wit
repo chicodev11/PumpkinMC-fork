@@ -439,6 +439,9 @@ interface server {
 
         /// Returns the maximum number of players allowed on the server.
         get-max-players: func() -> u32;
+        /// Paper `setMaxPlayers`: the Java player limit for logins, the server list, `/list` and
+        /// Query (also MSMP `serversettings/max_players/set`). Not saved to the config.
+        set-max-players: func(max-players: u32);
 
         /// Returns whether the server is in hardcore mode.
         is-hardcore: func() -> bool;
@@ -448,6 +451,9 @@ interface server {
 
         /// Returns the server's Message of the Day (MOTD).
         get-motd: func() -> string;
+        /// Paper `setMotd`: the server list description (also MSMP `serversettings/motd/set`).
+        /// Not saved to the config.
+        set-motd: func(motd: string);
 
         /// Returns whether the server has a whitelist enabled.
         has-whitelist: func() -> bool;

@@ -1329,6 +1329,18 @@ interface player {
         /// Paper `getCurrentInput`.
         get-current-input: func() -> player-input;
 
+        /// Paper `isHealthScaled`.
+        is-health-scaled: func() -> bool;
+        /// Paper `setHealthScaled`: the own client shows health scaled to `get-health-scale`
+        /// hearts (others still see the real max health).
+        set-health-scaled: func(scaled: bool);
+        /// Paper `getHealthScale` (20 by default).
+        get-health-scale: func() -> f64;
+        /// Paper `setHealthScale`: also turns scaling on, like Paper. Must be above 0.
+        set-health-scale: func(scale: f64);
+        /// Paper `getScaledHealth`: the health the own client is shown.
+        get-scaled-health: func() -> f32;
+
         /// Paper `getWardenWarningLevel` (0-4, vanilla `WardenSpawnTracker`).
         get-warden-warning-level: func() -> s32;
         /// Paper `setWardenWarningLevel`, clamped to 0-4.
@@ -1708,4 +1720,7 @@ interface player {
 
     /// Paper `World.getPlayersSeeingChunk`: the players in the world whose client has the chunk.
     get-players-seeing-chunk: func(world-ref: %world, chunk-x: s32, chunk-z: s32) -> list<player>;
+
+    /// Paper `Entity.getTrackedBy`: the players whose client currently has the entity spawned.
+    get-tracking-players: func(entity-ref: entity) -> list<player>;
 }

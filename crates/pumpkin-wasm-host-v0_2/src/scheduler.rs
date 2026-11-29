@@ -50,4 +50,32 @@ impl scheduler::Host for PluginHostState {
         plugin.task_scheduler.cancel_task(task_id);
         Ok(())
     }
+
+    fn is_task_queued(&mut self, task_id: u32) -> wasmtime::Result<bool> {
+        let plugin = self
+            .plugin
+            .as_ref()
+            .and_then(std::sync::Weak::upgrade)
+            .ok_or_else(|| wasmtime::Error::msg("Plugin not found"))?;
+        Ok(plugin.task_scheduler.is_queued(task_id))
+    }
+
+    fn get_pending_tasks(&mut self) -> wasmtime::Result<Vec<u32>> {
+        let plugin = self
+            .plugin
+            .as_ref()
+            .and_then(std::sync::Weak::upgrade)
+            .ok_or_else(|| wasmtime::Error::msg("Plugin not found"))?;
+        Ok(plugin.task_scheduler.pending_tasks(&plugin))
+    }
+
+    fn cancel_all_tasks(&mut self) -> wasmtime::Result<()> {
+        let plugin = self
+            .plugin
+            .as_ref()
+            .and_then(std::sync::Weak::upgrade)
+            .ok_or_else(|| wasmtime::Error::msg("Plugin not found"))?;
+        plugin.task_scheduler.cancel_plugin_tasks(&plugin);
+        Ok(())
+    }
 }

@@ -1152,6 +1152,27 @@ impl pumpkin::plugin::player::Host for PluginHostState {
         }
         Ok(players)
     }
+
+    fn get_tracking_players(
+        &mut self,
+        entity: Resource<pumpkin::plugin::world::Entity>,
+    ) -> wasmtime::Result<Vec<Resource<pumpkin::plugin::player::Player>>> {
+        let entity = self.take(entity)?;
+        let base = entity.get_entity();
+        let world = base.world.load_full();
+        let Some(tracked) = world.entity_tracker.get_tracked_entity(base.entity_id) else {
+            return Ok(Vec::new());
+        };
+        let mut players = Vec::new();
+        for player in world.players.load().iter() {
+            if player.gameprofile.id != base.entity_uuid
+                && tracked.is_seen_by(&player.gameprofile.id)
+            {
+                players.push(self.add(player.clone())?);
+            }
+        }
+        Ok(players)
+    }
 }
 use crate::events::from_wasm_hand;
 use pumpkin_inventory::Clearable;
@@ -1546,6 +1567,42 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         let player = self.get(&player)?;
         let id = player.fishing_bobber.load(Ordering::Relaxed);
         Ok((id >= 0).then_some(id as u32))
+    }
+
+    fn is_health_scaled(&mut self, player: Resource<Player>) -> wasmtime::Result<bool> {
+        let player = self.get(&player)?;
+        Ok(player
+            .living_entity
+            .health_scaled
+            .load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    fn set_health_scaled(
+        &mut self,
+        player: Resource<Player>,
+        scaled: bool,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?.clone();
+        let scale = player.living_entity.health_scale.load();
+        player.set_health_scaling(scaled, scale);
+        Ok(())
+    }
+
+    fn get_health_scale(&mut self, player: Resource<Player>) -> wasmtime::Result<f64> {
+        Ok(self.get(&player)?.living_entity.health_scale.load())
+    }
+
+    fn set_health_scale(&mut self, player: Resource<Player>, scale: f64) -> wasmtime::Result<()> {
+        if !(scale > 0.0 && scale.is_finite()) {
+            return Err(wasmtime::Error::msg("health scale must be greater than 0"));
+        }
+        let player = self.get(&player)?.clone();
+        player.set_health_scaling(true, scale);
+        Ok(())
+    }
+
+    fn get_scaled_health(&mut self, player: Resource<Player>) -> wasmtime::Result<f32> {
+        Ok(self.get(&player)?.scaled_health())
     }
 
     fn get_current_input(

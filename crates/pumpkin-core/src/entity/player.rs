@@ -6220,6 +6220,34 @@ impl Player {
             .damage(self, health + 10.0, DamageType::OUT_OF_WORLD);
     }
 
+    /// Paper `Player.getScaledHealth`: the health the own client is shown.
+    #[must_use]
+    pub fn scaled_health(&self) -> f32 {
+        let health = self.living_entity.health.load();
+        if !self.living_entity.health_scaled.load(Ordering::Relaxed) {
+            return health;
+        }
+        let max_health = self.living_entity.get_max_health();
+        if max_health <= 0.0 {
+            return health;
+        }
+        (f64::from(health) * self.living_entity.health_scale.load() / f64::from(max_health)) as f32
+    }
+
+    /// Paper `setHealthScaled`/`setHealthScale`: re-sends max health and health so the own
+    /// client shows the scaled hearts.
+    pub fn set_health_scaling(&self, scaled: bool, scale: f64) {
+        self.living_entity
+            .health_scaled
+            .store(scaled, Ordering::Relaxed);
+        self.living_entity.health_scale.store(scale);
+        crate::entity::attributes::send_attribute_updates_for_living(
+            &self.living_entity,
+            vec![pumpkin_data::attributes::Attributes::MAX_HEALTH],
+        );
+        self.send_health();
+    }
+
     pub fn send_health(&self) {
         if !self.has_client_loaded() {
             return;
@@ -6239,7 +6267,7 @@ impl Player {
 
         self.try_enqueue_packet_editioned(
             &CSetHealth::new(
-                self.living_entity.health.load(),
+                self.scaled_health(),
                 self.hunger_manager.level.load().into(),
                 self.hunger_manager.saturation.load(),
             ),

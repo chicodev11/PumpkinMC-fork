@@ -1038,6 +1038,65 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         Ok(self.get(&world)?.is_bright_outside())
     }
 
+    fn get_raids(
+        &mut self,
+        world: Resource<World>,
+    ) -> wasmtime::Result<Vec<pumpkin::plugin::world::RaidInfo>> {
+        let world = self.get(&world)?;
+        let raids = world
+            .raids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut list: Vec<_> = raids.raid_map.values().map(raid_info).collect();
+        list.sort_by_key(|raid| raid.id);
+        Ok(list)
+    }
+
+    fn get_raid_at(
+        &mut self,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<Option<pumpkin::plugin::world::RaidInfo>> {
+        let world = self.get(&world)?;
+        let pos = BlockPos(pumpkin_util::math::vector3::Vector3::new(
+            pos.x, pos.y, pos.z,
+        ));
+        let raids = world
+            .raids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(raids.get_raid_at(&pos).map(raid_info))
+    }
+
+    fn set_raid_bad_omen_level(
+        &mut self,
+        world: Resource<World>,
+        raid_id: i32,
+        level: i32,
+    ) -> wasmtime::Result<bool> {
+        let world = self.get(&world)?;
+        let mut raids = world
+            .raids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(raids.get_mut(raid_id).is_some_and(|raid| {
+            raid.set_raid_omen_level(level);
+            true
+        }))
+    }
+
+    fn stop_raid(&mut self, world: Resource<World>, raid_id: i32) -> wasmtime::Result<bool> {
+        let world = self.get(&world)?.clone();
+        let mut raids = world
+            .raids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(raids.get_mut(raid_id).is_some_and(|raid| {
+            raid.stop(&world);
+            true
+        }))
+    }
+
     fn is_block_replaceable(
         &mut self,
         world: Resource<World>,
@@ -3892,6 +3951,44 @@ fn biome_id_by_name(name: &str) -> Result<u8, String> {
         .ok()
         .filter(|id| *id < 128)
         .ok_or_else(|| format!("biome '{name}' has id {id}; at most 127 biomes can be placed"))
+}
+
+/// Snapshot of a vanilla raid for the plugin API (Paper `Raid` getters).
+fn raid_info(raid: &pumpkin_core::world::raid::Raid) -> pumpkin::plugin::world::RaidInfo {
+    use crate::uuid::UuidExt;
+    use pumpkin::plugin::world::RaidStatus as WitRaidStatus;
+    use pumpkin_core::world::raid::RaidStatus;
+    let to_uuids = |ids: &mut dyn Iterator<Item = uuid::Uuid>| {
+        let mut ids: Vec<_> = ids.collect();
+        ids.sort_unstable();
+        ids.iter()
+            .map(crate::pumpkin::plugin::uuid::Uuid::to_wit)
+            .collect::<Vec<_>>()
+    };
+    let total_waves = raid.num_groups;
+    pumpkin::plugin::world::RaidInfo {
+        id: raid.id,
+        center: WitBlockPos {
+            x: raid.center.0.x,
+            y: raid.center.0.y,
+            z: raid.center.0.z,
+        },
+        status: match raid.status {
+            RaidStatus::Ongoing => WitRaidStatus::Ongoing,
+            RaidStatus::Victory => WitRaidStatus::Victory,
+            RaidStatus::Loss => WitRaidStatus::Loss,
+            RaidStatus::Stopped => WitRaidStatus::Stopped,
+        },
+        started: raid.is_started(),
+        active_ticks: raid.ticks_active,
+        bad_omen_level: raid.get_raid_omen_level(),
+        spawned_groups: raid.groups_spawned,
+        total_groups: total_waves + i32::from(raid.has_bonus_wave()),
+        total_waves,
+        total_health: raid.total_health,
+        raiders: to_uuids(&mut raid.get_all_raiders().into_iter()),
+        heroes: to_uuids(&mut raid.heroes_of_the_village.iter().copied()),
+    }
 }
 
 #[cfg(test)]

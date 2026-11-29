@@ -485,7 +485,17 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
     fn get_max_players(&mut self, _rep: Resource<Server>) -> wasmtime::Result<u32> {
         let server = self.require_server()?;
 
-        Ok(server.advanced_config.networking.java.max_players)
+        Ok(server.max_players())
+    }
+
+    fn set_max_players(
+        &mut self,
+        _rep: Resource<Server>,
+        max_players: u32,
+    ) -> wasmtime::Result<()> {
+        let server = self.require_server()?;
+        server.set_max_players(max_players);
+        Ok(())
     }
 
     fn is_hardcore(&mut self, _rep: Resource<Server>) -> wasmtime::Result<bool> {
@@ -503,7 +513,13 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
     fn get_motd(&mut self, _rep: Resource<Server>) -> wasmtime::Result<String> {
         let server = self.require_server()?;
 
-        Ok(server.advanced_config.networking.java.motd.clone())
+        Ok(server.motd().to_string())
+    }
+
+    fn set_motd(&mut self, _rep: Resource<Server>, motd: String) -> wasmtime::Result<()> {
+        let server = self.require_server()?;
+        server.set_motd(motd);
+        Ok(())
     }
 
     fn has_whitelist(&mut self, _rep: Resource<Server>) -> wasmtime::Result<bool> {

@@ -140,6 +140,39 @@ interface %world {
         is-sheared: bool,
     }
 
+    /// Paper `Raid.RaidStatus`.
+    enum raid-status {
+        ongoing,
+        victory,
+        loss,
+        stopped,
+    }
+
+    /// A snapshot of a Paper `Raid` (vanilla `Raid`).
+    record raid-info {
+        id: s32,
+        center: block-pos,
+        status: raid-status,
+        /// Paper `isStarted`: the first wave has been spawned.
+        started: bool,
+        /// Paper `getActiveTicks`.
+        active-ticks: u64,
+        /// Paper `getBadOmenLevel` (raid omen level, 0-5).
+        bad-omen-level: s32,
+        /// Paper `getSpawnedGroups`.
+        spawned-groups: s32,
+        /// Paper `getTotalGroups`: the waves including the bonus wave.
+        total-groups: s32,
+        /// Paper `getTotalWaves`: the waves without the bonus wave.
+        total-waves: s32,
+        /// Paper `getTotalHealth`.
+        total-health: f32,
+        /// Paper `getRaiders`.
+        raiders: list<uuid>,
+        /// Paper `getHeroes`.
+        heroes: list<uuid>,
+    }
+
     /// Specialized data for wolf entities.
     record wolf-data {
         is-tamed: bool,
@@ -1194,6 +1227,17 @@ interface %world {
         get-time-of-day: func() -> u64;
         /// Paper `isDayTime`: vanilla `isBrightOutside`.
         is-day-time: func() -> bool;
+
+        /// Paper `World.getRaids`.
+        get-raids: func() -> list<raid-info>;
+        /// Paper `World.locateNearestRaid` with vanilla's raid radius (96 blocks): the active raid
+        /// covering the position.
+        get-raid-at: func(pos: block-pos) -> option<raid-info>;
+        /// Paper `Raid.setBadOmenLevel`, clamped to 0-5. False when no raid has this id.
+        set-raid-bad-omen-level: func(raid-id: s32, level: s32) -> bool;
+        /// Vanilla `Raid.stop` (Paper `stopRaid` via `RaidStopEvent` reason plugin). False when no
+        /// raid has this id.
+        stop-raid: func(raid-id: s32) -> bool;
 
         /// Paper `Block.tick()`: runs the block's scheduled tick now.
         tick-block: async func(pos: block-pos);

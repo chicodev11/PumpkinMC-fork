@@ -23,6 +23,13 @@ impl PendingConnection {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .get_status_response(client_version.protocol_version())
         };
+        // MSMP and plugins change the MOTD and player limit at runtime (vanilla
+        // `setMotd`/`setMaxPlayers` rebuild the status the same way).
+        status_response.description =
+            pumpkin_util::text::TextComponent::text(server.motd().to_string());
+        if let Some(players) = &mut status_response.players {
+            players.max = server.max_players();
+        }
         // Show translated versions as compatible in the server list.
         let client_protocol = client_version.protocol_version();
         if client_protocol >= 0

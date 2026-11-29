@@ -118,6 +118,11 @@ pub struct LivingEntity {
     pub equipment_slots: Arc<FxHashMap<usize, EquipmentSlot>>,
 
     pub jumping: AtomicBool,
+    /// Paper `Player.setHealthScaled`: the own client sees health scaled to `health_scale`
+    /// (players only).
+    pub health_scaled: AtomicBool,
+    /// Paper `Player.getHealthScale` (20 by default).
+    pub health_scale: AtomicCell<f64>,
     /// Air movement keeps its horizontal speed and skips drag, used during long jumps.
     pub discard_friction: AtomicBool,
 
@@ -545,6 +550,8 @@ impl LivingEntity {
             equipment_drop_chances: Arc::new(std::sync::Mutex::new(FxHashMap::default())),
             equipment_slots: Arc::new(build_equipment_slots()),
             jumping: AtomicBool::new(false),
+            health_scaled: AtomicBool::new(false),
+            health_scale: AtomicCell::new(20.0),
             discard_friction: AtomicBool::new(false),
             jumping_cooldown: AtomicU8::new(0),
             climbing: AtomicBool::new(false),
