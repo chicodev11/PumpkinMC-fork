@@ -4583,12 +4583,8 @@ impl LivingEntity {
                 self.health.store(0.0);
             }
 
+            // Vanilla awards `DAMAGE_DEALT` only for melee hits (`Player.damageStatsAndHearts`).
             if let Some(attacker_player) = cause.or(source).and_then(|c| c.get_player()) {
-                attacker_player.increment_stat(
-                    StatisticCategory::Custom,
-                    CustomStatistic::DamageDealt as i32,
-                    (dmg_to_health * 10.0).round() as i32,
-                );
                 self.last_hurt_by_player
                     .store(Some(attacker_player.gameprofile.id));
                 self.last_hurt_by_player_memory_time

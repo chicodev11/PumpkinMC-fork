@@ -246,7 +246,6 @@ use pumpkin_data::attributes::Attributes;
 use pumpkin_data::block_properties::HorizontalFacing;
 use pumpkin_data::damage::DamageScaling;
 use pumpkin_data::damage::DamageType;
-use pumpkin_data::data_component_impl::EnchantmentsImpl;
 use pumpkin_data::data_component_impl::{
     EquipmentSlot, EquippableImpl, GliderImpl, ToolImpl, WeaponImpl,
 };
@@ -331,10 +330,7 @@ use crate::world::{BlockBreakingProgress, World};
 use bytes::Bytes;
 
 use super::breath::BreathManager;
-use super::combat::{
-    self, AttackType, can_smash_attack, mace_smash_damage_bonus, mace_smash_knockback,
-    player_attack_sound,
-};
+use super::combat::{self, can_smash_attack, mace_smash_damage_bonus, mace_smash_knockback};
 use super::hunger::HungerManager;
 use super::item::ItemEntity;
 use super::living::LivingEntity;
@@ -1834,26 +1830,6 @@ impl Player {
             self.living_entity
                 .get_attribute_value(&Attributes::ATTACK_DAMAGE)
         };
-        let mut damage_multiplier = 1.0;
-        let mut extra_ench_damage = 0.0;
-        let mut knockback_level = 0u32;
-
-        {
-            let stack = &item_stack;
-            if let Some(enchantments) = stack.get_data_component::<EnchantmentsImpl>() {
-                for (enchantment, level) in enchantments.enchantment.iter() {
-                    enchantment.modify_damage_against(
-                        *level,
-                        &mut extra_ench_damage,
-                        Some(victim_entity.entity_type),
-                    );
-                    let mut kb = 0.0f32;
-                    enchantment.modify_knockback(*level, &mut kb);
-                    knockback_level += kb as u32;
-                }
-            }
-        }
-
         // Vanilla `Player.getCurrentItemAttackStrengthDelay`: the live ATTACK_SPEED attribute,
         // which already holds the held item's modifiers whatever their ids (4.0 bare-handed).
         let attack_speed = self
@@ -1876,18 +1852,34 @@ impl Player {
                 return;
             }
         }
-        let attack_cooldown_progress = if is_bedrock {
+        // Vanilla `getAttackStrengthScale(0.5F)`.
+        let attack_strength = if is_bedrock {
             1.0
         } else {
             self.get_attack_cooldown_progress(f64::from(server.basic_config.tps), 0.5, attack_speed)
+                as f32
         };
-        // Paper `PlayerAttackEntityCooldownResetEvent`: a cancelled one keeps the charge.
+
+        let damage_type = self.attack_damage_type(&item_stack);
+        // Vanilla: the enchantment part of the damage scales linearly with the charge; the base
+        // part by `baseDamageScaleFactor` (0.2 + 0.8 * charge^2).
+        let base_damage = base_damage as f32;
+        let enchanted_damage = crate::enchantment::EnchantmentHelper::modify_damage_against(
+            &item_stack,
+            f64::from(base_damage),
+            Some(victim_entity.entity_type),
+        ) as f32;
+        let magic_bonus = attack_strength * (enchanted_damage - base_damage);
+        let mut damage = base_damage * attack_strength.mul_add(attack_strength * 0.8, 0.2);
+
+        // Vanilla `onAttack`; Paper `PlayerAttackEntityCooldownResetEvent`: a cancelled one keeps
+        // the charge.
         if !self
             .plugin_event(|player| {
                 crate::plugin::api::events::player::player_attack_entity_cooldown_reset::PlayerAttackEntityCooldownResetEvent {
                     player,
                     attacked: victim.clone(),
-                    cooldown: attack_cooldown_progress as f32,
+                    cooldown: attack_strength,
                     cancelled: false,
                 }
             })
@@ -1899,90 +1891,349 @@ impl Player {
         if self.deflect_projectile(victim.as_ref()) {
             return;
         }
-
-        // Only reduce attack damage if in cooldown; enchantment damage scales linearly (below).
-        if attack_cooldown_progress < 1.0 {
-            damage_multiplier = attack_cooldown_progress.powi(2).mul_add(0.8, 0.2);
+        if damage <= 0.0 && magic_bonus <= 0.0 {
+            return;
         }
 
-        // Modify the added damage based on the multiplier.
-        let mut damage = base_damage * damage_multiplier;
-        damage += extra_ench_damage * attack_cooldown_progress;
+        let full_strength = attack_strength > 0.9;
+        let knockback_attack = attacker_entity.is_sprinting() && full_strength;
+        if knockback_attack {
+            self.play_attack_sound(&world, Sound::EntityPlayerAttackKnockback);
+        }
 
-        // Strength and weakness are already in `base_damage`: their ATTACK_DAMAGE modifiers are
-        // on the attribute while the effect lasts (vanilla reads only the attribute).
-        damage = damage.max(0.0);
-
-        let pos = victim_entity.pos.load();
-        let attack_type = AttackType::new(self, victim.as_ref(), attack_cooldown_progress as f32);
-
-        let is_mace_smash = item_stack.item.id == pumpkin_data::item::Item::MACE.id
-            && can_smash_attack(&self.living_entity);
-        // Paper `EntityAttemptSmashAttackEvent`: plugins may allow or deny the smash
-        let is_mace_smash = if item_stack.item.id == pumpkin_data::item::Item::MACE.id {
-            self.plugin_event(|player| {
-                crate::plugin::api::events::entity::entity_attempt_smash_attack::EntityAttemptSmashAttackEvent {
-                    entity: player,
-                    target: victim.clone(),
-                    weapon: item_stack.clone(),
-                    original_result: is_mace_smash,
-                    result: "DEFAULT".to_string(),
-                }
-            })
-            .map_or(is_mace_smash, |event| match event.result.as_str() {
-                "ALLOW" => true,
-                "DENY" => false,
-                _ => is_mace_smash,
-            })
-        } else {
-            is_mace_smash
-        };
-        // Vanilla adds the weapon's damage bonus before the critical hit multiplier.
+        let is_mace_smash = self.is_mace_smash(&item_stack, victim);
+        // Vanilla `Item.getAttackDamageBonus` (the mace), before the critical hit multiplier.
         if is_mace_smash {
             let fall_distance = f64::from(self.living_entity.fall_distance.load());
-            let mut smash_bonus_per_block = 0.0f64;
-            if let Some(enchantments) = item_stack.get_data_component::<EnchantmentsImpl>() {
-                for (enchantment, level) in enchantments.enchantment.iter() {
-                    enchantment.modify_fall_based_damage(*level, &mut smash_bonus_per_block);
-                }
-            }
+            let smash_bonus_per_block =
+                crate::enchantment::EnchantmentHelper::modify_fall_based_damage(&item_stack, 0.0);
             damage += smash_bonus_per_block
-                .mul_add(fall_distance, mace_smash_damage_bonus(fall_distance));
+                .mul_add(fall_distance, mace_smash_damage_bonus(fall_distance))
+                as f32;
         }
 
-        if matches!(attack_type, AttackType::Critical) {
+        let critical = full_strength && self.can_critical_attack(victim.as_ref());
+        if critical {
             damage *= 1.5;
         }
+        let total_damage = damage + magic_bonus;
+        let sweep = !is_bedrock && self.is_sweep_attack(full_strength, critical, knockback_attack);
 
+        let health_before = victim
+            .get_living_entity()
+            .map_or(0.0, |living| living.health.load());
         let old_movement = victim_entity.velocity.load();
-        let damage_type = if is_mace_smash {
-            DamageType::MACE_SMASH
-        } else {
-            item_stack
-                .get_data_component::<pumpkin_data::data_component_impl::DamageTypeImpl>()
-                .map_or(DamageType::PLAYER_ATTACK, |dt| dt.damage_type)
-        };
         if !victim.damage_with_context(
             victim.as_ref(),
-            damage as f32,
+            total_damage,
             damage_type,
             None,
             Some(self),
             Some(self),
         ) {
-            world.play_sound(
-                Sound::EntityPlayerAttackNodamage,
-                SoundCategory::Players,
-                &self.living_entity.entity.pos.load(),
-            );
+            self.play_attack_sound(&world, Sound::EntityPlayerAttackNodamage);
             return;
         }
 
-        if is_mace_smash && damage >= 100.0 {
+        if is_mace_smash && total_damage >= 100.0 {
             self.trigger_advancement(crate::entity::player::advancement::trigger::AdvancementTrigger::DealtOverkillDamage);
         }
 
-        let is_mace_smash_living = is_mace_smash && victim.get_living_entity().is_some();
+        // Vanilla `LivingEntity.getKnockback`: ATTACK_KNOCKBACK through the Knockback
+        // enchantment, halved, plus 0.5 for a sprint attack.
+        let knockback = crate::enchantment::EnchantmentHelper::modify_knockback(
+            &item_stack,
+            self.living_entity
+                .get_attribute_value(&Attributes::ATTACK_KNOCKBACK) as f32,
+        ) / 2.0
+            + if knockback_attack { 0.5 } else { 0.0 };
+        if config.knockback {
+            self.cause_extra_knockback(victim.as_ref(), knockback, total_damage);
+        }
+        combat::sync_hit_player_velocity(victim.as_ref(), old_movement);
+
+        if sweep {
+            self.do_sweep_attack(
+                &world,
+                victim.as_ref(),
+                damage,
+                damage_type,
+                attack_strength,
+                &item_stack,
+            );
+        }
+
+        self.attack_visual_effects(
+            &world,
+            victim_entity,
+            critical,
+            sweep,
+            full_strength,
+            knockback_attack,
+            magic_bonus,
+        );
+
+        self.living_entity
+            .last_attacking_id
+            .store(victim_entity.entity_id, Ordering::Relaxed);
+        self.living_entity.last_attack_time.store(
+            self.living_entity.entity.tick_count.load(Ordering::Relaxed),
+            Ordering::Relaxed,
+        );
+
+        self.item_attack_interaction(
+            &world,
+            victim,
+            &item_stack,
+            spin_slot,
+            damage_type,
+            is_mace_smash,
+        );
+        self.damage_stats_and_hearts(&world, victim.as_ref(), health_before);
+        self.add_exhaustion(0.1);
+    }
+
+    /// Vanilla `ItemStack.getDamageSource`: the mace's smash, the item's own damage type, or a
+    /// plain player attack.
+    fn attack_damage_type(&self, item_stack: &ItemStack) -> DamageType {
+        if item_stack.item.id == pumpkin_data::item::Item::MACE.id
+            && can_smash_attack(&self.living_entity)
+        {
+            DamageType::MACE_SMASH
+        } else {
+            item_stack
+                .get_data_component::<pumpkin_data::data_component_impl::DamageTypeImpl>()
+                .map_or(DamageType::PLAYER_ATTACK, |dt| dt.damage_type)
+        }
+    }
+
+    /// Vanilla `MaceItem.canSmashAttack`, through Paper's `EntityAttemptSmashAttackEvent`.
+    fn is_mace_smash(&self, item_stack: &ItemStack, victim: &Arc<dyn EntityBase>) -> bool {
+        if item_stack.item.id != pumpkin_data::item::Item::MACE.id {
+            return false;
+        }
+        let is_mace_smash = can_smash_attack(&self.living_entity);
+        self.plugin_event(|player| {
+            crate::plugin::api::events::entity::entity_attempt_smash_attack::EntityAttemptSmashAttackEvent {
+                entity: player,
+                target: victim.clone(),
+                weapon: item_stack.clone(),
+                original_result: is_mace_smash,
+                result: "DEFAULT".to_string(),
+            }
+        })
+        .map_or(is_mace_smash, |event| match event.result.as_str() {
+            "ALLOW" => true,
+            "DENY" => false,
+            _ => is_mace_smash,
+        })
+    }
+
+    /// Vanilla `Player.playServerSideSound`: at the attacker, for everyone.
+    fn play_attack_sound(&self, world: &World, sound: Sound) {
+        world.play_sound(sound, SoundCategory::Players, &self.position());
+    }
+
+    /// Vanilla `Player.canCriticalAttack`.
+    fn can_critical_attack(&self, victim: &dyn EntityBase) -> bool {
+        let entity = &self.living_entity.entity;
+        self.living_entity.fall_distance.load() > 0.0
+            && !entity.on_ground.load(Ordering::Relaxed)
+            && !EntityBase::on_climbable(self)
+            && !entity.is_in_water()
+            // `isMobilityRestricted`
+            && !self
+                .living_entity
+                .has_effect(&pumpkin_data::effect::StatusEffect::BLINDNESS)
+            && !entity.has_vehicle()
+            && victim.get_living_entity().is_some()
+            && !entity.is_sprinting()
+    }
+
+    /// Vanilla `Player.isSweepAttack`: a full-strength plain sword hit while standing about
+    /// still on the ground.
+    fn is_sweep_attack(&self, full_strength: bool, critical: bool, knockback_attack: bool) -> bool {
+        if !full_strength || critical || knockback_attack {
+            return false;
+        }
+        let entity = &self.living_entity.entity;
+        if !entity.on_ground.load(Ordering::Relaxed) {
+            return false;
+        }
+        let movement = entity.known_movement();
+        let moved_sq = movement.x.mul_add(movement.x, movement.z * movement.z);
+        let max_speed = self
+            .living_entity
+            .get_attribute_value(&Attributes::MOVEMENT_SPEED) as f32;
+        let max_speed = f64::from(max_speed) * 2.5;
+        moved_sq < max_speed * max_speed && self.inventory().held_item().is_sword()
+    }
+
+    /// Vanilla `Player.causeExtraKnockback`: pushes the victim away along the attacker's yaw,
+    /// then slows the attacker and ends its sprint.
+    fn cause_extra_knockback(&self, victim: &dyn EntityBase, knockback: f32, damage: f32) {
+        if knockback <= 0.0 {
+            return;
+        }
+        let attacker = &self.living_entity.entity;
+        let yaw = attacker.yaw.load().to_radians();
+        let (sin, cos) = (f64::from(yaw.sin()), f64::from(yaw.cos()));
+        if victim.get_living_entity().is_some() {
+            combat::knockback(victim, f64::from(knockback), sin, -cos, attacker, damage);
+        } else {
+            victim.get_entity().add_velocity(Vector3::new(
+                -sin * f64::from(knockback),
+                0.1,
+                cos * f64::from(knockback),
+            ));
+        }
+        attacker
+            .velocity
+            .store(attacker.velocity.load().multiply(0.6, 1.0, 0.6));
+        attacker.set_sprinting(false);
+    }
+
+    /// Vanilla `Player.doSweepAttack`.
+    fn do_sweep_attack(
+        &self,
+        world: &Arc<World>,
+        victim: &dyn EntityBase,
+        damage: f32,
+        damage_type: DamageType,
+        attack_strength: f32,
+        item_stack: &ItemStack,
+    ) {
+        self.play_attack_sound(world, Sound::EntityPlayerAttackSweep);
+        let attacker = &self.living_entity.entity;
+        let sweep_damage = (self
+            .living_entity
+            .get_attribute_value(&Attributes::SWEEPING_DAMAGE_RATIO)
+            as f32)
+            .mul_add(damage, 1.0);
+        let search_box = victim
+            .get_entity()
+            .bounding_box
+            .load()
+            .expand(1.0, 0.25, 1.0);
+        let attacker_pos = attacker.pos.load();
+        let yaw = attacker.yaw.load().to_radians();
+        let (sin, cos) = (f64::from(yaw.sin()), f64::from(yaw.cos()));
+        for other in world.get_all_at_box(&search_box) {
+            let other_entity = other.get_entity();
+            if other.get_living_entity().is_none()
+                || other_entity.entity_id == attacker.entity_id
+                || other_entity.entity_id == victim.get_entity().entity_id
+                || (self as &dyn EntityBase).is_allied_to(other.as_ref())
+                || other
+                    .cast_any()
+                    .downcast_ref::<crate::entity::decoration::armor_stand::ArmorStandEntity>()
+                    .is_some_and(
+                        crate::entity::decoration::armor_stand::ArmorStandEntity::is_marker,
+                    )
+                || attacker_pos.squared_distance_to_vec(&other_entity.pos.load()) >= 9.0
+            {
+                continue;
+            }
+            let other_damage = crate::enchantment::EnchantmentHelper::modify_damage_against(
+                item_stack,
+                f64::from(sweep_damage),
+                Some(other_entity.entity_type),
+            ) as f32
+                * attack_strength;
+            if other.damage_with_context(
+                other.as_ref(),
+                other_damage,
+                damage_type,
+                None,
+                Some(self),
+                Some(self),
+            ) {
+                combat::knockback(other.as_ref(), 0.4, sin, -cos, attacker, other_damage);
+                crate::enchantment::EnchantmentHelper::on_post_attack(
+                    self,
+                    other.as_ref(),
+                    item_stack,
+                    damage_type,
+                );
+            }
+        }
+        combat::spawn_sweep_particle(attacker, world);
+    }
+
+    /// Vanilla `Player.attackVisualEffects`.
+    #[expect(clippy::too_many_arguments)]
+    #[expect(clippy::fn_params_excessive_bools)]
+    fn attack_visual_effects(
+        &self,
+        world: &World,
+        victim: &Entity,
+        critical: bool,
+        sweep: bool,
+        full_strength: bool,
+        knockback_attack: bool,
+        magic_bonus: f32,
+    ) {
+        if critical {
+            self.play_attack_sound(world, Sound::EntityPlayerAttackCrit);
+            Self::broadcast_hit_animation(
+                world,
+                victim,
+                Animation::CriticalEffect,
+                pumpkin_protocol::bedrock::server::animate::AnimateAction::CriticalHit,
+            );
+        }
+        if !critical && !sweep && !knockback_attack {
+            self.play_attack_sound(
+                world,
+                if full_strength {
+                    Sound::EntityPlayerAttackStrong
+                } else {
+                    Sound::EntityPlayerAttackWeak
+                },
+            );
+        }
+        if magic_bonus > 0.0 {
+            Self::broadcast_hit_animation(
+                world,
+                victim,
+                Animation::MagicCriticaleffect,
+                pumpkin_protocol::bedrock::server::animate::AnimateAction::MagicCriticalHit,
+            );
+        }
+    }
+
+    fn broadcast_hit_animation(
+        world: &World,
+        victim: &Entity,
+        animation: Animation,
+        bedrock: pumpkin_protocol::bedrock::server::animate::AnimateAction,
+    ) {
+        let je_packet = CEntityAnimation::new(victim.entity_id.into(), animation);
+        let be_packet = pumpkin_protocol::bedrock::server::animate::SAnimate {
+            action: bedrock,
+            target_actor_runtime_id: VarULong(victim.entity_id as u64),
+            data: 0.0,
+            swing_source: None,
+            hand: 0,
+        };
+        world.broadcast_editioned(&je_packet, &be_packet);
+    }
+
+    /// Vanilla `Player.itemAttackInteraction`: the weapon's hit (mace smash, use statistic),
+    /// the enchantments' post-attack effects, then the weapon's durability.
+    fn item_attack_interaction(
+        &self,
+        world: &Arc<World>,
+        victim: &Arc<dyn EntityBase>,
+        item_stack: &ItemStack,
+        spin_slot: Option<EquipmentSlot>,
+        damage_type: DamageType,
+        is_mace_smash: bool,
+    ) {
+        let victim_entity = victim.get_entity();
+        let living_victim = victim.get_living_entity().is_some();
+        // Vanilla `MaceItem.hurtEnemy`.
+        let is_mace_smash_living = is_mace_smash && living_victim;
         if is_mace_smash_living {
             let attacker = &self.living_entity.entity;
             let velocity = attacker.velocity.load();
@@ -2004,13 +2255,22 @@ impl Player {
                 Sound::ItemMaceSmashAir
             };
             world.play_sound(sound, SoundCategory::Players, &attacker.pos.load());
-            mace_smash_knockback(&world, self, victim.as_ref());
+            mace_smash_knockback(world, self, victim.as_ref());
+        }
+        // Vanilla `ItemStack.hurtEnemy`: a weapon that hit a living target counts as used.
+        let weapon_hit = living_victim && item_stack.get_data_component::<WeaponImpl>().is_some();
+        if weapon_hit {
+            self.increment_stat(
+                statistics::StatisticCategory::Used,
+                i32::from(item_stack.item.id),
+                1,
+            );
         }
 
         crate::enchantment::EnchantmentHelper::on_post_attack(
             self,
             victim.as_ref(),
-            &item_stack,
+            item_stack,
             damage_type,
         );
 
@@ -2018,117 +2278,11 @@ impl Player {
             self.living_entity.fall_distance.store(0.0);
         }
 
-        player_attack_sound(&pos, &world, attack_type);
-
-        if matches!(attack_type, AttackType::Critical) {
-            let je_packet =
-                CEntityAnimation::new(victim_entity.entity_id.into(), Animation::CriticalEffect);
-            let be_packet = pumpkin_protocol::bedrock::server::animate::SAnimate {
-                action: pumpkin_protocol::bedrock::server::animate::AnimateAction::CriticalHit,
-                target_actor_runtime_id: VarULong(victim_entity.entity_id as u64),
-                data: 0.0,
-                swing_source: None,
-                hand: 0,
-            };
-            world.broadcast_editioned(&je_packet, &be_packet);
+        // Vanilla `ItemStack.postHurtEnemy`: `Weapon.itemDamagePerAttack`.
+        if !weapon_hit {
+            return;
         }
-
-        self.living_entity.last_attacking_id.store(
-            victim_entity.entity_id,
-            std::sync::atomic::Ordering::Relaxed,
-        );
-        self.living_entity.last_attack_time.store(
-            self.living_entity
-                .entity
-                .tick_count
-                .load(std::sync::atomic::Ordering::Relaxed),
-            std::sync::atomic::Ordering::Relaxed,
-        );
-
-        if victim.get_living_entity().is_some() {
-            // Vanilla `Player.attack` adds `LivingEntity.getKnockback()` - ATTACK_KNOCKBACK
-            // plus the Knockback enchantment, halved - plus 0.5 for a sprint attack, on top
-            // of the base knockback the victim's damage handling applies. A plain hit adds
-            // nothing. `handle_knockback` halves `strength`, so these are twice the vanilla
-            // amount.
-            let mut knockback_strength = f64::from(knockback_level)
-                + self
-                    .living_entity
-                    .get_attribute_value(&Attributes::ATTACK_KNOCKBACK);
-            match attack_type {
-                AttackType::Knockback => knockback_strength += 1.0,
-                AttackType::Sweeping => {
-                    combat::spawn_sweep_particle(attacker_entity, &world);
-
-                    let mut sweep_damage = 1.0;
-                    if let Some(enchantments) = item_stack.get_data_component::<EnchantmentsImpl>()
-                    {
-                        for (enchantment, level) in enchantments.enchantment.iter() {
-                            if **enchantment == Enchantment::SWEEPING_EDGE {
-                                sweep_damage +=
-                                    damage as f32 * (*level as f32 / (*level as f32 + 1.0));
-                            }
-                        }
-                    }
-
-                    let search_box = BoundingBox::new(
-                        Vector3::new(pos.x - 1.0, pos.y - 0.5, pos.z - 1.0),
-                        Vector3::new(pos.x + 1.0, pos.y + 0.5, pos.z + 1.0),
-                    );
-                    let victims = world.get_all_at_box(&search_box);
-                    for other_victim in victims {
-                        if other_victim.get_entity().entity_id != victim_entity.entity_id
-                            && other_victim.get_entity().entity_id != attacker_entity.entity_id
-                        {
-                            other_victim.damage_with_context(
-                                other_victim.as_ref(),
-                                sweep_damage,
-                                DamageType::PLAYER_ATTACK,
-                                None,
-                                Some(self),
-                                Some(self),
-                            );
-                        }
-                    }
-                }
-                _ => {}
-            }
-            // Vanilla only pushes the victim when the extra knockback is non-zero;
-            // `Entity::knockback` halves the current velocity, so calling it with 0.0
-            // would still slow the victim down.
-            if config.knockback && knockback_strength > 0.0 {
-                combat::handle_knockback(
-                    attacker_entity,
-                    victim.as_ref(),
-                    knockback_strength,
-                    damage as f32,
-                );
-            }
-        }
-
-        combat::sync_hit_player_velocity(victim.as_ref(), old_movement);
-
-        // NOTE: TOCTOU race condition in single-player context.
-        // The weapon cost is computed (cost = 1 or 2) with item_stack locked, then damage_held_item
-        // re-acquires the lock. In async multi-task scenarios, another task could theoretically
-        // swap the held item between these operations, causing the cost to apply to the wrong item.
-        // Mitigation options (in priority order):
-        // 1. Create damage_held_item_with_lock(&self, item_stack: MutexGuard, amount) variant
-        //    to hold the lock across both computation and application.
-        // 2. Refactor compute cost as a closure: damage_held_item(self, |stack| -> i32 { ... })
-        // 3. In practice, single-player scenarios are safe (this is not multiplayer). Document
-        //    as a known limitation if refactoring is deemed too invasive.
-        // Vanilla `ItemStack.hurtEnemy`: a weapon that hit a living target counts as used
-        if victim.get_living_entity().is_some()
-            && item_stack.get_data_component::<WeaponImpl>().is_some()
-        {
-            self.increment_stat(
-                statistics::StatisticCategory::Used,
-                i32::from(item_stack.item.id),
-                1,
-            );
-        }
-        let durability_cost = Self::combat_weapon_durability_cost(&item_stack);
+        let durability_cost = Self::combat_weapon_durability_cost(item_stack);
         if let Some(slot) = spin_slot {
             if self
                 .inventory
@@ -2140,13 +2294,31 @@ impl Player {
         } else {
             self.damage_held_item(durability_cost);
         }
+    }
 
-        // Vanilla `Player#attack` ends the successful-hit branch with
-        // `causeFoodExhaustion(0.1F)`. Only landed hits exhaust; the miss/no-damage
-        // case returned early above.
-        self.add_exhaustion(0.1);
-
-        if config.swing {}
+    /// Vanilla `Player.damageStatsAndHearts`: the damage dealt statistic and the heart
+    /// particles of a hit over one heart.
+    fn damage_stats_and_hearts(&self, world: &World, victim: &dyn EntityBase, health_before: f32) {
+        let Some(living) = victim.get_living_entity() else {
+            return;
+        };
+        let dealt = health_before - living.health.load();
+        self.increment_stat(
+            statistics::StatisticCategory::Custom,
+            statistics::CustomStatistic::DamageDealt as i32,
+            (dealt * 10.0).round() as i32,
+        );
+        if dealt > 2.0 {
+            let entity = victim.get_entity();
+            let pos = entity.pos.load();
+            world.spawn_particle(
+                Vector3::new(pos.x, f64::from(entity.height()).mul_add(0.5, pos.y), pos.z),
+                Vector3::new(0.1, 0.0, 0.1),
+                0.2,
+                (f64::from(dealt) * 0.5) as i32,
+                Particle::DamageIndicator,
+            );
+        }
     }
 
     /// Returns the durability cost for using the held item as a weapon in combat.
