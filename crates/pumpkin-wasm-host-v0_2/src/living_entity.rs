@@ -278,6 +278,42 @@ impl HostLivingEntity for PluginHostState {
             .transpose()
     }
 
+    fn is_jumping(&mut self, this: Resource<WitLivingEntity>) -> wasmtime::Result<bool> {
+        let entity = self.get(&this)?;
+        Ok(entity
+            .get_living_entity()
+            .is_some_and(|living| living.jumping.load(std::sync::atomic::Ordering::Relaxed)))
+    }
+
+    fn set_jumping(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        jumping: bool,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(living) = entity.get_living_entity() {
+            living
+                .jumping
+                .store(jumping, std::sync::atomic::Ordering::Relaxed);
+        }
+        Ok(())
+    }
+
+    fn play_hurt_animation(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        yaw: f32,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        let base = entity.get_entity();
+        // Paper `playHurtAnimation`: `ClientboundHurtAnimationPacket` to everyone tracking it.
+        base.world.load().broadcast_to_chunk(
+            base.chunk_pos.load(),
+            &pumpkin_protocol::java::client::play::CHurtAnimation::new(base.entity_id.into(), yaw),
+        );
+        Ok(())
+    }
+
     fn launch_projectile(
         &mut self,
         this: Resource<WitLivingEntity>,

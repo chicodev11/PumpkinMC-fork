@@ -139,6 +139,47 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
         Ok(server.get_mspt())
     }
 
+    fn get_current_tick(&mut self, _res: Resource<Server>) -> wasmtime::Result<i32> {
+        let server = self.require_server()?;
+        Ok(server.tick_count.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    fn get_tick_times(&mut self, _res: Resource<Server>) -> wasmtime::Result<Vec<i64>> {
+        let server = self.require_server()?;
+        Ok(server
+            .tick_times_nanos
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_vec())
+    }
+
+    fn get_idle_timeout(&mut self, _res: Resource<Server>) -> wasmtime::Result<i32> {
+        let server = self.require_server()?;
+        Ok(server
+            .player_idle_timeout
+            .load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    fn set_idle_timeout(&mut self, _res: Resource<Server>, minutes: i32) -> wasmtime::Result<()> {
+        let server = self.require_server()?;
+        server
+            .player_idle_timeout
+            .store(minutes.max(0), std::sync::atomic::Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn is_stopping(&mut self, _res: Resource<Server>) -> wasmtime::Result<bool> {
+        Ok(
+            pumpkin_core::SHOULD_STOP.load(std::sync::atomic::Ordering::Acquire)
+                || pumpkin_core::SERVER_IS_STOPPING.load(std::sync::atomic::Ordering::Acquire),
+        )
+    }
+
+    fn shutdown(&mut self, _res: Resource<Server>) -> wasmtime::Result<()> {
+        pumpkin_core::stop_server();
+        Ok(())
+    }
+
     fn get_tps(&mut self, _res: Resource<Server>) -> wasmtime::Result<f64> {
         let server = self.require_server()?;
         Ok(server.get_tps())

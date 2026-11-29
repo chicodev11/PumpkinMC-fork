@@ -87,6 +87,25 @@ interface item-stack {
 
         /// Returns the anvil repair cost of this item stack.
         get-repair-cost: async func() -> s32;
+        /// Paper `getMaxItemUseDuration`: ticks the item can be used for (eating, drawing a bow);
+        /// 0 when it is not usable.
+        get-max-use-duration: async func() -> s32;
+        /// Paper `getRarity`: `common`, `uncommon`, `rare` or `epic` (vanilla `Rarity`, raised
+        /// by enchantments like vanilla).
+        get-rarity: async func() -> string;
+        /// Paper `isRepairableBy(repairMaterial)`: whether `repair-item` repairs this item in an
+        /// anvil (vanilla `isValidRepairItem`, the `repairable` component).
+        is-repairable-by: async func(repair-item: item-stack) -> bool;
+        /// Paper `ItemFlag` / `hideTooltip`: whether the whole tooltip is hidden
+        /// (`tooltip_display.hide_tooltip`).
+        is-tooltip-hidden: async func() -> bool;
+        /// Sets `tooltip_display.hide_tooltip`.
+        set-tooltip-hidden: async func(hidden: bool);
+        /// The components whose tooltip lines are hidden (`tooltip_display.hidden_components`,
+        /// what Paper `ItemFlag`s write, e.g. `minecraft:enchantments` for `HIDE_ENCHANTS`).
+        get-hidden-tooltip-components: async func() -> list<string>;
+        /// Replaces `tooltip_display.hidden_components`; unknown names are skipped.
+        set-hidden-tooltip-components: async func(components: list<string>);
         /// Sets the anvil repair cost of this item stack.
         set-repair-cost: async func(cost: s32);
 

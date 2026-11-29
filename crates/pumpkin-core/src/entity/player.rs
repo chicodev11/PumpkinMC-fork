@@ -3289,6 +3289,37 @@ impl Player {
         self.send_block_change(location, state_id.as_u16());
     }
 
+    /// Paper `sendSignChange`: fake front text for the sign at `location`, sent like Paper as
+    /// an oak sign block entity update to this Java client only.
+    pub fn send_sign_change(
+        &self,
+        location: BlockPos,
+        lines: &[TextComponent],
+        color: crate::block::entities::sign::DyeColor,
+        glowing: bool,
+    ) {
+        use crate::block::entities::BlockEntity;
+        use crate::block::entities::sign::{SignBlockEntity, SignText};
+        let mut messages = SignText::empty_messages();
+        for (slot, line) in messages.iter_mut().zip(lines) {
+            *slot = Box::from(line.to_json_for_version(&pumpkin_data::packet::CURRENT_MC_VERSION));
+        }
+        let sign = SignBlockEntity::new(location, true, messages);
+        sign.front_text.set_color(color);
+        sign.front_text.set_has_glowing_text(glowing);
+        let Some(nbt) = sign.chunk_data_nbt() else {
+            return;
+        };
+        let bytes = pumpkin_nbt::Nbt::from(nbt).write_unnamed();
+        self.try_send_client_packet(
+            &pumpkin_protocol::java::client::play::CBlockEntityData::new(
+                location,
+                VarInt(sign.get_id() as i32),
+                bytes.as_ref().into(),
+            ),
+        );
+    }
+
     pub fn send_hurt_animation(&self, yaw: f32) {
         let je_packet = CHurtAnimation::new(self.entity_id().into(), yaw);
         let be_packet = SActorEvent {

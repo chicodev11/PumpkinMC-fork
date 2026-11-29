@@ -6924,6 +6924,59 @@ impl World {
         !self.dimension.has_fixed_time && self.get_sky_darken() < 4
     }
 
+    /// Paper `Block.tick()`: runs the block's scheduled tick now (vanilla `BlockState.tick`).
+    pub fn tick_block_now(self: &Arc<Self>, pos: &BlockPos) {
+        let block = self.get_block(pos);
+        if let Some(pumpkin_block) = self.block_registry.get_pumpkin_block(block.id) {
+            pumpkin_block.on_scheduled_tick(OnScheduledTickArgs {
+                world: self,
+                block,
+                position: pos,
+            });
+        }
+    }
+
+    /// Paper `Block.randomTick()`: runs the block's random tick now (vanilla
+    /// `BlockState.randomTick`).
+    pub fn random_tick_block_now(self: &Arc<Self>, pos: &BlockPos) {
+        let block = self.get_block(pos);
+        if let Some(pumpkin_block) = self.block_registry.get_pumpkin_block(block.id) {
+            pumpkin_block.random_tick(RandomTickArgs {
+                world: self,
+                block,
+                position: pos,
+            });
+        }
+    }
+
+    /// Paper `Block.fluidTick()`: runs the fluid's scheduled tick now (vanilla `FluidState.tick`).
+    pub fn fluid_tick_now(self: &Arc<Self>, pos: &BlockPos) {
+        let fluid = self.get_fluid(pos);
+        if let Some(pumpkin_fluid) = self.block_registry.get_pumpkin_fluid(fluid.id) {
+            pumpkin_fluid.on_scheduled_tick(self, fluid, pos);
+        }
+    }
+
+    /// Paper `Block.canPlace(data)`: vanilla `BlockState.canSurvive` for `state_id` at `pos`.
+    #[must_use]
+    pub fn can_block_survive(self: &Arc<Self>, pos: &BlockPos, state_id: u16) -> bool {
+        let state =
+            pumpkin_data::BlockState::from_id(pumpkin_data::BlockStateId::new_or_air(state_id));
+        let block = Block::from_state_id(state.id);
+        let server = self.server.upgrade();
+        self.block_registry.can_place_at(
+            server.as_deref(),
+            Some(self),
+            self.as_ref(),
+            None,
+            block,
+            state,
+            pos,
+            None,
+            None,
+        )
+    }
+
     #[must_use]
     pub fn is_dark_outside(&self) -> bool {
         !self.dimension.has_fixed_time && !self.is_bright_outside()

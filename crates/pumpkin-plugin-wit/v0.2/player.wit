@@ -859,6 +859,18 @@ interface player {
     }
 
     /// A handle to a player on the server.
+    /// The movement keys a Java client last reported (vanilla `ServerboundPlayerInputPacket`),
+    /// Paper `Player.getCurrentInput`.
+    record player-input {
+        forward: bool,
+        backward: bool,
+        left: bool,
+        right: bool,
+        jump: bool,
+        sneak: bool,
+        sprint: bool,
+    }
+
     resource player {
         /// Returns the player as an entity.
         as-entity: func () -> entity;
@@ -1274,6 +1286,85 @@ interface player {
         add-experience-points:   async func(points: s32);
         /// Returns the total experience points required to advance from the player's current level to the next level.
         get-exp-to-level:        func() -> s32;
+        /// Paper `giveExp(amount, applyMending)`: adds experience points like an orb pickup;
+        /// with `apply-mending` the points repair mending gear first.
+        give-exp:                async func(amount: s32, apply-mending: bool);
+        /// Paper `applyMending`: repairs one random damaged mending item with the points and
+        /// returns the points left over.
+        apply-mending:           func(amount: s32) -> s32;
+        /// Paper `sendExperienceChange`: shows an experience bar and level on this client only
+        /// (the next real change overwrites it).
+        send-experience-change:  func(progress: f32, level: s32);
+
+        /// Paper `getPreviousGameMode`.
+        get-previous-gamemode: func() -> option<game-mode>;
+        /// Paper `updateInventory`: resends the open container (or the inventory) to the client.
+        update-inventory: func();
+        /// Paper `getCooledAttackStrength(adjustTicks)`: the attack charge 0.0 to 1.0 after
+        /// `adjust-ticks` more ticks (vanilla `getAttackStrengthScale`).
+        get-attack-cooldown-progress: func(adjust-ticks: f32) -> f32;
+        /// Paper `resetCooldown`: restarts the attack charge.
+        reset-attack-cooldown: func();
+        /// Paper `getIdleDuration` in milliseconds since the player's last action.
+        get-idle-duration-ms: func() -> u64;
+        /// Paper `resetIdleDuration`.
+        reset-idle-duration: func();
+        /// Paper `getEnchantmentSeed` (vanilla `XpSeed`, the enchanting table offers).
+        get-enchantment-seed: func() -> s32;
+        /// Paper `setEnchantmentSeed`.
+        set-enchantment-seed: func(seed: s32);
+        /// Paper `sleep(location, force)`: lies down in the bed at `pos`. Without `force` the
+        /// vanilla checks apply (a free bed, close enough, not obstructed, night or thunder, no
+        /// monsters), without their messages; `force` skips them. Fires `player-bed-enter-event`.
+        /// Returns whether the player is now sleeping.
+        sleep: async func(pos: block-pos, force: bool) -> bool;
+        /// Paper `wakeup(setSpawnLocation)`: leaves the bed like vanilla `stopSleepInBed`.
+        wake-up: async func();
+        /// Paper `getSleepTicks`: ticks spent in bed (vanilla `sleepCounter`).
+        get-sleep-ticks: func() -> u32;
+        /// Paper `isDeeplySleeping`: slept the full 100 ticks.
+        is-deeply-sleeping: func() -> bool;
+        /// Paper `getFishHook`: the entity id of the player's fishing bobber.
+        get-fishing-hook-id: func() -> option<u32>;
+        /// Paper `getCurrentInput`.
+        get-current-input: func() -> player-input;
+
+        /// Paper `getWardenWarningLevel` (0-4, vanilla `WardenSpawnTracker`).
+        get-warden-warning-level: func() -> s32;
+        /// Paper `setWardenWarningLevel`, clamped to 0-4.
+        set-warden-warning-level: func(level: s32);
+        /// Paper `increaseWardenWarningLevel`: vanilla `increaseWarningLevel` (also starts the
+        /// cooldown), only when the cooldown is over.
+        increase-warden-warning-level: func();
+        /// Paper `getWardenWarningCooldown` in ticks.
+        get-warden-warning-cooldown: func() -> s32;
+        /// Paper `setWardenWarningCooldown`.
+        set-warden-warning-cooldown: func(ticks: s32);
+        /// Paper `getWardenTimeSinceLastWarning` in ticks.
+        get-warden-time-since-last-warning: func() -> s32;
+        /// Paper `setWardenTimeSinceLastWarning`.
+        set-warden-time-since-last-warning: func(ticks: s32);
+
+        /// Paper `sendBlockChanges`: a fake block per position, for this client only.
+        send-multi-block-change: func(changes: list<tuple<block-pos, u16>>);
+        /// Paper `sendSignChange`: fake front text for the sign at `pos` (up to 4 lines) with a dye
+        /// colour name (`black`, `red`, ...) and glowing text, for this Java client only.
+        send-sign-change: func(pos: block-pos, lines: list<text-component>, color: string, glowing: bool);
+        /// Paper `sendPotionEffectChange`: shows an effect on an entity for this client only.
+        send-potion-effect-change: func(entity-id: u32, effect: status-effect-instance);
+        /// Paper `sendPotionEffectChangeRemove`.
+        send-potion-effect-change-remove: func(entity-id: u32, effect: status-effect-type);
+        /// Paper `showWinScreen`: the end credits.
+        show-win-screen: func();
+        /// Paper `showDemoScreen`.
+        show-demo-screen: func();
+        /// Paper `showElderGuardian(silent)`: the elder guardian curse overlay, with its sound
+        /// unless `silent`.
+        show-elder-guardian: func(silent: bool);
+        /// Paper `isChunkSent`: whether the chunk was sent to this client and not forgotten.
+        is-chunk-sent: func(chunk-x: s32, chunk-z: s32) -> bool;
+        /// Paper `getSentChunkKeys`: the chunks this client has.
+        get-sent-chunks: func() -> list<tuple<s32, s32>>;
 
         /// Returns whether the player is currently flying.
         is-flying:    func() -> bool;
@@ -1614,4 +1705,7 @@ interface player {
 
     /// Returns a list of all players in a specific world.
     get-world-players: func(world-ref: %world) -> list<player>;
+
+    /// Paper `World.getPlayersSeeingChunk`: the players in the world whose client has the chunk.
+    get-players-seeing-chunk: func(world-ref: %world, chunk-x: s32, chunk-z: s32) -> list<player>;
 }

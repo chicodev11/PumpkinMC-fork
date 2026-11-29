@@ -55,6 +55,29 @@ const fn map_entity_pose(pose: InternalEntityPose) -> EntityPose {
     }
 }
 
+const fn unmap_entity_pose(pose: EntityPose) -> InternalEntityPose {
+    match pose {
+        EntityPose::Standing => InternalEntityPose::Standing,
+        EntityPose::FallFlying => InternalEntityPose::FallFlying,
+        EntityPose::Sleeping => InternalEntityPose::Sleeping,
+        EntityPose::Swimming => InternalEntityPose::Swimming,
+        EntityPose::SpinAttack => InternalEntityPose::SpinAttack,
+        EntityPose::Crouching => InternalEntityPose::Crouching,
+        EntityPose::LongJumping => InternalEntityPose::LongJumping,
+        EntityPose::Dying => InternalEntityPose::Dying,
+        EntityPose::Croaking => InternalEntityPose::Croaking,
+        EntityPose::UsingTongue => InternalEntityPose::UsingTongue,
+        EntityPose::Sitting => InternalEntityPose::Sitting,
+        EntityPose::Roaring => InternalEntityPose::Roaring,
+        EntityPose::Sniffing => InternalEntityPose::Sniffing,
+        EntityPose::Emerging => InternalEntityPose::Emerging,
+        EntityPose::Digging => InternalEntityPose::Digging,
+        EntityPose::Sliding => InternalEntityPose::Sliding,
+        EntityPose::Shooting => InternalEntityPose::Shooting,
+        EntityPose::Inhaling => InternalEntityPose::Inhaling,
+    }
+}
+
 impl HostEntity for PluginHostState {
     fn get_id(&mut self, entity: Resource<Entity>) -> wasmtime::Result<u32> {
         let entity = self.get(&entity)?;
@@ -248,6 +271,74 @@ impl HostEntity for PluginHostState {
     fn get_pose(&mut self, entity: Resource<Entity>) -> wasmtime::Result<EntityPose> {
         let entity = self.get(&entity)?;
         Ok(map_entity_pose(entity.get_entity().pose.load()))
+    }
+
+    fn set_pose(&mut self, entity: Resource<Entity>, pose: EntityPose) -> wasmtime::Result<()> {
+        let entity = self.get(&entity)?;
+        entity.get_entity().set_pose(unmap_entity_pose(pose));
+        Ok(())
+    }
+
+    fn get_body_yaw(&mut self, entity: Resource<Entity>) -> wasmtime::Result<f32> {
+        Ok(self.get(&entity)?.get_entity().body_yaw.load())
+    }
+
+    fn set_body_yaw(&mut self, entity: Resource<Entity>, yaw: f32) -> wasmtime::Result<()> {
+        self.get(&entity)?.get_entity().body_yaw.store(yaw);
+        Ok(())
+    }
+
+    fn has_no_physics(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
+        Ok(self
+            .get(&entity)?
+            .get_entity()
+            .no_physics
+            .load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    fn set_no_physics(
+        &mut self,
+        entity: Resource<Entity>,
+        no_physics: bool,
+    ) -> wasmtime::Result<()> {
+        self.get(&entity)?
+            .get_entity()
+            .no_physics
+            .store(no_physics, std::sync::atomic::Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn is_under_water(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
+        Ok(self.get(&entity)?.get_entity().is_under_water())
+    }
+
+    fn is_in_powdered_snow(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
+        Ok(self.get(&entity)?.get_entity().is_in_powder_snow())
+    }
+
+    fn is_leashed(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
+        Ok(self.get(&entity)?.get_entity().is_leashed())
+    }
+
+    fn get_leash_holder(
+        &mut self,
+        entity: Resource<Entity>,
+    ) -> wasmtime::Result<Option<Resource<Entity>>> {
+        let holder = self.get(&entity)?.get_entity().get_leash_holder();
+        holder.map(|holder| self.add(holder)).transpose()
+    }
+
+    fn set_leash_holder(
+        &mut self,
+        entity: Resource<Entity>,
+        holder: Option<Resource<Entity>>,
+    ) -> wasmtime::Result<bool> {
+        let holder = holder.map(|holder| self.take(holder)).transpose()?;
+        let entity = self.get(&entity)?.clone();
+        Ok(holder.map_or_else(
+            || entity.get_entity().remove_leash(),
+            |holder| entity.get_entity().attach_leash(&holder),
+        ))
     }
 
     fn get_name(&mut self, entity: Resource<Entity>) -> wasmtime::Result<Resource<TextComponent>> {

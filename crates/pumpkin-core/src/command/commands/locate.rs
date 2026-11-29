@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::sync::Arc;
 
 use pumpkin_data::biome::Biome;
 use pumpkin_data::structures::{StructureKeys, StructurePlacementType, StructureSet};
@@ -26,6 +27,7 @@ use crate::command::context::command_context::CommandContext;
 use crate::command::errors::error_types::{CommandErrorType, LiteralCommandErrorType};
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
+use crate::world::World;
 
 const DESCRIPTION: &str = "Locates the closest structure, biome, or point of interest.";
 
@@ -142,6 +144,27 @@ fn wanted_structures(searched: &ResourceOrTag) -> Option<Vec<StructureKeys>> {
     }
 }
 
+/// [`wanted_structures`] for a plain `minecraft:...` id or `#tag` string (plugins).
+#[must_use]
+pub fn structure_keys_for(name: &str) -> Option<Vec<StructureKeys>> {
+    if let Some(tag_name) = name.strip_prefix('#') {
+        let tag_name = namespaced(tag_name);
+        tag::get_tag_values(RegistryKey::WorldgenStructure, &tag_name).map(|names| {
+            names
+                .iter()
+                .filter_map(|name| StructureKeys::from_name(name))
+                .collect()
+        })
+    } else {
+        let path = if name.contains(':') {
+            name.strip_prefix("minecraft:")?
+        } else {
+            name
+        };
+        StructureKeys::from_name(path).map(|key| vec![key])
+    }
+}
+
 /// Index into [`StructureSet::ALL`] of the set a structure belongs to, whose
 /// placement decides where it may generate. Vanilla keeps this as a prepared
 /// reverse map (`ChunkGeneratorStructureState.placementsForStructure`); there
@@ -197,10 +220,178 @@ fn send_success(
     );
 }
 
+/// The stronghold ring cache is still being computed; try again later.
+#[derive(Debug, Clone, Copy)]
+pub struct StructurePending;
+
+/// Vanilla `ChunkGenerator.findNearestMapStructure` (`/locate structure`, Paper
+/// `World.locateNearestStructure`).
+///
+/// Returns the nearest start of any of `wanted` within `radius` chunks of `origin`, after
+/// Paper's `StructuresLocateEvent`.
+pub fn locate_structure(
+    world: &Arc<World>,
+    wanted: Vec<StructureKeys>,
+    origin: BlockPos,
+    radius: i32,
+) -> Result<Option<(BlockPos, StructureKeys)>, StructurePending> {
+    // A structure is located through the placement of the set that holds
+    // it, but only that structure counts as a hit: `minecraft:fortress`
+    // must not report a bastion just because both share
+    // `minecraft:nether_complexes`. Mirrors the `placementScans` map in
+    // vanilla's `ChunkGenerator.findNearestMapStructure`.
+    let seed = world.level.seed.0;
+    let world_gen = world.level.world_gen.load_full();
+
+    let mut scans: Vec<(usize, Vec<StructureKeys>)> = Vec::new();
+    for key in wanted {
+        let Some(set_index) = structure_set_containing(key) else {
+            continue;
+        };
+        if !world_gen.can_locate_structure(set_index, key) {
+            continue;
+        }
+        if let Some((_, keys)) = scans.iter_mut().find(|(index, _)| *index == set_index) {
+            keys.push(key);
+        } else {
+            scans.push((set_index, vec![key]));
+        }
+    }
+
+    let mut search_radius = radius;
+
+    // Paper `StructuresLocateEvent`: plugins may narrow the searched structures, change the
+    // radius or cancel the search
+    if let Some(event) = world.plugin_event(|| {
+        crate::plugin::api::events::world::structures_locate::StructuresLocateEvent {
+            world: world.clone(),
+            origin,
+            structures: scans
+                .iter()
+                .flat_map(|(_, keys)| keys.iter())
+                .map(|key| format!("minecraft:{}", key.to_name()))
+                .collect(),
+            radius: search_radius,
+            find_unexplored: false,
+            cancelled: false,
+        }
+    }) {
+        if event.cancelled {
+            return Ok(None);
+        }
+        search_radius = event.radius.max(0);
+        for (_, keys) in &mut scans {
+            keys.retain(|key| {
+                event
+                    .structures
+                    .iter()
+                    .any(|name| name.strip_prefix("minecraft:").unwrap_or(name) == key.to_name())
+            });
+        }
+        scans.retain(|(_, keys)| !keys.is_empty());
+    }
+
+    let mut found: Option<(BlockPos, StructureKeys)> = None;
+    for (set_index, keys) in scans {
+        let set = &StructureSet::ALL[set_index];
+        let nearest = match &set.placement.placement_type {
+            // Strongholds come out of the pre-computed ring cache, which
+            // already holds positions they really occupy. A concentric-ring
+            // set holds exactly one structure, so the hit is unambiguous.
+            StructurePlacementType::ConcentricRings(_) => {
+                let search = world_gen.global_structure_cache().map(|global_cache| {
+                    find_nearest_structure(
+                        origin,
+                        &[&set.placement],
+                        search_radius,
+                        seed as i64,
+                        global_cache,
+                    )
+                });
+                match search {
+                    Some(StructureSearch::Found(pos)) => Some((pos, keys[0])),
+                    Some(StructureSearch::Pending) => {
+                        return Err(StructurePending);
+                    }
+                    Some(StructureSearch::NotFound) | None => None,
+                }
+            }
+            // Everything else is spread over a grid whose candidate chunks
+            // are only *possible* sites: the biome at a candidate can still
+            // reject every structure in the set. Resolving the start makes
+            // sure the reported position actually holds one, and says which.
+            StructurePlacementType::RandomSpread(_) => {
+                find_nearest_structure_start(origin, set, &keys, search_radius, &world_gen)
+            }
+        };
+
+        if let Some((pos, key)) = nearest
+            && found.as_ref().is_none_or(|(best, _)| {
+                horizontal_distance_exact(&origin, &pos) < horizontal_distance_exact(&origin, best)
+            })
+        {
+            found = Some((pos, key));
+        }
+    }
+
+    Ok(found)
+}
+
+/// Vanilla `ServerLevel.findClosestBiome3d` for `/locate biome` and plugins (Paper
+/// `World.locateNearestBiome`).
+#[must_use]
+#[expect(clippy::implicit_hasher)]
+pub fn locate_biome(
+    world: &Arc<World>,
+    targets: &FxHashSet<u8>,
+    origin: BlockPos,
+    radius: i32,
+    horizontal_step: i32,
+    vertical_step: i32,
+) -> Option<(BlockPos, &'static Biome)> {
+    let world_gen = world.level.world_gen.load_full();
+    find_closest_biome_3d(
+        &world_gen,
+        origin,
+        targets,
+        radius,
+        horizontal_step,
+        vertical_step,
+    )
+}
+
+fn namespaced(name: &str) -> Cow<'_, str> {
+    if name.contains(':') {
+        Cow::Borrowed(name)
+    } else {
+        Cow::Owned(format!("minecraft:{name}"))
+    }
+}
+
+/// Biome ids a `minecraft:...` name or `#tag` names.
+#[must_use]
+pub fn biome_ids_for(name: &str) -> FxHashSet<u8> {
+    name.strip_prefix('#').map_or_else(
+        || {
+            Biome::from_name(name.strip_prefix("minecraft:").unwrap_or(name))
+                .map(|biome| biome.id)
+                .into_iter()
+                .collect()
+        },
+        |tag_name| {
+            tag::get_tag_values(RegistryKey::WorldgenBiome, &namespaced(tag_name))
+                .into_iter()
+                .flatten()
+                .filter_map(|name| Biome::from_name(name))
+                .map(|biome| biome.id)
+                .collect()
+        },
+    )
+}
+
 struct LocateStructureExecutor;
 
 impl CommandExecutor for LocateStructureExecutor {
-    #[expect(clippy::too_many_lines)]
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let searched = context.get_argument::<ResourceOrTag>(ARG_STRUCTURE)?;
 
@@ -209,107 +400,10 @@ impl CommandExecutor for LocateStructureExecutor {
                 .create_without_context(TextComponent::text(searched.printable())));
         };
 
-        // A structure is located through the placement of the set that holds
-        // it, but only that structure counts as a hit: `minecraft:fortress`
-        // must not report a bastion just because both share
-        // `minecraft:nether_complexes`. Mirrors the `placementScans` map in
-        // vanilla's `ChunkGenerator.findNearestMapStructure`.
         let world = context.source.world();
-        let seed = world.level.seed.0;
-        let world_gen = world.level.world_gen.load_full();
-
-        let mut scans: Vec<(usize, Vec<StructureKeys>)> = Vec::new();
-        for key in wanted {
-            let Some(set_index) = structure_set_containing(key) else {
-                continue;
-            };
-            if !world_gen.can_locate_structure(set_index, key) {
-                continue;
-            }
-            if let Some((_, keys)) = scans.iter_mut().find(|(index, _)| *index == set_index) {
-                keys.push(key);
-            } else {
-                scans.push((set_index, vec![key]));
-            }
-        }
-
         let origin = BlockPos::floored_v(context.source.position);
-        let mut search_radius = STRUCTURE_SEARCH_RADIUS;
-
-        // Paper `StructuresLocateEvent`: plugins may narrow the searched structures, change the
-        // radius or cancel the search
-        if let Some(event) = world.plugin_event(|| {
-            crate::plugin::api::events::world::structures_locate::StructuresLocateEvent {
-                world: world.clone(),
-                origin,
-                structures: scans
-                    .iter()
-                    .flat_map(|(_, keys)| keys.iter())
-                    .map(|key| format!("minecraft:{}", key.to_name()))
-                    .collect(),
-                radius: search_radius,
-                find_unexplored: false,
-                cancelled: false,
-            }
-        }) {
-            if event.cancelled {
-                return Err(STRUCTURE_NOT_FOUND_ERROR_TYPE
-                    .create_without_context(TextComponent::text(searched.printable())));
-            }
-            search_radius = event.radius.max(0);
-            for (_, keys) in &mut scans {
-                keys.retain(|key| {
-                    event.structures.iter().any(|name| {
-                        name.strip_prefix("minecraft:").unwrap_or(name) == key.to_name()
-                    })
-                });
-            }
-            scans.retain(|(_, keys)| !keys.is_empty());
-        }
-
-        let mut found: Option<(BlockPos, StructureKeys)> = None;
-        for (set_index, keys) in scans {
-            let set = &StructureSet::ALL[set_index];
-            let nearest = match &set.placement.placement_type {
-                // Strongholds come out of the pre-computed ring cache, which
-                // already holds positions they really occupy. A concentric-ring
-                // set holds exactly one structure, so the hit is unambiguous.
-                StructurePlacementType::ConcentricRings(_) => {
-                    let search = world_gen.global_structure_cache().map(|global_cache| {
-                        find_nearest_structure(
-                            origin,
-                            &[&set.placement],
-                            search_radius,
-                            seed as i64,
-                            global_cache,
-                        )
-                    });
-                    match search {
-                        Some(StructureSearch::Found(pos)) => Some((pos, keys[0])),
-                        Some(StructureSearch::Pending) => {
-                            return Err(STRUCTURE_PENDING_ERROR_TYPE.create_without_context());
-                        }
-                        Some(StructureSearch::NotFound) | None => None,
-                    }
-                }
-                // Everything else is spread over a grid whose candidate chunks
-                // are only *possible* sites: the biome at a candidate can still
-                // reject every structure in the set. Resolving the start makes
-                // sure the reported position actually holds one, and says which.
-                StructurePlacementType::RandomSpread(_) => {
-                    find_nearest_structure_start(origin, set, &keys, search_radius, &world_gen)
-                }
-            };
-
-            if let Some((pos, key)) = nearest
-                && found.as_ref().is_none_or(|(best, _)| {
-                    horizontal_distance_exact(&origin, &pos)
-                        < horizontal_distance_exact(&origin, best)
-                })
-            {
-                found = Some((pos, key));
-            }
-        }
+        let found = locate_structure(world, wanted, origin, STRUCTURE_SEARCH_RADIUS)
+            .map_err(|StructurePending| STRUCTURE_PENDING_ERROR_TYPE.create_without_context())?;
 
         let Some((target, key)) = found else {
             return Err(STRUCTURE_NOT_FOUND_ERROR_TYPE

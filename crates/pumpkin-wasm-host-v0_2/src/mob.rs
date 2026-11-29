@@ -467,6 +467,52 @@ impl HostMob for PluginHostState {
             .is_some_and(|mob| mob.get_mob_entity().can_pick_up_loot()))
     }
 
+    fn is_left_handed(&mut self, this: Resource<WitMob>) -> wasmtime::Result<bool> {
+        let entity = self.get(&this)?;
+        Ok(entity
+            .get_mob()
+            .is_some_and(|mob| mob.get_mob_entity().is_left_handed()))
+    }
+
+    fn set_left_handed(
+        &mut self,
+        this: Resource<WitMob>,
+        left_handed: bool,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(mob) = entity.get_mob() {
+            mob.get_mob_entity().set_left_handed(left_handed);
+        }
+        Ok(())
+    }
+
+    fn is_aggressive(&mut self, this: Resource<WitMob>) -> wasmtime::Result<bool> {
+        let entity = self.get(&this)?;
+        Ok(entity
+            .get_mob()
+            .is_some_and(|mob| mob.get_mob_entity().is_attacking()))
+    }
+
+    fn set_aggressive(&mut self, this: Resource<WitMob>, aggressive: bool) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(mob) = entity.get_mob() {
+            mob.get_mob_entity().set_attacking(aggressive);
+        }
+        Ok(())
+    }
+
+    fn is_in_daylight(&mut self, this: Resource<WitMob>) -> wasmtime::Result<bool> {
+        let entity = self.get(&this)?;
+        Ok(entity
+            .get_mob()
+            .is_some_and(|mob| mob.get_mob_entity().is_in_daylight()))
+    }
+
+    fn get_possible_experience_reward(&mut self, this: Resource<WitMob>) -> wasmtime::Result<u32> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_base_experience_reward())
+    }
+
     fn is_ai_disabled(&mut self, this: Resource<WitMob>) -> wasmtime::Result<bool> {
         let entity = self.get(&this)?;
         Ok(entity

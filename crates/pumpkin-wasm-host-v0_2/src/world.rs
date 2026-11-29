@@ -1034,6 +1034,190 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         Ok(pumpkin_data::BlockId::from_state_id(state.id).as_u16())
     }
 
+    fn is_day_time(&mut self, world: Resource<World>) -> wasmtime::Result<bool> {
+        Ok(self.get(&world)?.is_bright_outside())
+    }
+
+    fn is_block_replaceable(
+        &mut self,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<bool> {
+        let world = self.get(&world)?;
+        let pos = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(pos.x, pos.y, pos.z),
+        );
+        Ok(world.get_block_state(&pos).replaceable())
+    }
+
+    fn get_block_collision_shape(
+        &mut self,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<Vec<pumpkin::plugin::world::BoundingBox>> {
+        let world = self.get(&world)?;
+        let pos = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(pos.x, pos.y, pos.z),
+        );
+        Ok(world
+            .get_block_state(&pos)
+            .get_block_collision_shapes_at(&pos)
+            .map(|shape| pumpkin::plugin::world::BoundingBox {
+                min: super::events::to_wasm_position(shape.min),
+                max: super::events::to_wasm_position(shape.max),
+            })
+            .collect())
+    }
+
+    fn can_block_survive(
+        &mut self,
+        world: Resource<World>,
+        pos: WitBlockPos,
+        state_id: u16,
+    ) -> wasmtime::Result<bool> {
+        let world = self.get(&world)?.clone();
+        let pos = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(pos.x, pos.y, pos.z),
+        );
+        Ok(world.can_block_survive(&pos, state_id))
+    }
+
+    fn is_auto_save(&mut self, world: Resource<World>) -> wasmtime::Result<bool> {
+        Ok(self
+            .get(&world)?
+            .level
+            .save_enabled
+            .load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    fn set_auto_save(&mut self, world: Resource<World>, enabled: bool) -> wasmtime::Result<()> {
+        self.get(&world)?
+            .level
+            .save_enabled
+            .store(enabled, std::sync::atomic::Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn locate_nearest_structure(
+        &mut self,
+        world: Resource<World>,
+        structure: String,
+        origin: WitBlockPos,
+        radius: i32,
+    ) -> wasmtime::Result<Option<(WitBlockPos, String)>> {
+        use pumpkin_core::command::commands::locate;
+        let world = self.get(&world)?.clone();
+        let Some(wanted) = locate::structure_keys_for(&structure) else {
+            return Ok(None);
+        };
+        let origin = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(origin.x, origin.y, origin.z),
+        );
+        Ok(
+            locate::locate_structure(&world, wanted, origin, radius.max(0))
+                .ok()
+                .flatten()
+                .map(|(pos, key)| {
+                    (
+                        WitBlockPos {
+                            x: pos.0.x,
+                            y: pos.0.y,
+                            z: pos.0.z,
+                        },
+                        format!("minecraft:{}", key.to_name()),
+                    )
+                }),
+        )
+    }
+
+    fn locate_nearest_biome(
+        &mut self,
+        world: Resource<World>,
+        biome: String,
+        origin: WitBlockPos,
+        radius: i32,
+        horizontal_step: i32,
+        vertical_step: i32,
+    ) -> wasmtime::Result<Option<(WitBlockPos, String)>> {
+        use pumpkin_core::command::commands::locate;
+        let world = self.get(&world)?.clone();
+        let targets = locate::biome_ids_for(&biome);
+        if targets.is_empty() || horizontal_step <= 0 || vertical_step <= 0 {
+            return Ok(None);
+        }
+        let origin = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(origin.x, origin.y, origin.z),
+        );
+        Ok(locate::locate_biome(
+            &world,
+            &targets,
+            origin,
+            radius.max(0),
+            horizontal_step,
+            vertical_step,
+        )
+        .map(|(pos, biome)| {
+            (
+                WitBlockPos {
+                    x: pos.0.x,
+                    y: pos.0.y,
+                    z: pos.0.z,
+                },
+                format!("minecraft:{}", biome.registry_id),
+            )
+        }))
+    }
+
+    fn locate_nearest_poi(
+        &mut self,
+        world: Resource<World>,
+        poi_type: String,
+        origin: WitBlockPos,
+        radius: i32,
+    ) -> wasmtime::Result<Option<(WitBlockPos, String)>> {
+        let world = self.get(&world)?.clone();
+        let namespaced = |name: &str| {
+            if name.contains(':') {
+                name.to_string()
+            } else {
+                format!("minecraft:{name}")
+            }
+        };
+        let targets: Vec<String> = poi_type.strip_prefix('#').map_or_else(
+            || vec![namespaced(&poi_type)],
+            |tag_name| {
+                pumpkin_data::tag::get_tag_values(
+                    pumpkin_data::tag::RegistryKey::PointOfInterestType,
+                    &namespaced(tag_name),
+                )
+                .into_iter()
+                .flatten()
+                .map(|name| namespaced(name))
+                .collect()
+            },
+        );
+        let origin = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(origin.x, origin.y, origin.z),
+        );
+        let found = world
+            .portal_poi
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .find_closest_matching(origin, radius.max(0), |ty| {
+                targets.iter().any(|target| target == ty)
+            });
+        Ok(found.map(|(pos, ty)| {
+            (
+                WitBlockPos {
+                    x: pos.0.x,
+                    y: pos.0.y,
+                    z: pos.0.z,
+                },
+                ty,
+            )
+        }))
+    }
+
     fn get_time_of_day(&mut self, world: Resource<World>) -> wasmtime::Result<u64> {
         Ok(self.get(&world)?.get_time_of_day() as u64)
     }
@@ -1838,6 +2022,42 @@ impl pumpkin::plugin::world::HostWorldWithStore<PluginHostState> for HasSelf<Plu
         let spawned_entity = Arc::clone(&entity);
         run_blocking(accessor, move || world.spawn_entity(spawned_entity)).await?;
         accessor.add_res(entity)
+    }
+
+    async fn tick_block(
+        accessor: &Accessor<PluginHostState, Self>,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<()> {
+        let world = accessor.with(|mut host| world_from_state(host.get(), &world))?;
+        let pos = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(pos.x, pos.y, pos.z),
+        );
+        run_blocking(accessor, move || world.tick_block_now(&pos)).await
+    }
+
+    async fn random_tick_block(
+        accessor: &Accessor<PluginHostState, Self>,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<()> {
+        let world = accessor.with(|mut host| world_from_state(host.get(), &world))?;
+        let pos = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(pos.x, pos.y, pos.z),
+        );
+        run_blocking(accessor, move || world.random_tick_block_now(&pos)).await
+    }
+
+    async fn fluid_tick_block(
+        accessor: &Accessor<PluginHostState, Self>,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<()> {
+        let world = accessor.with(|mut host| world_from_state(host.get(), &world))?;
+        let pos = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(pos.x, pos.y, pos.z),
+        );
+        run_blocking(accessor, move || world.fluid_tick_now(&pos)).await
     }
 
     async fn strike_lightning(

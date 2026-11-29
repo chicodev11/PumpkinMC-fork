@@ -98,7 +98,8 @@ impl WardenSpawnTracker {
             .collect()
     }
 
-    const fn increase_warning_level(&mut self) {
+    /// Vanilla `increaseWarningLevel`: only when the cooldown is over.
+    pub const fn increase_warning_level(&mut self) {
         if !self.on_cooldown() {
             self.ticks_since_last_warning = 0;
             self.cooldown_ticks = WARNING_LEVEL_INCREASE_COOLDOWN;
@@ -106,7 +107,32 @@ impl WardenSpawnTracker {
         }
     }
 
-    const fn set_warning_level(&mut self, warning_level: i32) {
+    #[must_use]
+    pub const fn warning_level(&self) -> i32 {
+        self.warning_level
+    }
+
+    #[must_use]
+    pub const fn cooldown_ticks(&self) -> i32 {
+        self.cooldown_ticks
+    }
+
+    /// Paper `setWardenWarningCooldown`: negative values become 0.
+    pub const fn set_cooldown_ticks(&mut self, ticks: i32) {
+        self.cooldown_ticks = if ticks < 0 { 0 } else { ticks };
+    }
+
+    #[must_use]
+    pub const fn ticks_since_last_warning(&self) -> i32 {
+        self.ticks_since_last_warning
+    }
+
+    pub const fn set_ticks_since_last_warning(&mut self, ticks: i32) {
+        self.ticks_since_last_warning = ticks;
+    }
+
+    /// Vanilla `setWarningLevel`: clamped to 0..=4.
+    pub const fn set_warning_level(&mut self, warning_level: i32) {
         self.warning_level = if warning_level < 0 {
             0
         } else if warning_level > MAX_WARNING_LEVEL {

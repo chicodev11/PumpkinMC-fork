@@ -1131,6 +1131,27 @@ impl pumpkin::plugin::player::Host for PluginHostState {
 
         Ok(players)
     }
+
+    fn get_players_seeing_chunk(
+        &mut self,
+        world: Resource<pumpkin::plugin::world::World>,
+        chunk_x: i32,
+        chunk_z: i32,
+    ) -> wasmtime::Result<Vec<Resource<pumpkin::plugin::player::Player>>> {
+        let world = self.take(world)?;
+        let chunk = pumpkin_util::math::vector2::Vector2::new(chunk_x, chunk_z);
+        let mut players = Vec::new();
+        for player in world.players.load().iter() {
+            if player
+                .chunk_sender
+                .lock()
+                .is_ok_and(|sender| sender.is_chunk_sent(&chunk))
+            {
+                players.push(self.add(player.clone())?);
+            }
+        }
+        Ok(players)
+    }
 }
 use crate::events::from_wasm_hand;
 use pumpkin_inventory::Clearable;
@@ -1421,6 +1442,363 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
     fn get_camera_entity_id(&mut self, player: Resource<Player>) -> wasmtime::Result<u32> {
         let player = self.get(&player)?;
         Ok(player.get_camera_entity_id() as u32)
+    }
+
+    fn apply_mending(&mut self, player: Resource<Player>, amount: i32) -> wasmtime::Result<i32> {
+        let player = self.get(&player)?;
+        Ok(player.apply_mending_from_xp(amount))
+    }
+
+    fn send_experience_change(
+        &mut self,
+        player: Resource<Player>,
+        progress: f32,
+        level: i32,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player.try_send_client_packet(&pumpkin_protocol::java::client::play::CSetExperience::new(
+            progress,
+            level.into(),
+            player.experience_points.load(Ordering::Relaxed).into(),
+        ));
+        Ok(())
+    }
+
+    fn get_previous_gamemode(
+        &mut self,
+        player: Resource<Player>,
+    ) -> wasmtime::Result<Option<pumpkin::plugin::common::GameMode>> {
+        let player = self.get(&player)?;
+        Ok(player.previous_gamemode.load().map(to_wasm_game_mode))
+    }
+
+    fn update_inventory(&mut self, player: Resource<Player>) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        let handler = player.current_screen_handler.lock_ignore_poison().clone();
+        handler.lock_ignore_poison().sync_state();
+        Ok(())
+    }
+
+    fn get_attack_cooldown_progress(
+        &mut self,
+        player: Resource<Player>,
+        adjust_ticks: f32,
+    ) -> wasmtime::Result<f32> {
+        let player = self.get(&player)?;
+        let tps = player
+            .world()
+            .server
+            .upgrade()
+            .map_or(20.0, |server| f64::from(server.basic_config.tps));
+        let attack_speed = player
+            .living_entity
+            .get_attribute_value(&pumpkin_data::attributes::Attributes::ATTACK_SPEED);
+        Ok(player.get_attack_cooldown_progress(tps, f64::from(adjust_ticks), attack_speed) as f32)
+    }
+
+    fn reset_attack_cooldown(&mut self, player: Resource<Player>) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player.last_attacked_ticks.store(0, Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn get_idle_duration_ms(&mut self, player: Resource<Player>) -> wasmtime::Result<u64> {
+        let player = self.get(&player)?;
+        Ok(player.last_action_time.load().elapsed().as_millis() as u64)
+    }
+
+    fn reset_idle_duration(&mut self, player: Resource<Player>) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player.update_last_action_time();
+        Ok(())
+    }
+
+    fn get_enchantment_seed(&mut self, player: Resource<Player>) -> wasmtime::Result<i32> {
+        let player = self.get(&player)?;
+        Ok(player.enchantment_seed.load(Ordering::Relaxed))
+    }
+
+    fn set_enchantment_seed(
+        &mut self,
+        player: Resource<Player>,
+        seed: i32,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player.enchantment_seed.store(seed, Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn get_sleep_ticks(&mut self, player: Resource<Player>) -> wasmtime::Result<u32> {
+        let player = self.get(&player)?;
+        if player.sleeping_bed_pos.load().is_none() {
+            return Ok(0);
+        }
+        Ok(u32::from(player.get_sleep_timer()))
+    }
+
+    fn is_deeply_sleeping(&mut self, player: Resource<Player>) -> wasmtime::Result<bool> {
+        let player = self.get(&player)?;
+        Ok(player.sleeping_bed_pos.load().is_some()
+            && player.get_sleep_timer() >= pumpkin_core::entity::player::Player::FULL_SLEEP_TICKS)
+    }
+
+    fn get_fishing_hook_id(&mut self, player: Resource<Player>) -> wasmtime::Result<Option<u32>> {
+        let player = self.get(&player)?;
+        let id = player.fishing_bobber.load(Ordering::Relaxed);
+        Ok((id >= 0).then_some(id as u32))
+    }
+
+    fn get_current_input(
+        &mut self,
+        player: Resource<Player>,
+    ) -> wasmtime::Result<pumpkin::plugin::player::PlayerInput> {
+        use pumpkin_protocol::java::server::play::SPlayerInput as I;
+        let player = self.get(&player)?;
+        let input = player.last_input.load(Ordering::Relaxed);
+        Ok(pumpkin::plugin::player::PlayerInput {
+            forward: input & I::FORWARD != 0,
+            backward: input & I::BACKWARD != 0,
+            left: input & I::LEFT != 0,
+            right: input & I::RIGHT != 0,
+            jump: input & I::JUMP != 0,
+            sneak: input & I::SNEAK != 0,
+            sprint: input & I::SPRINT != 0,
+        })
+    }
+
+    fn get_warden_warning_level(&mut self, player: Resource<Player>) -> wasmtime::Result<i32> {
+        let player = self.get(&player)?;
+        Ok(player
+            .warden_spawn_tracker
+            .lock_ignore_poison()
+            .warning_level())
+    }
+
+    fn set_warden_warning_level(
+        &mut self,
+        player: Resource<Player>,
+        level: i32,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player
+            .warden_spawn_tracker
+            .lock_ignore_poison()
+            .set_warning_level(level);
+        Ok(())
+    }
+
+    fn increase_warden_warning_level(&mut self, player: Resource<Player>) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player
+            .warden_spawn_tracker
+            .lock_ignore_poison()
+            .increase_warning_level();
+        Ok(())
+    }
+
+    fn get_warden_warning_cooldown(&mut self, player: Resource<Player>) -> wasmtime::Result<i32> {
+        let player = self.get(&player)?;
+        Ok(player
+            .warden_spawn_tracker
+            .lock_ignore_poison()
+            .cooldown_ticks())
+    }
+
+    fn set_warden_warning_cooldown(
+        &mut self,
+        player: Resource<Player>,
+        ticks: i32,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player
+            .warden_spawn_tracker
+            .lock_ignore_poison()
+            .set_cooldown_ticks(ticks);
+        Ok(())
+    }
+
+    fn get_warden_time_since_last_warning(
+        &mut self,
+        player: Resource<Player>,
+    ) -> wasmtime::Result<i32> {
+        let player = self.get(&player)?;
+        Ok(player
+            .warden_spawn_tracker
+            .lock_ignore_poison()
+            .ticks_since_last_warning())
+    }
+
+    fn set_warden_time_since_last_warning(
+        &mut self,
+        player: Resource<Player>,
+        ticks: i32,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player
+            .warden_spawn_tracker
+            .lock_ignore_poison()
+            .set_ticks_since_last_warning(ticks);
+        Ok(())
+    }
+
+    fn send_multi_block_change(
+        &mut self,
+        player: Resource<Player>,
+        changes: Vec<(pumpkin::plugin::common::BlockPos, u16)>,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        for (pos, state) in changes {
+            player.send_block_change(
+                pumpkin_util::math::position::BlockPos(pumpkin_util::math::vector3::Vector3::new(
+                    pos.x, pos.y, pos.z,
+                )),
+                state,
+            );
+        }
+        Ok(())
+    }
+
+    fn send_sign_change(
+        &mut self,
+        player: Resource<Player>,
+        pos: pumpkin::plugin::common::BlockPos,
+        lines: Vec<Resource<pumpkin::plugin::text::TextComponent>>,
+        color: String,
+        glowing: bool,
+    ) -> wasmtime::Result<()> {
+        let mut components = Vec::with_capacity(lines.len());
+        for line in lines {
+            components.push(self.take(line)?);
+        }
+        let color = pumpkin_core::block::entities::sign::DyeColor::by_name(
+            color.strip_prefix("minecraft:").unwrap_or(&color),
+        )
+        .unwrap_or(pumpkin_core::block::entities::sign::DyeColor::Black);
+        let player = self.get(&player)?;
+        player.send_sign_change(
+            pumpkin_util::math::position::BlockPos(pumpkin_util::math::vector3::Vector3::new(
+                pos.x, pos.y, pos.z,
+            )),
+            &components,
+            color,
+            glowing,
+        );
+        Ok(())
+    }
+
+    fn send_potion_effect_change(
+        &mut self,
+        player: Resource<Player>,
+        entity_id: u32,
+        effect: pumpkin::plugin::status_effect::StatusEffectInstance,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        let effect_type = super::status_effect::from_wasm_status_effect_type(effect.effect_type);
+        let Some(status_effect) =
+            pumpkin_data::effect::StatusEffect::from_name(effect_type.to_name())
+        else {
+            return Ok(());
+        };
+        // Vanilla `ClientboundUpdateMobEffectPacket` flags: ambient, visible, show icon.
+        let mut flags = 0i8;
+        if effect.ambient {
+            flags |= 1;
+        }
+        if effect.show_particles {
+            flags |= 2;
+        }
+        if effect.show_icon {
+            flags |= 4;
+        }
+        player.try_send_client_packet(
+            &pumpkin_protocol::java::client::play::CUpdateMobEffect::new(
+                (entity_id as i32).into(),
+                pumpkin_protocol::codec::var_int::VarInt(i32::from(status_effect.id)),
+                effect.amplifier.into(),
+                (effect.duration as i32).into(),
+                flags,
+            ),
+        );
+        Ok(())
+    }
+
+    fn send_potion_effect_change_remove(
+        &mut self,
+        player: Resource<Player>,
+        entity_id: u32,
+        effect: pumpkin::plugin::status_effect::StatusEffectType,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        let effect_type = super::status_effect::from_wasm_status_effect_type(effect);
+        if let Some(status_effect) =
+            pumpkin_data::effect::StatusEffect::from_name(effect_type.to_name())
+        {
+            player.try_send_client_packet(
+                &pumpkin_protocol::java::client::play::CRemoveMobEffect::new(
+                    (entity_id as i32).into(),
+                    pumpkin_protocol::codec::var_int::VarInt(i32::from(status_effect.id)),
+                ),
+            );
+        }
+        Ok(())
+    }
+
+    fn show_win_screen(&mut self, player: Resource<Player>) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        // Paper `showWinScreen`: `WIN_GAME` with 1 rolls the credits.
+        player.send_game_event(
+            pumpkin_protocol::java::client::play::GameEvent::WinGame,
+            1.0,
+        );
+        Ok(())
+    }
+
+    fn show_demo_screen(&mut self, player: Resource<Player>) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player.send_game_event(
+            pumpkin_protocol::java::client::play::GameEvent::DemoEvent,
+            0.0,
+        );
+        Ok(())
+    }
+
+    fn show_elder_guardian(
+        &mut self,
+        player: Resource<Player>,
+        silent: bool,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?;
+        player.send_game_event(
+            pumpkin_protocol::java::client::play::GameEvent::PlayElderGuardianMobAppearance,
+            if silent { 0.0 } else { 1.0 },
+        );
+        Ok(())
+    }
+
+    fn is_chunk_sent(
+        &mut self,
+        player: Resource<Player>,
+        chunk_x: i32,
+        chunk_z: i32,
+    ) -> wasmtime::Result<bool> {
+        let player = self.get(&player)?;
+        Ok(player.chunk_sender.lock().is_ok_and(|sender| {
+            sender.is_chunk_sent(&pumpkin_util::math::vector2::Vector2::new(chunk_x, chunk_z))
+        }))
+    }
+
+    fn get_sent_chunks(&mut self, player: Resource<Player>) -> wasmtime::Result<Vec<(i32, i32)>> {
+        let player = self.get(&player)?;
+        Ok(player.chunk_sender.lock().map_or_else(
+            |_| Vec::new(),
+            |sender| {
+                sender
+                    .sent_chunk_positions()
+                    .into_iter()
+                    .map(|pos| (pos.x, pos.y))
+                    .collect()
+            },
+        ))
     }
 
     fn reset_camera(&mut self, player: Resource<Player>) -> wasmtime::Result<()> {
@@ -3148,6 +3526,54 @@ impl pumpkin::plugin::player::HostPlayerWithStore<PluginHostState> for HasSelf<P
         player.try_send_client_packet(&packet);
         Ok(())
     }
+    async fn give_exp(
+        accessor: &Accessor<PluginHostState, Self>,
+        player: Resource<Player>,
+        amount: i32,
+        apply_mending: bool,
+    ) -> wasmtime::Result<()> {
+        let player = accessor.get_res(&player)?;
+        run_blocking(accessor, move || {
+            // Paper `giveExp(amount, applyMending)`: mending takes its share first.
+            let amount = if apply_mending {
+                player.apply_mending_from_xp(amount)
+            } else {
+                amount
+            };
+            player.add_experience_points(amount);
+        })
+        .await
+    }
+
+    async fn sleep(
+        accessor: &Accessor<PluginHostState, Self>,
+        player: Resource<Player>,
+        pos: pumpkin::plugin::common::BlockPos,
+        force: bool,
+    ) -> wasmtime::Result<bool> {
+        let player = accessor.get_res(&player)?;
+        let pos = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(pos.x, pos.y, pos.z),
+        );
+        run_blocking(accessor, move || {
+            pumpkin_core::block::blocks::bed::BedBlock::plugin_sleep(&player, &pos, force)
+        })
+        .await
+    }
+
+    async fn wake_up(
+        accessor: &Accessor<PluginHostState, Self>,
+        player: Resource<Player>,
+    ) -> wasmtime::Result<()> {
+        let player = accessor.get_res(&player)?;
+        run_blocking(accessor, move || {
+            if player.sleeping_bed_pos.load().is_some() {
+                player.wake_up();
+            }
+        })
+        .await
+    }
+
     async fn set_item_in_hand(
         accessor: &Accessor<PluginHostState, Self>,
         player: Resource<Player>,

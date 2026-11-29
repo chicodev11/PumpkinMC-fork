@@ -302,6 +302,19 @@ interface server {
         /// Returns the effective Ticks Per Second (TPS).
         /// Ideal value is 20.0.
         get-tps: func() -> f64;
+        /// Paper `getCurrentTick`: ticks since the server started.
+        get-current-tick: func() -> s32;
+        /// Paper `getTickTimes`: the last 100 tick durations in nanoseconds (vanilla
+        /// `tickTimesNanos`, a ring indexed by tick).
+        get-tick-times: func() -> list<s64>;
+        /// Paper `getIdleTimeout` in minutes (0 = off, `/setidletimeout`).
+        get-idle-timeout: func() -> s32;
+        /// Paper `setIdleTimeout` in minutes.
+        set-idle-timeout: func(minutes: s32);
+        /// Paper `isStopping`.
+        is-stopping: func() -> bool;
+        /// Paper `shutdown`: stops the server like `/stop` (saves, then exits).
+        shutdown: func();
 
         /// Returns a list of all online players across all worlds.
         get-all-players: func() -> list<player>;

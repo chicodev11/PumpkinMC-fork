@@ -429,6 +429,28 @@ interface %world {
         get-velocity: func() -> position;
 
         get-pose: func() -> entity-pose;
+        /// Paper `setPose(pose)`: sets the entity's pose (the next vanilla pose update may
+        /// change it again).
+        set-pose: func(pose: entity-pose);
+        /// Paper `getBodyYaw` (vanilla `yBodyRot`).
+        get-body-yaw: func() -> f32;
+        /// Paper `setBodyYaw`.
+        set-body-yaw: func(yaw: f32);
+        /// Paper `hasNoPhysics` (vanilla `noPhysics`: no block collisions).
+        has-no-physics: func() -> bool;
+        /// Paper `setNoPhysics`.
+        set-no-physics: func(no-physics: bool);
+        /// Paper `isUnderWater`: the eyes are in water.
+        is-under-water: func() -> bool;
+        /// Paper `isInPowderedSnow`.
+        is-in-powdered-snow: func() -> bool;
+        /// Paper `isLeashed`.
+        is-leashed: func() -> bool;
+        /// Paper `getLeashHolder`.
+        get-leash-holder: func() -> option<entity>;
+        /// Paper `setLeashHolder`: attaches a leash to `holder` (fires the leash event), or
+        /// removes it without dropping a lead when none. Returns whether it changed.
+        set-leash-holder: func(holder: option<entity>) -> bool;
         get-name: func() -> text-component;
         set-custom-name: func(name: text-component);
         get-custom-name: func() -> option<text-component>;
@@ -727,6 +749,12 @@ interface %world {
         set-bee-stingers-in-body: func(count: s32);
         /// Paper `getKiller`: the player that last hurt this entity (vanilla `lastHurtByPlayer`).
         get-killer: func() -> option<entity>;
+        /// Paper `isJumping` (vanilla `jumping`, the jump input of mobs and players).
+        is-jumping: func() -> bool;
+        /// Paper `setJumping`.
+        set-jumping: func(jumping: bool);
+        /// Paper `playHurtAnimation(yaw)`: the red flash and tilt for everyone tracking it.
+        play-hurt-animation: func(yaw: f32);
     }
 
     /// Represents an AI-driven mob entity with goals, targeting, and pathfinding navigation (e.g. zombies, villagers).
@@ -751,6 +779,18 @@ interface %world {
         remove-ai-goal: async func(key: string) -> u32;
         set-ai-disabled: func(disabled: bool);
         is-ai-disabled: func() -> bool;
+        /// Paper `isLeftHanded`.
+        is-left-handed: func() -> bool;
+        /// Paper `setLeftHanded`.
+        set-left-handed: func(left-handed: bool);
+        /// Paper `isAggressive` (vanilla `isAggressive`, the attacking pose flag).
+        is-aggressive: func() -> bool;
+        /// Paper `setAggressive`.
+        set-aggressive: func(aggressive: bool);
+        /// Paper `isInDaylight`: vanilla `isSunBurnTick` brightness check at the eyes.
+        is-in-daylight: func() -> bool;
+        /// Paper `getPossibleExperienceReward`: the base experience the mob drops.
+        get-possible-experience-reward: func() -> u32;
 
         /// Vanilla `PersistenceRequired` (Paper `setRemoveWhenFarAway(false)`): `true` stops the
         /// mob from despawning far from players or after idling.
@@ -1152,6 +1192,41 @@ interface %world {
 
         /// Returns the current time of day in ticks.
         get-time-of-day: func() -> u64;
+        /// Paper `isDayTime`: vanilla `isBrightOutside`.
+        is-day-time: func() -> bool;
+
+        /// Paper `Block.tick()`: runs the block's scheduled tick now.
+        tick-block: async func(pos: block-pos);
+        /// Paper `Block.randomTick()`: runs the block's random tick now.
+        random-tick-block: async func(pos: block-pos);
+        /// Paper `Block.fluidTick()`: runs the fluid's scheduled tick now.
+        fluid-tick-block: async func(pos: block-pos);
+        /// Paper `Block.isReplaceable()` (vanilla `BlockState.canBeReplaced()`).
+        is-block-replaceable: func(pos: block-pos) -> bool;
+        /// Paper `Block.getCollisionShape()`: the collision boxes, local to the block.
+        get-block-collision-shape: func(pos: block-pos) -> list<bounding-box>;
+        /// Paper `Block.canPlace(data)`: whether the state would survive at `pos` (vanilla
+        /// `BlockState.canSurvive`).
+        can-block-survive: func(pos: block-pos, state-id: u16) -> bool;
+        /// Paper `isAutoSave`: whether the periodic autosave writes this world (`/save-off`
+        /// turns it off).
+        is-auto-save: func() -> bool;
+        /// Paper `setAutoSave`.
+        set-auto-save: func(enabled: bool);
+
+        /// Paper `locateNearestStructure`: vanilla `/locate structure` from `origin` for a
+        /// structure id (`minecraft:village_plains`) or `#tag`, within `radius` chunks (the
+        /// command uses 100). Fires `structures-locate-event`. Returns the start position and
+        /// the structure found; none when nothing is found, the name is unknown, or the stronghold
+        /// rings are still being computed.
+        locate-nearest-structure: func(structure: string, origin: block-pos, radius: s32) -> option<tuple<block-pos, string>>;
+        /// Paper `locateNearestBiome`: vanilla `findClosestBiome3d` for a biome id or `#tag`
+        /// within `radius` blocks, sampling every `horizontal-step` / `vertical-step` blocks
+        /// (`/locate biome` uses 6400, 32, 64). Returns the position and the biome found.
+        locate-nearest-biome: func(biome: string, origin: block-pos, radius: s32, horizontal-step: s32, vertical-step: s32) -> option<tuple<block-pos, string>>;
+        /// Paper `locateNearestPoi`: the closest stored point of interest of a type id or `#tag`
+        /// within `radius` blocks (`/locate poi` uses 256). Returns the position and the type.
+        locate-nearest-poi: func(poi-type: string, origin: block-pos, radius: s32) -> option<tuple<block-pos, string>>;
 
         /// Sets the current time of day in ticks.
         set-time-of-day: func(time: u64);

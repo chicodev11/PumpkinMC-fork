@@ -363,6 +363,102 @@ impl HostItemStackWithStore<PluginHostState> for HasSelf<PluginHostState> {
         Ok(stack.get_repair_cost())
     }
 
+    async fn get_max_use_duration(
+        accessor: &Accessor<PluginHostState, Self>,
+        res: Resource<ItemStackHandle>,
+    ) -> wasmtime::Result<i32> {
+        let stack = accessor.get_res(&res)?;
+        let stack = stack.lock().await;
+        Ok(stack.get_max_use_time())
+    }
+
+    async fn get_rarity(
+        accessor: &Accessor<PluginHostState, Self>,
+        res: Resource<ItemStackHandle>,
+    ) -> wasmtime::Result<String> {
+        let stack = accessor.get_res(&res)?;
+        let stack = stack.lock().await;
+        Ok(stack.get_rarity().to_name().to_string())
+    }
+
+    async fn is_repairable_by(
+        accessor: &Accessor<PluginHostState, Self>,
+        res: Resource<ItemStackHandle>,
+        repair_item: Resource<ItemStackHandle>,
+    ) -> wasmtime::Result<bool> {
+        let repair_item = accessor.take_res(repair_item)?.lock().await.clone();
+        let stack = accessor.get_res(&res)?;
+        let stack = stack.lock().await;
+        Ok(stack.is_valid_repair_item(&repair_item))
+    }
+
+    async fn is_tooltip_hidden(
+        accessor: &Accessor<PluginHostState, Self>,
+        res: Resource<ItemStackHandle>,
+    ) -> wasmtime::Result<bool> {
+        let stack = accessor.get_res(&res)?;
+        let stack = stack.lock().await;
+        Ok(stack
+            .get_data_component::<pumpkin_data::data_component_impl::TooltipDisplayImpl>()
+            .is_some_and(|display| display.hide_tooltip))
+    }
+
+    async fn set_tooltip_hidden(
+        accessor: &Accessor<PluginHostState, Self>,
+        res: Resource<ItemStackHandle>,
+        hidden: bool,
+    ) -> wasmtime::Result<()> {
+        let stack = accessor.get_res(&res)?;
+        let mut stack = stack.lock().await;
+        let hidden_components = stack
+            .get_data_component::<pumpkin_data::data_component_impl::TooltipDisplayImpl>()
+            .map(|display| display.hidden_components.clone())
+            .unwrap_or_default();
+        set_tooltip_display(&mut stack, hidden, hidden_components);
+        Ok(())
+    }
+
+    async fn get_hidden_tooltip_components(
+        accessor: &Accessor<PluginHostState, Self>,
+        res: Resource<ItemStackHandle>,
+    ) -> wasmtime::Result<Vec<String>> {
+        let stack = accessor.get_res(&res)?;
+        let stack = stack.lock().await;
+        Ok(stack
+            .get_data_component::<pumpkin_data::data_component_impl::TooltipDisplayImpl>()
+            .map(|display| {
+                display
+                    .hidden_components
+                    .iter()
+                    .map(|component| component.to_name().to_string())
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
+    async fn set_hidden_tooltip_components(
+        accessor: &Accessor<PluginHostState, Self>,
+        res: Resource<ItemStackHandle>,
+        components: Vec<String>,
+    ) -> wasmtime::Result<()> {
+        let stack = accessor.get_res(&res)?;
+        let mut stack = stack.lock().await;
+        let hide_tooltip = stack
+            .get_data_component::<pumpkin_data::data_component_impl::TooltipDisplayImpl>()
+            .is_some_and(|display| display.hide_tooltip);
+        let mut hidden: Vec<pumpkin_data::data_component::DataComponent> = Vec::new();
+        for name in &components {
+            if let Some(component) =
+                pumpkin_data::data_component::DataComponent::try_from_name(name)
+                && !hidden.contains(&component)
+            {
+                hidden.push(component);
+            }
+        }
+        set_tooltip_display(&mut stack, hide_tooltip, std::borrow::Cow::Owned(hidden));
+        Ok(())
+    }
+
     async fn set_repair_cost(
         accessor: &Accessor<PluginHostState, Self>,
         res: Resource<ItemStackHandle>,
@@ -1094,4 +1190,20 @@ fn explicit_attribute_modifiers(
         .map_or_else(Vec::new, |comp| {
             comp.attribute_modifiers.clone().into_owned()
         })
+}
+
+/// Writes `tooltip_display`, removing it when it would be the default (nothing hidden).
+fn set_tooltip_display(
+    stack: &mut pumpkin_data::item_stack::ItemStack,
+    hide_tooltip: bool,
+    hidden_components: std::borrow::Cow<'static, [pumpkin_data::data_component::DataComponent]>,
+) {
+    if !hide_tooltip && hidden_components.is_empty() {
+        stack.remove_data_component(pumpkin_data::data_component::DataComponent::TooltipDisplay);
+    } else {
+        stack.set_data_component(pumpkin_data::data_component_impl::TooltipDisplayImpl {
+            hide_tooltip,
+            hidden_components,
+        });
+    }
 }

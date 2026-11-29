@@ -261,6 +261,101 @@ impl BedBlock {
         }
     }
 
+    /// Paper `HumanEntity.sleep(location, force)`: `startSleepInBed` without its failure
+    /// messages; `force` skips the distance, obstruction, time and monster checks. Returns whether
+    /// the player now sleeps.
+    pub fn plugin_sleep(player: &Arc<Player>, position: &BlockPos, force: bool) -> bool {
+        let world = player.world();
+        let (block, state_id) = world.get_block_and_state_id(position);
+        if !block.has_tag(&BlockTag::MINECRAFT_BEDS) || player.sleeping_bed_pos.load().is_some() {
+            return false;
+        }
+        let bed_props = BedProperties::from_state_id(state_id);
+        let (bed_head_pos, bed_foot_pos) = if bed_props.part == BedPart::Head {
+            (
+                *position,
+                position.offset(bed_props.facing.opposite().to_offset()),
+            )
+        } else {
+            (position.offset(bed_props.facing.to_offset()), *position)
+        };
+        let is_dark = world.is_dark_outside();
+        if !force {
+            if bed_props.occupied || world.dimension.bed_rule.destroy_on_use {
+                return false;
+            }
+            let near = |pos: BlockPos| {
+                player
+                    .position()
+                    .is_within_bounds(pos.to_f64(), 3.0, 3.0, 3.0)
+            };
+            if !near(bed_head_pos) && !near(bed_foot_pos) {
+                return false;
+            }
+            if world.get_block_state(&bed_head_pos.up()).is_solid()
+                || world.get_block_state(&bed_foot_pos.up()).is_solid()
+            {
+                return false;
+            }
+        }
+        if world.dimension.bed_rule.can_set_spawn(is_dark)
+            && player.set_respawn_point(
+                world.dimension.clone(),
+                bed_head_pos,
+                player.get_entity().yaw.load(),
+                player.get_entity().pitch.load(),
+                false,
+            )
+        {
+            player.send_system_message(&pumpkin_macros::translate_cross!(
+                translation::java::BLOCK_MINECRAFT_SET_SPAWN,
+                translation::bedrock::TILE_BED_RESPAWNSET
+            ));
+        }
+        if !force {
+            if !world.dimension.bed_rule.can_sleep(is_dark) {
+                return false;
+            }
+            let monster_near = world.entities.load().iter().any(|entity| {
+                if !entity_prevents_sleep(entity.get_entity())
+                    || entity
+                        .get_mob()
+                        .is_some_and(|mob| !mob.is_preventing_player_rest(player.as_ref()))
+                {
+                    return false;
+                }
+                let pos = entity.get_entity().pos.load();
+                pos.is_within_bounds(bed_head_pos.to_f64(), 8.0, 5.0, 8.0)
+                    || pos.is_within_bounds(bed_foot_pos.to_f64(), 8.0, 5.0, 8.0)
+            });
+            if monster_near {
+                return false;
+            }
+        }
+        if let Some(server) = world.server.upgrade() {
+            let mut event =
+                crate::plugin::api::events::player::player_bed::PlayerBedEnterEvent::new(
+                    player.clone(),
+                    bed_head_pos,
+                );
+            server.plugin_manager.fire_blocking(&server, &mut event);
+            if event.cancelled {
+                return false;
+            }
+        }
+        player.sleep(bed_head_pos);
+        player.trigger_advancement(
+            crate::entity::player::advancement::trigger::AdvancementTrigger::SleptInBed,
+        );
+        player.increment_stat(
+            pumpkin_data::statistic::StatisticCategory::Custom,
+            pumpkin_data::statistic::CustomStatistic::SleepInBed as i32,
+            1,
+        );
+        Self::set_occupied(true, &world, block, position, state_id);
+        true
+    }
+
     #[expect(clippy::too_many_lines)]
     fn use_bed(
         world: &Arc<World>,
