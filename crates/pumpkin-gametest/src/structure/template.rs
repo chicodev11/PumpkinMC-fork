@@ -266,9 +266,22 @@ fn resolve_palette(structure: &NbtCompound) -> GameTestResult<Vec<PaletteEntry>>
                 parsed_properties.push(prop);
             }
 
-            // TODO: `NbtUtils.readBlockState` starts from the default state, so omitted properties keep their default.
+            // `NbtUtils.readBlockState` starts from the default state, so omitted properties keep
+            // their default value.
+            let full_properties: Vec<pumpkin_data::Property> = block
+                .property_slots
+                .iter()
+                .zip(block.property_values(block.default_state.id))
+                .map(|(slot, default)| {
+                    parsed_properties
+                        .iter()
+                        .copied()
+                        .find(|value| slot.index_of(*value).is_some())
+                        .unwrap_or(default)
+                })
+                .collect();
             block
-                .state_from_properties(&parsed_properties)
+                .state_from_properties(&full_properties)
                 .ok_or_else(|| {
                     invalid_structure(format!(
                         "No Pumpkin block state matches palette entry {index} for '{name}'"

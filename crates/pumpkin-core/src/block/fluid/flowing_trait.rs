@@ -64,12 +64,12 @@ pub trait FlowingFluid: Send + Sync {
         if let Some(props) = FlowingFluidProperties::from_state_id(state_id, fluid) {
             return Some(props);
         }
-        // TODO: vanilla reads `getFluidState()`, so kelp, seagrass and bubble columns are water sources too.
-        if fluid.matches_type(&Fluid::WATER) {
-            let block = Block::from_state_id(state_id);
-            if block.is_waterlogged(state_id) {
-                return Some(self.get_source(false));
-            }
+        // Vanilla reads `getFluidState()`: waterlogged blocks, kelp, seagrass and bubble columns
+        // all hold a water source.
+        if fluid.matches_type(&Fluid::WATER)
+            && Fluid::of_block_state(state_id).matches_type(&Fluid::WATER)
+        {
+            return Some(self.get_source(false));
         }
         None
     }

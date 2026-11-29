@@ -15,6 +15,7 @@ pub struct BedRule {
     pub can_sleep: BedRuleOption,
     pub can_set_spawn: BedRuleOption,
     pub destroy_on_use: bool,
+    pub destroy_on_leave: bool,
 }
 impl BedRule {
     #[inline]
@@ -70,6 +71,7 @@ pub struct Dimension {
     pub can_start_raid: bool,
     pub nether_portal_spawns_piglin: bool,
     pub bed_rule: BedRule,
+    pub straw_bed_rule: BedRule,
     pub timelines: Option<&'static str>,
 }
 impl Dimension {
@@ -114,6 +116,13 @@ impl Dimension {
             can_sleep: BedRuleOption::WhenDark,
             can_set_spawn: BedRuleOption::Always,
             destroy_on_use: false,
+            destroy_on_leave: false,
+        },
+        straw_bed_rule: BedRule {
+            can_sleep: BedRuleOption::WhenDark,
+            can_set_spawn: BedRuleOption::Never,
+            destroy_on_use: false,
+            destroy_on_leave: true,
         },
         timelines: Some("#minecraft:in_overworld"),
     };
@@ -158,6 +167,13 @@ impl Dimension {
             can_sleep: BedRuleOption::WhenDark,
             can_set_spawn: BedRuleOption::Always,
             destroy_on_use: false,
+            destroy_on_leave: false,
+        },
+        straw_bed_rule: BedRule {
+            can_sleep: BedRuleOption::WhenDark,
+            can_set_spawn: BedRuleOption::Never,
+            destroy_on_use: false,
+            destroy_on_leave: true,
         },
         timelines: Some("#minecraft:in_overworld"),
     };
@@ -197,6 +213,13 @@ impl Dimension {
             can_sleep: BedRuleOption::Never,
             can_set_spawn: BedRuleOption::Never,
             destroy_on_use: true,
+            destroy_on_leave: false,
+        },
+        straw_bed_rule: BedRule {
+            can_sleep: BedRuleOption::Never,
+            can_set_spawn: BedRuleOption::Never,
+            destroy_on_use: true,
+            destroy_on_leave: false,
         },
         timelines: Some("#minecraft:in_end"),
     };
@@ -236,6 +259,13 @@ impl Dimension {
             can_sleep: BedRuleOption::Never,
             can_set_spawn: BedRuleOption::Never,
             destroy_on_use: true,
+            destroy_on_leave: false,
+        },
+        straw_bed_rule: BedRule {
+            can_sleep: BedRuleOption::Never,
+            can_set_spawn: BedRuleOption::Never,
+            destroy_on_use: true,
+            destroy_on_leave: false,
         },
         timelines: Some("#minecraft:in_nether"),
     };

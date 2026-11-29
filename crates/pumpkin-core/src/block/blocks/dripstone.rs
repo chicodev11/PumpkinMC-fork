@@ -47,7 +47,6 @@ pub(crate) enum CauldronDripFluid {
     Lava,
 }
 
-// TODO: randomTick, maybeTransferFluid (mud to clay, cauldron fill) and growth
 #[pumpkin_block_from_tag("minecraft:speleothems")]
 pub struct DripstoneBlock;
 

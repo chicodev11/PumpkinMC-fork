@@ -27,8 +27,8 @@ const BOOL_ATTRIBUTES: [(&str, bool, BoolField); 7] = [
     }),
 ];
 
-// TODO: gameplay/straw_bed_rule (destroy_on_leave), straw beds use bed_rule
 const BED_RULE: &str = "gameplay/bed_rule";
+const STRAW_BED_RULE: &str = "gameplay/straw_bed_rule";
 
 impl DatapackManager {
     /// `dimension` with the attributes of its datapack `dimension_type` entry.
@@ -53,7 +53,8 @@ impl DatapackManager {
         };
         let empty = NbtCompound::new();
         let attributes = root.get_compound("attributes").unwrap_or(&empty);
-        // TODO: vanilla refuses to start when a datapack fails to load instead of keeping the built-in type.
+        // Note: vanilla refuses to start when a datapack fails to load; Pumpkin logs the error and
+        // keeps the built-in type so a broken datapack doesn't take the server down.
         match with_attributes(dimension.clone(), attributes) {
             Ok(resolved) => resolved,
             Err(key) => {
@@ -74,7 +75,28 @@ fn with_attributes(
     for (key, default, field) in BOOL_ATTRIBUTES {
         *field(&mut dimension) = bool_attribute(attributes, key, default)?;
     }
-    dimension.bed_rule = bed_rule(attributes)?;
+    dimension.bed_rule = bed_rule(
+        attributes,
+        BED_RULE,
+        // `BedRule.CAN_SLEEP_WHEN_DARK`
+        BedRule {
+            can_sleep: BedRuleOption::WhenDark,
+            can_set_spawn: BedRuleOption::Always,
+            destroy_on_use: false,
+            destroy_on_leave: false,
+        },
+    )?;
+    dimension.straw_bed_rule = bed_rule(
+        attributes,
+        STRAW_BED_RULE,
+        // `BedRule.DESTROY_ON_LEAVE`
+        BedRule {
+            can_sleep: BedRuleOption::WhenDark,
+            can_set_spawn: BedRuleOption::Never,
+            destroy_on_use: false,
+            destroy_on_leave: true,
+        },
+    )?;
     Ok(dimension)
 }
 
@@ -114,34 +136,35 @@ fn bool_attribute(
     }
 }
 
-/// `BedRule.CODEC`, override only; default `CAN_SLEEP_WHEN_DARK`.
-fn bed_rule(attributes: &NbtCompound) -> Result<BedRule, &'static str> {
-    let Some(tag) = attribute(attributes, BED_RULE) else {
-        return Ok(BedRule {
-            can_sleep: BedRuleOption::WhenDark,
-            can_set_spawn: BedRuleOption::Always,
-            destroy_on_use: false,
-        });
+/// `BedRule.CODEC` of attribute `key`, override only.
+fn bed_rule(
+    attributes: &NbtCompound,
+    key: &'static str,
+    default: BedRule,
+) -> Result<BedRule, &'static str> {
+    let Some(tag) = attribute(attributes, key) else {
+        return Ok(default);
     };
     let NbtTag::Compound(rule) = tag else {
-        return Err(BED_RULE);
+        return Err(key);
     };
     let mut rule: &NbtCompound = rule;
     if let Some(modifier) = rule.get_string("modifier") {
         rule = match (modifier, rule.get_compound("argument")) {
             ("override", Some(argument)) => argument,
-            _ => return Err(BED_RULE),
+            _ => return Err(key),
         };
     }
     let option = |name| match rule.get_string(name) {
         Some("always") => Ok(BedRuleOption::Always),
         Some("when_dark") => Ok(BedRuleOption::WhenDark),
         Some("never") => Ok(BedRuleOption::Never),
-        _ => Err(BED_RULE),
+        _ => Err(key),
     };
     Ok(BedRule {
         can_sleep: option("can_sleep")?,
         can_set_spawn: option("can_set_spawn")?,
         destroy_on_use: rule.get_bool("destroy_on_use").unwrap_or(false),
+        destroy_on_leave: rule.get_bool("destroy_on_leave").unwrap_or(false),
     })
 }

@@ -198,8 +198,8 @@ impl MangroveRootPlacer {
             return state;
         }
         let (fluid, _) = GenerationCache::get_fluid_and_fluid_state(chunk, &pos.0);
-        // TODO: `RootPlacer.getPotentiallyWaterloggedState` checks `FluidTags.WATER`, so flowing water counts too.
-        if *fluid != Fluid::WATER {
+        // `RootPlacer.getPotentiallyWaterloggedState` checks `FluidTags.WATER`: flowing water too.
+        if !fluid.matches_type(&Fluid::WATER) {
             return state;
         }
         state.set_waterlogged(true).unwrap_or(state)

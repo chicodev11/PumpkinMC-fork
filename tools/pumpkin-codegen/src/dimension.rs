@@ -162,39 +162,50 @@ pub fn build() -> TokenStream {
             .and_then(|v| v.as_bool())
             .unwrap_or(false);
 
-        let bed_rule_obj = attrs.and_then(|a| a.get("minecraft:gameplay/bed_rule"));
-        let (can_sleep_token, can_set_spawn_token, destroy_on_use) = if let Some(b) = bed_rule_obj {
-            let can_sleep = b
-                .get("can_sleep")
-                .and_then(|v| v.as_str())
-                .unwrap_or("when_dark");
-            let can_set_spawn = b
-                .get("can_set_spawn")
-                .and_then(|v| v.as_str())
-                .unwrap_or("always");
-            let destroy_on_use = b
-                .get("destroy_on_use")
-                .and_then(|v| v.as_bool())
-                .unwrap_or(false);
-
-            let sleep_ident = match can_sleep {
+        // `BedRule.CODEC`; defaults are `BedRule.CAN_SLEEP_WHEN_DARK` (bed_rule) and
+        // `BedRule.DESTROY_ON_LEAVE` (straw_bed_rule).
+        let bed_rule_tokens = |key: &str, default_spawn: &str, default_leave: bool| {
+            let rule = attrs.and_then(|a| a.get(key));
+            let get_str = |name: &str, default: &'static str| {
+                rule.and_then(|b| b.get(name))
+                    .and_then(|v| v.as_str())
+                    .map_or_else(|| default.to_string(), str::to_string)
+            };
+            let get_bool = |name: &str, default: bool| {
+                rule.and_then(|b| b.get(name))
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(default)
+            };
+            let option = |value: &str| match value {
                 "always" => quote!(BedRuleOption::Always),
                 "never" => quote!(BedRuleOption::Never),
                 _ => quote!(BedRuleOption::WhenDark),
             };
-            let spawn_ident = match can_set_spawn {
-                "when_dark" => quote!(BedRuleOption::WhenDark),
-                "never" => quote!(BedRuleOption::Never),
-                _ => quote!(BedRuleOption::Always),
-            };
-            (sleep_ident, spawn_ident, destroy_on_use)
-        } else {
-            (
-                quote!(BedRuleOption::WhenDark),
-                quote!(BedRuleOption::Always),
-                false,
-            )
+            let can_sleep = option(&get_str("can_sleep", "when_dark"));
+            let can_set_spawn = option(&get_str(
+                "can_set_spawn",
+                if default_spawn == "never" {
+                    "never"
+                } else {
+                    "always"
+                },
+            ));
+            let destroy_on_use = get_bool("destroy_on_use", false);
+            let destroy_on_leave = get_bool(
+                "destroy_on_leave",
+                if rule.is_some() { false } else { default_leave },
+            );
+            quote! {
+                BedRule {
+                    can_sleep: #can_sleep,
+                    can_set_spawn: #can_set_spawn,
+                    destroy_on_use: #destroy_on_use,
+                    destroy_on_leave: #destroy_on_leave,
+                }
+            }
         };
+        let bed_rule = bed_rule_tokens("minecraft:gameplay/bed_rule", "always", false);
+        let straw_bed_rule = bed_rule_tokens("minecraft:gameplay/straw_bed_rule", "never", true);
 
         let fixed_time = if let Some(t) = dim.fixed_time {
             quote! { Some(#t) }
@@ -322,11 +333,8 @@ pub fn build() -> TokenStream {
                 snow_golem_melts: #snow_golem_melts,
                 can_start_raid: #can_start_raid,
                 nether_portal_spawns_piglin: #nether_portal_spawns_piglin,
-                bed_rule: BedRule {
-                    can_sleep: #can_sleep_token,
-                    can_set_spawn: #can_set_spawn_token,
-                    destroy_on_use: #destroy_on_use,
-                },
+                bed_rule: #bed_rule,
+                straw_bed_rule: #straw_bed_rule,
                 timelines: #timelines_literal,
             };
         });
@@ -355,6 +363,7 @@ pub fn build() -> TokenStream {
             pub can_sleep: BedRuleOption,
             pub can_set_spawn: BedRuleOption,
             pub destroy_on_use: bool,
+            pub destroy_on_leave: bool,
         }
 
         impl BedRule {
@@ -413,6 +422,7 @@ pub fn build() -> TokenStream {
             pub can_start_raid: bool,
             pub nether_portal_spawns_piglin: bool,
             pub bed_rule: BedRule,
+            pub straw_bed_rule: BedRule,
             pub timelines: Option<&'static str>,
         }
 

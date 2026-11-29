@@ -209,7 +209,7 @@ impl VeinRules {
         }
         // If no faces remain, replace with air (or water).
         if !Self::has_any_face(new_state) {
-            new_state = if level.sculk_is_water(pos) {
+            new_state = if level.sculk_has_fluid(pos) {
                 Block::WATER.default_state.id
             } else {
                 Block::AIR.default_state.id

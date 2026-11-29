@@ -3077,9 +3077,11 @@ impl Player {
         }
 
         let (bed, bed_state) = world.get_block_and_state_id(&bed_pos);
-        if bed == &Block::STRAW_BED {
+        // `AbstractBedBlock.onStopSleeping`: `destroyOnLeave` breaks straw beds (a no-op for
+        // normal beds); otherwise the bed is just freed.
+        if bed == &Block::STRAW_BED && world.dimension.straw_bed_rule.destroy_on_leave {
             StrawBedBlock::destroy_after_use(&world, bed_pos);
-        } else if bed.has_tag(&tag::Block::MINECRAFT_BEDS) {
+        } else if bed == &Block::STRAW_BED || bed.has_tag(&tag::Block::MINECRAFT_BEDS) {
             crate::block::blocks::bed::BedBlock::set_occupied(
                 false, &world, bed, &bed_pos, bed_state,
             );

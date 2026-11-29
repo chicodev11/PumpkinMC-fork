@@ -233,7 +233,11 @@ impl StrawBedBlock {
         bed_head_pos: BlockPos,
         bed_foot_pos: BlockPos,
     ) -> Option<TextComponent> {
-        if !world.dimension.bed_rule.can_sleep(world.is_dark_outside()) {
+        if !world
+            .dimension
+            .straw_bed_rule
+            .can_sleep(world.is_dark_outside())
+        {
             return Some(pumpkin_macros::translate_cross!(
                 translation::java::BLOCK_MINECRAFT_BED_NO_SLEEP,
                 translation::bedrock::TILE_BED_NOSLEEP
@@ -304,6 +308,31 @@ impl StrawBedBlock {
         } else {
             (position.offset(bed_props.facing.to_offset()), *position)
         };
+
+        // `AbstractBedBlock.useWithoutItem`: a straw bed under a `destroy_on_use` rule (the Nether,
+        // the End) breaks (`StrawBedBlock.destroyOnUse`) instead of exploding.
+        let rule = world.dimension.straw_bed_rule;
+        if rule.destroy_on_use {
+            Self::destroy_after_use(world, bed_head_pos);
+            return BlockActionResult::SuccessServer;
+        }
+
+        // `ServerPlayer.startSleepInBed` sets the respawn point first when the rule allows it
+        // (never for straw beds in vanilla's dimensions).
+        if rule.can_set_spawn(world.is_dark_outside())
+            && player.set_respawn_point(
+                world.dimension.clone(),
+                bed_head_pos,
+                player.get_entity().yaw.load(),
+                player.get_entity().pitch.load(),
+                false,
+            )
+        {
+            player.send_system_message(&pumpkin_macros::translate_cross!(
+                translation::java::BLOCK_MINECRAFT_SET_SPAWN,
+                translation::bedrock::TILE_BED_RESPAWNSET
+            ));
+        }
 
         if let Some(message) = Self::sleep_refusal(
             world,

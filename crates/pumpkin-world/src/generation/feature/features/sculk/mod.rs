@@ -72,9 +72,13 @@ pub trait SculkLevel {
     fn sculk_is_water_source(&self, pos: BlockPos) -> bool;
 
     /// Whether the position holds water (any water fluid state).
-    // TODO: vanilla waterlogs growths and leaves water behind veins on any non-empty fluid
-    // (`!getFluidState().isEmpty()`); only `canPlaceGrowth` and `stateCanBeReplaced` use exact `is(Fluids.WATER)`.
     fn sculk_is_water(&self, pos: BlockPos) -> bool;
+
+    /// Vanilla `!getFluidState().isEmpty()`: growths waterlog and emptied veins leave water on
+    /// any fluid (only `canPlaceGrowth` and `stateCanBeReplaced` use exact `is(Fluids.WATER)`).
+    fn sculk_has_fluid(&self, pos: BlockPos) -> bool {
+        self.sculk_is_water(pos)
+    }
 
     /// Whether the face of the block at `pos` in the given direction is
     /// sturdy (equivalent to Java `isFaceSturdy`).
@@ -186,6 +190,11 @@ impl<T: GenerationCache> SculkLevel for T {
         *fluid == Fluid::WATER
     }
 
+    fn sculk_has_fluid(&self, pos: BlockPos) -> bool {
+        let (fluid, _fluid_state) = GenerationCache::get_fluid_and_fluid_state(self, &pos.0);
+        *fluid != Fluid::EMPTY
+    }
+
     fn sculk_is_face_sturdy(&self, pos: BlockPos, face: BlockDirection) -> bool {
         GenerationCache::get_block_state(self, &pos.0)
             .to_state()
@@ -266,6 +275,11 @@ impl SculkLevel for ProtoChunkSculkView<'_> {
     fn sculk_is_water(&self, pos: BlockPos) -> bool {
         self.sculk_get(pos)
             .is_some_and(|s| s.to_block_id() == BlockId::WATER || is_waterlogged_vein(s))
+    }
+
+    fn sculk_has_fluid(&self, pos: BlockPos) -> bool {
+        self.sculk_get(pos)
+            .is_some_and(|s| s.to_state().is_liquid() || is_waterlogged_vein(s))
     }
 
     fn sculk_is_face_sturdy(&self, pos: BlockPos, face: BlockDirection) -> bool {
