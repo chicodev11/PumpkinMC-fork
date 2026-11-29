@@ -60,10 +60,13 @@ impl MobEffect for InfestedMobEffect {
                     f64::from(rz),
                 ));
 
-                world.spawn_entity(silver);
-            }
+                // `snapTo` with a random yaw.
+                silver_entity.yaw.store(rand::random::<f32>() * 360.0);
 
-            world.play_sound(Sound::EntitySilverfishHurt, SoundCategory::Hostile, &center);
+                world.spawn_entity(silver);
+                // Vanilla: each silverfish plays its hurt sound.
+                world.play_sound(Sound::EntitySilverfishHurt, SoundCategory::Hostile, &center);
+            }
         }
     }
 }

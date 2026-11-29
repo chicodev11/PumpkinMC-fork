@@ -28,7 +28,15 @@ pub enum AdvancementTrigger {
     FishedItem {
         item_id: String,
     },
-    DeflectedDamage,
+    /// Vanilla `ENTITY_HURT_PLAYER`.
+    EntityHurtPlayer {
+        is_blocked: bool,
+        is_projectile: bool,
+        is_mace_smash: bool,
+        dealt: f64,
+        taken: f64,
+        direct_entity_type: Option<String>,
+    },
     PlayerKilled,
     BredAnimal {
         parent_type: String,
@@ -40,6 +48,7 @@ pub enum AdvancementTrigger {
         is_blocked: bool,
         is_projectile: bool,
         is_mace_smash: bool,
+        dealt: f64,
         damage: f64,
         direct_entity_type: Option<String>,
     },
@@ -450,9 +459,23 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::DeflectedDamage => {
+            AdvancementTrigger::EntityHurtPlayer {
+                is_blocked,
+                is_projectile,
+                is_mace_smash,
+                dealt,
+                taken,
+                direct_entity_type,
+            } => {
                 self.trigger_criterion_event("minecraft:entity_hurt_player", |cond| match cond {
-                    CriterionConditions::EntityHurtPlayer(pred) => pred.matches(true, true, None),
+                    CriterionConditions::EntityHurtPlayer(pred) => pred.matches_damage(
+                        is_blocked,
+                        is_projectile,
+                        is_mace_smash,
+                        dealt,
+                        taken,
+                        direct_entity_type.as_deref(),
+                    ),
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
@@ -496,15 +519,17 @@ impl Player {
                 is_blocked,
                 is_projectile,
                 is_mace_smash,
+                dealt,
                 damage,
                 direct_entity_type,
             } => {
                 self.trigger_criterion_event("minecraft:player_hurt_entity", |cond| match cond {
-                    CriterionConditions::PlayerHurtEntity(pred) => pred.matches_with_context(
+                    CriterionConditions::PlayerHurtEntity(pred) => pred.matches_damage(
                         is_blocked,
                         is_projectile,
                         is_mace_smash,
-                        Some(damage),
+                        dealt,
+                        damage,
                         direct_entity_type.as_deref(),
                     ),
                     CriterionConditions::Custom { .. } => true,

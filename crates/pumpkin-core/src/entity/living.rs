@@ -3038,6 +3038,7 @@ impl LivingEntity {
         damage_type: DamageType,
         source: Option<&dyn EntityBase>,
         cause: Option<&dyn EntityBase>,
+        death_sound: bool,
     ) {
         let world = self.entity.world.load();
         let Some(dyn_self) = world.get_entity_by_id(self.entity.entity_id) else {
@@ -3067,7 +3068,9 @@ impl LivingEntity {
 
             self.update_death_stats(&*dyn_self, kill_credit.as_deref());
 
-            self.make_voice_sound(&*dyn_self, self.death_sound(&*dyn_self));
+            if death_sound {
+                self.make_voice_sound(&*dyn_self, self.death_sound(&*dyn_self));
+            }
             let perished = killer
                 .and_then(EntityBase::get_mob)
                 .is_none_or(|mob| mob.killed_entity(&*dyn_self));
@@ -3892,6 +3895,22 @@ impl LivingEntity {
         self.entity.movement.load()
     }
 
+    /// Vanilla `playSecondaryHurtSound`: thorns damage also plays the thorns hit.
+    fn play_secondary_hurt_sound(&self, entity: &dyn EntityBase, damage_type: DamageType) {
+        if damage_type == DamageType::THORNS {
+            let category = if entity.get_player().is_some() {
+                SoundCategory::Players
+            } else {
+                SoundCategory::Hostile
+            };
+            self.entity.world.load().play_sound(
+                Sound::EnchantThornsHit,
+                category,
+                &self.entity.pos.load(),
+            );
+        }
+    }
+
     fn death_sound(&self, entity: &dyn EntityBase) -> Sound {
         if let Some(sound_source) = entity.get_mob().and_then(|x| x.as_custom_sound())
             && let Some(audio) = sound_source.death_sound()
@@ -4350,6 +4369,15 @@ impl LivingEntity {
             }
         }
 
+        // Vanilla `hurtServer`: a hit wakes a sleeping player (villagers wake in
+        // `on_damage_with_context`).
+        if let Some(player) = caller.get_player()
+            && player.is_sleeping()
+        {
+            player.wake_up();
+        }
+        let original_amount = amount;
+
         // Vanilla `applyItemBlocking`: a raised shield takes its share off before anything else
         let used_item = self
             .item_in_use
@@ -4385,6 +4413,9 @@ impl LivingEntity {
                 caller.hurt_gear_slots(GearDamage::Helmet),
             );
             amount *= 0.75;
+        }
+        if amount.is_nan() || amount.is_infinite() {
+            amount = f32::MAX;
         }
 
         // Vanilla `hurtServer` damage cooldown, on the damage before armor: within it only
@@ -4448,6 +4479,30 @@ impl LivingEntity {
                     .has_tag(&tag::EntityType::MINECRAFT_NO_ANGER_FROM_WIND_CHARGE))
         {
             self.set_last_hurt_by_mob(Some(attacker));
+        }
+        // Vanilla `resolvePlayerResponsibleForDamage`: every accepted hit, even one the
+        // absorption or a shield takes; a tame wolf credits its owner.
+        if let Some(attacker) = cause.or(source) {
+            if let Some(attacker_player) = attacker.get_player() {
+                self.last_hurt_by_player
+                    .store(Some(attacker_player.gameprofile.id));
+                self.last_hurt_by_player_memory_time
+                    .store(LAST_HURT_BY_PLAYER_MEMORY_TIME, Relaxed);
+            } else if attacker.get_entity().entity_type == &EntityType::WOLF
+                && let Some(wolf) = attacker.get_mob()
+                && wolf.is_tamed()
+            {
+                let owner = wolf.get_owner_uuid();
+                self.last_hurt_by_player.store(owner);
+                self.last_hurt_by_player_memory_time.store(
+                    if owner.is_some() {
+                        LAST_HURT_BY_PLAYER_MEMORY_TIME
+                    } else {
+                        0
+                    },
+                    Relaxed,
+                );
+            }
         }
         let config = &server.advanced_config.pvp;
 
@@ -4551,7 +4606,9 @@ impl LivingEntity {
                 );
             }
 
-            if let Some(attacker_player) = cause.or(source).and_then(|c| c.get_player()) {
+            if absorbed_damage < 3.402_823_5e37
+                && let Some(attacker_player) = cause.or(source).and_then(|c| c.get_player())
+            {
                 attacker_player.increment_stat(
                     StatisticCategory::Custom,
                     CustomStatistic::DamageDealtAbsorbed as i32,
@@ -4582,17 +4639,10 @@ impl LivingEntity {
                 // Totem rescue sends `1.0` directly without a spurious `0.0` death packet.
                 self.health.store(0.0);
             }
-
-            // Vanilla awards `DAMAGE_DEALT` only for melee hits (`Player.damageStatsAndHearts`).
-            if let Some(attacker_player) = cause.or(source).and_then(|c| c.get_player()) {
-                self.last_hurt_by_player
-                    .store(Some(attacker_player.gameprofile.id));
-                self.last_hurt_by_player_memory_time
-                    .store(LAST_HURT_BY_PLAYER_MEMORY_TIME, Relaxed);
-            }
         }
 
-        if dmg_to_health > 0.0 || absorbed_damage > 0.0 {
+        // Vanilla `actuallyHurt`: a hit fully taken by the absorption is not recorded.
+        if dmg_to_health > 0.0 {
             let current_tick = world.get_world_age();
             let fall_location = FallLocation::get_current_fall_location(self, &world);
             let fall_distance = self.fall_distance.load();
@@ -4615,19 +4665,51 @@ impl LivingEntity {
             }
         }
 
-        if new_health <= 0.0 && self.check_totem_death_protection(caller, damage_type) {
-            return landed;
-        }
-
-        if new_health > 0.0 && play_sound {
+        if new_health <= 0.0 {
+            if !self.check_totem_death_protection(caller, damage_type) {
+                // The death sound only for a full hit, like the hurt sound.
+                if play_sound {
+                    self.play_secondary_hurt_sound(caller, damage_type);
+                }
+                self.on_death(damage_type, source, cause, play_sound);
+            }
+        } else if play_sound {
             if let Some(mob) = caller.get_mob() {
                 mob.reset_ambient_sound_time();
             }
             self.make_voice_sound(caller, self.hurt_sound(caller, &damage_type));
+            self.play_secondary_hurt_sound(caller, damage_type);
         }
 
-        if new_health <= 0.0 {
-            self.on_death(damage_type, source, cause);
+        // Vanilla `MobEffectInstance.onMobHurt` (Infested) for a landed hit.
+        if landed {
+            let active_effects: Vec<_> = self
+                .active_effects
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .values()
+                .map(|e| (e.effect_type, e.amplifier))
+                .collect();
+            for (effect_type, amplifier) in active_effects {
+                if let Some(mob_effect) = crate::entity::effect::get_mob_effect(effect_type) {
+                    mob_effect.on_mob_hurt(self, amplifier, &damage_type, amount);
+                }
+            }
+        }
+
+        // Vanilla `hurtServer`: `ENTITY_HURT_PLAYER` for a hurt player.
+        if let Some(player) = caller.get_player() {
+            player.trigger_advancement(
+                crate::entity::player::advancement::trigger::AdvancementTrigger::EntityHurtPlayer {
+                    is_blocked: blocked,
+                    is_projectile: damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_PROJECTILE),
+                    is_mace_smash: damage_type.has_tag(&tag::DamageType::MINECRAFT_MACE_SMASH),
+                    dealt: f64::from(original_amount),
+                    taken: f64::from(amount),
+                    direct_entity_type: source
+                        .map(|s| s.get_entity().entity_type.resource_name.to_string()),
+                },
+            );
         }
 
         // Vanilla `hurtServer`: `PLAYER_HURT_ENTITY` for the player behind the damage
@@ -4637,6 +4719,7 @@ impl LivingEntity {
                     is_blocked: blocked,
                     is_projectile: damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_PROJECTILE),
                     is_mace_smash: damage_type.has_tag(&tag::DamageType::MINECRAFT_MACE_SMASH),
+                    dealt: f64::from(original_amount),
                     damage: f64::from(amount),
                     direct_entity_type: source
                         .map(|s| s.get_entity().entity_type.resource_name.to_string()),

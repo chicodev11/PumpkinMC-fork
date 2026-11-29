@@ -1127,23 +1127,40 @@ impl DamagePredicate {
                 return false;
             }
         }
-        if let Some(dealt) = &self.dealt {
-            let Some(d) = damage else {
-                return false;
-            };
-            if !dealt.matches(d) {
-                return false;
-            }
+        if (self.dealt.is_some() || self.taken.is_some()) && damage.is_none() {
+            return false;
         }
-        if let Some(taken) = &self.taken {
-            let Some(d) = damage else {
-                return false;
-            };
-            if !taken.matches(d) {
-                return false;
-            }
-        }
-        true
+        damage.is_none_or(|d| self.matches_amounts(d, d))
+    }
+
+    /// Vanilla `DamagePredicate.matches`: `dealt` before and `taken` after the blocking.
+    #[must_use]
+    pub fn matches_damage(
+        &self,
+        is_blocked: bool,
+        is_projectile: bool,
+        is_mace_smash: bool,
+        dealt: f64,
+        taken: f64,
+        direct_entity_type: Option<&str>,
+    ) -> bool {
+        self.matches_with_context(
+            is_blocked,
+            is_projectile,
+            is_mace_smash,
+            None,
+            direct_entity_type,
+        ) && self.matches_amounts(dealt, taken)
+    }
+
+    fn matches_amounts(&self, dealt: f64, taken: f64) -> bool {
+        self.dealt
+            .as_ref()
+            .is_none_or(|bounds| bounds.matches(dealt))
+            && self
+                .taken
+                .as_ref()
+                .is_none_or(|bounds| bounds.matches(taken))
     }
 
     #[must_use]
