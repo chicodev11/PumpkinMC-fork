@@ -422,9 +422,7 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
             .as_ref()
             .ok_or_else(|| wasmtime::Error::msg("Server not available"))?;
 
-        Ok(super::events::to_wasm_game_mode(
-            server.basic_config.default_gamemode,
-        ))
+        Ok(super::events::to_wasm_game_mode(server.default_gamemode()))
     }
 
     fn get_recipe_manager(

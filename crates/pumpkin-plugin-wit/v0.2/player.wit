@@ -1329,6 +1329,11 @@ interface player {
         /// Paper `getCurrentInput`.
         get-current-input: func() -> player-input;
 
+        /// Paper `Block.getBreakSpeed(Player)`: the share of the block at `pos` this player breaks
+        /// per tick right now (vanilla `getDestroyProgress`; 1.0 or more breaks it instantly, 0 for
+        /// unbreakable blocks).
+        get-block-break-speed: func(pos: block-pos) -> f32;
+
         /// Paper `isHealthScaled`.
         is-health-scaled: func() -> bool;
         /// Paper `setHealthScaled`: the own client shows health scaled to `get-health-scale`

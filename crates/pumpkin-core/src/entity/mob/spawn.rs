@@ -164,6 +164,7 @@ pub fn finalize_spawn(
     reason: EntitySpawnReason,
     group_data: Option<SpawnGroupData>,
 ) -> Option<SpawnGroupData> {
+    entity.get_entity().spawn_reason.store(Some(reason));
     match entity.get_mob() {
         Some(mob) => {
             // `PatrollingMonster.finalizeSpawn` runs ahead of the generic mob finalize.

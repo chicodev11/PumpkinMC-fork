@@ -1569,6 +1569,22 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         Ok((id >= 0).then_some(id as u32))
     }
 
+    fn get_block_break_speed(
+        &mut self,
+        player: Resource<Player>,
+        pos: pumpkin::plugin::common::BlockPos,
+    ) -> wasmtime::Result<f32> {
+        let player = self.get(&player)?.clone();
+        let pos = pumpkin_util::math::position::BlockPos(
+            pumpkin_util::math::vector3::Vector3::new(pos.x, pos.y, pos.z),
+        );
+        let world = player.world();
+        let (block, state) = world.get_block_and_state(&pos);
+        Ok(pumpkin_core::block::calc_block_breaking(
+            &player, state, block,
+        ))
+    }
+
     fn is_health_scaled(&mut self, player: Resource<Player>) -> wasmtime::Result<bool> {
         let player = self.get(&player)?;
         Ok(player

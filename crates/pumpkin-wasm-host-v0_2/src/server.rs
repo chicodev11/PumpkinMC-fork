@@ -563,9 +563,17 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
     ) -> wasmtime::Result<pumpkin::plugin::common::GameMode> {
         let server = self.require_server()?;
 
-        Ok(super::events::to_wasm_game_mode(
-            server.basic_config.default_gamemode,
-        ))
+        Ok(super::events::to_wasm_game_mode(server.default_gamemode()))
+    }
+
+    fn set_default_gamemode(
+        &mut self,
+        _rep: Resource<Server>,
+        mode: pumpkin::plugin::common::GameMode,
+    ) -> wasmtime::Result<()> {
+        let server = self.require_server()?;
+        server.set_default_gamemode(super::events::from_wasm_game_mode(mode));
+        Ok(())
     }
 
     fn get_spawn_protection_radius(&mut self, _rep: Resource<Server>) -> wasmtime::Result<u32> {

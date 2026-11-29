@@ -316,6 +316,35 @@ impl HostEntity for PluginHostState {
         Ok(self.get(&entity)?.get_entity().is_in_powder_snow())
     }
 
+    fn get_spawn_reason(&mut self, entity: Resource<Entity>) -> wasmtime::Result<Option<String>> {
+        let entity = self.get(&entity)?;
+        Ok(entity.get_entity().spawn_reason.load().map(|reason| {
+            let name = format!("{reason:?}");
+            let mut snake = String::with_capacity(name.len() + 4);
+            for (index, ch) in name.chars().enumerate() {
+                if ch.is_ascii_uppercase() && index > 0 {
+                    snake.push('_');
+                }
+                snake.push(ch.to_ascii_lowercase());
+            }
+            snake
+        }))
+    }
+
+    fn get_origin(
+        &mut self,
+        entity: Resource<Entity>,
+    ) -> wasmtime::Result<Option<(Position, crate::pumpkin::plugin::uuid::Uuid)>> {
+        use crate::uuid::UuidExt;
+        let entity = self.get(&entity)?;
+        Ok(entity.get_entity().origin.load().map(|(pos, world)| {
+            (
+                to_wasm_position(pos),
+                crate::pumpkin::plugin::uuid::Uuid::to_wit(&world),
+            )
+        }))
+    }
+
     fn is_leashed(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
         Ok(self.get(&entity)?.get_entity().is_leashed())
     }

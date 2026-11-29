@@ -1058,15 +1058,14 @@ async fn execute_method(
         "minecraft:serversettings/game_mode/set" => {
             let mode: String = parse_param(params, "mode")?;
             let lower = mode.to_lowercase();
-            if matches!(
-                lower.as_str(),
-                "survival" | "creative" | "adventure" | "spectator"
+            if let (true, Ok(gamemode)) = (
+                matches!(
+                    lower.as_str(),
+                    "survival" | "creative" | "adventure" | "spectator"
+                ),
+                lower.parse::<pumpkin_util::GameMode>(),
             ) {
-                server
-                    .management_hub
-                    .settings
-                    .game_mode
-                    .store(Arc::new(lower.clone()));
+                server.set_default_gamemode(gamemode);
                 Ok(json!(lower))
             } else {
                 Err(RpcError::invalid_params(Some(format!(

@@ -1569,6 +1569,11 @@ pub struct Entity {
     pub entity_uuid: uuid::Uuid,
     /// The type of entity (e.g., player, zombie, item)
     pub entity_type: &'static EntityType,
+    /// Paper `getEntitySpawnReason`: the reason of the last `finalize_spawn` (mobs only, not saved).
+    pub spawn_reason: AtomicCell<Option<crate::entity::mob::spawn::EntitySpawnReason>>,
+    /// Paper `getOrigin`: where the entity was first added to a world, with that world's UUID
+    /// (saved as Paper's `Paper.Origin`/`Paper.OriginWorld`).
+    pub origin: AtomicCell<Option<(Vector3<f64>, uuid::Uuid)>>,
     /// The world in which the entity exists.
     /// Uses `ArcSwap` to allow atomic updates when changing dimensions.
     pub world: ArcSwap<World>,
@@ -1923,6 +1928,8 @@ impl Entity {
             entity_id,
             entity_uuid,
             entity_type,
+            spawn_reason: AtomicCell::new(None),
+            origin: AtomicCell::new(None),
             on_ground: AtomicBool::new(false),
             touching_water: AtomicBool::new(false),
             water_height: AtomicCell::new(0.0),
@@ -6897,6 +6904,19 @@ impl Entity {
         if !custom_data.is_empty() {
             nbt.put_compound("data", custom_data.clone());
         }
+
+        // Paper `Entity.saveWithoutId`: the origin, readable by Paper servers too.
+        if let Some((origin, world_uuid)) = self.origin.load() {
+            nbt.put(
+                "Paper.Origin",
+                NbtTag::List(vec![
+                    NbtTag::Double(origin.x),
+                    NbtTag::Double(origin.y),
+                    NbtTag::Double(origin.z),
+                ]),
+            );
+            nbt.put_uuid("Paper.OriginWorld", world_uuid);
+        }
     }
 
     fn read_placement_nbt(&self, nbt: &NbtCompound) {
@@ -7025,6 +7045,16 @@ impl Entity {
 
         if let Some(team_name) = nbt.get_string("Team") {
             self.join_team(team_name);
+        }
+
+        if let Some(origin) = nbt.get_list("Paper.Origin")
+            && let [NbtTag::Double(x), NbtTag::Double(y), NbtTag::Double(z)] = origin
+        {
+            let world_uuid = nbt
+                .get_uuid("Paper.OriginWorld")
+                .unwrap_or_else(|| self.world.load().uuid);
+            self.origin
+                .store(Some((Vector3::new(*x, *y, *z), world_uuid)));
         }
     }
 

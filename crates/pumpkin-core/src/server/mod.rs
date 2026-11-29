@@ -1398,6 +1398,28 @@ impl Server {
         self.management_hub.settings.motd.load_full()
     }
 
+    /// The game mode for new players (`/defaultgamemode`, MSMP `serversettings/game_mode`).
+    #[must_use]
+    pub fn default_gamemode(&self) -> pumpkin_util::GameMode {
+        self.defaultgamemode
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .gamemode
+    }
+
+    /// Vanilla `MinecraftServer.setDefaultGameMode` (`/defaultgamemode`, MSMP
+    /// `serversettings/game_mode/set`, Paper `setDefaultGameMode`). Not saved to the config.
+    pub fn set_default_gamemode(&self, gamemode: pumpkin_util::GameMode) {
+        self.defaultgamemode
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .gamemode = gamemode;
+        self.management_hub
+            .settings
+            .game_mode
+            .store(Arc::new(format!("{gamemode:?}").to_lowercase()));
+    }
+
     /// Paper `setMotd` / MSMP `serversettings/motd/set`.
     pub fn set_motd(&self, motd: String) {
         self.management_hub.settings.motd.store(Arc::new(motd));

@@ -6100,6 +6100,12 @@ impl World {
             return false;
         }
 
+        // Paper `Entity.setOrigin` on the first add to a world.
+        let base = entity.get_entity();
+        if base.origin.load().is_none() {
+            base.origin.store(Some((base.pos.load(), self.uuid)));
+        }
+
         entity.init_data_tracker();
         self.add_entity_silent(entity);
         true

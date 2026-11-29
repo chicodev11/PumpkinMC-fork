@@ -472,6 +472,9 @@ interface server {
 
         /// Returns the server's default gamemode.
         get-default-gamemode: func() -> game-mode;
+        /// Paper `setDefaultGameMode` (also `/defaultgamemode` and MSMP
+        /// `serversettings/game_mode/set`). Not saved to the config.
+        set-default-gamemode: func(mode: game-mode);
 
         /// Returns the spawn protection radius in blocks (0 if disabled).
         get-spawn-protection-radius: func() -> u32;

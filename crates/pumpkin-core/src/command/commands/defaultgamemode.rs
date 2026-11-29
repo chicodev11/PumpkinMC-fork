@@ -48,7 +48,7 @@ impl CommandExecutor for DefaultGamemodeExecutor {
             true,
         );
 
-        server.defaultgamemode.lock().unwrap().gamemode = gamemode;
+        server.set_default_gamemode(gamemode);
 
         Ok(successful_changes)
     }
