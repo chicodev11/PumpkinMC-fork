@@ -4502,29 +4502,6 @@ impl Player {
         );
     }
 
-    pub fn progress_motion(&self, delta_pos: Vector3<f64>) {
-        // Vanilla `causeFoodExhaustion` part of `checkMovementStatistics`: gliding and flying cost
-        // nothing (their distance stats are counted in `get_movement_statistic`).
-        let entity = &self.living_entity.entity;
-        let (rate, distance) = if self.is_swimming() || entity.is_submerged_in_water() {
-            (0.01, delta_pos.length())
-        } else if entity.is_in_water() {
-            (0.01, delta_pos.horizontal_length())
-        } else if self.living_entity.climbing.load(Ordering::Relaxed) {
-            return;
-        } else if entity.on_ground.load(Ordering::Relaxed) {
-            let rate = if entity.is_sprinting() { 0.1 } else { 0.0 };
-            (rate, delta_pos.horizontal_length())
-        } else {
-            return;
-        };
-
-        let delta = (distance * 100.0).round() as f32;
-        if delta > 0.0 {
-            self.add_exhaustion(rate * delta * 0.01);
-        }
-    }
-
     #[must_use]
     pub fn is_spectator(&self) -> bool {
         self.gamemode.load() == GameMode::Spectator
@@ -5005,9 +4982,10 @@ impl Player {
         self.increment_stat(statistics::StatisticCategory::Custom, stat as i32, amount);
     }
 
+    /// Vanilla `checkRidingStatistics`: the distance stat of the vehicle ridden.
     #[must_use]
     #[allow(clippy::too_many_lines)]
-    pub fn get_movement_statistic(&self) -> statistics::CustomStatistic {
+    pub fn riding_statistic(&self) -> Option<statistics::CustomStatistic> {
         let entity = self.get_entity();
         if let Some(vehicle) = entity.get_vehicle() {
             let entity_type = vehicle.get_entity().entity_type;
@@ -5034,7 +5012,7 @@ impl Player {
                 || entity_type == &EntityType::PALE_OAK_CHEST_BOAT
                 || entity_type == &EntityType::BAMBOO_CHEST_RAFT
             {
-                return statistics::CustomStatistic::BoatOneCm;
+                return Some(statistics::CustomStatistic::BoatOneCm);
             }
             if entity_type.has_tag(&pumpkin_data::tag::EntityType::C_MINECARTS)
                 || entity_type == &EntityType::MINECART
@@ -5045,7 +5023,7 @@ impl Player {
                 || entity_type == &EntityType::COMMAND_BLOCK_MINECART
                 || entity_type == &EntityType::SPAWNER_MINECART
             {
-                return statistics::CustomStatistic::MinecartOneCm;
+                return Some(statistics::CustomStatistic::MinecartOneCm);
             }
             if entity_type == &EntityType::HORSE
                 || entity_type == &EntityType::DONKEY
@@ -5053,64 +5031,78 @@ impl Player {
                 || entity_type == &EntityType::SKELETON_HORSE
                 || entity_type == &EntityType::ZOMBIE_HORSE
                 || entity_type == &EntityType::CAMEL
+                || entity_type == &EntityType::CAMEL_HUSK
                 || entity_type == &EntityType::LLAMA
                 || entity_type == &EntityType::TRADER_LLAMA
             {
-                return statistics::CustomStatistic::HorseOneCm;
+                return Some(statistics::CustomStatistic::HorseOneCm);
             }
             if entity_type == &EntityType::PIG {
-                return statistics::CustomStatistic::PigOneCm;
+                return Some(statistics::CustomStatistic::PigOneCm);
             }
             if entity_type == &EntityType::STRIDER {
-                return statistics::CustomStatistic::StriderOneCm;
+                return Some(statistics::CustomStatistic::StriderOneCm);
             }
             if entity_type == &EntityType::HAPPY_GHAST {
-                return statistics::CustomStatistic::HappyGhastOneCm;
+                return Some(statistics::CustomStatistic::HappyGhastOneCm);
             }
             if entity_type == &EntityType::NAUTILUS || entity_type == &EntityType::ZOMBIE_NAUTILUS {
-                return statistics::CustomStatistic::NautilusOneCm;
+                return Some(statistics::CustomStatistic::NautilusOneCm);
             }
         }
+        None
+    }
 
-        if self.is_flying() {
-            return statistics::CustomStatistic::FlyOneCm;
+    /// Vanilla `ServerPlayer.checkMovementStatistics`: the distance stat of a move and its
+    /// food exhaustion. Falling is counted on landing (`causeFallDamage`), riding in
+    /// `riding_statistic`.
+    pub fn check_movement_statistics(&self, delta: Vector3<f64>) {
+        let entity = self.get_entity();
+        if entity.has_vehicle() || (delta.x == 0.0 && delta.y == 0.0 && delta.z == 0.0) {
+            return;
         }
-
-        if entity.fall_flying.load(Ordering::Relaxed) {
-            return statistics::CustomStatistic::AviateOneCm;
-        }
-
-        if entity.swimming.load(Ordering::Relaxed) {
-            return statistics::CustomStatistic::SwimOneCm;
-        }
-
-        let pos = entity.block_pos.load();
-        let world = entity.world.load_full();
-        let block = world.get_block(&pos);
-        if block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_CLIMBABLE) {
-            return statistics::CustomStatistic::ClimbOneCm;
-        }
-
-        if entity.touching_water.load(Ordering::Relaxed) {
-            if entity.is_submerged_in_water() {
-                return statistics::CustomStatistic::WalkUnderWaterOneCm;
+        let cm_of = |distance: f64| (distance as f32 * 100.0).round() as i32;
+        let full = cm_of(delta.length());
+        let horizontal = cm_of(delta.horizontal_length());
+        let (stat, cm, exhaustion) = if self.is_swimming() {
+            (statistics::CustomStatistic::SwimOneCm, full, 0.01)
+        } else if entity.is_submerged_in_water() {
+            (statistics::CustomStatistic::WalkUnderWaterOneCm, full, 0.01)
+        } else if entity.is_in_water() {
+            (
+                statistics::CustomStatistic::WalkOnWaterOneCm,
+                horizontal,
+                0.01,
+            )
+        } else if EntityBase::on_climbable(self) {
+            if delta.y > 0.0 {
+                self.increment_custom_stat(
+                    statistics::CustomStatistic::ClimbOneCm,
+                    (delta.y * 100.0).round() as i32,
+                );
             }
-            return statistics::CustomStatistic::WalkOnWaterOneCm;
+            return;
+        } else if entity.on_ground.load(Ordering::Relaxed) {
+            if entity.is_sprinting() {
+                (statistics::CustomStatistic::SprintOneCm, horizontal, 0.1)
+            } else if entity.pose.load() == EntityPose::Crouching {
+                (statistics::CustomStatistic::CrouchOneCm, horizontal, 0.0)
+            } else {
+                (statistics::CustomStatistic::WalkOneCm, horizontal, 0.0)
+            }
+        } else if entity.is_fall_flying() {
+            self.increment_custom_stat(statistics::CustomStatistic::AviateOneCm, full);
+            return;
+        } else {
+            if horizontal > 25 {
+                self.increment_custom_stat(statistics::CustomStatistic::FlyOneCm, horizontal);
+            }
+            return;
+        };
+        if cm > 0 {
+            self.increment_custom_stat(stat, cm);
+            self.add_exhaustion(exhaustion * cm as f32 * 0.01);
         }
-
-        if entity.sneaking.load(Ordering::Relaxed) {
-            return statistics::CustomStatistic::CrouchOneCm;
-        }
-
-        if entity.sprinting.load(Ordering::Relaxed) {
-            return statistics::CustomStatistic::SprintOneCm;
-        }
-
-        if !entity.on_ground.load(Ordering::Relaxed) && entity.velocity.load().y < -0.005 {
-            return statistics::CustomStatistic::FallOneCm;
-        }
-
-        statistics::CustomStatistic::WalkOneCm
     }
 
     /// Updates the client of the player's current permission level.
@@ -7208,13 +7200,8 @@ impl Player {
         }
         // Fatigue
         if let Some(fatigue) = self.living_entity.get_effect(&StatusEffect::MINING_FATIGUE) {
-            let fatigue_speed = match fatigue.amplifier {
-                0 => 0.3,
-                1 => 0.09,
-                2 => 0.0027,
-                _ => 8.1E-4,
-            };
-            speed *= fatigue_speed;
+            // Vanilla: `(float) Math.pow(0.3, amplifier + 1)` (no floor since 1.20.5).
+            speed *= 0.3f64.powi(i32::from(fatigue.amplifier) + 1) as f32;
         }
         // Vanilla `Player.getDestroySpeed`: `block_break_speed`, then `submerged_mining_speed`
         // with the eyes in water.

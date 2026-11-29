@@ -60,9 +60,11 @@ impl JavaClient {
         }
         let new_pos = entity.pos.load();
         let distance = last_pos.squared_distance_to_vec(&new_pos).sqrt();
-        let cm = (distance * 100.0).round() as i32;
-        if cm > 0 {
-            let stat = player.get_movement_statistic();
+        // Vanilla `checkRidingStatistics`.
+        let cm = (distance as f32 * 100.0).round() as i32;
+        if cm > 0
+            && let Some(stat) = player.riding_statistic()
+        {
             player.increment_stat(
                 pumpkin_data::statistic::StatisticCategory::Custom,
                 stat as i32,

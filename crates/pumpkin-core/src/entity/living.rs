@@ -4598,7 +4598,9 @@ impl LivingEntity {
             let new_abs = (current_abs - absorbed_damage).max(0.0);
             self.set_absorption(new_abs);
 
-            if let Some(player) = caller.get_player() {
+            if absorbed_damage < 3.402_823_5e37
+                && let Some(player) = caller.get_player()
+            {
                 player.increment_stat(
                     StatisticCategory::Custom,
                     CustomStatistic::DamageAbsorbed as i32,
@@ -4625,11 +4627,13 @@ impl LivingEntity {
                 if damage_type.exhaustion > 0.0 {
                     player.add_exhaustion(damage_type.exhaustion);
                 }
-                player.increment_stat(
-                    StatisticCategory::Custom,
-                    CustomStatistic::DamageTaken as i32,
-                    (dmg_to_health * 10.0).round() as i32,
-                );
+                if dmg_to_health < 3.402_823_5e37 {
+                    player.increment_stat(
+                        StatisticCategory::Custom,
+                        CustomStatistic::DamageTaken as i32,
+                        (dmg_to_health * 10.0).round() as i32,
+                    );
+                }
             }
 
             if new_health > 0.0 {

@@ -21,7 +21,6 @@ use crate::server::Server;
 use crate::world::chunker;
 
 use super::Player;
-use super::statistics::StatisticCategory;
 
 /// One client move this tick, from Java `ServerboundMovePlayerPacket` or Bedrock `PlayerAuthInput`.
 #[derive(Clone, Copy)]
@@ -286,12 +285,6 @@ impl Player {
         entity.set_pos(pos);
 
         let delta = Vector3::new(pos.x - last_pos.x, pos.y - last_pos.y, pos.z - last_pos.z);
-        let distance = last_pos.squared_distance_to_vec(&pos).sqrt();
-        let cm = (distance * 100.0) as i32;
-        if cm > 0 {
-            let stat = self.get_movement_statistic();
-            self.increment_stat(StatisticCategory::Custom, stat as i32, cm);
-        }
 
         if jumped {
             self.jump();
@@ -348,7 +341,7 @@ impl Player {
             self.check_location_enchantments(pos, requested.on_ground);
         }
         entity.emit_client_movement(self, delta);
-        self.progress_motion(delta);
+        self.check_movement_statistics(delta);
 
         ClientMoveOutcome::Applied
     }
