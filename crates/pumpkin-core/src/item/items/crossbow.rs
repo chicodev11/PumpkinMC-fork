@@ -253,11 +253,6 @@ impl CrossbowItem {
 
             if !projectiles.is_empty() {
                 let world = player.world();
-                world.play_sound(
-                    Sound::ItemCrossbowShoot,
-                    SoundCategory::Players,
-                    &player.position(),
-                );
 
                 let has_firework = projectiles
                     .iter()
@@ -278,6 +273,7 @@ impl CrossbowItem {
                     1.0,
                     true,
                     is_creative,
+                    true,
                 );
 
                 player.trigger_advancement(

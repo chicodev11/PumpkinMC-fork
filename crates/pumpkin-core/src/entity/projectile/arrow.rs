@@ -62,6 +62,8 @@ pub struct ArrowEntity {
     pub punch_level: AtomicU8,
     pub flight: ArrowFlight,
     pub weapon: RwLock<Option<ItemStack>>,
+    /// Vanilla `AbstractArrow.soundEvent`: `CROSSBOW_HIT` for crossbow bolts.
+    pub hit_sound: crossbeam::atomic::AtomicCell<Sound>,
 }
 
 impl ArrowEntity {
@@ -94,6 +96,7 @@ impl ArrowEntity {
             punch_level: AtomicU8::new(0),
             flight: ArrowFlight::new(),
             weapon: RwLock::new(None),
+            hit_sound: crossbeam::atomic::AtomicCell::new(Sound::EntityArrowHit),
         }
     }
 
@@ -128,6 +131,7 @@ impl ArrowEntity {
             punch_level: AtomicU8::new(0),
             flight: ArrowFlight::new(),
             weapon: RwLock::new(None),
+            hit_sound: crossbeam::atomic::AtomicCell::new(Sound::EntityArrowHit),
         }
     }
 
@@ -424,6 +428,10 @@ impl EntityBase for ArrowEntity {
             self.pierce_level.load(Ordering::Relaxed) as i8,
         );
         nbt.put_byte("pickup", self.pickup.to_byte() as i8);
+        nbt.put_string(
+            "SoundEvent",
+            format!("minecraft:{}", self.hit_sound.load().to_name()),
+        );
     }
 
     fn read_custom_nbt(&self, nbt: &pumpkin_nbt::compound::NbtCompound) {
@@ -440,6 +448,12 @@ impl EntityBase for ArrowEntity {
             self.set_base_damage(damage);
         }
         self.flight.read_nbt(nbt);
+        if let Some(sound) = nbt
+            .get_string("SoundEvent")
+            .and_then(|name| Sound::from_name(name.strip_prefix("minecraft:").unwrap_or(name)))
+        {
+            self.hit_sound.store(sound);
+        }
         if let Some(pierce) = nbt.get_byte("PierceLevel") {
             self.pierce_level
                 .store(pierce.max(0) as u8, Ordering::Relaxed);
@@ -651,7 +665,7 @@ impl ArrowEntity {
             );
         }
 
-        abstract_arrow::stick_in_block(self, Sound::EntityArrowHit);
+        abstract_arrow::stick_in_block(self, self.hit_sound.load());
         self.set_critical(false);
         self.set_pierce_level(0);
     }
@@ -727,7 +741,7 @@ impl ArrowEntity {
                 }
             }
             self.play_entity_sound(
-                Sound::EntityArrowHit,
+                self.hit_sound.load(),
                 1.0,
                 abstract_arrow::hit_sound_pitch(),
             );

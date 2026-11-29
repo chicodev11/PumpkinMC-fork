@@ -7,6 +7,7 @@ use crate::entity::{Entity, EntityBase};
 use crate::world::World;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_util::math::vector3::Vector3;
 
 /// Abstraction for projectile-firing weapons (Bow, Crossbow), matching vanilla `ProjectileWeaponItem`.
 pub struct ProjectileWeaponItem;
@@ -135,6 +136,7 @@ impl ProjectileWeaponItem {
         uncertainty: f32,
         is_crit: bool,
         is_creative: bool,
+        crossbow: bool,
     ) {
         if projectiles.is_empty() {
             return;
@@ -158,6 +160,9 @@ impl ProjectileWeaponItem {
 
             let angle = angle_offset + direction * (i.div_ceil(2) as f32) * angle_step;
             direction = -direction;
+            // Vanilla `CrossbowItem.shootProjectile`: the view vector turned about the shooter's
+            // own up vector, no shooter motion added, and a shot sound per projectile.
+            let crossbow_dir = crossbow.then(|| Self::crossbow_shot_vector(pitch, yaw, angle));
 
             if projectile.item.id == Item::FIREWORK_ROCKET.id {
                 let shooter_pos = shooter.pos.load();
@@ -177,9 +182,19 @@ impl ProjectileWeaponItem {
                         shooter,
                         projectile.copy_with_count(1),
                     );
-                rocket
-                    .entity
-                    .set_velocity_from(pitch, yaw + angle, 0.0, power, uncertainty);
+                if let Some(dir) = crossbow_dir {
+                    rocket.entity.set_velocity(
+                        dir.x,
+                        dir.y,
+                        dir.z,
+                        f64::from(power),
+                        f64::from(uncertainty),
+                    );
+                } else {
+                    rocket
+                        .entity
+                        .set_velocity_from(pitch, yaw + angle, 0.0, power, uncertainty);
+                }
                 let rocket_arc: Arc<dyn EntityBase> = Arc::new(rocket);
                 world.spawn_entity(rocket_arc);
             } else {
@@ -191,10 +206,103 @@ impl ProjectileWeaponItem {
                     is_crit,
                     is_creative,
                 );
-                arrow.set_velocity_from_rotation(pitch, yaw + angle, 0.0, power, uncertainty);
+                if let Some(dir) = crossbow_dir {
+                    arrow.set_velocity(
+                        dir.x,
+                        dir.y,
+                        dir.z,
+                        f64::from(power),
+                        f64::from(uncertainty),
+                    );
+                    arrow
+                        .hit_sound
+                        .store(pumpkin_data::sound::Sound::ItemCrossbowHit);
+                } else {
+                    // Vanilla `shootFromRotation`: plus the shooter's own motion.
+                    arrow.set_velocity_from_rotation(pitch, yaw + angle, 0.0, power, uncertainty);
+                    let motion = shooter.known_movement();
+                    let on_ground = shooter.on_ground.load(Ordering::Relaxed);
+                    arrow
+                        .get_entity()
+                        .velocity
+                        .store(arrow.get_entity().velocity.load().add_raw(
+                            motion.x,
+                            if on_ground { 0.0 } else { motion.y },
+                            motion.z,
+                        ));
+                }
                 let arrow_arc: Arc<dyn EntityBase> = Arc::new(arrow);
                 world.spawn_entity(arrow_arc);
             }
+            if crossbow {
+                world.play_sound_fine(
+                    pumpkin_data::sound::Sound::ItemCrossbowShoot,
+                    pumpkin_data::sound::SoundCategory::Players,
+                    &shooter.pos.load(),
+                    1.0,
+                    Self::crossbow_shot_pitch(i),
+                );
+            }
+        }
+    }
+
+    /// Vanilla `getShotPitch`: 1 for the first bolt, then alternating higher and lower.
+    fn crossbow_shot_pitch(index: usize) -> f32 {
+        if index == 0 {
+            return 1.0;
+        }
+        let base = if index & 1 == 1 { 0.63 } else { 0.43 };
+        1.0 / rand::random::<f32>().mul_add(0.5, 1.8) + base
+    }
+
+    /// The view vector rotated by `angle` degrees about the up vector (`getUpVector`).
+    fn crossbow_shot_vector(pitch: f32, yaw: f32, angle: f32) -> Vector3<f64> {
+        let view = |pitch: f32, yaw: f32| {
+            let (p, y) = (pitch.to_radians(), -yaw.to_radians());
+            Vector3::new(
+                f64::from(y.sin() * p.cos()),
+                f64::from(-p.sin()),
+                f64::from(y.cos() * p.cos()),
+            )
+        };
+        let v = view(pitch, yaw);
+        let k = view(pitch - 90.0, yaw);
+        let theta = f64::from(angle.to_radians());
+        let (sin, cos) = theta.sin_cos();
+        let cross = Vector3::new(
+            k.y * v.z - k.z * v.y,
+            k.z * v.x - k.x * v.z,
+            k.x * v.y - k.y * v.x,
+        );
+        let dot = k.x * v.x + k.y * v.y + k.z * v.z;
+        Vector3::new(
+            v.x * cos + cross.x * sin + k.x * dot * (1.0 - cos),
+            v.y * cos + cross.y * sin + k.y * dot * (1.0 - cos),
+            v.z * cos + cross.z * sin + k.z * dot * (1.0 - cos),
+        )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ProjectileWeaponItem;
+
+    #[test]
+    fn crossbow_multishot_turns_about_the_shooters_up_vector() {
+        // Level view: plain yaw turn, `+angle` to the shooter's left (+x at yaw 0).
+        let straight = ProjectileWeaponItem::crossbow_shot_vector(0.0, 0.0, 0.0);
+        assert!((straight.z - 1.0).abs() < 1e-6 && straight.x.abs() < 1e-6);
+        let side = ProjectileWeaponItem::crossbow_shot_vector(0.0, 0.0, 10.0);
+        assert!((side.x - 10f64.to_radians().sin()).abs() < 1e-6);
+        // Looking up 60 degrees, the bolts stay 10 degrees off the view and keep its pitch
+        // component symmetric, unlike a yaw offset.
+        let view = ProjectileWeaponItem::crossbow_shot_vector(-60.0, 30.0, 0.0);
+        for angle in [10.0, -10.0] {
+            let shot = ProjectileWeaponItem::crossbow_shot_vector(-60.0, 30.0, angle);
+            let len = (shot.x * shot.x + shot.y * shot.y + shot.z * shot.z).sqrt();
+            assert!((len - 1.0).abs() < 1e-6);
+            let cos = view.x * shot.x + view.y * shot.y + view.z * shot.z;
+            assert!((cos - 10f64.to_radians().cos()).abs() < 1e-6);
         }
     }
 }

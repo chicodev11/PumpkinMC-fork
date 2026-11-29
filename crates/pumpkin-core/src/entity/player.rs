@@ -8760,6 +8760,15 @@ impl Player {
         {
             return Some(PlayerInventory::OFF_HAND_SLOT);
         }
+        // Vanilla `getHeldProjectile`: then the main hand (a bow held in the off hand).
+        let selected = inventory.get_selected_slot() as usize;
+        let stack = inventory.get_slot(selected);
+        if crate::item::items::projectile_weapon::ProjectileWeaponItem::is_arrow(stack.item)
+            && stack.item_count > 0
+            && self.ready_arrow_allowed(&stack)
+        {
+            return Some(selected);
+        }
 
         // Check hotbar and main inventory
         for slot in 0..PlayerInventory::MAIN_SIZE {
