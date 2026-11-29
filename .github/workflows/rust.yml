@@ -259,8 +259,6 @@ jobs:
             os: windows-latest
           - name: Windows ARM64
             os: windows-11-arm
-          - name: macOS
-            os: macos-latest
     env:
       CI_AFFECTED_PACKAGES: ${{ needs.prepare.outputs.affected_packages }}
     steps:
@@ -336,9 +334,6 @@ jobs:
           - name: Windows ARM64
             os: windows-11-arm
             asset: pumpkin-ARM64-Windows.exe
-          - name: macOS
-            os: macos-latest
-            asset: pumpkin-ARM64-macOS
     env:
       # Full LTO with one codegen unit is too slow and memory hungry to run on every push, so these
       # default to no LTO and 16 codegen units. Manual runs can change them through the inputs.

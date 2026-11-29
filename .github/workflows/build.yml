@@ -1,6 +1,6 @@
 name: Build binaries
 
-# Manual build of server binaries for Linux and macOS (Windows is built locally).
+# Manual build of server binaries for Linux (Windows is built locally).
 # Start it by pushing to the `build` branch (`git push origin dev:build`), or, once this file is
 # on the default branch, from the Actions tab or `gh workflow run build.yml --ref dev`.
 on:
@@ -38,14 +38,6 @@ jobs:
             os: ubuntu-26.04-arm
             target: aarch64-unknown-linux-gnu
             asset: pumpkin-ARM64-Linux
-          - name: macOS ARM64
-            os: macos-latest
-            target: aarch64-apple-darwin
-            asset: pumpkin-ARM64-macOS
-          - name: macOS x64
-            os: macos-latest
-            target: x86_64-apple-darwin
-            asset: pumpkin-X64-macOS
     env:
       CARGO_PROFILE_RELEASE_LTO: ${{ inputs.release_lto || 'thin' }}
     steps:

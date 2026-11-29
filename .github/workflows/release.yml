@@ -40,8 +40,6 @@ jobs:
             rustflags: -C target-cpu=x86-64-v3
           - os: windows-11-arm
             arch: ARM64
-          - os: macos-latest
-            arch: ARM64
     env:
       RUSTFLAGS: -Dwarnings ${{ matrix.rustflags }}
       # Forks without SignPath secrets publish the Windows builds unsigned.
