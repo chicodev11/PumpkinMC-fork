@@ -77,10 +77,10 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
         PermissionDefault::Op(PermissionLvl::Zero),
     ));
 
-    dispatcher.register_with_aliases(
+    // `/version` is vanilla's own command (`version.rs`), not an alias of this one.
+    dispatcher.register(
         command("pumpkin", DESCRIPTION)
             .requires(PERMISSION)
             .executes(Executor),
-        &["version"],
     );
 }

@@ -93,6 +93,7 @@ mod title;
 mod tps;
 mod transfer;
 mod trigger;
+mod version;
 mod waypoint;
 mod weather;
 mod whitelist;
@@ -133,6 +134,7 @@ pub fn default_dispatcher(
     locate::register(&mut dispatcher, registry);
     loot::register(&mut dispatcher, registry);
     seed::register(&mut dispatcher, registry);
+    version::register(&mut dispatcher, registry);
     saveall::register(&mut dispatcher, registry);
     saveoff::register(&mut dispatcher, registry);
     saveon::register(&mut dispatcher, registry);
@@ -467,12 +469,21 @@ mod override_tests {
     }
 
     #[test]
-    fn version_is_an_alias_of_pumpkin() {
+    fn version_is_the_vanilla_command() {
         let manager = PermissionManager::new();
         let dispatcher = default_dispatcher(&manager, &CommandsConfig::default());
 
         assert!(dispatcher.has_command("version"));
-        assert_eq!(dispatcher.primary_command_name("version"), "pumpkin");
+        assert_eq!(dispatcher.primary_command_name("version"), "version");
+        assert!(dispatcher.has_command("pumpkin"));
         assert!(!dispatcher.has_command("ver"));
+        // Vanilla: level 2 on a dedicated server.
+        assert_eq!(
+            manager
+                .get_permission("minecraft:command.version")
+                .expect("version permission should be registered")
+                .default,
+            PermissionDefault::Op(PermissionLvl::Two)
+        );
     }
 }
