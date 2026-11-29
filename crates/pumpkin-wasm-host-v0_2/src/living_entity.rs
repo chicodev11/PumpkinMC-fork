@@ -479,6 +479,96 @@ impl HostLivingEntity for PluginHostState {
         Ok(())
     }
 
+    fn get_maximum_no_damage_ticks(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+    ) -> wasmtime::Result<i32> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_living_entity().map_or(20, |living| {
+            living
+                .max_hurt_cooldown
+                .load(std::sync::atomic::Ordering::Relaxed)
+        }))
+    }
+
+    fn set_maximum_no_damage_ticks(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        ticks: i32,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(living) = entity.get_living_entity() {
+            living
+                .max_hurt_cooldown
+                .store(ticks, std::sync::atomic::Ordering::Relaxed);
+        }
+        Ok(())
+    }
+
+    fn get_arrow_cooldown(&mut self, this: Resource<WitLivingEntity>) -> wasmtime::Result<i32> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_living_entity().map_or(
+            0,
+            pumpkin_core::entity::living::LivingEntity::arrow_cooldown,
+        ))
+    }
+
+    fn set_arrow_cooldown(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        ticks: i32,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(living) = entity.get_living_entity() {
+            living.set_arrow_cooldown(ticks);
+        }
+        Ok(())
+    }
+
+    fn get_bee_stinger_cooldown(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+    ) -> wasmtime::Result<i32> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_living_entity().map_or(
+            0,
+            pumpkin_core::entity::living::LivingEntity::stinger_cooldown,
+        ))
+    }
+
+    fn set_bee_stinger_cooldown(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        ticks: i32,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(living) = entity.get_living_entity() {
+            living.set_stinger_cooldown(ticks);
+        }
+        Ok(())
+    }
+
+    fn set_collidable(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        collidable: bool,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(living) = entity.get_living_entity() {
+            living
+                .collides
+                .store(collidable, std::sync::atomic::Ordering::Relaxed);
+        }
+        Ok(())
+    }
+
+    fn is_collidable(&mut self, this: Resource<WitLivingEntity>) -> wasmtime::Result<bool> {
+        let entity = self.get(&this)?;
+        Ok(entity
+            .get_living_entity()
+            .is_some_and(|living| living.collides.load(std::sync::atomic::Ordering::Relaxed)))
+    }
+
     fn get_last_damage(&mut self, this: Resource<WitLivingEntity>) -> wasmtime::Result<f32> {
         let entity = self.get(&this)?;
         Ok(entity

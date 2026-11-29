@@ -607,6 +607,11 @@ interface %world {
         get-max-freeze-ticks: func() -> s32;
         /// Returns whether this entity is currently fully frozen (`freeze-ticks >= max-freeze-ticks`).
         is-frozen: func() -> bool;
+        /// Paper `lockFreezeTicks`: while locked, powder snow no longer changes the freeze ticks
+        /// (`set-freeze-ticks` still does; full-freeze damage still applies). Saved as `Paper.FreezeLock`.
+        lock-freeze-ticks: func(locked: bool);
+        /// Paper `isFreezeTickingLocked`.
+        is-freeze-tick-locked: func() -> bool;
 
         /// Adds a scoreboard tag to this entity (`/tag` parity). Returns false if already present or at capacity.
         add-scoreboard-tag: func(tag: string) -> bool;
@@ -737,6 +742,11 @@ interface %world {
         get-no-damage-ticks: func() -> s32;
         /// Sets the remaining hurt invulnerability ticks (`noDamageTicks`) on this living entity.
         set-no-damage-ticks: func(ticks: s32);
+        /// Bukkit `getMaximumNoDamageTicks`: the cooldown a full hit starts (vanilla 20). Not saved.
+        get-maximum-no-damage-ticks: func() -> s32;
+        /// Bukkit `setMaximumNoDamageTicks`: while the cooldown is above half of this, only
+        /// damage above the last hit lands.
+        set-maximum-no-damage-ticks: func(ticks: s32);
         /// Gets the amount of damage last received by this living entity during its current hurt cooldown.
         get-last-damage: func() -> f32;
         /// Sets the amount of damage last received by this living entity.
@@ -820,6 +830,20 @@ interface %world {
         get-bee-stingers-in-body: func() -> s32;
         /// Paper `setBeeStingersInBody`.
         set-bee-stingers-in-body: func(count: s32);
+        /// Bukkit `getArrowCooldown` (vanilla `removeArrowTime`): ticks until the next stuck arrow
+        /// falls out; at 0 or below the timer restarts from the arrow count.
+        get-arrow-cooldown: func() -> s32;
+        /// Bukkit `setArrowCooldown`.
+        set-arrow-cooldown: func(ticks: s32);
+        /// Paper `getBeeStingerCooldown` (vanilla `removeStingerTime`).
+        get-bee-stinger-cooldown: func() -> s32;
+        /// Paper `setBeeStingerCooldown`.
+        set-bee-stinger-cooldown: func(ticks: s32);
+        /// Bukkit `setCollidable`: false stops this entity pushing and being pushed by other
+        /// entities on the server (a player's own client still predicts pushes). Not saved.
+        set-collidable: func(collidable: bool);
+        /// Bukkit `isCollidable`.
+        is-collidable: func() -> bool;
         /// Paper `getKiller`: the player that last hurt this entity (vanilla `lastHurtByPlayer`).
         get-killer: func() -> option<entity>;
         /// Paper `isJumping` (vanilla `jumping`, the jump input of mobs and players).
@@ -1280,6 +1304,12 @@ interface %world {
         /// Paper `World.setSpawnLimit`: replaces the cap in the global and per-player mob counts;
         /// `none` goes back to vanilla's value. Not saved.
         set-spawn-limit: func(category: mob-category, limit: option<s32>);
+        /// Paper `World.getTicksPerSpawns`: natural spawning tries the category every this many
+        /// game ticks, 0 meaning never (vanilla: 1, creatures 400).
+        get-ticks-per-spawns: func(category: mob-category) -> u32;
+        /// Paper `World.setTicksPerSpawns`; `none` goes back to vanilla's schedule. The creature
+        /// value also replaces the 400-tick schedule of persistent spawns. Not saved.
+        set-ticks-per-spawns: func(category: mob-category, ticks: option<u32>);
 
         /// Paper `World.getRaids`.
         get-raids: func() -> list<raid-info>;

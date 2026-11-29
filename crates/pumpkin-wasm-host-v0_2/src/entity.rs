@@ -678,6 +678,26 @@ impl HostEntity for PluginHostState {
         Ok(())
     }
 
+    fn lock_freeze_ticks(
+        &mut self,
+        entity: Resource<Entity>,
+        locked: bool,
+    ) -> wasmtime::Result<()> {
+        self.get(&entity)?
+            .get_entity()
+            .freeze_locked
+            .store(locked, std::sync::atomic::Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn is_freeze_tick_locked(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
+        Ok(self
+            .get(&entity)?
+            .get_entity()
+            .freeze_locked
+            .load(std::sync::atomic::Ordering::Relaxed))
+    }
+
     fn get_max_freeze_ticks(&mut self, _entity: Resource<Entity>) -> wasmtime::Result<i32> {
         Ok(pumpkin_core::entity::Entity::MAX_FROZEN_TICKS)
     }

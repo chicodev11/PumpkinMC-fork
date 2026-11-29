@@ -130,7 +130,11 @@ impl LocalMobCapCalculator {
         let players = world.players.load();
         let mut active = Vec::with_capacity(players.len());
         for player in players.iter() {
-            if player.gamemode.load() == GameMode::Spectator {
+            if player.gamemode.load() == GameMode::Spectator
+                || !player
+                    .affects_spawning
+                    .load(std::sync::atomic::Ordering::Relaxed)
+            {
                 continue;
             }
             let entity = player.get_entity();
@@ -169,7 +173,11 @@ impl LocalMobCapCalculator {
         } else {
             let players = world.players.load();
             for player in players.iter() {
-                if player.gamemode.load() != GameMode::Spectator {
+                if player.gamemode.load() != GameMode::Spectator
+                    && player
+                        .affects_spawning
+                        .load(std::sync::atomic::Ordering::Relaxed)
+                {
                     let ppos = player.position();
                     let dx = x - ppos.x;
                     let dy = y - ppos.y;
@@ -236,6 +244,9 @@ impl LocalMobCapCalculator {
             // No snapshot means no counts yet: any non-spectator in range allows spawning.
             return world.players.load().iter().any(|player| {
                 player.gamemode.load() != GameMode::Spectator
+                    && player
+                        .affects_spawning
+                        .load(std::sync::atomic::Ordering::Relaxed)
                     && Self::calc_distance(chunk_pos, &player.position()) < 16384.0
             });
         }
@@ -515,6 +526,11 @@ pub fn get_filtered_spawning_categories(
         }
 
         if category.is_persistent && !spawn_passives {
+            continue;
+        }
+
+        // Bukkit `ticks-per-spawns` (every tick unless a plugin changed it).
+        if !category.is_persistent && !world.spawns_category_this_tick(category) {
             continue;
         }
 

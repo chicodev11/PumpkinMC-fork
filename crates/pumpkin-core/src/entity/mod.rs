@@ -1647,6 +1647,8 @@ pub struct Entity {
     /// The number of ticks the entity has been frozen (in powder snow)
     /// Max is 140 ticks (7 seconds). Increases by 1/tick in powder snow, decreases by 2/tick outside.
     pub frozen_ticks: AtomicI32,
+    /// Paper `lockFreezeTicks`: the game leaves `frozen_ticks` alone (saved as `Paper.FreezeLock`).
+    pub freeze_locked: AtomicBool,
     /// Set during block-collision processing when the entity is touching powder snow.
     pub is_in_powder_snow: AtomicBool,
     /// True if the entity was in powder snow during the previous tick.
@@ -1975,6 +1977,7 @@ impl Entity {
             fire_ticks: AtomicI32::new(-1),
             has_visual_fire: AtomicBool::new(false),
             frozen_ticks: AtomicI32::new(0),
+            freeze_locked: AtomicBool::new(false),
             is_in_powder_snow: AtomicBool::new(false),
             was_in_powder_snow: AtomicBool::new(false),
             removal_reason: AtomicCell::new(None),
@@ -4275,7 +4278,9 @@ impl Entity {
         let in_powder_snow = self.is_in_powder_snow();
         let old_frozen_ticks = self.frozen_ticks.load(Ordering::Relaxed);
 
-        let new_frozen_ticks = if in_powder_snow && can_freeze {
+        let new_frozen_ticks = if self.freeze_locked.load(Ordering::Relaxed) {
+            old_frozen_ticks
+        } else if in_powder_snow && can_freeze {
             // Increase frozen ticks when in powder snow
             (old_frozen_ticks + 1).min(Self::MAX_FROZEN_TICKS)
         } else {
@@ -7058,6 +7063,9 @@ impl Entity {
         }
 
         self.read_spawn_reason(nbt);
+        if nbt.get_bool("Paper.FreezeLock").unwrap_or(false) {
+            self.freeze_locked.store(true, Ordering::Relaxed);
+        }
     }
 
     /// Paper `Entity.saveWithoutId` extras: origin and spawn reason, readable by Paper too.
@@ -7078,6 +7086,9 @@ impl Entity {
         if let Some(reason) = self.spawn_reason.load() {
             nbt.put_string("Paper.SpawnReason", reason.bukkit_name().to_string());
             nbt.put_string("Pumpkin.SpawnReason", reason.name().to_string());
+        }
+        if self.freeze_locked.load(Ordering::Relaxed) {
+            nbt.put_bool("Paper.FreezeLock", true);
         }
     }
 

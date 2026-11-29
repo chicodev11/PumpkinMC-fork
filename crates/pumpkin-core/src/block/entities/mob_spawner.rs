@@ -144,8 +144,15 @@ impl MobSpawnerBlockEntity {
         if let Some(entity_type) = &self.entity_type.load() {
             let center = position.to_centered_f64();
             let max_player_dist_sq = (self.required_player_range as f64).powi(2);
+            // Vanilla `hasNearbyAlivePlayer` (no spectators, alive); Paper also skips players
+            // that do not affect spawning.
             let player_nearby = world.players.load().iter().any(|p| {
-                p.get_entity().pos.load().squared_distance_to_vec(&center) <= max_player_dist_sq
+                !p.is_spectator()
+                    && p.living_entity.health.load() > 0.0
+                    && p.affects_spawning.load(Ordering::Relaxed)
+                    && (self.required_player_range < 0
+                        || p.get_entity().pos.load().squared_distance_to_vec(&center)
+                            < max_player_dist_sq)
             });
 
             if !player_nearby {

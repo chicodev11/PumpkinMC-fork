@@ -294,6 +294,8 @@ pub struct World {
     pub raids: std::sync::Mutex<raid::Raids>,
     /// Paper `World.setSpawnLimit` per `MobCategory` id; negative uses the category's `max`.
     pub spawn_limits: [std::sync::atomic::AtomicI32; 8],
+    /// Paper `World.setTicksPerSpawns` per `MobCategory` id; negative uses vanilla's schedule.
+    pub ticks_per_spawn: [std::sync::atomic::AtomicI64; 8],
     /// End Dragon fight manager (only present in `THE_END` dimension).
     pub dragon_fight: Option<std::sync::Mutex<dragon_fight::DragonFight>>,
     pub spawn_state: ArcSwap<SpawnState>,
@@ -471,6 +473,7 @@ impl World {
             village_siege: village_siege::VillageSiege::default(),
             raids: std::sync::Mutex::new(raid::Raids::default()),
             spawn_limits: std::array::from_fn(|_| std::sync::atomic::AtomicI32::new(-1)),
+            ticks_per_spawn: std::array::from_fn(|_| std::sync::atomic::AtomicI64::new(-1)),
             dragon_fight,
             spawn_state: ArcSwap::new(Arc::new(SpawnState::empty())),
             natural_spawn_chunk_cache: std::sync::Mutex::new(NaturalSpawnChunkCache::default()),
@@ -689,6 +692,7 @@ impl World {
             players
                 .iter()
                 .filter(|player| spectators_generate_chunks || !player.is_spectator())
+                .filter(|player| player.affects_spawning.load(Relaxed))
                 // Paper `PlayerNaturallySpawnCreaturesEvent`: a cancelled player's chunks do
                 // not count toward natural spawning
                 .filter(|player| {
@@ -6962,6 +6966,38 @@ impl World {
             .unwrap_or(category.max)
     }
 
+    /// Paper `World.getTicksPerSpawns`: how often (in game ticks) natural spawning tries the
+    /// category, 0 meaning never. Vanilla: every tick, persistent categories (creatures) every 400.
+    #[must_use]
+    pub fn ticks_per_spawn(&self, category: &pumpkin_data::entity::MobCategory) -> u32 {
+        self.ticks_per_spawn
+            .get(category.id)
+            .map(|ticks| ticks.load(std::sync::atomic::Ordering::Relaxed))
+            .and_then(|ticks| u32::try_from(ticks).ok())
+            .unwrap_or(if category.is_persistent { 400 } else { 1 })
+    }
+
+    /// Paper `World.setTicksPerSpawns`; `None` goes back to vanilla's schedule.
+    pub fn set_ticks_per_spawn(
+        &self,
+        category: &pumpkin_data::entity::MobCategory,
+        ticks: Option<u32>,
+    ) {
+        if let Some(slot) = self.ticks_per_spawn.get(category.id) {
+            slot.store(
+                ticks.map_or(-1, i64::from),
+                std::sync::atomic::Ordering::Relaxed,
+            );
+        }
+    }
+
+    /// Whether natural spawning tries `category` on this game tick ([`Self::ticks_per_spawn`]).
+    #[must_use]
+    pub fn spawns_category_this_tick(&self, category: &pumpkin_data::entity::MobCategory) -> bool {
+        let ticks = self.ticks_per_spawn(category);
+        ticks != 0 && self.get_world_age() % i64::from(ticks) == 0
+    }
+
     /// Paper `World.setSpawnLimit`; `None` goes back to the category's `max`.
     pub fn set_spawn_limit(
         &self,
@@ -9214,9 +9250,10 @@ impl NaturalSpawnChunkCache {
 }
 
 /// Vanilla `ServerChunkCache.tickChunks` gates persistent categories on game
-/// time, so daylight changes do not shift the 400-tick schedule.
+/// time, so daylight changes do not shift the 400-tick schedule. Bukkit replaces the 400 with
+/// the animal (creature) `ticks-per-spawns`.
 fn spawn_persistent(world: &World) -> bool {
-    world.get_world_age() % 400 == 0
+    world.spawns_category_this_tick(&MobCategory::CREATURE)
 }
 
 fn spawn_list_for_tick(

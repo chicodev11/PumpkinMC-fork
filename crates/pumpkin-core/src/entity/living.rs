@@ -88,6 +88,11 @@ pub struct LivingEntity {
     pub client_break_speed_locked: AtomicBool,
     /// Tracks the remaining time until the entity can regenerate health.
     pub hurt_cooldown: AtomicI32,
+    /// Bukkit `maximumNoDamageTicks`: the hurt cooldown a full hit starts (vanilla 20); a
+    /// weaker hit only lands its excess while the cooldown is above half of it.
+    pub max_hurt_cooldown: AtomicI32,
+    /// Bukkit `setCollidable`: false stops this entity pushing and being pushed by others.
+    pub collides: AtomicBool,
     /// Arrows sticking out of the entity, synced so the client renders them.
     arrow_count: AtomicI32,
     remove_arrow_time: AtomicI32,
@@ -530,6 +535,8 @@ impl LivingEntity {
             health: AtomicCell::new(max_health), // Initial health value from attributes
             entity,
             hurt_cooldown: AtomicI32::new(0),
+            max_hurt_cooldown: AtomicI32::new(20),
+            collides: AtomicBool::new(true),
             arrow_count: AtomicI32::new(0),
             remove_arrow_time: AtomicI32::new(0),
             stinger_count: AtomicI32::new(0),
@@ -1500,6 +1507,24 @@ impl LivingEntity {
         );
     }
 
+    /// Bukkit `getArrowCooldown`: ticks until the next stuck arrow falls out.
+    pub fn arrow_cooldown(&self) -> i32 {
+        self.remove_arrow_time.load(Relaxed)
+    }
+
+    pub fn set_arrow_cooldown(&self, ticks: i32) {
+        self.remove_arrow_time.store(ticks, Relaxed);
+    }
+
+    /// Paper `getBeeStingerCooldown`: ticks until the next stuck stinger falls out.
+    pub fn stinger_cooldown(&self) -> i32 {
+        self.remove_stinger_time.load(Relaxed)
+    }
+
+    pub fn set_stinger_cooldown(&self, ticks: i32) {
+        self.remove_stinger_time.store(ticks, Relaxed);
+    }
+
     /// Stuck arrows and stingers fall out one at a time, faster the more there are.
     fn tick_stuck_count(count: i32, removal_time: &AtomicI32) -> bool {
         if count <= 0 {
@@ -2208,7 +2233,9 @@ impl LivingEntity {
     }
 
     pub(crate) fn push_entities(&self, dyn_self: &dyn EntityBase) {
-        if dyn_self.get_mob().is_some_and(|mob| !mob.pushes_entities()) {
+        if dyn_self.get_mob().is_some_and(|mob| !mob.pushes_entities())
+            || !self.collides.load(Relaxed)
+        {
             return;
         }
 
@@ -2623,7 +2650,10 @@ impl LivingEntity {
     /// Vanilla `LivingEntity.isPushable` for the caller's own `onClimbable`, without the
     /// unloaded-chunk short circuit: Pumpkin only ticks entities in ticking chunks.
     pub fn can_be_pushed(&self, on_climbable: bool) -> bool {
-        self.health.load() > 0.0 && !self.dead.load(Relaxed) && !on_climbable
+        self.health.load() > 0.0
+            && !self.dead.load(Relaxed)
+            && !on_climbable
+            && self.collides.load(Relaxed)
     }
 
     /// Stores the climb state of the end position, only from this entity's own tick.
@@ -2813,6 +2843,7 @@ impl LivingEntity {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .allow_flying
+                && !player.flying_fall_damage.load().unwrap_or(false)
         });
         if may_fly || self.is_immune_to_fall_damage() {
             return false;
@@ -4359,7 +4390,9 @@ impl LivingEntity {
         // Vanilla `hurtServer` damage cooldown, on the damage before armor: within it only
         // the part above the last hit lands
         let last_damage = self.last_damage_taken.load();
-        let (incoming, took_full_damage) = if self.hurt_cooldown.load(Relaxed) > 10
+        let max_hurt_cooldown = self.max_hurt_cooldown.load(Relaxed);
+        let (incoming, took_full_damage) = if self.hurt_cooldown.load(Relaxed) as f32
+            > max_hurt_cooldown as f32 / 2.0
             && !damage_type.has_tag(&tag::DamageType::MINECRAFT_BYPASSES_COOLDOWN)
         {
             if amount <= last_damage {
@@ -4367,7 +4400,7 @@ impl LivingEntity {
             }
             (amount - last_damage, false)
         } else {
-            self.hurt_cooldown.store(20, Relaxed);
+            self.hurt_cooldown.store(max_hurt_cooldown, Relaxed);
             (amount, true)
         };
         self.last_damage_taken.store(amount);

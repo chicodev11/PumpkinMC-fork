@@ -1093,6 +1093,25 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         Ok(())
     }
 
+    fn get_ticks_per_spawns(
+        &mut self,
+        world: Resource<World>,
+        category: pumpkin::plugin::world::MobCategory,
+    ) -> wasmtime::Result<u32> {
+        Ok(self.get(&world)?.ticks_per_spawn(mob_category(category)))
+    }
+
+    fn set_ticks_per_spawns(
+        &mut self,
+        world: Resource<World>,
+        category: pumpkin::plugin::world::MobCategory,
+        ticks: Option<u32>,
+    ) -> wasmtime::Result<()> {
+        self.get(&world)?
+            .set_ticks_per_spawn(mob_category(category), ticks);
+        Ok(())
+    }
+
     fn get_raids(
         &mut self,
         world: Resource<World>,

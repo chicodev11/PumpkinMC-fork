@@ -1339,7 +1339,10 @@ impl MobEntity {
 
         let nearest_dist_sq = players
             .iter()
-            .filter(|p| p.gamemode.load() != pumpkin_util::GameMode::Spectator)
+            .filter(|p| {
+                p.gamemode.load() != pumpkin_util::GameMode::Spectator
+                    && p.affects_spawning.load(Relaxed)
+            })
             .map(|p| {
                 let pp = p.get_entity().pos.load();
                 let dx = pp.x - pos.x;

@@ -769,6 +769,12 @@ pub struct Player {
     pub warden_spawn_tracker: std::sync::Mutex<WardenSpawnTracker>,
     pub score: AtomicI32,
     pub spawn_extra_particles_on_fall: AtomicBool,
+    /// Paper `setAffectsSpawning`: false hides this player from natural spawning, mob caps,
+    /// spawners and mob despawning, like a spectator.
+    pub affects_spawning: AtomicBool,
+    /// Paper `setFlyingFallDamage`: `Some(true)` takes fall damage even while allowed to fly;
+    /// `None` (not set) behaves like `Some(false)`, vanilla.
+    pub flying_fall_damage: AtomicCell<Option<bool>>,
     pub post_effects: std::sync::Mutex<Vec<String>>,
     /// Inbound packets waiting to be processed during player tick.
     pub inbound_packets: SegQueue<RawPacket>,
@@ -1147,6 +1153,8 @@ impl Player {
             warden_spawn_tracker: std::sync::Mutex::new(WardenSpawnTracker::default()),
             score: AtomicI32::new(0),
             spawn_extra_particles_on_fall: AtomicBool::new(false),
+            affects_spawning: AtomicBool::new(true),
+            flying_fall_damage: AtomicCell::new(None),
             post_effects: std::sync::Mutex::new(Vec::new()),
             inbound_packets: SegQueue::new(),
             creative_ranges_applied: AtomicBool::new(false),
@@ -4935,7 +4943,13 @@ impl Player {
 
     /// Updates the client of the player's current permission level.
     pub fn send_permission_lvl_update(&self) {
-        let status = match self.permission_lvl.load() {
+        self.send_op_level(self.permission_lvl.load());
+    }
+
+    /// Paper `sendOpLevel`: tells the client a permission level (what it unlocks, like the F3
+    /// game mode switcher) without changing the server-side one.
+    pub fn send_op_level(&self, level: PermissionLvl) {
+        let status = match level {
             PermissionLvl::Zero => EntityStatus::PermissionLevelAll,
             PermissionLvl::One => EntityStatus::PermissionLevelModerators,
             PermissionLvl::Two => EntityStatus::PermissionLevelGamemasters,

@@ -322,7 +322,10 @@ mod tests {
             // Paper's tag reads back to a reason (lossy for the shared Bukkit names).
             let bukkit = reason.bukkit_name();
             if bukkit != "DEFAULT" {
-                assert!(EntitySpawnReason::from_bukkit_name(bukkit).is_some(), "{bukkit}");
+                assert!(
+                    EntitySpawnReason::from_bukkit_name(bukkit).is_some(),
+                    "{bukkit}"
+                );
             }
         }
         assert_eq!(

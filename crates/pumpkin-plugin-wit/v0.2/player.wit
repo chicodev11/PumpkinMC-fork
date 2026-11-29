@@ -1197,6 +1197,18 @@ interface player {
         get-death-screen-score: func() -> s32;
         /// Paper `setDeathScreenScore`: the score the death screen shows.
         set-death-screen-score: func(score: s32);
+        /// Paper `sendOpLevel`: tells the client a permission level (what it unlocks, such as the
+        /// F3+F4 game mode switcher) without changing the server-side level.
+        send-op-level: func(level: permission-level);
+        /// Paper `getAffectsSpawning`.
+        get-affects-spawning: func() -> bool;
+        /// Paper `setAffectsSpawning`: false leaves the player out of natural spawning, mob caps,
+        /// mob spawners and mob despawn distance, like a spectator. Not saved.
+        set-affects-spawning: func(affects: bool);
+        /// Paper `hasFlyingFallDamage`: `none` is not set (vanilla, no fall damage while allowed to fly).
+        get-flying-fall-damage: func() -> option<bool>;
+        /// Paper `setFlyingFallDamage`: `some(true)` takes fall damage even while allowed to fly.
+        set-flying-fall-damage: func(flying-fall-damage: option<bool>);
         /// Sets whether the player is invulnerable to damage.
         set-invulnerable: func(invulnerable: bool);
 

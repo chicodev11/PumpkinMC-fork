@@ -2560,6 +2560,52 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         Ok(())
     }
 
+    fn send_op_level(
+        &mut self,
+        player: Resource<Player>,
+        level: pumpkin::plugin::permission::PermissionLevel,
+    ) -> wasmtime::Result<()> {
+        self.get(&player)?
+            .send_op_level(from_wit_permission_level(level));
+        Ok(())
+    }
+
+    fn get_affects_spawning(&mut self, player: Resource<Player>) -> wasmtime::Result<bool> {
+        Ok(self
+            .get(&player)?
+            .affects_spawning
+            .load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    fn set_affects_spawning(
+        &mut self,
+        player: Resource<Player>,
+        affects: bool,
+    ) -> wasmtime::Result<()> {
+        self.get(&player)?
+            .affects_spawning
+            .store(affects, std::sync::atomic::Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn get_flying_fall_damage(
+        &mut self,
+        player: Resource<Player>,
+    ) -> wasmtime::Result<Option<bool>> {
+        Ok(self.get(&player)?.flying_fall_damage.load())
+    }
+
+    fn set_flying_fall_damage(
+        &mut self,
+        player: Resource<Player>,
+        flying_fall_damage: Option<bool>,
+    ) -> wasmtime::Result<()> {
+        self.get(&player)?
+            .flying_fall_damage
+            .store(flying_fall_damage);
+        Ok(())
+    }
+
     fn set_walk_speed(&mut self, player: Resource<Player>, speed: f32) -> wasmtime::Result<()> {
         let player = self.get(&player)?;
         player.set_walk_speed(speed);
