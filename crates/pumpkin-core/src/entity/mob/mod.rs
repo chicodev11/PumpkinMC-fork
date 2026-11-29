@@ -167,6 +167,9 @@ pub struct MobEntity {
     pub position_target_range: AtomicI32,
     /// Set while a leash holds the home, so dropping the leash clears it.
     was_leashed: AtomicBool,
+    /// Paper `Mob.setAware`: an unaware mob skips its AI step (goals, brain, navigation,
+    /// controls) but still moves, falls and takes damage. Saved as `Bukkit.Aware`.
+    pub aware: AtomicBool,
     pub love_ticks: AtomicI32,
     pub breeding_cooldown: AtomicI32,
     pub breeder: AtomicCell<Option<Uuid>>,
@@ -312,6 +315,7 @@ impl MobEntity {
             move_control: std::sync::Mutex::new(Box::new(MoveControl::default())),
             jump_control: std::sync::Mutex::new(JumpControl::default()),
             body_rotation_control: std::sync::Mutex::new(BodyRotationControl::default()),
+            aware: AtomicBool::new(true),
             brain: std::sync::Mutex::new(None),
             brain_memory_clear_requested: AtomicBool::new(false),
             brain_refresh_requested: AtomicBool::new(false),
@@ -486,6 +490,9 @@ impl MobEntity {
     /// Vanilla `Mob.serverAiStep`: sensing, goals, navigation and controls.
     pub fn server_ai_step(&self, mob: &dyn Mob, caller: &dyn EntityBase) {
         self.living_entity.no_action_time.fetch_add(1, Relaxed);
+        if !self.aware.load(Relaxed) {
+            return;
+        }
         let tick_count = self.living_entity.entity.tick_count.load(Relaxed);
         let entity_id = self.living_entity.entity.entity_id;
 
@@ -917,6 +924,10 @@ impl MobEntity {
         if self.is_no_ai() {
             nbt.put_bool("NoAI", true);
         }
+        // Paper writes the flag always; only unaware mobs need it here.
+        if !self.aware.load(Relaxed) {
+            nbt.put_bool("Bukkit.Aware", false);
+        }
     }
 
     pub fn read_mob_nbt(&self, nbt: &NbtCompound) {
@@ -945,6 +956,8 @@ impl MobEntity {
         self.death_loot_table_seed
             .store(nbt.get_long("DeathLootTableSeed").unwrap_or(0), Relaxed);
         self.set_no_ai(nbt.get_bool("NoAI").unwrap_or(false));
+        self.aware
+            .store(nbt.get_bool("Bukkit.Aware").unwrap_or(true), Relaxed);
         self.living_entity
             .apply_current_equipment_attribute_modifiers();
     }

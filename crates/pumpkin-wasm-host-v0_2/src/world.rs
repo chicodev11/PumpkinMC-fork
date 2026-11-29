@@ -17,12 +17,12 @@ use crate::pumpkin::plugin::game_rules::{
 };
 use crate::pumpkin::plugin::world::{
     Block as WitBlock, BlockDirection as WitBlockDirection, BlockEntityType,
-    BlockFlags as WitBlockFlags, BlockPos as WitBlockPos, BlockState as WitBlockState,
-    BlockStateInfo as WitBlockStateInfo, BoundingBox as WitBoundingBox, Chunk as WitChunk,
-    Flammable as WitFlammable, NoteblockInstrument as WitNoteblockInstrument,
-    PistonBehavior as WitPistonBehavior, RayTraceBlockResult as WitRayTraceBlockResult,
-    RayTraceEntityResult as WitRayTraceEntityResult, WorldBorder as WitWorldBorder,
-    WorldSpawnLocation as WitWorldSpawnLocation,
+    BlockFlags as WitBlockFlags, BlockPos as WitBlockPos, BlockSoundGroup as WitBlockSoundGroup,
+    BlockState as WitBlockState, BlockStateInfo as WitBlockStateInfo,
+    BoundingBox as WitBoundingBox, Chunk as WitChunk, Flammable as WitFlammable,
+    NoteblockInstrument as WitNoteblockInstrument, PistonBehavior as WitPistonBehavior,
+    RayTraceBlockResult as WitRayTraceBlockResult, RayTraceEntityResult as WitRayTraceEntityResult,
+    WorldBorder as WitWorldBorder, WorldSpawnLocation as WitWorldSpawnLocation,
 };
 use crate::pumpkin::{self, plugin::world::World};
 use pumpkin_core::block::entities::banner::BannerBlockEntity as InternalBannerBlockEntity;
@@ -500,6 +500,42 @@ impl pumpkin::plugin::world::Host for PluginHostState {
             WitBlockStateInfo { name, properties }
         }));
         Ok(result.ok())
+    }
+
+    fn get_block_state_sound_group(
+        &mut self,
+        state_id: u16,
+    ) -> wasmtime::Result<Option<WitBlockSoundGroup>> {
+        let Some(bsid) = BlockStateId::new(state_id) else {
+            return Ok(None);
+        };
+        let sound_type = pumpkin_data::BlockState::from_id(bsid).get_sound_type();
+        let vanilla = |sound: pumpkin_data::sound::Sound| format!("minecraft:{}", sound.to_name());
+        let custom =
+            pumpkin_data::custom_block::state_info(bsid).and_then(|info| info.sounds.as_ref());
+        let name = sound_type.name.to_string();
+        Ok(Some(custom.map_or_else(
+            || WitBlockSoundGroup {
+                name: name.clone(),
+                volume: sound_type.volume,
+                pitch: sound_type.pitch,
+                break_sound: vanilla(sound_type.break_sound),
+                step_sound: vanilla(sound_type.step_sound),
+                place_sound: vanilla(sound_type.place_sound),
+                hit_sound: vanilla(sound_type.hit_sound),
+                fall_sound: vanilla(sound_type.fall_sound),
+            },
+            |sounds| WitBlockSoundGroup {
+                name: name.clone(),
+                volume: sounds.volume,
+                pitch: sounds.pitch,
+                break_sound: sounds.break_sound.clone(),
+                step_sound: sounds.step_sound.clone(),
+                place_sound: sounds.place_sound.clone(),
+                hit_sound: sounds.hit_sound.clone(),
+                fall_sound: sounds.fall_sound.clone(),
+            },
+        )))
     }
 
     fn get_block_by_id(&mut self, id: u16) -> wasmtime::Result<Option<WitBlock>> {

@@ -318,17 +318,11 @@ impl HostEntity for PluginHostState {
 
     fn get_spawn_reason(&mut self, entity: Resource<Entity>) -> wasmtime::Result<Option<String>> {
         let entity = self.get(&entity)?;
-        Ok(entity.get_entity().spawn_reason.load().map(|reason| {
-            let name = format!("{reason:?}");
-            let mut snake = String::with_capacity(name.len() + 4);
-            for (index, ch) in name.chars().enumerate() {
-                if ch.is_ascii_uppercase() && index > 0 {
-                    snake.push('_');
-                }
-                snake.push(ch.to_ascii_lowercase());
-            }
-            snake
-        }))
+        Ok(entity
+            .get_entity()
+            .spawn_reason
+            .load()
+            .map(|reason| reason.name().to_string()))
     }
 
     fn get_origin(
@@ -624,6 +618,37 @@ impl HostEntity for PluginHostState {
     fn is_in_water_or_rain(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
         let entity = self.get(&entity)?;
         Ok(entity.get_entity().is_in_water_or_rain())
+    }
+
+    fn is_in_rain(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
+        Ok(self.get(&entity)?.get_entity().is_in_rain())
+    }
+
+    fn is_in_bubble_column(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
+        Ok(self.get(&entity)?.get_entity().is_in_bubble_column())
+    }
+
+    fn is_in_water_or_bubble_column(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
+        let entity = self.get(&entity)?.get_entity();
+        Ok(entity.is_in_water() || entity.is_in_bubble_column())
+    }
+
+    fn is_in_water_or_rain_or_bubble_column(
+        &mut self,
+        entity: Resource<Entity>,
+    ) -> wasmtime::Result<bool> {
+        let entity = self.get(&entity)?.get_entity();
+        Ok(entity.is_in_water() || entity.is_in_rain() || entity.is_in_bubble_column())
+    }
+
+    fn is_allied_to(
+        &mut self,
+        entity: Resource<Entity>,
+        other: Resource<Entity>,
+    ) -> wasmtime::Result<bool> {
+        let entity = self.get(&entity)?.clone();
+        let other = self.get(&other)?.clone();
+        Ok(entity.is_allied_to(other.as_ref()))
     }
 
     fn is_valid(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {

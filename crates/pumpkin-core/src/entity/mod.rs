@@ -4427,15 +4427,26 @@ impl Entity {
     }
 
     pub fn is_in_water_or_rain(&self) -> bool {
+        self.is_in_water() || self.is_in_rain()
+    }
+
+    /// Vanilla `Entity.isInRain`: rain falls at the feet or at the top of the box.
+    #[must_use]
+    pub fn is_in_rain(&self) -> bool {
         let world = self.world.load();
         let pos = self.block_pos.load();
-        self.is_in_water()
-            || world.is_raining_at(&pos)
+        world.is_raining_at(&pos)
             || world.is_raining_at(&BlockPos::new(
                 pos.0.x,
                 self.bounding_box.load().max.y.floor() as i32,
                 pos.0.z,
             ))
+    }
+
+    /// Vanilla `Entity.isInBubbleColumn`: the block at the entity's position is a bubble column.
+    #[must_use]
+    pub fn is_in_bubble_column(&self) -> bool {
+        self.world.load().get_block(&self.block_pos.load()) == &Block::BUBBLE_COLUMN
     }
 
     /// Vanilla `Entity.isInClouds`: the body reaches the visible cloud layer (up to 4 blocks
@@ -6905,18 +6916,7 @@ impl Entity {
             nbt.put_compound("data", custom_data.clone());
         }
 
-        // Paper `Entity.saveWithoutId`: the origin, readable by Paper servers too.
-        if let Some((origin, world_uuid)) = self.origin.load() {
-            nbt.put(
-                "Paper.Origin",
-                NbtTag::List(vec![
-                    NbtTag::Double(origin.x),
-                    NbtTag::Double(origin.y),
-                    NbtTag::Double(origin.z),
-                ]),
-            );
-            nbt.put_uuid("Paper.OriginWorld", world_uuid);
-        }
+        self.write_paper_data(nbt);
     }
 
     fn read_placement_nbt(&self, nbt: &NbtCompound) {
@@ -7055,6 +7055,44 @@ impl Entity {
                 .unwrap_or_else(|| self.world.load().uuid);
             self.origin
                 .store(Some((Vector3::new(*x, *y, *z), world_uuid)));
+        }
+
+        self.read_spawn_reason(nbt);
+    }
+
+    /// Paper `Entity.saveWithoutId` extras: origin and spawn reason, readable by Paper too.
+    fn write_paper_data(&self, nbt: &mut NbtCompound) {
+        if let Some((origin, world_uuid)) = self.origin.load() {
+            nbt.put(
+                "Paper.Origin",
+                NbtTag::List(vec![
+                    NbtTag::Double(origin.x),
+                    NbtTag::Double(origin.y),
+                    NbtTag::Double(origin.z),
+                ]),
+            );
+            nbt.put_uuid("Paper.OriginWorld", world_uuid);
+        }
+        // Paper saves `Paper.SpawnReason` as a Bukkit `SpawnReason` name; the exact vanilla
+        // reason goes next to it because the Bukkit names do not map back one to one.
+        if let Some(reason) = self.spawn_reason.load() {
+            nbt.put_string("Paper.SpawnReason", reason.bukkit_name().to_string());
+            nbt.put_string("Pumpkin.SpawnReason", reason.name().to_string());
+        }
+    }
+
+    /// The exact vanilla reason first, then Paper's Bukkit name.
+    fn read_spawn_reason(&self, nbt: &NbtCompound) {
+        use crate::entity::mob::spawn::EntitySpawnReason;
+        let spawn_reason = nbt
+            .get_string("Pumpkin.SpawnReason")
+            .and_then(EntitySpawnReason::from_name)
+            .or_else(|| {
+                nbt.get_string("Paper.SpawnReason")
+                    .and_then(EntitySpawnReason::from_bukkit_name)
+            });
+        if spawn_reason.is_some() {
+            self.spawn_reason.store(spawn_reason);
         }
     }
 

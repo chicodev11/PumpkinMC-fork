@@ -493,7 +493,8 @@ interface %world {
         is-leashed: func() -> bool;
         /// Paper `getEntitySpawnReason`: vanilla's `EntitySpawnReason` of the last mob spawn, in
         /// lower snake case (`natural`, `chunk_generation`, `spawner`, `breeding`, `command`,
-        /// `spawn_item_use`, ...). None for entities that never ran a mob spawn (not saved).
+        /// `spawn_item_use`, ...). None for entities that never ran a mob spawn. Saved as Paper's `Paper.SpawnReason` (Bukkit
+        /// name) plus the exact vanilla reason.
         get-spawn-reason: func() -> option<string>;
         /// Paper `getOrigin`: where the entity was first added to a world, and that world's UUID.
         get-origin: func() -> option<tuple<position, uuid>>;
@@ -581,6 +582,17 @@ interface %world {
         is-in-water: func() -> bool;
         is-in-lava: func() -> bool;
         is-in-water-or-rain: func() -> bool;
+        /// Paper `isInRain` (vanilla `Entity.isInRain`).
+        is-in-rain: func() -> bool;
+        /// Paper `isInBubbleColumn`.
+        is-in-bubble-column: func() -> bool;
+        /// Paper `isInWaterOrBubbleColumn`.
+        is-in-water-or-bubble-column: func() -> bool;
+        /// Paper `isInWaterOrRainOrBubbleColumn`.
+        is-in-water-or-rain-or-bubble-column: func() -> bool;
+        /// Paper `isAlliedTo` (vanilla `Entity.isAlliedTo`): the same entity, the same team,
+        /// or an ally by type (tamed pets and their owner, raiders, ...).
+        is-allied-to: func(other: borrow<entity>) -> bool;
 
         /// Returns whether this entity is still valid (alive and not removed from the world).
         is-valid: func() -> bool;
@@ -788,6 +800,16 @@ interface %world {
         get-active-item-hand: func() -> option<hand>;
         /// Paper `getActiveItemRemainingTime` (vanilla `useItemRemaining`), 0 when not using.
         get-active-item-remaining-ticks: func() -> s32;
+        /// Paper `startUsingItem` (vanilla `LivingEntity.startUsingItem`): starts using the item
+        /// in `hand` for its full use duration. Nothing happens with an empty hand or while
+        /// another item is in use.
+        start-using-item: func(hand: hand);
+        /// Paper `clearActiveItem` (vanilla `stopUsingItem`): stops using the item without
+        /// releasing it (a drawn bow does not shoot).
+        clear-active-item: func();
+        /// Paper `canBreatheUnderwater`: the entity type is in `#can_breathe_under_water`, or the
+        /// mob overrides it (sulfur cubes).
+        can-breathe-underwater: func() -> bool;
         /// Paper `isHandRaised`: an item is being used.
         is-hand-raised: func() -> bool;
         /// Paper `getArrowsInBody`.
@@ -830,6 +852,12 @@ interface %world {
         remove-ai-goal: async func(key: string) -> u32;
         set-ai-disabled: func(disabled: bool);
         is-ai-disabled: func() -> bool;
+        /// Paper `setAware`: an unaware mob skips its AI step (goals, brain, navigation, move and
+        /// look controls) but still moves, falls and takes damage, unlike `set-ai-disabled`.
+        /// Saved as `Bukkit.Aware`.
+        set-aware: func(aware: bool);
+        /// Paper `isAware`.
+        is-aware: func() -> bool;
         /// Paper `isLeftHanded`.
         is-left-handed: func() -> bool;
         /// Paper `setLeftHanded`.
@@ -1593,6 +1621,25 @@ interface %world {
     /// Resolves a block state ID back to its block name and properties.
     /// Returns none if the state ID is unknown.
     block-state-to-info: func(state-id: u16) -> option<block-state-info>;
+
+    /// Paper `SoundGroup` (vanilla `SoundType`): the sounds a block state makes. Sounds are
+    /// namespaced ids (`minecraft:block.stone.break`); a custom block's resource pack sounds
+    /// replace the vanilla group's, and an empty string means that sound is silent.
+    record block-sound-group {
+        /// The vanilla `SoundType` constant name, e.g. `STONE` or `WOOD`.
+        name: string,
+        volume: f32,
+        pitch: f32,
+        break-sound: string,
+        step-sound: string,
+        place-sound: string,
+        hit-sound: string,
+        fall-sound: string,
+    }
+
+    /// Paper `BlockData.getSoundGroup()` / `Block.getBlockSoundGroup()`. None if the state ID is
+    /// unknown.
+    get-block-state-sound-group: func(state-id: u16) -> option<block-sound-group>;
 
     /// Gets a block type by its numerical block ID.
     get-block-by-id: func(id: u16) -> option<block>;

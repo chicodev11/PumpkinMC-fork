@@ -513,6 +513,25 @@ impl HostMob for PluginHostState {
         Ok(entity.get_base_experience_reward())
     }
 
+    fn set_aware(&mut self, this: Resource<WitMob>, aware: bool) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?;
+        if let Some(mob) = entity.get_mob() {
+            mob.get_mob_entity()
+                .aware
+                .store(aware, std::sync::atomic::Ordering::Relaxed);
+        }
+        Ok(())
+    }
+
+    fn is_aware(&mut self, this: Resource<WitMob>) -> wasmtime::Result<bool> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_mob().is_some_and(|mob| {
+            mob.get_mob_entity()
+                .aware
+                .load(std::sync::atomic::Ordering::Relaxed)
+        }))
+    }
+
     fn is_ai_disabled(&mut self, this: Resource<WitMob>) -> wasmtime::Result<bool> {
         let entity = self.get(&this)?;
         Ok(entity

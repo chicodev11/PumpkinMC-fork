@@ -1189,6 +1189,14 @@ interface player {
         set-fly-speed: func(speed: f32);
         /// Sets the player's walking speed.
         set-walk-speed: func(speed: f32);
+        /// Paper `getFlySpeed` (vanilla abilities fly speed, 0.05 by default).
+        get-fly-speed: func() -> f32;
+        /// Paper `getWalkSpeed` (vanilla abilities walk speed, 0.1 by default).
+        get-walk-speed: func() -> f32;
+        /// Paper `getDeathScreenScore` (vanilla `Player.getScore`, saved as `Score`).
+        get-death-screen-score: func() -> s32;
+        /// Paper `setDeathScreenScore`: the score the death screen shows.
+        set-death-screen-score: func(score: s32);
         /// Sets whether the player is invulnerable to damage.
         set-invulnerable: func(invulnerable: bool);
 

@@ -2536,6 +2536,30 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         Ok(())
     }
 
+    fn get_fly_speed(&mut self, player: Resource<Player>) -> wasmtime::Result<f32> {
+        let player = self.get(&player)?;
+        Ok(player.abilities.lock_ignore_poison().fly_speed)
+    }
+
+    fn get_walk_speed(&mut self, player: Resource<Player>) -> wasmtime::Result<f32> {
+        let player = self.get(&player)?;
+        Ok(player.abilities.lock_ignore_poison().walk_speed)
+    }
+
+    fn get_death_screen_score(&mut self, player: Resource<Player>) -> wasmtime::Result<i32> {
+        let player = self.get(&player)?;
+        Ok(player.score.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
+    fn set_death_screen_score(
+        &mut self,
+        player: Resource<Player>,
+        score: i32,
+    ) -> wasmtime::Result<()> {
+        self.get(&player)?.set_score(score);
+        Ok(())
+    }
+
     fn set_walk_speed(&mut self, player: Resource<Player>, speed: f32) -> wasmtime::Result<()> {
         let player = self.get(&player)?;
         player.set_walk_speed(speed);

@@ -193,6 +193,58 @@ impl HostLivingEntity for PluginHostState {
         )
     }
 
+    fn start_using_item(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+        hand: crate::pumpkin::plugin::common::Hand,
+    ) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?.clone();
+        let Some(living) = entity.get_living_entity() else {
+            return Ok(());
+        };
+        let hand = match hand {
+            crate::pumpkin::plugin::common::Hand::Left => pumpkin_util::Hand::Left,
+            crate::pumpkin::plugin::common::Hand::Right => pumpkin_util::Hand::Right,
+        };
+        let stack = living.get_stack_in_hand(entity.as_ref(), hand);
+        if stack.is_empty() || living.item_in_use.lock_ignore_poison().is_some() {
+            return Ok(());
+        }
+        let duration = stack.get_max_use_time();
+        living.set_active_hand(hand, stack, duration);
+        if let Some(player) = entity.get_player() {
+            player.start_using_item(hand);
+        }
+        Ok(())
+    }
+
+    fn clear_active_item(&mut self, this: Resource<WitLivingEntity>) -> wasmtime::Result<()> {
+        let entity = self.get(&this)?.clone();
+        if let Some(living) = entity.get_living_entity() {
+            living.clear_active_hand();
+        }
+        if let Some(player) = entity.get_player() {
+            player.stop_using_item();
+        }
+        Ok(())
+    }
+
+    fn can_breathe_underwater(
+        &mut self,
+        this: Resource<WitLivingEntity>,
+    ) -> wasmtime::Result<bool> {
+        let entity = self.get(&this)?;
+        Ok(entity.get_mob().map_or_else(
+            || {
+                pumpkin_data::tag::Taggable::has_tag(
+                    entity.get_entity().entity_type,
+                    &pumpkin_data::tag::EntityType::MINECRAFT_CAN_BREATHE_UNDER_WATER,
+                )
+            },
+            pumpkin_core::entity::mob::Mob::can_breathe_underwater,
+        ))
+    }
+
     fn get_active_item_remaining_ticks(
         &mut self,
         this: Resource<WitLivingEntity>,

@@ -146,6 +146,108 @@ pub enum EntitySpawnReason {
 }
 
 impl EntitySpawnReason {
+    const ALL: [Self; 19] = [
+        Self::Natural,
+        Self::ChunkGeneration,
+        Self::Spawner,
+        Self::Structure,
+        Self::Breeding,
+        Self::MobSummoned,
+        Self::Jockey,
+        Self::Event,
+        Self::Conversion,
+        Self::Reinforcement,
+        Self::Triggered,
+        Self::Bucket,
+        Self::SpawnItemUse,
+        Self::Command,
+        Self::Dispenser,
+        Self::Patrol,
+        Self::TrialSpawner,
+        Self::Load,
+        Self::DimensionTravel,
+    ];
+
+    /// The vanilla constant name in lower snake case (`chunk_generation`, `spawn_item_use`).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Natural => "natural",
+            Self::ChunkGeneration => "chunk_generation",
+            Self::Spawner => "spawner",
+            Self::Structure => "structure",
+            Self::Breeding => "breeding",
+            Self::MobSummoned => "mob_summoned",
+            Self::Jockey => "jockey",
+            Self::Event => "event",
+            Self::Conversion => "conversion",
+            Self::Reinforcement => "reinforcement",
+            Self::Triggered => "triggered",
+            Self::Bucket => "bucket",
+            Self::SpawnItemUse => "spawn_item_use",
+            Self::Command => "command",
+            Self::Dispenser => "dispenser",
+            Self::Patrol => "patrol",
+            Self::TrialSpawner => "trial_spawner",
+            Self::Load => "load",
+            Self::DimensionTravel => "dimension_travel",
+        }
+    }
+
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|reason| reason.name() == name)
+    }
+
+    /// The closest Bukkit `CreatureSpawnEvent.SpawnReason`, for Paper's `Paper.SpawnReason` tag.
+    #[must_use]
+    pub const fn bukkit_name(self) -> &'static str {
+        match self {
+            Self::Natural => "NATURAL",
+            Self::ChunkGeneration | Self::Structure => "CHUNK_GEN",
+            Self::Spawner => "SPAWNER",
+            Self::Breeding => "BREEDING",
+            Self::Jockey => "JOCKEY",
+            Self::Reinforcement => "REINFORCEMENTS",
+            Self::Triggered => "TRAP",
+            Self::Bucket => "BUCKET",
+            Self::SpawnItemUse => "SPAWNER_EGG",
+            Self::Command => "COMMAND",
+            Self::Dispenser => "DISPENSE_EGG",
+            Self::Patrol => "PATROL",
+            Self::TrialSpawner => "TRIAL_SPAWNER",
+            Self::DimensionTravel => "NETHER_PORTAL",
+            Self::MobSummoned | Self::Event | Self::Conversion | Self::Load => "DEFAULT",
+        }
+    }
+
+    /// Reads a Bukkit spawn reason name back (entities saved by Paper); Bukkit reasons without a
+    /// vanilla counterpart give None.
+    #[must_use]
+    pub fn from_bukkit_name(name: &str) -> Option<Self> {
+        Some(match name {
+            "NATURAL" => Self::Natural,
+            "CHUNK_GEN" => Self::ChunkGeneration,
+            "SPAWNER" => Self::Spawner,
+            "BREEDING" | "EGG" | "OCELOT_BABY" => Self::Breeding,
+            "JOCKEY" | "MOUNT" => Self::Jockey,
+            "REINFORCEMENTS" | "VILLAGE_DEFENSE" => Self::Reinforcement,
+            "TRAP" | "LIGHTNING" => Self::Triggered,
+            "BUCKET" => Self::Bucket,
+            "SPAWNER_EGG" => Self::SpawnItemUse,
+            "COMMAND" => Self::Command,
+            "DISPENSE_EGG" => Self::Dispenser,
+            "PATROL" => Self::Patrol,
+            "TRIAL_SPAWNER" => Self::TrialSpawner,
+            "NETHER_PORTAL" => Self::DimensionTravel,
+            "RAID" | "VILLAGE_INVASION" => Self::Event,
+            "INFECTION" | "CURED" | "DROWNED" | "PIGLIN_ZOMBIFIED" | "FROZEN" | "METAMORPHOSIS" => {
+                Self::Conversion
+            }
+            _ => return None,
+        })
+    }
+
     #[must_use]
     pub const fn is_spawner(self) -> bool {
         matches!(self, Self::Spawner | Self::TrialSpawner)
@@ -206,5 +308,26 @@ impl MobEntity {
             std::sync::atomic::Ordering::Relaxed,
         );
         entity.refresh_dimensions();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::EntitySpawnReason;
+
+    #[test]
+    fn spawn_reason_names_round_trip() {
+        for reason in EntitySpawnReason::ALL {
+            assert_eq!(EntitySpawnReason::from_name(reason.name()), Some(reason));
+            // Paper's tag reads back to a reason (lossy for the shared Bukkit names).
+            let bukkit = reason.bukkit_name();
+            if bukkit != "DEFAULT" {
+                assert!(EntitySpawnReason::from_bukkit_name(bukkit).is_some(), "{bukkit}");
+            }
+        }
+        assert_eq!(
+            EntitySpawnReason::from_bukkit_name("SPAWNER_EGG"),
+            Some(EntitySpawnReason::SpawnItemUse)
+        );
     }
 }

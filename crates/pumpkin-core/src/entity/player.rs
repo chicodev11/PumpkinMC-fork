@@ -6476,6 +6476,19 @@ impl Player {
         self.send_abilities_update();
     }
 
+    /// Vanilla `Player.setScore` (Paper `setDeathScreenScore`): the score shown on the death
+    /// screen, synced through the player's entity data.
+    pub fn set_score(&self, score: i32) {
+        self.score.store(score, Ordering::Relaxed);
+        self.living_entity.entity.send_meta_data(
+            &[pumpkin_protocol::java::client::play::Metadata::new(
+                pumpkin_data::tracked_data::player::DATA_SCORE_ID,
+                VarInt(score),
+            )],
+            None,
+        );
+    }
+
     pub fn set_walk_speed(&self, speed: f32) {
         self.abilities
             .lock()
