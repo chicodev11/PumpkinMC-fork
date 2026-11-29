@@ -606,6 +606,8 @@ pub struct Player {
     pub ender_chest_inventory: Arc<EnderChestInventory>,
     /// The player's configuration settings. Changes when the player changes their settings.
     pub config: ArcSwap<PlayerConfig>,
+    /// Paper `Player.setViewDistance`: this player's server-side view distance (0 = the server's).
+    pub view_distance_override: std::sync::atomic::AtomicU8,
     /// The player's current gamemode (e.g., Survival, Creative, Adventure).
     pub gamemode: AtomicCell<GameMode>,
     /// The player's previous gamemode
@@ -1012,6 +1014,7 @@ impl Player {
             living_entity,
             shoulders: Mutex::new(shoulders::Shoulders::default()),
             config: ArcSwap::new(Arc::new(config)),
+            view_distance_override: std::sync::atomic::AtomicU8::new(0),
             advancements: Arc::new(Mutex::new(
                 server
                     .advancement_manager
@@ -6220,6 +6223,30 @@ impl Player {
         let health = self.living_entity.health.load();
         self.living_entity
             .damage(self, health + 10.0, DamageType::OUT_OF_WORLD);
+    }
+
+    /// Paper `setViewDistance` (`None` resets to the server's): tells the Java client the new
+    /// chunk radius (`ClientboundSetChunkCacheRadiusPacket`) and reloads the watched chunks.
+    pub fn set_view_distance(self: &Arc<Self>, distance: Option<u8>) {
+        self.view_distance_override
+            .store(distance.map_or(0, |d| d.clamp(2, 32)), Ordering::Relaxed);
+        self.resend_view_distance();
+    }
+
+    /// Sends the server view distance to the client and re-runs chunk loading around it.
+    pub fn resend_view_distance(self: &Arc<Self>) {
+        if let ClientPlatform::Java(client) = self.client.as_ref() {
+            client.try_send_packet(
+                &pumpkin_protocol::java::client::play::CSetChunkCacheRadius::new(
+                    std::num::NonZero::<i32>::from(crate::world::chunker::server_view_distance(
+                        self,
+                    ))
+                    .get()
+                    .into(),
+                ),
+            );
+        }
+        crate::world::chunker::update_position(self);
     }
 
     /// Paper `Player.getScaledHealth`: the health the own client is shown.

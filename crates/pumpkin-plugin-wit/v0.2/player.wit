@@ -1334,6 +1334,14 @@ interface player {
         /// unbreakable blocks).
         get-block-break-speed: func(pos: block-pos) -> f32;
 
+        /// Paper `Player.getViewDistance`: the server-side view distance for this player (its own
+        /// when set, otherwise the server's). Chunks load up to the smaller of this and the
+        /// client's render distance.
+        get-view-distance: func() -> u8;
+        /// Paper `Player.setViewDistance` (2-32); `none` goes back to the server's. Sends the new
+        /// chunk radius and reloads the chunks around the player.
+        set-view-distance: func(distance: option<u8>);
+
         /// Paper `isHealthScaled`.
         is-health-scaled: func() -> bool;
         /// Paper `setHealthScaled`: the own client shows health scaled to `get-health-scale`

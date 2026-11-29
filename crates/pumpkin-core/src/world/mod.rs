@@ -292,6 +292,8 @@ pub struct World {
     pub village_siege: village_siege::VillageSiege,
     /// Active raids in this world.
     pub raids: std::sync::Mutex<raid::Raids>,
+    /// Paper `World.setSpawnLimit` per `MobCategory` id; negative uses the category's `max`.
+    pub spawn_limits: [std::sync::atomic::AtomicI32; 8],
     /// End Dragon fight manager (only present in `THE_END` dimension).
     pub dragon_fight: Option<std::sync::Mutex<dragon_fight::DragonFight>>,
     pub spawn_state: ArcSwap<SpawnState>,
@@ -468,6 +470,7 @@ impl World {
             cat_spawner: cat_spawner::CatSpawner::default(),
             village_siege: village_siege::VillageSiege::default(),
             raids: std::sync::Mutex::new(raid::Raids::default()),
+            spawn_limits: std::array::from_fn(|_| std::sync::atomic::AtomicI32::new(-1)),
             dragon_fight,
             spawn_state: ArcSwap::new(Arc::new(SpawnState::empty())),
             natural_spawn_chunk_cache: std::sync::Mutex::new(NaturalSpawnChunkCache::default()),
@@ -6949,6 +6952,30 @@ impl World {
         }
     }
 
+    /// Paper `World.getSpawnLimit`: the mob cap of `category` (its `max` unless changed).
+    #[must_use]
+    pub fn spawn_limit(&self, category: &pumpkin_data::entity::MobCategory) -> i32 {
+        self.spawn_limits
+            .get(category.id)
+            .map(|limit| limit.load(std::sync::atomic::Ordering::Relaxed))
+            .filter(|limit| *limit >= 0)
+            .unwrap_or(category.max)
+    }
+
+    /// Paper `World.setSpawnLimit`; `None` goes back to the category's `max`.
+    pub fn set_spawn_limit(
+        &self,
+        category: &pumpkin_data::entity::MobCategory,
+        limit: Option<i32>,
+    ) {
+        if let Some(slot) = self.spawn_limits.get(category.id) {
+            slot.store(
+                limit.map_or(-1, |limit| limit.max(0)),
+                std::sync::atomic::Ordering::Relaxed,
+            );
+        }
+    }
+
     /// Paper `Block.fluidTick()`: runs the fluid's scheduled tick now (vanilla `FluidState.tick`).
     pub fn fluid_tick_now(self: &Arc<Self>, pos: &BlockPos) {
         let fluid = self.get_fluid(pos);
@@ -9200,6 +9227,7 @@ fn spawn_list_for_tick(
 ) -> Vec<&'static MobCategory> {
     let spawn_passives = spawn_persistent(world) && spawn_mobs;
     natural_spawner::get_filtered_spawning_categories(
+        world,
         spawn_state,
         spawn_mobs,
         spawn_enemies,

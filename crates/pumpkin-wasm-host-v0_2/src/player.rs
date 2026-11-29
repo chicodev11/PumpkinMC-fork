@@ -1585,6 +1585,21 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         ))
     }
 
+    fn get_view_distance(&mut self, player: Resource<Player>) -> wasmtime::Result<u8> {
+        let player = self.get(&player)?;
+        Ok(pumpkin_core::world::chunker::server_view_distance(player).get())
+    }
+
+    fn set_view_distance(
+        &mut self,
+        player: Resource<Player>,
+        distance: Option<u8>,
+    ) -> wasmtime::Result<()> {
+        let player = self.get(&player)?.clone();
+        player.set_view_distance(distance);
+        Ok(())
+    }
+
     fn is_health_scaled(&mut self, player: Resource<Player>) -> wasmtime::Result<bool> {
         let player = self.get(&player)?;
         Ok(player

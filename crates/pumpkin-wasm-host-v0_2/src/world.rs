@@ -1038,6 +1038,25 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         Ok(self.get(&world)?.is_bright_outside())
     }
 
+    fn get_spawn_limit(
+        &mut self,
+        world: Resource<World>,
+        category: pumpkin::plugin::world::MobCategory,
+    ) -> wasmtime::Result<i32> {
+        Ok(self.get(&world)?.spawn_limit(mob_category(category)))
+    }
+
+    fn set_spawn_limit(
+        &mut self,
+        world: Resource<World>,
+        category: pumpkin::plugin::world::MobCategory,
+        limit: Option<i32>,
+    ) -> wasmtime::Result<()> {
+        self.get(&world)?
+            .set_spawn_limit(mob_category(category), limit);
+        Ok(())
+    }
+
     fn get_raids(
         &mut self,
         world: Resource<World>,
@@ -3951,6 +3970,23 @@ fn biome_id_by_name(name: &str) -> Result<u8, String> {
         .ok()
         .filter(|id| *id < 128)
         .ok_or_else(|| format!("biome '{name}' has id {id}; at most 127 biomes can be placed"))
+}
+
+const fn mob_category(
+    category: pumpkin::plugin::world::MobCategory,
+) -> &'static pumpkin_data::entity::MobCategory {
+    use pumpkin::plugin::world::MobCategory as Wit;
+    use pumpkin_data::entity::MobCategory;
+    match category {
+        Wit::Monster => &MobCategory::MONSTER,
+        Wit::Creature => &MobCategory::CREATURE,
+        Wit::Ambient => &MobCategory::AMBIENT,
+        Wit::Axolotls => &MobCategory::AXOLOTLS,
+        Wit::UndergroundWaterCreature => &MobCategory::UNDERGROUND_WATER_CREATURE,
+        Wit::WaterCreature => &MobCategory::WATER_CREATURE,
+        Wit::WaterAmbient => &MobCategory::WATER_AMBIENT,
+        Wit::Misc => &MobCategory::MISC,
+    }
 }
 
 /// Snapshot of a vanilla raid for the plugin API (Paper `Raid` getters).

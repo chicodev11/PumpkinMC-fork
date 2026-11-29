@@ -69,8 +69,8 @@ impl MobCounts {
     }
 
     #[inline]
-    pub fn can_spawn(&self, category: &'static MobCategory) -> bool {
-        self.0[category.id].load(Relaxed) < category.max
+    pub fn can_spawn(&self, category: &'static MobCategory, limit: i32) -> bool {
+        self.0[category.id].load(Relaxed) < limit
     }
 }
 
@@ -239,9 +239,9 @@ impl LocalMobCapCalculator {
                     && Self::calc_distance(chunk_pos, &player.position()) < 16384.0
             });
         }
-        self.get_players_near(chunk_pos)
-            .iter()
-            .any(|&player| self.player_mob_counts[player as usize].can_spawn(category))
+        self.get_players_near(chunk_pos).iter().any(|&player| {
+            self.player_mob_counts[player as usize].can_spawn(category, world.spawn_limit(category))
+        })
     }
 }
 
@@ -456,9 +456,14 @@ impl SpawnState {
     }
 
     #[inline]
-    pub fn can_spawn_for_category_global(&self, category: &'static MobCategory) -> bool {
+    /// `limit` is the category's `max` unless a plugin changed it (Paper `World.setSpawnLimit`).
+    pub fn can_spawn_for_category_global(
+        &self,
+        category: &'static MobCategory,
+        limit: i32,
+    ) -> bool {
         self.mob_category_counts.0[category.id].load(Relaxed)
-            < category.max * self.spawnable_chunk_count / MAGIC_NUMBER
+            < limit * self.spawnable_chunk_count / MAGIC_NUMBER
     }
 
     pub fn can_spawn_for_category_local(
@@ -491,6 +496,7 @@ impl SpawnState {
 
 #[must_use]
 pub fn get_filtered_spawning_categories(
+    world: &World,
     state: &SpawnState,
     spawn_friendlies: bool,
     spawn_enemies: bool,
@@ -512,7 +518,7 @@ pub fn get_filtered_spawning_categories(
             continue;
         }
 
-        if state.can_spawn_for_category_global(category) {
+        if state.can_spawn_for_category_global(category, world.spawn_limit(category)) {
             ret.push(category);
         }
     }

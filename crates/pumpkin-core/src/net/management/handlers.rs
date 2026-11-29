@@ -1091,6 +1091,10 @@ async fn execute_method(
                 .settings
                 .view_distance
                 .store(dist, Ordering::Relaxed);
+            // Vanilla `PlayerList.setViewDistance`: every player gets the new radius.
+            for player in server.get_all_players() {
+                player.resend_view_distance();
+            }
             Ok(json!(dist))
         }
 

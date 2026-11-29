@@ -12,15 +12,37 @@ use crate::{
     net::ClientPlatform,
 };
 
-pub fn get_view_distance(player: &Player) -> NonZero<u8> {
+/// The server-side view distance for `player`: Paper `Player.setViewDistance` when set,
+/// otherwise the server's (Java: the runtime value MSMP `serversettings/view_distance/set` changes).
+pub fn server_view_distance(player: &Player) -> NonZero<u8> {
     let fallback = NonZero::new(2).unwrap_or(NonZero::<u8>::MIN);
+    if let Some(own) = NonZero::new(
+        player
+            .view_distance_override
+            .load(std::sync::atomic::Ordering::Relaxed),
+    ) {
+        return own;
+    }
     let Some(server) = player.world().server.upgrade() else {
         return fallback;
     };
-    let max_view_distance = match player.client.as_ref() {
-        ClientPlatform::Java(_) => server.advanced_config.networking.java.view_distance,
+    match player.client.as_ref() {
+        ClientPlatform::Java(_) => {
+            let runtime = server
+                .management_hub
+                .settings
+                .view_distance
+                .load(std::sync::atomic::Ordering::Relaxed)
+                .clamp(2, 32) as u8;
+            NonZero::new(runtime).unwrap_or(fallback)
+        }
         ClientPlatform::Bedrock(_) => server.advanced_config.networking.bedrock.view_distance,
-    };
+    }
+}
+
+pub fn get_view_distance(player: &Player) -> NonZero<u8> {
+    let fallback = NonZero::new(2).unwrap_or(NonZero::<u8>::MIN);
+    let max_view_distance = server_view_distance(player).max(fallback);
     player
         .config
         .load()

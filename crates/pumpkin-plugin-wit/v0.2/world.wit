@@ -140,6 +140,18 @@ interface %world {
         is-sheared: bool,
     }
 
+    /// Vanilla `MobCategory` (Paper `SpawnCategory`).
+    enum mob-category {
+        monster,
+        creature,
+        ambient,
+        axolotls,
+        underground-water-creature,
+        water-creature,
+        water-ambient,
+        misc,
+    }
+
     /// Paper `Raid.RaidStatus`.
     enum raid-status {
         ongoing,
@@ -1233,6 +1245,13 @@ interface %world {
         get-time-of-day: func() -> u64;
         /// Paper `isDayTime`: vanilla `isBrightOutside`.
         is-day-time: func() -> bool;
+
+        /// Paper `World.getSpawnLimit`: the natural spawning mob cap of the category (vanilla
+        /// `MobCategory.max` unless changed: monster 70, creature 10, ambient 15, ...).
+        get-spawn-limit: func(category: mob-category) -> s32;
+        /// Paper `World.setSpawnLimit`: replaces the cap in the global and per-player mob counts;
+        /// `none` goes back to vanilla's value. Not saved.
+        set-spawn-limit: func(category: mob-category, limit: option<s32>);
 
         /// Paper `World.getRaids`.
         get-raids: func() -> list<raid-info>;
