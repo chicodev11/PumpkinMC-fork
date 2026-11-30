@@ -536,7 +536,8 @@ impl ConfiguredFeature {
             Self::SteppedColumnCluster(feature) => {
                 feature.generate(chunk, block_registry, random, pos)
             }
-            Self::NoOp => false,
+            // Vanilla's `NoOpFeature.place` places nothing and returns true.
+            Self::NoOp => true,
         }
     }
 }

@@ -240,6 +240,15 @@ impl BedBlock {
 
     /// Paper `PlayerBedFailEnterEvent`: `None` when a plugin cancelled the failure's message
     /// or explosion, otherwise whether the bed still explodes.
+    /// Vanilla `ServerPlayer.isReachableBedBlock`: within 3 blocks horizontally and 2 vertically
+    /// of the bed block's bottom centre.
+    fn is_reachable_bed_block(player: &Player, bed: BlockPos) -> bool {
+        let pos = player.position();
+        (pos.x - (f64::from(bed.0.x) + 0.5)).abs() <= 3.0
+            && (pos.y - f64::from(bed.0.y)).abs() <= 2.0
+            && (pos.z - (f64::from(bed.0.z) + 0.5)).abs() <= 3.0
+    }
+
     fn bed_fail(
         player: &Arc<Player>,
         bed: BlockPos,
@@ -284,11 +293,7 @@ impl BedBlock {
             if bed_props.occupied || world.dimension.bed_rule.destroy_on_use {
                 return false;
             }
-            let near = |pos: BlockPos| {
-                player
-                    .position()
-                    .is_within_bounds(pos.to_f64(), 3.0, 3.0, 3.0)
-            };
+            let near = |pos: BlockPos| Self::is_reachable_bed_block(player, pos);
             if !near(bed_head_pos) && !near(bed_foot_pos) {
                 return false;
             }
@@ -425,12 +430,8 @@ impl BedBlock {
         // Vanilla `ServerPlayer.startSleepInBed`: too far, then obstructed, then the spawn
         // point, then the bed rule's "no sleep", then monsters.
         // Make sure player is close enough
-        if !player
-            .position()
-            .is_within_bounds(bed_head_pos.to_f64(), 3.0, 3.0, 3.0)
-            && !player
-                .position()
-                .is_within_bounds(bed_foot_pos.to_f64(), 3.0, 3.0, 3.0)
+        if !Self::is_reachable_bed_block(player, bed_head_pos)
+            && !Self::is_reachable_bed_block(player, bed_foot_pos)
         {
             if Self::bed_fail(player, bed_head_pos, "TOO_FAR_AWAY", false).is_some() {
                 player.send_system_message_raw(

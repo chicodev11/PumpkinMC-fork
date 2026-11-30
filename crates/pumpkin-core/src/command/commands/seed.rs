@@ -36,7 +36,8 @@ fn create_copy_on_click_text(content: String) -> TextComponent {
 
 impl CommandExecutor for SeedCommandExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        let seed = context.world().level.seed.0;
+        // Vanilla prints the seed as a signed long.
+        let seed = context.world().level.seed.0 as i64;
         let seed_string = seed.to_string();
 
         context

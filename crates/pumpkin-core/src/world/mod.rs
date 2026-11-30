@@ -2370,9 +2370,13 @@ impl World {
 
             // Auto-save logic
             if level_time.world_age % 100 == 0 {
-                self.level.should_unload.store(true, Relaxed);
                 let cleaned_chunks = self.level.clean_memory();
                 if !cleaned_chunks.is_empty() {
+                    // Before `should_unload`: the chunk system drops a chunk that is not dirty
+                    // without saving it.
+                    for chunk_pos in &cleaned_chunks {
+                        self.save_block_entities(*chunk_pos);
+                    }
                     let world_clone = self.clone();
                     if let Some(server) = self.server.upgrade() {
                         server.spawn_task(async move {
@@ -2381,6 +2385,7 @@ impl World {
                         });
                     }
                 }
+                self.level.should_unload.store(true, Relaxed);
                 // If autosave is configured and this tick will trigger an autosave, don't double notify
                 if self.level.autosave_ticks == 0 {
                     self.level.level_channel.notify();
@@ -6429,9 +6434,12 @@ impl World {
         if !self.is_in_build_limit(*position) {
             return Block::AIR.default_state.id;
         }
-        let replaced_block_state_id = self
-            .write_block_state_if(position, block_state_id, |_| true)
-            .unwrap_or(Block::AIR.default_state.id);
+        // A chunk that is not loaded took nothing: no callbacks, updates or lighting.
+        let Some(replaced_block_state_id) =
+            self.write_block_state_if(position, block_state_id, |_| true)
+        else {
+            return Block::AIR.default_state.id;
+        };
         self.on_block_state_set(position, replaced_block_state_id, block_state_id, flags)
     }
 

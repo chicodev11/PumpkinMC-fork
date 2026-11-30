@@ -189,7 +189,10 @@ impl EntityBase for TNTEntity {
         entity.tick_portal(caller);
 
         let mut velo = entity.velocity.load();
-        velo.y -= self.get_gravity();
+        // Vanilla `Entity.getGravity` is 0 with NoGravity.
+        if !entity.has_no_gravity() {
+            velo.y -= self.get_gravity();
+        }
         entity.velocity.store(velo);
 
         entity.move_entity(caller, velo);

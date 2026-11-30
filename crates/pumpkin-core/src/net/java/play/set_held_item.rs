@@ -5,8 +5,12 @@ impl JavaClient {
     pub fn handle_set_held_item(&self, server: &Arc<Server>, player: &Player, held: &SSetHeldItem) {
         player.update_last_action_time();
         let slot = held.slot;
+        // Vanilla `handleSetCarriedItem` logs an invalid slot and ignores the packet.
         if !(0..=8).contains(&slot) {
-            self.try_kick(&TextComponent::text("Invalid held slot"));
+            warn!(
+                "{} tried to set an invalid carried item",
+                player.gameprofile.name
+            );
             return;
         }
         let slot = slot as u8;

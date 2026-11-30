@@ -13,12 +13,9 @@ pub struct LilyPadBlock;
 
 impl BlockBehaviour for LilyPadBlock {
     fn on_entity_collision(&self, args: OnEntityCollisionArgs<'_>) {
-        if args
-            .entity
-            .get_entity()
-            .entity_type
-            .has_tag(&tag::EntityType::MINECRAFT_BOAT)
-        {
+        // Vanilla `LilyPadBlock.entityInside`: any `AbstractBoat`, chest boats and rafts included.
+        let name = args.entity.get_entity().entity_type.resource_name;
+        if name.ends_with("_boat") || name.ends_with("_raft") {
             args.world
                 .break_block(args.position, None, BlockFlags::NOTIFY_ALL);
         }

@@ -116,17 +116,24 @@ macro_rules! impl_cooking_block_entity_base {
                     .recipes_used
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                let mut total_xp: f32 = 0.0;
+                // Vanilla `createExperience` per recipe: the whole part, plus one more point
+                // with the fractional part as its chance.
+                let mut total_xp = 0;
                 for (recipe_id, count) in recipes.iter() {
-                    // Look up the recipe's XP value
                     if let Some(xp) =
                         pumpkin_inventory::cooking::cooking_recipe_experience(recipe_id)
                     {
-                        total_xp += xp * (*count as f32);
+                        let amount = *count as f32 * xp;
+                        let mut points = amount.floor() as i32;
+                        let fraction = amount - amount.floor();
+                        if fraction != 0.0 && rand::random::<f32>() < fraction {
+                            points += 1;
+                        }
+                        total_xp += points;
                     }
                 }
                 recipes.clear();
-                total_xp.floor() as i32
+                total_xp
             }
 
             fn can_accept_recipe_output(

@@ -547,31 +547,43 @@ impl Goal for EvokerWololoSpellGoal {
         if target.is_some() {
             return false;
         }
-
-        // Find blue sheep within 16 blocks
-        let bb = entity.bounding_box.load().expand(16.0, 4.0, 16.0);
         let world = entity.world.load();
-        let candidates = world.get_entities_at_box(&bb);
-
-        for cand in candidates {
-            if *cand.get_entity().entity_type == EntityType::SHEEP
-                && let Some(sheep) = cand
-                    .cast_any()
-                    .downcast_ref::<crate::entity::passive::sheep::SheepEntity>()
-            {
-                // Blue color is 11 in Minecraft
-                if sheep.get_color() == 11 {
-                    *evoker
-                        .wololo_target_id
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                        Some(cand.get_entity().entity_id);
-                    return true;
-                }
-            }
+        // Vanilla `EvokerWololoSpellGoal.canUse`: needs `mobGriefing`, then picks a random blue
+        // sheep within 16 blocks.
+        if !world.level_info.load().game_rules.mob_griefing {
+            return false;
         }
 
-        false
+        let bb = entity.bounding_box.load().expand(16.0, 4.0, 16.0);
+        let my_pos = entity.pos.load();
+        let blue_sheep: Vec<i32> = world
+            .get_entities_at_box(&bb)
+            .into_iter()
+            .filter(|cand| {
+                *cand.get_entity().entity_type == EntityType::SHEEP
+                    && cand
+                        .get_entity()
+                        .pos
+                        .load()
+                        .squared_distance_to_vec(&my_pos)
+                        <= 256.0
+                    && cand
+                        .cast_any()
+                        .downcast_ref::<crate::entity::passive::sheep::SheepEntity>()
+                        // Blue is dye colour 11.
+                        .is_some_and(|sheep| sheep.get_color() == 11)
+            })
+            .map(|cand| cand.get_entity().entity_id)
+            .collect();
+        if blue_sheep.is_empty() {
+            return false;
+        }
+        let pick = blue_sheep[rand::random_range(0..blue_sheep.len())];
+        *evoker
+            .wololo_target_id
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(pick);
+        true
     }
 
     fn should_continue(&mut self, _mob: &dyn Mob) -> bool {

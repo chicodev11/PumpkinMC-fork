@@ -13,7 +13,9 @@ impl MobEffect for SaturationMobEffect {
         if let Some(entity) = world.get_entity_by_id(living.entity.entity_id)
             && let Some(player) = entity.get_player()
         {
-            let hunger = amplifier + 1;
+            // Vanilla `eat(amplifier + 1, 1.0)`; the food level caps at 20, so clamping the
+            // nutrition there keeps amplifier 255 from overflowing.
+            let hunger = (u16::from(amplifier) + 1).min(20) as u8;
             player.hunger_manager.add_hunger(hunger);
             player
                 .hunger_manager

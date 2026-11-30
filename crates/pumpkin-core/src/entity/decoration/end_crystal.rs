@@ -111,6 +111,15 @@ impl EntityBase for EndCrystalEntity {
         if self.is_invulnerable() {
             return false;
         }
+        // Vanilla `EndCrystal.hurtServer`: the dragon cannot break its own crystals.
+        if cause.is_some_and(|cause| {
+            cause.get_entity().entity_type == &pumpkin_data::entity::EntityType::ENDER_DRAGON
+        }) {
+            return false;
+        }
+        if self.entity.is_removed() {
+            return true;
+        }
 
         self.entity.remove();
         let world = self.entity.world.load();

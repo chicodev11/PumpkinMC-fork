@@ -750,6 +750,10 @@ pub struct Player {
     pub per_player_time: AtomicCell<Option<(u64, bool)>>,
     pub per_player_weather: AtomicCell<Option<PlayerWeather>>,
     pub custom_scoreboard: std::sync::Mutex<Option<CustomScoreboard>>,
+    /// Whether the client got its initial scoreboard state ([`Self::send_scoreboard`]).
+    /// Until then, changes to the player's own scoreboard are only stored: the initial
+    /// state carries them, and sending them earlier as well adds objectives twice.
+    pub scoreboard_sent: AtomicBool,
     pub compass_target: AtomicCell<Option<pumpkin_util::math::position::BlockPos>>,
     pub respawn_location: AtomicCell<Option<pumpkin_util::math::position::BlockPos>>,
     pub hidden_players: Mutex<std::collections::HashSet<uuid::Uuid>>,
@@ -1013,6 +1017,8 @@ impl Player {
             ClientPlatform::Bedrock(_) => true,
         };
         let initially_loaded = !supports_player_loaded;
+        // Bedrock players get no initial scoreboard state when they spawn.
+        let scoreboard_sent = matches!(client.as_ref(), ClientPlatform::Bedrock(_));
 
         Self {
             living_entity,
@@ -1142,6 +1148,7 @@ impl Player {
             per_player_time: AtomicCell::new(None),
             per_player_weather: AtomicCell::new(None),
             custom_scoreboard: std::sync::Mutex::new(None),
+            scoreboard_sent: AtomicBool::new(scoreboard_sent),
             compass_target: AtomicCell::new(None),
             respawn_location: AtomicCell::new(None),
             hidden_players: Mutex::new(std::collections::HashSet::new()),
@@ -1624,7 +1631,6 @@ impl Player {
         world.remove_player(self, true).await;
 
         let cylindrical = self.watched_section.load();
-        self.clean_up_chunk_tickets(&world.level);
         if let Ok(mut sender) = self.chunk_sender.lock() {
             sender.reset();
         }
@@ -1654,6 +1660,9 @@ impl Player {
             world.remove_entities_in_chunks(&cleaned_chunks).await;
             level.clean_entity_chunks(&cleaned_chunks);
         }
+        // Only now: the chunk system drops a chunk that is not dirty without saving it, so the
+        // live block entities have to be in the chunk before the tickets go.
+        self.clean_up_chunk_tickets(level);
 
         debug!(
             "Removed player id {} from world {} ({} chunks remain cached)",
@@ -3835,8 +3844,13 @@ impl Player {
             }
         }
 
-        // Statistics updates
-        if let Ok(mut stats) = self.stats.try_lock() {
+        // Statistics updates: every tick counts, as vanilla's `awardStat` does (a `try_lock`
+        // here lost the ticks another reader held the lock on, and phantoms came late).
+        {
+            let mut stats = self
+                .stats
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             stats.increment_custom(statistics::CustomStatistic::PlayTime, 1);
             stats.increment_custom(statistics::CustomStatistic::TotalWorldTime, 1);
             if !self.living_entity.dead.load(Ordering::Relaxed)
@@ -4963,15 +4977,17 @@ impl Player {
         } else {
             amount
         };
-        if let Ok(mut stats) = self.stats.try_lock() {
-            stats.increment(category, stat, final_amount);
-        }
+        self.stats
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .increment(category, stat, final_amount);
     }
 
     pub fn set_stat(&self, category: statistics::StatisticCategory, stat: i32, value: i32) {
-        if let Ok(mut stats) = self.stats.try_lock() {
-            stats.set(category, stat, value);
-        }
+        self.stats
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set(category, stat, value);
     }
 
     pub fn get_stat(&self, category: statistics::StatisticCategory, stat: i32) -> i32 {
@@ -5363,6 +5379,8 @@ impl Player {
             .custom_scoreboard
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        // Under the lock: a concurrent change is either in this state or sent after it.
+        self.scoreboard_sent.store(true, Ordering::Relaxed);
         match guard.as_ref() {
             Some(CustomScoreboard::Java(custom))
                 if matches!(self.client.as_ref(), ClientPlatform::Java(_)) =>

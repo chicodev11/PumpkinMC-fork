@@ -305,11 +305,13 @@ impl PortalProcessor {
         if self.inside_portal_this_tick {
             self.inside_portal_this_tick = false;
             if allowed_to_teleport {
-                self.portal_time += 1;
+                // Vanilla `portalTime++ >= transitionTime` compares the old value.
                 let transition_time = self
                     .portal_type
                     .get_portal_transition_time(current_world, entity);
-                self.portal_time >= transition_time
+                let ready = self.portal_time >= transition_time;
+                self.portal_time += 1;
+                ready
             } else {
                 false
             }

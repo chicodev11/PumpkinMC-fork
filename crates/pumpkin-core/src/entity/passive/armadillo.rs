@@ -41,7 +41,8 @@ use crate::entity::{
 };
 
 const ARMADILLO_BRUSH_LOOT_TABLE: &str = "minecraft:brush/armadillo";
-pub const ARMADILLO_BABY_START_AGE: i32 = -48000;
+/// Vanilla `Armadillo` keeps `AgeableMob`'s default baby start age.
+pub const ARMADILLO_BABY_START_AGE: i32 = -24000;
 /// Vanilla `Armadillo.SCARE_CHECK_INTERVAL`: how long `DANGER_DETECTED_RECENTLY` lasts.
 pub const SCARE_CHECK_INTERVAL: i64 = 80;
 pub const SCARE_DISTANCE_HORIZONTAL: f64 = 7.0;

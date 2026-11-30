@@ -522,11 +522,9 @@ pub enum EncryptionError {
     VerifyTokenMismatch,
 }
 
+/// Vanilla `StringUtil.isValidPlayerName`: at most 16 UTF-16 units, each in `33..=126`.
 fn is_valid_player_name(name: &str) -> bool {
-    if name.len() > 16 {
-        return false;
-    }
-    !name.chars().any(|c| c.is_control() || c == ' ')
+    name.len() <= 16 && name.bytes().all(|b| (33..127).contains(&b))
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -717,21 +715,21 @@ mod tests {
 
     /// Test case for allowed high-codepoint Unicode characters (like Chinese/CJK).
     #[test]
-    fn valid_unicode_chinese() {
-        let name = "玩家一号"; // 4 characters, 12 bytes
+    fn invalid_unicode_chinese() {
+        let name = "玩家一号";
         assert!(
-            is_valid_player_name(name),
-            "Chinese characters should be valid"
+            !is_valid_player_name(name),
+            "Vanilla only accepts characters 33..=126"
         );
     }
 
     /// Test case for a mix of valid ASCII and Unicode characters.
     #[test]
-    fn valid_mixed_chars() {
-        let name = "Player_玩家"; // 9 characters
+    fn invalid_mixed_chars() {
+        let name = "Player_玩家";
         assert!(
-            is_valid_player_name(name),
-            "Mixed ASCII and Unicode should be valid"
+            !is_valid_player_name(name),
+            "Vanilla only accepts characters 33..=126"
         );
     }
 
