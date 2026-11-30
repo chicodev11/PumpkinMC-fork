@@ -1,217 +1,186 @@
 name: Release
 
+# Fork builds for Monolab. Monolab downloads the files of a `fork-<build>` release and only
+# signs its update list, so the asset names below must not change.
 on:
   push:
     tags:
-      - "*"
-      - "!nightly"
-      - "!nightly*"
-      - "!canary"
-      - "!canary*"
+      - "fork-v*"
   workflow_dispatch:
     inputs:
-      tag_name:
-        description: "Release Tag name (optional, defaults to Cargo.toml version)"
-        required: false
+      build:
+        description: "Build number (only goes up; the release becomes fork-<build>)"
+        required: true
         type: string
+      ref:
+        description: "Branch, tag or commit to build"
+        required: false
+        default: dev
+        type: string
+
+permissions:
+  contents: read
 
 env:
   CARGO_TERM_COLOR: always
-  RUSTFLAGS: "-Dwarnings"
 
 jobs:
-  build_release:
-    name: Build & Sign Release
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        include:
-          - os: ubuntu-latest
-            arch: X64
-          - os: ubuntu-latest
-            arch: X64-v3
-            rustflags: -C target-cpu=x86-64-v3
-          - os: ubuntu-26.04-arm
-            arch: ARM64
-          - os: windows-latest
-            arch: X64
-          - os: windows-latest
-            arch: X64-v3
-            rustflags: -C target-cpu=x86-64-v3
-          - os: windows-11-arm
-            arch: ARM64
-    env:
-      RUSTFLAGS: -Dwarnings ${{ matrix.rustflags }}
-      # Forks without SignPath secrets publish the Windows builds unsigned.
-      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+  prepare:
+    name: Check build number
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.build.outputs.build }}
+      sha: ${{ steps.build.outputs.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
-
-      - run: rustup update stable && rustup default stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.arch }}
-
-      - name: Build Release
-        shell: bash
-        run: cargo build --verbose --release
-
-      - name: Prepare artifacts
-        shell: bash
-        run: |
-          mkdir -p dist
-          EXT=""
-          if [ "${{ runner.os }}" == "Windows" ]; then EXT=".exe"; fi
-          cp "target/release/pumpkin$EXT" "dist/pumpkin-${{ matrix.arch }}-${{ runner.os }}$EXT"
-
-      - name: Upload unsigned Windows executable
-        if: runner.os == 'Windows' && env.HAS_SIGNPATH == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: unsigned-${{ matrix.arch }}-${{ runner.os }}
-          path: dist/pumpkin-*
-          retention-days: 14
-
-      - name: Export executable
-        if: runner.os != 'Windows' || env.HAS_SIGNPATH != 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: pumpkin-${{ matrix.arch }}-${{ runner.os }}
-          compression-level: 9
-          path: dist/pumpkin-*
-
-  sign_windows_release:
-    name: Sign Windows release
-    permissions:
-      actions: read
-    needs: build_release
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        include:
-          - os: windows-latest
-            arch: X64
-          - os: windows-latest
-            arch: X64-v3
-          - os: windows-11-arm
-            arch: ARM64
-    env:
-      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
-    steps:
-      - name: Find unsigned artifact
-        if: env.HAS_SIGNPATH == 'true'
-        id: artifact
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+          fetch-depth: 1
+      - id: build
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          ARTIFACT_NAME: unsigned-${{ matrix.arch }}-${{ runner.os }}
+          INPUT_BUILD: ${{ inputs.build }}
         run: |
-          ARTIFACT_ID=$(gh api \
-            "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" \
-            --jq '.artifacts | map(select(.name == env.ARTIFACT_NAME and .expired == false)) | first.id')
-          test -n "$ARTIFACT_ID"
-          echo "id=$ARTIFACT_ID" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            BUILD="${INPUT_BUILD}"
+          else
+            BUILD="${GITHUB_REF_NAME#fork-v}"
+          fi
+          if ! [[ "${BUILD}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::Build number must be a positive integer, got '${BUILD}'"
+            exit 1
+          fi
+          # Build numbers only go up: refuse anything not above the newest fork-<n> release.
+          LATEST=$(gh release list -R "${GITHUB_REPOSITORY}" -L 1000 --json tagName \
+            --jq '[.[].tagName | select(test("^fork-[0-9]+$")) | ltrimstr("fork-") | tonumber] | max // 1')
+          if [ "${BUILD}" -le "${LATEST}" ]; then
+            echo "::error::Build ${BUILD} is not above the latest build ${LATEST}"
+            exit 1
+          fi
+          echo "build=${BUILD}" >> "${GITHUB_OUTPUT}"
+          echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+          echo "Building fork-${BUILD} from $(git rev-parse HEAD)"
 
-      - name: Submit SignPath signing request
-        if: env.HAS_SIGNPATH == 'true'
-        uses: signpath/github-action-submit-signing-request@v2
-        with:
-          api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
-          organization-id: '${{ secrets.SIGNPATH_ORGANIZATION_ID }}'
-          project-slug: '${{ secrets.SIGNPATH_PROJECT_SLUG }}'
-          signing-policy-slug: '${{ secrets.SIGNPATH_RELEASE_SIGNING_POLICY_SLUG || secrets.SIGNPATH_SIGNING_POLICY_SLUG }}'
-          github-artifact-id: '${{ steps.artifact.outputs.id }}'
-          wait-for-completion: true
-          output-artifact-directory: dist/
-
-      - name: Export signed executable
-        if: env.HAS_SIGNPATH == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: pumpkin-${{ matrix.arch }}-${{ runner.os }}
-          compression-level: 9
-          path: dist/pumpkin-*
-
-  build_android_release:
-    name: Build project in release for Android (AArch64)
-    runs-on: ubuntu-latest
+  build:
+    name: Build ${{ matrix.asset }}
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            asset: pumpkin-windows-x86_64.exe
+          - os: ubuntu-latest
+            asset: pumpkin-linux-x86_64
+          - os: ubuntu-24.04-arm
+            asset: pumpkin-linux-aarch64
+            # The fat-LTO link of `pumpkin` ran out of memory here with the default job count.
+            jobs: 2
+          - os: macos-latest
+            asset: pumpkin-macos-aarch64
+          - os: macos-15-intel
+            asset: pumpkin-macos-x86_64
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.sha }}
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Rust
+        shell: bash
+        run: rustup update stable && rustup default stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          targets: aarch64-linux-android
-      - uses: nttld/setup-ndk@v1
-        with:
-          ndk-version: r30
-      - name: Install cargo-ndk
-        run: cargo install cargo-ndk
-      - uses: Swatinem/rust-cache@v2
-      - name: Build Release with cargo ndk
-        env:
-          CARGO_NDK_PLATFORM: 24
-        run: cargo ndk -t arm64-v8a build --release --locked
-      - name: Prepare artifacts
+          key: ${{ matrix.asset }}
+
+      - name: Show resources
+        shell: bash
+        run: |
+          echo "CPUs: $(getconf _NPROCESSORS_ONLN 2>/dev/null || echo "${NUMBER_OF_PROCESSORS}")"
+          free -h 2>/dev/null || true
+
+      - name: Build
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.jobs }}" ]; then export CARGO_BUILD_JOBS="${{ matrix.jobs }}"; fi
+          cargo build --release --locked -p pumpkin
+
+      - name: Prepare asset
         shell: bash
         run: |
           mkdir -p dist
-          cp "target/aarch64-linux-android/release/pumpkin" "dist/pumpkin-aarch64-android"
-      - name: Export executable
-        uses: actions/upload-artifact@v7
-        with:
-          name: pumpkin-aarch64-android
-          compression-level: 9
-          path: dist/pumpkin-aarch64-android
+          if [ "${RUNNER_OS}" = "Windows" ]; then
+            cp target/release/pumpkin.exe "dist/${{ matrix.asset }}"
+          else
+            cp target/release/pumpkin "dist/${{ matrix.asset }}"
+          fi
 
-  publish_release:
-    name: Publish GitHub Release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish fork-${{ needs.prepare.outputs.build }}
+    needs: [prepare, build]
+    # One failed platform must not hold back the others.
+    if: ${{ always() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
     permissions:
       contents: write
-    needs: [build_release, sign_windows_release, build_android_release]
-    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          submodules: recursive
+          ref: ${{ needs.prepare.outputs.sha }}
 
-      - name: Determine tag name
-        id: tag
-        shell: bash
-        run: |
-          if [ -n "${{ github.event.inputs.tag_name }}" ]; then
-            TAG="${{ github.event.inputs.tag_name }}"
-          elif [ "${{ github.ref_type }}" == "tag" ]; then
-            TAG="${{ github.ref_name }}"
-          else
-            VERSION=$(awk -F '"' '/^version/ {print $2}' Cargo.toml)
-            TAG="${VERSION}"
-          fi
-          echo "tag_name=${TAG}" >> $GITHUB_OUTPUT
-          echo "Determined release tag: ${TAG}"
-
-      - name: Download prebuilt binary artifacts
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: "pumpkin-*"
+          pattern: pumpkin-*
           path: dist/
           merge-multiple: true
 
-      - name: Generate Checksums
+      - name: Create release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ needs.prepare.outputs.build }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          shopt -s nullglob
+          ASSETS=(dist/pumpkin-*)
+          if [ ${#ASSETS[@]} -eq 0 ]; then
+            echo "::error::No platform built, nothing to release"
+            exit 1
+          fi
+          cp LICENSE dist/LICENSE
+          ls -l dist
+          gh release create "fork-${BUILD}" "${ASSETS[@]}" dist/LICENSE \
+            --repo "${GITHUB_REPOSITORY}" \
+            --target "${SHA}" \
+            --title "PumpkinMC fork build ${BUILD}" \
+            --notes "PumpkinMC fork build ${BUILD} from ${SHA}."
+
+  notify:
+    name: Notify Monolab
+    needs: [prepare, release]
+    if: ${{ always() && needs.release.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.MONOLAB_DISPATCH_TOKEN }}
+      BUILD: ${{ needs.prepare.outputs.build }}
+    steps:
+      - name: Send fork-release dispatch
         shell: bash
         run: |
-          cd dist
-          sha256sum pumpkin-* > checksums.sha256
-          cat checksums.sha256
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: ${{ steps.tag.outputs.tag_name }}
-          name: Release ${{ steps.tag.outputs.tag_name }}
-          files: |
-            dist/pumpkin*
-            dist/checksums.sha256
-          generate_release_notes: true
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "MONOLAB_DISPATCH_TOKEN is not set, skipping the Monolab dispatch"
+            exit 0
+          fi
+          gh api repos/chicodev11/Monolab/dispatches -f event_type=fork-release \
+            -F "client_payload[build]=${BUILD}" -f "client_payload[tag]=fork-${BUILD}"
