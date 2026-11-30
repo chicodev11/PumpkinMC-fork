@@ -2849,20 +2849,8 @@ impl LivingEntity {
             return false;
         }
 
-        // Vanilla parity: the fall_damage gamerule only affects players.
-        if caller.get_player().is_some()
-            && !self
-                .entity
-                .world
-                .load()
-                .level_info
-                .load()
-                .game_rules
-                .fall_damage
-        {
-            return false;
-        }
-
+        // The `fall_damage` game rule is checked in `Player.isInvulnerableTo`, after the
+        // fall stat and sounds.
         if fall_distance >= 2.0
             && let Some(player) = caller.get_player()
         {
@@ -4848,13 +4836,14 @@ impl LivingEntity {
             .get_mob()
             .is_some_and(|mob| mob.blocked_by_item(caller, fully_blocked));
         if !handled && !fully_blocked {
+            // Vanilla `blockedByItem`: `defender.knockback(0.5, defender - attacker)`.
             let attacker_pos = attacker.get_entity().pos.load();
             let pos = self.entity.pos.load();
             self.knockback(
                 caller,
                 0.5,
-                attacker_pos.x - pos.x,
-                attacker_pos.z - pos.z,
+                pos.x - attacker_pos.x,
+                pos.z - attacker_pos.z,
                 Some(attacker),
                 cause,
                 damage,
@@ -4967,7 +4956,18 @@ fn seconds_to_disable_blocking(attacker: &dyn EntityBase) -> f32 {
     let Some(living) = attacker.get_living_entity() else {
         return 0.0;
     };
+    // `getWeaponItem() == getActiveItem()`: spectators have none, a user its item in use.
     let weapon = living.held_item(attacker);
+    let spectator = attacker.get_player().is_some_and(crate::entity::player::Player::is_spectator);
+    let using_other = living
+        .item_in_use
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .as_ref()
+        .is_some_and(|used| !used.are_equal(&weapon));
+    if spectator || using_other {
+        return 0.0;
+    }
     weapon
         .get_data_component::<pumpkin_data::data_component_impl::WeaponImpl>()
         .map_or(0.0, |w| w.disable_blocking_for_seconds)

@@ -662,6 +662,8 @@ pub struct Player {
     pub start_mining_time: AtomicI32,
     pub tick_counter: AtomicI32,
     pub mining_pos: Mutex<BlockPos>,
+    /// Vanilla `destroyDirection`: the face the dig started on (`Direction` ordinal).
+    pub mining_face: AtomicU8,
     /// Vanilla `hasDelayedDestroy`: a finish below the progress threshold continues in tick.
     pub has_delayed_destroy: AtomicBool,
     /// Position of the block being broken by vanilla's delayed destroy.
@@ -1049,6 +1051,7 @@ impl Player {
             mining: AtomicBool::new(false),
             server_driven_mining: AtomicBool::new(false),
             mining_pos: Mutex::new(BlockPos::ZERO),
+            mining_face: AtomicU8::new(0),
             has_delayed_destroy: AtomicBool::new(false),
             delayed_destroy_pos: Mutex::new(BlockPos::ZERO),
             delayed_tick_start: AtomicI32::new(0),
@@ -4007,11 +4010,19 @@ impl Player {
             if state.is_air() {
                 p.stop_mining();
             } else {
-                let finished = p.continue_mining(
+                let start = p.start_mining_time.load(Ordering::Relaxed);
+                let finished = p.continue_mining(pos, &world, state, start);
+                // Vanilla `ServerPlayerGameMode.tick`: the crack particles, with the hit sound
+                // every fourth tick, for everyone around.
+                let elapsed = p.tick_counter.load(Ordering::Relaxed) - start;
+                world.sync_world_event(
+                    if elapsed % 4 == 0 {
+                        pumpkin_data::world::WorldEvent::ParticlesAndSoundDestroyProgress
+                    } else {
+                        pumpkin_data::world::WorldEvent::ParticlesDestroyProgress
+                    },
                     pos,
-                    &world,
-                    state,
-                    p.start_mining_time.load(Ordering::Relaxed),
+                    i32::from(p.mining_face.load(Ordering::Relaxed)),
                 );
                 if finished
                     && (matches!(p.client.as_ref(), ClientPlatform::Bedrock(_))
@@ -4117,8 +4128,8 @@ impl Player {
         let time = self.tick_counter.load(Ordering::Relaxed) - starting_time;
         let speed = block::calc_block_breaking(self, state, Block::from_state_id(state.id));
         let total_progress = speed * (time + 1) as f32;
+        // Vanilla `incrementDestroyProgress`: no cap, 10 and up clears the cracks.
         let stage = (total_progress * 10.0) as i32;
-        let stage = stage.min(9);
         let old_speed = self
             .current_block_breaking_speed
             .swap(speed.to_bits(), Ordering::Relaxed);
@@ -6362,6 +6373,18 @@ impl Player {
         if !self.has_client_loaded() {
             return false;
         }
+        // Vanilla `Player.isInvulnerableTo`: the damage game rules.
+        {
+            use pumpkin_data::tag::{DamageType as Tags, Taggable};
+            let rules = &self.world().level_info.load().game_rules;
+            if (damage_type.has_tag(&Tags::MINECRAFT_IS_DROWNING) && !rules.drowning_damage)
+                || (damage_type.has_tag(&Tags::MINECRAFT_IS_FALL) && !rules.fall_damage)
+                || (damage_type.has_tag(&Tags::MINECRAFT_IS_FIRE) && !rules.fire_damage)
+                || (damage_type.has_tag(&Tags::MINECRAFT_IS_FREEZING) && !rules.freeze_damage)
+            {
+                return false;
+            }
+        }
         if self
             .abilities
             .lock()
@@ -6919,10 +6942,7 @@ impl Player {
                         stack.item.id as i32,
                         stack.item_count as i32,
                     );
-                    self.increment_custom_stat(
-                        statistics::CustomStatistic::Drop,
-                        stack.item_count as i32,
-                    );
+                    self.increment_custom_stat(statistics::CustomStatistic::Drop, 1);
                     self.world().drop_stack(&block_pos, stack);
                 }
             }
@@ -7113,14 +7133,16 @@ impl Player {
                     .broken(&world, block, self, position, server, state);
             }
             self.mine_block_with_held_item(state);
+            // Vanilla `destroyBlock`: `playerDestroy` (mined stat, exhaustion) only with
+            // the correct tool.
             if block_drop {
                 self.add_exhaustion(MINE_BLOCK_EXHAUSTION);
+                self.increment_stat(
+                    statistics::StatisticCategory::Mined,
+                    block.id.as_u16() as i32,
+                    1,
+                );
             }
-            self.increment_stat(
-                statistics::StatisticCategory::Mined,
-                block.id.as_u16() as i32,
-                1,
-            );
             return true;
         }
         false
@@ -7136,7 +7158,19 @@ impl Player {
     ) -> bool {
         let held = self.inventory().held_item();
         let can_mine_item = server.is_none_or(|s| s.item_registry.can_mine(held.item, self));
+        // Vanilla `destroyBlock`: a `GameMasterBlock` needs `canUseGameMasterBlocks`.
+        let game_master_block = [
+            &Block::COMMAND_BLOCK,
+            &Block::CHAIN_COMMAND_BLOCK,
+            &Block::REPEATING_COMMAND_BLOCK,
+            &Block::STRUCTURE_BLOCK,
+            &Block::JIGSAW,
+            &Block::TEST_BLOCK,
+            &Block::TEST_INSTANCE_BLOCK,
+        ]
+        .contains(&block);
         !can_mine_item
+            || (game_master_block && !self.can_use_game_master_blocks())
             || gamemode == GameMode::Spectator
             || (gamemode == GameMode::Creative
                 && held
@@ -7247,17 +7281,17 @@ impl Player {
         ));
     }
 
+    /// Vanilla `ServerPlayer.drop` of a stack thrown from the hand: the item counts as
+    /// dropped (`DROP` once per throw) and remembers its thrower.
     pub fn drop_item(&self, item_stack: ItemStack) {
         self.increment_stat(
             statistics::StatisticCategory::Dropped,
             item_stack.item.id as i32,
             item_stack.item_count as i32,
         );
-        self.increment_custom_stat(
-            statistics::CustomStatistic::Drop,
-            item_stack.item_count as i32,
-        );
-        self.spawn_dropped_item(item_stack);
+        self.increment_custom_stat(statistics::CustomStatistic::Drop, 1);
+        self.spawn_dropped_item(item_stack)
+            .set_thrower(self.gameprofile.id);
     }
 
     /// Vanilla `createItemStackToDrop`: throw the stack from the eyes, without stats.
@@ -7319,7 +7353,20 @@ impl Player {
         let updated_stack = item_stack.clone();
         self.inventory().set_held_item(updated_stack.clone());
 
+        // Vanilla `ServerPlayer.drop(boolean)`: dropping the item in use stops using it,
+        // the arm swings for the others, and the attack charge restarts.
+        let using_main_hand = *self
+            .living_entity
+            .active_hand
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            == Some(Hand::Right);
+        if using_main_hand && updated_stack.is_empty() {
+            self.living_entity.clear_active_hand();
+        }
         self.drop_item(dropped_stack);
+        self.swing_hand(Hand::Right, false);
+        self.last_attacked_ticks.store(0, Ordering::Relaxed);
 
         let inv: Arc<dyn Inventory> = self.inventory.clone();
         let screen_binding = self

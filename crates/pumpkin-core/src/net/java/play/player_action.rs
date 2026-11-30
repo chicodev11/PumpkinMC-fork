@@ -37,6 +37,13 @@ impl JavaClient {
                         .mining_pos
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    // Vanilla: "abort destroying since another started" resyncs the old block.
+                    if player.mining.load(Ordering::Relaxed) && previous != position {
+                        player.try_send_client_packet(&CBlockUpdate::new(
+                            previous,
+                            VarInt(i32::from(world.get_block_state_id(&previous).as_u16())),
+                        ));
+                    }
                     player.end_server_driven_mining(previous);
 
                     if let Some(server_arc) = world.server.upgrade() {
@@ -106,7 +113,16 @@ impl JavaClient {
                         player.tick_counter.load(Ordering::Relaxed),
                         Ordering::Relaxed,
                     );
+                    player
+                        .mining_face
+                        .store(player_action.face, Ordering::Relaxed);
                     if !state.is_air() {
+                        // Vanilla `EnchantmentHelper.onHitBlock` before `state.attack`.
+                        crate::enchantment::EnchantmentHelper::on_hit_block(
+                            &player.inventory().held_item(),
+                            entity,
+                            position.to_centered_f64(),
+                        );
                         server
                             .block_registry
                             .attack(&world, block, state, &position, player);
@@ -133,12 +149,12 @@ impl JavaClient {
                                 player.mine_block_with_held_item(broken_state);
                                 if can_harvest {
                                     player.add_exhaustion(MINE_BLOCK_EXHAUSTION);
+                                    player.increment_stat(
+                                        StatisticCategory::Mined,
+                                        block.id.as_u16() as i32,
+                                        1,
+                                    );
                                 }
-                                player.increment_stat(
-                                    StatisticCategory::Mined,
-                                    block.id.as_u16() as i32,
-                                    1,
-                                );
                             }
                             self.sync_block_state_to_client(&world, position);
                         } else {
@@ -179,6 +195,10 @@ impl JavaClient {
                             "Player {0} tried to interact with block out of reach at {1}",
                             player.gameprofile.name, player_action.position
                         );
+                        // Vanilla still aborts a running dig, clearing its cracks.
+                        if player.mining.load(Ordering::Relaxed) {
+                            player.stop_mining();
+                        }
                         self.update_sequence(player_action.sequence.0);
                         return;
                     }
