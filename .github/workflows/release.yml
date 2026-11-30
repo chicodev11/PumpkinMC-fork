@@ -77,8 +77,10 @@ jobs:
             asset: pumpkin-linux-x86_64
           - os: ubuntu-24.04-arm
             asset: pumpkin-linux-aarch64
-            # The fat-LTO link of `pumpkin` ran out of memory here with the default job count.
+            # The fat-LTO link of `pumpkin` runs this runner out of memory (killed at ~25 min,
+            # also with 2 jobs), so it links with thin LTO.
             jobs: 2
+            lto: thin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -103,6 +105,7 @@ jobs:
         shell: bash
         run: |
           if [ -n "${{ matrix.jobs }}" ]; then export CARGO_BUILD_JOBS="${{ matrix.jobs }}"; fi
+          if [ -n "${{ matrix.lto }}" ]; then export CARGO_PROFILE_RELEASE_LTO="${{ matrix.lto }}"; fi
           cargo build --release --locked -p pumpkin
 
       - name: Prepare asset
