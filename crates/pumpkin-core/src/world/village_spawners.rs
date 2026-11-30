@@ -102,7 +102,7 @@ impl PatrolSpawner {
     }
 
     fn spawn_patrol_member(world: &Arc<World>, pos: BlockPos, leader: bool) -> bool {
-        if !is_valid_empty_spawn_block(world.get_block_state(&pos), &EntityType::PILLAGER)
+        if !is_valid_empty_spawn_block(world, world.get_block_state(&pos), &EntityType::PILLAGER)
             || !check_spawn_rules(
                 &EntityType::PILLAGER,
                 world,

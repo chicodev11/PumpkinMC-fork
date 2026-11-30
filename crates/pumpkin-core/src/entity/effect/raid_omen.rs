@@ -17,19 +17,15 @@ impl MobEffect for RaidOmenMobEffect {
             && let Some(player) = entity.get_player()
             && !player.is_spectator()
         {
-            let raid_pos = player
-                .get_raid_omen_position()
-                .unwrap_or_else(|| living.entity.block_pos.load());
+            // Vanilla: nothing happens without a remembered omen position.
+            let Some(raid_pos) = player.get_raid_omen_position() else {
+                return;
+            };
             let mut raids = world
                 .raids
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            raids.create_or_extend_raid(raid_pos, &world);
-            player.increment_stat(
-                pumpkin_data::statistic::StatisticCategory::Custom,
-                pumpkin_data::statistic::CustomStatistic::RaidTrigger as i32,
-                1,
-            );
+            raids.create_or_extend_raid_for_player(player, raid_pos, &world);
             player.clear_raid_omen_position();
         }
     }

@@ -53,12 +53,11 @@ impl CommandExecutor for StartExecutor {
                 } else {
                     1
                 };
-                let raid_id = raids.create_or_extend_raid(pos, &world);
-                if let Some(id) = raid_id
-                    && let Some(raid) = raids.get_mut(id)
-                {
+                let id = raids.get_or_create_raid(pos, &world);
+                if let Some(raid) = raids.get_mut(id) {
                     raid.set_raid_omen_level(omen_lvl);
                 }
+                let raid_id = Some(id);
                 (false, raid_id)
             }
         };

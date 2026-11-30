@@ -4958,7 +4958,9 @@ fn seconds_to_disable_blocking(attacker: &dyn EntityBase) -> f32 {
     };
     // `getWeaponItem() == getActiveItem()`: spectators have none, a user its item in use.
     let weapon = living.held_item(attacker);
-    let spectator = attacker.get_player().is_some_and(crate::entity::player::Player::is_spectator);
+    let spectator = attacker
+        .get_player()
+        .is_some_and(crate::entity::player::Player::is_spectator);
     let using_other = living
         .item_in_use
         .lock()

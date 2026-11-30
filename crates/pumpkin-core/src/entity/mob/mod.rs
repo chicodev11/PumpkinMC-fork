@@ -1334,6 +1334,12 @@ impl MobEntity {
         let entity = &self.living_entity.entity;
 
         let world = entity.world.load();
+        if world.level_info.load().difficulty == Difficulty::Peaceful
+            && !is_allowed_in_peaceful(entity.entity_type)
+        {
+            entity.remove();
+            return;
+        }
         let pos = entity.pos.load();
         let players = world.players.load();
 
@@ -1365,10 +1371,6 @@ impl MobEntity {
             return;
         }
 
-        if (**entity.custom_name.load()).is_some() {
-            return;
-        }
-
         // Mobs like a converting zombie villager refuse to despawn (`removeWhenFarAway`).
         if !mob.remove_when_far_away(nearest_dist_sq) {
             return;
@@ -1387,6 +1389,54 @@ impl MobEntity {
             mob.get_entity().remove();
         }
     }
+}
+
+/// Vanilla `EntityType.isAllowedInPeaceful`: the types built with `notInPeaceful`.
+#[must_use]
+pub fn is_allowed_in_peaceful(entity_type: &EntityType) -> bool {
+    const NOT_IN_PEACEFUL: &[&EntityType] = &[
+        &EntityType::BLAZE,
+        &EntityType::BOGGED,
+        &EntityType::BREEZE,
+        &EntityType::CAVE_SPIDER,
+        &EntityType::CREAKING,
+        &EntityType::CREEPER,
+        &EntityType::DROWNED,
+        &EntityType::ELDER_GUARDIAN,
+        &EntityType::ENDERMAN,
+        &EntityType::ENDERMITE,
+        &EntityType::EVOKER,
+        &EntityType::GHAST,
+        &EntityType::GIANT,
+        &EntityType::GUARDIAN,
+        &EntityType::HOGLIN,
+        &EntityType::HUSK,
+        &EntityType::ILLUSIONER,
+        &EntityType::MAGMA_CUBE,
+        &EntityType::PARCHED,
+        &EntityType::PHANTOM,
+        &EntityType::PIGLIN_BRUTE,
+        &EntityType::PILLAGER,
+        &EntityType::RAVAGER,
+        &EntityType::SILVERFISH,
+        &EntityType::SKELETON,
+        &EntityType::SLIME,
+        &EntityType::SPIDER,
+        &EntityType::STRAY,
+        &EntityType::VEX,
+        &EntityType::VINDICATOR,
+        &EntityType::WARDEN,
+        &EntityType::WITCH,
+        &EntityType::WITHER,
+        &EntityType::WITHER_SKELETON,
+        &EntityType::ZOGLIN,
+        &EntityType::ZOMBIE,
+        &EntityType::ZOMBIE_VILLAGER,
+        &EntityType::ZOMBIFIED_PIGLIN,
+    ];
+    !NOT_IN_PEACEFUL
+        .iter()
+        .any(|t| std::ptr::eq(*t, entity_type))
 }
 
 const RANDOM_DESPAWN_IDLE_TICKS: i32 = 600;

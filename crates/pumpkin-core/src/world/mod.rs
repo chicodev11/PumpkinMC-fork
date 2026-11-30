@@ -2401,16 +2401,16 @@ impl World {
             level_time.time_of_day
         };
 
-        let (should_reset_weather, weather_cycle_enabled) = {
+        // Vanilla: `resetWeatherCycle` after sleeping needs `advance_weather` and `isRaining`.
+        let should_reset_weather = {
             let mut weather = self
                 .weather
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             weather.tick_weather(self);
-            (
-                weather.raining || weather.thundering,
-                weather.weather_cycle_enabled,
-            )
+            self.level_info.load().game_rules.advance_weather
+                && self.can_have_weather()
+                && weather.is_raining_level()
         };
 
         // Vanilla: no night check, so sleeping through a daytime thunderstorm also works
@@ -2433,12 +2433,12 @@ impl World {
                 player.wake_up();
             }
 
-            if weather_cycle_enabled && should_reset_weather {
+            if should_reset_weather {
                 let mut weather = self
                     .weather
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                weather.reset_weather_cycle(self);
+                weather.reset_weather_cycle();
             }
         }
     }
@@ -3441,11 +3441,22 @@ impl World {
         level_time.send_time(self);
     }
 
+    /// Vanilla `Level.canHaveWeather`.
+    #[must_use]
+    pub fn can_have_weather(&self) -> bool {
+        self.dimension.has_skylight
+            && !self.dimension.has_ceiling
+            && self.dimension != Dimension::THE_END
+    }
+
+    /// Vanilla `Level.isRaining`: the rain level, which ramps up and down over 100 ticks.
     pub fn is_raining(&self) -> bool {
-        self.weather
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .raining
+        self.can_have_weather()
+            && self
+                .weather
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .is_raining_level()
     }
 
     pub fn is_raining_at(&self, pos: &BlockPos) -> bool {
@@ -3489,7 +3500,7 @@ impl World {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if weather.raining != raining {
             let thunder = weather.thundering;
-            weather.set_weather_parameters(self, 0, 0, raining, thunder);
+            weather.set_weather_parameters(0, 0, raining, thunder);
         }
     }
 
@@ -3497,16 +3508,13 @@ impl World {
         self.weather
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .thundering
+            .is_thundering_level()
+            && self.can_have_weather()
     }
 
     /// Thunder only counts while it rains, in a dimension that has weather.
     pub fn is_thunderstorm(&self) -> bool {
-        self.dimension.has_skylight
-            && !self.dimension.has_ceiling
-            && self.dimension != Dimension::THE_END
-            && self.is_raining()
-            && self.is_thundering()
+        self.is_raining() && self.is_thundering()
     }
 
     pub fn set_thundering(&self, thundering: bool) {
@@ -3527,7 +3535,7 @@ impl World {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if weather.thundering != thundering {
             let raining = weather.raining;
-            weather.set_weather_parameters(self, 0, 0, raining, thundering);
+            weather.set_weather_parameters(0, 0, raining, thundering);
         }
     }
 
@@ -4504,7 +4512,7 @@ impl World {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             (
-                weather.raining,
+                self.can_have_weather() && weather.is_raining_level(),
                 weather.rain_level.clamp(0.0, 1.0),
                 weather.thunder_level.clamp(0.0, 1.0),
             )
@@ -4653,7 +4661,7 @@ impl World {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             (
-                weather.raining,
+                self.can_have_weather() && weather.is_raining_level(),
                 weather.rain_level.clamp(0.0, 1.0),
                 weather.thunder_level.clamp(0.0, 1.0),
             )

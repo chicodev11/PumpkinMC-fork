@@ -121,7 +121,7 @@ impl Raid {
             active: true,
             started: false,
             ticks_active: 0,
-            raid_omen_level: 1,
+            raid_omen_level: 0,
             groups_spawned: 0,
             num_groups,
             raid_cooldown_ticks: 300,
@@ -257,9 +257,13 @@ impl Raid {
         self.players_in_raid.clear();
     }
 
-    pub fn absorb_raid_omen(&mut self) -> bool {
-        self.raid_omen_level = (self.raid_omen_level + 1).clamp(1, Self::MAX_RAID_OMEN_LEVEL);
-        true
+    /// Vanilla `Raid.absorbRaidOmen`: the omen effect's level adds up, capped at the max.
+    /// Returns whether the absorbing player earns the raid stat and `raid_omen` trigger,
+    /// which only happens before the first wave.
+    pub fn absorb_raid_omen(&mut self, omen_amplifier: u8) -> bool {
+        self.raid_omen_level = (self.raid_omen_level + i32::from(omen_amplifier) + 1)
+            .clamp(0, Self::MAX_RAID_OMEN_LEVEL);
+        self.groups_spawned <= 0
     }
 
     pub fn add_hero_of_the_village(&mut self, killer_uuid: Uuid) {
@@ -698,12 +702,70 @@ impl Raids {
         closest
     }
 
-    pub fn create_or_extend_raid(
+    /// Vanilla `Raids.createOrExtendRaid` for a player whose Raid Omen ran out: the centre
+    /// is the middle of the occupied village POIs within 64 blocks, else the omen position.
+    pub fn create_or_extend_raid_for_player(
         &mut self,
-        raid_position: BlockPos,
+        player: &crate::entity::player::Player,
+        omen_position: BlockPos,
         world: &Arc<World>,
     ) -> Option<i32> {
-        let raid_center_pos = raid_position;
+        use pumpkin_data::tag::Taggable;
+        if player.is_spectator() || !world.level_info.load().game_rules.raids {
+            return None;
+        }
+        if !world.dimension.can_start_raid {
+            return None;
+        }
+        let village_pois = world
+            .portal_poi
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_records_in_range(
+                &|poi_type| {
+                    poi_type.has_tag(&pumpkin_data::tag::PointOfInterestType::MINECRAFT_VILLAGE)
+                },
+                omen_position,
+                64,
+                pumpkin_world::poi::Occupancy::IsOccupied,
+            );
+        let center = if village_pois.is_empty() {
+            omen_position
+        } else {
+            let sum = village_pois
+                .iter()
+                .fold(Vector3::new(0.0, 0.0, 0.0), |acc: Vector3<f64>, r| {
+                    acc + r.pos.0.to_f64()
+                });
+            let avg = sum * (1.0 / village_pois.len() as f64);
+            BlockPos::floored(avg.x, avg.y, avg.z)
+        };
+        let id = self.get_or_create_raid(center, world);
+        let raid = self.raid_map.get_mut(&id)?;
+        if !raid.is_started() || raid.get_raid_omen_level() < Raid::MAX_RAID_OMEN_LEVEL {
+            let amplifier = player
+                .living_entity
+                .get_effect(&StatusEffect::RAID_OMEN)
+                .map(|e| e.amplifier);
+            if let Some(amplifier) = amplifier
+                && raid.absorb_raid_omen(amplifier)
+            {
+                player.increment_stat(
+                    pumpkin_data::statistic::StatisticCategory::Custom,
+                    pumpkin_data::statistic::CustomStatistic::RaidTrigger as i32,
+                    1,
+                );
+                player.trigger_advancement(
+                    crate::entity::player::advancement::trigger::AdvancementTrigger::RaidOmen,
+                );
+            }
+        }
+        Some(id)
+    }
+
+    /// Vanilla `Raids.getOrCreateRaid`: the active raid around `center`, or a new one.
+    pub fn get_or_create_raid(&mut self, center: BlockPos, world: &Arc<World>) -> i32 {
+        let raid_center_pos = center;
 
         let existing_id = self.raid_map.iter().find_map(|(&id, r)| {
             let dist = r
@@ -714,17 +776,13 @@ impl Raids {
         });
 
         if let Some(id) = existing_id {
-            if let Some(raid) = self.raid_map.get_mut(&id) {
-                raid.absorb_raid_omen();
-            }
-            Some(id)
+            id
         } else {
             self.next_id += 1;
             let id = self.next_id;
-            let mut raid = Raid::new(id, raid_center_pos, world.level_info.load().difficulty);
-            raid.absorb_raid_omen();
+            let raid = Raid::new(id, raid_center_pos, world.level_info.load().difficulty);
             self.raid_map.insert(id, raid);
-            Some(id)
+            id
         }
     }
 

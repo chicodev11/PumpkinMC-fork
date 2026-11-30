@@ -1551,6 +1551,7 @@ pub enum CriterionConditions {
     },
     KillMobNearSculkCatalyst,
     HeroOfTheVillage,
+    RaidOmen,
     PlayerInteractedWithEntity {
         entity: Option<EntityPredicate>,
         item: Option<ItemPredicate>,
@@ -2395,6 +2396,7 @@ impl CriterionConditions {
             }
             "minecraft:kill_mob_near_sculk_catalyst" => Self::KillMobNearSculkCatalyst,
             "minecraft:hero_of_the_village" => Self::HeroOfTheVillage,
+            "minecraft:raid_omen" => Self::RaidOmen,
             "minecraft:player_interacted_with_entity" => Self::PlayerInteractedWithEntity {
                 entity: val.get("entity").map(parse_entity_pred),
                 item: val.get("item").map(parse_item_pred),

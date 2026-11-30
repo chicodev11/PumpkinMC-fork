@@ -148,6 +148,8 @@ pub enum AdvancementTrigger {
     },
     KillMobNearSculkCatalyst,
     HeroOfTheVillage,
+    /// Vanilla `CriteriaTriggers.RAID_OMEN`: a raid absorbed the player's omen.
+    RaidOmen,
     PlayerInteractedWithEntity {
         entity_type: String,
         item_id: String,
@@ -946,6 +948,9 @@ impl Player {
 
             AdvancementTrigger::HeroOfTheVillage => {
                 self.trigger_criterion_event("minecraft:hero_of_the_village", |_cond| true);
+            }
+            AdvancementTrigger::RaidOmen => {
+                self.trigger_criterion_event("minecraft:raid_omen", |_cond| true);
             }
 
             AdvancementTrigger::PlayerInteractedWithEntity {
