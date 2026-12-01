@@ -1487,7 +1487,7 @@ pub enum CriterionConditions {
     PlacedBlock(PlacedBlockPredicate),
     EnterBlock(TagOrIdMatcher),
     SlideDownBlock(TagOrIdMatcher),
-    FishingRodHooked(ItemPredicate),
+    FishingRodHooked(FishingRodHookedPredicate),
     FilledBucket(ItemPredicate),
     UsingItem {
         item: ItemPredicate,
@@ -1695,13 +1695,17 @@ impl From<pumpkin_data::advancement_data::AdvancementCondition> for CriterionCon
                 durability: None,
                 enchantments: Vec::new(),
             }),
-            AC::FishingRodHooked(item) => Self::FishingRodHooked(ItemPredicate {
-                items: Some(TagOrIdMatcher {
-                    patterns: item.items.iter().map(ToString::to_string).collect(),
+            AC::FishingRodHooked(item) => Self::FishingRodHooked(FishingRodHookedPredicate {
+                rod: None,
+                entity: None,
+                item: Some(ItemPredicate {
+                    items: Some(TagOrIdMatcher {
+                        patterns: item.items.iter().map(ToString::to_string).collect(),
+                    }),
+                    count: None,
+                    durability: None,
+                    enchantments: Vec::new(),
                 }),
-                count: None,
-                durability: None,
-                enchantments: Vec::new(),
             }),
             AC::UsingItem { item, looking_at } => Self::UsingItem {
                 item: ItemPredicate {
@@ -2142,6 +2146,94 @@ fn parse_entity_pred(val: &Value) -> EntityPredicate {
     )
 }
 
+/// Vanilla `FishingRodHookedTrigger.TriggerInstance`: `rod`, `entity` (the hooked entity, or
+/// the hook itself) and `item` (the hooked item entity's stack or any caught stack).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct FishingRodHookedPredicate {
+    pub rod: Option<ItemPredicate>,
+    pub entity: Option<EntityPredicate>,
+    pub item: Option<ItemPredicate>,
+}
+
+/// One stack as the advancement predicates read it: item key, count and enchantments.
+#[derive(Clone, Debug)]
+pub struct StackSummary {
+    pub item_key: String,
+    pub count: u32,
+    pub enchantments: Vec<(String, u32)>,
+}
+
+impl StackSummary {
+    #[must_use]
+    pub fn of(stack: &pumpkin_data::item_stack::ItemStack) -> Self {
+        let enchantments = stack
+            .get_data_component::<pumpkin_data::data_component_impl::EnchantmentsImpl>()
+            .map(|e| {
+                e.enchantment
+                    .iter()
+                    .map(|(ench, level)| {
+                        (ench.registry_key.to_string(), u32::try_from(*level).unwrap_or(0))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Self {
+            item_key: format!("minecraft:{}", stack.item.registry_key),
+            count: u32::from(stack.item_count),
+            enchantments,
+        }
+    }
+
+    #[must_use]
+    pub fn matches(&self, pred: &ItemPredicate) -> bool {
+        let enchantments: Vec<(&str, u32)> = self
+            .enchantments
+            .iter()
+            .map(|(name, level)| (name.as_str(), *level))
+            .collect();
+        pred.matches(&self.item_key, self.count, &enchantments)
+    }
+}
+
+impl FishingRodHookedPredicate {
+    #[must_use]
+    pub fn from_value(val: &Value) -> Self {
+        Self {
+            rod: val.get("rod").map(ItemPredicate::from_value),
+            entity: val.get("entity").map(|_| parse_entity_pred(val)),
+            item: val.get("item").map(ItemPredicate::from_value),
+        }
+    }
+
+    /// Vanilla `TriggerInstance.matches`.
+    #[must_use]
+    pub fn matches(
+        &self,
+        rod: &StackSummary,
+        entity_type: &str,
+        hooked_item: Option<&StackSummary>,
+        caught: &[StackSummary],
+    ) -> bool {
+        if self.rod.as_ref().is_some_and(|pred| !rod.matches(pred)) {
+            return false;
+        }
+        if self
+            .entity
+            .as_ref()
+            .is_some_and(|pred| !pred.matches(entity_type, None, None))
+        {
+            return false;
+        }
+        if let Some(pred) = &self.item {
+            let hooked = hooked_item.is_some_and(|stack| stack.matches(pred));
+            if !hooked && !caught.iter().any(|stack| stack.matches(pred)) {
+                return false;
+            }
+        }
+        true
+    }
+}
+
 fn parse_item_pred(val: &Value) -> ItemPredicate {
     val.get("item")
         .map_or_else(|| ItemPredicate::from_value(val), ItemPredicate::from_value)
@@ -2181,7 +2273,9 @@ impl CriterionConditions {
                     .unwrap_or_default();
                 Self::SlideDownBlock(block)
             }
-            "minecraft:fishing_rod_hooked" => Self::FishingRodHooked(parse_item_pred(&val)),
+            "minecraft:fishing_rod_hooked" => {
+                Self::FishingRodHooked(FishingRodHookedPredicate::from_value(&val))
+            }
             "minecraft:filled_bucket" => Self::FilledBucket(parse_item_pred(&val)),
             "minecraft:using_item" => {
                 let looking_at = val

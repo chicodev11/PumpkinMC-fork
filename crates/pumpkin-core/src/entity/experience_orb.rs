@@ -83,6 +83,17 @@ impl ExperienceOrbEntity {
         Self::spawn_with_direction(world, position, Vector3::new(0.0, 0.0, 0.0), amount);
     }
 
+    /// Vanilla `new ExperienceOrb(level, x, y, z, value)` + `addFreshEntity`: one orb, no merging.
+    pub fn spawn_single(world: &Arc<World>, position: Vector3<f64>, amount: u32) {
+        let orb = Arc::new(Self::new_with_direction(
+            world,
+            position,
+            Vector3::new(0.0, 0.0, 0.0),
+            amount,
+        ));
+        world.spawn_entity(orb);
+    }
+
     fn new_with_direction(
         world: &Arc<World>,
         position: Vector3<f64>,

@@ -52,6 +52,8 @@ pub struct FishingBobberEntity {
     life: AtomicI32,
     /// Vanilla `lureSpeed` in ticks.
     lure_speed: i32,
+    /// Vanilla `luck`: Luck of the Sea, read when the hook is cast.
+    luck: i32,
     /// Vanilla `timeUntilLured`.
     pub wait_countdown: AtomicI32,
     /// Vanilla `timeUntilHooked`.
@@ -71,10 +73,10 @@ impl FishingBobberEntity {
     const GRAVITY: f64 = 0.03;
 
     pub fn new(entity: Entity, owner: &Player) -> Self {
-        Self::new_with_rod(entity, owner, 0)
+        Self::new_with_rod(entity, owner, 0, 0)
     }
 
-    pub fn new_with_rod(entity: Entity, owner: &Player, time_reduction: i32) -> Self {
+    pub fn new_with_rod(entity: Entity, owner: &Player, time_reduction: i32, luck: i32) -> Self {
         let mut owner_pos = owner.living_entity.entity.pos.load();
         owner_pos.y += owner.living_entity.entity.get_eye_height() - 0.1;
         entity.set_pos(owner_pos);
@@ -87,6 +89,7 @@ impl FishingBobberEntity {
             has_hit: AtomicBool::new(false),
             life: AtomicI32::new(0),
             lure_speed: time_reduction,
+            luck,
             wait_countdown: AtomicI32::new(0),
             time_until_hooked: AtomicI32::new(0),
             bite_countdown: AtomicI32::new(0),
@@ -97,38 +100,62 @@ impl FishingBobberEntity {
         }
     }
 
+    /// Vanilla `FishingHook.retrieve`: returns the rod damage. The caller discards the hook.
     pub fn reel_in(&self, player: &Player, rod: &ItemStack) -> i32 {
+        use crate::entity::player::advancement::predicate::StackSummary;
+        use crate::entity::player::advancement::trigger::AdvancementTrigger;
+
+        if self.should_stop_fishing(player) {
+            return 0;
+        }
         let world = self.entity.world.load();
         let hooked_id = self.hooked_entity_id.load(Ordering::Relaxed);
         let mut dmg = 0;
 
-        if hooked_id != 0
-            && let Some(hooked) = world.get_entity_by_id(hooked_id)
-        {
-            let player_pos = player.get_entity().pos.load();
-            let bobber_pos = self.entity.pos.load();
-            let delta = player_pos - bobber_pos;
-            let motion =
-                delta
-                    .multiply(0.1, 0.1, 0.1)
-                    .add_raw(0.0, delta.length().sqrt() * 0.08, 0.0);
-            hooked.get_entity().add_velocity(motion);
+        let hooked = (hooked_id != 0)
+            .then(|| {
+                world.get_entity_by_id(hooked_id).or_else(|| {
+                    world
+                        .get_player_by_id(hooked_id)
+                        .map(|player| player as Arc<dyn EntityBase>)
+                })
+            })
+            .flatten();
+        if let Some(hooked) = hooked {
+            self.pull_entity(player, hooked.as_ref());
+            let hooked_entity = hooked.get_entity();
+            let hooked_item = hooked
+                .cast_any()
+                .downcast_ref::<ItemEntity>()
+                .map(|item| {
+                    StackSummary::of(
+                        &item
+                            .get_item_stack()
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner),
+                    )
+                });
+            player.trigger_advancement(AdvancementTrigger::FishingRodHooked {
+                rod: StackSummary::of(rod),
+                entity_type: format!("minecraft:{}", hooked_entity.entity_type.resource_name),
+                hooked_item,
+                caught: Vec::new(),
+            });
             world.send_entity_status(
                 &self.entity,
                 EntityStatus::FishingRodReelIn,
                 ActorEventID::FishhookHookTime,
             );
-            dmg = if hooked.get_entity().entity_type == &EntityType::ITEM {
+            dmg = if hooked_entity.entity_type == &EntityType::ITEM {
                 3
             } else {
                 5
             };
         } else if self.bite_countdown.load(Ordering::Relaxed) > 0 {
-            let luck =
-                crate::enchantment::helper::EnchantmentHelper::modify_fishing_luck_bonus(rod, 0.0)
-                    + player.living_entity.get_attribute_value(&Attributes::LUCK) as f32;
+            // Vanilla: the hook's `luck` (Luck of the Sea, read when cast) plus `Player.getLuck`.
+            let luck = self.luck as f32
+                + player.living_entity.get_attribute_value(&Attributes::LUCK) as f32;
             let bobber_pos = self.entity.pos.load();
-            let player_pos = player.get_entity().pos.load();
             let params = LootContextParameters {
                 position: Some(bobber_pos),
                 tool: Some(rod.clone()),
@@ -151,28 +178,21 @@ impl FishingBobberEntity {
                     )
                 });
             let items = generate_loot_from_handle(&handle, 0, &params);
-            let delta = player_pos - bobber_pos;
-            let vy = delta.y * 0.1 + delta.length().sqrt() * 0.08;
+            player.trigger_advancement(AdvancementTrigger::FishingRodHooked {
+                rod: StackSummary::of(rod),
+                entity_type: "minecraft:fishing_bobber".to_string(),
+                hooked_item: None,
+                caught: items.iter().map(StackSummary::of).collect(),
+            });
 
             for item_stack in items {
-                if item_stack.is_empty() {
-                    continue;
-                }
-                if item_stack
+                // Vanilla spawns an item entity for every stack the table returns.
+                let player_pos = player.get_entity().pos.load();
+                let delta = player_pos - bobber_pos;
+                let vy = delta.y * 0.1 + delta.length().sqrt() * 0.08;
+                let is_fish = item_stack
                     .item
-                    .has_tag(&pumpkin_data::tag::Item::MINECRAFT_FISHES)
-                {
-                    player.increment_stat(
-                        pumpkin_data::statistic::StatisticCategory::Custom,
-                        pumpkin_data::statistic::CustomStatistic::FishCaught as i32,
-                        1,
-                    );
-                }
-                player.trigger_advancement(
-                    crate::entity::player::advancement::trigger::AdvancementTrigger::FishedItem {
-                        item_id: format!("minecraft:{}", item_stack.item.registry_key),
-                    },
-                );
+                    .has_tag(&pumpkin_data::tag::Item::MINECRAFT_FISHES);
                 let item_entity = ItemEntity::new_with_velocity(
                     Entity::new(world.clone(), bobber_pos, &EntityType::ITEM),
                     item_stack,
@@ -180,10 +200,21 @@ impl FishingBobberEntity {
                     0,
                 );
                 world.spawn_entity(Arc::new(item_entity));
+                // One orb per caught stack, at the player.
+                let xp_amount = rand::rng().random_range(1..=6);
+                ExperienceOrbEntity::spawn_single(
+                    &player.world(),
+                    player_pos.add_raw(0.0, 0.5, 0.5),
+                    xp_amount,
+                );
+                if is_fish {
+                    player.increment_stat(
+                        pumpkin_data::statistic::StatisticCategory::Custom,
+                        pumpkin_data::statistic::CustomStatistic::FishCaught as i32,
+                        1,
+                    );
+                }
             }
-
-            let xp_amount = rand::rng().random_range(1..=6);
-            ExperienceOrbEntity::spawn(&world, player_pos.add_raw(0.0, 0.5, 0.5), xp_amount);
             dmg = 1;
         }
 
@@ -192,6 +223,21 @@ impl FishingBobberEntity {
         }
 
         dmg
+    }
+
+    /// Vanilla `pullEntity`: `(owner - hook) * 0.1`, nothing extra upwards. Entities whose
+    /// movement a client controls (a vehicle steered by a player) are not pulled.
+    fn pull_entity(&self, owner: &Player, hooked: &dyn EntityBase) {
+        if hooked
+            .get_controlling_passenger()
+            .is_some_and(|passenger| passenger.get_player().is_some())
+        {
+            return;
+        }
+        let delta = owner.get_entity().pos.load() - self.entity.pos.load();
+        hooked
+            .get_entity()
+            .add_velocity(delta.multiply(0.1, 0.1, 0.1));
     }
 
     /// Vanilla `FishingHook.tick` on the server.
@@ -264,7 +310,7 @@ impl FishingBobberEntity {
                     match hooked {
                         Some(hooked)
                             if !hooked.get_entity().is_removed()
-                                && hooked.get_entity().is_alive() =>
+                                && hooked.can_interact_with_level() =>
                         {
                             let hooked_entity = hooked.get_entity();
                             let hooked_pos = hooked_entity.pos.load();
@@ -373,8 +419,9 @@ impl FishingBobberEntity {
         let player_entity = player.get_entity();
         let inventory = player.inventory();
         let holds_rod = |stack: &ItemStack| stack.item.id == Item::FISHING_ROD.id;
-        if player_entity.is_alive()
+        if player.living_entity.is_alive()
             && !player_entity.is_removed()
+            && !player.is_spectator()
             && (holds_rod(&inventory.held_item()) || holds_rod(&inventory.off_hand_item()))
             && self
                 .entity
