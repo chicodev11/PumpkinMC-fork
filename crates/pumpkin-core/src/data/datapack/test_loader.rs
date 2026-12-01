@@ -86,7 +86,7 @@ fn load_test_instances_recursive(
             let stem_path = stem_path.replace('\\', "/");
             let test_instance_id = format!("{namespace}:{stem_path}");
 
-            if let Ok(content) = fs::read_to_string(&path)
+            if let Ok(content) = super::read_json_file(&path)
                 && let Ok(instance) = serde_json::from_str::<TestInstance>(&content)
                 && instance.is_valid()
             {

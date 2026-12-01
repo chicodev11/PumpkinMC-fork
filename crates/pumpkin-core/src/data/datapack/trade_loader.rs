@@ -171,7 +171,7 @@ fn walk_json(namespace: &str, base: &Path, dir: &Path, visit: &mut impl FnMut(St
         {
             let stem = relative.with_extension("");
             let id = format!("{namespace}:{}", stem.to_string_lossy().replace('\\', "/"));
-            let Ok(content) = fs::read_to_string(&path) else {
+            let Ok(content) = super::read_json_file(&path) else {
                 continue;
             };
             match serde_json::from_str(&content) {
