@@ -3100,6 +3100,9 @@ impl LivingEntity {
         {
             if let Some(mob) = dyn_self.get_mob() {
                 mob.on_die(cause.or(source));
+                if let Some(raider) = mob.as_raider() {
+                    crate::world::raid::on_raider_death(raider, cause.or(source));
+                }
             }
             // Like Bukkit, plugins hear of a player's death before anything drops, so they
             // still see the whole inventory.

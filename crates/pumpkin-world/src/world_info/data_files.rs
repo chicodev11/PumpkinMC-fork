@@ -183,6 +183,40 @@ pub fn read_weather(level_folder: &Path) -> WeatherData {
     }
 }
 
+/// Reads a dimension's saved data `data/minecraft/<name>.dat` (gzip NBT): its `data`
+/// compound and `DataVersion`, or `None` when there is none or it cannot be read.
+#[must_use]
+pub fn read_saved_data(dimension_folder: &Path, name: &str) -> Option<(NbtCompound, i32)> {
+    let path = minecraft_data_dir(dimension_folder).join(format!("{name}.dat"));
+    let file = File::open(&path).ok()?;
+    let compound = match read_gzip_compound_tag(file) {
+        Ok(compound) => compound,
+        Err(e) => {
+            warn!("Failed to deserialize {name}.dat: {e}");
+            return None;
+        }
+    };
+    let version = compound.get_int("DataVersion").unwrap_or(0);
+    let data = compound.get_compound("data").cloned().unwrap_or_default();
+    Some((data, version))
+}
+
+/// Writes a dimension's saved data `data/minecraft/<name>.dat` like vanilla `SavedData`.
+pub fn write_saved_data(
+    dimension_folder: &Path,
+    name: &str,
+    data: NbtCompound,
+    data_version: i32,
+) -> Result<(), WorldInfoError> {
+    let dir = ensure_minecraft_data_dir(dimension_folder)?;
+    let file = File::create(dir.join(format!("{name}.dat")))?;
+    let mut root = NbtCompound::new();
+    root.put_int("DataVersion", data_version);
+    root.put_compound("data", data);
+    pumpkin_nbt::nbt_compress::write_gzip_compound_tag(root, BufWriter::new(file))
+        .map_err(|e| WorldInfoError::SerializationError(e.to_string()))
+}
+
 /// Vanilla `WorldBorder.Settings`, saved per dimension as `data/minecraft/world_border.dat`.
 #[derive(Clone, PartialEq, Debug)]
 pub struct WorldBorderData {

@@ -3355,6 +3355,9 @@ impl<T: Mob + Send + 'static> EntityBase for T {
             neutral.update_persistent_anger();
         }
 
+        if let Some(raider) = self.as_raider() {
+            crate::world::raid::raider_ai_step(raider);
+        }
         self.mob_tick(caller);
         if mob_entity.living_entity.entity.is_removed() {
             return;

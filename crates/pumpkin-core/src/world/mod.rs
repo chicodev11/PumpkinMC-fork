@@ -427,6 +427,23 @@ impl World {
         })
     }
 
+    /// Writes the raids' saved data (`data/minecraft/raids.dat`).
+    pub fn save_raids(&self) {
+        let data = self
+            .raids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_nbt();
+        if let Err(e) = pumpkin_world::world_info::data_files::write_saved_data(
+            &self.level.level_folder.dim_folder,
+            "raids",
+            data,
+            self.level_info.load().data_version,
+        ) {
+            error!("Failed to save raids.dat: {e}");
+        }
+    }
+
     /// Writes the border's saved data (`data/minecraft/world_border.dat`).
     pub fn save_world_border(&self) {
         let mut data = self
@@ -479,6 +496,12 @@ impl World {
             let _ = level.rt_handle.set(server_arc.runtime.clone());
         }
 
+        let raids = pumpkin_world::world_info::data_files::read_saved_data(
+            &level.level_folder.dim_folder,
+            "raids",
+        )
+        .map(|(data, _)| raid::Raids::from_nbt(&data, level_info.load().difficulty))
+        .unwrap_or_default();
         let worldborder = Self::load_world_border(
             &level.level_folder.dim_folder,
             &dimension,
@@ -513,7 +536,7 @@ impl World {
             phantom_spawner: phantom_spawner::PhantomSpawner::default(),
             cat_spawner: cat_spawner::CatSpawner::default(),
             village_siege: village_siege::VillageSiege::default(),
-            raids: std::sync::Mutex::new(raid::Raids::default()),
+            raids: std::sync::Mutex::new(raids),
             spawn_limits: std::array::from_fn(|_| std::sync::atomic::AtomicI32::new(-1)),
             ticks_per_spawn: std::array::from_fn(|_| std::sync::atomic::AtomicI64::new(-1)),
             dragon_fight,
@@ -866,6 +889,7 @@ impl World {
         }
 
         self.save_world_border();
+        self.save_raids();
 
         // Save portal POI to disk
         let save_result = self
@@ -8912,6 +8936,7 @@ impl World {
 
     pub async fn save(&self) {
         self.save_world_border();
+        self.save_raids();
         let entities = self.entities.load_full();
         self.save_entities_by_chunk(&entities, self.level.live_entity_chunk_positions())
             .await;
