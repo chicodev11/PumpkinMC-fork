@@ -3858,15 +3858,20 @@ impl LivingEntity {
     /// Vanilla `getLastDamageSource`: the last damage type and the entity id of its causing
     /// entity (0 when none), forgotten after 40 ticks.
     pub fn get_last_damage_source(&self) -> Option<(DamageType, i32)> {
+        self.get_last_damage_source_within(40)
+    }
+
+    /// Vanilla `getLastDamageSource(int)`: `None` once more than `ticks` have passed since the
+    /// last damage. The source itself is kept (a longer window still sees it).
+    pub fn get_last_damage_source_within(&self, ticks: i64) -> Option<(DamageType, i32)> {
         let stamp = self.last_damage_stamp.load(Ordering::Relaxed);
-        let mut last = self
-            .last_damage_type
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if self.entity.world.load().get_world_age() - stamp > 40 {
-            *last = None;
+        if self.entity.world.load().get_world_age() - stamp > ticks {
+            return None;
         }
-        last.map(|damage_type| (damage_type, self.last_damage_attacker.load(Relaxed)))
+        self.last_damage_type
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .map(|damage_type| (damage_type, self.last_damage_attacker.load(Relaxed)))
     }
 
     #[must_use]

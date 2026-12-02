@@ -1394,24 +1394,27 @@ pub struct BredAnimalsPredicate {
 }
 
 impl BredAnimalsPredicate {
+    /// Vanilla `BredAnimalsTrigger.TriggerInstance.matches`: the child (when required) must
+    /// exist and match; parent and partner match in either order.
     #[must_use]
-    pub fn matches(&self, entity_type: &str) -> bool {
-        if let Some(p) = &self.parent
-            && p.matches(entity_type, None, None)
-        {
-            return true;
-        }
-        if let Some(p) = &self.partner
-            && p.matches(entity_type, None, None)
-        {
-            return true;
-        }
+    pub fn matches(
+        &self,
+        parent: &dyn EntityBase,
+        partner: &dyn EntityBase,
+        child: Option<&dyn EntityBase>,
+        origin: Vector3<f64>,
+    ) -> bool {
         if let Some(c) = &self.child
-            && c.matches(entity_type, None, None)
+            && !child.is_some_and(|child| c.matches_entity(child, origin))
         {
-            return true;
+            return false;
         }
-        self.parent.is_none() && self.partner.is_none() && self.child.is_none()
+        let test = |pred: &Option<EntityPredicate>, entity: &dyn EntityBase| {
+            pred.as_ref()
+                .is_none_or(|pred| pred.matches_entity(entity, origin))
+        };
+        (test(&self.parent, parent) && test(&self.partner, partner))
+            || (test(&self.parent, partner) && test(&self.partner, parent))
     }
 
     #[must_use]

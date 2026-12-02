@@ -3,6 +3,20 @@ use crate::entity::player::advancement::PlayerAdvancement;
 use crate::entity::player::advancement::predicate::{self, CriterionConditions};
 use pumpkin_util::math::position::BlockPos;
 
+/// A live entity carried by a trigger, matched by its predicates when the trigger fires.
+#[derive(Clone)]
+pub struct EntityRef(pub std::sync::Arc<dyn crate::entity::EntityBase>);
+
+impl std::fmt::Debug for EntityRef {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let entity = self.0.get_entity();
+        f.debug_tuple("EntityRef")
+            .field(&entity.entity_type.resource_name)
+            .field(&entity.entity_id)
+            .finish()
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum AdvancementTrigger {
     InventoryChanged,
@@ -43,8 +57,11 @@ pub enum AdvancementTrigger {
         direct_entity_type: Option<String>,
     },
     PlayerKilled,
+    /// Vanilla `BRED_ANIMALS`: each entity is matched as its own loot context.
     BredAnimal {
-        parent_type: String,
+        parent: EntityRef,
+        partner: EntityRef,
+        child: Option<EntityRef>,
     },
     LaunchedEyeOfEnder,
     GlowedSign,
@@ -499,9 +516,19 @@ impl Player {
                 self.trigger_criterion_event("minecraft:entity_killed_player", |_cond| true);
             }
 
-            AdvancementTrigger::BredAnimal { parent_type } => {
+            AdvancementTrigger::BredAnimal {
+                parent,
+                partner,
+                child,
+            } => {
+                let origin = self.living_entity.entity.pos.load();
                 self.trigger_criterion_event("minecraft:bred_animals", |cond| match cond {
-                    CriterionConditions::BredAnimals(pred) => pred.matches(&parent_type),
+                    CriterionConditions::BredAnimals(pred) => pred.matches(
+                        parent.0.as_ref(),
+                        partner.0.as_ref(),
+                        child.as_ref().map(|child| child.0.as_ref()),
+                        origin,
+                    ),
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });

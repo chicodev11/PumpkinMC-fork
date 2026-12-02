@@ -145,8 +145,6 @@ impl Goal for BreakDoorGoal {
         if self.break_time == self.get_door_break_time()
             && self.is_valid_difficulty(level_info.difficulty)
         {
-            let (_, block_state_id) =
-                world.get_block_and_state_id(&self.door_interact_goal.door_pos);
             let door_pos = self.door_interact_goal.door_pos;
             let mut event =
                 crate::plugin::api::events::entity::entity_break_door::EntityBreakDoorEvent::new(
@@ -165,9 +163,11 @@ impl Goal for BreakDoorGoal {
                 self.door_interact_goal.door_pos,
                 0,
             );
+            // Vanilla reads the state after `removeBlock`: air, so no break particles.
+            let (_, block_state_id) = world.get_block_and_state_id(&door_pos);
             world.sync_world_event(
                 WorldEvent::ParticlesDestroyBlock,
-                self.door_interact_goal.door_pos,
+                door_pos,
                 i32::from(block_state_id.as_u16()),
             );
         }

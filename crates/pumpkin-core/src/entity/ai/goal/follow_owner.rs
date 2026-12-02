@@ -50,10 +50,11 @@ impl FollowOwnerGoal {
         if mob_entity.has_vehicle() || mob_entity.is_leashed() {
             return true;
         }
+        // Vanilla `unableToMoveToOwner` has no alive check: a dead owner is still followed.
         let Some(owner) = owner else {
             return true;
         };
-        owner.is_spectator() || !owner.living_entity.entity.is_alive()
+        owner.is_spectator()
     }
 
     fn find_owner(mob: &dyn Mob) -> Option<Arc<Player>> {

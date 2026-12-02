@@ -175,11 +175,11 @@ impl TemptGoal {
         )
     }
 
+    /// Vanilla `start` records only the position: the rotation (`pRotX`/`pRotY`) keeps the
+    /// value from the last `canContinueToUse`, so the first check of a new run compares
+    /// against a stale rotation (or 0 on the first run).
     fn watch(&mut self, player: &Player) {
-        let entity = player.get_entity();
-        self.watched_pos = entity.pos.load();
-        self.watched_yaw = entity.yaw.load();
-        self.watched_pitch = entity.pitch.load();
+        self.watched_pos = player.get_entity().pos.load();
     }
 
     fn stop_navigation(&self, mob: &dyn Mob) {

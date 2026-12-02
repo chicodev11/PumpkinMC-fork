@@ -91,8 +91,9 @@ impl Goal for DefendVillageTargetGoal {
         self.track_target_goal.start(mob);
     }
 
+    /// Vanilla only has `TargetGoal.stop`: `potentialTarget` stays set, so the next
+    /// `canUse` picks the same player again even without a fresh match.
     fn stop(&mut self, mob: &dyn Mob) {
-        self.potential_target = None;
         self.track_target_goal.stop(mob);
     }
 

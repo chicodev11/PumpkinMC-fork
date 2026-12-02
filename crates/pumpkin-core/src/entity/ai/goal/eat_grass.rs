@@ -126,10 +126,6 @@ impl Goal for EatGrassGoal {
         self.timer = 0;
     }
 
-    fn should_run_every_tick(&self) -> bool {
-        true
-    }
-
     fn controls(&self) -> Controls {
         self.goal_control
     }

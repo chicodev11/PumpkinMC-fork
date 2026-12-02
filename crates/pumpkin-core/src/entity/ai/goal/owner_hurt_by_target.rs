@@ -4,6 +4,7 @@ use crate::entity::EntityBase;
 use crate::entity::ai::target_predicate::TargetPredicate;
 use crate::entity::mob::Mob;
 use crate::plugin::api::events::entity::entity_target::TargetReason;
+use pumpkin_data::tag::{self, Taggable};
 use std::sync::{Arc, Weak};
 
 pub struct OwnerHurtByTargetGoal {
@@ -39,6 +40,17 @@ impl Goal for OwnerHurtByTargetGoal {
         let Some(owner) = world.get_player_by_uuid(owner_uuid) else {
             return false;
         };
+
+        // Vanilla: no retaliation for damage tagged `no_wolf_retaliation` in the last 100 ticks.
+        if owner
+            .living_entity
+            .get_last_damage_source_within(100)
+            .is_some_and(|(damage_type, _)| {
+                damage_type.has_tag(&tag::DamageType::MINECRAFT_NO_WOLF_RETALIATION)
+            })
+        {
+            return false;
+        }
 
         let other = owner.living_entity.get_last_hurt_by_mob();
         let timestamp = owner.living_entity.get_last_hurt_by_mob_timestamp();
