@@ -67,7 +67,7 @@ fn set_size(
         .worldborder
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .new_diameter;
+        .size();
 
     if (current - distance).abs() < f64::EPSILON {
         return Err(ERROR_SAME_SIZE.create_without_context());
@@ -75,21 +75,22 @@ fn set_size(
     if distance < 1.0 {
         return Err(ERROR_TOO_SMALL.create_without_context());
     }
-    if distance > 5.999_997e7 {
+    if distance > crate::world::border::MAX_SIZE {
         return Err(ERROR_TOO_BIG.create_without_context());
     }
 
     let mut distance = distance;
-    let mut speed = (time_in_ticks > 0).then(|| time_in_ticks * 50); // ticks to milliseconds
+    // 26.3 borders move in game ticks; Paper's event still reports milliseconds.
+    let mut ticks = (time_in_ticks > 0).then_some(time_in_ticks);
 
     // Paper `WorldBorderBoundsChangeEvent`, fired outside the border lock
     if let Some(event) = world.plugin_event(|| {
         crate::plugin::api::events::world::world_border_bounds_change::WorldBorderBoundsChangeEvent {
             world: world.clone(),
-            change_type: if speed.is_some() { "STARTED_MOVE" } else { "INSTANT_MOVE" }.to_string(),
+            change_type: if ticks.is_some() { "STARTED_MOVE" } else { "INSTANT_MOVE" }.to_string(),
             old_size: current,
             new_size: distance,
-            duration: speed.unwrap_or(0) as f64,
+            duration: (ticks.unwrap_or(0) * 50) as f64,
             cancelled: false,
         }
     }) {
@@ -97,14 +98,14 @@ fn set_size(
             return Ok(0);
         }
         distance = event.new_size;
-        speed = (event.duration > 0.0).then_some(event.duration as i64);
+        ticks = (event.duration > 0.0).then_some((event.duration / 50.0).round() as i64);
     }
 
     world
         .worldborder
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .set_diameter(&world, distance, speed);
+        .set_diameter(&world, distance, ticks);
     let diff = (distance - current) as i32;
 
     let formatted_distance = format!("{distance:.1}");
@@ -213,7 +214,7 @@ fn get_size(source: &CommandSource) -> Result<i32, CommandSyntaxError> {
         .worldborder
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .new_diameter;
+        .size();
 
     source.send_feedback(
         TextComponent::translate_cross(
@@ -351,7 +352,7 @@ impl CommandExecutor for SetSizeExecutor {
                 .worldborder
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .new_diameter;
+                .size();
             current + distance
         } else {
             distance

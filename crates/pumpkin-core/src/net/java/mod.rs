@@ -150,8 +150,6 @@ pub struct JavaClient {
     pub last_keep_alive_time: AtomicCell<Instant>,
     /// The last time any packet was received from the client.
     pub last_packet_time: AtomicCell<Instant>,
-    /// Recent in-flight keep alive IDs with their sent timestamps.
-    pub pending_keep_alives: std::sync::Mutex<Vec<(i64, Instant)>>,
 
     pub packet_sequence: AtomicI32,
     /// Packet rate limiter for incoming client packets.
@@ -216,7 +214,6 @@ impl JavaClient {
             keep_alive_id: AtomicCell::new(0),
             last_keep_alive_time: AtomicCell::new(Instant::now()),
             last_packet_time: AtomicCell::new(Instant::now()),
-            pending_keep_alives: std::sync::Mutex::new(Vec::new()),
             packet_sequence: AtomicI32::new(-1),
             packet_limiter: pending.packet_limiter,
             suspend_flushing: Arc::new(AtomicBool::new(false)),
@@ -282,15 +279,11 @@ impl JavaClient {
             tokio::select! {
                 // KEEP-ALIVE TIMER
                 _ = keep_alive_interval.tick() => {
-                    // Check if the client has timed out on keep-alive responses or no packet activity
-                    let has_timed_out = {
-                        let pending = self
-                            .pending_keep_alives
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
-                        pending.iter().any(|(_, send_time)| send_time.elapsed() > timeout_duration)
-                    } || (self.wait_for_keep_alive.load(Ordering::Relaxed) && self.last_keep_alive_time.load().elapsed() > timeout_duration)
-                      || (self.last_packet_time.load().elapsed() > timeout_duration);
+                    // Vanilla `keepConnectionAlive`: a keep-alive still unanswered when the next
+                    // one is due times the client out; only then is a new one sent. No packet
+                    // at all for a while also times out (the connection read timeout).
+                    let has_timed_out = self.wait_for_keep_alive.load(Ordering::Relaxed)
+                        || self.last_packet_time.load().elapsed() > timeout_duration;
 
                     if has_timed_out {
                         self.kick(pumpkin_macros::translate_cross!(translation::java::DISCONNECT_TIMEOUT, translation::bedrock::DISCONNECT_TIMEOUT)).await;
@@ -307,16 +300,6 @@ impl JavaClient {
                     self.keep_alive_id.store(keep_alive_id);
                     self.wait_for_keep_alive.store(true, Ordering::Relaxed);
                     self.last_keep_alive_time.store(Instant::now());
-                    {
-                        let mut pending = self
-                            .pending_keep_alives
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
-                        pending.push((keep_alive_id, Instant::now()));
-                        if pending.len() > 16 {
-                            pending.remove(0);
-                        }
-                    }
                     let packet = pumpkin_protocol::java::client::play::CKeepAlive::new(keep_alive_id);
                     self.enqueue_client_packet(&packet).await;
                 }

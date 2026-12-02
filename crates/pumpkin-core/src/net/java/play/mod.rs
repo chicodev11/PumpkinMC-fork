@@ -79,6 +79,8 @@ const CHAT_MESSAGE_MAX_AGE: i64 = 1000 * 60 * 2;
 #[derive(Debug, Error)]
 pub enum BlockPlacingError {
     BlockOutOfReach,
+    /// The hit point is more than 1.0000001 from the block centre on some axis.
+    InvalidHitLocation,
     InvalidHand,
     InvalidBlockFace,
     BlockOutOfWorld,
@@ -94,7 +96,10 @@ impl std::fmt::Display for BlockPlacingError {
 impl PumpkinError for BlockPlacingError {
     fn is_kick(&self) -> bool {
         match self {
-            Self::BlockOutOfReach | Self::BlockOutOfWorld | Self::InvalidGamemode => false,
+            Self::BlockOutOfReach
+            | Self::InvalidHitLocation
+            | Self::BlockOutOfWorld
+            | Self::InvalidGamemode => false,
             Self::InvalidBlockFace | Self::InvalidHand => true,
         }
     }
@@ -102,13 +107,19 @@ impl PumpkinError for BlockPlacingError {
     fn severity(&self) -> Level {
         match self {
             Self::BlockOutOfWorld | Self::InvalidGamemode => Level::TRACE,
-            Self::BlockOutOfReach | Self::InvalidBlockFace | Self::InvalidHand => Level::WARN,
+            Self::BlockOutOfReach
+            | Self::InvalidHitLocation
+            | Self::InvalidBlockFace
+            | Self::InvalidHand => Level::WARN,
         }
     }
 
     fn client_kick_reason(&self) -> Option<String> {
         match self {
-            Self::BlockOutOfReach | Self::BlockOutOfWorld | Self::InvalidGamemode => None,
+            Self::BlockOutOfReach
+            | Self::InvalidHitLocation
+            | Self::BlockOutOfWorld
+            | Self::InvalidGamemode => None,
             Self::InvalidBlockFace => Some("Invalid block face".into()),
             Self::InvalidHand => Some("Invalid hand".into()),
         }

@@ -400,6 +400,49 @@ impl World {
             .await
     }
 
+    /// Vanilla loads the border from the dimension's `world_border` saved data; an overworld
+    /// without one takes the legacy `level.dat` fields (their lerp time is in milliseconds).
+    fn load_world_border(
+        dim_folder: &std::path::Path,
+        dimension: &Dimension,
+        info: &LevelData,
+    ) -> Worldborder {
+        if let Some(data) = pumpkin_world::world_info::data_files::read_world_border(dim_folder) {
+            return Worldborder::from_data(&data);
+        }
+        if dimension.minecraft_name != Dimension::OVERWORLD.minecraft_name {
+            return Worldborder::vanilla_default();
+        }
+        Worldborder::from_data(&pumpkin_world::world_info::data_files::WorldBorderData {
+            center_x: info.border_center_x,
+            center_z: info.border_center_z,
+            damage_per_block: info.border_damage_per_block,
+            safe_zone: info.border_safe_zone,
+            warning_blocks: info.border_warning_blocks as i32,
+            warning_time: info.border_warning_time as i32,
+            size: info.border_size,
+            lerp_time: info.border_size_lerp_time / 50,
+            lerp_target: info.border_size_lerp_target,
+            data_version: info.data_version,
+        })
+    }
+
+    /// Writes the border's saved data (`data/minecraft/world_border.dat`).
+    pub fn save_world_border(&self) {
+        let mut data = self
+            .worldborder
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_data();
+        data.data_version = self.level_info.load().data_version;
+        if let Err(e) = pumpkin_world::world_info::data_files::write_world_border(
+            &self.level.level_folder.dim_folder,
+            &data,
+        ) {
+            error!("Failed to save world_border.dat: {e}");
+        }
+    }
+
     #[must_use]
     pub fn load(
         level: Arc<Level>,
@@ -436,6 +479,12 @@ impl World {
             let _ = level.rt_handle.set(server_arc.runtime.clone());
         }
 
+        let worldborder = Self::load_world_border(
+            &level.level_folder.dim_folder,
+            &dimension,
+            &level_info.load(),
+        );
+
         Self {
             uuid: Uuid::new_v4(),
             level,
@@ -445,14 +494,7 @@ impl World {
             entity_index: Arc::default(),
             island_schedule: std::sync::Mutex::default(),
             scoreboard: std::sync::Mutex::new(Scoreboard::default()),
-            worldborder: std::sync::Mutex::new(Worldborder::new(
-                0.0,
-                0.0,
-                5.999_996_8E7,
-                0,
-                5,
-                300,
-            )),
+            worldborder: std::sync::Mutex::new(worldborder),
             level_time: std::sync::Mutex::new(LevelTime::new()),
             handling_tick: std::sync::atomic::AtomicBool::new(false),
             dimension,
@@ -663,6 +705,10 @@ impl World {
                 pumpkin_world::level::LoadedChunkChange::Saved(_) => {}
                 pumpkin_world::level::LoadedChunkChange::Loaded(pos)
                 | pumpkin_world::level::LoadedChunkChange::Generated(pos) => {
+                    // Vanilla registers a chunk's saved (or generated) block and fluid ticks
+                    // with `LevelTicks` when it loads; without this they waited until some
+                    // other tick was scheduled in the same chunk.
+                    self.level.resume_scheduled_ticks(pos);
                     if active_chunks.contains(&pos)
                         && self.level.is_chunk_loaded(&pos)
                         && tracker.loaded_active_chunks.insert(pos)
@@ -818,6 +864,8 @@ impl World {
         for chunk_pos in chunks {
             self.save_block_entities(chunk_pos);
         }
+
+        self.save_world_border();
 
         // Save portal POI to disk
         let save_result = self
@@ -1572,6 +1620,30 @@ impl World {
     }
 
     /// Spawns `minecraft:block` particles textured like the given block state.
+    /// Sends a particle whose type carries options; `data` is the option payload exactly as
+    /// vanilla's particle stream codec writes it.
+    pub fn spawn_particle_with_data(
+        &self,
+        particle: Particle,
+        position: Vector3<f64>,
+        offset: Vector3<f32>,
+        max_speed: f32,
+        particle_count: i32,
+        data: &[u8],
+    ) {
+        let packet = CParticle::new(
+            false,
+            false,
+            position,
+            offset,
+            max_speed,
+            particle_count,
+            (particle.to_id() as i32).into(),
+            data,
+        );
+        self.broadcast_packet_all(&packet);
+    }
+
     pub fn spawn_block_particle(
         &self,
         position: Vector3<f64>,
@@ -2412,6 +2484,11 @@ impl World {
                 .weather
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
+            // Vanilla `ServerLevel.tick`: the border moves right before the weather cycle.
+            self.worldborder
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .tick();
             weather.tick_weather(self);
             self.level_info.load().game_rules.advance_weather
                 && self.can_have_weather()
@@ -8834,6 +8911,7 @@ impl World {
     }
 
     pub async fn save(&self) {
+        self.save_world_border();
         let entities = self.entities.load_full();
         self.save_entities_by_chunk(&entities, self.level.live_entity_chunk_positions())
             .await;

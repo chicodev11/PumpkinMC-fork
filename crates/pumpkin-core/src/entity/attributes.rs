@@ -252,11 +252,62 @@ pub fn send_attribute_updates_for_living(
     living: &crate::entity::living::LivingEntity,
     attributes: Vec<Attributes>,
 ) {
-    use pumpkin_protocol::bedrock::client::update_attributes::{
-        AttributeData as BeAttribute, CUpdateAttributes as BePacket,
-    };
-    use pumpkin_protocol::codec::var_int::VarInt;
+    use pumpkin_protocol::bedrock::client::update_attributes::CUpdateAttributes as BePacket;
     use pumpkin_protocol::codec::var_ulong::VarULong;
+
+    let (je_properties, be_attributes) = build_attribute_properties(living, attributes);
+    let world = living.entity.world.load();
+    send_java_attributes(living, &world, je_properties);
+    if !be_attributes.is_empty() {
+        let be_packet = BePacket {
+            target_runtime_id: VarULong(living.entity.entity_id as u64),
+            attribute_list: be_attributes,
+            tick: VarULong(0),
+        };
+        world.broadcast_bedrock_all(&be_packet);
+    }
+}
+
+/// Vanilla `ServerEntity.sendPairingData` for attributes.
+///
+/// A player who starts tracking a living entity gets its syncable attributes
+/// (`AttributeMap.getSyncableAttributes`), since earlier updates were sent before it saw the
+/// entity.
+pub fn send_attributes_to_pairing_player(
+    living: &crate::entity::living::LivingEntity,
+    player: &crate::entity::player::Player,
+) {
+    use pumpkin_protocol::java::client::play::CUpdateAttributes as JePacket;
+
+    let attributes: Vec<Attributes> = living
+        .attributes
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .keys()
+        .filter_map(|id| crate::entity::living::attributes_by_id(*id).cloned())
+        .filter(|attribute| attribute.client_syncable)
+        .collect();
+    if attributes.is_empty() {
+        return;
+    }
+    let (je_properties, _) = build_attribute_properties(living, attributes);
+    if !je_properties.is_empty() {
+        player.try_send_client_packet(&JePacket::new(
+            living.entity.entity_id.into(),
+            je_properties,
+        ));
+    }
+}
+
+fn build_attribute_properties(
+    living: &crate::entity::living::LivingEntity,
+    attributes: Vec<Attributes>,
+) -> (
+    Vec<pumpkin_protocol::java::client::play::Property>,
+    Vec<pumpkin_protocol::bedrock::client::update_attributes::AttributeData>,
+) {
+    use pumpkin_protocol::bedrock::client::update_attributes::AttributeData as BeAttribute;
+    use pumpkin_protocol::codec::var_int::VarInt;
     use pumpkin_protocol::java::client::play::AttributeModifier as JeAttrMod;
     use pumpkin_protocol::java::client::play::Property as JeProperty;
 
@@ -336,16 +387,7 @@ pub fn send_attribute_updates_for_living(
         be_attributes.push(be_attribute);
     }
 
-    let world = living.entity.world.load();
-    send_java_attributes(living, &world, je_properties);
-    if !be_attributes.is_empty() {
-        let be_packet = BePacket {
-            target_runtime_id: VarULong(living.entity.entity_id as u64),
-            attribute_list: be_attributes,
-            tick: VarULong(0),
-        };
-        world.broadcast_bedrock_all(&be_packet);
-    }
+    (je_properties, be_attributes)
 }
 
 fn send_java_attributes(

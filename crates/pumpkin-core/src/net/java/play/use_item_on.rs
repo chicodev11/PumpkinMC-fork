@@ -14,7 +14,10 @@ impl JavaClient {
         // Vanilla handleUseItemOn: after every use within reach, send the clicked block and
         // its neighbour on the clicked face, so a wrong client prediction is undone at once.
         if player.has_client_loaded()
-            && !matches!(result, Err(BlockPlacingError::BlockOutOfReach))
+            && !matches!(
+                result,
+                Err(BlockPlacingError::BlockOutOfReach | BlockPlacingError::InvalidHitLocation)
+            )
             && let Ok(face) = BlockDirection::try_from(use_item_on.face.0)
         {
             Self::resend_used_blocks(player, &player.world(), use_item_on.position, face);
@@ -44,6 +47,16 @@ impl JavaClient {
         // Vanilla ignores an out-of-reach use silently.
         if !player.can_interact_with_block_at(&position, 1.0) {
             return Err(BlockPlacingError::BlockOutOfReach);
+        }
+
+        // Vanilla `handleUseItemOn`: the hit point must lie within 1.0000001 of the block centre
+        // on every axis, or the packet is dropped (logged, nothing resent).
+        let limit = 1.000_000_1;
+        if [cursor_pos.x, cursor_pos.y, cursor_pos.z]
+            .iter()
+            .any(|c| (f64::from(*c) - 0.5).abs() >= limit)
+        {
+            return Err(BlockPlacingError::InvalidHitLocation);
         }
 
         let Ok(face) = BlockDirection::try_from(use_item_on.face.0) else {

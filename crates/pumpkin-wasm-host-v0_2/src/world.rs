@@ -2974,7 +2974,7 @@ impl pumpkin::plugin::world::HostWorldBorder for PluginHostState {
 
     fn get_diameter(&mut self, border: Resource<WitWorldBorder>) -> wasmtime::Result<f64> {
         let border_res = self.get(&border)?;
-        Ok(border_res.worldborder.lock_ignore_poison().new_diameter)
+        Ok(border_res.worldborder.lock_ignore_poison().size())
     }
 
     fn get_size(&mut self, border: Resource<WitWorldBorder>) -> wasmtime::Result<f64> {
@@ -2992,7 +2992,7 @@ impl pumpkin::plugin::world::HostWorldBorder for PluginHostState {
         world.worldborder.lock_ignore_poison().set_diameter(
             &world,
             diameter,
-            speed.map(|s| s as i64),
+            speed.map(|ms| (ms / 50) as i64),
         );
         Ok(())
     }
@@ -3013,12 +3013,12 @@ impl pumpkin::plugin::world::HostWorldBorder for PluginHostState {
 
     fn get_target_diameter(&mut self, border: Resource<WitWorldBorder>) -> wasmtime::Result<f64> {
         let border_res = self.get(&border)?;
-        Ok(border_res.worldborder.lock_ignore_poison().new_diameter)
+        Ok(border_res.worldborder.lock_ignore_poison().lerp_target())
     }
 
     fn get_target_speed(&mut self, border: Resource<WitWorldBorder>) -> wasmtime::Result<i64> {
         let border_res = self.get(&border)?;
-        Ok(border_res.worldborder.lock_ignore_poison().speed)
+        Ok(border_res.worldborder.lock_ignore_poison().lerp_time() * 50)
     }
 
     fn get_warning_distance(&mut self, border: Resource<WitWorldBorder>) -> wasmtime::Result<i32> {

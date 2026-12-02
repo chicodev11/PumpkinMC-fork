@@ -18,6 +18,8 @@ impl JavaClient {
                     player.get_entity().set_pos(position);
                     *awaiting_teleport = None;
                     drop(awaiting_teleport);
+                    // Vanilla `hasChangedDimension` once the dimension change is confirmed.
+                    player.is_changing_dimension.store(false, Ordering::Relaxed);
                     // Vanilla handleAcceptTeleportPacket -> handlePlayerPositionChange
                     // moves the chunk view even when the client then stands still.
                     crate::world::chunker::update_position(player);

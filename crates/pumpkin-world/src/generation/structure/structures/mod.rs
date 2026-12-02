@@ -991,6 +991,29 @@ impl HeightSampler
     }
 }
 
+/// Vanilla `Structure.getLowestY(context, minX, minZ, sizeX, sizeZ)`: the lowest
+/// `WORLD_SURFACE_WG` first-occupied height (`getCornerHeights`) of the box's four corners.
+#[must_use]
+pub fn get_lowest_y(
+    sampler: &mut dyn HeightSampler,
+    min_x: i32,
+    min_z: i32,
+    size_x: i32,
+    size_z: i32,
+) -> i32 {
+    // `estimate_height` is the heightmap value, one above the first occupied block.
+    [
+        sampler.estimate_height(min_x, min_z),
+        sampler.estimate_height(min_x, min_z + size_z),
+        sampler.estimate_height(min_x + size_x, min_z),
+        sampler.estimate_height(min_x + size_x, min_z + size_z),
+    ]
+    .into_iter()
+    .min()
+    .unwrap_or_default()
+        - 1
+}
+
 pub struct StructureGeneratorContext<'a> {
     pub seed: i64,
     pub chunk_x: i32,

@@ -21,7 +21,7 @@ pub struct CInitializeWorldBorder {
     pub old_diameter: f64,
     /// The diameter the border is moving toward.
     pub new_diameter: f64,
-    /// The time (in milliseconds) it will take to reach `new_diameter`.
+    /// The game ticks it will take to reach `new_diameter`.
     pub speed: VarLong,
     /// The maximum distance a player can be teleported by a portal
     /// before the border prevents the teleport.
@@ -63,13 +63,19 @@ impl ClientPacket for CInitializeWorldBorder {
     fn write_packet_data(
         &self,
         mut write: impl std::io::Write,
-        _version: &JavaMinecraftVersion,
+        version: &JavaMinecraftVersion,
     ) -> Result<(), crate::ser::WritingError> {
         write.write_f64_be(self.x)?;
         write.write_f64_be(self.z)?;
         write.write_f64_be(self.old_diameter)?;
         write.write_f64_be(self.new_diameter)?;
-        write.write_var_long(&self.speed)?;
+        // `speed` is in game ticks; clients before 1.21.9 count real milliseconds.
+        let speed = if *version < JavaMinecraftVersion::V_1_21_9 {
+            VarLong(self.speed.0.saturating_mul(50))
+        } else {
+            self.speed
+        };
+        write.write_var_long(&speed)?;
         write.write_var_int(&self.portal_teleport_boundary)?;
         write.write_var_int(&self.warning_blocks)?;
         write.write_var_int(&self.warning_time)?;

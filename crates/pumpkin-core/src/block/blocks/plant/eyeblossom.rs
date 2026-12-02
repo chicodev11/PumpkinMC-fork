@@ -8,6 +8,7 @@ use pumpkin_data::{
     sound::{Sound, SoundCategory},
     tag::{self, Taggable},
 };
+use pumpkin_protocol::VarInt;
 use pumpkin_util::{
     Difficulty,
     math::{position::BlockPos, vector3::Vector3},
@@ -131,13 +132,7 @@ pub fn try_changing_state(world: &Arc<World>, current_block: &Block, pos: &Block
 
     world.set_block_state(pos, new_block.default_state.id, BlockFlags::NOTIFY_ALL);
 
-    world.spawn_particle(
-        pos.to_centered_f64(),
-        Vector3::new(0.0, 0.0, 0.0),
-        0.0,
-        1,
-        Particle::Trail,
-    );
+    spawn_transform_particle(world, pos, !is_open);
 
     let mut rng = rand::rng();
     for dx in -EYEBLOSSOM_XZ_RANGE..=EYEBLOSSOM_XZ_RANGE {
@@ -170,4 +165,45 @@ pub fn try_changing_state(world: &Arc<World>, current_block: &Block, pos: &Block
     }
 
     true
+}
+
+/// Vanilla `EyeblossomBlock.Type.spawnTransformParticle` for the new type. A trail particle
+/// needs its options (`TrailParticleOption`); without them the client failed to decode the
+/// packet and disconnected.
+fn spawn_transform_particle(world: &World, pos: &BlockPos, opening: bool) {
+    const OPEN_PARTICLE_COLOR: i32 = 16_545_810;
+    const CLOSED_PARTICLE_COLOR: i32 = 6_250_335;
+
+    let mut rng = rand::rng();
+    let start = pos.to_centered_f64();
+    let lifetime = 0.5 + rng.random::<f64>();
+    let velocity = Vector3::new(
+        rng.random::<f64>() - 0.5,
+        rng.random::<f64>() + 1.0,
+        rng.random::<f64>() - 0.5,
+    );
+    let target = start + velocity * lifetime;
+    let color = if opening {
+        OPEN_PARTICLE_COLOR
+    } else {
+        CLOSED_PARTICLE_COLOR
+    };
+
+    // Vec3 as three doubles, the colour as an int, the duration as a var int.
+    let mut data = Vec::with_capacity(29);
+    for v in [target.x, target.y, target.z] {
+        data.extend_from_slice(&v.to_be_bytes());
+    }
+    data.extend_from_slice(&color.to_be_bytes());
+    if VarInt((20.0 * lifetime) as i32).encode(&mut data).is_err() {
+        return;
+    }
+    world.spawn_particle_with_data(
+        Particle::Trail,
+        start,
+        Vector3::new(0.0, 0.0, 0.0),
+        0.0,
+        1,
+        &data,
+    );
 }

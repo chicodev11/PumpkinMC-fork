@@ -116,6 +116,10 @@ pub struct LivingEntity {
     /// The distance the entity has been falling.
     pub fall_distance: AtomicCell<f32>,
     pub active_effects: std::sync::Mutex<FxHashMap<&'static StatusEffect, Effect>>,
+    /// Vanilla `MobEffectInstance.hiddenEffect`: instances of an active effect that a stronger
+    /// (or longer) one took over, nearest first; they come back when the covering one runs out.
+    /// Locked after `active_effects`.
+    pub hidden_effects: std::sync::Mutex<FxHashMap<&'static StatusEffect, Vec<Effect>>>,
     pub entity_equipment: Arc<std::sync::Mutex<EntityEquipment>>,
     pub equipment_drop_chances: Arc<std::sync::Mutex<FxHashMap<EquipmentSlot, f32>>>,
     pub movement_input: AtomicCell<Vector3<f64>>,
@@ -553,6 +557,7 @@ impl LivingEntity {
             recent_kinetic_enemies: std::sync::Mutex::new(FxHashMap::default()),
             livings_flags: AtomicU8::new(0),
             active_effects: std::sync::Mutex::new(FxHashMap::default()),
+            hidden_effects: std::sync::Mutex::new(FxHashMap::default()),
             entity_equipment: Arc::new(std::sync::Mutex::new(EntityEquipment::new())),
             equipment_drop_chances: Arc::new(std::sync::Mutex::new(FxHashMap::default())),
             equipment_slots: Arc::new(build_equipment_slots()),
@@ -1691,14 +1696,16 @@ impl LivingEntity {
         }
     }
 
-    pub fn add_effect(&self, effect: Effect) {
-        self.add_effect_with_source(effect, None);
+    /// Vanilla `LivingEntity.addEffect`: returns whether the running instance changed (what
+    /// `/effect give` counts as a success).
+    pub fn add_effect(&self, effect: Effect) -> bool {
+        self.add_effect_with_source(effect, None)
     }
 
-    #[expect(clippy::too_many_lines)]
-    pub fn add_effect_with_source(&self, effect: Effect, source: Option<&dyn EntityBase>) {
+    #[expect(clippy::needless_pass_by_value)]
+    pub fn add_effect_with_source(&self, effect: Effect, source: Option<&dyn EntityBase>) -> bool {
         if !self.can_be_affected(&effect) {
-            return;
+            return false;
         }
 
         let mut effect_event =
@@ -1714,16 +1721,59 @@ impl LivingEntity {
                 .fire_blocking(&server, &mut effect_event);
         }
         if effect_event.cancelled {
-            return;
+            return false;
         }
 
         // Like vanilla, instant effects are never sent or stored as active effects.
         if self.apply_instant_effect(effect.effect_type, effect.amplifier, None, None) {
-            return;
+            return true;
         }
 
-        // Apply non-instant effects
+        // Vanilla `addEffect`: a new effect is stored as given; an existing one is merged with
+        // `MobEffectInstance.update`, which may file either instance in the hidden chain.
+        let (changed, is_new, current) = {
+            let mut active_effects = self
+                .active_effects
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut hidden_effects = self
+                .hidden_effects
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(existing) = active_effects.get_mut(effect.effect_type) {
+                let mut chain = Vec::with_capacity(2);
+                chain.push(existing.clone());
+                chain.extend(
+                    hidden_effects
+                        .remove(effect.effect_type)
+                        .unwrap_or_default(),
+                );
+                let changed = update_effect_chain(&mut chain, 0, &effect);
+                let head = chain.remove(0);
+                *existing = head.clone();
+                if !chain.is_empty() {
+                    hidden_effects.insert(effect.effect_type, chain);
+                }
+                (changed, false, head)
+            } else {
+                hidden_effects.remove(effect.effect_type);
+                active_effects.insert(effect.effect_type, effect.clone());
+                (true, true, effect.clone())
+            }
+        };
 
+        if changed {
+            self.on_effect_changed(&current, is_new, source);
+        }
+        // `MobEffectInstance.onEffectStarted` runs for every call, changed or not.
+        self.on_effect_started(&effect);
+        self.sync_effect_particles();
+        changed
+    }
+
+    /// Vanilla `onEffectAdded` / `onEffectUpdated(effect, true, source)`: (re)apply the
+    /// attribute modifiers for the running amplifier and send the instance to clients.
+    fn on_effect_changed(&self, effect: &Effect, is_new: bool, source: Option<&dyn EntityBase>) {
         // Effects that modify attributes (ex. speed) should also update the
         // entity's attribute instances (server-side) and then notify clients.
         if !effect.effect_type.attribute_modifiers.is_empty() {
@@ -1760,11 +1810,29 @@ impl LivingEntity {
             }
         }
 
+        self.send_effect_update(effect);
+        if is_new && let Some(sound) = effect.effect_type.apply_sound {
+            let category = self.entity.entity_type.sound_source;
+            self.entity.world.load().play_sound_fine(
+                sound,
+                category,
+                &self.entity.pos.load(),
+                1.0,
+                1.0,
+            );
+        }
+        self.trigger_effects_changed(source);
+    }
+
+    /// Vanilla `MobEffect.onEffectStarted` side effects.
+    fn on_effect_started(&self, effect: &Effect) {
         // Apply absorption effect (+4 absorption per level)
         if effect.effect_type == &StatusEffect::ABSORPTION {
-            let added = 4.0 * (effect.amplifier as f32 + 1.0);
+            // Vanilla `AbsorptionMobEffect.onEffectStarted`: at least 4 per level, never added
+            // on top of what is left.
+            let amount = 4.0 * (effect.amplifier as f32 + 1.0);
             let max_abs = self.get_attribute_value(&Attributes::MAX_ABSORPTION) as f32;
-            let new_abs = (self.absorption.load() + added).min(max_abs);
+            let new_abs = self.absorption.load().max(amount).min(max_abs);
             self.set_absorption(new_abs);
         }
 
@@ -1777,7 +1845,10 @@ impl LivingEntity {
         if effect.effect_type == &StatusEffect::GLOWING {
             self.entity.set_glowing_from_effect(true);
         }
+    }
 
+    /// Sends the running instance of an effect to the players around.
+    fn send_effect_update(&self, effect: &Effect) {
         // Broadcast effect to nearby players
         let mut flag: i8 = 0;
         if effect.ambient {
@@ -1819,21 +1890,6 @@ impl LivingEntity {
         let chunk_pos = self.entity.chunk_pos.load();
         let world = self.entity.world.load();
         world.broadcast_to_chunk_editioned(chunk_pos, &je_packet, &be_packet);
-        if !effect.effect_type.instantaneous {
-            let apply_sound = effect.effect_type.apply_sound;
-            let was_absent = self
-                .active_effects
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .insert(effect.effect_type, effect)
-                .is_none();
-            if was_absent && let Some(sound) = apply_sound {
-                let category = self.entity.entity_type.sound_source;
-                world.play_sound_fine(sound, category, &self.entity.pos.load(), 1.0, 1.0);
-            }
-            self.trigger_effects_changed(source);
-        }
-        self.sync_effect_particles();
     }
 
     fn trigger_effects_changed(&self, source: Option<&dyn EntityBase>) {
@@ -1871,13 +1927,18 @@ impl LivingEntity {
     }
 
     pub fn remove_effect(&self, effect_type: &'static StatusEffect) -> bool {
-        // Remove the effect
-        let succeeded = self
-            .active_effects
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(&effect_type)
-            .is_some();
+        // Remove the effect, with the instances it hid
+        let succeeded = {
+            let mut active_effects = self
+                .active_effects
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            self.hidden_effects
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .remove(&effect_type);
+            active_effects.remove(&effect_type).is_some()
+        };
 
         // Broadcast effect removal
         self.entity
@@ -3488,13 +3549,19 @@ impl LivingEntity {
     fn tick_effects(&self) {
         let mut effects_to_remove = Vec::new();
         let mut effects_to_apply = Vec::new();
+        let mut effects_downgraded = Vec::new();
 
         {
             let Ok(mut effects) = self.active_effects.try_lock() else {
                 return;
             };
+            let mut hidden_effects = self
+                .hidden_effects
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let entity_age = self.entity.tick_count.load(Relaxed);
             for effect in effects.values_mut() {
+                // Vanilla `MobEffectInstance.tickServer`: nothing left, removed.
                 if effect.duration == 0 {
                     effects_to_remove.push(effect.effect_type);
                     continue;
@@ -3512,8 +3579,35 @@ impl LivingEntity {
                     effects_to_apply.push((mob_effect, effect.amplifier, effect.effect_type));
                 }
 
-                if effect.duration != -1 {
+                // `tickDownDuration` counts the hidden chain down too.
+                if let Some(chain) = hidden_effects.get_mut(effect.effect_type) {
+                    for hidden in chain.iter_mut() {
+                        if hidden.duration > 0 {
+                            hidden.duration -= 1;
+                        }
+                    }
+                    if effect.duration > 0 {
+                        effect.duration -= 1;
+                    }
+                    // `downgradeToHiddenEffect`: the nearest hidden instance takes over.
+                    if effect.duration == 0 && !chain.is_empty() {
+                        let next = chain.remove(0);
+                        effect.duration = next.duration;
+                        effect.amplifier = next.amplifier;
+                        effect.ambient = next.ambient;
+                        effect.show_particles = next.show_particles;
+                        effect.show_icon = next.show_icon;
+                        effects_downgraded.push(effect.clone());
+                    }
+                    if chain.is_empty() {
+                        hidden_effects.remove(effect.effect_type);
+                    }
+                } else if effect.duration > 0 {
                     effect.duration -= 1;
+                }
+                // `hasRemainingDuration`: removed the tick it runs out.
+                if effect.duration == 0 {
+                    effects_to_remove.push(effect.effect_type);
                 }
             }
         }
@@ -3521,6 +3615,13 @@ impl LivingEntity {
         // Call the central removal function for each expired effect
         for effect_type in effects_to_remove {
             self.remove_effect(effect_type);
+        }
+        // Vanilla `onEffectUpdated(effect, true, null)` after a downgrade.
+        if !effects_downgraded.is_empty() {
+            for effect in effects_downgraded.iter().filter(|e| e.duration != 0) {
+                self.on_effect_changed(effect, false, None);
+            }
+            self.sync_effect_particles();
         }
 
         for (mob_effect, amplifier, effect_type) in effects_to_apply {
@@ -3964,9 +4065,30 @@ impl LivingEntity {
             if !effects_vec.is_empty() {
                 // Iterate effects and create Box<[NbtTag]>
                 let mut effects_list = Vec::with_capacity(effects_vec.len());
+                let hidden_effects = self
+                    .hidden_effects
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone();
                 for effect in effects_vec {
                     let mut effect_nbt = pumpkin_nbt::compound::NbtCompound::new();
                     effect.write_nbt(&mut effect_nbt);
+                    // Vanilla nests the hidden chain: each instance holds the next in
+                    // `hidden_effect`, the furthest one innermost.
+                    if let Some(chain) = hidden_effects.get(effect.effect_type) {
+                        let mut nested: Option<NbtCompound> = None;
+                        for hidden in chain.iter().rev() {
+                            let mut hidden_nbt = NbtCompound::new();
+                            hidden.write_nbt(&mut hidden_nbt);
+                            if let Some(inner) = nested.take() {
+                                hidden_nbt.put("hidden_effect", NbtTag::Compound(inner));
+                            }
+                            nested = Some(hidden_nbt);
+                        }
+                        if let Some(nested) = nested {
+                            effect_nbt.put("hidden_effect", NbtTag::Compound(nested));
+                        }
+                    }
                     effects_list.push(NbtTag::Compound(effect_nbt));
                 }
                 nbt.put("active_effects", NbtTag::List(effects_list));
@@ -4019,6 +4141,7 @@ impl LivingEntity {
         }
     }
 
+    #[expect(clippy::too_many_lines)]
     pub fn read_living_nbt_non_mut(&self, nbt: &NbtCompound) {
         // Load fall distance, but if this entity is currently marked dead ensure we don't restore
         // a lethal fall distance that would immediately re-kill on spawn.
@@ -4042,11 +4165,24 @@ impl LivingEntity {
         }
 
         let mut read_effects = Vec::new();
+        let mut read_hidden = FxHashMap::default();
         for effect in nbt.get_list("active_effects").unwrap_or_default() {
             if let NbtTag::Compound(effect_nbt) = effect {
                 if let Some(mut effect) = Effect::create_from_nbt(&mut effect_nbt.clone()) {
                     // Vanilla sends saved effects without blending (`placeNewPlayer`).
                     effect.blend = false;
+                    let mut chain = Vec::new();
+                    let mut nested = effect_nbt.get_compound("hidden_effect").cloned();
+                    while let Some(mut hidden_nbt) = nested {
+                        nested = hidden_nbt.get_compound("hidden_effect").cloned();
+                        match Effect::create_from_nbt(&mut hidden_nbt) {
+                            Some(hidden) => chain.push(hidden),
+                            None => break,
+                        }
+                    }
+                    if !chain.is_empty() {
+                        read_hidden.insert(effect.effect_type, chain);
+                    }
                     read_effects.push(effect);
                 } else {
                     warn!("Unable to read effect from nbt");
@@ -4061,6 +4197,10 @@ impl LivingEntity {
         for effect in read_effects {
             active_effects.insert(effect.effect_type, effect);
         }
+        *self
+            .hidden_effects
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = read_hidden;
         self.entity
             .set_glowing_from_effect(active_effects.contains_key(&StatusEffect::GLOWING));
 
@@ -5920,6 +6060,49 @@ const fn consume_effect_probability_applies(probability: f32, random: f32) -> bo
     random < probability
 }
 
+/// Vanilla `MobEffectInstance.isShorterDurationThan`: -1 is infinite.
+const fn effect_is_shorter(effect: &Effect, other: &Effect) -> bool {
+    effect.duration != -1 && (effect.duration < other.duration || other.duration == -1)
+}
+
+/// Vanilla `MobEffectInstance.update` on `chain[index]`, whose hidden chain is the entries
+/// after it (nearest first). Returns whether `chain[index]` changed.
+fn update_effect_chain(chain: &mut Vec<Effect>, index: usize, other: &Effect) -> bool {
+    let mut changed = false;
+    if other.amplifier > chain[index].amplifier {
+        if effect_is_shorter(other, &chain[index]) {
+            // The weaker but longer instance is kept as the nearest hidden one.
+            let taken_over = chain[index].clone();
+            chain.insert(index + 1, taken_over);
+        }
+        chain[index].amplifier = other.amplifier;
+        chain[index].duration = other.duration;
+        changed = true;
+    } else if effect_is_shorter(&chain[index], other) {
+        if other.amplifier == chain[index].amplifier {
+            chain[index].duration = other.duration;
+            changed = true;
+        } else if index + 1 == chain.len() {
+            chain.push(other.clone());
+        } else {
+            update_effect_chain(chain, index + 1, other);
+        }
+    }
+    if (!other.ambient && chain[index].ambient) || changed {
+        chain[index].ambient = other.ambient;
+        changed = true;
+    }
+    if other.show_particles != chain[index].show_particles {
+        chain[index].show_particles = other.show_particles;
+        changed = true;
+    }
+    if other.show_icon != chain[index].show_icon {
+        chain[index].show_icon = other.show_icon;
+        changed = true;
+    }
+    changed
+}
+
 #[cfg(test)]
 mod consumable_effect_tests {
     use super::{consume_effect_probability_applies, random_teleport_coordinate};
@@ -5969,6 +6152,34 @@ pub(crate) fn prevents_equipment_drop(stack: &ItemStack) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn effect_update_hides_the_longer_weaker_instance() {
+        use super::update_effect_chain;
+        use pumpkin_data::effect::StatusEffect;
+        use pumpkin_data::potion::Effect;
+        let make = |amplifier: u8, duration: i32| Effect {
+            effect_type: &StatusEffect::SPEED,
+            duration,
+            amplifier,
+            ambient: false,
+            show_particles: true,
+            show_icon: true,
+            blend: false,
+        };
+        // Speed I for 600, then Speed II for 200: II runs, I waits underneath.
+        let mut chain = vec![make(0, 600)];
+        assert!(update_effect_chain(&mut chain, 0, &make(1, 200)));
+        assert_eq!((chain[0].amplifier, chain[0].duration), (1, 200));
+        assert_eq!((chain[1].amplifier, chain[1].duration), (0, 600));
+        // A weaker, longer one is filed further down without changing the running one.
+        assert!(!update_effect_chain(&mut chain, 0, &make(0, 900)));
+        assert_eq!(chain.len(), 2);
+        assert_eq!(chain[1].duration, 900);
+        // A weaker, shorter one does nothing.
+        assert!(!update_effect_chain(&mut chain, 0, &make(0, 10)));
+        assert_eq!(chain.len(), 2);
+    }
+
     use super::*;
 
     // ── bypasses_armor_durability ─────────────────────────────────────

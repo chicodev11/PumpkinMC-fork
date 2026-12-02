@@ -3960,7 +3960,12 @@ impl Entity {
         &self,
         caller: &dyn EntityBase,
     ) -> Option<crate::world::portal::PortalType> {
-        if self.portal_cooldown.load(Ordering::Relaxed) > 0 {
+        // Vanilla `ServerPlayer.processPortalCooldown`: the countdown pauses while a dimension
+        // change waits for its teleport confirmation.
+        let changing_dimension = caller
+            .get_player()
+            .is_some_and(|player| player.is_changing_dimension.load(Ordering::Relaxed));
+        if !changing_dimension && self.portal_cooldown.load(Ordering::Relaxed) > 0 {
             self.portal_cooldown.fetch_sub(1, Ordering::Relaxed);
         }
         let Ok(mut manager_guard) = self.portal_manager.try_lock() else {

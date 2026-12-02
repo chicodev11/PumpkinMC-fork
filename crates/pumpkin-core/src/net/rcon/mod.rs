@@ -86,6 +86,9 @@ impl RCONServer {
     }
 }
 
+/// `RconClient.sendCmdResponse` splits a command's output into packets of this many characters.
+const RESPONSE_CHUNK_CHARACTERS: usize = 4096;
+
 pub struct RCONClient {
     connection: tokio::net::TcpStream,
     address: SocketAddr,
@@ -206,11 +209,18 @@ impl RCONClient {
                         self.send(ClientboundPacket::Output, packet.get_id(), "")
                             .await?;
                     } else {
-                        for line in &output_lines {
-                            if config.logging.commands {
+                        if config.logging.commands {
+                            for line in &output_lines {
                                 info!("RCON ({}): {}", self.address, line);
                             }
-                            self.send(ClientboundPacket::Output, packet.get_id(), line)
+                        }
+                        // Vanilla `RconConsoleSource` appends every message to one buffer (no
+                        // separator) and `RconClient.sendCmdResponse` sends it as one response
+                        // split into 4096-character packets.
+                        let response: Vec<char> = output_lines.concat().chars().collect();
+                        for chunk in response.chunks(RESPONSE_CHUNK_CHARACTERS) {
+                            let chunk: String = chunk.iter().collect();
+                            self.send(ClientboundPacket::Output, packet.get_id(), &chunk)
                                 .await?;
                         }
                     }

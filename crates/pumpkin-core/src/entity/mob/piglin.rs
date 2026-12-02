@@ -4,6 +4,7 @@ use std::sync::{
 };
 
 use pumpkin_data::Enchantment;
+use pumpkin_data::attributes::Attributes;
 use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
@@ -100,6 +101,20 @@ impl PiglinEntity {
     pub fn set_baby(&self, baby: bool) {
         self.mob_entity
             .set_baby_flag(&self.is_baby, tracked_data::piglin::DATA_BABY_ID, baby);
+        // Vanilla `Piglin.setBaby`: babies get the transient `minecraft:baby` speed modifier
+        // (+0.2 of the base).
+        self.mob_entity
+            .living_entity
+            .update_attribute(&Attributes::MOVEMENT_SPEED, |speed| {
+                speed.remove_modifier("minecraft:baby");
+                if baby {
+                    speed.add_or_replace_modifier(crate::entity::attributes::Modifier {
+                        id: "minecraft:baby".to_string(),
+                        amount: f64::from(0.2f32),
+                        operation: crate::entity::attributes::ModifierOperation::MultiplyBase,
+                    });
+                }
+            });
     }
 
     #[must_use]

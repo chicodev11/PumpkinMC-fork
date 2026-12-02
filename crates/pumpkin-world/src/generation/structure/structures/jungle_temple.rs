@@ -23,7 +23,7 @@ use crate::{
             piece::StructurePieceType,
             structures::{
                 StructureGenerator, StructureGeneratorContext, StructurePiece, StructurePieceBase,
-                StructurePiecesCollector, StructurePosition, WorldPortalExt,
+                StructurePiecesCollector, StructurePosition, WorldPortalExt, get_lowest_y,
             },
         },
     },
@@ -42,6 +42,14 @@ impl StructureGenerator for JungleTempleGenerator {
     ) -> Option<StructurePosition> {
         let x = start_block_x(context.chunk_x);
         let z = start_block_z(context.chunk_z);
+
+        // Vanilla `SinglePieceStructure.findGenerationPoint`: rejected when the footprint's
+        // lowest corner is below sea level, before any random is drawn.
+        if let Some(sampler) = context.height_sampler.as_deref_mut()
+            && get_lowest_y(sampler, x, z, WIDTH, DEPTH) < context.sea_level
+        {
+            return None;
+        }
 
         let facing = BlockDirection::get_random_horizontal_direction(&mut context.random);
 

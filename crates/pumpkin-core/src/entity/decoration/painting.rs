@@ -85,7 +85,9 @@ impl PaintingEntity {
     pub fn sync_variant(&self) {
         self.entity.set_synced_data(
             pumpkin_data::tracked_data::painting::DATA_PAINTING_VARIANT_ID,
-            VarInt(self.variant_id.load(Ordering::Relaxed) as i32),
+            // `PaintingVariant.STREAM_CODEC` is `ByteBufCodecs.holder`: 0 is an inline variant,
+            // a registry entry is sent as its id + 1.
+            VarInt(self.variant_id.load(Ordering::Relaxed) as i32 + 1),
         );
     }
 
@@ -317,7 +319,9 @@ impl EntityBase for PaintingEntity {
         let mut metadata = Vec::new();
         Metadata::new(
             pumpkin_data::tracked_data::painting::DATA_PAINTING_VARIANT_ID,
-            VarInt(self.variant_id.load(Ordering::Relaxed) as i32),
+            // `PaintingVariant.STREAM_CODEC` is `ByteBufCodecs.holder`: 0 is an inline variant,
+            // a registry entry is sent as its id + 1.
+            VarInt(self.variant_id.load(Ordering::Relaxed) as i32 + 1),
         )
         .write(&mut metadata, &version)
         .ok()?;

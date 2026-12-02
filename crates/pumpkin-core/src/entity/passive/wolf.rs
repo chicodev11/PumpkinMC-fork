@@ -4,6 +4,7 @@ use std::sync::{
 };
 
 use pumpkin_data::BlockState;
+use pumpkin_data::attributes::Attributes;
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
@@ -16,6 +17,7 @@ use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_util::math::position::BlockPos;
 use rand::RngExt;
 
+use crate::entity::ai::pathfinder::node::PathType;
 use crate::entity::custom_sound::CustomSound;
 use crate::entity::{
     Entity, EntityBase,
@@ -89,6 +91,16 @@ impl WolfEntity {
             let mob_arc: Arc<dyn Mob> = mob_arc.clone();
             Arc::downgrade(&mob_arc)
         };
+
+        // Vanilla `Wolf` constructor: powder snow, and standing on it, are impassable.
+        let mut navigator = mob_arc
+            .mob_entity
+            .navigator
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        navigator.set_pathfinding_malus(PathType::PowderSnow, -1.0);
+        navigator.set_pathfinding_malus(PathType::DangerPowderSnow, -1.0);
+        drop(navigator);
 
         {
             let goal_selector = &mob_arc.mob_entity.goals_selector;
@@ -178,6 +190,18 @@ impl Animal for WolfEntity {
 impl TamableAnimal for WolfEntity {
     fn get_tamable_data(&self) -> &TamableData {
         &self.tamable_data
+    }
+
+    /// Vanilla `Wolf.applyTamingSideEffects`: a tame wolf has 40 max health (healed to full),
+    /// a wild one 8.
+    fn apply_taming_side_effects(&self) {
+        let living = &self.mob_entity.living_entity;
+        if self.is_tame() {
+            living.set_attribute_base(&Attributes::MAX_HEALTH, 40.0);
+            living.set_health(40.0);
+        } else {
+            living.set_attribute_base(&Attributes::MAX_HEALTH, 8.0);
+        }
     }
 }
 

@@ -23,7 +23,7 @@ use pumpkin_data::dimension::Dimension;
 use pumpkin_data::{Block, BlockStateId, block_properties::has_random_ticks, fluid::Fluid};
 use pumpkin_util::math::{position::BlockPos, vector2::Vector2};
 use pumpkin_util::world_seed::Seed;
-use rustc_hash::{FxBuildHasher, FxHashSet};
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 use std::{
@@ -120,6 +120,38 @@ pub struct Level {
     pub level_channel: Arc<LevelChannel>,
     pub thread_tracker: Mutex<Vec<thread::JoinHandle<()>>>,
     pub chunk_listener: Arc<ChunkListener>,
+}
+
+/// Vanilla `ServerLevel.tick` runs at most this many block ticks and this many fluid ticks
+/// per tick (`LevelTicks.tick(gameTime, 65536, ...)`).
+const MAX_TICKS_PER_TICK: usize = 65536;
+
+/// Orders overdue ticks before this tick's ones, each group by (priority, sub-tick order), and
+/// hands everything past [`MAX_TICKS_PER_TICK`] to `requeue`.
+fn cap_ticks<T>(
+    mut overdue: Vec<OrderedTick<T>>,
+    mut due: Vec<OrderedTick<T>>,
+    requeue: impl FnOnce(Vec<OrderedTick<T>>),
+) -> Vec<OrderedTick<T>> {
+    overdue.sort_unstable();
+    due.sort_unstable();
+    overdue.append(&mut due);
+    if overdue.len() > MAX_TICKS_PER_TICK {
+        let leftover = overdue.split_off(MAX_TICKS_PER_TICK);
+        requeue(leftover);
+    }
+    overdue
+}
+
+fn group_by_chunk<T>(ticks: Vec<OrderedTick<T>>) -> FxHashMap<Vector2<i32>, Vec<OrderedTick<T>>> {
+    let mut groups: FxHashMap<Vector2<i32>, Vec<OrderedTick<T>>> = FxHashMap::default();
+    for tick in ticks {
+        groups
+            .entry(tick.position.chunk_position())
+            .or_default()
+            .push(tick);
+    }
+    groups
 }
 
 pub struct TickData {
@@ -734,9 +766,13 @@ impl Level {
             .iter()
             .map(|p| *p)
             .collect();
+        let mut overdue_block = Vec::new();
+        let mut overdue_fluid = Vec::new();
         for pos in scheduled_chunk_pos {
             if let Some(chunk) = self.loaded_chunks.get(&pos) {
                 let chunk = chunk.value();
+                overdue_block.append(&mut chunk.block_ticks.take_overdue());
+                overdue_fluid.append(&mut chunk.fluid_ticks.take_overdue());
                 ticks.block_ticks.append(&mut chunk.block_ticks.step_tick());
                 ticks.fluid_ticks.append(&mut chunk.fluid_ticks.step_tick());
 
@@ -749,8 +785,25 @@ impl Level {
             }
         }
 
-        ticks.block_ticks.sort_unstable();
-        ticks.fluid_ticks.sort_unstable();
+        // Vanilla `ServerLevel.tick` runs at most 65536 block ticks and 65536 fluid ticks per
+        // tick, in (trigger tick, priority, sub-tick order); what is left stays scheduled and
+        // overdue, so it runs first next tick.
+        ticks.block_ticks = cap_ticks(overdue_block, ticks.block_ticks, |leftover| {
+            for (chunk_pos, group) in group_by_chunk(leftover) {
+                if let Some(chunk) = self.loaded_chunks.get(&chunk_pos) {
+                    chunk.block_ticks.requeue_overdue(group);
+                    self.chunks_with_scheduled_ticks.insert(chunk_pos);
+                }
+            }
+        });
+        ticks.fluid_ticks = cap_ticks(overdue_fluid, ticks.fluid_ticks, |leftover| {
+            for (chunk_pos, group) in group_by_chunk(leftover) {
+                if let Some(chunk) = self.loaded_chunks.get(&chunk_pos) {
+                    chunk.fluid_ticks.requeue_overdue(group);
+                    self.chunks_with_scheduled_ticks.insert(chunk_pos);
+                }
+            }
+        });
 
         ticks
     }
@@ -1189,6 +1242,19 @@ impl Level {
             })
             .is_some()
         {
+            self.chunks_with_scheduled_ticks.insert(chunk_pos);
+        }
+    }
+
+    /// Registers a freshly loaded chunk's saved block and fluid ticks so the tick loop runs
+    /// them (vanilla `LevelTicks.addContainer` on chunk load).
+    pub fn resume_scheduled_ticks(&self, chunk_pos: Vector2<i32>) {
+        let has_ticks = self
+            .read_chunk_sync(&chunk_pos, |chunk| {
+                chunk.block_ticks.has_ticks() || chunk.fluid_ticks.has_ticks()
+            })
+            .unwrap_or(false);
+        if has_ticks {
             self.chunks_with_scheduled_ticks.insert(chunk_pos);
         }
     }

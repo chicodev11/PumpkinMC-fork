@@ -630,6 +630,8 @@ pub struct Player {
     pub open_container: AtomicCell<Option<u64>>,
     /// The block position of the currently open container screen (if any).
     pub open_container_pos: AtomicCell<Option<BlockPos>>,
+    /// The block the open container was opened from (for vanilla `stillValid`).
+    pub open_container_block: AtomicCell<Option<pumpkin_data::BlockId>>,
     /// Sync id and Bedrock equipment slot of an open mount screen.
     bedrock_mount_screen: AtomicCell<Option<(u8, usize)>>,
     /// The village position where Raid Omen was triggered.
@@ -675,6 +677,9 @@ pub struct Player {
     pub teleport_id_count: AtomicI32,
     /// The pending teleport information, including the teleport ID and target location.
     pub awaiting_teleport: Mutex<Option<(VarInt, Vector3<f64>)>>,
+    /// Vanilla `ServerPlayer.isChangingDimension`: set by a teleport to another world until the
+    /// client confirms it; the portal cooldown does not count down meanwhile.
+    pub is_changing_dimension: AtomicBool,
     /// The coordinates of the chunk section the player is currently watching.
     pub watched_section: AtomicCell<Cylindrical>,
     /// The last time the player performed an action (for idle timeout).
@@ -722,6 +727,8 @@ pub struct Player {
     pub experience_progress: AtomicCell<f32>,
     /// The player's total experience points.
     pub experience_points: AtomicI32,
+    /// Vanilla `Player.lastLevelUpTime`: the tick count of the last level-up sound.
+    pub last_level_up_time: AtomicI32,
     pub item_cooldowns: std::sync::Mutex<HashMap<String, ItemCooldown>>,
     pub experience_pick_up_delay: Mutex<u32>,
     pub chunk_sender: Mutex<crate::net::ChunkSender>,
@@ -1035,6 +1042,7 @@ impl Player {
             gameprofile,
             client,
             awaiting_teleport: Mutex::new(None),
+            is_changing_dimension: AtomicBool::new(false),
             breath_manager: BreathManager::default(),
             // Loaded from the player data in `read_nbt`.
             hunger_manager: HungerManager::default(),
@@ -1045,6 +1053,7 @@ impl Player {
             fall_fly_ticks: AtomicI32::new(0),
             open_container: AtomicCell::new(None),
             open_container_pos: AtomicCell::new(None),
+            open_container_block: AtomicCell::new(None),
             bedrock_mount_screen: AtomicCell::new(None),
             raid_omen_position: AtomicCell::new(None),
             entered_lava_pos: AtomicCell::new(None),
@@ -1114,6 +1123,7 @@ impl Player {
             experience_level: AtomicI32::new(0),
             experience_progress: AtomicCell::new(0.0),
             experience_points: AtomicI32::new(0),
+            last_level_up_time: AtomicI32::new(0),
             item_cooldowns: std::sync::Mutex::new(HashMap::new()),
             chunk_sender: Mutex::new(crate::net::ChunkSender::new()),
             chunk_listener: Mutex::new(world.level.chunk_listener.add_global_chunk_listener()),
@@ -3833,7 +3843,8 @@ impl Player {
             drop(current_screen_handler_guard);
             let is_invalid = current_screen_handler
                 .try_lock()
-                .is_ok_and(|screen_handler| !screen_handler.can_use(self));
+                .is_ok_and(|screen_handler| !screen_handler.can_use(self))
+                || !self.is_open_container_still_valid();
 
             if is_invalid {
                 if let Some(p) = self.world().get_player_by_uuid(self.gameprofile.id) {
@@ -5904,6 +5915,10 @@ impl Player {
 
                 self.reset_mining();
                 self.set_client_loaded(false);
+                // Only Java clients confirm teleports.
+                if matches!(self.client.as_ref(), ClientPlatform::Java(_)) {
+                    self.is_changing_dimension.store(true, Ordering::Relaxed);
+                }
                 let Some(player) = current_world.remove_player(self, false).await else {
                     return;
                 };
@@ -6017,6 +6032,8 @@ impl Player {
             };
             server.plugin_manager.fire_blocking(&server, &mut event);
             if event.cancelled {
+                // Nothing for the client to confirm.
+                self.is_changing_dimension.store(false, Ordering::Relaxed);
                 return;
             }
         }
@@ -6211,6 +6228,26 @@ impl Player {
             }
             (false, None) => {}
         }
+    }
+
+    /// Vanilla `stillValid` for menus opened from a block (`ContainerLevelAccess` /
+    /// `Container.stillValidBlockEntity`): the block is still there (any anvil for an anvil)
+    /// and within the block interaction range + 4.
+    #[must_use]
+    pub fn is_open_container_still_valid(&self) -> bool {
+        let Some(pos) = self.open_container_pos.load() else {
+            return true;
+        };
+        if !self.can_interact_with_block_at(&pos, 4.0) {
+            return false;
+        }
+        let Some(opened) = self.open_container_block.load() else {
+            return true;
+        };
+        let current = self.world().get_block(&pos);
+        current.id == opened
+            || (current.has_tag(&tag::Block::MINECRAFT_ANVIL)
+                && Block::from_id(opened).has_tag(&tag::Block::MINECRAFT_ANVIL))
     }
 
     pub fn can_interact_with_block_at(&self, position: &BlockPos, additional_range: f64) -> bool {
@@ -7632,13 +7669,13 @@ impl Player {
         self.set_experience(new_level, progress, points);
     }
 
-    pub fn add_effect(&self, effect: Effect) {
-        self.living_entity.add_effect(effect);
+    pub fn add_effect(&self, effect: Effect) -> bool {
+        self.living_entity.add_effect(effect)
     }
 
-    pub fn add_effect_with_source(&self, effect: Effect, source: &dyn EntityBase) {
+    pub fn add_effect_with_source(&self, effect: Effect, source: &dyn EntityBase) -> bool {
         self.living_entity
-            .add_effect_with_source(effect, Some(source));
+            .add_effect_with_source(effect, Some(source))
     }
 
     pub fn has_effect(&self, effect_type: &'static StatusEffect) -> bool {
@@ -7771,10 +7808,41 @@ impl Player {
     }
 
     /// Add experience levels to the player.
+    /// Vanilla `Player.giveExperienceLevels`: progress is kept; below level 0 everything resets.
     pub fn add_experience_levels(&self, added_levels: i32) {
-        let current_level = self.experience_level.load(Ordering::Relaxed);
-        let new_level = current_level + added_levels;
-        self.set_experience_level(new_level, true);
+        let (level, progress, _) = self.experience_snapshot();
+        let (level, progress) = self.step_experience_level(level, progress, added_levels);
+        let points = (progress * experience::points_in_level(level) as f32).round() as i32;
+        self.set_experience(level, progress, points);
+    }
+
+    /// One `giveExperienceLevels` step on a local level and progress, with its level-up sound
+    /// (every fifth level, at most once per 100 ticks).
+    fn step_experience_level(&self, level: i32, progress: f32, added_levels: i32) -> (i32, f32) {
+        let mut level = level.saturating_add(added_levels);
+        let progress = if level < 0 {
+            level = 0;
+            0.0
+        } else {
+            progress
+        };
+        let tick_count = self.get_entity().tick_count.load(Ordering::Relaxed);
+        if added_levels > 0
+            && level % 5 == 0
+            && (self.last_level_up_time.load(Ordering::Relaxed) as f32) < tick_count as f32 - 100.0
+        {
+            let volume = if level > 30 { 1.0 } else { level as f32 / 30.0 };
+            let entity = self.get_entity();
+            entity.world.load().play_sound_fine(
+                Sound::EntityPlayerLevelup,
+                SoundCategory::Players,
+                &entity.pos.load(),
+                volume * 0.75,
+                1.0,
+            );
+            self.last_level_up_time.store(tick_count, Ordering::Relaxed);
+        }
+        (level, progress)
     }
 
     /// Set the player's experience points directly. Returns `true` if successful.
@@ -7806,17 +7874,30 @@ impl Player {
             added_points = event.amount;
         }
 
-        let current_level = self.experience_level.load(Ordering::Relaxed);
-        let current_points = self.experience_points.load(Ordering::Relaxed);
+        // Vanilla `Player.giveExperiencePoints`: the score goes up, the progress moves by the
+        // points over the current level's need, and whole levels are carried or borrowed one
+        // at a time (`giveExperienceLevels`), so nothing saturates at a total.
+        self.score.fetch_add(added_points, Ordering::Relaxed);
+        let (mut level, mut progress, _) = self.experience_snapshot();
+        progress += added_points as f32 / experience::points_in_level(level) as f32;
+        while progress < 0.0 {
+            let overflow = progress * experience::points_in_level(level) as f32;
+            if level > 0 {
+                (level, _) = self.step_experience_level(level, progress, -1);
+                progress = 1.0 + overflow / experience::points_in_level(level) as f32;
+            } else {
+                (level, _) = self.step_experience_level(level, progress, -1);
+                progress = 0.0;
+            }
+        }
+        while progress >= 1.0 {
+            progress = (progress - 1.0) * experience::points_in_level(level) as f32;
+            (level, _) = self.step_experience_level(level, progress, 1);
+            progress /= experience::points_in_level(level) as f32;
+        }
 
-        let total_exp = experience::points_to_level(current_level) as i64 + current_points as i64;
-        let new_total_exp = total_exp + added_points as i64;
-        let safe_new_total = new_total_exp.clamp(0, i32::MAX as i64) as i32;
-
-        let (new_level, new_points) = experience::total_to_level_and_points(safe_new_total);
-        let progress = experience::progress_in_level(new_points, new_level);
-
-        self.set_experience(new_level, progress, new_points);
+        let points = (progress * experience::points_in_level(level) as f32).round() as i32;
+        self.set_experience(level, progress, points);
     }
 
     pub fn apply_mending_from_xp(&self, mut xp: i32) -> i32 {
@@ -7998,6 +8079,7 @@ impl Player {
             .unwrap_or_else(std::sync::PoisonError::into_inner) =
             self.player_screen_handler.clone();
         self.open_container_pos.store(None);
+        self.open_container_block.store(None);
         self.bedrock_mount_screen.store(None);
     }
 
@@ -8155,6 +8237,7 @@ impl Player {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = screen_handler;
             self.open_container_pos.store(block_pos);
+            self.open_container_block.store(block.map(|block| block.id));
             if let Some(pos) = block_pos {
                 self.refresh_container_viewers(pos);
             }
@@ -8271,6 +8354,7 @@ impl Player {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = screen_handler;
         self.open_container_pos.store(None);
+        self.open_container_block.store(None);
         true
     }
 
@@ -8327,6 +8411,7 @@ impl Player {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = screen_handler;
         self.open_container_pos.store(None);
+        self.open_container_block.store(None);
     }
 
     #[allow(clippy::too_many_lines)]
@@ -8354,7 +8439,8 @@ impl Player {
 
             let b = screen_handler.get_behaviour();
             let sync_id = b.sync_id;
-            let can_use = screen_handler.can_use(self.as_ref());
+            let can_use =
+                screen_handler.can_use(self.as_ref()) && self.is_open_container_still_valid();
             let is_slot_valid = screen_handler.is_slot_valid(i32::from(packet.slot));
             let available_slots = b.slots.len();
 

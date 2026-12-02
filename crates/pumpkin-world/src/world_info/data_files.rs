@@ -183,6 +183,97 @@ pub fn read_weather(level_folder: &Path) -> WeatherData {
     }
 }
 
+/// Vanilla `WorldBorder.Settings`, saved per dimension as `data/minecraft/world_border.dat`.
+#[derive(Clone, PartialEq, Debug)]
+pub struct WorldBorderData {
+    pub center_x: f64,
+    pub center_z: f64,
+    pub damage_per_block: f64,
+    pub safe_zone: f64,
+    pub warning_blocks: i32,
+    pub warning_time: i32,
+    pub size: f64,
+    /// Ticks left in a size transition.
+    pub lerp_time: i64,
+    pub lerp_target: f64,
+    pub data_version: i32,
+}
+
+impl Default for WorldBorderData {
+    /// Vanilla `WorldBorder.Settings.DEFAULT`.
+    fn default() -> Self {
+        Self {
+            center_x: 0.0,
+            center_z: 0.0,
+            damage_per_block: 0.2,
+            safe_zone: 5.0,
+            warning_blocks: 5,
+            warning_time: 300,
+            size: 5.999_996_8E7,
+            lerp_time: 0,
+            lerp_target: 0.0,
+            data_version: 0,
+        }
+    }
+}
+
+/// Reads `<dimension folder>/data/minecraft/world_border.dat`; `None` when there is none (or
+/// it cannot be read), so the caller can fall back to the legacy `level.dat` fields.
+#[must_use]
+pub fn read_world_border(dimension_folder: &Path) -> Option<WorldBorderData> {
+    let path = minecraft_data_dir(dimension_folder).join("world_border.dat");
+    let file = File::open(&path).ok()?;
+    let compound = match read_gzip_compound_tag(file) {
+        Ok(compound) => compound,
+        Err(e) => {
+            warn!("Failed to deserialize world_border.dat, using defaults: {e}");
+            return None;
+        }
+    };
+    let data_compound = compound.get_compound("data");
+    let c = data_compound.as_ref().map_or(&compound, |v| v);
+    let default = WorldBorderData::default();
+    Some(WorldBorderData {
+        center_x: c.get_double("center_x").unwrap_or(default.center_x),
+        center_z: c.get_double("center_z").unwrap_or(default.center_z),
+        damage_per_block: c
+            .get_double("damage_per_block")
+            .unwrap_or(default.damage_per_block),
+        safe_zone: c.get_double("safe_zone").unwrap_or(default.safe_zone),
+        warning_blocks: c
+            .get_int("warning_blocks")
+            .unwrap_or(default.warning_blocks),
+        warning_time: c.get_int("warning_time").unwrap_or(default.warning_time),
+        size: c.get_double("size").unwrap_or(default.size),
+        lerp_time: c.get_long("lerp_time").unwrap_or(default.lerp_time),
+        lerp_target: c.get_double("lerp_target").unwrap_or(default.lerp_target),
+        data_version: compound.get_int("DataVersion").unwrap_or(0),
+    })
+}
+
+pub fn write_world_border(
+    dimension_folder: &Path,
+    data: &WorldBorderData,
+) -> Result<(), WorldInfoError> {
+    let dir = ensure_minecraft_data_dir(dimension_folder)?;
+    let file = File::create(dir.join("world_border.dat"))?;
+    let mut data_comp = NbtCompound::new();
+    data_comp.put_double("center_x", data.center_x);
+    data_comp.put_double("center_z", data.center_z);
+    data_comp.put_double("damage_per_block", data.damage_per_block);
+    data_comp.put_double("safe_zone", data.safe_zone);
+    data_comp.put_int("warning_blocks", data.warning_blocks);
+    data_comp.put_int("warning_time", data.warning_time);
+    data_comp.put_double("size", data.size);
+    data_comp.put_long("lerp_time", data.lerp_time);
+    data_comp.put_double("lerp_target", data.lerp_target);
+    let mut root = NbtCompound::new();
+    root.put_int("DataVersion", data.data_version);
+    root.put_compound("data", data_comp);
+    pumpkin_nbt::nbt_compress::write_gzip_compound_tag(root, BufWriter::new(file))
+        .map_err(|e| WorldInfoError::SerializationError(e.to_string()))
+}
+
 pub fn write_weather(level_folder: &Path, data: &WeatherData) -> Result<(), WorldInfoError> {
     let dir = ensure_minecraft_data_dir(level_folder)?;
     let path = dir.join("weather.dat");

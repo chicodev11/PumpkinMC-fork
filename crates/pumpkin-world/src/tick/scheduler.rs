@@ -15,7 +15,20 @@ pub struct ChunkTickScheduler<T> {
 
 struct ChunkTickSchedulerInner<T> {
     tick_queue: [Vec<OrderedTick<T>>; MAX_TICK_DELAY],
+    /// Ticks that were due but left over by the per-tick cap; they run before the next
+    /// step's ticks.
+    overdue: Vec<OrderedTick<T>>,
     queued_ticks: FxHashSet<(BlockPos, T)>,
+}
+
+impl<T> ChunkTickSchedulerInner<T> {
+    fn new() -> Self {
+        Self {
+            tick_queue: std::array::from_fn(|_| Vec::new()),
+            overdue: Vec::new(),
+            queued_ticks: FxHashSet::default(),
+        }
+    }
 }
 
 impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
@@ -48,18 +61,49 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
         res
     }
 
+    /// Takes the ticks the per-tick cap left over (see [`Self::requeue_overdue`]).
+    pub fn take_overdue(&self) -> Vec<OrderedTick<&'a T>> {
+        let mut inner_guard = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(inner) = inner_guard.as_mut() else {
+            return Vec::new();
+        };
+        let res = std::mem::take(&mut inner.overdue);
+        if !res.is_empty() {
+            for tick in &res {
+                inner.queued_ticks.remove(&(tick.position, tick.value));
+            }
+            if inner.queued_ticks.is_empty() {
+                *inner_guard = None;
+            }
+        }
+        res
+    }
+
+    /// Puts due ticks that did not fit in this tick's budget back; they stay scheduled and run
+    /// first on the next step, like vanilla's overdue ticks.
+    pub fn requeue_overdue(&self, ticks: Vec<OrderedTick<&'a T>>) {
+        let mut inner_guard = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let inner = inner_guard.get_or_insert_with(|| Box::new(ChunkTickSchedulerInner::new()));
+        for tick in ticks {
+            if inner.queued_ticks.insert((tick.position, tick.value)) {
+                inner.overdue.push(tick);
+            }
+        }
+    }
+
     pub fn schedule_tick(&self, tick: &ScheduledTick<&'a T>, sub_tick_order: u64) {
         let offset = self.offset.load(Ordering::SeqCst);
         let mut inner_guard = self
             .inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let inner = inner_guard.get_or_insert_with(|| {
-            Box::new(ChunkTickSchedulerInner {
-                tick_queue: std::array::from_fn(|_| Vec::new()),
-                queued_ticks: FxHashSet::default(),
-            })
-        });
+        let inner = inner_guard.get_or_insert_with(|| Box::new(ChunkTickSchedulerInner::new()));
 
         if inner.queued_ticks.insert((tick.position, tick.value)) {
             // `offset` is the slot the next `step_tick` runs. Vanilla schedules for
@@ -105,6 +149,7 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
         for queue in &mut inner.tick_queue {
             queue.retain(|tick| !contains(&tick.position));
         }
+        inner.overdue.retain(|tick| !contains(&tick.position));
         inner
             .queued_ticks
             .retain(|(position, _)| !contains(position));
@@ -134,7 +179,17 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
             return Vec::new();
         };
 
-        let mut res = Vec::new();
+        // Overdue ticks first: vanilla saves them with `t <= 0`, and they run on the next tick.
+        let mut res: Vec<_> = inner
+            .overdue
+            .iter()
+            .map(|x| ScheduledTick {
+                delay: 0,
+                priority: x.priority,
+                position: x.position,
+                value: x.value,
+            })
+            .collect();
 
         for i in 0..MAX_TICK_DELAY {
             let index = (offset + i) % MAX_TICK_DELAY;
@@ -163,12 +218,7 @@ impl<'a, T: std::hash::Hash + Eq + 'static> FromIterator<ScheduledTick<&'a T>>
                 .inner
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let inner = inner_guard.get_or_insert_with(|| {
-                Box::new(ChunkTickSchedulerInner {
-                    tick_queue: std::array::from_fn(|_| Vec::new()),
-                    queued_ticks: FxHashSet::default(),
-                })
-            });
+            let inner = inner_guard.get_or_insert_with(|| Box::new(ChunkTickSchedulerInner::new()));
             inner.queued_ticks.reserve(lower);
         }
 
@@ -227,6 +277,25 @@ mod tests {
         schedule(&scheduler, 3, 1);
         assert_eq!(ran(&scheduler), [2, 3]);
         assert!(ran(&scheduler).is_empty());
+    }
+
+    #[test]
+    fn requeued_ticks_stay_scheduled_and_run_first() {
+        let scheduler = ChunkTickScheduler::default();
+        schedule(&scheduler, 0, 1);
+        schedule(&scheduler, 1, 1);
+        let ran = scheduler.step_tick();
+        assert_eq!(ran.len(), 2);
+        // Only the first fits the budget; the second is put back as overdue.
+        let mut ran = ran;
+        let leftover = ran.split_off(1);
+        scheduler.requeue_overdue(leftover);
+        assert!(scheduler.is_scheduled(BlockPos::new(1, 0, 0), &VALUE));
+        assert_eq!(scheduler.to_vec()[0].delay, 0);
+        let overdue = scheduler.take_overdue();
+        assert_eq!(overdue.len(), 1);
+        assert_eq!(overdue[0].position.0.x, 1);
+        assert!(!scheduler.has_ticks());
     }
 
     #[test]
