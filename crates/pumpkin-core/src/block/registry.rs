@@ -175,11 +175,9 @@ use crate::block::fluid::lava::FlowingLava;
 use crate::block::fluid::water::FlowingWater;
 use crate::block::frozen_states;
 use crate::block::{
-    BlockBehaviour, BlockHitResult, BlockMetadata, BonemealArgs, FluidMetadata,
+    BlockBehaviour, BlockHitResult, BlockMetadata, BonemealArgs, BounceOnArgs, FluidMetadata,
     GetInsideCollisionShapeArgs, GetScreenHandlerFactoryArgs, OnEntityCollisionArgs,
     OnEntityStepArgs, OnLandedUponArgs, OnProjectileHitArgs, PathComputationType,
-    UpdateEntityMovementAfterFallOnArgs, bounce_entity_after_fall,
-    stop_vertical_movement_after_fall,
 };
 use crate::entity::EntityBase;
 use crate::entity::player::Player;
@@ -1403,15 +1401,22 @@ impl BlockRegistry {
         }
     }
 
-    pub fn update_entity_movement_after_fall_on(&self, block: &Block, entity: &dyn EntityBase) {
+    pub fn bounce_on(
+        &self,
+        world: &Arc<World>,
+        block: &Block,
+        position: &BlockPos,
+        entity: &dyn EntityBase,
+        fall_distance: f64,
+    ) {
         if let Some(pumpkin_block) = self.get_pumpkin_block(block.id) {
-            pumpkin_block.update_entity_movement_after_fall_on(
-                UpdateEntityMovementAfterFallOnArgs { block, entity },
-            );
-        } else if block.bounce_restitution > 0.0 {
-            bounce_entity_after_fall(entity, f64::from(block.bounce_restitution));
-        } else {
-            stop_vertical_movement_after_fall(entity);
+            pumpkin_block.bounce_on(BounceOnArgs {
+                world,
+                block,
+                position,
+                entity,
+                fall_distance,
+            });
         }
     }
 

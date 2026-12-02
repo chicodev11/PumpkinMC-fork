@@ -65,7 +65,8 @@ pub struct FallingEntity {
     block_data: Mutex<Option<NbtCompound>>,
     /// Vanilla `hurtEntities` with `fallDamagePerDistance` and `fallDamageMax`.
     hurt: Mutex<Option<(f32, i32)>>,
-    start_y: AtomicCell<f64>,
+    /// Vanilla `Entity.fallDistance` as `checkFallDamage` adds it up.
+    fall_distance: AtomicCell<f64>,
     /// Ticks left waiting for a started portal teleport; the entity is frozen meanwhile, since
     /// vanilla's entity has already left in that tick.
     portal_wait: AtomicI32,
@@ -84,7 +85,7 @@ impl FallingEntity {
             cancel_drop: AtomicBool::new(false),
             block_data: Mutex::new(None),
             hurt: Mutex::new(None),
-            start_y: AtomicCell::new(f64::NAN),
+            fall_distance: AtomicCell::new(0.0),
             portal_wait: AtomicI32::new(0),
             portal_from_world: AtomicUsize::new(0),
         }
@@ -109,6 +110,46 @@ impl FallingEntity {
     }
 
     /// Vanilla `causeFallDamage`: crush whatever the block lands on.
+    /// Vanilla `Entity.checkFallDamage` inside `move`: the drop adds up outside water and the
+    /// landing hands it to the block's `fallOn`, which calls `causeFallDamage`.
+    fn check_fall_damage(&self, caller: &dyn EntityBase, moved_y: f64) {
+        let entity = &self.entity;
+        if !entity.is_in_water() && moved_y < 0.0 {
+            self.fall_distance
+                .store(self.fall_distance.load() - moved_y);
+        }
+        if !entity.on_ground.load(Ordering::Relaxed) {
+            return;
+        }
+        let fall_distance = self.fall_distance.swap(0.0);
+        if fall_distance <= 0.0 {
+            return;
+        }
+        let (_, block, state) = entity.get_block_with_y_offset(0.2);
+        let damage_distance = if block == &Block::POWDER_SNOW {
+            // `PowderSnowBlock.fallOn` never calls `causeFallDamage`.
+            return;
+        } else if block == &Block::POINTED_DRIPSTONE && {
+            use pumpkin_data::block_properties::{
+                PointedDripstoneLikeProperties, SpeleothemThickness, VerticalDirection,
+            };
+            let props = PointedDripstoneLikeProperties::from_state_id(state.id);
+            props.vertical_direction == VerticalDirection::Up
+                && props.thickness == SpeleothemThickness::Tip
+        } {
+            fall_distance + 2.5
+        } else if block == &Block::HAY_BLOCK
+            || block == &Block::HONEY_BLOCK
+            || block == &Block::SLIME_BLOCK
+        {
+            // Their `fallOn` only lowers the damage multiplier, which falling blocks ignore.
+            fall_distance
+        } else {
+            fall_distance * f64::from(1.0 - block.fall_distance_reduction)
+        };
+        self.cause_fall_damage(caller, damage_distance);
+    }
+
     fn cause_fall_damage(&self, caller: &dyn EntityBase, fall_distance: f64) {
         let Some((per_distance, max)) = *self
             .hurt
@@ -331,6 +372,24 @@ impl FallingEntity {
 
     /// Vanilla `Fallable.onBrokenAfterFall`.
     fn on_broken_after_fall(&self, world: &World, block: &Block) {
+        // Vanilla `BrushableBlock.onBrokenAfterFall`: break particles and `BLOCK_DESTROY` at the
+        // entity's center.
+        if block == &Block::SUSPICIOUS_SAND || block == &Block::SUSPICIOUS_GRAVEL {
+            let center = self.entity.bounding_box.load().get_center();
+            world.sync_world_event(
+                pumpkin_data::world::WorldEvent::ParticlesAndSoundDestroyBlock,
+                BlockPos::floored_v(center),
+                i32::from(self.block_state_id.load().as_u16()),
+            );
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+                center,
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(self),
+                },
+            );
+            return;
+        }
         let event = if block.has_tag(&tag::Block::MINECRAFT_ANVIL) {
             Some(pumpkin_data::world::WorldEvent::SoundAnvilBroken)
         } else if block == &Block::POINTED_DRIPSTONE {
@@ -377,9 +436,6 @@ impl EntityBase for FallingEntity {
         }
         // Vanilla `setOldPosAndRot` before the tick.
         entity.update_last_pos();
-        if self.start_y.load().is_nan() {
-            self.start_y.store(entity.pos.load().y);
-        }
         // `Time` comes from NBT; wraps like vanilla's `time++` instead of overflowing.
         let time = self.time.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
         let mut velo = entity.velocity.load();
@@ -389,6 +445,7 @@ impl EntityBase for FallingEntity {
 
         let from = entity.pos.load();
         entity.move_entity(caller, velo);
+        self.check_fall_damage(caller, entity.pos.load().y - from.y);
         entity.tick_block_collisions(caller);
         // Vanilla `handlePortal` right after the block effects. The teleport is a task here, so
         // this entity becomes the copy in the new world, and `teleport`'s
@@ -431,7 +488,6 @@ impl EntityBase for FallingEntity {
             let (current_block, current_state) = world.get_block_and_state(&landing_pos);
             // Vanilla waits until a piston has finished moving a block through the landing cell.
             if current_block != &Block::MOVING_PISTON {
-                self.cause_fall_damage(caller, self.start_y.load() - entity.pos.load().y);
                 let mut state_id = self.block_state_id.load();
                 let block = Block::from_state_id(state_id);
                 let (below_block, below_state) = world.get_block_and_state(&landing_pos.down());
@@ -454,7 +510,11 @@ impl EntityBase for FallingEntity {
                     self.on_broken_after_fall(&world, block);
                 } else if may_replace && would_survive {
                     if let Some(concrete) = FallingBlock::concrete_of(block)
-                        && FallingBlock::should_solidify(&**world, &landing_pos)
+                        && FallingBlock::should_solidify_on_land(
+                            &**world,
+                            &landing_pos,
+                            current_state,
+                        )
                     {
                         state_id = concrete.default_state.id;
                     }

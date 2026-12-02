@@ -47,37 +47,6 @@ pub trait FluidMetadata {
     fn ids() -> Box<[u16]>;
 }
 
-pub(crate) fn stop_vertical_movement_after_fall(entity: &dyn EntityBase) {
-    let entity = entity.get_entity();
-    let mut velocity = entity.velocity.load();
-    velocity.y = 0.0;
-    entity.velocity.store(velocity);
-}
-
-pub(crate) fn bounce_entity_after_fall(entity: &dyn EntityBase, bounce_multiplier: f64) {
-    let base_entity = entity.get_entity();
-    let mut velocity = base_entity.velocity.load();
-
-    if base_entity.is_sneaking() {
-        velocity.y = 0.0;
-    } else if velocity.y < 0.0 {
-        let entity_factor = if entity.get_living_entity().is_some() {
-            1.0
-        } else {
-            0.8
-        };
-        velocity.y = -velocity.y * bounce_multiplier * entity_factor;
-        // Vanilla `restituteMovementAfterCollisions` marks bounces for the tracker.
-        if bounce_multiplier > 0.0 {
-            base_entity
-                .sync_position
-                .store(true, std::sync::atomic::Ordering::Relaxed);
-        }
-    }
-
-    base_entity.velocity.store(velocity);
-}
-
 pub trait BlockBehaviour: Send + Sync {
     fn is_valid_bonemeal_target(&self, _args: BonemealArgs<'_>) -> bool {
         false
@@ -164,13 +133,9 @@ pub trait BlockBehaviour: Send + Sync {
         }
     }
 
-    fn update_entity_movement_after_fall_on(&self, args: UpdateEntityMovementAfterFallOnArgs<'_>) {
-        if args.block.bounce_restitution > 0.0 {
-            bounce_entity_after_fall(args.entity, f64::from(args.block.bounce_restitution));
-        } else {
-            stop_vertical_movement_after_fall(args.entity);
-        }
-    }
+    /// Vanilla `Block.bounceOn`: called when an entity bounces off this block (the entity's
+    /// velocity was already set by `restituteMovementAfterCollisions`).
+    fn bounce_on(&self, _args: BounceOnArgs<'_>) {}
 
     /// Called when a player starts digging this block, except in creative.
     fn attack(&self, _args: AttackArgs<'_>) {}
@@ -452,9 +417,13 @@ pub struct OnLandedUponArgs<'a> {
     pub entity: &'a dyn EntityBase,
 }
 
-pub struct UpdateEntityMovementAfterFallOnArgs<'a> {
+pub struct BounceOnArgs<'a> {
+    pub world: &'a Arc<World>,
     pub block: &'a Block,
+    /// Vanilla `getBlockPosBelowThatAffectsMyMovement`.
+    pub position: &'a BlockPos,
     pub entity: &'a dyn EntityBase,
+    pub fall_distance: f64,
 }
 
 pub struct AttackArgs<'a> {

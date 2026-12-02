@@ -2072,7 +2072,15 @@ impl LivingEntity {
             .has_tag(&tag::EntityType::MINECRAFT_FALL_DAMAGE_IMMUNE)
     }
 
-    fn get_effective_gravity(&self, caller: &dyn EntityBase) -> f64 {
+    /// Vanilla `LivingEntity.getAirDrag`: 0.91 for omnidirectional air movers, else 0.98,
+    /// scaled by `air_drag_modifier`.
+    pub(crate) fn get_air_drag(&self, caller: &dyn EntityBase) -> f64 {
+        let base = if caller.is_flutterer() { 0.91 } else { 0.98 };
+        let modifier = self.get_attribute_value(&Attributes::AIR_DRAG_MODIFIER) as f32;
+        Self::compute_modified_friction(base, modifier)
+    }
+
+    pub(crate) fn get_effective_gravity(&self, caller: &dyn EntityBase) -> f64 {
         let final_gravity = if self.entity.has_no_gravity() {
             0.0
         } else {
@@ -2370,11 +2378,16 @@ impl LivingEntity {
     fn travel(&self, caller: &dyn EntityBase) -> f64 {
         let should_swim_in_fluids = caller.get_player().is_none_or(|player| !player.is_flying());
         let touching_water = self.entity.touching_water.load(SeqCst);
-        // Strider is the only entity that has canWalkOnFluid = false
-        if self.entity.is_in_liquid()
-            && should_swim_in_fluids
-            && self.entity.entity_type != &EntityType::STRIDER
-        {
+        // Vanilla `shouldTravelInFluid`: `!canStandOnFluid(fluid at blockPosition)`, which only
+        // the strider overrides (lava), so a strider in water swims like anything else.
+        let stands_on_fluid = self.entity.entity_type == &EntityType::STRIDER
+            && self
+                .entity
+                .world
+                .load()
+                .get_fluid(&self.entity.block_pos.load())
+                .has_tag(&tag::Fluid::MINECRAFT_LAVA);
+        if self.entity.is_in_liquid() && should_swim_in_fluids && !stands_on_fluid {
             self.travel_in_fluid(caller, touching_water)
         } else {
             self.travel_in_air(caller)
@@ -2843,20 +2856,33 @@ impl LivingEntity {
         {
             return;
         }
+        // Vanilla `LivingEntity.checkFallDamage` reads the distance before this tick's drop.
+        if ground && self.fall_distance.load() > 0.0 {
+            self.on_changed_block(caller, self.entity.block_pos.load());
+        }
+        // Vanilla `Entity.checkFallDamage`: the tick's downward movement counts first, also on
+        // the landing tick, and never in water.
+        if height_difference < 0.0 && !self.entity.is_in_water() {
+            let new_fall_distance = if self.should_prevent_fall_damage() {
+                0f32
+            } else {
+                self.fall_distance.load() - (height_difference as f32)
+            };
+            self.fall_distance.store(new_fall_distance);
+        }
         if ground {
             let fall_distance = self.fall_distance.swap(0.0);
-            if fall_distance > 0.0 {
-                self.on_changed_block(caller, self.entity.block_pos.load());
-                if let Some(player) = caller.get_player() {
-                    let current_y = self.entity.pos.load().y;
-                    player.trigger_advancement(
-                        crate::entity::player::advancement::trigger::AdvancementTrigger::FallFromHeight {
-                            distance_y: f64::from(fall_distance),
-                            from_y: current_y + f64::from(fall_distance),
-                            to_y: current_y,
-                        },
-                    );
-                }
+            if fall_distance > 0.0
+                && let Some(player) = caller.get_player()
+            {
+                let current_y = self.entity.pos.load().y;
+                player.trigger_advancement(
+                    crate::entity::player::advancement::trigger::AdvancementTrigger::FallFromHeight {
+                        distance_y: f64::from(fall_distance),
+                        from_y: current_y + f64::from(fall_distance),
+                        to_y: current_y,
+                    },
+                );
             }
             // Vanilla `fallOn` runs for creative players and fall immune mobs too (farmland,
             // turtle eggs); `cause_fall_damage` filters the damage itself
@@ -2868,14 +2894,14 @@ impl LivingEntity {
             world
                 .block_registry
                 .on_landed_upon(block, &world, fall_distance, caller);
-        } else if height_difference < 0.0 {
-            let new_fall_distance = if self.should_prevent_fall_damage() {
-                0f32
-            } else {
-                let distance = self.fall_distance.load();
-                distance - (height_difference as f32)
-            };
-            self.fall_distance.store(new_fall_distance);
+            // Vanilla `HIT_GROUND` after `fallOn`, from the entity's position.
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::HitGround.name(),
+                self.entity.pos.load(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(caller),
+                },
+            );
         }
     }
 
@@ -5279,32 +5305,15 @@ impl EntityBase for LivingEntity {
             super::player::Player::get_supporting_block_pos,
         );
 
-        // Notify the block under the entity each tick if a supporting block position is found
-        if self.entity.is_affected_by_blocks()
-            && let Some(supporting) = supporting_pos
-        {
+        // Vanilla `applyEffectsFromBlocks`: on the ground, `stepOn` of the block at
+        // `getOnPosLegacy` (0.2 below, the supporting block for fences, walls and gates).
+        if self.entity.is_affected_by_blocks() && self.entity.on_ground.load(Relaxed) {
             let world = self.entity.world.load_full();
-            let (block, state) = world.get_block_and_state(&supporting);
-
+            let (pos, ..) = self.entity.get_pos_with_y_offset_from(supporting_pos, 0.2);
+            let (block, state) = world.get_block_and_state(&pos);
             world
                 .block_registry
-                .on_entity_step(block, &world, caller, &supporting, state, false);
-
-            // Check slightly below supporting_pos for additional supporting blocks (blocks under carpets and the like)
-            if !block.is_solid() {
-                let below_supporting = supporting.down();
-                let (below_block, below_state) = world.get_block_and_state(&below_supporting);
-
-                // If block is not air, notify it as well
-                world.block_registry.on_entity_step(
-                    below_block,
-                    &world,
-                    caller,
-                    &below_supporting,
-                    below_state,
-                    true, // below supporting block
-                );
-            }
+                .on_entity_step(block, &world, caller, &pos, state, false);
         }
 
         let current_block_pos = self.entity.block_pos.load();

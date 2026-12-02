@@ -321,6 +321,10 @@ impl ItemEntity {
         } else {
             (other, self)
         };
+        // Vanilla `tryToMerge`: only items with the same `target` (owner) merge.
+        if self.target.load() != other.target.load() {
+            return;
+        }
         let Some(_reservation) = ItemMergeReservation::acquire(low, high) else {
             return;
         };
@@ -714,6 +718,10 @@ impl EntityBase for ItemEntity {
 
         if self.should_tick_move(move_velo) {
             self.move_and_apply_friction(caller, move_velo);
+        } else {
+            // Vanilla `applyEffectsFromBlocksForLastMovements`: a resting item is still burnt,
+            // pushed by bubble columns and so on every tick.
+            entity.tick_block_collisions(caller);
         }
 
         if self.process_age_and_merge() {
@@ -905,12 +913,9 @@ impl EntityBase for ItemEntity {
             };
 
             if amount_picked_up > 0 {
-                if inserted
-                    && let Some(thrower) = self
-                        .thrower
-                        .load()
-                        .and_then(|uuid| self.entity.world.load().get_entity_by_uuid(uuid))
-                {
+                // Vanilla `ServerPlayer.onItemPickup` resolves the thrower with `getOwner`, so a
+                // player thrower counts too.
+                if inserted && let Some(thrower) = self.get_owner_entity() {
                     player.trigger_advancement(AdvancementTrigger::ThrownItemPickedUpByPlayer {
                         thrower_type: format!(
                             "minecraft:{}",

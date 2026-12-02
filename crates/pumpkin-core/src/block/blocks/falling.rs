@@ -73,6 +73,25 @@ impl FallingBlock {
         Self::can_solidify(world.get_block_state(pos)) || Self::touches_liquid(world, pos)
     }
 
+    /// Vanilla `ConcretePowderBlock.onLand`: `shouldSolidify(level, pos, replacedState)` runs
+    /// after the powder is placed, so `touchesLiquid` sees the powder at `pos` (never water) and
+    /// skips the block below; only the replaced state and the other five neighbours count.
+    #[must_use]
+    pub fn should_solidify_on_land(
+        world: &dyn BlockAccessor,
+        pos: &BlockPos,
+        replaced: &BlockState,
+    ) -> bool {
+        Self::can_solidify(replaced)
+            || BlockDirection::all().into_iter().any(|dir| {
+                dir != BlockDirection::Down && {
+                    let neighbor_pos = pos.offset(dir.to_offset());
+                    Self::can_solidify(world.get_block_state(&neighbor_pos))
+                        && !world.is_face_sturdy(&neighbor_pos, dir.opposite())
+                }
+            })
+    }
+
     /// Vanilla `ConcretePowderBlock.concrete`: the block a powder hardens into.
     #[must_use]
     pub fn concrete_of(block: &Block) -> Option<&'static Block> {

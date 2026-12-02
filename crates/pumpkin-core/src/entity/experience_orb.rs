@@ -472,12 +472,12 @@ impl EntityBase for ExperienceOrbEntity {
 
         let mut velo = original_velo;
 
+        // Vanilla keeps this in a local: a stuck orb skips gravity but still collides in `move`.
         let no_physics = !self
             .entity
             .world
             .load()
             .is_space_empty(bounding_box.expand(-1.0e-7, -1.0e-7, -1.0e-7));
-        self.entity.no_physics.store(no_physics, Ordering::Relaxed);
         if entity.is_submerged_in_water() {
             self.set_underwater_movement();
             velo = entity.velocity.load();

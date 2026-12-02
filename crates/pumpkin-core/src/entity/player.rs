@@ -7900,77 +7900,96 @@ impl Player {
         self.set_experience(level, progress, points);
     }
 
-    pub fn apply_mending_from_xp(&self, mut xp: i32) -> i32 {
-        if xp <= 0 {
-            return xp;
-        }
-
-        let mut candidates: Vec<(usize, EquipmentSlot, ItemStack)> = Vec::new();
+    /// Vanilla `ExperienceOrb.repairPlayerItems`: one random damaged item with a
+    /// `repair_with_xp` enchantment in a matching slot (one entry per such enchantment, slots in
+    /// `EquipmentSlot.VALUES` order) is repaired by the enchantment's value of the XP; the XP left
+    /// (`amount - repaired * amount / toRepair`) repairs again. Returns the XP left for the bar.
+    pub fn apply_mending_from_xp(&self, xp: i32) -> i32 {
+        use crate::enchantment::EnchantmentHelper;
+        use crate::entity::living::attribute_modifier_slot_matches;
 
         let selected_slot = self.inventory.get_selected_slot() as usize;
-        let mut slot_pairs: Vec<(usize, EquipmentSlot)> = vec![
-            (selected_slot, EquipmentSlot::MAIN_HAND),
-            (PlayerInventory::OFF_HAND_SLOT, EquipmentSlot::OFF_HAND),
+        let armor_index = |wanted: &EquipmentSlot| {
+            self.inventory
+                .equipment_slots
+                .iter()
+                .find(|(_, slot)| *slot == wanted)
+                .map(|(index, _)| *index)
+        };
+        let slots = [
+            (Some(selected_slot), EquipmentSlot::MAIN_HAND),
+            (
+                Some(PlayerInventory::OFF_HAND_SLOT),
+                EquipmentSlot::OFF_HAND,
+            ),
+            (armor_index(&EquipmentSlot::FEET), EquipmentSlot::FEET),
+            (armor_index(&EquipmentSlot::LEGS), EquipmentSlot::LEGS),
+            (armor_index(&EquipmentSlot::CHEST), EquipmentSlot::CHEST),
+            (armor_index(&EquipmentSlot::HEAD), EquipmentSlot::HEAD),
         ];
-        for (slot_index, slot) in self.inventory.equipment_slots.iter() {
-            if slot.is_armor_slot() {
-                slot_pairs.push((*slot_index, slot.clone()));
+        let mut candidates: Vec<(usize, EquipmentSlot)> = Vec::new();
+        for (index, slot) in slots {
+            let Some(index) = index else { continue };
+            let stack = self.inventory.get_slot(index);
+            if stack.is_empty() || stack.get_damage() <= 0 {
+                continue;
             }
+            EnchantmentHelper::run_iteration_on_item(&stack, |enchantment, _| {
+                if !enchantment.effects.repair_with_xp.is_empty()
+                    && enchantment
+                        .slots
+                        .iter()
+                        .any(|group| attribute_modifier_slot_matches(group, &slot))
+                {
+                    candidates.push((index, slot.clone()));
+                }
+            });
         }
-
-        for (slot_index, equipment_slot) in slot_pairs {
-            let stack = self.inventory.get_slot(slot_index);
-            if stack.get_enchantment_level(&Enchantment::MENDING) > 0 && stack.get_damage() > 0 {
-                candidates.push((slot_index, equipment_slot, stack));
-            }
-        }
-
         if candidates.is_empty() {
             return xp;
         }
 
-        let idx = rand::random::<u32>() as usize % candidates.len();
-        let (slot_index, equipment_slot, mut stack) = candidates.swap_remove(idx);
+        let pick = rand::random::<u32>() as usize % candidates.len();
+        let (slot_index, equipment_slot) = candidates.swap_remove(pick);
+        let mut stack = self.inventory.get_slot(slot_index);
+        // Vanilla `modifyDurabilityToRepairFromXp`: `max(0, (int) value)`.
+        let to_repair = (EnchantmentHelper::modify_durability_to_repair_from_xp(&stack, xp as f32)
+            as i32)
+            .max(0);
+        let repaired = to_repair.min(stack.get_damage());
 
-        let repaired = stack.repair_item(xp.saturating_mul(2));
-        if repaired <= 0 {
-            return xp;
-        }
-
-        let xp_used = (repaired + 1) / 2;
-
-        if let Some(player_arc) = self.world().get_player_by_uuid(self.gameprofile.id)
-            && let Some(server) = self.world().server.upgrade()
-        {
-            let mut event =
-                crate::plugin::api::events::player::player_item_mend::PlayerItemMendEvent {
-                    player: player_arc,
-                    item_name: stack.item.registry_key.to_string(),
-                    repair_amount: repaired,
-                    exp_consumed: xp_used,
-                    cancelled: false,
-                };
-            server.plugin_manager.fire_blocking(&server, &mut event);
-            if event.cancelled {
-                return xp;
+        if repaired > 0 {
+            let remaining = xp - repaired * xp / to_repair;
+            if let Some(player_arc) = self.world().get_player_by_uuid(self.gameprofile.id)
+                && let Some(server) = self.world().server.upgrade()
+            {
+                let mut event =
+                    crate::plugin::api::events::player::player_item_mend::PlayerItemMendEvent {
+                        player: player_arc,
+                        item_name: stack.item.registry_key.to_string(),
+                        repair_amount: repaired,
+                        exp_consumed: xp - remaining,
+                        cancelled: false,
+                    };
+                server.plugin_manager.fire_blocking(&server, &mut event);
+                if event.cancelled {
+                    return xp;
+                }
+            }
+            stack.set_damage(stack.get_damage() - repaired);
+            self.inventory.set_slot(slot_index, stack.clone());
+            self.try_send_slot_set_packet(&CSetPlayerInventory::new(
+                (slot_index as i32).into(),
+                &ItemStackSerializer::from(stack.clone()),
+            ));
+            self.sync_inventory_to_client();
+            self.living_entity
+                .send_equipment_changes(&[(equipment_slot, stack)]);
+            if remaining > 0 {
+                return self.apply_mending_from_xp(remaining);
             }
         }
-
-        let updated_stack = stack.clone();
-        self.inventory.set_slot(slot_index, updated_stack.clone());
-
-        xp = xp.saturating_sub(xp_used);
-
-        self.try_send_slot_set_packet(&CSetPlayerInventory::new(
-            (slot_index as i32).into(),
-            &ItemStackSerializer::from(updated_stack.clone()),
-        ));
-        self.sync_inventory_to_client();
-
-        self.living_entity
-            .send_equipment_changes(&[(equipment_slot, updated_stack)]);
-
-        xp
+        0
     }
 
     pub fn increment_screen_handler_sync_id(&self) {

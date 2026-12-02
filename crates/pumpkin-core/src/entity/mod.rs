@@ -1,7 +1,6 @@
 use crate::block::blocks::bubble_column;
 use crate::plugin::api::events::entity::entity_combust::CombustCause;
 use crate::{
-    block::stop_vertical_movement_after_fall,
     entity::{
         ai::brain::memory::codec::{block_pos_from_tag, block_pos_to_tag},
         decoration::leash_knot::LeashKnotEntity,
@@ -3028,6 +3027,14 @@ impl Entity {
         world: &Arc<World>,
         bounding_box: &BoundingBox,
     ) {
+        // Vanilla `applyEffectsFromBlocks` starts with `stepOn` (living entities do this in
+        // their own tick, with the player's client supporting block).
+        if caller.get_living_entity().is_none() && self.on_ground.load(Ordering::Relaxed) {
+            let (pos, block, state) = self.get_block_with_y_offset(0.2);
+            world
+                .block_registry
+                .on_entity_step(block, world, caller, &pos, state, false);
+        }
         let to = self.pos.load();
         let mut from = self.last_pos.load();
         // A teleport is not a movement (vanilla resets the old position on teleporting)
@@ -3272,27 +3279,22 @@ impl Entity {
         fluids.into_values().collect()
     }
 
-    fn push_by_fluid(&self, speed: f64, mut push: Vector3<f64>, n: usize) {
-        if push.length_squared() != 0.0 {
-            if n > 0 {
-                push = push * (1.0 / (n as f64));
-            }
-
-            if self.entity_type != &EntityType::PLAYER {
-                push = push.normalize();
-            }
-
-            push = push * speed;
-
-            let velo = self.velocity.load();
-
-            if velo.x.abs() < 0.003 && velo.z.abs() < 0.003 && velo.length_squared() < 0.000_020_25
-            {
-                push = push.normalize() * 0.0045;
-            }
-
-            self.velocity.store(velo + push);
+    /// Vanilla `EntityFluidInteraction.CurrentAccumulator.applyTo`.
+    fn push_by_fluid(&self, speed: f64, push: Vector3<f64>, n: usize) {
+        if n == 0 || push.length_squared() < f64::from(1.0e-5f32) {
+            return;
         }
+        let mut push = if self.entity_type == &EntityType::PLAYER {
+            push * (1.0 / (n as f64))
+        } else {
+            push.normalize()
+        } * speed;
+        let velo = self.velocity.load();
+        // A slow entity gets at least the minimum push, tested on the push itself.
+        if velo.x.abs() < 0.003 && velo.z.abs() < 0.003 && push.length() < 0.0045 {
+            push = push.normalize() * 0.0045;
+        }
+        self.velocity.store(velo + push);
     }
 
     fn get_pos_with_y_offset(
@@ -3303,7 +3305,20 @@ impl Entity {
         Option<&'static Block>,
         Option<&'static BlockState>,
     ) {
-        if let Some(mut supporting_block) = self.supporting_block_pos.load() {
+        self.get_pos_with_y_offset_from(self.supporting_block_pos.load(), offset)
+    }
+
+    /// Vanilla `getOnPos(offset)` with the given main supporting block.
+    pub(crate) fn get_pos_with_y_offset_from(
+        &self,
+        supporting: Option<BlockPos>,
+        offset: f64,
+    ) -> (
+        BlockPos,
+        Option<&'static Block>,
+        Option<&'static BlockState>,
+    ) {
+        if let Some(mut supporting_block) = supporting {
             let (block, state) = self.world.load().get_block_and_state(&supporting_block);
             // Vanilla `getOnPos`: fences (for small offsets), walls and fence gates are the
             // block itself, anything else is the block at the offset height.
@@ -3464,59 +3479,110 @@ impl Entity {
         }
         self.move_pos(final_move);
 
-        // Vanilla `Entity.move`: velocity is kept, a wall zeroes its axis, the speed factor only slows X/Z.
-        let speed_factor = f64::from(caller.get_block_speed_factor());
-        let mut velocity = self.velocity.load();
-        // Vanilla `restituteMovementAfterCollisions`: an entity with the `bounciness` attribute
-        // rebounds off walls and ceilings instead of stopping (landing stays with the blocks).
-        let bounciness = if self.is_sneaking() {
-            0.0
-        } else {
-            caller.get_living_entity().map_or(0.0, |living| {
-                living.get_attribute_value(&pumpkin_data::attributes::Attributes::BOUNCINESS)
-            })
-        };
-        if (motion.x - final_move.x).abs() >= 1.0e-5 {
-            velocity.x = -velocity.x * bounciness;
-        }
-        if (motion.z - final_move.z).abs() >= 1.0e-5 {
-            velocity.z = -velocity.z * bounciness;
-        }
-        if bounciness > 0.0 && motion.y > 0.0 && motion.y != final_move.y && velocity.y != 0.0 {
-            let fraction = final_move.y / velocity.y;
-            let gravity = fraction * caller.get_gravity();
-            // `Mth.lerp(fraction, 1, getAirDrag())` with the default 0.98 drag.
-            let drag = 1.0 + fraction * (0.98 - 1.0);
-            velocity.y = (gravity - velocity.y) * drag * bounciness;
-        }
-        self.velocity
-            .store(velocity.multiply(speed_factor, 1.0, speed_factor));
-
         if let Some(living) = caller.get_living_entity() {
             let on_ground = self.on_ground.load(Ordering::SeqCst);
             living.fall(caller, final_move.y, on_ground);
         }
 
         let (effect_pos, effect_block, effect_state) = self.get_block_with_y_offset(0.2);
-        if motion.y != final_move.y {
-            if motion.y < 0.0 {
-                let world = self.world.load();
-                world
-                    .block_registry
-                    .update_entity_movement_after_fall_on(effect_block, caller);
-            } else {
-                // Vanilla `restituteMovementAfterCollisions`: block bounciness only applies when
-                // landing; the `bounciness` attribute (walls and ceilings) is handled above.
-                if bounciness == 0.0 {
-                    stop_vertical_movement_after_fall(caller);
-                }
-            }
-        }
-
         if self.is_removed() {
             return;
         }
+        self.restitute_movement_after_collisions(caller, effect_block, motion, final_move);
+        // Vanilla `Entity.move`: the speed factor only slows X/Z.
+        let speed_factor = f64::from(caller.get_block_speed_factor());
+        self.velocity.store(
+            self.velocity
+                .load()
+                .multiply(speed_factor, 1.0, speed_factor),
+        );
         self.emit_movement(caller, final_move, &effect_pos, effect_state);
+    }
+
+    /// Vanilla `restituteMovementAfterCollisions`: a blocked axis reverses its velocity scaled by
+    /// the entity's bounciness (the `bounciness` attribute, 0 while sneaking); landing also takes
+    /// the block's `bounce_restitution` (x0.8 for non-living entities) unless the fall is under a
+    /// tick of gravity or the block suppresses bounce. The vertical rebound compensates for the
+    /// gravity and drag of the part of the tick spent moving. A bounce calls `bounceOn` on the
+    /// block below and emits `BOUNCE`.
+    fn restitute_movement_after_collisions(
+        &self,
+        caller: &dyn EntityBase,
+        on_block: &'static Block,
+        movement: Vector3<f64>,
+        collided: Vector3<f64>,
+    ) {
+        let collided_x = (movement.x - collided.x).abs() >= 1.0e-5;
+        let collided_z = (movement.z - collided.z).abs() >= 1.0e-5;
+        let vertical = movement.y != collided.y;
+        if !collided_x && !collided_z && !vertical {
+            return;
+        }
+        let living = caller.get_living_entity();
+        let suppressing = self.is_sneaking();
+        let mut bounciness = if suppressing {
+            0.0
+        } else {
+            living.map_or(0.0, |living| {
+                living.get_attribute_value(&pumpkin_data::attributes::Attributes::BOUNCINESS)
+            })
+        };
+        let velocity = self.velocity.load();
+        let mut result = velocity;
+        if collided_x {
+            result.x = -velocity.x * bounciness;
+        }
+        if collided_z {
+            result.z = -velocity.z * bounciness;
+        }
+        let mut bounced = bounciness > 0.0 && (collided_x || collided_z);
+        if vertical {
+            let gravity = living.map_or_else(
+                || caller.get_gravity(),
+                |living| living.get_effective_gravity(caller),
+            );
+            if movement.y < 0.0 {
+                bounciness = if -velocity.y <= gravity
+                    || suppressing
+                    || on_block.has_tag(&tag::Block::MINECRAFT_SUPPRESSES_BOUNCE)
+                {
+                    0.0
+                } else {
+                    let block_bounciness = f64::from(if living.is_some() {
+                        on_block.bounce_restitution
+                    } else {
+                        on_block.bounce_restitution * 0.8
+                    });
+                    bounciness.max(block_bounciness)
+                };
+            }
+            let (gravity_part, drag) = if bounciness > 0.0 {
+                bounced = true;
+                let fraction = collided.y / velocity.y;
+                let air_drag = living.map_or(0.98, |living| living.get_air_drag(caller));
+                (fraction * gravity, 1.0 + fraction * (air_drag - 1.0))
+            } else {
+                (0.0, 1.0)
+            };
+            result.y = (gravity_part - velocity.y) * drag * bounciness;
+        }
+        if bounced {
+            let world = self.world.load_full();
+            let below = self.get_block_pos_below_that_affects_my_movement();
+            let fall_distance = living.map_or(0.0, |living| f64::from(living.fall_distance.load()));
+            world
+                .block_registry
+                .bounce_on(&world, on_block, &below, caller, fall_distance);
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::Bounce.name(),
+                self.pos.load(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(caller),
+                },
+            );
+            self.sync_position.store(true, Ordering::Relaxed);
+        }
+        self.velocity.store(result);
     }
 
     /// Vanilla `Entity.move`: a fall of a block or more per tick casts a ray along the move
@@ -3651,30 +3717,14 @@ impl Entity {
             self.record_predicted_movement(collided);
         }
 
-        // `restituteMovementAfterCollisions`
-        let mut velocity = self.velocity.load();
-        if self.horizontal_collision.load(Ordering::Relaxed) {
-            if movement.x != collided.x {
-                velocity.x = 0.0;
-            }
-            if movement.z != collided.z {
-                velocity.z = 0.0;
-            }
-            self.velocity.store(velocity);
-        }
         if let Some(living) = caller.get_living_entity() {
             living.fall(caller, collided.y, self.on_ground.load(Ordering::SeqCst));
-        }
-        if movement.y != collided.y {
-            let (_, block, _) = self.get_block_with_y_offset(0.2);
-            self.world
-                .load()
-                .block_registry
-                .update_entity_movement_after_fall_on(block, caller);
         }
         if self.is_removed() {
             return;
         }
+        let (_, block, _) = self.get_block_with_y_offset(0.2);
+        self.restitute_movement_after_collisions(caller, block, movement, collided);
         let factor = f64::from(caller.get_block_speed_factor());
         let velocity = self.velocity.load();
         self.velocity.store(Vector3::new(
