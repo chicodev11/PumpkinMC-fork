@@ -2118,10 +2118,30 @@ pub trait Mob: EntityBase + Send + Sync {
         Some(true)
     }
 
+    /// Vanilla `Mob.checkSpawnObstruction`: no liquid in the box and no entity that blocks
+    /// building in it.
     fn check_spawn_obstruction(&self, world: &World) -> bool {
         let bounding_box = self.get_entity().bounding_box.load();
-        !world.contains_any_liquid(bounding_box)
-            && world.get_entities_at_box(&bounding_box).is_empty()
+        !world.contains_any_liquid(bounding_box) && world.is_unobstructed(self.get_entity())
+    }
+
+    /// Vanilla `Mob.checkSpawnRules` (always) with the `PathfinderMob` override: the mob
+    /// must not dislike the block it stands on (`getWalkTargetValue >= 0`).
+    fn check_spawn_rules(&self, _world: &World) -> bool {
+        let entity = self.get_entity();
+        let entity_type = entity.entity_type;
+        // The vanilla mobs that are not `PathfinderMob`s.
+        let not_pathfinder = [
+            &EntityType::SLIME,
+            &EntityType::MAGMA_CUBE,
+            &EntityType::PHANTOM,
+            &EntityType::BAT,
+            &EntityType::GHAST,
+            &EntityType::ENDER_DRAGON,
+        ]
+        .iter()
+        .any(|t| t.id == entity_type.id);
+        not_pathfinder || self.get_walk_target_value(&entity.block_pos.load()) >= 0.0
     }
 
     /// Per-mob tick hook called each tick before AI runs. Override for mob-specific logic.

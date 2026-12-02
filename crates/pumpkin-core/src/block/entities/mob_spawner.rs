@@ -266,6 +266,14 @@ impl MobSpawnerBlockEntity {
                 spawn_data.apply_entity_nbt(entity.as_ref());
                 let yaw = rand::random::<f32>() * 360.0;
                 entity.get_entity().set_rotation(yaw, 0.0);
+                // Vanilla: mobs check their own rules (unless the spawn data brings custom ones)
+                // and that nothing obstructs them.
+                if let Some(mob) = entity.get_mob()
+                    && ((spawn_data.custom_spawn_rules.is_none() && !mob.check_spawn_rules(world))
+                        || !mob.check_spawn_obstruction(world))
+                {
+                    continue;
+                }
 
                 let mut event =
                     crate::plugin::api::events::entity::spawner_spawn::SpawnerSpawnEvent::new(

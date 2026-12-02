@@ -873,8 +873,9 @@ pub fn spawn_category_for_position(
     is_thundering: bool,
 ) {
     let y_start = pos.0.y;
+    // Vanilla: nothing spawns from inside a redstone conductor.
     let state = world.get_block_state(&pos);
-    if state.is_solid_block() || state.is_full_cube() {
+    if state.is_solid_block() {
         return;
     }
 
@@ -962,10 +963,13 @@ pub fn spawn_category_for_position(
                         .get_entity()
                         .set_rotation(rng().random::<f32>() * 360.0, 0.0);
 
+                    // Vanilla `isValidPositionForMob`.
                     let is_valid_for_mob = entity.get_mob().is_none_or(|mob| {
                         let despawn_dist = f64::from(entity_type.category.despawn_distance);
                         !(player_distance_sq > despawn_dist * despawn_dist
                             && mob.remove_when_far_away(player_distance_sq))
+                            && mob.check_spawn_rules(world)
+                            && mob.check_spawn_obstruction(world)
                     });
 
                     if is_valid_for_mob {

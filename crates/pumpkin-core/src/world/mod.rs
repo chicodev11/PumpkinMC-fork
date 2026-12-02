@@ -2552,7 +2552,6 @@ impl World {
     #[expect(clippy::too_many_lines)]
     pub fn tick_chunks(self: &Arc<Self>) {
         const BATCH_SIZE: usize = 32;
-        const INHABITED_TIME_BATCH_SIZE: usize = 1024;
         let random_tick_speed = self.level_info.load().game_rules.random_tick_speed;
 
         let active_chunks = self
@@ -2595,7 +2594,45 @@ impl World {
             }
         }
 
-        // 3. Parallel Random Ticks via Rayon
+        // Spawn list (sequential setup)
+        let spawn_state = self.spawn_state.load();
+        let (spawn_mobs, spawn_monsters, peaceful) = {
+            let lock = self.level_info.load();
+            (
+                lock.game_rules.spawn_mobs,
+                lock.game_rules.spawn_monsters,
+                lock.difficulty == Difficulty::Peaceful,
+            )
+        };
+        let spawn_enemies = !peaceful && spawn_monsters && spawn_mobs;
+        let spawn_list = spawn_list_for_tick(self, &spawn_state, spawn_mobs, spawn_enemies);
+
+        // Vanilla `tickSpawningChunks`: the chunks with a spawning player within 128 blocks,
+        // shuffled, count inhabited time, roll for lightning and spawn mobs.
+        let mut spawning_chunks = Vec::new();
+        for pos in active_chunks.iter() {
+            if self.any_player_close_enough_for_spawning(*pos)
+                && let Some(chunk) = self.level.read_chunk_sync(pos, std::clone::Clone::clone)
+            {
+                spawning_chunks.push((*pos, chunk));
+            }
+        }
+        spawning_chunks.shuffle(&mut rng());
+        for (pos, chunk) in spawning_chunks {
+            chunk.inhabited_time.fetch_add(1, Relaxed);
+            if self.is_raining() && self.is_thundering() && rng().random_range(0..100_000) == 0 {
+                self.tick_thunder(pos);
+            }
+            self.tick_spawning_chunk(pos, &chunk, &spawn_list, &spawn_state);
+        }
+
+        // Vanilla `tickChunk` for the block-ticking chunks: ice, snow and cauldron
+        // precipitation, then random ticks.
+        for &chunk_pos in active_chunks.iter() {
+            self.tick_chunk_precipitation(chunk_pos, random_tick_speed);
+        }
+
+        // Random ticks, in parallel batches.
         let world = self.clone();
         tick_data
             .random_ticks
@@ -2636,40 +2673,6 @@ impl World {
                 }
             });
 
-        // 4. Calculate Spawn List (Sequential setup)
-        let spawn_state = self.spawn_state.load();
-        let (spawn_mobs, spawn_monsters, peaceful) = {
-            let lock = self.level_info.load();
-            (
-                lock.game_rules.spawn_mobs,
-                lock.game_rules.spawn_monsters,
-                lock.difficulty == Difficulty::Peaceful,
-            )
-        };
-        let spawn_enemies = !peaceful && spawn_monsters && spawn_mobs;
-        let spawn_list = spawn_list_for_tick(self, &spawn_state, spawn_mobs, spawn_enemies);
-
-        // 5. Chunk Weather (thunder, ice, snow, cauldron precipitation)
-        for &chunk_pos in active_chunks.iter() {
-            self.tick_chunk_weather(chunk_pos, random_tick_speed);
-        }
-
-        // 6. Sequential Chunk Spawners (vanilla `tickSpawningChunks`)
-        if !spawn_list.is_empty() {
-            let mut spawning_chunks = Vec::new();
-            for pos in active_chunks.iter() {
-                if let Some(chunk) = self.level.read_chunk_sync(pos, std::clone::Clone::clone) {
-                    spawning_chunks.push((*pos, chunk));
-                }
-            }
-
-            spawning_chunks.shuffle(&mut rng());
-
-            for (pos, chunk) in spawning_chunks {
-                self.tick_spawning_chunk(pos, &chunk, &spawn_list, &spawn_state);
-            }
-        }
-
         // Vanilla `tickCustomSpawners`, only while mobs spawn: the overworld's custom
         // spawners in `MinecraftServer.createLevels` order.
         if spawn_mobs && self.dimension == Dimension::OVERWORLD {
@@ -2679,19 +2682,22 @@ impl World {
             self.village_siege.tick(self, spawn_enemies);
             self.wandering_trader_spawner.tick(self);
         }
+    }
 
-        // Batch these cheap lookups and atomic increments to avoid waking Rayon
-        // workers for tiny tasks every tick, while retaining parallelism for large sets.
-        let loaded_chunks = self.level.loaded_chunks.clone();
-        let active_chunks_vec: Vec<_> = active_chunks.iter().copied().collect();
-        active_chunks_vec
-            .par_iter()
-            .with_min_len(INHABITED_TIME_BATCH_SIZE)
-            .for_each(|pos| {
-                if let Some(chunk) = loaded_chunks.get(pos) {
-                    chunk.inhabited_time.fetch_add(1, Relaxed);
-                }
-            });
+    /// Vanilla `ChunkMap.anyPlayerCloseEnoughForSpawning`: a non-spectator player that affects
+    /// spawning within 128 blocks (horizontally) of the chunk's centre.
+    #[must_use]
+    pub fn any_player_close_enough_for_spawning(&self, chunk_pos: Vector2<i32>) -> bool {
+        let cx = f64::from((chunk_pos.x << 4) + 8);
+        let cz = f64::from((chunk_pos.y << 4) + 8);
+        self.players.load().iter().any(|player| {
+            if player.is_spectator() || !player.affects_spawning.load(Relaxed) {
+                return false;
+            }
+            let pos = player.position();
+            let (dx, dz) = (cx - pos.x, cz - pos.z);
+            dx * dx + dz * dz < 16384.0
+        })
     }
 
     pub fn contains_any_liquid(&self, bounding_box: BoundingBox) -> bool {
@@ -3211,14 +3217,11 @@ impl World {
         );
     }
 
-    fn tick_chunk_weather(self: &Arc<Self>, chunk_pos: Vector2<i32>, random_tick_speed: i64) {
+    fn tick_chunk_precipitation(self: &Arc<Self>, chunk_pos: Vector2<i32>, random_tick_speed: i64) {
         if !self.level.is_chunk_loaded(&chunk_pos) {
             return;
         }
         let mut rand_gen = rng();
-        if self.is_raining() && self.is_thundering() && rand_gen.random_range(0..100_000) == 0 {
-            self.tick_thunder(chunk_pos);
-        }
         let samples = random_tick_speed.max(0);
         let min_x = chunk_pos.x << 4;
         let min_z = chunk_pos.y << 4;
