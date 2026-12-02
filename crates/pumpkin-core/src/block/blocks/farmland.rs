@@ -172,10 +172,19 @@ pub fn turn_to_dirt(world: &Arc<World>, pos: &BlockPos, source: Option<&dyn Enti
 /// Every entity overlapping the new top slice is lifted onto the full block, unless it is
 /// sunk so deep that the lift would exceed one block.
 pub fn push_entities_up(world: &Arc<World>, pos: &BlockPos) {
+    push_entities_up_slice(world, pos, LOWERED_BLOCK_HEIGHT, 1.0);
+}
+
+/// Vanilla `Block.pushEntitiesUp` for a full-width collision shape growing from `from` to
+/// `to` (heights within the block): entities in the added slice are lifted onto its top.
+pub fn push_entities_up_slice(world: &Arc<World>, pos: &BlockPos, from: f64, to: f64) {
+    if to <= from {
+        return;
+    }
     let base = pos.to_f64();
-    let top = base.y + 1.0;
+    let top = base.y + to;
     let added = BoundingBox::new(
-        Vector3::new(base.x, base.y + LOWERED_BLOCK_HEIGHT, base.z),
+        Vector3::new(base.x, base.y + from, base.z),
         Vector3::new(base.x + 1.0, top, base.z + 1.0),
     );
     for entity in world.get_all_at_box(&added) {

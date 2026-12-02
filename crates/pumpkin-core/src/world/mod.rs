@@ -3273,11 +3273,15 @@ impl World {
             .max_snow_accumulation_height;
         if max_snow_height > 0 && self.should_snow_at(biome, &top_pos) {
             let (top_block, top_state_id) = self.get_block_and_state_id(&top_pos);
+            // Collision heights of the layers before and after (`SnowLayerBlock`: 2 pixels a
+            // layer, the first one without collision), for `Block.pushEntitiesUp`.
+            let mut grown_from = None;
             let next_snow_state = if top_block == &Block::SNOW {
                 let mut props =
                     pumpkin_data::block_properties::SnowLikeProperties::from_state_id(top_state_id);
                 let cap = max_snow_height.min(8) as u8;
                 (props.layers < cap).then(|| {
+                    grown_from = Some(props.layers);
                     props.layers += 1;
                     props.to_state_id(&Block::SNOW)
                 })
@@ -3295,14 +3299,22 @@ impl World {
                     !event.cancelled
                 });
                 if allow {
+                    if let Some(layers) = grown_from {
+                        crate::block::blocks::farmland::push_entities_up_slice(
+                            self,
+                            &top_pos,
+                            f64::from(layers - 1) * 2.0 / 16.0,
+                            f64::from(layers) * 2.0 / 16.0,
+                        );
+                    }
                     self.set_block_state(&top_pos, new_state_id, BlockFlags::NOTIFY_ALL);
                 }
             }
         }
 
-        let below_biome = self.get_biome(&below_pos);
-        if below_biome.weather.has_precipitation() {
-            let is_rain = below_biome.weather.warm_enough_to_rain(
+        // Vanilla `getPrecipitationAt(belowPos)` of the biome at the top position.
+        if biome.weather.has_precipitation() {
+            let is_rain = biome.weather.warm_enough_to_rain(
                 below_pos.0.x,
                 below_pos.0.y,
                 below_pos.0.z,
