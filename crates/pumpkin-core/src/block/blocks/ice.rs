@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
-use pumpkin_data::block_properties::{NetherWartLikeProperties, blocks_movement};
+use pumpkin_data::block_properties::NetherWartLikeProperties;
 use pumpkin_data::dimension::Dimension;
-use pumpkin_data::{Block, BlockDirection, BlockId, BlockState, BlockStateId, Enchantment};
+use pumpkin_data::tag::{self, Taggable};
+use pumpkin_data::{Block, BlockDirection, BlockId, BlockStateId, Enchantment};
 use pumpkin_util::GameMode;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::tick::TickPriority;
@@ -22,13 +23,20 @@ pub fn melt(world: &Arc<World>, position: &BlockPos) {
     }
     if world.water_evaporates(position) {
         world.set_block_state(position, BlockStateId::AIR, BlockFlags::NOTIFY_ALL);
-    } else {
-        world.set_block_state(
-            position,
-            Block::WATER.default_state.id,
-            BlockFlags::NOTIFY_ALL,
-        );
+        return;
     }
+    // Vanilla `IceBlock.melt`: water, a neighbour update at the position itself and
+    // `BLOCK_DESTROY`.
+    world.set_block_state(
+        position,
+        Block::WATER.default_state.id,
+        BlockFlags::NOTIFY_ALL,
+    );
+    world.update_neighbor(position, &Block::WATER);
+    world.emit_game_event(
+        pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+        position.to_centered_f64(),
+    );
 }
 
 /// Returns whether the frosted ice block at `pos` has fewer adjacent frosted ice blocks than `limit`.
@@ -87,12 +95,11 @@ impl BlockBehaviour for IceBlock {
                 return;
             }
 
+            // `#ice_melts_when_destroyed_above` (`#blocks_motion`) or a liquid below.
             let below_pos = args.position.down();
             let (below_block, below_state_id) = args.world.get_block_and_state_id(&below_pos);
-            let below_state = BlockState::from_id(below_state_id);
-            if blocks_movement(below_state, below_block.id)
-                || below_state.is_liquid()
-                || below_state.is_solid()
+            if below_block.has_tag(&tag::Block::MINECRAFT_ICE_MELTS_WHEN_DESTROYED_ABOVE)
+                || below_state_id.to_state().is_liquid()
             {
                 args.world.set_block_state(
                     args.position,

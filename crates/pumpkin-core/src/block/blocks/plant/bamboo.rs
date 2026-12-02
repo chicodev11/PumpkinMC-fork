@@ -181,7 +181,8 @@ fn update_leaves_and_grow(world: &Arc<World>, position: &BlockPos) {
         }
     }
 
-    props.age = u8::from(!(props.age != 1 && block_two_below == &Block::BAMBOO));
+    // Vanilla `growBamboo`: the new segment is mature when this one is or two below is bamboo.
+    props.age = u8::from(props.age == 1 || block_two_below == &Block::BAMBOO);
 
     props.stage = u8::from(!((height < 11 || rand::rng().random::<f32>() >= 0.25) && height != 15));
 

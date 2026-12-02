@@ -1,59 +1,47 @@
 use pumpkin_data::tag::Taggable;
-use pumpkin_data::{Block, fluid::Fluid, tag};
-use pumpkin_data::{BlockDirection, BlockState};
+use pumpkin_data::{Block, BlockDirection, BlockState, BlockStateId, tag};
 use pumpkin_util::math::boundingbox::BoundingBox;
 
-/// Check if a specific block can be replaced by fluid (based on block properties)
+/// Vanilla `LiquidBlockContainer`: every `SimpleWaterloggedBlock` plus kelp and seagrass.
 #[must_use]
-pub fn can_be_replaced(block_state: &BlockState, block: &Block, fluid: &'static Fluid) -> bool {
-    // Waterlogged blocks should not be replaced by water
-    if block.is_waterlogged(block_state.id) {
-        return false;
-    }
+pub fn is_liquid_container(block: &Block) -> bool {
+    block.is_waterloggable()
+        || block.id == Block::KELP.id
+        || block.id == Block::KELP_PLANT.id
+        || block.id == Block::SEAGRASS.id
+        || block.id == Block::TALL_SEAGRASS.id
+}
 
-    // Fluid Logic
-    if let Some(other_fluid) = Fluid::from_state_id(block_state.id)
-        && !fluid.matches_type(other_fluid)
-    {
+/// Vanilla `FlowingFluid.canHoldAnyFluid`: a liquid container or `#washed_away_by_fluids`.
+#[must_use]
+pub fn can_hold_any_fluid(state_id: BlockStateId) -> bool {
+    let block = Block::from_state_id(state_id);
+    is_liquid_container(block) || block.has_tag(&tag::Block::MINECRAFT_WASHED_AWAY_BY_FLUIDS)
+}
+
+/// Vanilla `FlowingFluid.canHoldSpecificFluid` (`LiquidBlockContainer.canPlaceLiquid` with no
+/// entity).
+///
+/// Waterloggable blocks take only source water (a double slab or a barrier none), kelp and
+/// seagrass nothing, every other block anything. `source_water` is `fluid == Fluids.WATER`.
+#[must_use]
+pub fn can_hold_specific_fluid(state_id: BlockStateId, source_water: bool) -> bool {
+    let block = Block::from_state_id(state_id);
+    if !is_liquid_container(block) {
         return true;
     }
-
-    let id = block.id;
-
-    // Blocks that fluid should never replace
-    if block.has_tag(&tag::Block::MINECRAFT_DOORS)
-        || block.has_tag(&tag::Block::MINECRAFT_BEDS)
-        || block.has_tag(&tag::Block::MINECRAFT_LEAVES)
-        || block.has_tag(&tag::Block::MINECRAFT_PRESSURE_PLATES)
-        || block.has_tag(&tag::Block::C_CLUSTERS)
-        || block.has_tag(&tag::Block::MINECRAFT_WALL_CORALS)
-        || block.has_tag(&tag::Block::MINECRAFT_SHULKER_BOXES)
-        || block.has_tag(&tag::Block::MINECRAFT_PORTALS)
-        || id == Block::BELL.id
-        || id == Block::BIG_DRIPLEAF.id
-        || id == Block::BIG_DRIPLEAF_STEM.id
-        || id == Block::SMALL_DRIPLEAF.id
-        || id == Block::CAKE.id
-        || id == Block::CONDUIT.id
-        || id == Block::CAMPFIRE.id
-        || id == Block::DRAGON_EGG.id
-        || id == Block::KELP.id
-        || id == Block::KELP_PLANT.id
-        || id == Block::SEAGRASS.id
-        || id == Block::TALL_SEAGRASS.id
-        || id == Block::LADDER.id
-        || id == Block::POINTED_DRIPSTONE.id
-        || id == Block::SCAFFOLDING.id
-    {
+    if !block.is_waterloggable() || block.id == Block::BARRIER.id || is_double_slab(state_id) {
         return false;
     }
+    source_water
+}
 
-    // Only replace air, explicitly replaceable blocks, or carpets
-    block_state.replaceable()
-        || id == Block::AIR.id
-        || block.has_tag(&tag::Block::MINECRAFT_WOOL_CARPETS)
-        // Only use PistonBehavior::Destroy if it didn't pass the checks above
-        || block_state.piston_behavior == pumpkin_data::block_state::PistonBehavior::Destroy
+/// `SlabBlock`: a double slab cannot hold or take a liquid.
+#[must_use]
+pub fn is_double_slab(state_id: BlockStateId) -> bool {
+    use pumpkin_data::block_properties::{SlabType, WhiteWoolSlabLikeProperties};
+    Block::from_state_id(state_id).has_tag(&tag::Block::MINECRAFT_SLABS)
+        && WhiteWoolSlabLikeProperties::from_state_id(state_id).r#type == SlabType::Double
 }
 
 const EPSILON: f64 = 1.0e-7;

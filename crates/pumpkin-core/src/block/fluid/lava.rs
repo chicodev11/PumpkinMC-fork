@@ -1,4 +1,4 @@
-use super::flowing_trait::FlowingFluid;
+use super::flowing_trait::{FlowingFluid, FluidAt, LiquidState, fizz};
 use crate::{
     block::{
         FluidMetadata,
@@ -8,11 +8,10 @@ use crate::{
     entity::EntityBase,
     world::World,
 };
-use pumpkin_data::fluid::FlowingFluidProperties;
 use pumpkin_data::{
     Block, BlockDirection, BlockState, BlockStateId,
     damage::DamageType,
-    fluid::{Falling, Fluid, Level},
+    fluid::Fluid,
     tag::{self, Taggable},
     world::WorldEvent,
 };
@@ -30,33 +29,6 @@ impl FluidMetadata for FlowingLava {
 }
 
 impl FlowingLava {
-    fn can_spread_fire_around(world: &Arc<World>, pos: &BlockPos) -> bool {
-        let spread_radius = world
-            .level_info
-            .load()
-            .game_rules
-            .fire_spread_radius_around_player;
-
-        if spread_radius == -1 {
-            return true;
-        }
-        if spread_radius <= 0 {
-            return false;
-        }
-
-        let target = Vector3::new(f64::from(pos.0.x), f64::from(pos.0.y), f64::from(pos.0.z));
-        let max_distance_sq = (spread_radius as f64).powi(2);
-        world.players.load().iter().any(|player| {
-            !player.is_spectator()
-                && player
-                    .get_entity()
-                    .pos
-                    .load()
-                    .squared_distance_to_vec(&target)
-                    < max_distance_sq
-        })
-    }
-
     fn is_flammable(world: &Arc<World>, pos: &BlockPos) -> bool {
         world
             .get_block_state_if_loaded(pos)
@@ -199,7 +171,7 @@ impl FluidBehaviour for FlowingLava {
     }
 
     fn random_tick(&self, _fluid: &'static Fluid, world: &Arc<World>, block_pos: &BlockPos) {
-        if !Self::can_spread_fire_around(world, block_pos) {
+        if !crate::block::blocks::fire::FireBlockBase::can_spread_fire_around(world, block_pos) {
             return;
         }
 
@@ -263,31 +235,66 @@ impl FlowingFluid for FlowingLava {
         world.level_info.load().game_rules.lava_source_conversion
     }
 
+    /// Vanilla `LavaFluid.getSpreadDelay`: a level rise (neither falling) waits 4x as long 3 times
+    /// in 4.
+    fn get_spread_delay(
+        &self,
+        world: &Arc<World>,
+        pos: &BlockPos,
+        old: LiquidState,
+        new: LiquidState,
+    ) -> u8 {
+        let delay = self.get_flow_speed(world);
+        if old.is_empty() || new.is_empty() || old.falling() || new.falling() {
+            return delay;
+        }
+        // `getHeight`: 1 under the same fluid, else amount / 9.
+        let under_lava = !self
+            .liquid_of(world.get_block_state_id(&pos.up()))
+            .is_empty();
+        let height = |liquid: LiquidState| {
+            if under_lava {
+                1.0
+            } else {
+                liquid.amount() as f32 / 9.0
+            }
+        };
+        if height(new) > height(old) && rand::random_range(0..4) != 0 {
+            delay.saturating_mul(4)
+        } else {
+            delay
+        }
+    }
+
+    /// Vanilla `LavaFluid.spreadTo`: lava flowing down into water makes stone (only where the
+    /// water is a liquid block; waterlogged blocks just fizz).
     fn spread_to(
         &self,
         world: &Arc<World>,
-        fluid: &'static Fluid,
+        from: &BlockPos,
         pos: &BlockPos,
-        new_props: FlowingFluidProperties,
+        state_id: BlockStateId,
+        direction: BlockDirection,
+        new: LiquidState,
     ) {
-        let current_state_id = world.get_block_state_id(pos);
-        let block = Block::from_state_id(current_state_id);
-
-        if new_props.level == Level::L8 && new_props.falling == Falling::True {
-            // Stone creation when lava meets water
-            if block == &Block::WATER {
+        if direction == BlockDirection::Down && FluidAt::of(state_id).is_water() {
+            if Block::from_state_id(state_id) == &Block::WATER {
                 world.set_block_state(pos, Block::STONE.default_state.id, BlockFlags::NOTIFY_ALL);
-                world.sync_world_event(WorldEvent::LavaFizz, *pos, 0);
-                return;
             }
-        }
-
-        // Don't flow into waterlogged blocks
-        if block.is_waterlogged(current_state_id) {
+            fizz(world, pos);
             return;
         }
+        self.spread_to_default(world, from, pos, state_id, direction, new);
+    }
 
-        // Delegate quiescence, replacement and scheduling to the shared helper
-        self.apply_spread(world, fluid, pos, new_props);
+    /// `LavaFluid.beforeDestroyingBlock`: only the fizz, no drops.
+    fn before_destroying_block(
+        &self,
+        world: &Arc<World>,
+        _from: &BlockPos,
+        pos: &BlockPos,
+        _state_id: BlockStateId,
+    ) {
+        fizz(world, pos);
     }
 }

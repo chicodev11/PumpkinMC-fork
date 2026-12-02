@@ -43,6 +43,32 @@ impl FireBlockBase {
         fire::FireBlock.get_state_for_position(world, &Block::FIRE, pos)
     }
 
+    /// Vanilla `ServerLevel.canSpreadFireAround`: the `fire_spread_radius_around_player` rule
+    /// (-1 = anywhere), measured from the block's corner to non-spectator players.
+    #[must_use]
+    pub fn can_spread_fire_around(world: &World, pos: &BlockPos) -> bool {
+        let radius = world
+            .level_info
+            .load()
+            .game_rules
+            .fire_spread_radius_around_player;
+        if radius == -1 {
+            return true;
+        }
+        let target = pos.to_f64();
+        let radius = f64::from(radius as i32);
+        world.players.load().iter().any(|player| {
+            !player.is_spectator()
+                && player
+                    .get_entity()
+                    .pos
+                    .load()
+                    .squared_distance_to_vec(&target)
+                    .sqrt()
+                    < radius
+        })
+    }
+
     #[must_use]
     pub fn can_place_on(block: &Block) -> bool {
         // Make sure the block below is not a fire block or fluid block

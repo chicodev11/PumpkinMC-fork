@@ -42,11 +42,28 @@ impl BlockBehaviour for LayeredSnowBlock {
     fn random_tick(&self, args: RandomTickArgs<'_>) {
         // Snow layers melt when lit by block light above level 11,
         // e.g. from a nearby torch.
+        // Vanilla `SnowLayerBlock.randomTick`: `dropResources` and `removeBlock` (no break
+        // particles or sound), then `BLOCK_DESTROY`.
         if args.world.get_block_light_level(args.position).unwrap_or(0) > 11
             && args.world.block_fade_allowed(args.position)
         {
-            args.world
-                .break_block(args.position, None, BlockFlags::NOTIFY_ALL);
+            let state = args.world.get_block_state(args.position);
+            let params = crate::world::loot::LootContextParameters {
+                world: Some(args.world),
+                block_state: Some(state),
+                position: Some(args.position.to_f64()),
+                ..Default::default()
+            };
+            crate::block::drop_loot(args.world, args.block, args.position, true, &params);
+            args.world.set_block_state(
+                args.position,
+                Block::AIR.default_state.id,
+                BlockFlags::NOTIFY_ALL,
+            );
+            args.world.emit_game_event(
+                pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+                args.position.to_centered_f64(),
+            );
         }
     }
 

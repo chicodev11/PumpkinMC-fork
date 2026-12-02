@@ -98,6 +98,13 @@ impl BlockBehaviour for SweetBerryBushBlock {
                     props.to_state_id(&Block::SWEET_BERRY_BUSH),
                     BlockFlags::NOTIFY_LISTENERS,
                 );
+                args.world.emit_game_event_with_context(
+                    pumpkin_data::game_event::GameEvent::BlockChange.name(),
+                    args.position.to_centered_f64(),
+                    &crate::world::game_event::GameEventContext {
+                        source_entity: Some(args.player.as_ref()),
+                    },
+                );
                 BlockActionResult::SuccessServer
             }
             _ => BlockActionResult::Pass,
@@ -214,6 +221,10 @@ impl CropBlockBase for SweetBerryBushBlock {
                 pos,
                 self.state_with_age(block, state, age + 1),
                 BlockFlags::NOTIFY_LISTENERS,
+            );
+            world.emit_game_event(
+                pumpkin_data::game_event::GameEvent::BlockChange.name(),
+                pos.to_centered_f64(),
             );
         }
     }
