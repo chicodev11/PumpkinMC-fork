@@ -101,6 +101,7 @@ impl FishingBobberEntity {
     }
 
     /// Vanilla `FishingHook.retrieve`: returns the rod damage. The caller discards the hook.
+    #[expect(clippy::too_many_lines)]
     pub fn reel_in(&self, player: &Player, rod: &ItemStack) -> i32 {
         use crate::entity::player::advancement::predicate::StackSummary;
         use crate::entity::player::advancement::trigger::AdvancementTrigger;
@@ -124,17 +125,14 @@ impl FishingBobberEntity {
         if let Some(hooked) = hooked {
             self.pull_entity(player, hooked.as_ref());
             let hooked_entity = hooked.get_entity();
-            let hooked_item = hooked
-                .cast_any()
-                .downcast_ref::<ItemEntity>()
-                .map(|item| {
-                    StackSummary::of(
-                        &item
-                            .get_item_stack()
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner),
-                    )
-                });
+            let hooked_item = hooked.cast_any().downcast_ref::<ItemEntity>().map(|item| {
+                StackSummary::of(
+                    &item
+                        .get_item_stack()
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner),
+                )
+            });
             player.trigger_advancement(AdvancementTrigger::FishingRodHooked {
                 rod: StackSummary::of(rod),
                 entity_type: format!("minecraft:{}", hooked_entity.entity_type.resource_name),

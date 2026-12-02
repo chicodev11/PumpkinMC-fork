@@ -2172,7 +2172,10 @@ impl StackSummary {
                 e.enchantment
                     .iter()
                     .map(|(ench, level)| {
-                        (ench.registry_key.to_string(), u32::try_from(*level).unwrap_or(0))
+                        (
+                            ench.registry_key.to_string(),
+                            u32::try_from(*level).unwrap_or(0),
+                        )
                     })
                     .collect()
             })

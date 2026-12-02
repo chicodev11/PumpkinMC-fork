@@ -65,7 +65,8 @@ impl ItemBehaviour for FishingRodItem {
                 player_pos.z - f64::from(y_cos) * 0.3,
             );
             let bobber_entity = Entity::new(world.clone(), spawn_pos, &EntityType::FISHING_BOBBER);
-            let bobber = FishingBobberEntity::new_with_rod(bobber_entity, player, time_reduction, luck);
+            let bobber =
+                FishingBobberEntity::new_with_rod(bobber_entity, player, time_reduction, luck);
             bobber.entity.pos.store(spawn_pos);
 
             let dir = Vector3::new(
