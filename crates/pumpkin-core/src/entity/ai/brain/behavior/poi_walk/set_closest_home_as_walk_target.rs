@@ -52,7 +52,9 @@ pub fn create(speed_modifier: f32) -> OneShot {
                 .portal_poi
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .find_all_closest_first_with_type(
+                // Vanilla `findAllWithType`: scan order, so the batch of five is not the
+                // closest five.
+                .find_all_with_type(
                     &|poi_type| poi_type == PoiType::Home,
                     &|_| true,
                     body_pos,

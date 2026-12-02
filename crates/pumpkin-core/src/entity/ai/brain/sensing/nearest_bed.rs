@@ -54,7 +54,7 @@ impl Sensor for NearestBedSensor {
                 .portal_poi
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .find_all_closest_first_with_type(
+                .find_all_with_type(
                     &|poi| poi == PoiType::Home,
                     &cache_test,
                     center,

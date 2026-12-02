@@ -58,7 +58,14 @@ pub(crate) fn ring_bell(
         2.0,
         1.0,
     );
-    world.emit_game_event(GameEvent::BlockChange.name(), position.to_centered_f64());
+    // Vanilla `BellBlock.ring`: `gameEvent(entity, BLOCK_CHANGE, pos)`, the ringer is the source.
+    world.emit_game_event_with_context(
+        GameEvent::BlockChange.name(),
+        position.to_centered_f64(),
+        &crate::world::game_event::GameEventContext {
+            source_entity: event.entity.as_deref(),
+        },
+    );
 
     true
 }

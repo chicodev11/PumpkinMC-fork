@@ -5,7 +5,6 @@ use pumpkin_util::math::position::BlockPos;
 
 use super::super::super::memory::{GlobalPos, MemoryStatus, types};
 use super::super::{OneShot, utils};
-use crate::entity::living::LivingEntity;
 use crate::entity::passive::villager::VillagerEntity;
 
 #[must_use]
@@ -65,12 +64,7 @@ pub fn create(speed_modifier: f32) -> OneShot {
                         if entity.get_entity().entity_id == tick.mob.get_entity().entity_id {
                             return false;
                         }
-                        if !entity
-                            .get_living_entity()
-                            .is_some_and(LivingEntity::is_alive)
-                        {
-                            return false;
-                        }
+                        // Vanilla has no alive filter here.
                         let Some(nearby) = entity.cast_any().downcast_ref::<VillagerEntity>()
                         else {
                             return false;

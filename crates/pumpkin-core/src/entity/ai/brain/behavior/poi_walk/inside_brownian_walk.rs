@@ -1,4 +1,3 @@
-use pumpkin_data::BlockDirection;
 use pumpkin_util::math::position::BlockPos;
 use rand::seq::SliceRandom;
 
@@ -21,10 +20,19 @@ pub fn create(speed_modifier: f32) -> OneShot {
             let target = poses
                 .into_iter()
                 .filter(|pos| !tick.world.can_see_sky(pos))
-                .filter(|pos| tick.world.is_face_sturdy(&pos.down(), BlockDirection::Up))
+                // Vanilla `loadedAndEntityCanStandOn(pos)`: the candidate itself (not the block
+                // below) must have a full top face.
+                .filter(|pos| {
+                    tick.world.is_loaded(pos)
+                        && crate::entity::spawn_util::is_face_full_up(
+                            tick.world.get_block_state(pos),
+                        )
+                })
+                // Vanilla `noCollision(mob)`: the mob's current box, blocks, hard entities and border.
                 .find(|_| {
+                    let mob: &dyn crate::entity::EntityBase = tick.mob;
                     tick.world
-                        .is_space_empty(tick.mob.get_entity().bounding_box.load())
+                        .no_collision(mob, tick.mob.get_entity().bounding_box.load())
                 });
             if let Some(target) = target {
                 tick.state.set(

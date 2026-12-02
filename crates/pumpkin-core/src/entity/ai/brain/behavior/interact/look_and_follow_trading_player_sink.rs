@@ -1,5 +1,4 @@
 use std::sync::Arc;
-use std::sync::atomic::Ordering::Relaxed;
 
 use super::super::super::BrainTick;
 use super::super::super::memory::position_tracker::{EntityTracker, PositionTracker};
@@ -67,13 +66,8 @@ impl Behavior for LookAndFollowTradingPlayerSink {
         let entity = tick.mob.get_entity();
         entity.is_alive()
             && !entity.is_in_water()
-            && tick
-                .mob
-                .get_mob_entity()
-                .living_entity
-                .hurt_cooldown
-                .load(Relaxed)
-                == 0
+            // Vanilla `wasHurtRecently` (`hurtTime > 0`), not the invulnerability cooldown.
+            && !tick.mob.get_mob_entity().living_entity.was_hurt_recently()
             && entity
                 .pos
                 .load()

@@ -38,7 +38,8 @@ pub fn create(radius: i32, speed_modifier: f32, close_enough_dist: i32) -> OneSh
                     .portal_poi
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                pois.find_closest(
+                // Vanilla `PoiManager.find`: the first home in scan order.
+                pois.find(
                     &|poi_type| poi_type == PoiType::Home,
                     &|_| true,
                     body_block_pos,

@@ -81,7 +81,8 @@ impl PositionTracker for EntityTracker {
         if self.entity.get_living_entity().is_none() {
             return true;
         }
-        if !self.entity.get_entity().is_alive() {
+        // Vanilla `LivingEntity.isAlive`: removed or out of health.
+        if !crate::entity::ai::brain::behavior::utils::is_alive(self.entity.as_ref()) {
             return false;
         }
         ctx.state

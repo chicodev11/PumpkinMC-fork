@@ -4,9 +4,7 @@ use pumpkin_util::math::position::BlockPos;
 use rand::RngExt;
 use rustc_hash::FxHashMap;
 
-use super::super::super::memory::position_tracker::{
-    BlockPosTracker, EntityTracker, PositionTracker,
-};
+use super::super::super::memory::position_tracker::{EntityTracker, PositionTracker};
 use super::super::super::memory::walk_target::WalkTarget;
 use super::super::super::memory::{MemoryStatus, types};
 use super::super::OneShot;
@@ -57,13 +55,10 @@ pub fn create() -> OneShot {
                         continue;
                     };
                     if tick.world.is_village(&BlockPos::containing_vec(pos)) {
+                        // Vanilla `new WalkTarget(Vec3, ...)`: a tracker of the containing block.
                         tick.state.set(
                             types::WALK_TARGET,
-                            WalkTarget::new(
-                                Arc::new(BlockPosTracker::from_vec(pos)),
-                                FLEE_SPEED_MODIFIER,
-                                0,
-                            ),
+                            WalkTarget::from_vec(pos, FLEE_SPEED_MODIFIER, 0),
                         );
                         break;
                     }

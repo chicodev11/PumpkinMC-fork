@@ -8,7 +8,6 @@ use super::super::super::BrainTick;
 use super::super::super::memory::{GlobalPos, MemoryStatus, types};
 use super::super::OneShot;
 use crate::entity::EntityBase;
-use crate::entity::living::LivingEntity;
 use crate::entity::passive::villager::VillagerEntity;
 
 #[must_use]
@@ -55,12 +54,7 @@ pub fn create() -> OneShot {
                         if entity.get_entity().entity_id == tick.mob.get_entity().entity_id {
                             return false;
                         }
-                        if !entity
-                            .get_living_entity()
-                            .is_some_and(LivingEntity::is_alive)
-                        {
-                            return false;
-                        }
+                        // Vanilla has no alive filter: a dying villager still competes.
                         let Some(nearby) = entity.cast_any().downcast_ref::<VillagerEntity>()
                         else {
                             return false;

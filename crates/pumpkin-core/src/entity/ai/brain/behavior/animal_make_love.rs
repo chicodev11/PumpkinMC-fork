@@ -132,7 +132,7 @@ impl Behavior for AnimalMakeLove {
         let Some(partner) = self.breed_target(tick.state) else {
             return false;
         };
-        partner.get_entity().is_alive()
+        utils::is_alive(partner.as_ref())
             && tick
                 .mob
                 .as_animal()

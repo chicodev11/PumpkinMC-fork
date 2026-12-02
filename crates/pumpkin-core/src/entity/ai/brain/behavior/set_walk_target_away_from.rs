@@ -24,7 +24,16 @@ pub fn pos(
         speed_modifier,
         desired_distance,
         override_walk_target,
-        move |tick| tick.state.get(memory).map(BlockPos::to_centered_f64),
+        // Vanilla `Vec3.atBottomCenterOf`.
+        move |tick| {
+            tick.state.get(memory).map(|pos: &BlockPos| {
+                Vector3::new(
+                    f64::from(pos.0.x) + 0.5,
+                    f64::from(pos.0.y),
+                    f64::from(pos.0.z) + 0.5,
+                )
+            })
+        },
     )
 }
 

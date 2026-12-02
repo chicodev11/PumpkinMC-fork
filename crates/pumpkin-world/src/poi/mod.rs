@@ -702,6 +702,62 @@ impl PoiStorage {
         records
     }
 
+    /// Vanilla `getInRange` without sorting: chunks in `ChunkPos.rangeClosed` order (x fastest,
+    /// then z), sections bottom to top. Inside a section vanilla follows its hash map; this uses
+    /// the packed section-relative position instead.
+    fn records_in_range_scan_order(
+        &mut self,
+        predicate: &dyn Fn(PoiType) -> bool,
+        center: BlockPos,
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Vec<PoiRecord> {
+        let radius_sqr = i64::from(radius) * i64::from(radius);
+        let mut records = self.records_in_square(predicate, center, radius, occupancy);
+        records.retain(|record| distance_sq(center, record.pos) <= radius_sqr);
+        records.sort_unstable_by_key(|record| {
+            let pos = record.pos.0;
+            (
+                pos.z >> 4,
+                pos.x >> 4,
+                pos.y >> 4,
+                ((pos.x & 15) << 8) | ((pos.z & 15) << 4) | (pos.y & 15),
+            )
+        });
+        records
+    }
+
+    /// Vanilla `findAllWithType`: every match in scan order, not sorted by distance.
+    pub fn find_all_with_type(
+        &mut self,
+        predicate: &dyn Fn(PoiType) -> bool,
+        filter: &dyn Fn(BlockPos) -> bool,
+        center: BlockPos,
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Vec<(PoiType, BlockPos)> {
+        self.records_in_range_scan_order(predicate, center, radius, occupancy)
+            .into_iter()
+            .filter(|record| filter(record.pos))
+            .map(|record| (record.poi_type, record.pos))
+            .collect()
+    }
+
+    /// Vanilla `find`: the first match in scan order, not the closest.
+    pub fn find(
+        &mut self,
+        predicate: &dyn Fn(PoiType) -> bool,
+        filter: &dyn Fn(BlockPos) -> bool,
+        center: BlockPos,
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Option<BlockPos> {
+        self.records_in_range_scan_order(predicate, center, radius, occupancy)
+            .into_iter()
+            .find(|record| filter(record.pos))
+            .map(|record| record.pos)
+    }
+
     pub fn find_closest(
         &mut self,
         predicate: &dyn Fn(PoiType) -> bool,
