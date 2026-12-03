@@ -356,6 +356,16 @@ impl crate::entity::ageable::AgeableMob for NautilusEntity {
 }
 
 impl Mob for NautilusEntity {
+    /// Vanilla `AbstractNautilus.checkSpawnObstruction`: water does not block it.
+    fn check_spawn_obstruction(&self, world: &crate::world::World) -> bool {
+        world.is_unobstructed(self.get_entity())
+    }
+
+    /// Vanilla `AbstractNautilus.getWalkTargetValue`.
+    fn get_walk_target_value(&self, _pos: &pumpkin_util::math::position::BlockPos) -> f32 {
+        0.0
+    }
+
     /// Vanilla `AbstractNautilus.removeWhenFarAway`: despawns like a monster, unlike animals.
     fn remove_when_far_away(&self, _distance_sq: f64) -> bool {
         true

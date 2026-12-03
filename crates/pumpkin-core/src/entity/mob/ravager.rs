@@ -211,6 +211,11 @@ impl RavagerEntity {
 }
 
 impl Mob for RavagerEntity {
+    /// Vanilla `Ravager.checkSpawnObstruction`: only liquids block it.
+    fn check_spawn_obstruction(&self, world: &crate::world::World) -> bool {
+        !world.contains_any_liquid(self.get_entity().bounding_box.load())
+    }
+
     /// Vanilla `Ravager.updateControlFlags`: a raider rider (pillager, vindicator, evoker...)
     /// leaves the ravager's own goals on; any other mob controller switches them off.
     fn keeps_goals_under_controller(&self, controller: &dyn EntityBase) -> bool {

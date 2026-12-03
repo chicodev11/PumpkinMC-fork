@@ -236,6 +236,11 @@ impl Animal for StriderEntity {
 }
 
 impl Mob for StriderEntity {
+    /// Vanilla `Strider.checkSpawnObstruction`: lava does not block it.
+    fn check_spawn_obstruction(&self, world: &crate::world::World) -> bool {
+        world.is_unobstructed(self.get_entity())
+    }
+
     fn can_stand_on_lava(&self) -> bool {
         true
     }

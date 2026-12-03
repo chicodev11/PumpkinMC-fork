@@ -450,6 +450,11 @@ macro_rules! guardian_mob_methods {
             self.core.travel_in_water(caller);
         }
 
+        /// Vanilla `Guardian.checkSpawnObstruction`: water does not block it.
+        fn check_spawn_obstruction(&self, world: &$crate::world::World) -> bool {
+            world.is_unobstructed(self.get_entity())
+        }
+
         fn get_walk_target_value(&self, pos: &pumpkin_util::math::position::BlockPos) -> f32 {
             self.core.walk_target_value(pos).unwrap_or_else(|| {
                 -self

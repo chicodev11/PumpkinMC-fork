@@ -966,11 +966,22 @@ impl World {
     }
 }
 
-#[derive(Default)]
 pub struct Raids {
     pub raid_map: HashMap<i32, Raid>,
     pub next_id: i32,
     pub tick_counter: u64,
+}
+
+impl Default for Raids {
+    /// Vanilla `Raids()` starts `nextId` at 1 and `getUniqueId` pre-increments, so the first
+    /// raid gets id 2.
+    fn default() -> Self {
+        Self {
+            raid_map: HashMap::new(),
+            next_id: 1,
+            tick_counter: 0,
+        }
+    }
 }
 
 impl Raids {

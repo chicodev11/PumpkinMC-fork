@@ -384,6 +384,11 @@ impl VibrationUser for WardenEntity {
 }
 
 impl Mob for WardenEntity {
+    /// Vanilla `Warden.getWalkTargetValue`.
+    fn get_walk_target_value(&self, _pos: &pumpkin_util::math::position::BlockPos) -> f32 {
+        0.0
+    }
+
     /// Vanilla `Warden.removeWhenFarAway`: never despawns for distance.
     fn remove_when_far_away(&self, _distance_sq: f64) -> bool {
         false

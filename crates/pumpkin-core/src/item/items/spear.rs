@@ -3,7 +3,9 @@ use std::any::Any;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
+use crate::enchantment::EnchantmentHelper;
 use crate::entity::combat;
+use crate::entity::living::LivingEntity;
 use crate::entity::player::Player;
 use crate::entity::{Entity, EntityBase};
 use crate::item::{ItemBehaviour, ItemMetadata};
@@ -12,15 +14,15 @@ use crate::world::World;
 use pumpkin_data::attributes::Attributes;
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::data_component_impl::{
-    AttackRangeImpl, AttributeModifiersImpl, EnchantmentsImpl, EquipmentSlot, KineticWeaponImpl,
-    Operation, PiercingWeaponImpl, WeaponImpl,
+    AttackRangeImpl, AttributeModifiersImpl, DamageTypeImpl, EquipmentSlot, KineticWeaponImpl,
+    Operation, PiercingWeaponImpl,
 };
 use pumpkin_data::entity::{EntityStatus, EntityType};
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::SoundCategory;
+use pumpkin_data::tag;
 use pumpkin_data::tag::Taggable;
-use pumpkin_data::{Enchantment, tag};
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
@@ -174,6 +176,7 @@ struct StabEffects {
 impl SpearItem {
     pub(crate) const USE_DURATION: i32 = 72_000;
 
+    /// Vanilla `Player.stabAttack`.
     fn stab_attack(
         player: &Player,
         server: &Server,
@@ -183,68 +186,89 @@ impl SpearItem {
         base_damage: f32,
         effects: StabEffects,
     ) -> bool {
+        if Self::player_cannot_attack(player, target.as_ref()) {
+            return false;
+        }
+        let world = player.world();
         let target_entity = target.get_entity();
+        let damage_type = player.attack_damage_type(stack);
         let mut base_damage = base_damage;
-        let mut magic_boost = Self::enchantment_damage(stack, target_entity) as f32;
+        // `getEnchantedDamage(target, damage, source) - damage`.
+        let mut magic_bonus = EnchantmentHelper::modify_damage_against(
+            stack,
+            f64::from(base_damage),
+            Some(target_entity.entity_type),
+        ) as f32
+            - base_damage;
         if !Self::is_using_hand(player, hand) {
             let tps = f64::from(server.basic_config.tps);
             let charge =
                 player.get_attack_cooldown_progress(tps, 0.5, Self::attack_speed(player, stack))
                     as f32;
-            magic_boost *= charge;
+            magic_bonus *= charge;
             base_damage *= charge.mul_add(charge * 0.8, 0.2);
         }
 
+        if effects.knockback && player.deflect_projectile(target.as_ref()) {
+            return true;
+        }
+
         let total_damage = if effects.damage {
-            base_damage + magic_boost
+            base_damage + magic_bonus
         } else {
             0.0
         };
+        let health_before = target
+            .get_living_entity()
+            .map_or(0.0, |living| living.health.load());
         let old_movement = target_entity.velocity.load();
+        // An interaction entity's `hurtServer` does nothing; its attack was recorded by
+        // `player_cannot_attack` (`skipAttackInteraction`).
         let was_hurt = effects.damage
+            && !Self::is_interaction(target.as_ref())
             && target.damage_with_context(
                 target.as_ref(),
                 total_damage,
-                DamageType::SPEAR,
+                damage_type,
                 None,
                 Some(player),
                 Some(player),
             );
 
-        let config = &server.advanced_config.pvp;
-        if effects.knockback && target.get_living_entity().is_some() {
-            let attacker = player.get_entity();
-            if config.knockback {
-                combat::handle_knockback(attacker, target.as_ref(), 0.8, total_damage);
+        if effects.knockback {
+            let knockback_enabled = server.advanced_config.pvp.knockback;
+            // `causeExtraKnockback(target, 0.4F, ...)`, then `getKnockback`; each syncs a hit
+            // player's own velocity and restores the old movement on the server.
+            if knockback_enabled {
+                player.cause_extra_knockback(target.as_ref(), 0.4, total_damage);
             }
-            // Vanilla syncs after the first knockback, so a hit player's own client
-            // doesn't get the enchantment knockback.
             combat::sync_hit_player_velocity(target.as_ref(), old_movement);
-            let knockback_level = Self::knockback_level(stack);
-            if config.knockback && knockback_level > 0 {
-                combat::handle_knockback(
-                    attacker,
-                    target.as_ref(),
-                    f64::from(knockback_level),
-                    total_damage,
-                );
+            let knockback = EnchantmentHelper::modify_knockback(
+                stack,
+                player
+                    .living_entity
+                    .get_attribute_value(&Attributes::ATTACK_KNOCKBACK) as f32,
+            ) / 2.0;
+            if knockback_enabled {
+                player.cause_extra_knockback(target.as_ref(), knockback, total_damage);
             }
+            combat::sync_hit_player_velocity(target.as_ref(), old_movement);
         }
 
-        let mut dismounted = false;
-        if effects.dismount
-            && let Some(vehicle) = target_entity.get_vehicle()
-        {
-            dismounted = true;
-            vehicle
-                .get_entity()
-                .remove_passenger(target_entity.entity_id);
-        }
-
+        let dismounted = effects.dismount && Self::dismount(target_entity);
         if !was_hurt && !effects.knockback && !dismounted {
             return false;
         }
 
+        player.attack_visual_effects(
+            &world,
+            target_entity,
+            false,
+            false,
+            effects.damage,
+            true,
+            magic_bonus,
+        );
         player
             .living_entity
             .last_attacking_id
@@ -253,20 +277,65 @@ impl SpearItem {
             player.get_entity().tick_count.load(Ordering::Relaxed),
             Ordering::Relaxed,
         );
-        if was_hurt {
-            Self::apply_post_damage_effects(stack, target_entity);
-        }
-        if target.get_living_entity().is_some()
-            && let Some(weapon) = stack.get_data_component::<WeaponImpl>()
-        {
-            let slot = if hand == Hand::Right {
-                EquipmentSlot::MAIN_HAND
-            } else {
-                EquipmentSlot::OFF_HAND
-            };
-            player.damage_item_in_slot(&slot, weapon.item_damage_per_attack as i32);
-        }
+        player.item_attack_interaction(
+            &world,
+            target,
+            stack,
+            Some(Self::slot_of(hand)),
+            damage_type,
+            false,
+            was_hurt,
+        );
+        player.damage_stats_and_hearts(&world, target.as_ref(), health_before);
         player.add_exhaustion(0.1);
+        true
+    }
+
+    /// Vanilla `Player.cannotAttack`: `!isAttackable() || skipAttackInteraction(player)`.
+    /// Experience orbs are not attackable; an interaction entity records the attack and is
+    /// skipped unless it has `response`.
+    fn player_cannot_attack(player: &Player, target: &dyn EntityBase) -> bool {
+        if target.get_entity().entity_type == &EntityType::EXPERIENCE_ORB {
+            return true;
+        }
+        let Some(interaction) = target
+            .cast_any()
+            .downcast_ref::<crate::entity::interaction::InteractionEntity>()
+        else {
+            return false;
+        };
+        // The interaction entity's damage hook is its `skipAttackInteraction`.
+        target.damage_with_context(
+            target,
+            1.0,
+            DamageType::PLAYER_ATTACK,
+            None,
+            Some(player),
+            Some(player),
+        );
+        !interaction.get_response()
+    }
+
+    fn is_interaction(target: &dyn EntityBase) -> bool {
+        target
+            .cast_any()
+            .downcast_ref::<crate::entity::interaction::InteractionEntity>()
+            .is_some()
+    }
+
+    /// The dismount part of `stabAttack`: a passenger not tagged
+    /// `cannot_be_dismounted_by_item_usage` stops riding.
+    fn dismount(target: &Entity) -> bool {
+        if target
+            .entity_type
+            .has_tag(&tag::EntityType::MINECRAFT_CANNOT_BE_DISMOUNTED_BY_ITEM_USAGE)
+        {
+            return false;
+        }
+        let Some(vehicle) = target.get_vehicle() else {
+            return false;
+        };
+        vehicle.get_entity().remove_passenger(target.entity_id);
         true
     }
 
@@ -369,7 +438,7 @@ impl SpearItem {
         Vector3::rotation_vector(f64::from(entity.pitch.load()), f64::from(yaw))
     }
 
-    /// A mob's stab: no attack charge, food or stats.
+    /// Vanilla `LivingEntity.stabAttack` (mobs): no attack charge, food or stats.
     fn mob_stab_attack(
         user: &dyn EntityBase,
         stack: &ItemStack,
@@ -382,39 +451,47 @@ impl SpearItem {
         };
         let attacker = user.get_entity();
         let target_entity = target.get_entity();
-        let damage = base_damage + Self::enchantment_damage(stack, target_entity) as f32;
-        let dealt_damage = effects.damage
+        // `ItemStack.getDamageSource`: the item's damage type, else a mob attack.
+        let damage_type = stack
+            .get_data_component::<DamageTypeImpl>()
+            .map_or(DamageType::MOB_ATTACK, |component| component.damage_type);
+        let damage = EnchantmentHelper::modify_damage_against(
+            stack,
+            f64::from(base_damage),
+            Some(target_entity.entity_type),
+        ) as f32;
+        let was_hurt = effects.damage
             && target.damage_with_context(
                 target.as_ref(),
                 damage,
-                DamageType::SPEAR,
+                damage_type,
                 None,
                 Some(user),
                 Some(user),
             );
-        let mut affected = effects.knockback || dealt_damage;
+        let mut affected = effects.knockback || was_hurt;
         if effects.knockback && target.get_living_entity().is_some() {
-            // `handle_knockback` halves its strength, a mob's extra knockback does not.
+            // `LivingEntity.causeExtraKnockback` with 0.4, then `getKnockback`
+            // (`handle_knockback` halves its strength and slows the attacker).
             combat::handle_knockback(attacker, target.as_ref(), 0.8, damage);
-            let knockback = f64::from(Self::knockback_level(stack))
-                + living.get_attribute_value(&Attributes::ATTACK_KNOCKBACK);
+            let knockback = EnchantmentHelper::modify_knockback(
+                stack,
+                living.get_attribute_value(&Attributes::ATTACK_KNOCKBACK) as f32,
+            ) / 2.0;
             if knockback > 0.0 {
-                combat::handle_knockback(attacker, target.as_ref(), knockback * 2.0, damage);
+                combat::handle_knockback(
+                    attacker,
+                    target.as_ref(),
+                    f64::from(knockback) * 2.0,
+                    damage,
+                );
             }
         }
-        if effects.dismount
-            && !target_entity
-                .entity_type
-                .has_tag(&tag::EntityType::MINECRAFT_CANNOT_BE_DISMOUNTED_BY_ITEM_USAGE)
-            && let Some(vehicle) = target_entity.get_vehicle()
-        {
+        if effects.dismount && Self::dismount(target_entity) {
             affected = true;
-            vehicle
-                .get_entity()
-                .remove_passenger(target_entity.entity_id);
         }
-        if dealt_damage {
-            Self::apply_post_damage_effects(stack, target_entity);
+        if was_hurt {
+            EnchantmentHelper::on_post_attack(user, target.as_ref(), stack, damage_type);
         }
         if !affected {
             return false;
@@ -508,58 +585,6 @@ impl SpearItem {
                 modifier.id == modifier_id && modifier.operation == Operation::AddValue
             })
             .fold(value, |value, modifier| value + modifier.amount)
-    }
-
-    fn enchantment_damage(stack: &ItemStack, target: &Entity) -> f64 {
-        let Some(enchantments) = stack.get_data_component::<EnchantmentsImpl>() else {
-            return 0.0;
-        };
-        enchantments
-            .enchantment
-            .iter()
-            .map(|(enchantment, level)| {
-                let level = f64::from(*level);
-                let smite = **enchantment == Enchantment::SMITE
-                    && target
-                        .entity_type
-                        .has_tag(&tag::EntityType::MINECRAFT_SENSITIVE_TO_SMITE);
-                let bane = **enchantment == Enchantment::BANE_OF_ARTHROPODS
-                    && target
-                        .entity_type
-                        .has_tag(&tag::EntityType::MINECRAFT_SENSITIVE_TO_BANE_OF_ARTHROPODS);
-                if **enchantment == Enchantment::SHARPNESS {
-                    0.5 * level + 0.5
-                } else if smite || bane {
-                    2.5 * level
-                } else {
-                    0.0
-                }
-            })
-            .sum()
-    }
-
-    fn knockback_level(stack: &ItemStack) -> u32 {
-        stack
-            .get_data_component::<EnchantmentsImpl>()
-            .and_then(|enchantments| {
-                enchantments
-                    .enchantment
-                    .iter()
-                    .find(|(enchantment, _)| **enchantment == Enchantment::KNOCKBACK)
-                    .map(|(_, level)| u32::try_from(*level).unwrap_or(0))
-            })
-            .unwrap_or(0)
-    }
-
-    fn apply_post_damage_effects(stack: &ItemStack, target: &Entity) {
-        let Some(enchantments) = stack.get_data_component::<EnchantmentsImpl>() else {
-            return;
-        };
-        for (enchantment, level) in enchantments.enchantment.iter() {
-            if **enchantment == Enchantment::FIRE_ASPECT {
-                target.set_on_fire_for_ticks(u32::try_from(*level).unwrap_or(0) * 80);
-            }
-        }
     }
 
     fn targets_in_range(
@@ -735,22 +760,26 @@ impl SpearItem {
             })
     }
 
+    /// Vanilla `PiercingWeapon.canHitEntity` (also the kinetic weapon's predicate).
     fn can_hit(user: &dyn EntityBase, server: &Server, target: &dyn EntityBase) -> bool {
         let entity = target.get_entity();
-        if entity.entity_id == user.get_entity().entity_id
-            || entity.is_removed()
-            || target.get_mob().map_or_else(
-                || entity.invulnerable.load(Ordering::Relaxed),
-                Mob::is_invulnerable_to_piercing_weapon,
-            )
-            || target.is_spectator()
-        {
+        if entity.entity_id == user.get_entity().entity_id {
             return false;
         }
-        let Some(living) = target.get_living_entity() else {
+        let invulnerable = target.get_mob().map_or_else(
+            || entity.invulnerable.load(Ordering::Relaxed),
+            Mob::is_invulnerable_to_piercing_weapon,
+        );
+        let alive = target
+            .get_living_entity()
+            .map_or_else(|| entity.is_alive(), LivingEntity::is_alive);
+        if invulnerable || !alive {
             return false;
-        };
-        if living.health.load() <= 0.0 {
+        }
+        if Self::is_interaction(target) {
+            return true;
+        }
+        if !target.can_be_hit_by_projectile() {
             return false;
         }
         if user.get_player().is_some()

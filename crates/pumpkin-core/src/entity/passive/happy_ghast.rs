@@ -503,6 +503,20 @@ impl Animal for HappyGhastEntity {
 }
 
 impl Mob for HappyGhastEntity {
+    /// Vanilla `HappyGhast.getWalkTargetValue`: prefers air two blocks above the ground.
+    fn get_walk_target_value(&self, pos: &pumpkin_util::math::position::BlockPos) -> f32 {
+        let world = self.get_entity().world.load();
+        if !world.get_block_state(pos).is_air() {
+            return 0.0;
+        }
+        if world.get_block_state(&pos.down()).is_air()
+            && !world.get_block_state(&pos.down_height(2)).is_air()
+        {
+            return 10.0;
+        }
+        5.0
+    }
+
     fn get_ambient_sound(&self) -> Option<pumpkin_data::sound::Sound> {
         Some(if self.mob_entity.living_entity.is_baby() {
             pumpkin_data::sound::Sound::EntityGhastlingAmbient

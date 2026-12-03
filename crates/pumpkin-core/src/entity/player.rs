@@ -1747,7 +1747,7 @@ impl Player {
     }
 
     /// Hitting a fireball or wind charge sends it where the player looks.
-    fn deflect_projectile(&self, victim: &dyn EntityBase) -> bool {
+    pub(crate) fn deflect_projectile(&self, victim: &dyn EntityBase) -> bool {
         if !crate::entity::projectile::is_redirectable(victim.get_entity())
             || victim.get_projectile_owner().is_none()
             || !crate::entity::projectile_deflection::deflect(
@@ -2010,6 +2010,7 @@ impl Player {
             spin_slot,
             damage_type,
             is_mace_smash,
+            true,
         );
         self.damage_stats_and_hearts(&world, victim.as_ref(), health_before);
         self.add_exhaustion(0.1);
@@ -2017,7 +2018,7 @@ impl Player {
 
     /// Vanilla `ItemStack.getDamageSource`: the mace's smash, the item's own damage type, or a
     /// plain player attack.
-    fn attack_damage_type(&self, item_stack: &ItemStack) -> DamageType {
+    pub(crate) fn attack_damage_type(&self, item_stack: &ItemStack) -> DamageType {
         if item_stack.item.id == pumpkin_data::item::Item::MACE.id
             && can_smash_attack(&self.living_entity)
         {
@@ -2093,7 +2094,12 @@ impl Player {
 
     /// Vanilla `Player.causeExtraKnockback`: pushes the victim away along the attacker's yaw,
     /// then slows the attacker and ends its sprint.
-    fn cause_extra_knockback(&self, victim: &dyn EntityBase, knockback: f32, damage: f32) {
+    pub(crate) fn cause_extra_knockback(
+        &self,
+        victim: &dyn EntityBase,
+        knockback: f32,
+        damage: f32,
+    ) {
         if knockback <= 0.0 {
             return;
         }
@@ -2185,7 +2191,7 @@ impl Player {
     /// Vanilla `Player.attackVisualEffects`.
     #[expect(clippy::too_many_arguments)]
     #[expect(clippy::fn_params_excessive_bools)]
-    fn attack_visual_effects(
+    pub(crate) fn attack_visual_effects(
         &self,
         world: &World,
         victim: &Entity,
@@ -2243,7 +2249,8 @@ impl Player {
 
     /// Vanilla `Player.itemAttackInteraction`: the weapon's hit (mace smash, use statistic),
     /// the enchantments' post-attack effects, then the weapon's durability.
-    fn item_attack_interaction(
+    #[expect(clippy::too_many_arguments)]
+    pub(crate) fn item_attack_interaction(
         &self,
         world: &Arc<World>,
         victim: &Arc<dyn EntityBase>,
@@ -2251,6 +2258,7 @@ impl Player {
         spin_slot: Option<EquipmentSlot>,
         damage_type: DamageType,
         is_mace_smash: bool,
+        was_hurt: bool,
     ) {
         let victim_entity = victim.get_entity();
         let living_victim = victim.get_living_entity().is_some();
@@ -2289,12 +2297,15 @@ impl Player {
             );
         }
 
-        crate::enchantment::EnchantmentHelper::on_post_attack(
-            self,
-            victim.as_ref(),
-            item_stack,
-            damage_type,
-        );
+        // `doPostAttackEffectsWithItemSource` only when the target was hurt.
+        if was_hurt {
+            crate::enchantment::EnchantmentHelper::on_post_attack(
+                self,
+                victim.as_ref(),
+                item_stack,
+                damage_type,
+            );
+        }
 
         if is_mace_smash_living {
             self.living_entity.fall_distance.store(0.0);
@@ -2320,7 +2331,12 @@ impl Player {
 
     /// Vanilla `Player.damageStatsAndHearts`: the damage dealt statistic and the heart
     /// particles of a hit over one heart.
-    fn damage_stats_and_hearts(&self, world: &World, victim: &dyn EntityBase, health_before: f32) {
+    pub(crate) fn damage_stats_and_hearts(
+        &self,
+        world: &World,
+        victim: &dyn EntityBase,
+        health_before: f32,
+    ) {
         let Some(living) = victim.get_living_entity() else {
             return;
         };

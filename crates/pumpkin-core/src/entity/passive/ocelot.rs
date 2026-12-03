@@ -113,6 +113,22 @@ impl crate::entity::ageable::AgeableMob for OcelotEntity {
 }
 
 impl Mob for OcelotEntity {
+    /// Vanilla `Ocelot.checkSpawnObstruction`: above sea level on grass or leaves.
+    fn check_spawn_obstruction(&self, world: &crate::world::World) -> bool {
+        let entity = self.get_entity();
+        if !world.is_unobstructed(entity) || world.contains_any_liquid(entity.bounding_box.load()) {
+            return false;
+        }
+        let pos = entity.block_pos.load();
+        if pos.0.y < world.sea_level {
+            return false;
+        }
+        let below = world.get_block_state(&pos.down());
+        below.id == pumpkin_data::Block::GRASS_BLOCK.default_state.id
+            || pumpkin_data::Block::from_state_id(below.id)
+                .has_tag(&pumpkin_data::tag::Block::MINECRAFT_LEAVES)
+    }
+
     /// Vanilla `Ocelot.removeWhenFarAway`: untrusting ocelots older than two minutes may despawn.
     fn remove_when_far_away(&self, _distance_sq: f64) -> bool {
         !self.is_trusting()
