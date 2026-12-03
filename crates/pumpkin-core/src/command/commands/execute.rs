@@ -14,7 +14,7 @@
 )]
 
 use crate::command::argument_builder::{
-    ArgumentBuilder, RequiredArgumentBuilder, argument, command, literal,
+    ArgumentBuilder, LiteralArgumentBuilder, RequiredArgumentBuilder, argument, command, literal,
 };
 use crate::command::argument_types::argument_type::JavaClientArgumentType;
 use crate::command::argument_types::block_predicate::BlockPredicateArgumentType;
@@ -23,11 +23,13 @@ use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType
 use crate::command::argument_types::coordinates::rotation::RotationArgumentType;
 use crate::command::argument_types::coordinates::swizzle::SwizzleArgumentType;
 use crate::command::argument_types::coordinates::vec3::Vec3ArgumentType;
+use crate::command::argument_types::core::double::DoubleArgumentType;
 use crate::command::argument_types::core::string::StringArgumentType;
 use crate::command::argument_types::entity::EntityArgumentType;
 use crate::command::argument_types::entity_anchor::{
     EntityAnchor, EntityAnchorArgumentType, EntityAnchorExt,
 };
+use crate::command::argument_types::function::FunctionArgumentType;
 use crate::command::argument_types::identifier::IdentifierArgumentType;
 use crate::command::argument_types::nbt_path::{NbtPath, NbtPathArgumentType};
 use crate::command::argument_types::objective::ObjectiveArgumentType;
@@ -38,18 +40,24 @@ use crate::command::argument_types::resource_key::{
 };
 use crate::command::argument_types::resource_or_tag::{ResourceOrTag, ResourceOrTagArgument};
 use crate::command::argument_types::score_holder::ScoreHolderArgumentType;
+use crate::command::commands::bossbar::{BossbarIdArgumentType, ERROR_UNKNOWN_BOSSBAR};
 use crate::command::commands::data::{
     BlockDataAccessor, DataAccessor, EntityDataAccessor, StorageDataAccessor,
 };
+use crate::command::commands::data::{TargetKind, make_target_arg};
+use crate::command::commands::function;
 use crate::command::context::command_context::CommandContext;
+use crate::command::context::command_source::{ResultValueTaker, ReturnValue, ReturnValueCallable};
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
+use crate::command::frame::{self, FrameControl};
 use crate::command::node::attached::{CommandNodeId, NodeId};
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::tree::Tree;
 use crate::command::node::{
     CommandExecutor, CommandExecutorResult, RedirectModifier, RedirectModifierResult, Redirection,
 };
+use crate::data::datapack::DatapackManager;
 use crate::entity::EntityBase;
 use crate::entity::r#type::from_type;
 use crate::world::scoreboard::Scoreboard;
@@ -1108,6 +1116,319 @@ fn execute_on_passengers_modifier(
 }
 
 #[allow(clippy::too_many_lines)]
+/// Vanilla `ExecuteCommand.storeValue` (scores): every holder gets the result (or 1/0 for
+/// `success`) whenever the command reports one.
+struct StoreScore {
+    world: Arc<crate::world::World>,
+    holders: Vec<String>,
+    objective: String,
+    requests_result: bool,
+}
+
+const fn stored_value(requests_result: bool, value: ReturnValue) -> i32 {
+    if requests_result {
+        value.result_value()
+    } else if value.success_value() {
+        1
+    } else {
+        0
+    }
+}
+
+impl ReturnValueCallable for StoreScore {
+    fn call(&self, value: ReturnValue) {
+        let value = stored_value(self.requests_result, value);
+        let mut scoreboard = self
+            .world
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for holder in &self.holders {
+            scoreboard.set_score_value(
+                self.world.as_ref(),
+                holder.clone(),
+                self.objective.clone(),
+                value,
+            );
+        }
+    }
+}
+
+/// Vanilla `ExecuteCommand.storeValue` (custom boss bars).
+struct StoreBossbar {
+    server: Arc<crate::server::Server>,
+    id: String,
+    value: bool,
+    requests_result: bool,
+}
+
+impl ReturnValueCallable for StoreBossbar {
+    fn call(&self, value: ReturnValue) {
+        let value = stored_value(self.requests_result, value);
+        let mut bossbars = self
+            .server
+            .bossbars
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        // `CustomBossEvent.setValue/setMax` have no "unchanged" failure.
+        let _ = if self.value {
+            bossbars.update_value(&self.server, self.id.clone(), value)
+        } else {
+            bossbars.update_max(&self.server, self.id.clone(), value)
+        };
+    }
+}
+
+#[derive(Clone, Copy)]
+enum StoreNumberType {
+    Int,
+    Float,
+    Short,
+    Long,
+    Double,
+    Byte,
+}
+
+/// Vanilla `ExecuteCommand.storeData`: errors while writing are ignored.
+struct StoreData {
+    accessor: Box<dyn DataAccessor>,
+    path: NbtPath,
+    number_type: StoreNumberType,
+    scale: f64,
+    requests_result: bool,
+}
+
+impl ReturnValueCallable for StoreData {
+    fn call(&self, value: ReturnValue) {
+        let value = f64::from(stored_value(self.requests_result, value)) * self.scale;
+        let tag = match self.number_type {
+            StoreNumberType::Int => NbtTag::Int(value as i32),
+            StoreNumberType::Float => NbtTag::Float(value as f32),
+            StoreNumberType::Short => NbtTag::Short(value as i32 as i16),
+            StoreNumberType::Long => NbtTag::Long(value as i64),
+            StoreNumberType::Double => NbtTag::Double(value),
+            StoreNumberType::Byte => NbtTag::Byte(value as i32 as i8),
+        };
+        let Ok(data) = self.accessor.get_data() else {
+            return;
+        };
+        let mut root = NbtTag::Compound(data);
+        if self.path.set(&mut root, tag).is_ok()
+            && let NbtTag::Compound(data) = root
+        {
+            let _ = self.accessor.set_data(&data);
+        }
+    }
+}
+
+/// Vanilla `CommandSourceStack.withCallback(callback, CommandResultCallback::chain)`.
+fn with_store(
+    context: &CommandContext,
+    store: impl ReturnValueCallable + 'static,
+) -> RedirectModifierResult {
+    let store = ResultValueTaker(vec![Arc::new(store)]);
+    Ok(vec![Arc::new(
+        context
+            .source
+            .as_ref()
+            .clone()
+            .merge_command_result_taker(&store),
+    )])
+}
+
+fn store_score_modifier(requests_result: bool) -> RedirectModifier {
+    RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
+        let holders = ScoreHolderArgumentType::get_score_holders(context, "targets")?
+            .into_iter()
+            .map(|holder| holder.name)
+            .collect();
+        let objective = ObjectiveArgumentType::get(context, "objective")?.to_string();
+        let world = context.world().clone();
+        ObjectiveArgumentType::objective_or_error(
+            &world
+                .scoreboard
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+            &objective,
+        )?;
+        with_store(
+            context,
+            StoreScore {
+                world,
+                holders,
+                objective,
+                requests_result,
+            },
+        )
+    }))
+}
+
+fn store_bossbar_modifier(requests_result: bool, value: bool) -> RedirectModifier {
+    RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
+        let id = BossbarIdArgumentType::get(context, "id")?;
+        if !context
+            .server()
+            .bossbars
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .has_bossbar(&id)
+        {
+            return Err(ERROR_UNKNOWN_BOSSBAR.create_without_context(TextComponent::text(id)));
+        }
+        with_store(
+            context,
+            StoreBossbar {
+                server: context.server().clone(),
+                id,
+                value,
+                requests_result,
+            },
+        )
+    }))
+}
+
+fn store_data_modifier(
+    requests_result: bool,
+    kind: TargetKind,
+    number_type: StoreNumberType,
+) -> RedirectModifier {
+    RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
+        let accessor = kind.access(context, "target")?;
+        let path = context.get_argument::<NbtPath>("path")?.clone();
+        let scale = DoubleArgumentType::get(context, "scale")?;
+        with_store(
+            context,
+            StoreData {
+                accessor,
+                path,
+                number_type,
+                scale,
+                requests_result,
+            },
+        )
+    }))
+}
+
+/// Vanilla `ExecuteCommand.wrapStores` for `store result` / `store success`.
+fn store_branch(name: &'static str, requests_result: bool) -> LiteralArgumentBuilder {
+    let mut node = literal(name)
+        .then(literal("score").then(
+            argument("targets", ScoreHolderArgumentType::Multiple).then(
+                argument("objective", ObjectiveArgumentType).redirect_with_modifier(
+                    Redirection::Root,
+                    store_score_modifier(requests_result),
+                ),
+            ),
+        ))
+        .then(
+            literal("bossbar").then(
+                argument("id", BossbarIdArgumentType)
+                    .then(literal("value").redirect_with_modifier(
+                        Redirection::Root,
+                        store_bossbar_modifier(requests_result, true),
+                    ))
+                    .then(literal("max").redirect_with_modifier(
+                        Redirection::Root,
+                        store_bossbar_modifier(requests_result, false),
+                    )),
+            ),
+        );
+    for (kind, kind_name) in [
+        (TargetKind::Block, "block"),
+        (TargetKind::Entity, "entity"),
+        (TargetKind::Storage, "storage"),
+    ] {
+        let mut path = argument("path", NbtPathArgumentType);
+        for (number_type, type_name) in [
+            (StoreNumberType::Int, "int"),
+            (StoreNumberType::Float, "float"),
+            (StoreNumberType::Short, "short"),
+            (StoreNumberType::Long, "long"),
+            (StoreNumberType::Double, "double"),
+            (StoreNumberType::Byte, "byte"),
+        ] {
+            path = path.then(literal(type_name).then(
+                argument("scale", DoubleArgumentType::any()).redirect_with_modifier(
+                    Redirection::Root,
+                    store_data_modifier(requests_result, kind, number_type),
+                ),
+            ));
+        }
+        node = node.then(literal(kind_name).then(make_target_arg(kind, "target").then(path)));
+    }
+    node
+}
+
+/// Vanilla `ExecuteCommand.scheduleFunctionConditionsAndTest` for one source: the functions
+/// run in an isolated frame with the source's callbacks cleared; the first one to return
+/// decides, none returning counts as a failure (0).
+fn function_condition_modifier(passes_if_nonzero: bool) -> RedirectModifier {
+    RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
+        let functions = function::get_functions(context, "name")?;
+        if functions.is_empty() {
+            return Ok(vec![]);
+        }
+        let server = context.server();
+        let executor = context
+            .source
+            .as_ref()
+            .clone()
+            .with_command_result_taker(ResultValueTaker::new());
+        let result = Arc::new(std::sync::Mutex::new(None));
+        let callback = ResultValueTaker(vec![Arc::new(ConditionResult(result.clone()))]);
+        let control = FrameControl::new();
+        frame::with_frame(callback, control.clone(), || {
+            for function in &functions {
+                DatapackManager::call_function(
+                    server,
+                    &executor,
+                    function,
+                    None,
+                    frame::return_value_consumer(),
+                    control.clone(),
+                )
+                .map_err(|error| function::function_error(&function.id, error))?;
+                if control.is_discarded() {
+                    return Ok(());
+                }
+            }
+            frame::return_failure();
+            Ok::<(), CommandSyntaxError>(())
+        })?;
+        let value = result
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .unwrap_or(0);
+        Ok(if (value != 0) == passes_if_nonzero {
+            vec![context.source.clone()]
+        } else {
+            vec![]
+        })
+    }))
+}
+
+struct ConditionResult(Arc<std::sync::Mutex<Option<i32>>>);
+
+impl ReturnValueCallable for ConditionResult {
+    fn call(&self, value: ReturnValue) {
+        *self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(value.result_value());
+    }
+}
+
+fn function_condition(passes_if_nonzero: bool) -> LiteralArgumentBuilder {
+    literal("function").then(
+        argument("name", FunctionArgumentType)
+            .suggests(function::FunctionSuggestionProvider)
+            .fork(
+                Redirection::Root,
+                function_condition_modifier(passes_if_nonzero),
+            ),
+    )
+}
+
 pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistry) {
     registry.register_permission_or_panic(Permission::new(
         PERMISSION,
@@ -1118,6 +1439,11 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
     let builder = command("execute", DESCRIPTION)
         .requires(PERMISSION)
         .then(literal("run").redirect(Redirection::Root))
+        .then(
+            literal("store")
+                .then(store_branch("result", true))
+                .then(store_branch("success", false)),
+        )
         .then(
             literal("as").then(argument("targets", EntityArgumentType::Entities).fork(
                 Redirection::Root,
@@ -1253,6 +1579,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
         )
         .then(
             literal("if")
+                .then(function_condition(true))
                 .then(
                     literal("entity").then(
                         argument("entities", EntityArgumentType::Entities)
@@ -1464,6 +1791,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
         )
         .then(
             literal("unless")
+                .then(function_condition(false))
                 .then(
                     literal("entity").then(
                         argument("entities", EntityArgumentType::Entities)

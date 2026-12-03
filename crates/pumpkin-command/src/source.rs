@@ -78,6 +78,23 @@ pub trait CommandSource: Clone + Send + Sync + 'static {
     /// Invokes callbacks for the command's return value.
     fn call_result(&self, _result: ReturnValue) {}
 
+    /// Whether a `return run` modifier has put this source in return mode (vanilla
+    /// `ChainModifiers.isReturn`).
+    fn is_return_mode(&self) -> bool {
+        false
+    }
+
+    /// Vanilla `FallthroughTask`: a `return run` chain produced no command to run, so the
+    /// current function frame returns a failure and is discarded.
+    fn return_fallthrough(&self) {}
+
+    /// This source with its result callback chained with the current frame's return value
+    /// consumer (vanilla `BuildContexts` in return mode).
+    #[must_use]
+    fn with_frame_return_callback(&self) -> Self {
+        self.clone()
+    }
+
     /// The message shown for an unknown command (Paper `UnknownCommandEvent`); `None` shows
     /// nothing.
     fn unknown_command(&self, _input: &str, message: TextComponent) -> Option<TextComponent> {
@@ -187,6 +204,18 @@ impl<S: CommandSource> CommandSource for Arc<S> {
 
     fn call_result(&self, result: ReturnValue) {
         (**self).call_result(result);
+    }
+
+    fn is_return_mode(&self) -> bool {
+        (**self).is_return_mode()
+    }
+
+    fn return_fallthrough(&self) {
+        (**self).return_fallthrough();
+    }
+
+    fn with_frame_return_callback(&self) -> Self {
+        Self::new((**self).with_frame_return_callback())
     }
 
     fn check_block_loaded(&self, pos: &BlockPos) -> Result<(), CommandSyntaxError> {

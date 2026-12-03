@@ -30,7 +30,8 @@ use pumpkin_nbt::{NbtCompound, nbt_compress::read_gzip_compound_tag};
 use pumpkin_protocol::codec::recipe::DynamicRecipe;
 use pumpkin_util::loot_table::DynamicLootTable;
 
-use crate::command::context::command_source::CommandSource;
+use crate::command::context::command_source::{CommandSource, ResultValueTaker};
+use crate::command::frame::{self, FrameControl};
 use crate::server::Server;
 use crate::server::recipe::RecipeManager;
 use crate::world::loot::LootTableHandle;
@@ -141,6 +142,18 @@ pub enum FunctionRunError {
     ChainLimitExceeded,
     /// The command chain dispatched [`MAX_FUNCTION_CHAIN_COMMANDS`] commands.
     CommandChainLimitExceeded,
+    /// A macro function could not be instantiated (vanilla `FunctionInstantiationException`).
+    Instantiation {
+        id: String,
+        message: pumpkin_util::text::TextComponent,
+    },
+}
+
+/// A function body looked up for one call.
+#[derive(Clone)]
+pub struct ResolvedFunction {
+    pub id: String,
+    pub lines: Arc<[String]>,
 }
 
 impl fmt::Display for FunctionRunError {
@@ -154,6 +167,11 @@ impl fmt::Display for FunctionRunError {
             Self::CommandChainLimitExceeded => write!(
                 f,
                 "Maximum number of commands in a function chain reached ({MAX_FUNCTION_CHAIN_COMMANDS})"
+            ),
+            Self::Instantiation { id, message } => write!(
+                f,
+                "Failed to instantiate function {id}: {}",
+                message.clone().get_text()
             ),
         }
     }
@@ -1235,30 +1253,69 @@ impl DatapackManager {
         names
     }
 
-    /// Runs every line of a function or function tag; also the single place chains are bounded.
+    /// Runs every function of a function or function tag in its own frame with no result
+    /// callback (vanilla `ServerFunctionManager.execute`: tick/load tags, advancement rewards,
+    /// `run_function` enchantment effects, the plugin API); also bounds the chain.
     pub fn execute_function(
         &self,
         server: &Arc<Server>,
         source: &CommandSource,
         name: &str,
     ) -> Result<usize, FunctionRunError> {
+        let functions = self.resolve_functions(name)?;
+        let source = source
+            .clone()
+            .with_command_result_taker(ResultValueTaker::new());
+        let mut total_executed = 0;
+        for function in &functions {
+            if let Some(error) = Self::boundary_limit() {
+                return Err(error);
+            }
+            total_executed += Self::call_function(
+                server,
+                &source,
+                function,
+                None,
+                ResultValueTaker::new(),
+                FrameControl::new(),
+            )?;
+        }
+        Ok(total_executed)
+    }
+
+    /// Vanilla `CallFunction`: instantiates `function` with the macro `args` and runs its lines
+    /// in a new frame whose return value goes to `callback`. Lines stop once `control` (the
+    /// frame, or the parent frame it returns for) is discarded.
+    pub fn call_function(
+        server: &Arc<Server>,
+        source: &CommandSource,
+        function: &ResolvedFunction,
+        args: Option<&NbtCompound>,
+        callback: ResultValueTaker,
+        control: FrameControl,
+    ) -> Result<usize, FunctionRunError> {
         let Ok(_guard) = FunctionChainGuard::enter() else {
             return Err(FunctionRunError::ChainLimitExceeded);
         };
-
-        self.visit_function_lines(name, |line| {
-            server
-                .command_dispatcher
-                .load()
-                .handle_command(source, line);
+        let lines = function_loader::instantiate(&function.id, &function.lines, args)?;
+        let stop = control.clone();
+        // Vanilla runs functions from a queue; nesting them here recurses, so the stack grows
+        // on demand instead of overflowing before the chain limits are reached.
+        stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
+            frame::with_frame(callback, control, || {
+                Self::run_lines(&lines, |line| {
+                    server
+                        .command_dispatcher
+                        .load()
+                        .handle_command(source, line);
+                    !stop.is_discarded()
+                })
+            })
         })
     }
 
-    fn visit_function_lines(
-        &self,
-        name: &str,
-        mut visit: impl FnMut(&str),
-    ) -> Result<usize, FunctionRunError> {
+    /// Resolves a function id or `#tag` to the functions it runs, in order.
+    pub fn resolve_functions(&self, name: &str) -> Result<Vec<ResolvedFunction>, FunctionRunError> {
         let (functions_to_run, is_tag) = if let Some(tag_name) = name.strip_prefix('#') {
             let tags = self
                 .function_tags
@@ -1274,47 +1331,71 @@ impl DatapackManager {
             (vec![name.to_string()], false)
         };
 
-        let functions = {
-            let all_fns = self
-                .functions
-                .read()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let mut functions = Vec::with_capacity(functions_to_run.len());
-            for fn_id in functions_to_run {
-                let Some(lines) = all_fns.get(&fn_id) else {
-                    if !is_tag {
-                        return Err(FunctionRunError::Unknown(format!(
-                            "Unknown function: {fn_id}"
-                        )));
-                    }
-                    continue;
-                };
-                functions.push(Arc::clone(lines));
-            }
-            functions
-        };
+        let all_fns = self
+            .functions
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut functions = Vec::with_capacity(functions_to_run.len());
+        for fn_id in functions_to_run {
+            let Some(lines) = all_fns.get(&fn_id) else {
+                if !is_tag {
+                    return Err(FunctionRunError::Unknown(format!(
+                        "Unknown function: {fn_id}"
+                    )));
+                }
+                continue;
+            };
+            functions.push(ResolvedFunction {
+                lines: Arc::clone(lines),
+                id: fn_id,
+            });
+        }
+        Ok(functions)
+    }
 
+    /// Runs `visit` on the lines of every function `name` resolves to, within the chain budget.
+    #[cfg(test)]
+    fn visit_function_lines(
+        &self,
+        name: &str,
+        mut visit: impl FnMut(&str),
+    ) -> Result<usize, FunctionRunError> {
         let mut total_executed = 0;
-        for lines in functions {
+        for function in self.resolve_functions(name)? {
             if let Some(error) = Self::boundary_limit() {
                 return Err(error);
             }
-            for line in lines.iter() {
-                if let Some(error) = Self::boundary_limit() {
-                    return Err(error);
-                }
-                if !FunctionChainGuard::count_command() {
-                    return Err(FunctionRunError::CommandChainLimitExceeded);
-                }
+            total_executed += Self::run_lines(&function.lines, |line| {
                 visit(line);
-                total_executed += 1;
-                if let Some(error) = Self::boundary_limit() {
-                    return Err(error);
-                }
+                true
+            })?;
+        }
+        Ok(total_executed)
+    }
+
+    /// Dispatches lines while `visit` returns true, counting each against the chain budget.
+    fn run_lines(
+        lines: &[String],
+        mut visit: impl FnMut(&str) -> bool,
+    ) -> Result<usize, FunctionRunError> {
+        let mut executed = 0;
+        for line in lines {
+            if let Some(error) = Self::boundary_limit() {
+                return Err(error);
+            }
+            if !FunctionChainGuard::count_command() {
+                return Err(FunctionRunError::CommandChainLimitExceeded);
+            }
+            let keep_going = visit(line);
+            executed += 1;
+            if let Some(error) = Self::boundary_limit() {
+                return Err(error);
+            }
+            if !keep_going {
+                break;
             }
         }
-
-        Ok(total_executed)
+        Ok(executed)
     }
 
     fn boundary_limit() -> Option<FunctionRunError> {
@@ -2591,6 +2672,142 @@ mod tests {
             .execute_function(&server, &source, "test:self")
             .expect_err("self-recursion must be stopped by the depth limit");
         assert_eq!(error, FunctionRunError::ChainLimitExceeded);
+    }
+
+    #[tokio::test]
+    #[expect(clippy::too_many_lines)]
+    async fn functions_return_store_condition_and_macros_like_vanilla() {
+        let world_dir = tempfile::tempdir().expect("tempdir");
+        let server = test_server(world_dir.path());
+        let add = |id: &str, lines: &[&str]| {
+            server
+                .datapack_manager
+                .functions
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert(
+                    id.to_string(),
+                    lines
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .into(),
+                );
+        };
+        add(
+            "t:ret",
+            &[
+                "scoreboard players set x o 1",
+                "return 7",
+                "scoreboard players set x o 2",
+            ],
+        );
+        add("t:none", &["scoreboard players set n o 1"]);
+        add(
+            "t:retrun",
+            &[
+                "return run scoreboard players set q o 4",
+                "scoreboard players set q o 9",
+            ],
+        );
+        add(
+            "t:nested",
+            &["return run function t:ret", "scoreboard players set x o 3"],
+        );
+        add(
+            "t:fall",
+            &["return run function t:none", "scoreboard players set n o 5"],
+        );
+        add("t:macro", &["$scoreboard players set $(name) o $(value)"]);
+        add("t:yes", &["return 1"]);
+        add("t:no", &["return 0"]);
+
+        let source = crate::command::CommandSender::Console.into_source(&server);
+        let run = |command: &str| {
+            server
+                .command_dispatcher
+                .load()
+                .handle_command(&source, command);
+        };
+        let score = |holder: &str| {
+            source
+                .world()
+                .scoreboard
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get_score_value(holder, "o")
+        };
+
+        run("scoreboard objectives add o dummy");
+        run("execute store result score r o run function t:ret");
+        assert_eq!(score("x"), Some(1), "return stops the function");
+        assert_eq!(score("r"), Some(7), "store gets the returned value");
+
+        run("scoreboard players set s o 42");
+        run("execute store result score s o run function t:none");
+        assert_eq!(score("n"), Some(1));
+        assert_eq!(
+            score("s"),
+            Some(42),
+            "a function without return stores nothing"
+        );
+
+        run("execute store result score r2 o run function t:retrun");
+        assert_eq!(
+            score("q"),
+            Some(4),
+            "return run ends the function after its command"
+        );
+        assert_eq!(
+            score("r2"),
+            Some(4),
+            "return run returns the command result"
+        );
+
+        run("execute store result score r3 o run function t:nested");
+        assert_eq!(
+            score("x"),
+            Some(1),
+            "return run function ends the caller too"
+        );
+        assert_eq!(score("r3"), Some(7));
+
+        run("execute store success score r4 o run function t:fall");
+        assert_eq!(
+            score("n"),
+            Some(1),
+            "a returnless return run function still ends the caller"
+        );
+        assert_eq!(score("r4"), Some(0), "and returns a failure");
+
+        run("function t:macro {name:\"m\",value:3}");
+        assert_eq!(score("m"), Some(3), "macro arguments are substituted");
+        run("data merge storage t:s {name:\"m2\",value:8}");
+        run("function t:macro with storage t:s");
+        assert_eq!(score("m2"), Some(8), "macro arguments come from storage");
+
+        run("execute if function t:yes run scoreboard players set c1 o 1");
+        run("execute if function t:no run scoreboard players set c2 o 1");
+        run("execute unless function t:no run scoreboard players set c3 o 1");
+        run("execute if function t:none run scoreboard players set c4 o 1");
+        assert_eq!(score("c1"), Some(1));
+        assert_eq!(score("c2"), None);
+        assert_eq!(score("c3"), Some(1));
+        assert_eq!(score("c4"), None, "no return counts as a failure");
+
+        run("execute store success score st o run scoreboard players get missing o");
+        assert_eq!(
+            score("st"),
+            Some(0),
+            "store success gets 0 on a failed command"
+        );
+        run("execute store result storage t:out v int 2 run scoreboard players get x o");
+        run("execute store result score fromdata o run data get storage t:out v");
+        assert_eq!(
+            score("fromdata"),
+            Some(2),
+            "store into storage scales the result"
+        );
     }
 
     #[test]

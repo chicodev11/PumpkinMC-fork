@@ -265,10 +265,20 @@ impl<'a, S: CommandSource> ContextChain<'a, S> {
     ) -> Result<i32, CommandSyntaxError> {
         let context_to_use = executable.with_source(source.clone());
 
-        let mut result = executable.command.as_ref().map_or_else(
-            || panic!("Expected `executable` to be executable"),
-            |command| command.execute(&context_to_use),
-        );
+        let command = executable
+            .command
+            .as_ref()
+            .unwrap_or_else(|| panic!("Expected `executable` to be executable"));
+        let mut result = command.execute(&context_to_use);
+
+        if command.is_custom() {
+            // Vanilla `CustomCommandExecutor`s report through callbacks and frames themselves.
+            return match result {
+                Ok(result) => Ok(if forked_mode { 1 } else { result }),
+                Err(_) if forked_mode => Ok(0),
+                Err(error) => Err(error),
+            };
+        }
 
         if let Ok(result) = result {
             result_consumer.on_command_completion(&context_to_use, ReturnValue::Success(result));
@@ -294,6 +304,8 @@ impl<'a, S: CommandSource> ContextChain<'a, S> {
 
         let mut forked_mode = false;
         let mut current_sources: Vec<Arc<S>> = vec![source.clone()];
+        // Vanilla `ChainModifiers.isReturn`: set once a `return run` modifier ran.
+        let mut return_source: Option<Arc<S>> = None;
 
         for modifier in &self.modifiers {
             forked_mode |= modifier.forks;
@@ -304,10 +316,27 @@ impl<'a, S: CommandSource> ContextChain<'a, S> {
                     Self::run_modifier(modifier, &source, result_consumer, forked_mode)?;
                 next_sources.append(&mut to_add);
             }
+            if return_source.is_none() {
+                return_source = next_sources.iter().find(|s| s.is_return_mode()).cloned();
+            }
             if next_sources.is_empty() {
+                if let Some(return_source) = return_source {
+                    return_source.return_fallthrough();
+                }
                 return Ok(0);
             }
             current_sources = next_sources;
+        }
+
+        let is_custom = self
+            .execute
+            .command
+            .as_ref()
+            .is_some_and(|command| command.is_custom());
+        if return_source.is_some() && !is_custom {
+            // Only the first source runs, its result going to the frame being returned from.
+            let first = Arc::new(current_sources[0].with_frame_return_callback());
+            return Self::run_executable(&self.execute, &first, result_consumer, forked_mode);
         }
 
         let mut result = 0;

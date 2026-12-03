@@ -106,6 +106,7 @@ png = { version = "0.18.1", default-features = false }
 
 indexmap.workspace = true
 xxhash-rust.workspace = true
+stacker = "0.1.25"
 
 [target.'cfg(unix)'.dependencies]
 libc = { workspace = true }

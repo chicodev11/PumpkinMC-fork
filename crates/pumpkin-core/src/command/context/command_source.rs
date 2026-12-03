@@ -59,6 +59,8 @@ pub struct CommandSource {
     pub silent: bool,
     pub command_result_taker: ResultValueTaker,
     pub entity_anchor: EntityAnchor,
+    /// Vanilla `ChainModifiers.isReturn`, set by `return run`.
+    pub return_mode: bool,
 }
 
 impl CommandSource {
@@ -86,6 +88,7 @@ impl CommandSource {
             silent: false,
             command_result_taker: ResultValueTaker::new(),
             entity_anchor: EntityAnchor::Feet,
+            return_mode: false,
         }
     }
 
@@ -113,6 +116,7 @@ impl CommandSource {
             silent: false,
             command_result_taker: ResultValueTaker(Vec::new()),
             entity_anchor: EntityAnchor::Feet,
+            return_mode: false,
         }
     }
 
@@ -132,6 +136,7 @@ impl CommandSource {
             silent: self.silent,
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
+            return_mode: self.return_mode,
         }
     }
 
@@ -151,6 +156,7 @@ impl CommandSource {
             silent: true,
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
+            return_mode: self.return_mode,
         }
     }
 
@@ -172,6 +178,7 @@ impl CommandSource {
             silent: self.silent,
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
+            return_mode: self.return_mode,
         }
     }
 
@@ -191,6 +198,7 @@ impl CommandSource {
             silent: self.silent,
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
+            return_mode: self.return_mode,
         }
     }
 
@@ -210,6 +218,7 @@ impl CommandSource {
             silent: self.silent,
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
+            return_mode: self.return_mode,
         }
     }
 
@@ -237,6 +246,7 @@ impl CommandSource {
             silent: true,
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
+            return_mode: self.return_mode,
         }
     }
 
@@ -256,7 +266,15 @@ impl CommandSource {
             silent: self.silent,
             command_result_taker,
             entity_anchor: self.entity_anchor,
+            return_mode: self.return_mode,
         }
+    }
+
+    /// Returns this source in return mode (vanilla `ChainModifiers.setReturn`).
+    #[must_use]
+    pub const fn with_return_mode(mut self) -> Self {
+        self.return_mode = true;
+        self
     }
 
     /// Returns a new [`CommandSource`] with the specified entity anchor and
@@ -275,6 +293,7 @@ impl CommandSource {
             silent: true,
             command_result_taker: self.command_result_taker,
             entity_anchor,
+            return_mode: self.return_mode,
         }
     }
 
@@ -483,6 +502,20 @@ impl pumpkin_command::source::CommandSource for CommandSource {
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         }
         self.command_result_taker.call(result);
+    }
+
+    fn is_return_mode(&self) -> bool {
+        self.return_mode
+    }
+
+    fn return_fallthrough(&self) {
+        crate::command::frame::return_failure();
+        crate::command::frame::discard();
+    }
+
+    fn with_frame_return_callback(&self) -> Self {
+        self.clone()
+            .merge_command_result_taker(&crate::command::frame::return_value_consumer())
     }
 
     fn has_permission(&self, permission: &str) -> bool {
