@@ -256,8 +256,8 @@ pub struct World {
     pub entities: ArcSwap<Vec<Arc<dyn EntityBase>>>,
     pub(crate) entity_index: Arc<EntityIndex>,
     island_schedule: std::sync::Mutex<entity_islands::Schedule>,
-    /// The world's scoreboard, used for tracking scores, objectives, and display information.
-    pub scoreboard: std::sync::Mutex<Scoreboard>,
+    /// The server scoreboard, shared by every world like vanilla's single `ServerScoreboard`.
+    pub scoreboard: Arc<std::sync::Mutex<Scoreboard>>,
     /// The world's worldborder, defining the playable area and controlling its expansion or contraction.
     pub worldborder: std::sync::Mutex<Worldborder>,
     /// The world's time, including counting ticks for weather, time cycles, and statistics.
@@ -427,6 +427,35 @@ impl World {
         })
     }
 
+    /// Writes the server scoreboard (`data/minecraft/scoreboard.dat` of the world root). Only
+    /// the overworld writes it, as the scoreboard is shared by every world.
+    pub fn save_scoreboard(&self) {
+        if self.dimension.minecraft_name != Dimension::OVERWORLD.minecraft_name {
+            return;
+        }
+        let data = self
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_nbt();
+        if let Err(e) = pumpkin_world::world_info::data_files::write_saved_data(
+            &self.level.level_folder.root_folder,
+            "scoreboard",
+            data,
+            self.level_info.load().data_version,
+        ) {
+            error!("Failed to save scoreboard.dat: {e}");
+        }
+    }
+
+    /// Reads the server scoreboard from the world root, empty when there is none.
+    #[must_use]
+    pub fn read_scoreboard(root_folder: &std::path::Path) -> Scoreboard {
+        pumpkin_world::world_info::data_files::read_saved_data(root_folder, "scoreboard")
+            .map(|(data, _)| Scoreboard::from_nbt(&data))
+            .unwrap_or_default()
+    }
+
     /// Writes the raids' saved data (`data/minecraft/raids.dat`).
     pub fn save_raids(&self) {
         let data = self
@@ -467,6 +496,26 @@ impl World {
         dimension: Dimension,
         block_registry: Arc<BlockRegistry>,
         server: Weak<Server>,
+    ) -> Self {
+        Self::load_with_scoreboard(
+            level,
+            level_info,
+            dimension,
+            block_registry,
+            server,
+            Arc::default(),
+        )
+    }
+
+    /// Loads a world that uses the given server scoreboard.
+    #[must_use]
+    pub fn load_with_scoreboard(
+        level: Arc<Level>,
+        level_info: Arc<ArcSwap<LevelData>>,
+        dimension: Dimension,
+        block_registry: Arc<BlockRegistry>,
+        server: Weak<Server>,
+        scoreboard: Arc<std::sync::Mutex<Scoreboard>>,
     ) -> Self {
         let generation_settings = NoiseSettings::from_dimension(&dimension);
 
@@ -516,7 +565,7 @@ impl World {
             entities: ArcSwap::new(Arc::new(Vec::new())),
             entity_index: Arc::default(),
             island_schedule: std::sync::Mutex::default(),
-            scoreboard: std::sync::Mutex::new(Scoreboard::default()),
+            scoreboard,
             worldborder: std::sync::Mutex::new(worldborder),
             level_time: std::sync::Mutex::new(LevelTime::new()),
             handling_tick: std::sync::atomic::AtomicBool::new(false),
@@ -890,6 +939,7 @@ impl World {
 
         self.save_world_border();
         self.save_raids();
+        self.save_scoreboard();
 
         // Save portal POI to disk
         let save_result = self
@@ -8952,6 +9002,7 @@ impl World {
     pub async fn save(&self) {
         self.save_world_border();
         self.save_raids();
+        self.save_scoreboard();
         let entities = self.entities.load_full();
         self.save_entities_by_chunk(&entities, self.level.live_entity_chunk_positions())
             .await;

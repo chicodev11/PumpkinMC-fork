@@ -69,6 +69,15 @@ pub struct Style {
 }
 
 impl Style {
+    /// Reads a style from vanilla's `Style.Serializer` NBT form (the style keys alone).
+    #[must_use]
+    pub fn from_nbt_compound(compound: &pumpkin_nbt::NbtCompound) -> Self {
+        Self::deserialize(super::nbt_de::TagDeserializer(
+            &pumpkin_nbt::tag::NbtTag::Compound(compound.clone()),
+        ))
+        .unwrap_or_default()
+    }
+
     /// The style alone as vanilla's `Style.Serializer` writes it (e.g. a `styled` number
     /// format): the style keys of a component, without any content.
     #[must_use]

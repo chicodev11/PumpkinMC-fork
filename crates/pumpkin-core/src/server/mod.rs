@@ -473,6 +473,7 @@ impl Server {
             .load_all(&world_path, &enabled_packs, &server.recipe_manager);
 
         let mut worlds_vec = Vec::new();
+        let scoreboard = Arc::new(std::sync::Mutex::new(World::read_scoreboard(&world_path)));
         for dim in &server.dimensions {
             info!(
                 "Loading {}",
@@ -485,12 +486,13 @@ impl Server {
                 .datapack_manager
                 .with_dimension_type_attributes(dim.clone());
             let level = into_level(dim.clone(), &config, world_path.clone(), seed);
-            let world = Arc::new(World::load(
+            let world = Arc::new(World::load_with_scoreboard(
                 level.clone(),
                 server.level_info.clone(),
                 dim,
                 block_registry.clone(),
                 Arc::downgrade(&server),
+                scoreboard.clone(),
             ));
             let portal: Arc<dyn WorldPortalExt> = Arc::new(WorldPortal(world.clone()));
             level.world_portal.store(Arc::new(Some(portal)));
@@ -689,7 +691,19 @@ impl Server {
         {
             level.set_world_gen(generator);
         }
-        let world: World = World::load(level.clone(), l_info, dimension, registry, weak);
+        let scoreboard = self
+            .worlds
+            .load()
+            .first()
+            .map_or_else(Arc::default, |world| world.scoreboard.clone());
+        let world: World = World::load_with_scoreboard(
+            level.clone(),
+            l_info,
+            dimension,
+            registry,
+            weak,
+            scoreboard,
+        );
         let world = Arc::new(world);
         let portal: Arc<dyn WorldPortalExt> = Arc::new(WorldPortal(world.clone()));
         level.world_portal.store(Arc::new(Some(portal)));
