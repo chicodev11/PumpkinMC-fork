@@ -781,9 +781,25 @@ pub struct ScoreboardObjective {
     pub render_type: RenderType,
     pub number_format: Option<NumberFormat>,
     pub criterion: String,
+    /// Vanilla `displayAutoUpdate`: server-side only, never sent to clients.
+    pub display_auto_update: bool,
 }
 
 impl ScoreboardObjective {
+    /// Vanilla `Objective.getFormattedDisplayName`: the display name in square brackets,
+    /// with the objective name on hover.
+    #[must_use]
+    pub fn formatted_display_name(&self) -> TextComponent {
+        TextComponent::translate(
+            "chat.square_brackets",
+            [self.display_name.clone().hover_event(
+                pumpkin_util::text::hover::HoverEvent::show_text(TextComponent::text(
+                    self.name.clone(),
+                )),
+            )],
+        )
+    }
+
     #[must_use]
     pub fn new(
         name: impl Into<String>,
@@ -798,6 +814,7 @@ impl ScoreboardObjective {
             render_type,
             number_format,
             criterion: criterion.into(),
+            display_auto_update: false,
         }
     }
 }
