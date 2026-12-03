@@ -115,6 +115,8 @@ pub struct LivingEntity {
     pub experience_consumed: AtomicBool,
     /// The distance the entity has been falling.
     pub fall_distance: AtomicCell<f32>,
+    /// Vanilla `LivingEntity.fallFlyTicks` for non-player gliders (players keep their own).
+    pub fall_fly_ticks: AtomicI32,
     pub active_effects: std::sync::Mutex<FxHashMap<&'static StatusEffect, Effect>>,
     /// Vanilla `MobEffectInstance.hiddenEffect`: instances of an active effect that a stronger
     /// (or longer) one took over, nearest first; they come back when the covering one runs out.
@@ -548,6 +550,7 @@ impl LivingEntity {
             last_damage_taken: AtomicCell::new(0.0),
             absorption: AtomicCell::new(0.0),
             fall_distance: AtomicCell::new(0.0),
+            fall_fly_ticks: AtomicI32::new(0),
             death_time: AtomicU8::new(0),
             dead: AtomicBool::new(false),
             experience_consumed: AtomicBool::new(false),
@@ -2254,11 +2257,22 @@ impl LivingEntity {
         // Vanilla Mob.isEffectiveAi / Mannequin.isEffectiveAi: non-effective AI entities don't travel.
         let effective_ai = caller.is_effective_ai() && !client_controlled;
 
+        // Vanilla `aiStep`: `updateFallFlying` before travel. Players glide client-side and
+        // run their own `tick_fall_flying`.
+        let non_player = caller.get_player().is_none();
+        if non_player && self.entity.is_fall_flying() {
+            self.update_fall_flying(caller);
+        }
+
         if client_controlled {
             self.entity.velocity.store(Vector3::default());
         } else if effective_ai && !caller.get_mob().is_some_and(|mob| mob.travel(caller)) {
             // A mob with its own travel, e.g. the allay, replaces the default one
             self.travel(caller);
+        }
+
+        if non_player {
+            self.advance_fall_fly_ticks();
         }
 
         let suffocating = self.entity.tick_block_collisions(caller);
@@ -2389,9 +2403,150 @@ impl LivingEntity {
                 .has_tag(&tag::Fluid::MINECRAFT_LAVA);
         if self.entity.is_in_liquid() && should_swim_in_fluids && !stands_on_fluid {
             self.travel_in_fluid(caller, touching_water)
+        } else if self.entity.is_fall_flying() && caller.get_player().is_none() {
+            self.travel_fall_flying(caller)
         } else {
             self.travel_in_air(caller)
         }
+    }
+
+    /// Vanilla `LivingEntity.canGlideUsing` for each slot in `EquipmentSlot.VALUES` order: a
+    /// glider equipped in its own slot that the next damage would not break.
+    fn glider_slots(&self) -> Vec<EquipmentSlot> {
+        let equipment = self
+            .entity_equipment
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        [
+            EquipmentSlot::MAIN_HAND,
+            EquipmentSlot::OFF_HAND,
+            EquipmentSlot::FEET,
+            EquipmentSlot::LEGS,
+            EquipmentSlot::CHEST,
+            EquipmentSlot::HEAD,
+            EquipmentSlot::BODY,
+            EquipmentSlot::SADDLE,
+        ]
+        .into_iter()
+        .filter(|slot| {
+            let stack = equipment.get(slot);
+            stack
+                .get_data_component::<pumpkin_data::data_component_impl::GliderImpl>()
+                .is_some()
+                && stack
+                    .get_data_component::<EquippableImpl>()
+                    .is_some_and(|equippable| *equippable.slot == *slot)
+                && !stack.next_damage_will_break()
+        })
+        .collect()
+    }
+
+    /// Vanilla `LivingEntity.canGlide`.
+    fn can_glide(&self) -> bool {
+        !self.entity.on_ground.load(Relaxed)
+            && !self.entity.has_vehicle()
+            && !self.has_effect(&StatusEffect::LEVITATION)
+            && !self.glider_slots().is_empty()
+    }
+
+    /// Vanilla `LivingEntity.updateFallFlying` for non-player gliders.
+    fn update_fall_flying(&self, caller: &dyn EntityBase) {
+        self.entity.check_fall_distance_accumulation(self);
+        if !self.can_glide() {
+            self.entity.set_fall_flying(false);
+            return;
+        }
+        let ticks = self.fall_fly_ticks.load(Relaxed) + 1;
+        if ticks % 10 != 0 {
+            return;
+        }
+        if (ticks / 10) % 2 == 0 {
+            let slots = self.glider_slots();
+            if !slots.is_empty() {
+                let slot = &slots[rand::random_range(0..slots.len())];
+                self.damage_equipped_item(&self.entity.world.load(), slot, 1);
+            }
+        }
+        self.entity.world.load().emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::ElytraGlide.name(),
+            self.entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(caller),
+            },
+        );
+    }
+
+    /// The `fallFlyTicks` update at the end of vanilla `LivingEntity.tick`.
+    fn advance_fall_fly_ticks(&self) {
+        if self.entity.is_fall_flying() {
+            self.fall_fly_ticks.fetch_add(1, Relaxed);
+        } else {
+            self.fall_fly_ticks.store(0, Relaxed);
+        }
+    }
+
+    /// Vanilla `LivingEntity.travelFallFlying` for non-player gliders.
+    fn travel_fall_flying(&self, caller: &dyn EntityBase) -> f64 {
+        if caller.on_climbable() {
+            let friction = self.travel_in_air(caller);
+            self.entity.stop_fall_flying();
+            return friction;
+        }
+        let velocity = self.entity.velocity.load();
+        let last_speed = velocity.horizontal_length();
+        self.entity
+            .velocity
+            .store(self.update_fall_flying_movement(caller, velocity));
+        self.make_move(caller);
+        let new_speed = self.entity.velocity.load().horizontal_length();
+        // `handleFallFlyingCollisions`.
+        if self.entity.horizontal_collision.load(SeqCst) {
+            let damage = (last_speed - new_speed).mul_add(10.0, -3.0) as f32;
+            if damage > 0.0 {
+                self.entity
+                    .play_sound(Self::get_fall_damage_sound(caller, damage as i32));
+                caller.damage(caller, damage, DamageType::FLY_INTO_WALL);
+            }
+        }
+        1.0
+    }
+
+    /// Vanilla `LivingEntity.updateFallFlyingMovement`.
+    fn update_fall_flying_movement(
+        &self,
+        caller: &dyn EntityBase,
+        movement: Vector3<f64>,
+    ) -> Vector3<f64> {
+        let pitch = self.entity.pitch.load();
+        let look = Vector3::rotation_vector(f64::from(pitch), f64::from(self.entity.yaw.load()));
+        let pitch_radians = pitch * 0.017_453_292;
+        let look_horizontal = look.x.hypot(look.z);
+        let speed = movement.horizontal_length();
+        let gravity = self.get_effective_gravity(caller);
+        let lift = f64::from(pitch_radians).cos().powi(2);
+        let mut movement = movement;
+        movement.y += gravity * lift.mul_add(0.75, -1.0);
+        if movement.y < 0.0 && look_horizontal > 0.0 {
+            let convert = movement.y * -0.1 * lift;
+            movement = movement.add(&Vector3::new(
+                look.x * convert / look_horizontal,
+                convert,
+                look.z * convert / look_horizontal,
+            ));
+        }
+        if pitch_radians < 0.0 && look_horizontal > 0.0 {
+            let convert = speed * f64::from(-pitch_radians.sin()) * 0.04;
+            movement = movement.add(&Vector3::new(
+                -look.x * convert / look_horizontal,
+                convert * 3.2,
+                -look.z * convert / look_horizontal,
+            ));
+        }
+        if look_horizontal > 0.0 {
+            movement.x += (look.x / look_horizontal).mul_add(speed, -movement.x) * 0.1;
+            movement.z += (look.z / look_horizontal).mul_add(speed, -movement.z) * 0.1;
+        }
+        movement.multiply(f64::from(0.99f32), f64::from(0.98f32), f64::from(0.99f32))
     }
 
     pub(crate) fn compute_modified_friction(friction: f32, modifier: f32) -> f64 {

@@ -672,6 +672,12 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         self.get_entity().is_alive() && self.can_hit()
     }
 
+    /// Vanilla `Entity.fallDistance` for an entity that keeps its own outside `LivingEntity`
+    /// (falling blocks).
+    fn own_fall_distance(&self) -> Option<&AtomicCell<f64>> {
+        None
+    }
+
     /// What a projectile hitting this entity does instead of hitting it.
     fn deflection(&self, _projectile: &dyn EntityBase) -> ProjectileDeflection {
         projectile_deflection::default_deflection(self.get_entity())
@@ -1490,6 +1496,24 @@ pub fn position_riders(vehicle: &dyn EntityBase) {
     }
 }
 
+/// Vanilla `Entity.fallDistance` of any entity: the living one, a falling block's own, else 0.
+#[must_use]
+pub fn fall_distance(entity: &dyn EntityBase) -> f64 {
+    entity.get_living_entity().map_or_else(
+        || entity.own_fall_distance().map_or(0.0, AtomicCell::load),
+        |living| f64::from(living.fall_distance.load()),
+    )
+}
+
+/// Sets vanilla `Entity.fallDistance` on an entity that tracks one.
+pub fn set_fall_distance(entity: &dyn EntityBase, distance: f64) {
+    if let Some(living) = entity.get_living_entity() {
+        living.fall_distance.store(distance as f32);
+    } else if let Some(own) = entity.own_fall_distance() {
+        own.store(distance);
+    }
+}
+
 /// The end of a ridden entity's own tick: it stays on its seat and builds no fall.
 pub fn ride_tick(entity: &dyn EntityBase) {
     let Some(vehicle) = entity.get_entity().get_vehicle() else {
@@ -1497,9 +1521,7 @@ pub fn ride_tick(entity: &dyn EntityBase) {
     };
     let base = entity.get_entity();
     base.velocity.store(Vector3::default());
-    if let Some(living) = entity.get_living_entity() {
-        living.fall_distance.store(0.0);
-    }
+    set_fall_distance(entity, 0.0);
     position_rider(vehicle.as_ref(), entity);
     if let Some(mob) = entity.get_mob() {
         mob.mob_ride_tick();
@@ -3244,9 +3266,7 @@ impl Entity {
         let in_water = in_fluid[0];
 
         if in_water {
-            if let Some(living) = caller.get_living_entity() {
-                living.fall_distance.store(0.0);
-            }
+            set_fall_distance(caller, 0.0);
 
             if !self.touching_water.load(Ordering::SeqCst)
                 && !self.first_tick.load(Ordering::Relaxed)
@@ -3263,11 +3283,11 @@ impl Entity {
 
         let in_lava = in_fluid[1];
 
-        if in_lava && let Some(living) = caller.get_living_entity() {
-            let halved_fall = living.fall_distance.load() / 2.0;
+        if in_lava {
+            let halved_fall = fall_distance(caller) / 2.0;
 
             if halved_fall != 0.0 {
-                living.fall_distance.store(halved_fall);
+                set_fall_distance(caller, halved_fall);
             }
         }
 
@@ -3594,11 +3614,8 @@ impl Entity {
         from: Vector3<f64>,
         movement: Vector3<f64>,
     ) {
-        let Some(living) = caller.get_living_entity() else {
-            return;
-        };
         let length_squared = movement.length_squared();
-        if living.fall_distance.load() == 0.0 || length_squared < 1.0 {
+        if fall_distance(caller) == 0.0 || length_squared < 1.0 {
             return;
         }
         let length = length_squared.sqrt().min(8.0);
@@ -3623,7 +3640,7 @@ impl Entity {
             pumpkin_world::clip::ClipFluid::Water,
         ));
         if !hit.is_miss {
-            living.fall_distance.store(0.0);
+            set_fall_distance(caller, 0.0);
         }
     }
 
@@ -6796,10 +6813,17 @@ impl Entity {
         self.set_on_fire(false);
     }
 
-    pub fn slow_movement(&self, state: &BlockState, multiplier: Vector3<f64>) {
+    /// Vanilla `Entity.makeStuckInBlock` (with the player and spider overrides); `caller` is
+    /// the entity itself.
+    pub fn slow_movement(
+        &self,
+        caller: &dyn EntityBase,
+        state: &BlockState,
+        multiplier: Vector3<f64>,
+    ) {
         match self.entity_type.id {
             v if v == EntityType::PLAYER.id => {
-                if let Some(player_entity) = self.get_player() {
+                if let Some(player_entity) = caller.get_player() {
                     // Vanilla `Player.makeStuckInBlock` ends an impulse, flying or not.
                     player_entity
                         .living_entity
@@ -6819,9 +6843,7 @@ impl Entity {
             }
             _ => {}
         }
-        if let Some(living) = self.get_living_entity() {
-            living.fall_distance.store(0f32);
-        }
+        set_fall_distance(caller, 0.0);
         self.movement_multiplier.store(multiplier);
     }
 

@@ -96,7 +96,7 @@ impl BlockBehaviour for PowderSnowBlock {
         if args.entity.get_living_entity().is_none()
             || args.world.get_block(&entity.block_pos.load()) == &pumpkin_data::Block::POWDER_SNOW
         {
-            entity.slow_movement(args.state, Vector3::new(0.9, 1.5, 0.9));
+            entity.slow_movement(args.entity, args.state, Vector3::new(0.9, 1.5, 0.9));
         }
 
         if entity.fire_ticks.load(std::sync::atomic::Ordering::Relaxed) > 0 {

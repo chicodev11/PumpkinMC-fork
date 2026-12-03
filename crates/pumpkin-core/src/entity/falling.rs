@@ -576,7 +576,13 @@ impl EntityBase for FallingEntity {
         );
     }
 
+    fn own_fall_distance(&self) -> Option<&AtomicCell<f64>> {
+        Some(&self.fall_distance)
+    }
+
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
+        // `Entity.saveWithoutId` writes every entity's `fall_distance`.
+        nbt.put_double("fall_distance", self.fall_distance.load());
         nbt.put_compound("BlockState", state_to_nbt(self.block_state_id.load()));
         nbt.put_int("Time", self.time.load(Ordering::Relaxed));
         nbt.put_bool("DropItem", self.drop_item.load(Ordering::Relaxed));
@@ -592,6 +598,8 @@ impl EntityBase for FallingEntity {
     }
 
     fn read_custom_nbt(&self, nbt: &NbtCompound) {
+        self.fall_distance
+            .store(nbt.get_double("fall_distance").unwrap_or(0.0));
         let state_id = state_from_nbt(nbt);
         self.block_state_id.store(state_id);
         self.entity
