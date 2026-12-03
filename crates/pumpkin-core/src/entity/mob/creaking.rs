@@ -260,6 +260,17 @@ impl CreakingEntity {
         false
     }
 
+    /// Vanilla `playerIsStuckInYou` over the brain's `NEAREST_PLAYERS` memory.
+    pub fn player_is_stuck_in_you_nearby(&self) -> bool {
+        let players = self.mob_entity.with_brain(self, |brain| {
+            brain
+                .get(types::NEAREST_PLAYERS)
+                .cloned()
+                .unwrap_or_default()
+        });
+        self.player_is_stuck_in_you(&players)
+    }
+
     pub fn is_looking_at_me(&self, player: &Player) -> bool {
         let creaking_entity = &self.mob_entity.living_entity.entity;
         let creaking_pos = creaking_entity.pos.load();
@@ -543,7 +554,7 @@ impl Mob for CreakingEntity {
             let has_protection = world.get_block_entity(&home_pos).is_some_and(|be| {
                 be.as_any()
                     .downcast_ref::<CreakingHeartBlockEntity>()
-                    .is_some_and(|heart_be| heart_be.is_protector(entity.entity_uuid))
+                    .is_some_and(|heart_be| heart_be.is_protector(&world, entity.entity_uuid))
             });
 
             if !has_protection {
@@ -582,7 +593,7 @@ impl Mob for CreakingEntity {
                 if let Some(home_pos) = self.get_home_pos()
                     && let Some(be) = world.get_block_entity(&home_pos)
                     && let Some(heart_be) = be.as_any().downcast_ref::<CreakingHeartBlockEntity>()
-                    && heart_be.is_protector(entity.entity_uuid)
+                    && heart_be.is_protector(&world, entity.entity_uuid)
                 {
                     heart_be.creaking_hurt(&world);
                     self.play_sound(Sound::EntityCreakingSway);

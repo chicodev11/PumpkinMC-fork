@@ -895,6 +895,15 @@ impl<'a> Explosion<'a> {
                     }
                     let pumpkin_block = world.block_registry.get_pumpkin_block(block.id);
 
+                    if block == &Block::CREAKING_HEART {
+                        crate::block::entities::creaking_heart::CreakingHeartBlockEntity::explosion_hit(
+                            world,
+                            pos,
+                            state.id,
+                            indirect.get().and_then(|cause| cause.get_player()),
+                        );
+                    }
+
                     // Vanilla `Block.onExplosionHit`: `spawnAfterBreak` (XP only when the indirect
                     // source is a player), then the drops.
                     if pumpkin_block.is_none_or(|s| s.should_drop_items_on_explosion()) {

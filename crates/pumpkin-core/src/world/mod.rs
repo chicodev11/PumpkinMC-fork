@@ -6893,6 +6893,14 @@ impl World {
             true
         };
 
+        if broken_block == &Block::CREAKING_HEART {
+            crate::block::entities::creaking_heart::CreakingHeartBlockEntity::player_will_destroy(
+                self,
+                position,
+                broken_block_state.id,
+                cause.map(|player| &**player),
+            );
+        }
         let broken_block_state =
             crate::block::blocks::decorated_pot::DecoratedPotBlock::player_will_destroy(
                 self,
