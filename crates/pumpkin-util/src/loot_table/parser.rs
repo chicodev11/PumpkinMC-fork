@@ -9,6 +9,23 @@ use super::{
 
 const MAX_PREDICATE_DEPTH: usize = 128;
 
+/// The functions the evaluator reads from their JSON when it runs.
+const JSON_FUNCTIONS: &[&str] = &[
+    "enchant_randomly",
+    "enchant_with_levels",
+    "set_enchantments",
+    "set_damage",
+    "set_potion",
+    "set_ominous_bottle_amplifier",
+    "set_instrument",
+    "set_name",
+    "set_components",
+    "copy_state",
+    "filtered",
+    "discard",
+    "exploration_map",
+];
+
 /// Parses loot tables while preserving composite entries and nested table references.
 #[must_use]
 pub fn parse_loot_table(json: &str) -> Option<Table> {
@@ -103,7 +120,9 @@ fn level_based_chance(value: &Value) -> Option<(f32, f32)> {
     None
 }
 
-fn provider(value: &Value) -> Option<LootNumberProvider> {
+/// A loot number provider: a constant, `uniform` or `binomial`.
+#[must_use]
+pub fn provider(value: &Value) -> Option<LootNumberProvider> {
     if let Some(value) = scalar(value) {
         return Some(LootNumberProvider::Constant(value));
     }
@@ -559,6 +578,7 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
                     "set_stew_effect" => {
                         LootFunctionKind::SetStewEffect(stew_effects(function)?.into())
                     }
+                    name if JSON_FUNCTIONS.contains(&name) => LootFunctionKind::Json,
                     _ => return None,
                 };
                 let enchantment = function
@@ -573,6 +593,7 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
                         _ => None,
                     });
                 Some(Function {
+                    json: matches!(kind, LootFunctionKind::Json).then(|| function.clone()),
                     kind,
                     enchantment,
                     condition: self.conditions(function),

@@ -1061,3 +1061,109 @@ fn vanilla_tables_roll_from_their_random_sequence() {
     };
     assert_eq!(count(12345), count(12345));
 }
+
+fn function_drops(item: &str, functions: &str, seed: i64) -> Vec<ItemStack> {
+    let json = format!(
+        r#"{{"pools":[{{"rolls":1,"entries":[{{"type":"minecraft:item","name":"{item}","functions":{functions}}}]}}]}}"#
+    );
+    generate_dynamic_loot(&parse_loot_table(&json).unwrap(), seed)
+}
+
+#[test]
+fn json_loot_functions_set_components_like_vanilla() {
+    use pumpkin_data::data_component_impl::{
+        DamageImpl, EnchantmentsImpl, PotionContentsImpl, StoredEnchantmentsImpl,
+    };
+    for seed in 0..16 {
+        // `enchant_randomly` turns any count of books into one enchanted book.
+        let drops = function_drops(
+            "minecraft:book",
+            r#"[{"function":"minecraft:set_count","count":3},{"function":"minecraft:enchant_randomly","options":"minecraft:soul_speed"}]"#,
+            seed,
+        );
+        assert_eq!(drops.len(), 1);
+        assert_eq!(drops[0].item, &Item::ENCHANTED_BOOK);
+        assert_eq!(drops[0].item_count, 1);
+        let stored = drops[0]
+            .get_data_component::<StoredEnchantmentsImpl>()
+            .unwrap();
+        assert_eq!(stored.enchantment.len(), 1);
+        assert!(stored.enchantment[0].0 == &pumpkin_data::Enchantment::SOUL_SPEED);
+        assert!((1..=3).contains(&stored.enchantment[0].1));
+
+        let drops = function_drops(
+            "minecraft:bow",
+            r#"[{"function":"minecraft:set_enchantments","enchantments":{"minecraft:power":2}},{"function":"minecraft:set_damage","damage":0.5}]"#,
+            seed,
+        );
+        let enchantments = drops[0].get_data_component::<EnchantmentsImpl>().unwrap();
+        assert!(enchantments.enchantment.as_ref() == [(&pumpkin_data::Enchantment::POWER, 2)]);
+        // `floor((1 - 0.5) * 384)`.
+        assert_eq!(
+            drops[0].get_data_component::<DamageImpl>().unwrap().damage,
+            192
+        );
+
+        let drops = function_drops(
+            "minecraft:diamond_sword",
+            r##"[{"function":"minecraft:enchant_with_levels","levels":30,"options":"#minecraft:on_random_loot"}]"##,
+            seed,
+        );
+        let enchantments = drops[0].get_data_component::<EnchantmentsImpl>().unwrap();
+        assert!(!enchantments.enchantment.is_empty());
+        for (index, (a, _)) in enchantments.enchantment.iter().enumerate() {
+            for (b, _) in &enchantments.enchantment[index + 1..] {
+                assert!(a.are_compatible(b), "{} and {}", a.name, b.name);
+            }
+        }
+
+        let drops = function_drops(
+            "minecraft:lingering_potion",
+            r#"[{"function":"minecraft:set_potion","id":"minecraft:wind_charged"}]"#,
+            seed,
+        );
+        assert!(
+            drops[0]
+                .get_data_component::<PotionContentsImpl>()
+                .unwrap()
+                .potion_id
+                .is_some()
+        );
+    }
+}
+
+#[test]
+fn filtered_discards_a_map_without_a_map_id() {
+    let filter = r#"{"function":"minecraft:filtered","item_filter":{"predicates":{"minecraft:map_id":{}}},"on_fail":{"type":"minecraft:discard"}}"#;
+    assert!(function_drops("minecraft:map", &format!("[{filter}]"), 0).is_empty());
+    let drops = function_drops(
+        "minecraft:filled_map",
+        &format!(
+            r#"[{{"function":"minecraft:set_components","components":{{"minecraft:map_id":5}}}},{filter}]"#
+        ),
+        0,
+    );
+    assert_eq!(drops.len(), 1);
+    assert_eq!(drops[0].item, &Item::FILLED_MAP);
+}
+
+#[test]
+fn generated_tables_keep_their_component_functions() {
+    use pumpkin_data::data_component_impl::StoredEnchantmentsImpl;
+    let table = get_loot_table("chests/simple_dungeon").unwrap();
+    let mut books = 0;
+    for seed in 0..64 {
+        for stack in table.generate_loot(seed) {
+            assert_ne!(stack.item, &Item::BOOK);
+            if stack.item == &Item::ENCHANTED_BOOK {
+                books += 1;
+                assert!(
+                    stack
+                        .get_data_component::<StoredEnchantmentsImpl>()
+                        .is_some()
+                );
+            }
+        }
+    }
+    assert!(books > 0);
+}

@@ -564,6 +564,26 @@ pub(super) fn matches_tool(predicate: &Value, params: &LootContextParameters<'_>
     item_matches(tool, predicate)
 }
 
+/// Vanilla `DataComponentPredicate.Type` ids with their own predicate; any other component id
+/// in `predicates` only asks that the stack has the component.
+const COMPONENT_PREDICATE_TYPES: &[&str] = &[
+    "damage",
+    "enchantments",
+    "stored_enchantments",
+    "potion_contents",
+    "custom_data",
+    "container",
+    "bundle_contents",
+    "firework_explosion",
+    "fireworks",
+    "writable_book_content",
+    "written_book_content",
+    "attribute_modifiers",
+    "trim",
+    "jukebox_playable",
+    "villager/variant",
+];
+
 pub(super) fn item_matches(tool: &ItemStack, predicate: &Value) -> bool {
     let Some(predicate) = predicate.as_object() else {
         return false;
@@ -611,6 +631,13 @@ pub(super) fn item_matches(tool: &ItemStack, predicate: &Value) -> bool {
                         "stored_enchantments" => match_enchantments(tool, requirements, true),
                         "damage" => match_damage(tool, requirements),
                         "custom_data" => match_custom_data(tool, requirements),
+                        other if !COMPONENT_PREDICATE_TYPES.contains(&other) => {
+                            // A plain component id: vanilla `AnyValue`, the stack has it.
+                            !tool.is_empty()
+                                && DataComponent::try_from_name(key).is_some_and(|component| {
+                                    get_item_data_component(tool, component).is_some()
+                                })
+                        }
                         _ => false,
                     }
                 })

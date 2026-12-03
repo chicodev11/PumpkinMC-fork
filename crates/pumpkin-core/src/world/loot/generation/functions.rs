@@ -1,0 +1,515 @@
+//! The loot functions the evaluator reads from their JSON (`LootFunctionKind::Json`).
+
+use std::borrow::Cow;
+
+use pumpkin_data::{
+    Enchantment,
+    data_component::DataComponent,
+    data_component_impl::{
+        BlockStateImpl, CustomNameImpl, EnchantableImpl, EnchantmentsImpl, InstrumentImpl,
+        ItemNameImpl, OminousBottleAmplifierImpl, PotionContentsImpl, StoredEnchantmentsImpl,
+        read_data,
+    },
+    item::Item,
+    item_stack::ItemStack,
+    tag::{RegistryKey, get_tag_values},
+};
+use pumpkin_util::{
+    loot_table::{LootNumberProvider, parser::provider},
+    random::RandomImpl,
+    text::TextComponent,
+};
+use serde_json::Value;
+
+use super::Generator;
+use crate::world::loot::predicates::{item_matches, json_to_nbt};
+
+type Levels = Vec<(&'static Enchantment, i32)>;
+
+fn kind(function: &Value) -> &str {
+    function
+        .get("type")
+        .or_else(|| function.get("function"))
+        .and_then(Value::as_str)
+        .map_or("", |name| name.trim_start_matches("minecraft:"))
+}
+
+fn number(function: &Value, field: &str) -> Option<LootNumberProvider> {
+    provider(function.get(field)?)
+}
+
+/// Vanilla `Mth.nextInt(random, min, max)`: no draw when `min >= max`.
+fn next_int(rng: &mut impl RandomImpl, min: i32, max: i32) -> i32 {
+    if min >= max {
+        min
+    } else {
+        rng.next_bounded_i32(max - min + 1) + min
+    }
+}
+
+/// A registry `HolderSet` in its JSON forms (`#tag`, one id, or a list), as names in order.
+fn holder_names(value: &Value, registry: RegistryKey) -> Vec<&str> {
+    match value {
+        Value::String(name) => name.strip_prefix('#').map_or_else(
+            || vec![name.as_str()],
+            |tag| get_tag_values(registry, tag).unwrap_or_default().to_vec(),
+        ),
+        Value::Array(names) => names.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The enchantments `options` names, or the whole registry in its order when it is absent.
+fn enchantment_options(options: Option<&Value>) -> Vec<&'static Enchantment> {
+    options.map_or_else(
+        || Enchantment::all().copied().collect(),
+        |options| {
+            holder_names(options, RegistryKey::Enchantment)
+                .into_iter()
+                .filter_map(Enchantment::from_name)
+                .collect()
+        },
+    )
+}
+
+/// Vanilla `EnchantmentHelper.updateEnchantments`: an enchanted book keeps its enchantments in
+/// `stored_enchantments`.
+fn update_enchantments(stack: &mut ItemStack, update: impl FnOnce(&mut Levels)) {
+    let stored = stack.item == &Item::ENCHANTED_BOOK;
+    let mut enchantments = if stored {
+        stack
+            .get_data_component::<StoredEnchantmentsImpl>()
+            .map(|component| component.enchantment.to_vec())
+    } else {
+        stack
+            .get_data_component::<EnchantmentsImpl>()
+            .map(|component| component.enchantment.to_vec())
+    }
+    .unwrap_or_default();
+    update(&mut enchantments);
+    let id = if stored {
+        DataComponent::StoredEnchantments
+    } else {
+        DataComponent::Enchantments
+    };
+    if enchantments.is_empty() {
+        // The prototype's own (empty) value: no patch entry.
+        stack.patch.retain(|(patched, _)| *patched != id);
+    } else if stored {
+        stack.set_data_component(StoredEnchantmentsImpl {
+            enchantment: Cow::Owned(enchantments),
+        });
+    } else {
+        stack.set_data_component(EnchantmentsImpl {
+            enchantment: Cow::Owned(enchantments),
+        });
+    }
+}
+
+/// Vanilla `ItemEnchantments.Mutable.upgrade`.
+fn upgrade(enchantments: &mut Levels, enchantment: &'static Enchantment, level: i32) {
+    if level <= 0 {
+        return;
+    }
+    let level = level.min(255);
+    if let Some((_, old)) = enchantments.iter_mut().find(|(e, _)| *e == enchantment) {
+        *old = (*old).max(level);
+    } else {
+        enchantments.push((enchantment, level));
+    }
+}
+
+/// Vanilla `ItemEnchantments.Mutable.set`.
+fn set_level(enchantments: &mut Levels, enchantment: &'static Enchantment, level: i32) {
+    if level <= 0 {
+        enchantments.retain(|(e, _)| *e != enchantment);
+    } else if let Some((_, old)) = enchantments.iter_mut().find(|(e, _)| *e == enchantment) {
+        *old = level.min(255);
+    } else {
+        enchantments.push((enchantment, level.min(255)));
+    }
+}
+
+/// Vanilla `WeightedRandom.getRandomItem`: no draw when the total weight is 0.
+fn weighted(rng: &mut impl RandomImpl, list: &Levels) -> Option<(&'static Enchantment, i32)> {
+    let total: i32 = list.iter().map(|(enchantment, _)| enchantment.weight).sum();
+    if total <= 0 {
+        return None;
+    }
+    let mut selected = rng.next_bounded_i32(total);
+    for &(enchantment, level) in list {
+        selected -= enchantment.weight;
+        if selected < 0 {
+            return Some((enchantment, level));
+        }
+    }
+    None
+}
+
+/// Vanilla `EnchantmentHelper.selectEnchantment`.
+pub(super) fn select_enchantment(
+    rng: &mut impl RandomImpl,
+    stack: &ItemStack,
+    cost: i32,
+    source: &[&'static Enchantment],
+) -> Levels {
+    let mut result = Vec::new();
+    let Some(enchantable) = stack.get_data_component::<EnchantableImpl>() else {
+        return result;
+    };
+    let value = enchantable.value;
+    let mut cost =
+        cost + 1 + rng.next_bounded_i32(value / 4 + 1) + rng.next_bounded_i32(value / 4 + 1);
+    let spread = (rng.next_f32() + rng.next_f32() - 1.0) * 0.15;
+    cost = (cost as f32 + cost as f32 * spread)
+        .round()
+        .clamp(1.0, i32::MAX as f32) as i32;
+    // `getAvailableEnchantmentResults`: primary items, or any enchantment for a book.
+    let is_book = stack.item == &Item::BOOK;
+    let mut available: Levels = Vec::new();
+    for &enchantment in source {
+        if !(is_book || enchantment.is_primary_item(stack.item)) {
+            continue;
+        }
+        for level in (1..=enchantment.max_level).rev() {
+            if cost >= enchantment.min_cost.calculate(level)
+                && cost <= enchantment.max_cost.calculate(level)
+            {
+                available.push((enchantment, level));
+                break;
+            }
+        }
+    }
+    if available.is_empty() {
+        return result;
+    }
+    result.extend(weighted(rng, &available));
+    while rng.next_bounded_i32(50) <= cost {
+        // `filterCompatibleEnchantments` with the last pick.
+        if let Some(&(last, _)) = result.last() {
+            available.retain(|(enchantment, _)| last.are_compatible(enchantment));
+        }
+        if available.is_empty() {
+            break;
+        }
+        result.extend(weighted(rng, &available));
+        cost /= 2;
+    }
+    result
+}
+
+impl Generator<'_, '_> {
+    /// Runs one JSON function on `stack` (with its loot count in `count`). Its `conditions`
+    /// were tested by the caller.
+    pub(super) fn run_json(&mut self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
+        match kind(function) {
+            "enchant_randomly" => self.enchant_randomly(stack, count, function),
+            "enchant_with_levels" => self.enchant_with_levels(stack, count, function),
+            "set_enchantments" => self.set_enchantments(stack, function),
+            "set_damage" => self.set_damage(stack, function),
+            "set_potion" => set_potion(stack, function),
+            "set_ominous_bottle_amplifier" => {
+                // Vanilla `SetOminousBottleAmplifierFunction.run`.
+                if let Some(amplifier) = number(function, "amplifier") {
+                    let amplifier = self.number_int(amplifier).clamp(0, 4);
+                    stack.set_data_component(OminousBottleAmplifierImpl { amplifier });
+                }
+            }
+            "set_instrument" => self.set_instrument(stack, function),
+            "set_name" => set_name(stack, function),
+            "set_components" => set_components(stack, function),
+            "copy_state" => self.copy_state(stack, function),
+            "filtered" => self.filtered(stack, count, function),
+            // Vanilla `DiscardItem.run`: `ItemStack.EMPTY`.
+            "discard" => {
+                *stack = ItemStack::EMPTY.clone();
+                *count = 0;
+            }
+            // `ExplorationMapFunction` needs `findNearestMapStructure` and map rendering. Until
+            // then the blank map stays, as when vanilla finds no structure, and the `filtered`
+            // after it in the vanilla tables discards it.
+            "exploration_map" => {}
+            other => tracing::warn!("Unsupported loot function {other}"),
+        }
+    }
+
+    /// Vanilla `EnchantRandomlyFunction.run` and `enchantItem`: a book becomes a single
+    /// enchanted book.
+    fn enchant_randomly(&mut self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
+        let is_book = stack.item == &Item::BOOK;
+        let only_compatible = function
+            .get("only_compatible")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
+        let check_compatibility = !is_book && only_compatible;
+        let candidates: Vec<_> = enchantment_options(function.get("options"))
+            .into_iter()
+            .filter(|candidate| !check_compatibility || candidate.can_enchant(stack.item))
+            .collect();
+        // `Util.getRandomSafe`.
+        if candidates.is_empty() {
+            tracing::warn!(
+                "Couldn't find a compatible enchantment for {}",
+                stack.item.registry_key
+            );
+            return;
+        }
+        let enchantment = candidates[self.rng.next_bounded_i32(candidates.len() as i32) as usize];
+        let level = next_int(self.rng, 1, enchantment.max_level);
+        if is_book {
+            *stack = ItemStack::new(1, &Item::ENCHANTED_BOOK);
+            *count = 1;
+        }
+        update_enchantments(stack, |enchantments| {
+            upgrade(enchantments, enchantment, level);
+        });
+    }
+
+    /// Vanilla `EnchantWithLevelsFunction.run` and `EnchantmentHelper.enchantItem`: the whole
+    /// registry when `options` is absent, and a book becomes a single enchanted book.
+    fn enchant_with_levels(&mut self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
+        let Some(levels) = number(function, "levels") else {
+            return;
+        };
+        let cost = self.number_int(levels);
+        let source = enchantment_options(function.get("options"));
+        let enchantments = if *count <= 0 || stack.is_empty() {
+            Vec::new()
+        } else {
+            select_enchantment(self.rng, stack, cost, &source)
+        };
+        if stack.item == &Item::BOOK {
+            *stack = ItemStack::new(1, &Item::ENCHANTED_BOOK);
+            *count = 1;
+        }
+        update_enchantments(stack, |current| {
+            for (enchantment, level) in enchantments {
+                upgrade(current, enchantment, level);
+            }
+        });
+    }
+
+    /// Vanilla `SetEnchantmentsFunction.run`: a book becomes an enchanted book, keeping its count
+    /// and components (`transmuteCopy`).
+    fn set_enchantments(&mut self, stack: &mut ItemStack, function: &Value) {
+        if stack.item == &Item::BOOK {
+            let mut book = ItemStack::new(1, &Item::ENCHANTED_BOOK);
+            book.patch = std::mem::take(&mut stack.patch);
+            *stack = book;
+        }
+        let add = function
+            .get("add")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let mut levels = Vec::new();
+        if let Some(enchantments) = function.get("enchantments").and_then(Value::as_object) {
+            for (name, level) in enchantments {
+                let (Some(enchantment), Some(level)) =
+                    (Enchantment::from_name(name), provider(level))
+                else {
+                    continue;
+                };
+                levels.push((enchantment, self.number_int(level)));
+            }
+        }
+        update_enchantments(stack, |current| {
+            for (enchantment, level) in levels {
+                let old = current
+                    .iter()
+                    .find(|(e, _)| *e == enchantment)
+                    .map_or(0, |(_, level)| *level);
+                let level = if add { old + level } else { level };
+                set_level(current, enchantment, level.clamp(0, 255));
+            }
+        });
+    }
+
+    /// Vanilla `SetItemDamageFunction.run`.
+    fn set_damage(&mut self, stack: &mut ItemStack, function: &Value) {
+        let Some(damage) = number(function, "damage") else {
+            return;
+        };
+        // `ItemStack.isDamageableItem`.
+        let damageable = stack.is_damageable()
+            && !stack.is_unbreakable()
+            && stack.has_data_component(DataComponent::Damage);
+        if !damageable {
+            tracing::warn!(
+                "Couldn't set damage of loot item {}",
+                stack.item.registry_key
+            );
+            return;
+        }
+        let max_damage = stack.get_max_damage().unwrap_or(0);
+        let add = function
+            .get("add")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        let base = if add {
+            1.0 - stack.get_damage() as f32 / max_damage as f32
+        } else {
+            0.0
+        };
+        let pct = 1.0 - (self.number_float(damage) + base).clamp(0.0, 1.0);
+        stack.set_damage((pct * max_damage as f32).floor() as i32);
+    }
+
+    /// Vanilla `SetInstrumentFunction.run`: `HolderSet.getRandomElement`.
+    fn set_instrument(&mut self, stack: &mut ItemStack, function: &Value) {
+        let options: Vec<&str> = function
+            .get("options")
+            .map(|options| holder_names(options, RegistryKey::Instrument))
+            .unwrap_or_default();
+        if options.is_empty() {
+            return;
+        }
+        let name = options[self.rng.next_bounded_i32(options.len() as i32) as usize];
+        let name = if name.contains(':') {
+            name.to_owned()
+        } else {
+            format!("minecraft:{name}")
+        };
+        stack.set_data_component(InstrumentImpl {
+            instrument: Cow::Owned(name),
+        });
+    }
+
+    /// Vanilla `CopyBlockState.run`: the listed properties of the broken state.
+    fn copy_state(&self, stack: &mut ItemStack, function: &Value) {
+        let Some(state) = self.params.block_state else {
+            return;
+        };
+        let names: Vec<&str> = function
+            .get("properties")
+            .and_then(Value::as_array)
+            .map(|names| names.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        let block = pumpkin_data::Block::from_state_id(state.id);
+        let Some(properties) = block.properties(state.id) else {
+            return;
+        };
+        let mut copied = stack
+            .get_data_component::<BlockStateImpl>()
+            .map_or_else(Vec::new, |component| component.properties.to_vec());
+        let properties = properties.to_props();
+        for name in names {
+            let Some(property) = properties
+                .iter()
+                .find(|property| property.key_str() == name)
+            else {
+                continue;
+            };
+            let value = Cow::Borrowed(property.value_str());
+            if let Some((_, old)) = copied.iter_mut().find(|(key, _)| key == name) {
+                *old = value;
+            } else {
+                copied.push((Cow::Owned(name.to_owned()), value));
+            }
+        }
+        stack.set_data_component(BlockStateImpl {
+            properties: Cow::Owned(copied),
+        });
+    }
+
+    /// Vanilla `FilteredFunction.run`: `on_pass` or `on_fail` by the item predicate.
+    fn filtered(&mut self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
+        let filter = function.get("item_filter").unwrap_or(&Value::Null);
+        let mut tested = stack.clone();
+        tested.item_count = u8::try_from((*count).max(0)).unwrap_or(u8::MAX);
+        let branch = if *count > 0 && item_matches(&tested, filter) {
+            function.get("on_pass")
+        } else {
+            function.get("on_fail")
+        };
+        let Some(branch) = branch else {
+            return;
+        };
+        let branch = match branch {
+            Value::Array(functions) => functions.as_slice(),
+            function => std::slice::from_ref(function),
+        };
+        for function in branch {
+            if function.get("conditions").is_some() {
+                tracing::warn!("Unsupported conditions on a nested loot function");
+            }
+            self.run_json(stack, count, function);
+        }
+    }
+}
+
+/// Vanilla `SetPotionFunction.run`: `PotionContents.withPotion`, keeping any custom color,
+/// effects and name.
+fn set_potion(stack: &mut ItemStack, function: &Value) {
+    let Some(id) = function.get("id").and_then(Value::as_str) else {
+        return;
+    };
+    let mut tag = pumpkin_nbt::compound::NbtCompound::new();
+    tag.put_string("potion", id.to_owned());
+    let Some(potion) = PotionContentsImpl::read_data(&pumpkin_nbt::tag::NbtTag::Compound(tag))
+    else {
+        return;
+    };
+    let contents = match stack.get_data_component::<PotionContentsImpl>() {
+        Some(old) => PotionContentsImpl {
+            potion_id: potion.potion_id,
+            ..old.clone()
+        },
+        None => potion,
+    };
+    stack.set_data_component(contents);
+}
+
+/// Vanilla `SetNameFunction.run`. No vanilla table resolves an entity into the name.
+fn set_name(stack: &mut ItemStack, function: &Value) {
+    let Some(name) = function.get("name") else {
+        return;
+    };
+    match function
+        .get("target")
+        .and_then(Value::as_str)
+        .unwrap_or("custom_name")
+        .trim_start_matches("minecraft:")
+    {
+        "item_name" => {
+            if let Some(name) = json_to_nbt(name).and_then(|name| ItemNameImpl::read_data(&name)) {
+                stack.set_data_component(name);
+            }
+        }
+        _ => {
+            if let Ok(name) = serde_json::from_value::<TextComponent>(name.clone()) {
+                stack.set_data_component(CustomNameImpl { name });
+            }
+        }
+    }
+}
+
+/// Vanilla `SetComponentsFunction.run`: `ItemStack.applyComponentsAndValidate`, with `!id`
+/// removing a component.
+fn set_components(stack: &mut ItemStack, function: &Value) {
+    let Some(components) = function.get("components").and_then(Value::as_object) else {
+        return;
+    };
+    for (name, value) in components {
+        let (removed, name) = name
+            .strip_prefix('!')
+            .map_or((false, name.as_str()), |name| (true, name));
+        let Some(id) = DataComponent::try_from_name(name) else {
+            tracing::warn!("Unknown component {name} in set_components");
+            continue;
+        };
+        let component = if removed {
+            None
+        } else {
+            let Some(component) = json_to_nbt(value).and_then(|value| read_data(id, &value)) else {
+                tracing::warn!("Couldn't read component {name} in set_components");
+                continue;
+            };
+            Some(component)
+        };
+        if let Some((_, old)) = stack.patch.iter_mut().find(|(patched, _)| *patched == id) {
+            *old = component;
+        } else {
+            stack.patch.push((id, component));
+        }
+    }
+}

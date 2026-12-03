@@ -170,8 +170,15 @@ impl<'a> Entry<'a> {
         (weight as f32 + quality as f32 * luck).floor().max(0.0) as i32
     }
 }
+type FunctionItem<'a> = (
+    &'a LootFunctionKind,
+    Condition<'a>,
+    Option<&'a str>,
+    Option<&'a serde_json::Value>,
+);
+
 impl<'a> Functions<'a> {
-    fn iter(self) -> impl Iterator<Item = (&'a LootFunctionKind, Condition<'a>, Option<&'a str>)> {
+    fn iter(self) -> impl Iterator<Item = FunctionItem<'a>> {
         let (s, d): (&[_], &[_]) = match self {
             Self::Static(functions) => (functions, &[]),
             Self::Dynamic(functions) => (&[], functions),
@@ -182,6 +189,7 @@ impl<'a> Functions<'a> {
                     &function.kind,
                     Condition::Static(function.condition),
                     function.enchantment,
+                    function.json.map(|json| &**json),
                 )
             })
             .chain(d.iter().map(|function: &DynamicLootFunction| {
@@ -189,6 +197,7 @@ impl<'a> Functions<'a> {
                     &function.kind,
                     Condition::Dynamic(&function.condition),
                     function.enchantment.as_deref(),
+                    function.json.as_ref(),
                 )
             }))
     }
@@ -253,6 +262,8 @@ pub(super) fn generate(
     }
     result
 }
+
+mod functions;
 
 struct Generator<'a, 'b> {
     params: &'a LootContextParameters<'b>,
@@ -543,9 +554,17 @@ impl Generator<'_, '_> {
             Kind::Empty | Kind::Alternatives(_) | Kind::Group(_) | Kind::Sequence(_) => {}
         }
     }
+    /// Runs a JSON function on the full `ItemStack` the stack stands for.
+    fn run_json_on(&mut self, stack: &mut Stack, json: &serde_json::Value) {
+        let mut item = ItemStack::new(1, stack.item);
+        item.patch = std::mem::take(&mut stack.patch);
+        self.run_json(&mut item, &mut stack.count, json);
+        stack.item = item.item;
+        stack.patch = item.patch;
+    }
     fn emit(&mut self, mut stack: Stack, functions: &[Functions<'_>], output: &mut Vec<Stack>) {
         for functions in functions {
-            for (kind, condition, enchantment) in functions.iter() {
+            for (kind, condition, enchantment, json) in functions.iter() {
                 if !self.test(condition) {
                     continue;
                 }
@@ -632,6 +651,11 @@ impl Generator<'_, '_> {
                         template.patch = std::mem::take(&mut stack.patch);
                         add_stew_effect(&mut template, effect, duration);
                         stack.patch = template.patch;
+                    }
+                    LootFunctionKind::Json => {
+                        if let Some(json) = json {
+                            self.run_json_on(&mut stack, json);
+                        }
                     }
                 }
             }
