@@ -2,14 +2,15 @@ use std::sync::Arc;
 
 use pumpkin_data::{
     Block, BlockDirection, BlockStateId,
-    block_properties::{HorizontalFacing, RailShape, RailShapeStraight},
+    block_properties::{HorizontalFacing, RailShape},
 };
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_world::world::{BlockAccessor, BlockFlags};
+use pumpkin_world::world::BlockAccessor;
 
 use crate::world::World;
 
-use super::{HorizontalFacingRailExt, Rail, RailElevation, RailProperties, StraightRailShapeExt};
+use super::super::block_receives_redstone_power;
+use super::{RailProperties, RailState};
 
 pub(super) fn rail_placement_is_valid(world: &World, block: &Block, pos: &BlockPos) -> bool {
     if !can_place_rail_at(world, pos) {
@@ -39,164 +40,51 @@ pub(super) fn can_place_rail_at(world: &dyn BlockAccessor, pos: &BlockPos) -> bo
     world.is_face_sturdy(&pos.down(), BlockDirection::Up)
 }
 
-pub(super) fn compute_placed_rail_shape(
-    world: &World,
-    block_pos: &BlockPos,
-    player_facing: HorizontalFacing,
-) -> RailShapeStraight {
-    let north = Rail::find_if_unlocked(world, block_pos, HorizontalFacing::North);
-    let south = Rail::find_if_unlocked(world, block_pos, HorizontalFacing::South);
-    let west = Rail::find_if_unlocked(world, block_pos, HorizontalFacing::West);
-    let east = Rail::find_if_unlocked(world, block_pos, HorizontalFacing::East);
-
-    let has_north_or_south = north.is_some() || south.is_some();
-    let has_east_or_west = west.is_some() || east.is_some();
-
-    let mut shape = if has_north_or_south && !has_east_or_west {
-        RailShapeStraight::NorthSouth
-    } else if has_east_or_west && !has_north_or_south {
-        RailShapeStraight::EastWest
-    } else {
-        player_facing.to_rail_shape_flat()
-    };
-
-    if shape == RailShapeStraight::NorthSouth {
-        if north.is_some_and(|r| r.elevation == RailElevation::Up) {
-            shape = RailShapeStraight::AscendingNorth;
-        }
-        if south.is_some_and(|r| r.elevation == RailElevation::Up) {
-            shape = RailShapeStraight::AscendingSouth;
-        }
-    } else if shape == RailShapeStraight::EastWest {
-        if east.is_some_and(|r| r.elevation == RailElevation::Up) {
-            shape = RailShapeStraight::AscendingEast;
-        }
-        if west.is_some_and(|r| r.elevation == RailElevation::Up) {
-            shape = RailShapeStraight::AscendingWest;
-        }
-    }
-
-    shape
-}
-
-pub(super) fn update_flanking_rails_shape(
-    world: &Arc<World>,
+/// Vanilla `BaseRailBlock.getStateForPlacement`: a flat shape along the player's facing.
+pub(super) fn placement_state(
     block: &Block,
-    state_id: BlockStateId,
-    block_pos: &BlockPos,
-) {
-    for direction in RailProperties::new(state_id, block).directions() {
-        let Some(mut flanking_rail) =
-            Rail::find_with_elevation(world, block_pos.offset(direction.to_offset()))
-        else {
-            // Skip non-rail blocks
-            continue;
-        };
-
-        let new_shape =
-            compute_flanking_rail_new_shape(world, &flanking_rail, direction.opposite());
-
-        if new_shape != flanking_rail.properties.shape() {
-            flanking_rail.properties.set_shape(new_shape);
-            world.set_block_state(
-                &flanking_rail.position,
-                flanking_rail.properties.to_state_id(flanking_rail.block),
-                BlockFlags::NOTIFY_ALL,
-            );
-        }
-    }
+    player_facing: HorizontalFacing,
+    waterlogged: bool,
+) -> BlockStateId {
+    let mut props = RailProperties::default(block);
+    props.set_waterlogged(waterlogged);
+    props.set_shape(match player_facing {
+        HorizontalFacing::East | HorizontalFacing::West => RailShape::EastWest,
+        HorizontalFacing::North | HorizontalFacing::South => RailShape::NorthSouth,
+    });
+    props.to_state_id(block)
 }
 
-fn compute_flanking_rail_new_shape(
-    world: &World,
-    rail: &Rail,
-    flanking_from: HorizontalFacing,
-) -> RailShape {
-    let mut connected_towards = Vec::with_capacity(2);
-    let mut is_already_connected_to_elevated_rail = false;
+/// Vanilla `BaseRailBlock.onPlace` runs only when the block was not already this rail.
+pub(super) fn is_new_rail(block: &Block, old_state_id: BlockStateId) -> bool {
+    Block::from_state_id(old_state_id) != block
+}
 
-    for neighbor_direction in rail.properties.directions() {
-        if neighbor_direction == flanking_from {
-            // Rails pointing to where the player placed are not connected
-            continue;
-        }
+/// Vanilla `BaseRailBlock.updateDir`: `RailState.place` with the rail's current shape as
+/// the default.
+pub(super) fn update_dir(
+    world: &Arc<World>,
+    pos: &BlockPos,
+    state_id: BlockStateId,
+    first: bool,
+) -> BlockStateId {
+    let shape = RailProperties::new(state_id, Block::from_state_id(state_id)).shape();
+    RailState::new(*pos, state_id)
+        .place(
+            world,
+            block_receives_redstone_power(world, pos),
+            first,
+            shape,
+        )
+        .state_id()
+}
 
-        let Some(maybe_connected_rail) =
-            Rail::find_with_elevation(world, rail.position.offset(neighbor_direction.to_offset()))
-        else {
-            // Rails pointing to non-rail blocks are not connected
-            continue;
-        };
-
-        if maybe_connected_rail
-            .properties
-            .directions()
-            .into_iter()
-            .any(|d| d == neighbor_direction.opposite())
-        {
-            // Rails pointing to other rails that are pointing back are connected
-            connected_towards.push(neighbor_direction);
-            is_already_connected_to_elevated_rail =
-                maybe_connected_rail.elevation == RailElevation::Up;
-        }
-    }
-
-    let new_neighbor_directions = match connected_towards.len() {
-        2 => {
-            // Do not update rails that are locked (aka fully connected)
-            return rail.properties.shape();
-        }
-        1 => [connected_towards[0], flanking_from],
-        0 => [flanking_from, flanking_from.opposite()],
-        _ => {
-            tracing::error!(
-                "Rails only have two sides, but got {}",
-                connected_towards.len()
-            );
-            return rail.properties.shape();
-        }
-    };
-
-    // Handle rails that want to be straight
-    if new_neighbor_directions
-        .iter()
-        .all(|d| *d == flanking_from || *d == flanking_from.opposite())
-    {
-        if rail.elevation == RailElevation::Down {
-            if is_already_connected_to_elevated_rail {
-                // Prioritize the South/West ascending
-                return match flanking_from {
-                    HorizontalFacing::South | HorizontalFacing::North => RailShape::AscendingSouth,
-                    HorizontalFacing::West | HorizontalFacing::East => RailShape::AscendingWest,
-                };
-            }
-
-            return flanking_from.to_rail_shape_ascending_towards().as_shape();
-        } else if is_already_connected_to_elevated_rail {
-            return connected_towards[0]
-                .to_rail_shape_ascending_towards()
-                .as_shape();
-        }
-
-        // Reset the shape to flat even if the rail already had good directions
-        return rail.get_new_rail_shape(new_neighbor_directions[0], new_neighbor_directions[1]);
-    }
-
-    // Handle straight rails that want to curve
-    if !rail.properties.can_curve() {
-        return if new_neighbor_directions[0] == HorizontalFacing::North
-            || new_neighbor_directions[0] == HorizontalFacing::South
-        {
-            if rail.elevation == RailElevation::Down {
-                // The rail is down so it should be ascending
-                flanking_from.to_rail_shape_ascending_towards().as_shape()
-            } else {
-                rail.get_new_rail_shape(new_neighbor_directions[0], new_neighbor_directions[1])
-            }
-        } else {
-            rail.properties.shape()
-        };
-    }
-
-    rail.get_new_rail_shape(new_neighbor_directions[0], new_neighbor_directions[1])
+/// Vanilla `BlockState.isSignalSource` for a neighbour's default state.
+pub(super) fn is_signal_source(world: &World, block: &Block) -> bool {
+    let state = block.default_state;
+    BlockDirection::all().into_iter().any(|direction| {
+        world
+            .block_registry
+            .emits_redstone_power(block, state, direction)
+    })
 }

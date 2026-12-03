@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use pumpkin_data::block_properties::RailShapeStraight;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::fluid::Fluid;
 use pumpkin_data::item_stack::ItemStack;
@@ -31,8 +30,7 @@ use crate::world::World;
 use super::RailProperties;
 use super::StraightRailShapeExt;
 use super::common::{
-    can_place_rail_at, compute_placed_rail_shape, rail_placement_is_valid,
-    update_flanking_rails_shape,
+    can_place_rail_at, is_new_rail, placement_state, rail_placement_is_valid, update_dir,
 };
 use pumpkin_data::block_properties::DetectorRailProperties;
 
@@ -49,21 +47,11 @@ fn is_minecart(entity_type: &EntityType) -> bool {
         || entity_type == &EntityType::TNT_MINECART
 }
 
-fn update_power_to_connected(world: &Arc<World>, pos: &BlockPos, shape: RailShapeStraight) {
-    let (c1, c2) = match shape {
-        RailShapeStraight::NorthSouth => (pos.north(), pos.south()),
-        RailShapeStraight::EastWest => (pos.east(), pos.west()),
-        RailShapeStraight::AscendingEast => (pos.west(), pos.east().up()),
-        RailShapeStraight::AscendingWest => (pos.east(), pos.west().up()),
-        RailShapeStraight::AscendingNorth => (pos.south(), pos.north().up()),
-        RailShapeStraight::AscendingSouth => (pos.north(), pos.south().up()),
-    };
-    world.update_neighbor(&c1, world.get_block(&c1));
-    world.update_neighbor(&c2, world.get_block(&c2));
-    world.update_neighbors(&c1, None);
-    world.update_neighbors(&c2, None);
-    if shape.as_shape().is_ascending() {
-        world.update_neighbors(&pos.up(), None);
+/// Vanilla `DetectorRailBlock.updatePowerToConnected`: `neighborChanged` on each position the
+/// rail's shape connects to.
+fn update_power_to_connected(world: &Arc<World>, pos: &BlockPos, state_id: BlockStateId) {
+    for connected in super::RailState::new(*pos, state_id).connections() {
+        world.update_neighbor(connected, world.get_block(connected));
     }
 }
 
@@ -94,14 +82,14 @@ impl DetectorRailBlock {
             props.powered = true;
             let new_state_id = props.to_state_id(block);
             world.set_block_state(pos, new_state_id, BlockFlags::NOTIFY_ALL);
-            update_power_to_connected(world, pos, props.shape);
+            update_power_to_connected(world, pos, new_state_id);
             world.update_neighbors_at(pos, block, None);
             world.update_neighbors_at(&pos.down(), block, None);
         } else if !has_minecart && was_pressed {
             props.powered = false;
             let new_state_id = props.to_state_id(block);
             world.set_block_state(pos, new_state_id, BlockFlags::NOTIFY_ALL);
-            update_power_to_connected(world, pos, props.shape);
+            update_power_to_connected(world, pos, new_state_id);
             world.update_neighbors_at(pos, block, None);
             world.update_neighbors_at(&pos.down(), block, None);
         }
@@ -116,22 +104,26 @@ impl DetectorRailBlock {
 
 impl BlockBehaviour for DetectorRailBlock {
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
-        let mut rail_props = RailProperties::default(args.block);
-        let player_facing = args.player.get_entity().get_horizontal_facing();
-
-        rail_props.set_waterlogged(args.replacing.water_source());
-        rail_props.set_straight_shape(compute_placed_rail_shape(
-            args.world,
-            args.position,
-            player_facing,
-        ));
-
-        rail_props.to_state_id(args.block)
+        placement_state(
+            args.block,
+            args.player.get_entity().get_horizontal_facing(),
+            args.replacing.water_source(),
+        )
     }
 
+    /// Vanilla `DetectorRailBlock.onPlace`: `updateState` (`updateDir` and the straight rail
+    /// `neighborChanged`), then `checkPressed` with the new state.
     fn placed(&self, args: PlacedArgs<'_>) {
-        update_flanking_rails_shape(args.world, args.block, args.state_id, args.position);
-        self.check_pressed(args.world, args.position, args.block, args.state_id);
+        if !is_new_rail(args.block, args.old_state_id) {
+            return;
+        }
+        let state_id = update_dir(args.world, args.position, args.state_id, true);
+        if !rail_placement_is_valid(args.world, args.block, args.position) {
+            args.world
+                .break_block(args.position, None, BlockFlags::NOTIFY_ALL);
+            return;
+        }
+        self.check_pressed(args.world, args.position, args.block, state_id);
     }
 
     fn get_state_for_neighbor_update(
