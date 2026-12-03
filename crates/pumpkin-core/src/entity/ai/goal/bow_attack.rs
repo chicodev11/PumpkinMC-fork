@@ -22,6 +22,8 @@ pub struct BowAttackGoal {
     attack_interval: i32,
     /// Vanilla `AbstractSkeleton.getAttackInterval` / `getHardAttackInterval`.
     difficulty_intervals: Option<(i32, i32)>,
+    /// The equipment at the last reassessment: vanilla reassesses on every `setItemSlot`.
+    assessed_equipment: Option<Vec<(u16, u8)>>,
     squared_range: f64,
     attack_time: i32,
     see_time: i32,
@@ -45,6 +47,7 @@ impl BowAttackGoal {
             speed,
             attack_interval,
             difficulty_intervals: None,
+            assessed_equipment: None,
             squared_range: f64::from(range * range),
             attack_time: -1,
             see_time: 0,
@@ -54,11 +57,63 @@ impl BowAttackGoal {
         }
     }
 
-    /// Vanilla `reassessWeaponGoal`: `setMinAttackInterval(hard ? hard : normal)`.
+    /// Vanilla `reassessWeaponGoal`: `setMinAttackInterval(hard ? hard : normal)`, picked
+    /// with the difficulty when the mob is created (spawned or loaded).
     #[must_use]
-    pub const fn with_difficulty_intervals(mut self, normal: i32, hard: i32) -> Self {
+    pub const fn with_difficulty_intervals(
+        mut self,
+        normal: i32,
+        hard: i32,
+        difficulty: pumpkin_util::Difficulty,
+    ) -> Self {
         self.difficulty_intervals = Some((normal, hard));
+        self.attack_interval = Self::interval_for(normal, hard, difficulty);
         self
+    }
+
+    const fn interval_for(normal: i32, hard: i32, difficulty: pumpkin_util::Difficulty) -> i32 {
+        if matches!(difficulty, pumpkin_util::Difficulty::Hard) {
+            hard
+        } else {
+            normal
+        }
+    }
+
+    fn equipment_snapshot(mob: &dyn Mob) -> Vec<(u16, u8)> {
+        const SLOTS: [EquipmentSlot; 6] = [
+            EquipmentSlot::MAIN_HAND,
+            EquipmentSlot::OFF_HAND,
+            EquipmentSlot::FEET,
+            EquipmentSlot::LEGS,
+            EquipmentSlot::CHEST,
+            EquipmentSlot::HEAD,
+        ];
+        SLOTS
+            .iter()
+            .map(|slot| {
+                let stack = Self::hand_item(mob, slot);
+                (stack.item.id, stack.item_count)
+            })
+            .collect()
+    }
+
+    /// Vanilla reassesses the weapon goal (and with it the interval, from the difficulty
+    /// at that moment) whenever an equipment slot is set; a later difficulty change alone
+    /// keeps the old interval.
+    fn reassess_if_equipment_changed(&mut self, mob: &dyn Mob) {
+        let Some((normal, hard)) = self.difficulty_intervals else {
+            return;
+        };
+        let snapshot = Self::equipment_snapshot(mob);
+        match &self.assessed_equipment {
+            Some(previous) if *previous == snapshot => return,
+            Some(_) => {
+                let difficulty = mob.get_entity().world.load().level_info.load().difficulty;
+                self.attack_interval = Self::interval_for(normal, hard, difficulty);
+            }
+            None => {}
+        }
+        self.assessed_equipment = Some(snapshot);
     }
 
     #[cfg(test)]
@@ -202,6 +257,7 @@ impl BowAttackGoal {
 
 impl Goal for BowAttackGoal {
     fn can_start(&mut self, mob: &dyn Mob) -> bool {
+        self.reassess_if_equipment_changed(mob);
         mob.get_mob_entity().get_target().is_some() && Self::is_holding_bow(mob)
     }
 
@@ -211,16 +267,6 @@ impl Goal for BowAttackGoal {
     }
 
     fn start(&mut self, mob: &dyn Mob) {
-        // Vanilla picks the interval in `reassessWeaponGoal`, which runs whenever the weapon
-        // changes; reading the difficulty as the goal starts gives the same interval.
-        if let Some((normal, hard)) = self.difficulty_intervals {
-            let difficulty = mob.get_entity().world.load().level_info.load().difficulty;
-            self.attack_interval = if difficulty == pumpkin_util::Difficulty::Hard {
-                hard
-            } else {
-                normal
-            };
-        }
         mob.get_mob_entity().set_attacking(true);
     }
 

@@ -61,6 +61,7 @@ impl SkeletonEntityBase {
         } else {
             (40, 20)
         };
+        let difficulty = entity.world.load().level_info.load().difficulty;
         let mob_entity = MobEntity::new(entity);
         let mob = Self { mob_entity };
         let mob_arc = Arc::new(mob);
@@ -79,10 +80,11 @@ impl SkeletonEntityBase {
             // Vanilla `reassessWeaponGoal`: the bow or the melee goal at 4, by the held weapon.
             goal_selector.add_goal(
                 4,
-                Box::new(
-                    BowAttackGoal::new(1.0, 20, 15.0)
-                        .with_difficulty_intervals(attack_interval, hard_attack_interval),
-                ),
+                Box::new(BowAttackGoal::new(1.0, 20, 15.0).with_difficulty_intervals(
+                    attack_interval,
+                    hard_attack_interval,
+                    difficulty,
+                )),
             );
             goal_selector.add_goal(
                 4,
@@ -198,7 +200,9 @@ mod tests {
             } else {
                 (40, 20)
             };
-        let mut goal = BowAttackGoal::new(1.0, 20, 15.0).with_difficulty_intervals(normal, hard);
+        let mut goal =
+            BowAttackGoal::new(1.0, 20, 15.0).with_difficulty_intervals(normal, hard, difficulty);
+        goal.can_start(&*skeleton);
         goal.start(&*skeleton);
         goal.attack_interval_for_test()
     }
@@ -224,6 +228,39 @@ mod tests {
             50
         );
         world.level.shutdown().await;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn bow_interval_changes_only_when_equipment_is_set() -> TestResult {
+        let folder = tempfile::tempdir()?;
+        let world = world(&folder);
+        world.set_difficulty(Difficulty::Normal);
+        let skeleton = SkeletonEntityBase::new(Entity::new(
+            world.clone(),
+            Vector3::new(0.5, 64.0, 0.5),
+            &EntityType::SKELETON,
+        ));
+        let mut goal =
+            BowAttackGoal::new(1.0, 20, 15.0).with_difficulty_intervals(40, 20, Difficulty::Normal);
+        goal.can_start(&*skeleton);
+        world.set_difficulty(Difficulty::Hard);
+        goal.can_start(&*skeleton);
+        let after_difficulty = goal.attack_interval_for_test();
+        skeleton
+            .mob_entity
+            .set_item_slot(&EquipmentSlot::MAIN_HAND, ItemStack::new(1, &Item::BOW));
+        goal.can_start(&*skeleton);
+        let after_equip = goal.attack_interval_for_test();
+        world.level.shutdown().await;
+        assert_eq!(
+            after_difficulty, 40,
+            "a difficulty change alone keeps the interval"
+        );
+        assert_eq!(
+            after_equip, 20,
+            "setting a slot reassesses with the new difficulty"
+        );
         Ok(())
     }
 

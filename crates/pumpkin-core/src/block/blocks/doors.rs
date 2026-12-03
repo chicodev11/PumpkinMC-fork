@@ -56,13 +56,6 @@ fn toggle_door(player: &Player, world: &Arc<World>, block_pos: &BlockPos) {
         *block_pos,
     );
 
-    let game_event = if door_props.open {
-        pumpkin_data::game_event::GameEvent::BlockOpen
-    } else {
-        pumpkin_data::game_event::GameEvent::BlockClose
-    };
-    world.emit_game_event(game_event.name(), block_pos.to_centered_f64());
-
     world.set_block_state(
         block_pos,
         door_props.to_state_id(block),
@@ -72,6 +65,29 @@ fn toggle_door(player: &Player, world: &Arc<World>, block_pos: &BlockPos) {
         &other_pos,
         other_door_props.to_state_id(other_block),
         BlockFlags::NOTIFY_LISTENERS,
+    );
+    // Vanilla `useWithoutItem`: the game event after the block change, from the player.
+    emit_door_event(world, block_pos, door_props.open, Some(player));
+}
+
+/// `level.gameEvent(source, open ? BLOCK_OPEN : BLOCK_CLOSE, pos)`.
+fn emit_door_event(
+    world: &World,
+    block_pos: &BlockPos,
+    open: bool,
+    source: Option<&dyn crate::entity::EntityBase>,
+) {
+    let game_event = if open {
+        pumpkin_data::game_event::GameEvent::BlockOpen
+    } else {
+        pumpkin_data::game_event::GameEvent::BlockClose
+    };
+    world.emit_game_event_with_context(
+        game_event.name(),
+        block_pos.to_centered_f64(),
+        &crate::world::game_event::GameEventContext {
+            source_entity: source,
+        },
     );
 }
 
@@ -176,7 +192,14 @@ impl DoorBlock {
         door_props.open
     }
 
-    pub fn set_open(world: &Arc<World>, block_pos: &BlockPos, open: bool) {
+    /// Vanilla `DoorBlock.setOpen`: the block change, the sound, then the game event from
+    /// `source`.
+    pub fn set_open(
+        world: &Arc<World>,
+        block_pos: &BlockPos,
+        open: bool,
+        source: Option<&dyn crate::entity::EntityBase>,
+    ) {
         let (block, block_state) = world.get_block_and_state_id(block_pos);
         if !block.has_tag(&tag::Block::MINECRAFT_DOORS) {
             return;
@@ -195,15 +218,6 @@ impl DoorBlock {
 
         let (other_block, other_state_id) = world.get_block_and_state_id(&other_pos);
 
-        world.play_block_sound(get_sound(block, open), SoundCategory::Blocks, *block_pos);
-
-        let game_event = if open {
-            pumpkin_data::game_event::GameEvent::BlockOpen
-        } else {
-            pumpkin_data::game_event::GameEvent::BlockClose
-        };
-        world.emit_game_event(game_event.name(), block_pos.to_centered_f64());
-
         world.set_block_state(
             block_pos,
             door_props.to_state_id(block),
@@ -219,6 +233,9 @@ impl DoorBlock {
                 BlockFlags::NOTIFY_LISTENERS,
             );
         }
+
+        world.play_block_sound(get_sound(block, open), SoundCategory::Blocks, *block_pos);
+        emit_door_event(world, block_pos, open, source);
     }
 }
 
