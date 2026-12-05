@@ -12,6 +12,8 @@ use crate::world::WorldPortalExt;
 pub struct RootSystemFeature {
     pub feature: Box<crate::generation::feature::placed_features::PlacedFeature>,
     pub required_vertical_space_for_tree: i32,
+    pub level_test_distance: i32,
+    pub max_level_deviation: i32,
     pub root_radius: i32,
     pub root_replaceable: BlockPredicate,
     pub root_state_provider: BlockStateProvider,
@@ -67,7 +69,14 @@ impl RootSystemFeature {
                 return false;
             }
         }
-        true
+
+        self.level_test_distance <= 0
+            || is_level(
+                chunk,
+                pos,
+                self.level_test_distance,
+                self.max_level_deviation,
+            )
     }
 
     fn is_allowed_tree_space(
@@ -222,5 +231,43 @@ impl RootSystemFeature {
                 }
             }
         }
+    }
+}
+
+/// The level test: at `distance` in each horizontal direction (`from2DDataValue`: south, west,
+/// north, east), the block `deviation` below must not be air and the block `deviation` above
+/// must be.
+fn is_level<T: GenerationCache>(chunk: &T, pos: BlockPos, distance: i32, deviation: i32) -> bool {
+    [(0, distance), (-distance, 0), (0, -distance), (distance, 0)]
+        .into_iter()
+        .all(|(dx, dz)| {
+            let side = pos.add(dx, 0, dz);
+            let below = GenerationCache::get_block_state(chunk, &side.down_height(deviation).0);
+            let above = GenerationCache::get_block_state(chunk, &side.up_height(deviation).0);
+            !below.to_state().is_air() && above.to_state().is_air()
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::generation::feature::features::sculk::test_utils::{empty_chunk, set};
+
+    #[test]
+    fn level_test_needs_ground_below_and_air_above() {
+        let pos = BlockPos::new(8, 64, 8);
+        let mut chunk = empty_chunk();
+        // Ground two below at distance three in every direction.
+        for (dx, dz) in [(0, 3), (-3, 0), (0, -3), (3, 0)] {
+            set(&mut chunk, pos.add(dx, -2, dz), Block::DIRT.default_state);
+        }
+        assert!(is_level(&chunk, pos, 3, 2));
+        // A wall two above to the east fails it.
+        set(&mut chunk, pos.add(3, 2, 0), Block::STONE.default_state);
+        assert!(!is_level(&chunk, pos, 3, 2));
+        // No ground to the north fails it too.
+        set(&mut chunk, pos.add(3, 2, 0), Block::AIR.default_state);
+        set(&mut chunk, pos.add(0, -2, -3), Block::AIR.default_state);
+        assert!(!is_level(&chunk, pos, 3, 2));
     }
 }

@@ -130,9 +130,9 @@ pub fn build() -> TokenStream {
             use crate::generation::block_state_provider::{
                 BlockStateProvider, BlockStateRule, DualNoiseBlockStateProvider,
                 NoiseBlockStateProvider, NoiseBlockStateProviderBase,
-                NoiseThresholdBlockStateProvider, PillarBlockStateProvider,
-                RandomizedIntBlockStateProvider, RuleBasedBlockStateProvider, SimpleStateProvider,
-                WeightedBlockStateProvider,
+                NoiseThresholdBlockStateProvider, RandomBlockStateProvider,
+                RandomizedIntBlockStateProvider, RotatedBlockStateProvider,
+                RuleBasedBlockStateProvider, SimpleStateProvider, WeightedBlockStateProvider,
             };
             use pumpkin_util::math::pool::Weighted;
             use pumpkin_util::DoublePerlinNoiseParametersCodec;
@@ -730,20 +730,28 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
         }
         "minecraft:block_blob" => {
             let state = value_to_block_state(&config["state"]);
+            let can_place_on = value_to_block_predicate(&config["can_place_on"]);
             quote! {
                 ConfiguredFeature::ForestRock(crate::generation::feature::features::forest_rock::ForestRockFeature {
                     state: #state,
+                    can_place_on: #can_place_on,
                 })
             }
         }
         "minecraft:freeze_top_layer" => {
             quote! { ConfiguredFeature::FreezeTopLayer(crate::generation::feature::features::freeze_top_layer::FreezeTopLayerFeature {}) }
         }
-        "minecraft:ice_spike" => {
-            quote! { ConfiguredFeature::IceSpike(crate::generation::feature::features::ice_spike::IceSpikeFeature {}) }
-        }
         "minecraft:spike" => {
-            quote! { ConfiguredFeature::IceSpike(crate::generation::feature::features::ice_spike::IceSpikeFeature {}) }
+            let state = value_to_block_state(&config["state"]);
+            let can_place_on = value_to_block_predicate(&config["can_place_on"]);
+            let can_replace = value_to_block_predicate(&config["can_replace"]);
+            quote! {
+                ConfiguredFeature::IceSpike(crate::generation::feature::features::ice_spike::IceSpikeFeature {
+                    state: #state,
+                    can_place_on: #can_place_on,
+                    can_replace: #can_replace,
+                })
+            }
         }
         "minecraft:iceberg" => {
             let state = value_to_block_state_codec(&config["state"]);
@@ -833,6 +841,14 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
             let required_vertical_space_for_tree = config["required_vertical_space_for_tree"]
                 .as_i64()
                 .unwrap_or(0) as i32;
+            let level_test_distance = config["level_test_distance"]
+                .as_i64()
+                .expect("root systems have a level_test_distance")
+                as i32;
+            let max_level_deviation = config["max_level_deviation"]
+                .as_i64()
+                .expect("root systems have a max_level_deviation")
+                as i32;
             let root_radius = config["root_radius"].as_i64().unwrap_or(0) as i32;
             let root_replaceable = value_to_block_predicate(&config["root_replaceable"]);
             let root_state_provider = value_to_block_state_provider(&config["root_state_provider"]);
@@ -859,6 +875,8 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
                 ConfiguredFeature::RootSystem(crate::generation::feature::features::root_system::RootSystemFeature {
                     feature: Box::new(#feature),
                     required_vertical_space_for_tree: #required_vertical_space_for_tree,
+                    level_test_distance: #level_test_distance,
+                    max_level_deviation: #max_level_deviation,
                     root_radius: #root_radius,
                     root_replaceable: #root_replaceable,
                     root_state_provider: #root_state_provider,
@@ -1004,7 +1022,17 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
             quote! { ConfiguredFeature::DripstoneCluster(crate::generation::feature::features::drip_stone::cluster::DripstoneClusterFeature {}) }
         }
         "minecraft:sequence" => {
-            quote! { ConfiguredFeature::NoOp }
+            let features: Vec<TokenStream> = config["features"]
+                .as_array()
+                .expect("sequence features need a list of placed features")
+                .iter()
+                .map(value_to_placed_feature_wrapper)
+                .collect();
+            quote! {
+                ConfiguredFeature::Sequence(crate::generation::feature::features::sequence::SequenceFeature {
+                    features: vec![#(#features),*],
+                })
+            }
         }
         "minecraft:stepped_column_cluster" => {
             let block = value_to_block_state_provider(&config["block"]);
@@ -1046,8 +1074,6 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
             let spread_attempts = config["spread_attempts"].as_u64().unwrap() as i32;
             let growth_rounds = config["growth_rounds"].as_u64().unwrap() as i32;
             let spread_rounds = config["spread_rounds"].as_u64().unwrap() as i32;
-            let extra_rare_growths = value_to_int_provider(&config["extra_rare_growths"]);
-            let catalyst_chance = config["catalyst_chance"].as_f64().unwrap() as f32;
             quote! {
                 ConfiguredFeature::SculkPatch(crate::generation::feature::features::sculk_patch::SculkPatchFeature {
                     charge_count: #charge_count,
@@ -1055,8 +1081,6 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
                     spread_attempts: #spread_attempts,
                     growth_rounds: #growth_rounds,
                     spread_rounds: #spread_rounds,
-                    extra_rare_growths: #extra_rare_growths,
-                    catalyst_chance: #catalyst_chance,
                 })
             }
         }
@@ -1169,12 +1193,84 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
             }
         }
         "minecraft:template" => {
-            quote! { ConfiguredFeature::NoOp }
+            let templates = config["templates"]
+                .as_array()
+                .expect("template features need a list of templates")
+                .iter()
+                .map(|entry| {
+                    let weight = entry["weight"]
+                        .as_i64()
+                        .expect("template weights must be integers")
+                        as i32;
+                    let data = &entry["data"];
+                    let template = data["id"].as_str().expect("template ids must be strings");
+                    // Vanilla's `TemplateEntry` turns its template every way
+                    // (`Rotation.values()`) unless it lists rotations.
+                    let rotations: Vec<TokenStream> = data.get("rotations").map_or_else(
+                        || {
+                            ["none", "clockwise_90", "180", "counterclockwise_90"]
+                                .into_iter()
+                                .map(rotation_tokens)
+                                .collect()
+                        },
+                        |rotations| {
+                            rotations
+                                .as_array()
+                                .expect("template rotations must be a list")
+                                .iter()
+                                .map(|rotation| {
+                                    rotation_tokens(
+                                        rotation.as_str().expect("rotations must be names"),
+                                    )
+                                })
+                                .collect()
+                        },
+                    );
+                    quote! {
+                        Weighted {
+                            data: crate::generation::feature::features::template::TemplateEntry {
+                                template: #template,
+                                rotations: &[#(#rotations),*],
+                            },
+                            weight: #weight,
+                        }
+                    }
+                });
+            // A processor list is a registry name or written out in place.
+            let processors = match config.get("processors") {
+                None => quote! { std::sync::Arc::from([]) },
+                Some(Value::String(name)) => quote! {
+                    crate::generation::structure::template::load_processor_list(#name)
+                },
+                Some(list) => {
+                    let json = list.to_string();
+                    quote! {
+                        crate::generation::structure::template::inline_processor_list(#json)
+                    }
+                }
+            };
+            quote! {
+                ConfiguredFeature::Template(crate::generation::feature::features::template::TemplateFeature {
+                    templates: vec![#(#templates),*],
+                    processors: #processors,
+                })
+            }
         }
         other => {
             let msg = format!("unknown configured feature type: {other}");
             quote! { compile_error!(#msg) }
         }
+    }
+}
+
+/// The `Rotation` a vanilla rotation name stands for.
+fn rotation_tokens(name: &str) -> TokenStream {
+    match name {
+        "none" => quote! { pumpkin_data::Rotation::None },
+        "clockwise_90" => quote! { pumpkin_data::Rotation::Clockwise90 },
+        "180" => quote! { pumpkin_data::Rotation::Rotate180 },
+        "counterclockwise_90" => quote! { pumpkin_data::Rotation::CounterClockwise90 },
+        other => panic!("Unknown rotation: {other}"),
     }
 }
 
@@ -1252,8 +1348,27 @@ fn value_to_block_state_provider(v: &Value) -> TokenStream {
             }
         }
         "minecraft:rotated_block_provider" | "minecraft:rotated" => {
-            let state = value_to_block_state(&v["state"]);
-            quote! { BlockStateProvider::Pillar(PillarBlockStateProvider { state: #state }) }
+            let state = value_to_block_state_provider(&v["state"]);
+            let direction = if let Some(direction) = v["direction"].as_str() {
+                let direction = value_to_block_direction(direction);
+                quote! { Some(#direction) }
+            } else {
+                quote! { None }
+            };
+            quote! {
+                BlockStateProvider::Rotated(RotatedBlockStateProvider {
+                    state: Box::new(#state),
+                    direction: #direction,
+                })
+            }
+        }
+        "minecraft:random_block" => {
+            let blocks = value_to_block_list(&v["blocks"]);
+            quote! {
+                BlockStateProvider::RandomBlock(RandomBlockStateProvider {
+                    blocks: const { #blocks },
+                })
+            }
         }
         "minecraft:noise_provider" | "minecraft:noise" => {
             let base = value_to_noise_base(v);
@@ -1589,13 +1704,12 @@ fn value_to_block_list(v: &Value) -> TokenStream {
         return quote! { &pumpkin_data::tag::Block::#ident.1 };
     }
     let mut blocks = Vec::new();
-    if let Some(arr) = v.as_array() {
-        for b in arr {
-            if let Some(s) = b.as_str() {
-                let name = s.strip_prefix("minecraft:").unwrap_or(s).to_uppercase();
-                let ident = syn::Ident::new(&name, proc_macro2::Span::call_site());
-                blocks.push(quote! { pumpkin_data::BlockId::#ident.as_u16() });
-            }
+    // Besides a tag, a block holder set is a list or a single block.
+    for b in v.as_array().map_or(std::slice::from_ref(v), Vec::as_slice) {
+        if let Some(s) = b.as_str() {
+            let name = s.strip_prefix("minecraft:").unwrap_or(s).to_uppercase();
+            let ident = syn::Ident::new(&name, proc_macro2::Span::call_site());
+            blocks.push(quote! { pumpkin_data::BlockId::#ident.as_u16() });
         }
     }
     quote! { &[#(#blocks),*] }
@@ -2014,7 +2128,8 @@ fn value_to_feature_ref(v: &Value) -> TokenStream {
 /// – `v` – a JSON object for one modifier entry, expected to contain a `"type"` field.
 ///
 /// # Returns
-/// A `TokenStream` for the appropriate `PlacementModifier` variant; defaults to `PlacementModifier::Biome` for unrecognised types.
+/// A `TokenStream` for the appropriate `PlacementModifier` variant; other types go to the placed
+/// feature codegen, which fails the build for unknown ones.
 fn value_to_placement_modifier_cf(v: &Value) -> TokenStream {
     let type_str = v["type"].as_str().unwrap_or("");
     match type_str {
@@ -2120,6 +2235,6 @@ fn value_to_placement_modifier_cf(v: &Value) -> TokenStream {
             let steps = v["max_steps"].as_i64().unwrap_or(1) as i32;
             quote! { PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier { direction_of_search: #dir, target_condition: #tc, allowed_search_condition: #asc, max_steps: #steps }) }
         }
-        _ => quote! { PlacementModifier::Biome(BiomePlacementModifier) },
+        _ => crate::placed_feature::value_to_placement_modifier(v),
     }
 }

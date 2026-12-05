@@ -22,6 +22,7 @@ pub enum BlockPredicate {
     AllOf(AllOfBlockPredicate),
     Not(NotBlockPredicate),
     Unobstructed(UnobstructedBlockPredicate),
+    VolumeMatch(VolumeMatchBlockPredicate),
     AlwaysTrue,
 }
 
@@ -46,6 +47,7 @@ impl BlockPredicate {
             Self::AllOf(predicate) => predicate.test(block_registry, chunk, pos),
             Self::Not(predicate) => predicate.test(block_registry, chunk, pos),
             Self::Unobstructed(predicate) => predicate.test(chunk, pos),
+            Self::VolumeMatch(predicate) => predicate.test(block_registry, chunk, pos),
             Self::AlwaysTrue => true,
         }
     }
@@ -70,6 +72,7 @@ impl BlockPredicate {
             Self::AllOf(predicate) => predicate.test_world(block_registry, world, pos),
             Self::Not(predicate) => predicate.test_world(block_registry, world, pos),
             Self::Unobstructed(predicate) => predicate.test_world(world, pos),
+            Self::VolumeMatch(predicate) => predicate.test_world(block_registry, world, pos),
             Self::AlwaysTrue => true,
         }
     }
@@ -325,6 +328,48 @@ impl NotBlockPredicate {
     }
 }
 
+/// Vanilla's `VolumeMatchPredicate`: every block of the box from `min` to `max` (offsets from
+/// the position, both inclusive) matches.
+pub struct VolumeMatchBlockPredicate {
+    pub min: Vector3<i32>,
+    pub max: Vector3<i32>,
+    pub predicate: Box<BlockPredicate>,
+}
+
+impl VolumeMatchBlockPredicate {
+    pub fn test<T: GenerationCache>(
+        &self,
+        block_registry: &dyn WorldPortalExt,
+        chunk: &T,
+        pos: &BlockPos,
+    ) -> bool {
+        self.offsets().all(|offset| {
+            self.predicate
+                .test(block_registry, chunk, &pos.offset(offset))
+        })
+    }
+
+    pub fn test_world(
+        &self,
+        block_registry: Option<&dyn WorldPortalExt>,
+        world: &dyn BlockAccessor,
+        pos: &BlockPos,
+    ) -> bool {
+        self.offsets().all(|offset| {
+            self.predicate
+                .test_world(world, block_registry, &pos.offset(offset))
+        })
+    }
+
+    /// The offsets in vanilla's order: x outermost, then z, then y.
+    fn offsets(&self) -> impl Iterator<Item = Vector3<i32>> + '_ {
+        (self.min.x..=self.max.x).flat_map(move |x| {
+            (self.min.z..=self.max.z)
+                .flat_map(move |z| (self.min.y..=self.max.y).map(move |y| Vector3::new(x, y, z)))
+        })
+    }
+}
+
 pub struct SolidBlockPredicate {
     pub offset: OffsetBlocksBlockPredicate,
 }
@@ -462,4 +507,41 @@ impl OffsetBlocksBlockPredicate {
 pub enum MatchingBlocksWrapper {
     Single(String),
     Multiple(Vec<String>),
+}
+
+#[cfg(test)]
+mod volume_match_tests {
+    use pumpkin_data::Block;
+    use pumpkin_util::math::{position::BlockPos, vector3::Vector3};
+
+    use super::*;
+    use crate::generation::feature::features::sculk::test_utils::{empty_chunk, set};
+    use crate::generation::proto_chunk_test::stage_parity::TestBlockRegistry;
+
+    fn not_air_below() -> BlockPredicate {
+        BlockPredicate::VolumeMatch(VolumeMatchBlockPredicate {
+            min: Vector3::new(-1, -1, -1),
+            max: Vector3::new(1, -1, 1),
+            predicate: Box::new(BlockPredicate::Not(NotBlockPredicate {
+                predicate: Box::new(BlockPredicate::MatchingBlockTag(
+                    MatchingBlockTagPredicate {
+                        offset: OffsetBlocksBlockPredicate { offset: None },
+                        tag: pumpkin_data::tag::Block::MINECRAFT_AIR,
+                    },
+                )),
+            })),
+        })
+    }
+
+    #[test]
+    fn volume_match_needs_every_block() {
+        let origin = BlockPos::new(8, 64, 8);
+        let mut chunk = empty_chunk();
+        for pos in BlockPos::iterate(origin.add(-1, -1, -1), origin.add(1, -1, 1)) {
+            set(&mut chunk, pos, Block::SAND.default_state);
+        }
+        assert!(not_air_below().test(&TestBlockRegistry, &chunk, &origin));
+        set(&mut chunk, origin.add(1, -1, -1), Block::AIR.default_state);
+        assert!(!not_air_below().test(&TestBlockRegistry, &chunk, &origin));
+    }
 }

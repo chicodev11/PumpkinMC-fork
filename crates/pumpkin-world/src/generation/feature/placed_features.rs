@@ -168,6 +168,7 @@ where
 pub enum PlacementModifier {
     BlockPredicateFilter(BlockFilterPlacementModifier),
     RarityFilter(RarityFilterPlacementModifier),
+    RandomChance(RandomChancePlacementModifier),
     SurfaceRelativeThresholdFilter(SurfaceThresholdFilterPlacementModifier),
     SurfaceWaterDepthFilter(SurfaceWaterDepthFilterPlacementModifier),
     Biome(BiomePlacementModifier),
@@ -181,7 +182,9 @@ pub enum PlacementModifier {
     InSquare(SquarePlacementModifier),
     RandomOffset(RandomOffsetPlacementModifier),
     Offset(OffsetPlacementModifier),
+    Cuboid(CuboidPlacementModifier),
     FixedPlacement(Vec<BlockPos>),
+    RandomlySelected(Vec<Self>),
 }
 
 impl PlacementModifier {
@@ -203,6 +206,9 @@ impl PlacementModifier {
             Self::RarityFilter(modifier) => {
                 modifier.get_positions(block_registry, chunk, feature, random, pos)
             }
+            Self::RandomChance(modifier) => {
+                modifier.get_positions(block_registry, chunk, feature, random, pos)
+            }
             Self::SurfaceRelativeThresholdFilter(modifier) => {
                 modifier.get_positions(block_registry, chunk, feature, random, pos)
             }
@@ -222,7 +228,27 @@ impl PlacementModifier {
             Self::InSquare(_) => SquarePlacementModifier::get_positions(random, pos),
             Self::RandomOffset(modifier) => modifier.get_positions(random, pos),
             Self::Offset(modifier) => modifier.get_positions(random, pos),
+            Self::Cuboid(modifier) => modifier.get_positions(random, pos),
             Self::FixedPlacement(positions) => Box::new(positions.clone().into_iter()),
+            // Vanilla's `RandomlySelectedPlacement`: `Util.getRandom` picks one placement, which
+            // then runs.
+            Self::RandomlySelected(placements) => {
+                let index = random.next_bounded_i32(placements.len() as i32) as usize;
+                placements.get(index).map_or_else(
+                    || Box::new(iter::empty()) as Box<dyn Iterator<Item = BlockPos>>,
+                    |placement| {
+                        placement.get_positions(
+                            chunk,
+                            block_registry,
+                            min_y,
+                            height,
+                            feature,
+                            random,
+                            pos,
+                        )
+                    },
+                )
+            }
         }
     }
 }
@@ -322,6 +348,44 @@ impl RandomOffsetPlacementModifier {
         let y = pos.0.y + self.y_spread.get(random);
         let z = pos.0.z + self.xz_spread.get(random);
         Box::new(iter::once(BlockPos(Vector3::new(x, y, z))))
+    }
+}
+
+/// Vanilla's `CuboidPlacement`: every block of a box from the origin to the drawn sizes.
+///
+/// The sizes are inclusive and drawn once per origin; blocks on two or more faces (edges) or on
+/// none (interior) can be left out.
+pub struct CuboidPlacementModifier {
+    pub xz_size: IntProvider,
+    pub y_size: IntProvider,
+    pub include_edges: bool,
+    pub include_interior: bool,
+}
+
+impl CuboidPlacementModifier {
+    pub fn get_positions(
+        &self,
+        random: &mut RandomGenerator,
+        pos: BlockPos,
+    ) -> Box<dyn Iterator<Item = BlockPos>> {
+        // Vanilla draws the height first, then the x and z sizes.
+        let height = self.y_size.get(random);
+        let width = self.xz_size.get(random);
+        let length = self.xz_size.get(random);
+        let mut positions = Vec::new();
+        for x in 0..=width {
+            for y in 0..=height {
+                for z in 0..=length {
+                    let faces = u8::from(x == 0 || x == width)
+                        + u8::from(y == 0 || y == height)
+                        + u8::from(z == 0 || z == length);
+                    if (self.include_edges || faces < 2) && (self.include_interior || faces > 0) {
+                        positions.push(BlockPos::new(pos.0.x + x, pos.0.y + y, pos.0.z + z));
+                    }
+                }
+            }
+        }
+        Box::new(positions.into_iter())
     }
 }
 
@@ -464,6 +528,24 @@ impl ConditionalPlacementModifier for RarityFilterPlacementModifier {
         _pos: BlockPos,
     ) -> bool {
         random.next_f32() < 1.0 / self.chance as f32
+    }
+}
+
+/// Vanilla's `RandomChancePlacement`: kept when `nextFloat() < chance`.
+pub struct RandomChancePlacementModifier {
+    pub chance: f32,
+}
+
+impl ConditionalPlacementModifier for RandomChancePlacementModifier {
+    fn should_place<T: GenerationCache>(
+        &self,
+        _block_registry: &dyn WorldPortalExt,
+        _feature: pumpkin_data::placed_feature::PlacedFeature,
+        _chunk: &T,
+        random: &mut RandomGenerator,
+        _pos: BlockPos,
+    ) -> bool {
+        random.next_f32() < self.chance
     }
 }
 
@@ -627,6 +709,44 @@ mod tests {
     use pumpkin_util::random::xoroshiro128::Xoroshiro;
 
     use super::*;
+
+    #[test]
+    fn cuboid_counts_edges_and_interior() {
+        let cuboid = |include_edges, include_interior| CuboidPlacementModifier {
+            xz_size: IntProvider::Constant(2),
+            y_size: IntProvider::Constant(2),
+            include_edges,
+            include_interior,
+        };
+        let count = |modifier: CuboidPlacementModifier| {
+            let mut random = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(1));
+            modifier
+                .get_positions(&mut random, BlockPos::new(0, 0, 0))
+                .count()
+        };
+        // A 3x3x3 cube: 27 blocks, 1 interior, 6 face centres, 20 on edges or corners.
+        assert_eq!(count(cuboid(true, true)), 27);
+        assert_eq!(count(cuboid(false, true)), 7);
+        assert_eq!(count(cuboid(true, false)), 26);
+    }
+
+    #[test]
+    fn random_chance_uses_one_float() {
+        let mut expected = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(7));
+        let value = expected.next_f32();
+        let mut random = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(7));
+        let modifier = RandomChancePlacementModifier { chance: 0.5 };
+        let chunk = crate::generation::feature::features::sculk::test_utils::empty_chunk();
+        let placed = modifier.should_place(
+            &crate::generation::proto_chunk_test::stage_parity::TestBlockRegistry,
+            pumpkin_data::placed_feature::PlacedFeature::WarmOceanVegetation,
+            &chunk,
+            &mut random,
+            BlockPos::new(0, 0, 0),
+        );
+        assert_eq!(placed, value < 0.5);
+        assert_eq!(random.next_i32(), expected.next_i32());
+    }
 
     #[test]
     fn modifier_candidates_interleave_with_feature_rng() {

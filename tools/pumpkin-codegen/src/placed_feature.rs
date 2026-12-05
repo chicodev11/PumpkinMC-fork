@@ -181,7 +181,7 @@ fn value_to_feature(v: &Value) -> TokenStream {
 ///
 /// # Returns
 /// A `PlacementModifier` variant token stream, or `compile_error!` for unknown types.
-fn value_to_placement_modifier(v: &Value) -> TokenStream {
+pub fn value_to_placement_modifier(v: &Value) -> TokenStream {
     let type_str = v["type"].as_str().unwrap_or("");
     match type_str {
         "minecraft:biome" => quote! { PlacementModifier::Biome(BiomePlacementModifier) },
@@ -240,6 +240,39 @@ fn value_to_placement_modifier(v: &Value) -> TokenStream {
             quote! {
                 PlacementModifier::RarityFilter(RarityFilterPlacementModifier {
                     chance: #chance,
+                })
+            }
+        }
+        "minecraft:random_chance" => {
+            let chance = v["chance"]
+                .as_f64()
+                .expect("random chance placements have a chance") as f32;
+            quote! {
+                PlacementModifier::RandomChance(crate::generation::feature::placed_features::RandomChancePlacementModifier {
+                    chance: #chance,
+                })
+            }
+        }
+        "minecraft:randomly_selected" => {
+            let placements = v["placements"]
+                .as_array()
+                .expect("randomly selected placements are a list")
+                .iter()
+                .map(value_to_placement_modifier);
+            quote! { PlacementModifier::RandomlySelected(vec![#(#placements),*]) }
+        }
+        "minecraft:cuboid" => {
+            let xz_size = value_to_int_provider(&v["xz_size"]);
+            let y_size = value_to_int_provider(&v["y_size"]);
+            // Both default to true in vanilla's codec.
+            let include_edges = v["include_edges"].as_bool().unwrap_or(true);
+            let include_interior = v["include_interior"].as_bool().unwrap_or(true);
+            quote! {
+                PlacementModifier::Cuboid(crate::generation::feature::placed_features::CuboidPlacementModifier {
+                    xz_size: #xz_size,
+                    y_size: #y_size,
+                    include_edges: #include_edges,
+                    include_interior: #include_interior,
                 })
             }
         }
@@ -376,7 +409,27 @@ pub fn value_to_block_predicate(v: &Value) -> TokenStream {
 
     let type_str = v["type"].as_str().unwrap_or("");
     match type_str {
-        "minecraft:true" | "minecraft:volume_match" | "" => quote! { BlockPredicate::AlwaysTrue },
+        "minecraft:true" | "" => quote! { BlockPredicate::AlwaysTrue },
+        "minecraft:volume_match" => {
+            let corner = |corner: &Value| {
+                let [x, y, z] = [0, 1, 2].map(|axis| {
+                    corner[axis]
+                        .as_i64()
+                        .expect("volume corners are three integers") as i32
+                });
+                quote! { pumpkin_util::math::vector3::Vector3::new(#x, #y, #z) }
+            };
+            let min = corner(&v["min"]);
+            let max = corner(&v["max"]);
+            let predicate = value_to_block_predicate(&v["match"]);
+            quote! {
+                BlockPredicate::VolumeMatch(crate::generation::block_predicate::VolumeMatchBlockPredicate {
+                    min: #min,
+                    max: #max,
+                    predicate: Box::new(#predicate),
+                })
+            }
+        }
         "minecraft:matching_blocks" => {
             let offset = value_to_offset_predicate(&v["offset"]);
             let blocks = value_to_matching_blocks_wrapper(&v["blocks"]);
