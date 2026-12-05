@@ -3,6 +3,7 @@ use crate::lighting::engine::{BlockLightProvider, LightProvider};
 use pumpkin_data::block_properties::{
     BlockProperties, GrassBlockLikeProperties, SnowLikeProperties,
 };
+use pumpkin_data::chunk::Biome;
 use pumpkin_data::tag;
 use pumpkin_data::{Block, BlockId, BlockState, BlockStateId};
 use pumpkin_util::math::position::BlockPos;
@@ -35,10 +36,9 @@ impl FreezeTopLayerFeature {
                 let below = GenerationCache::get_block_state(chunk, &below_vec);
                 let below_block = below.to_block_id();
 
+                // Vanilla reads the biome at the top and freezes the block below it.
                 let biome = chunk.get_biome_for_terrain_gen(x, y, z);
-
-                // Freeze check
-                if biome.weather.base_temperature() <= 0.15 && below_block == BlockId::WATER {
+                if should_freeze(chunk, biome, &BlockPos(below_vec)) {
                     chunk.set_block_state(&below_vec, Block::ICE.default_state);
                     continue;
                 }
@@ -121,6 +121,20 @@ fn is_top_face_full(state: &BlockState) -> bool {
 // block as support, even though its collision shape is only 7/8 blocks tall.
 fn is_full_snow_layer(state: BlockStateId) -> bool {
     state.to_block_id() == BlockId::SNOW && SnowLikeProperties::from_state_id(state).layers == 8
+}
+
+/// Vanilla `Biome.shouldFreeze(level, pos, false)`: a water source block (not a waterlogged
+/// block) in block light below 10, inside the build height, where `biome` is too cold for rain
+/// at `pos`.
+pub(crate) fn should_freeze<T: GenerationCache>(chunk: &T, biome: &Biome, pos: &BlockPos) -> bool {
+    let (x, y, z) = (pos.0.x, pos.0.y, pos.0.z);
+    biome
+        .weather
+        .compute_temperature(f64::from(x), y, f64::from(z), chunk.get_sea_level())
+        < 0.15
+        && !chunk.out_of_height(y as i16)
+        && block_light_at(chunk, x, y, z) < 10
+        && GenerationCache::get_block_state(chunk, &pos.0) == Block::WATER.default_state.id
 }
 
 /// Block light at a world position during generation. Sections without
