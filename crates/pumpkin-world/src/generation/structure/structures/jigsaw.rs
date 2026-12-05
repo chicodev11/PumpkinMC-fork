@@ -298,13 +298,11 @@ impl PoolElementKind {
         matches!(self, Self::Empty)
     }
 
+    /// Vanilla's `StructurePoolElement.getGroundLevelDelta()` returns 1 and no element kind
+    /// overrides it, so every kind (single, list, feature, empty) has a delta of 1.
     #[must_use]
-    pub fn get_ground_level_delta(&self) -> i32 {
-        match self {
-            Self::Single { .. } => 1,
-            Self::List(elements) => elements.first().map_or(1, Self::get_ground_level_delta),
-            Self::Feature(_) | Self::Empty => 0,
-        }
+    pub const fn get_ground_level_delta(&self) -> i32 {
+        1
     }
 
     #[must_use]
@@ -435,7 +433,7 @@ impl PoolElementKind {
             }),
             Self::Feature(_) => vec![JigsawBlock {
                 pos: offset,
-                name: "minecraft:bottom".to_string(),
+                name: None,
                 target: "minecraft:empty".to_string(),
                 pool: "minecraft:empty".to_string(),
                 final_state: "minecraft:air".to_string(),
@@ -460,7 +458,7 @@ impl PoolElement {
     }
 
     #[must_use]
-    pub fn get_ground_level_delta(&self) -> i32 {
+    pub const fn get_ground_level_delta(&self) -> i32 {
         self.kind.get_ground_level_delta()
     }
 
@@ -679,7 +677,9 @@ impl JigsawJointType {
 #[derive(Clone)]
 pub struct JigsawBlock {
     pub pos: BlockPos,
-    pub name: String,
+    /// Vanilla's `JigsawBlockInfo.name`: `None` for a feature pool element's jigsaw, which any
+    /// source attaches to.
+    pub name: Option<String>,
     pub target: String,
     pub pool: String,
     pub final_state: String,
@@ -732,7 +732,7 @@ impl JigsawBlock {
 
         Some(Self {
             pos: BlockPos(block.pos),
-            name: nbt.get_string("name").unwrap_or_default().to_string(),
+            name: Some(nbt.get_string("name").unwrap_or_default().to_string()),
             target: nbt.get_string("target").unwrap_or_default().to_string(),
             pool: nbt.get_string("pool").unwrap_or_default().to_string(),
             final_state: nbt
@@ -748,12 +748,14 @@ impl JigsawBlock {
     }
 
     #[must_use]
+    /// A target without a name (a feature pool element's jigsaw) accepts any source target.
     pub fn can_attach(
         source: &Self,
         target_facing: pumpkin_util::BlockDirection,
-        target_name: &str,
+        target_name: Option<&str>,
     ) -> bool {
-        source.facing.opposite() == target_facing && source.target == target_name
+        source.facing.opposite() == target_facing
+            && target_name.is_none_or(|name| source.target == name)
     }
 }
 
@@ -765,7 +767,7 @@ impl From<&pumpkin_data::structure_metadata::StaticJigsawBlock> for JigsawBlock 
                 static_jigsaw.pos[1],
                 static_jigsaw.pos[2],
             )),
-            name: static_jigsaw.name.to_string(),
+            name: Some(static_jigsaw.name.to_string()),
             target: static_jigsaw.target.to_string(),
             pool: static_jigsaw.pool.to_string(),
             final_state: static_jigsaw.final_state.to_string(),
@@ -1203,6 +1205,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn every_pool_element_kind_has_vanillas_ground_level_delta() {
+        let single = PoolElementKind::Single {
+            template: "minecraft:village/plains/houses/plains_small_house_1".to_string(),
+            resolved_template: None,
+            processors: ProcessorListRef::Empty,
+            legacy: false,
+        };
+        let feature = PoolElementKind::Feature(pumpkin_data::placed_feature::PlacedFeature::Bamboo);
+        let list = PoolElementKind::List(vec![
+            PoolElementKind::Feature(pumpkin_data::placed_feature::PlacedFeature::Bamboo),
+            PoolElementKind::Empty,
+        ]);
+        for (name, kind) in [
+            ("single", single),
+            ("feature", feature),
+            ("empty", PoolElementKind::Empty),
+            ("list", list),
+        ] {
+            assert_eq!(kind.get_ground_level_delta(), 1, "{name}");
+        }
+    }
+
+    #[test]
     fn ancient_city_pools_match_vanilla_weights() {
         let expected = [
             ("minecraft:ancient_city/city_center", 3, 3),
@@ -1243,7 +1268,9 @@ mod tests {
             assert!(
                 template.blocks.iter().any(|block| {
                     JigsawBlock::from_template_block(block, &template.palette[block.state as usize])
-                        .is_some_and(|jigsaw| jigsaw.name == "minecraft:city_anchor")
+                        .is_some_and(|jigsaw| {
+                            jigsaw.name.as_deref() == Some("minecraft:city_anchor")
+                        })
                 }),
                 "start template has no city_anchor"
             );

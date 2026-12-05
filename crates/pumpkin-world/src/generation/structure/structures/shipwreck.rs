@@ -5,7 +5,7 @@ use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::{
     HeightMap,
     math::{block_box::BlockBox, position::BlockPos, vector3::Vector3},
-    random::{RandomGenerator, RandomImpl, hash_block_pos, legacy_rand::LegacyRand},
+    random::{RandomGenerator, RandomImpl},
 };
 
 use crate::{
@@ -209,10 +209,13 @@ impl ShipwreckPiece {
         );
     }
 
+    /// Vanilla's `ShipwreckPiece.handleDataMarker`: `setBlockEntityLootTable` gives the chest below
+    /// the marker its loot table, with a seed from the piece random.
     fn handle_data_marker(
         marker_id: &str,
         position: Vector3<i32>,
         chunk: &mut ProtoChunk,
+        random: &mut RandomGenerator,
         chunk_box: &BlockBox,
     ) {
         let Some((_, loot_table)) = MARKERS_TO_LOOT.iter().find(|(k, _)| *k == marker_id) else {
@@ -220,29 +223,21 @@ impl ShipwreckPiece {
         };
 
         let chest_pos = Vector3::new(position.x, position.y - 1, position.z);
-        if !chunk_box.contains_pos(&chest_pos) {
-            return;
-        }
-
         if let Some(existing) = chunk.pending_block_entities.iter_mut().find(|nbt| {
             nbt.get_int("x") == Some(chest_pos.x)
                 && nbt.get_int("y") == Some(chest_pos.y)
                 && nbt.get_int("z") == Some(chest_pos.z)
         }) {
             existing.put_string("LootTable", (*loot_table).to_string());
-            let mut rng =
-                LegacyRand::from_seed(hash_block_pos(chest_pos.x, chest_pos.y, chest_pos.z) as u64);
-            existing.put_long("LootTableSeed", rng.next_i64());
-        } else {
+            existing.put_long("LootTableSeed", random.next_i64());
+        } else if chunk_box.contains_pos(&chest_pos) {
             let mut chest_nbt = NbtCompound::new();
             chest_nbt.put_string("id", "minecraft:chest".to_string());
             chest_nbt.put_int("x", chest_pos.x);
             chest_nbt.put_int("y", chest_pos.y);
             chest_nbt.put_int("z", chest_pos.z);
             chest_nbt.put_string("LootTable", (*loot_table).to_string());
-            let mut rng =
-                LegacyRand::from_seed(hash_block_pos(chest_pos.x, chest_pos.y, chest_pos.z) as u64);
-            chest_nbt.put_long("LootTableSeed", rng.next_i64());
+            chest_nbt.put_long("LootTableSeed", random.next_i64());
             chunk.add_block_entity(chest_nbt);
         }
     }
@@ -323,10 +318,23 @@ impl StructurePieceBase for ShipwreckPiece {
             self.adjust_position_height(target_y);
         }
 
+        // Vanilla's `StructureTemplate.placeInWorld` picks one of the template's palettes (the
+        // wreck's wood) from the final template position. The flat block list follows palette 0's
+        // order, which every palette shares.
+        let palettes = self.template.palettes();
+        if palettes.is_empty() {
+            return;
+        }
+        let palette = palettes[crate::generation::structure::template::random_palette_index(
+            palettes.len(),
+            self.template_position,
+        )]
+        .blocks();
+
         // Place non-marker blocks
         let box_limit = self.piece.bounding_box;
-        for block in &self.template.blocks {
-            let palette_entry = &self.template.palette[block.state as usize];
+        for (index, block) in self.template.blocks.iter().enumerate() {
+            let palette_entry = &palette[index].state;
 
             if palette_entry.name == "minecraft:structure_block"
                 || palette_entry.name == "minecraft:air"
@@ -397,14 +405,13 @@ impl StructurePieceBase for ShipwreckPiece {
                     }
                 }
 
-                if placed_nbt.get_string("LootTable").is_some()
-                    && placed_nbt.get_long("LootTableSeed").is_none()
-                {
-                    let mut rng =
-                        LegacyRand::from_seed(
-                            hash_block_pos(world_pos.x, world_pos.y, world_pos.z) as u64,
-                        );
-                    placed_nbt.put_long("LootTableSeed", rng.next_i64());
+                // `placeInWorld` draws a loot seed from the piece random for every container that
+                // has template data.
+                if block.nbt.is_some() && is_randomizable_container(fallback_id) {
+                    let loot_seed = random.next_i64();
+                    if placed_nbt.get_string("LootTable").is_some() {
+                        placed_nbt.put_long("LootTableSeed", loot_seed);
+                    }
                 }
 
                 chunk.add_block_entity(placed_nbt);
@@ -427,9 +434,24 @@ impl StructurePieceBase for ShipwreckPiece {
                         PIVOT,
                     );
                     let world_pos = self.template_position + rel_pos;
-                    Self::handle_data_marker(metadata, world_pos, chunk, chunk_box);
+                    Self::handle_data_marker(metadata, world_pos, chunk, random, chunk_box);
                 }
             }
         }
     }
+}
+
+/// Block entities implementing vanilla's `RandomizableContainer`.
+fn is_randomizable_container(block_entity_id: &str) -> bool {
+    matches!(
+        block_entity_id,
+        "minecraft:chest"
+            | "minecraft:trapped_chest"
+            | "minecraft:barrel"
+            | "minecraft:dispenser"
+            | "minecraft:dropper"
+            | "minecraft:hopper"
+            | "minecraft:shulker_box"
+            | "minecraft:decorated_pot"
+    )
 }

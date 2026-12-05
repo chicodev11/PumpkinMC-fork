@@ -14,8 +14,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use super::jigsaw::{
-    JigsawBlock, JigsawJointType, JigsawJunction, JigsawProjection, PoolElementStructurePiece,
-    TemplatePool,
+    JigsawBlock, JigsawJointType, JigsawJunction, JigsawProjection, PoolElement,
+    PoolElementStructurePiece, TemplatePool,
 };
 
 pub struct JigsawPlacement;
@@ -42,11 +42,13 @@ pub struct MaxDistance {
 }
 
 impl MaxDistance {
+    /// The integer form of `max_distance_from_center`: like vanilla's `MaxDistance(int)`, it
+    /// bounds pieces vertically by the same distance as horizontally.
     #[must_use]
-    pub const fn new(horizontal: i32) -> Self {
+    pub const fn new(value: i32) -> Self {
         Self {
-            horizontal,
-            vertical: 384, // Default Y_SIZE (min_y to max_y)
+            horizontal: value,
+            vertical: value,
         }
     }
 }
@@ -609,7 +611,7 @@ impl JigsawPlacement {
                     &mut context.random,
                 );
                 for jigsaw in center_jigsaws {
-                    if jigsaw.name == target_jigsaw_id {
+                    if jigsaw.name.as_deref() == Some(target_jigsaw_id) {
                         found_anchor = Some(jigsaw.pos);
                         break;
                     }
@@ -677,18 +679,14 @@ impl JigsawPlacement {
             center_z + max_distance_from_center.horizontal,
         );
 
-        let center_piece = Box::new(PoolElementStructurePiece {
-            piece: StructurePiece::new(StructurePieceType::Jigsaw, box_, 0),
-            element: center_element,
-            pos: piece_pos,
-            rotation: center_rotation,
-            mirror: Mirror::None,
-            jigsaw_blocks: Vec::new(),
-            junctions: Vec::new(),
+        let center_piece = Box::new(center_piece(
+            center_element,
+            box_,
+            piece_pos,
+            center_rotation,
             ground_level_delta,
             liquid_settings,
-            projection: pool.elements()[0].projection,
-        });
+        ));
 
         let mut collector = super::StructurePiecesCollector::new();
 
@@ -825,8 +823,39 @@ pub const fn rotate_direction(
     }
 }
 
+/// The start piece of a jigsaw structure. Like vanilla, it takes the projection of the
+/// element chosen for it, not of the pool's first element.
+fn center_piece(
+    element: Arc<PoolElement>,
+    box_: BlockBox,
+    pos: BlockPos,
+    rotation: Rotation,
+    ground_level_delta: i32,
+    liquid_settings: LiquidSettings,
+) -> PoolElementStructurePiece {
+    let projection = element.projection;
+    PoolElementStructurePiece {
+        piece: StructurePiece::new(StructurePieceType::Jigsaw, box_, 0),
+        element,
+        pos,
+        rotation,
+        mirror: Mirror::None,
+        jigsaw_blocks: Vec::new(),
+        junctions: Vec::new(),
+        ground_level_delta,
+        liquid_settings,
+        projection,
+    }
+}
+
+/// Vanilla's `JigsawBlock.canAttach`: a target without a name (a feature pool element's jigsaw)
+/// accepts any source target.
 fn can_attach(source: &JigsawBlock, target: &JigsawBlock) -> bool {
-    if source.target != target.name {
+    if target
+        .name
+        .as_deref()
+        .is_some_and(|name| source.target != name)
+    {
         return false;
     }
     if source.facing.opposite() != target.facing {
@@ -836,4 +865,65 @@ fn can_attach(source: &JigsawBlock, target: &JigsawBlock) -> bool {
         return false;
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pumpkin_util::BlockDirection;
+
+    fn jigsaw(name: Option<&str>, target: &str, facing: BlockDirection) -> JigsawBlock {
+        JigsawBlock {
+            pos: BlockPos(Vector3::new(0, 0, 0)),
+            name: name.map(str::to_string),
+            target: target.to_string(),
+            pool: "minecraft:empty".to_string(),
+            final_state: "minecraft:air".to_string(),
+            joint: JigsawJointType::Rollable,
+            facing,
+            up: BlockDirection::South,
+            selection_priority: 0,
+            placement_priority: 0,
+        }
+    }
+
+    #[test]
+    fn unnamed_feature_jigsaw_accepts_any_target() {
+        let source = jigsaw(Some("minecraft:tree"), "minecraft:down", BlockDirection::Up);
+        let feature = jigsaw(None, "minecraft:empty", BlockDirection::Down);
+        let bottom = jigsaw(
+            Some("minecraft:bottom"),
+            "minecraft:empty",
+            BlockDirection::Down,
+        );
+        assert!(can_attach(&source, &feature));
+        assert!(!can_attach(&source, &bottom));
+    }
+
+    #[test]
+    fn integer_max_distance_bounds_vertically_like_horizontally() {
+        let distance = MaxDistance::new(80);
+        assert_eq!(distance.horizontal, 80);
+        assert_eq!(distance.vertical, 80);
+    }
+
+    #[test]
+    fn start_piece_takes_the_chosen_elements_projection() {
+        for projection in [JigsawProjection::Rigid, JigsawProjection::TerrainMatching] {
+            let element = Arc::new(PoolElement {
+                weight: 1,
+                projection,
+                kind: super::super::jigsaw::PoolElementKind::Empty,
+            });
+            let piece = center_piece(
+                element,
+                BlockBox::new(0, 0, 0, 1, 1, 1),
+                BlockPos(Vector3::new(0, 0, 0)),
+                Rotation::None,
+                1,
+                LiquidSettings::ApplyWaterlog,
+            );
+            assert_eq!(piece.projection, projection);
+        }
+    }
 }

@@ -157,6 +157,10 @@ fn generate_structure_position_checked(
                 is_warm: structure
                     .biome_temp
                     .map_or(key == StructureKeys::OceanRuinWarm, |t| t == "warm"),
+                // Vanilla's `OceanRuinStructure` reads both probabilities from the structure's
+                // data (26.3: large 0.3, cluster 0.9).
+                large_probability: structure.large_probability.unwrap_or(0.3),
+                cluster_probability: structure.cluster_probability.unwrap_or(0.9),
             };
             generator
                 .get_structure_position(context)

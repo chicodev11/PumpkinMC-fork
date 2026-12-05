@@ -51,7 +51,7 @@ pub use processor::{
 pub use pumpkin_data::{BlockState, Mirror as BlockMirror, Rotation as BlockRotation};
 pub use structure_template::{
     JigsawBlockInfo, Palette, PaletteEntry, SimplePalette, StructureBlockInfo, StructureEntityInfo,
-    StructurePlaceSettings, StructureTemplate, TemplateBlock, TemplateEntity,
+    StructurePlaceSettings, StructureTemplate, TemplateBlock, TemplateEntity, random_palette_index,
 };
 pub use template_piece::TemplatePiece;
 
@@ -132,13 +132,9 @@ pub fn place_template_with_options(
         let mut wy = origin.y + local_pos.y;
         let wz = world_z + local_pos.z;
 
+        // The y is checked after the processors, since gravity can move the block.
         if let Some(bbox) = chunk_box
-            && (wx < bbox.min.x
-                || wx > bbox.max.x
-                || wy < bbox.min.y
-                || wy > bbox.max.y
-                || wz < bbox.min.z
-                || wz > bbox.max.z)
+            && (wx < bbox.min.x || wx > bbox.max.x || wz < bbox.min.z || wz > bbox.max.z)
         {
             continue;
         }
@@ -309,6 +305,17 @@ pub(crate) fn place_template_entities(
             ]),
         );
         nbt.child_tags.remove("UUID");
+        // Vanilla rewrites the block position of block-attached entities (paintings, item frames).
+        if nbt.child_tags.contains_key("block_pos") {
+            nbt.put(
+                "block_pos",
+                NbtTag::IntArray(vec![
+                    world_block_pos.x,
+                    world_block_pos.y,
+                    world_block_pos.z,
+                ]),
+            );
+        }
 
         if let Some(rotation_nbt) = nbt.get_list("Rotation")
             && rotation_nbt.len() == 2

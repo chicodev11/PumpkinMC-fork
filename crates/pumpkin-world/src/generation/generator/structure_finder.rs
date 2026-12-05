@@ -154,7 +154,7 @@ fn search_structure_starts(
     first_in_each_placement: bool,
 ) -> Option<(BlockPos, pumpkin_data::structures::StructureKeys)> {
     use crate::{
-        biome::{BiomeSupplier, MultiNoiseBiomeSupplier},
+        biome::BiomeSupplier,
         generation::{
             noise::router::multi_noise_sampler::MultiNoiseSampler,
             structure::{
@@ -218,8 +218,12 @@ fn search_structure_starts(
                                 let mut biome_sampler = MultiNoiseSampler::generate(
                                     &noise_generator.base_router.multi_noise,
                                 );
+                                // The start lands in the cache chunk generation reads,
+                                // so it must use this world's biome source like vanilla
+                                // `StructureCheck.canCreateStructure` (the overworld's
+                                // rejects every nether structure).
                                 let biome_supplier: &dyn BiomeSupplier =
-                                    &MultiNoiseBiomeSupplier::OVERWORLD;
+                                    &noise_generator.biome_supplier;
                                 let context = StructureGeneratorContext {
                                     seed: world_seed,
                                     chunk_x,
@@ -362,4 +366,36 @@ fn find_nearest_random_spread_at_radius(
     }
 
     best
+}
+
+#[cfg(test)]
+mod tests {
+    use pumpkin_data::dimension::Dimension;
+    use pumpkin_data::structures::{StructureKeys, StructureSet};
+    use pumpkin_util::math::position::BlockPos;
+    use pumpkin_util::world_seed::Seed;
+
+    use super::super::{GeneratorInit, VanillaGenerator, WorldGenerator};
+    use super::find_nearest_structure_start;
+
+    /// A nether structure resolves through the nether's biome source: with the
+    /// overworld's, no candidate passed the fortress biome test, `/locate` found
+    /// no fortress and cached the miss for chunk generation.
+    #[test]
+    fn nether_structure_starts_resolve() {
+        let generator = WorldGenerator::Noise(Box::new(VanillaGenerator::new(
+            Seed(13579),
+            Dimension::THE_NETHER,
+        )));
+        let set =
+            StructureSet::get("nether_complexes").expect("nether_complexes is a structure set");
+        let found = find_nearest_structure_start(
+            BlockPos::new(0, 64, 0),
+            set,
+            &[StructureKeys::Fortress],
+            8,
+            &generator,
+        );
+        assert!(matches!(found, Some((_, StructureKeys::Fortress))));
+    }
 }

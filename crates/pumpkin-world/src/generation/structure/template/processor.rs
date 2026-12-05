@@ -88,7 +88,8 @@ impl BlockTagFilter {
     #[must_use]
     pub fn matches(&self, block_id: BlockId) -> bool {
         match self {
-            Self::Static(ids) => ids.binary_search(&block_id.as_u16()).is_ok(),
+            // The generated tag lists keep the tag file's order, so they are not sorted.
+            Self::Static(ids) => ids.contains(&block_id.as_u16()),
             Self::Dynamic(tag) => check_block_has_tag(block_id, tag),
         }
     }
@@ -568,8 +569,9 @@ fn get_random_facing_stairs(
     stair_block: &'static Block,
 ) -> &'static BlockState {
     use pumpkin_data::block_properties::{Facing, Half};
-    let facings = [Facing::North, Facing::South, Facing::East, Facing::West];
-    let halves = [Half::Bottom, Half::Top];
+    // `Direction.Plane.HORIZONTAL` and `Half.values()`.
+    let facings = [Facing::North, Facing::East, Facing::South, Facing::West];
+    let halves = [Half::Top, Half::Bottom];
     let facing = facings[rng.next_bounded_i32(4) as usize];
     let half = halves[rng.next_bounded_i32(2) as usize];
     let props = [Property::Facing(facing), Property::Half(half)];
@@ -586,12 +588,7 @@ fn process_block_age(
 
     if matches!(
         block_id,
-        BlockId::STONE_BRICKS
-            | BlockId::STONE
-            | BlockId::CHISELED_STONE_BRICKS
-            | BlockId::INFESTED_STONE
-            | BlockId::INFESTED_STONE_BRICKS
-            | BlockId::INFESTED_CHISELED_STONE_BRICKS
+        BlockId::STONE_BRICKS | BlockId::STONE | BlockId::CHISELED_STONE_BRICKS
     ) {
         if rng.next_f32() < 0.5 {
             let non_mossy = [
@@ -602,11 +599,7 @@ fn process_block_age(
                 Block::MOSSY_STONE_BRICKS.default_state,
                 get_random_facing_stairs(rng, &Block::MOSSY_STONE_BRICK_STAIRS),
             ];
-            let idx = rng.next_bounded_i32(2) as usize;
-            if rng.next_f32() < mossiness {
-                return mossy[idx];
-            }
-            return non_mossy[idx];
+            return random_aged_block(rng, mossiness, non_mossy, mossy);
         }
     } else if block_id.has_tag(pumpkin_data::tag::Block::MINECRAFT_STAIRS) {
         if rng.next_f32() < 0.5 {
@@ -618,11 +611,7 @@ fn process_block_age(
                 replace_preserving_properties(state, &Block::MOSSY_STONE_BRICK_STAIRS),
                 Block::MOSSY_STONE_BRICK_SLAB.default_state,
             ];
-            let idx = rng.next_bounded_i32(2) as usize;
-            if rng.next_f32() < mossiness {
-                return mossy[idx];
-            }
-            return non_mossy[idx];
+            return random_aged_block(rng, mossiness, non_mossy, mossy);
         }
     } else if block_id.has_tag(pumpkin_data::tag::Block::MINECRAFT_SLABS) {
         if rng.next_f32() < mossiness {
@@ -637,6 +626,22 @@ fn process_block_age(
     }
 
     state
+}
+
+/// Vanilla's `BlockAgeProcessor.getRandomBlock`: the random picks the mossy or the plain list
+/// first, then the block in it.
+fn random_aged_block(
+    rng: &mut impl RandomImpl,
+    mossiness: f32,
+    non_mossy: [&'static BlockState; 2],
+    mossy: [&'static BlockState; 2],
+) -> &'static BlockState {
+    let blocks = if rng.next_f32() < mossiness {
+        mossy
+    } else {
+        non_mossy
+    };
+    blocks[rng.next_bounded_i32(2) as usize]
 }
 
 fn process_blackstone_replace(state: &'static BlockState) -> &'static BlockState {
@@ -1397,6 +1402,28 @@ pub fn load_processor_list(name: &str) -> Arc<[StructureProcessor]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Generated tag lists keep the tag file's order: every block of the tag must match.
+    #[test]
+    fn a_static_tag_filter_matches_every_block_of_its_tag() {
+        for tag in [
+            "minecraft:ancient_city_replaceable",
+            "minecraft:features_cannot_replace",
+        ] {
+            let filter = BlockTagFilter::from_tag_str(tag);
+            assert!(matches!(filter, BlockTagFilter::Static(_)), "{tag}");
+            let ids = pumpkin_data::tag::get_tag_ids(pumpkin_data::tag::RegistryKey::Block, tag)
+                .expect("a block tag");
+            for &id in ids {
+                let block = BlockId::new(id).expect("a block id");
+                assert!(filter.matches(block), "{tag} must match block id {id}");
+            }
+        }
+        let rottable = BlockTagFilter::from_tag_str("#minecraft:ancient_city_replaceable");
+        assert!(rottable.matches(BlockId::GRAY_WOOL));
+        assert!(rottable.matches(BlockId::DEEPSLATE_BRICKS));
+        assert!(!rottable.matches(BlockId::CHISELED_DEEPSLATE));
+    }
 
     #[test]
     fn parses_ancient_city_processor_lists() {

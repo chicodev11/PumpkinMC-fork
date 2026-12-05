@@ -102,15 +102,13 @@ impl StructureGenerator for MineshaftGenerator {
         );
 
         let dy = if self.is_mesa {
-            let bbox = collector.get_bounding_box();
-            let center_x = i32::midpoint(bbox.min.x, bbox.max.x);
-            let center_z = i32::midpoint(bbox.min.z, bbox.max.z);
-            let center_y = i32::midpoint(bbox.min.y, bbox.max.y);
+            // Vanilla's `BoundingBox.getCenter`: min + span / 2.
+            let center = collector.get_bounding_box().get_center();
 
             let surface_height = context
                 .height_sampler
                 .as_deref_mut()
-                .map_or(context.sea_level, |s| s.estimate_height(center_x, center_z));
+                .map_or(context.sea_level, |s| s.estimate_height(center.x, center.z));
 
             let target_y = if surface_height <= context.sea_level {
                 context.sea_level
@@ -119,7 +117,7 @@ impl StructureGenerator for MineshaftGenerator {
                 context.sea_level + context.random.next_bounded_i32(range)
             };
 
-            let dy = target_y - center_y;
+            let dy = target_y - center.y;
             collector.shift(dy);
             dy
         } else {
@@ -308,6 +306,8 @@ const fn is_falling_block(block: &Block) -> bool {
     )
 }
 
+/// Vanilla `MineShaftPiece.isInInvalidLocation`: a piece whose middle lies in a biome that blocks
+/// mineshafts, or whose box borders a liquid within the chunk, is not placed.
 fn is_in_invalid_location(piece_bb: &BlockBox, chunk: &ProtoChunk, chunk_box: &BlockBox) -> bool {
     let x0 = (piece_bb.min.x - 1).max(chunk_box.min.x);
     let y0 = (piece_bb.min.y - 1).max(chunk_box.min.y);
@@ -323,10 +323,12 @@ fn is_in_invalid_location(piece_bb: &BlockBox, chunk: &ProtoChunk, chunk_box: &B
     let mid_x = i32::midpoint(x0, x1);
     let mid_y = i32::midpoint(y0, y1);
     let mid_z = i32::midpoint(z0, z1);
-    if chunk
-        .get_biome(mid_x >> 2, mid_y >> 2, mid_z >> 2)
-        .registry_id
-        == "minecraft:deep_dark"
+    // Vanilla's `level.getBiome` is the biome as generation reads it (with the fuzzy offset
+    // between biome cells), and the blocking biomes are a tag.
+    let biome = chunk.get_terrain_gen_biome(mid_x, mid_y, mid_z);
+    if pumpkin_data::tag::WorldgenBiome::MINECRAFT_MINESHAFT_BLOCKING
+        .1
+        .contains(&(biome.id as u16))
     {
         return true;
     }
@@ -336,11 +338,11 @@ fn is_in_invalid_location(piece_bb: &BlockBox, chunk: &ProtoChunk, chunk_box: &B
             if chunk
                 .get_block_state(&Vector3::new(x, y0, z))
                 .to_state()
-                .is_liquid()
+                .liquid()
                 || chunk
                     .get_block_state(&Vector3::new(x, y1, z))
                     .to_state()
-                    .is_liquid()
+                    .liquid()
             {
                 return true;
             }
@@ -351,11 +353,11 @@ fn is_in_invalid_location(piece_bb: &BlockBox, chunk: &ProtoChunk, chunk_box: &B
             if chunk
                 .get_block_state(&Vector3::new(x, y, z0))
                 .to_state()
-                .is_liquid()
+                .liquid()
                 || chunk
                     .get_block_state(&Vector3::new(x, y, z1))
                     .to_state()
-                    .is_liquid()
+                    .liquid()
             {
                 return true;
             }
@@ -366,11 +368,11 @@ fn is_in_invalid_location(piece_bb: &BlockBox, chunk: &ProtoChunk, chunk_box: &B
             if chunk
                 .get_block_state(&Vector3::new(x0, y, z))
                 .to_state()
-                .is_liquid()
+                .liquid()
                 || chunk
                     .get_block_state(&Vector3::new(x1, y, z))
                     .to_state()
-                    .is_liquid()
+                    .liquid()
             {
                 return true;
             }

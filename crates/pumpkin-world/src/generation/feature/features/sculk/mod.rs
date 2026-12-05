@@ -296,7 +296,29 @@ impl SculkLevel for ProtoChunkSculkView<'_> {
 #[cfg(test)]
 pub mod test_utils {
     use super::*;
+    use pumpkin_data::dimension::Dimension;
+    use pumpkin_util::world_seed::Seed;
     use std::collections::HashMap;
+
+    use crate::generation::get_world_gen;
+    use crate::generation::proto_chunk::{GenerationCache, ProtoChunk};
+
+    /// The chunk at 0 0 with nothing in it, as a one-chunk generation cache.
+    #[must_use]
+    pub fn empty_chunk() -> ProtoChunk {
+        let world_gen = get_world_gen(
+            Seed(1),
+            Dimension::OVERWORLD,
+            false,
+            Vec::new(),
+            String::new(),
+        );
+        ProtoChunk::new(0, 0, &world_gen)
+    }
+
+    pub fn set<T: GenerationCache>(level: &mut T, pos: BlockPos, state: &BlockState) {
+        GenerationCache::set_block_state(level, &pos.0, state);
+    }
 
     /// In-memory [`SculkLevel`] used by the unit tests of the sculk
     /// sub-modules. Mirrors the proto-chunk view: water is detected from the

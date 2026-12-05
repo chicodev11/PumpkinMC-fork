@@ -1,4 +1,4 @@
-use pumpkin_data::{BlockDirection, BlockState};
+use pumpkin_data::{BlockDirection, BlockState, fluid::Fluid};
 use pumpkin_util::{math::position::BlockPos, random::RandomGenerator};
 
 use crate::generation::proto_chunk::GenerationCache;
@@ -132,8 +132,20 @@ impl SpringFeatureFeature {
         }
         if valid == self.rock_count && air == self.hole_count {
             chunk.set_block_state(&pos.0, self.state);
+            self.schedule_fluid_tick(chunk, pos);
             return true;
         }
         false
+    }
+
+    /// Vanilla schedules the spring's fluid tick (delay 0), so it starts flowing once the chunk
+    /// ticks.
+    fn schedule_fluid_tick<T: GenerationCache>(&self, chunk: &mut T, pos: BlockPos) {
+        if let Some(fluid) = Fluid::from_state_id(self.state.id)
+            && fluid.id != Fluid::EMPTY.id
+            && let Some(target) = chunk.get_chunk_mut(pos.0.x >> 4, pos.0.z >> 4)
+        {
+            target.schedule_fluid_tick(pos.0.x, pos.0.y, pos.0.z, fluid);
+        }
     }
 }

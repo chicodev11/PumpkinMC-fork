@@ -214,21 +214,18 @@ impl NetherFossilPiece {
         }
     }
 
+    /// Vanilla's `NetherFossilPiece.placeDriedGhast`, whose `createThreadLocalInstance` random is a
+    /// legacy one, forked at the fossil's `BoundingBox.getCenter`.
     fn place_dried_ghast(
         chunk: &mut ProtoChunk,
         seed: i64,
         fossil_bb: &BlockBox,
         chunk_bb: &BlockBox,
     ) {
-        use pumpkin_util::random::xoroshiro128::Xoroshiro;
-
-        let center_x = i32::midpoint(fossil_bb.min.x, fossil_bb.max.x);
-        let center_y = i32::midpoint(fossil_bb.min.y, fossil_bb.max.y);
-        let center_z = i32::midpoint(fossil_bb.min.z, fossil_bb.max.z);
-
-        let mut rng = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(seed as u64));
-        let splitter = rng.next_splitter();
-        let mut positional_random = splitter.split_pos(center_x, center_y, center_z);
+        let center = fossil_bb.get_center();
+        let mut positional_random = RandomGenerator::Legacy(LegacyRand::from_seed(seed as u64))
+            .next_splitter()
+            .split_pos(center.x, center.y, center.z);
 
         if positional_random.next_f32() < 0.5 {
             let x_span = (fossil_bb.max.x - fossil_bb.min.x + 1).max(1);
@@ -285,7 +282,8 @@ impl StructurePieceBase for NetherFossilPiece {
         enlarged_box.encompass(&fossil_bb);
 
         self.place_blocks(chunk, &enlarged_box);
-        Self::place_dried_ghast(chunk, seed, &fossil_bb, chunk_box);
+        // Vanilla encapsulates the chunk box itself, so the dried ghast uses the enlarged box too.
+        Self::place_dried_ghast(chunk, seed, &fossil_bb, &enlarged_box);
     }
 }
 

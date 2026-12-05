@@ -124,9 +124,24 @@ impl BlockState {
         self.state_flags & REPLACEABLE != 0
     }
 
+    /// True for every state that holds a fluid (vanilla `!getFluidState().isEmpty()`), not
+    /// vanilla's `liquid()`.
     #[must_use]
     pub const fn is_liquid(&self) -> bool {
         self.state_flags & IS_LIQUID != 0
+    }
+
+    /// Vanilla `BlockState.liquid()`: the state is water, lava or a bubble column, the blocks
+    /// whose properties call `liquid()`.
+    ///
+    /// Unlike [`Self::is_liquid`], it is false for blocks that only hold a fluid
+    /// (waterlogged blocks, seagrass, kelp).
+    #[must_use]
+    pub fn liquid(&self) -> bool {
+        matches!(
+            self.id.to_block_id(),
+            BlockId::WATER | BlockId::LAVA | BlockId::BUBBLE_COLUMN
+        )
     }
 
     /// Returns the legacy value for whether a block is solid.
@@ -484,6 +499,30 @@ mod tests {
 
     fn assert_close(actual: f64, expected: f64) {
         assert!((actual - expected).abs() < 1.0e-6, "{actual} != {expected}");
+    }
+
+    #[test]
+    fn liquid_is_only_water_lava_and_bubble_column() {
+        for block in [&Block::WATER, &Block::LAVA, &Block::BUBBLE_COLUMN] {
+            for state in block.states {
+                assert!(state.liquid(), "{} state {:?}", block.name, state.id);
+            }
+        }
+
+        // The waterlogged oak slab states hold a fluid without being a liquid.
+        let waterlogged_slab = Block::OAK_SLAB
+            .states
+            .iter()
+            .find(|s| s.is_liquid())
+            .unwrap();
+        for state in [
+            waterlogged_slab,
+            Block::SEAGRASS.default_state,
+            Block::KELP.default_state,
+        ] {
+            assert!(state.is_liquid(), "{:?} holds a fluid", state.id);
+            assert!(!state.liquid(), "{:?} is not a liquid", state.id);
+        }
     }
 
     #[test]

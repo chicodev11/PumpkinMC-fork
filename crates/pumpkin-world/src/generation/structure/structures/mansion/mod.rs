@@ -50,11 +50,12 @@ impl StructureGenerator for MansionGenerator {
         };
         let y = {
             let sampler = context.height_sampler.as_deref_mut()?;
+            // Vanilla's `getCornerHeights` reads `getFirstOccupiedHeight`: the first free y - 1.
             [
-                sampler.estimate_height(x, z),
-                sampler.estimate_height(x, z + offset_z),
-                sampler.estimate_height(x + offset_x, z),
-                sampler.estimate_height(x + offset_x, z + offset_z),
+                sampler.estimate_height(x, z) - 1,
+                sampler.estimate_height(x, z + offset_z) - 1,
+                sampler.estimate_height(x + offset_x, z) - 1,
+                sampler.estimate_height(x + offset_x, z + offset_z) - 1,
             ]
             .into_iter()
             .min()?
@@ -534,7 +535,7 @@ impl StructurePieceBase for MansionFoundationPiece {
                 }
                 for y in (bottom..self.y).rev() {
                     let state = chunk.get_block_state(&Vector3::new(x, y, z)).to_state();
-                    if !state.is_air() && !state.is_liquid() {
+                    if !state.is_air() && !state.liquid() {
                         break;
                     }
                     chunk.set_block_state(x, y, z, Block::COBBLESTONE.default_state);
@@ -676,7 +677,7 @@ mod tests {
             .unwrap();
         let x = 3 * 16 + 7;
         let z = -2 * 16 + 7;
-        assert_eq!(position.start_pos, BlockPos::new(x, 70, z));
+        assert_eq!(position.start_pos, BlockPos::new(x, 69, z));
         assert_eq!(
             sampler.calls,
             [
