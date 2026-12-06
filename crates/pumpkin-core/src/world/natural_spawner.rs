@@ -18,6 +18,7 @@ use pumpkin_util::math::get_section_cord;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::math::vector3::Vector3;
+use pumpkin_util::random::legacy_rand::LegacyRand;
 use pumpkin_util::random::xoroshiro128::Xoroshiro;
 use pumpkin_util::random::{RandomImpl, get_seed};
 use pumpkin_world::chunk::{ChunkData, ChunkHeightmapType};
@@ -601,13 +602,29 @@ pub fn spawn_mobs_for_chunk_generation(
     let xo = chunk_x << 4;
     let zo = chunk_z << 4;
 
-    while rand::random::<f32>() < biome.creature_spawn_probability {
-        let Some(spawner_data) = pick_weighted_spawner(creatures, &mut rand::rng()) else {
+    // Vanilla `NoiseBasedChunkGenerator.spawnOriginalMobs`: a `WorldgenRandom` over a legacy
+    // source with the chunk's decoration seed draws every roll below; the placement rules and
+    // the mobs' own finalization keep the level's random.
+    let mut rng = LegacyRand::from_seed(LegacyRand::get_population_seed(
+        world.level.seed.0,
+        xo,
+        zo,
+    ));
+
+    while rng.next_f32() < biome.creature_spawn_probability {
+        let Some(spawner_data) =
+            pick_weighted_spawner_with(creatures, |total| rng.next_bounded_i32(total))
+        else {
             continue;
         };
 
-        let count = spawner_data.min_count
-            + rand::random_range(0..=(spawner_data.max_count - spawner_data.min_count).max(0));
+        // Vanilla `IntProvider.sample`: a plain count draws nothing, a range draws one number.
+        let count = if spawner_data.max_count > spawner_data.min_count {
+            spawner_data.min_count
+                + rng.next_bounded_i32(spawner_data.max_count - spawner_data.min_count + 1)
+        } else {
+            spawner_data.min_count
+        };
         let name = spawner_data
             .r#type
             .strip_prefix("minecraft:")
@@ -616,8 +633,8 @@ pub fn spawn_mobs_for_chunk_generation(
             return;
         };
 
-        let mut x = xo + rand::random_range(0..16);
-        let mut z = zo + rand::random_range(0..16);
+        let mut x = xo + rng.next_bounded_i32(16);
+        let mut z = zo + rng.next_bounded_i32(16);
         let start_x = x;
         let start_z = z;
 
@@ -643,37 +660,39 @@ pub fn spawn_mobs_for_chunk_generation(
                     let spawn_pos_f64 = Vector3::new(fx, f64::from(pos.0.y), fz);
                     let check_pos = BlockPos::new(fx.floor() as i32, pos.0.y, fz.floor() as i32);
 
-                    // The chunk is not in the world yet: read the generation cache
-                    if is_space_empty_in_cache(
+                    // The chunk is not in the world yet: read the generation cache. Vanilla
+                    // skips the shuffle below when the spot is blocked or the spawn rules fail.
+                    if !is_space_empty_in_cache(
                         cache,
                         &entity_type.get_spawn_bounding_box(fx, f64::from(pos.0.y), fz),
-                    ) && check_chunk_generation_spawn_rules(
+                    ) || !check_chunk_generation_spawn_rules(
                         entity_type,
                         world,
                         cache,
                         biome,
                         &check_pos,
                     ) {
-                        let entity = from_type(entity_type, spawn_pos_f64, world, Uuid::new_v4());
-                        entity
-                            .get_entity()
-                            .set_rotation(rand::random::<f32>() * 360.0, 0.0);
-                        group_data = finalize_spawn(
-                            &entity,
-                            world,
-                            crate::entity::mob::spawn::EntitySpawnReason::ChunkGeneration,
-                            group_data,
-                        );
-                        world.spawn_entity_non_save(entity);
-                        success = true;
+                        continue;
                     }
+                    let entity = from_type(entity_type, spawn_pos_f64, world, Uuid::new_v4());
+                    entity
+                        .get_entity()
+                        .set_rotation(rng.next_f32() * 360.0, 0.0);
+                    group_data = finalize_spawn(
+                        &entity,
+                        world,
+                        crate::entity::mob::spawn::EntitySpawnReason::ChunkGeneration,
+                        group_data,
+                    );
+                    world.spawn_entity_non_save(entity);
+                    success = true;
                 }
 
-                x += rand::random_range(0..5) - rand::random_range(0..5);
-                z += rand::random_range(0..5) - rand::random_range(0..5);
+                x += rng.next_bounded_i32(5) - rng.next_bounded_i32(5);
+                z += rng.next_bounded_i32(5) - rng.next_bounded_i32(5);
                 while x < xo || x >= xo + 16 || z < zo || z >= zo + 16 {
-                    x = start_x + rand::random_range(0..5) - rand::random_range(0..5);
-                    z = start_z + rand::random_range(0..5) - rand::random_range(0..5);
+                    x = start_x + rng.next_bounded_i32(5) - rng.next_bounded_i32(5);
+                    z = start_z + rng.next_bounded_i32(5) - rng.next_bounded_i32(5);
                 }
             }
         }
@@ -1111,11 +1130,19 @@ fn pick_weighted_spawner<'a>(
     spawners: &'a [Spawner],
     rng: &mut impl rand::RngExt,
 ) -> Option<&'a Spawner> {
+    pick_weighted_spawner_with(spawners, |total| rng.random_range(0..total))
+}
+
+/// Vanilla `WeightedList.getRandom`: one draw below the total weight, given by `next_bounded`.
+fn pick_weighted_spawner_with(
+    spawners: &[Spawner],
+    next_bounded: impl FnOnce(i32) -> i32,
+) -> Option<&Spawner> {
     let total: i32 = spawners.iter().map(|spawner| spawner.weight).sum();
     if total <= 0 {
         return None;
     }
-    let mut roll = rng.random_range(0..total);
+    let mut roll = next_bounded(total);
     spawners.iter().find(|spawner| {
         roll -= spawner.weight;
         roll < 0
