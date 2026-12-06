@@ -15,7 +15,7 @@ use pumpkin_util::{
 use crate::generation::{
     proto_chunk::GenerationCache,
     structure::template::{
-        BlockPlacer, StructureProcessor, StructureTemplate, get_template,
+        BlockPlacer, StructureProcessor, StructureTemplate, TemplatePlacement, get_template,
         place_template_with_options, processor::HeightmapType,
     },
 };
@@ -99,6 +99,7 @@ fn place_in_world<T: GenerationCache>(
     // would also place entities; no template of a template feature has any. Rule processors seed
     // their random from the block's position as in vanilla; processors drawing from the settings'
     // random (block rot) would draw from a position random here instead of the feature's.
+    let level_seed = chunk.seed() as i64;
     place_template_with_options(
         &mut RegionPlacer(chunk),
         template,
@@ -110,6 +111,10 @@ fn place_in_world<T: GenerationCache>(
         processors,
         None,
         true,
+        TemplatePlacement {
+            position,
+            level_seed,
+        },
     );
     // Vanilla then updates the shapes of the placed blocks and their neighbours (`knownShape` is
     // false), which the shared placement does not do.
