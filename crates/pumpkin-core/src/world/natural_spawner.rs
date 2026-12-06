@@ -492,7 +492,7 @@ impl SpawnState {
         pos: &BlockPos,
         world: &Arc<World>,
     ) -> bool {
-        let biome = world.level.get_rough_biome(pos);
+        let biome = world.get_biome(pos);
         biome
             .spawn_costs
             .get(entity_type.resource_name)
@@ -1058,7 +1058,7 @@ pub fn can_spawn_mob_at(
     spawner_type: &'static str,
     pos: &BlockPos,
 ) -> bool {
-    let biome = world.level.get_rough_biome(pos);
+    let biome = world.get_biome(pos);
     let spawners = super::structure_spawns::structure_mobs_at(world, category, pos)
         .unwrap_or_else(|| biome_spawners(biome, category));
     let target = spawner_type
@@ -1077,7 +1077,7 @@ pub fn get_random_spawn_mob_at(
     block_pos: &BlockPos,
 ) -> Option<&'static Spawner> {
     // The chunk's structures decide the list (fortress, monument, swamp hut ...).
-    let biome = world.level.get_rough_biome(block_pos);
+    let biome = world.get_biome(block_pos);
     if category == &MobCategory::WATER_AMBIENT
         && biome.has_tag(&MINECRAFT_REDUCE_WATER_AMBIENT_SPAWNS)
         && rng().random::<f32>() < 0.98f32
