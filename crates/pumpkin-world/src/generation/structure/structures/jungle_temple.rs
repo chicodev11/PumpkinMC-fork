@@ -10,7 +10,7 @@ use pumpkin_data::{
     },
 };
 use pumpkin_util::{
-    BlockDirection, HeightMap,
+    BlockDirection,
     math::{block_box::BlockBox, position::BlockPos},
     random::{RandomGenerator, RandomImpl},
 };
@@ -21,6 +21,7 @@ use crate::{
         positions::chunk_pos::{start_block_x, start_block_z},
         structure::{
             piece::StructurePieceType,
+            shiftable_piece::average_ground_height,
             structures::{
                 StructureGenerator, StructureGeneratorContext, StructurePiece, StructurePieceBase,
                 StructurePiecesCollector, StructurePosition, WorldPortalExt, get_lowest_y,
@@ -115,7 +116,7 @@ impl StructurePieceBase for JungleTemplePiece {
         _seed: i64,
         chunk_box: &BlockBox,
     ) {
-        if !self.adjust_height(chunk, random) {
+        if !self.adjust_height(chunk, chunk_box) {
             return;
         }
         let bb = chunk_box;
@@ -783,29 +784,19 @@ const fn set_side_dir(props: &mut RedstoneWireLikeProperties, facing: Horizontal
     }
 }
 impl JungleTemplePiece {
-    fn adjust_height(&mut self, chunk: &ProtoChunk, random: &mut RandomGenerator) -> bool {
+    /// Vanilla's `updateAverageGroundHeight(level, chunkBB, 0)`, which draws no random number.
+    fn adjust_height(&mut self, chunk: &ProtoChunk, chunk_box: &BlockBox) -> bool {
         if self.h_pos >= 0 {
             return true;
         }
 
-        let ground_offset = -(random.next_bounded_i32(3));
-        let bb = self.piece.bounding_box;
-        let mut lowest = i32::MAX;
-
-        for z in bb.min.z..=bb.max.z {
-            for x in bb.min.x..=bb.max.x {
-                let y = chunk.get_top_y(&HeightMap::MotionBlockingNoLeaves, x, z);
-                lowest = lowest.min(y);
-            }
-        }
-
-        if lowest == i32::MAX {
+        let Some(h_pos) = average_ground_height(chunk, &self.piece.bounding_box, chunk_box) else {
             return false;
-        }
+        };
+        self.h_pos = h_pos;
 
-        let shift_y = lowest - self.piece.bounding_box.min.y + ground_offset;
+        let shift_y = self.h_pos - self.piece.bounding_box.min.y;
         self.piece.bounding_box.move_pos(0, shift_y, 0);
-        self.h_pos = lowest;
         true
     }
     // This allows you to call MossStoneSelector::next(random) SS is stoneselector
