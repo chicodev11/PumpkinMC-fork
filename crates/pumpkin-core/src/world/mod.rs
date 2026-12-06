@@ -766,7 +766,7 @@ impl World {
         );
 
         for pos in newly_active {
-            if self.level.is_chunk_loaded(&pos) && tracker.loaded_active_chunks.insert(pos) {
+            if self.level.is_chunk_ready_to_tick(&pos) && tracker.loaded_active_chunks.insert(pos) {
                 migrations.push(pos);
             }
         }
@@ -789,16 +789,25 @@ impl World {
                     // with `LevelTicks` when it loads; without this they waited until some
                     // other tick was scheduled in the same chunk.
                     self.level.resume_scheduled_ticks(pos);
-                    if active_chunks.contains(&pos)
-                        && self.level.is_chunk_loaded(&pos)
-                        && tracker.loaded_active_chunks.insert(pos)
-                    {
-                        migrations.push(pos);
+                    // A chunk starts ticking once it and its eight neighbours are loaded
+                    // (vanilla `ChunkMap.prepareTickingChunk`), so a load is a chance for the
+                    // chunk and the eight around it.
+                    for candidate in Self::chunk_neighbourhood(pos) {
+                        if active_chunks.contains(&candidate)
+                            && self.level.is_chunk_ready_to_tick(&candidate)
+                            && tracker.loaded_active_chunks.insert(candidate)
+                        {
+                            migrations.push(candidate);
+                        }
                     }
                 }
                 pumpkin_world::level::LoadedChunkChange::Unloaded(pos) => {
+                    // An unload stops the chunk and its neighbours; they start again with the
+                    // next load around them.
                     if !self.level.is_chunk_loaded(&pos) {
-                        tracker.loaded_active_chunks.remove(&pos);
+                        for neighbour in Self::chunk_neighbourhood(pos) {
+                            tracker.loaded_active_chunks.remove(&neighbour);
+                        }
                     }
                 }
             }
@@ -808,7 +817,7 @@ impl World {
             pending_migrations.insert(pos);
         }
         for pos in pending_migrations {
-            if active_chunks.contains(&pos) && self.level.is_chunk_loaded(&pos) {
+            if tracker.loaded_active_chunks.contains(&pos) {
                 migrations.push(pos);
             }
         }
@@ -844,6 +853,11 @@ impl World {
             &self.entities,
             self,
         )));
+    }
+
+    /// `pos` and the eight chunks around it.
+    fn chunk_neighbourhood(pos: Vector2<i32>) -> impl Iterator<Item = Vector2<i32>> {
+        (-1..=1).flat_map(move |dx| (-1..=1).map(move |dz| pos.add_raw(dx, dz)))
     }
 
     fn process_poi_chunks(&self) {
@@ -2616,10 +2630,13 @@ impl World {
         const BATCH_SIZE: usize = 32;
         let random_tick_speed = self.level_info.load().game_rules.random_tick_speed;
 
+        // The block-ticking chunks: the active ones whose eight neighbours are loaded too, like
+        // vanilla's `ServerChunkCache.isPositionTicking`.
         let active_chunks = self
-            .active_chunks
-            .read()
+            .active_chunk_tracker
+            .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .loaded_active_chunks
             .clone();
         let tick_data = self.level.get_tick_data(&active_chunks, random_tick_speed);
 
@@ -2672,7 +2689,7 @@ impl World {
         // Vanilla `tickSpawningChunks`: the chunks with a spawning player within 128 blocks,
         // shuffled, count inhabited time, roll for lightning and spawn mobs.
         let mut spawning_chunks = Vec::new();
-        for pos in active_chunks.iter() {
+        for pos in &active_chunks {
             if self.any_player_close_enough_for_spawning(*pos)
                 && let Some(chunk) = self.level.read_chunk_sync(pos, std::clone::Clone::clone)
             {
@@ -2690,7 +2707,7 @@ impl World {
 
         // Vanilla `tickChunk` for the block-ticking chunks: ice, snow and cauldron
         // precipitation, then random ticks.
-        for &chunk_pos in active_chunks.iter() {
+        for &chunk_pos in &active_chunks {
             self.tick_chunk_precipitation(chunk_pos, random_tick_speed);
         }
 
