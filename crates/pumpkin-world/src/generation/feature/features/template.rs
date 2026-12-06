@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use pumpkin_data::{BlockState, BlockStateId, Mirror, Rotation};
+use pumpkin_data::{BlockState, BlockStateId, Rotation};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::{
     HeightMap,
@@ -15,8 +15,8 @@ use pumpkin_util::{
 use crate::generation::{
     proto_chunk::GenerationCache,
     structure::template::{
-        BlockPlacer, StructureProcessor, StructureTemplate, TemplatePlacement, get_template,
-        place_template_with_options, processor::HeightmapType,
+        BlockPlacer, StructurePlaceSettings, StructureProcessor, StructureTemplate,
+        TemplatePlacement, get_template, place_template_with_options, processor::HeightmapType,
     },
 };
 use crate::world::WorldPortalExt;
@@ -90,31 +90,26 @@ fn place_in_world<T: GenerationCache>(
     // `getRotatedOffset`: west and north by half the width and depth, turned with the template.
     let (offset_x, offset_z) = rotation.rotate_offset(-(size.x / 2), -(size.z / 2));
     let position = Vector3::new(origin.0.x + offset_x, origin.0.y, origin.0.z + offset_z);
-    // Vanilla turns the template around `position`; the shared placement lays the turned template
-    // out from its lowest corner.
-    let corner = template
-        .get_bounding_box_with_pivot(position, rotation, Vector3::new(0, 0, 0), Mirror::None)
-        .min;
-    // Without a bounding box the template reaches into the whole generation region. Vanilla
-    // would also place entities; no template of a template feature has any. Rule processors seed
-    // their random from the block's position as in vanilla; processors drawing from the settings'
-    // random (block rot) would draw from a position random here instead of the feature's.
+    // `StructurePlaceSettings`: turned around `position` itself, the processor list, and vanilla's
+    // default liquid settings, which waterlog. Rule processors seed their random from the block's
+    // position as in vanilla; processors drawing from the settings' random (block rot) draw from
+    // a position random here instead of the feature's.
+    let mut settings = StructurePlaceSettings::new()
+        .set_rotation(rotation)
+        .set_apply_waterlogging(true);
+    settings.processors = processors.into();
     let level_seed = chunk.seed() as i64;
     place_template_with_options(
         &mut RegionPlacer(chunk),
         template,
-        corner,
-        (0, 0),
-        rotation,
-        false,
-        true,
-        processors,
-        None,
-        true,
+        position,
+        &settings,
         random,
         TemplatePlacement {
-            position,
+            reference: position,
             level_seed,
+            skip_air: false,
+            keep_jigsaws: true,
         },
     );
     // Vanilla then updates the shapes of the placed blocks and their neighbours (`knownShape` is

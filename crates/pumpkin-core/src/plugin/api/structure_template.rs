@@ -7,7 +7,8 @@ use pumpkin_data::{BlockState, BlockStateId, Rotation};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::generation::structure::template::{
-    BlockPlacer, StructureTemplate, get_template, global_cache, place_template,
+    BlockPlacer, StructurePlaceSettings, StructureTemplate, TemplatePlacement, get_template,
+    global_cache, place_template_with_options,
 };
 
 use crate::world::World;
@@ -42,21 +43,46 @@ pub fn place(
 ) -> Result<(), String> {
     let template = template(name)?;
     let mut placer = WorldBlockPlacer::new(world);
-    place_template(
-        &mut placer,
-        &template,
-        origin,
-        (0, 0),
-        rotation,
-        skip_air,
-        false,
-        &[],
-        None,
-    );
+    place_at_corner(&mut placer, &template, origin, rotation, skip_air);
     placer.finalize();
     world.queue_block_updates(&placer.changed_positions);
     world.flush_block_updates();
     Ok(())
+}
+
+/// Places the template turned by `rotation` so that its minimum corner lands on `corner`,
+/// without processors, waterlogging or entities.
+fn place_at_corner(
+    placer: &mut impl BlockPlacer,
+    template: &StructureTemplate,
+    corner: Vector3<i32>,
+    rotation: Rotation,
+    skip_air: bool,
+) {
+    // Vanilla turns the template around its position; move that position so the turned
+    // template's minimum corner is `corner`.
+    let turned_min = template
+        .get_bounding_box_with_pivot(
+            corner,
+            rotation,
+            Vector3::new(0, 0, 0),
+            pumpkin_data::Mirror::None,
+        )
+        .min;
+    let position = corner + (corner - turned_min);
+    let settings = StructurePlaceSettings::new()
+        .set_rotation(rotation)
+        .set_ignore_entities(true);
+    let mut random = pumpkin_util::random::RandomGenerator::Legacy(
+        pumpkin_util::random::legacy_rand::LegacyRand::from_seed(0),
+    );
+    let placement = TemplatePlacement {
+        reference: position,
+        level_seed: 0,
+        skip_air,
+        keep_jigsaws: false,
+    };
+    place_template_with_options(placer, template, position, &settings, &mut random, placement);
 }
 
 #[derive(Default)]
@@ -85,16 +111,12 @@ pub fn blocks(
 ) -> Result<Vec<(Vector3<i32>, BlockStateId)>, String> {
     let template = template(name)?;
     let mut collector = Collector::default();
-    place_template(
+    place_at_corner(
         &mut collector,
         &template,
         Vector3::new(0, 0, 0),
-        (0, 0),
         rotation,
         skip_air,
-        false,
-        &[],
-        None,
     );
     Ok(collector.blocks)
 }

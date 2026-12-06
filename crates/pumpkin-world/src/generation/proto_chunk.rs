@@ -2332,6 +2332,11 @@ impl BlockPlacer for ProtoChunk {
         // generation ticks here.
         Self::schedule_fluid_tick(self, pos.x, pos.y, pos.z, fluid);
     }
+
+    fn add_entity(&mut self, nbt: NbtCompound, _finalize: bool) {
+        // Finalizing structure mobs is not ported yet (mfr 1afd5e10e).
+        self.add_structure_entity(nbt);
+    }
 }
 
 impl GenerationCache for ProtoChunk {
