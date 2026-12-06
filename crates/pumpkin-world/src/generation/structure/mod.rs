@@ -216,6 +216,7 @@ pub fn try_generate_structure(
         height: chunk.generation_height().min(chunk.height()),
         height_sampler,
         structure_key: Some(*key),
+        biome_at: None,
     };
     generate_structure_position_checked(*key, structure, context, |start_pos| {
         let biome_y = biome_coords::from_block(start_pos.0.y);
@@ -269,12 +270,32 @@ pub fn lazily_generate_structure(
         }
     }
 
+    // One lookup serves the structure (a ruined portal's coldness) and the biome test.
+    let lookup = std::cell::RefCell::new(|x: i32, y: i32, z: i32| {
+        biome_supplier.biome(
+            biome_coords::from_block(x),
+            biome_coords::from_block(y),
+            biome_coords::from_block(z),
+            multi_noise_sampler,
+        )
+    });
+    let mut biome_at = |x: i32, y: i32, z: i32| (lookup.borrow_mut())(x, y, z);
+    let context = StructureGeneratorContext {
+        seed: context.seed,
+        chunk_x: context.chunk_x,
+        chunk_z: context.chunk_z,
+        random: context.random,
+        sea_level: context.sea_level,
+        min_y: context.min_y,
+        height: context.height,
+        height_sampler: context.height_sampler.map(|sampler| {
+            sampler as &mut dyn crate::generation::structure::structures::HeightSampler
+        }),
+        structure_key: context.structure_key,
+        biome_at: Some(&mut biome_at),
+    };
     generate_structure_position_checked(*key, structure, context, |start_pos| {
-        let biome_x = biome_coords::from_block(start_pos.0.x);
-        let biome_y = biome_coords::from_block(start_pos.0.y);
-        let biome_z = biome_coords::from_block(start_pos.0.z);
-
-        let biome = biome_supplier.biome(biome_x, biome_y, biome_z, multi_noise_sampler);
+        let biome = (lookup.borrow_mut())(start_pos.0.x, start_pos.0.y, start_pos.0.z);
         biomes.contains(&(biome.id as u16))
     })
 }

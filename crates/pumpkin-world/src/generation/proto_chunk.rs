@@ -2190,6 +2190,7 @@ impl ProtoChunk {
                     height,
                     height_sampler: Some(hs),
                     structure_key: Some(entry.structure),
+                    biome_at: None,
                 };
                 lazily_generate_structure(
                     &entry.structure,
@@ -2413,6 +2414,7 @@ impl ProtoChunk {
                                 height: chunk_height,
                                 height_sampler: Some(hs),
                                 structure_key: Some(entry.structure),
+                                biome_at: None,
                             };
                             lazily_generate_structure(
                                 &entry.structure,

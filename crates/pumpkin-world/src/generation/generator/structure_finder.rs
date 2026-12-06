@@ -238,6 +238,7 @@ fn search_structure_starts(
                                         .min(noise_generator.dimension.height as u16),
                                     height_sampler: Some(&mut height_sampler),
                                     structure_key: Some(key),
+                                    biome_at: None,
                                 };
                                 lazily_generate_structure(
                                     &key,
