@@ -5691,11 +5691,7 @@ impl World {
                 base.cast_any()
                     .downcast_ref::<crate::entity::boss::ender_dragon::EnderDragonEntity>()
             {
-                return dragon
-                    .parts
-                    .iter()
-                    .find(|part| part.entity.entity_id == id)
-                    .map(|part| part.clone() as Arc<dyn EntityBase>);
+                return dragon.part_by_id(id);
             }
         }
         None

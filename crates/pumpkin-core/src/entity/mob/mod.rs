@@ -2260,6 +2260,23 @@ pub trait Mob: EntityBase + Send + Sync {
         false
     }
 
+    /// Whether the mob overrides vanilla's `LivingEntity.aiStep` from `mob_tick`, so that nothing
+    /// of the living entity's own movement runs.
+    fn has_own_ai_step(&self) -> bool {
+        false
+    }
+
+    /// Vanilla `tickDeath` for a mob that overrides it; `false` runs the usual death animation.
+    fn mob_tick_death(&self) -> bool {
+        false
+    }
+
+    /// Vanilla `handleKillingBlow` for a mob that overrides it, which then is not dead yet; `true`
+    /// keeps the rest of the usual death from happening.
+    fn mob_handle_killing_blow(&self, _damage_type: DamageType) -> bool {
+        false
+    }
+
     fn can_hold_item(&self, _stack: &ItemStack) -> bool {
         true
     }
@@ -2510,6 +2527,18 @@ pub trait Mob: EntityBase + Send + Sync {
 
     fn modify_incoming_damage(&self, amount: f32, _damage_type: DamageType) -> f32 {
         amount
+    }
+
+    /// Like [`Self::modify_incoming_damage`], for mobs that also need the direct source and
+    /// the attacker.
+    fn modify_incoming_damage_with_context(
+        &self,
+        amount: f32,
+        damage_type: DamageType,
+        _source: Option<&dyn EntityBase>,
+        _cause: Option<&dyn EntityBase>,
+    ) -> f32 {
+        self.modify_incoming_damage(amount, damage_type)
     }
 
     fn can_attack_with_owner(&self, _target: &dyn EntityBase, _owner: &dyn EntityBase) -> bool {
@@ -3422,7 +3451,7 @@ impl<T: Mob + Send + 'static> EntityBase for T {
             return false;
         }
         // Mob-specific damage modifier (e.g. shulker armor when closed).
-        let amount = self.modify_incoming_damage(amount, damage_type);
+        let amount = self.modify_incoming_damage_with_context(amount, damage_type, source, cause);
         let damaged = self.get_mob_entity().living_entity.damage_with_context(
             caller,
             amount,

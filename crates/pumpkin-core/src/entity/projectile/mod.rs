@@ -599,7 +599,12 @@ pub fn get_hit_result_on_move_vector(
 
 /// Every entity and player whose box touches `search_box`.
 fn entities_in(world: &World, search_box: &BoundingBox) -> Vec<Arc<dyn EntityBase>> {
-    let mut candidates = world.get_entities_at_box(search_box);
+    // Vanilla `Level.getEntities` adds the dragons' parts; the dragon itself is not pickable.
+    let mut candidates: Vec<Arc<dyn EntityBase>> = world
+        .get_entities_at_box(search_box)
+        .into_iter()
+        .flat_map(|entity| crate::entity::boss::ender_dragon::projectile_targets(&entity))
+        .collect();
     candidates.extend(
         world
             .get_players_at_box(search_box)

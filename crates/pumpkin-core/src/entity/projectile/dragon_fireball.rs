@@ -8,7 +8,7 @@ use crate::{
     entity::{
         Entity, EntityBase,
         area_effect_cloud::AreaEffectCloudEntity,
-        boss::ender_dragon::EnderDragonPart,
+        boss::ender_dragon::part::EnderDragonPart,
         living::LivingEntity,
         projectile::{HurtingProjectile, ProjectileHit, ThrownItemEntity, owner::ProjectileOwner},
     },
