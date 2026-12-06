@@ -226,7 +226,7 @@ pub mod wit {
     wit_bindgen::generate!({
         skip: ["init-plugin"],
         path: "../pumpkin-plugin-wit/v0.2",
-        world: "plugin",
+        world: "plugin-with-generation-workers",
         chainable_methods: [
             "pumpkin:plugin/command@0.2.0#command",
             "pumpkin:plugin/command@0.2.0#command-node",
@@ -274,7 +274,14 @@ impl wit::exports::pumpkin::plugin::metadata::Guest for Component {
 impl wit::Guest for Component {
     /// WIT entry point — delegates to [`Plugin::on_load`].
     async fn on_load(context: Context) -> Result<(), String> {
+        worldgen::register_worker_generators(plugin());
         plugin().on_load_erased(context).await
+    }
+
+    /// WIT entry point of a generation worker instance — registers the worker generators
+    /// ([`Plugin::register_generators`]) and returns their ids.
+    fn init_generation_worker() -> Vec<u32> {
+        worldgen::register_worker_generators(plugin())
     }
 
     /// WIT entry point — delegates to [`Plugin::on_unload`].
@@ -499,6 +506,21 @@ pub trait Plugin: Send + Sync {
     ) -> Result<wit::IpcMessage, String> {
         Err("This plugin cannot receive messages.".to_string())
     }
+
+    /// Registers the plugin's parallel chunk generators with
+    /// [`GeneratorManager::register`](worldgen::GeneratorManager::register).
+    ///
+    /// Called once in the plugin's main instance right before [`on_load`](Plugin::on_load),
+    /// and once in each of the server's generation worker instances of the plugin. Generators
+    /// registered here get the same ids in every instance, and the server runs their phases on
+    /// the workers: many chunks at once, never waiting for the plugin's events, commands or
+    /// tasks. Generators registered elsewhere (in `on_load`) run on the main instance only.
+    ///
+    /// Keep the ids (in a `OnceLock` field, say) to use them in `on_load`. Register the same
+    /// generators in the same order every time and call no host functions here: a worker
+    /// instance has no context and never runs `on_load`, so a generator running there should
+    /// only use its [`ChunkBuffer`](worldgen::ChunkBuffer) and logging.
+    fn register_generators(&self) {}
 }
 
 /// Object-safe form of [`Plugin`], implemented for every plugin type.
@@ -512,6 +534,7 @@ pub trait ErasedPlugin: Send + Sync {
         sender: wit::PluginId,
         message: wit::IpcMessage,
     ) -> BoxFuture<'_, Result<wit::IpcMessage, String>>;
+    fn register_generators(&self);
 }
 
 impl<P: Plugin> ErasedPlugin for P {
@@ -533,6 +556,10 @@ impl<P: Plugin> ErasedPlugin for P {
         message: wit::IpcMessage,
     ) -> BoxFuture<'_, Result<wit::IpcMessage, String>> {
         Box::pin(Plugin::handle_ipc_message(self, sender, message))
+    }
+
+    fn register_generators(&self) {
+        Plugin::register_generators(self);
     }
 }
 

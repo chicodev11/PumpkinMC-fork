@@ -140,6 +140,7 @@ impl PluginRuntime {
         }
     }
 
+    #[allow(clippy::too_many_lines)]
     pub async fn init_plugin<P: AsRef<Path>>(
         &self,
         path: P,
@@ -165,7 +166,7 @@ impl PluginRuntime {
         let engine = self.engine(api_version);
         let component = load_component(engine, &wasm_bytes, &self.cache_dir)?;
 
-        let (plugin_instance, store, metadata) = match api_version {
+        let (plugin_instance, store, metadata, generation_pool) = match api_version {
             PluginApiVersion::V0_1 => {
                 let instance_pre = self
                     .linker_v0_1
@@ -185,6 +186,7 @@ impl PluginRuntime {
                     Arc::new(plugin) as Arc<dyn Any + Send + Sync>,
                     store,
                     metadata,
+                    None,
                 )
             }
             #[cfg(feature = "v0_2")]
@@ -203,10 +205,16 @@ impl PluginRuntime {
                     &self.legacy_sync_reentry,
                 )
                 .await?;
+                let generation_pool = pumpkin_wasm_host_v0_2::generation_pool::GenerationPool::new(
+                    engine.clone(),
+                    instance_pre,
+                    self.legacy_sync_reentry.clone(),
+                );
                 (
                     Arc::new(plugin) as Arc<dyn Any + Send + Sync>,
                     store,
                     metadata,
+                    Some(Arc::new(generation_pool) as Arc<dyn Any + Send + Sync>),
                 )
             }
             #[cfg(not(feature = "v0_2"))]
@@ -231,6 +239,7 @@ impl PluginRuntime {
             store,
             task_scheduler: Arc::clone(&self.task_scheduler),
             name: metadata.name.clone(),
+            generation_pool,
         });
         let weak_plugin = Arc::downgrade(&wasm_plugin);
         wasm_plugin
@@ -512,6 +521,14 @@ pub async fn on_load(
     let max_memory_mb = plugin_override
         .and_then(|o| o.max_memory_mb)
         .or(plugin_config.max_memory_mb);
+    #[cfg(feature = "v0_2")]
+    enable_generation_pool(
+        wasm_plugin,
+        &context,
+        &filtered_permissions,
+        may_read_data || may_write_data,
+        max_memory_mb,
+    );
     let wasi_ctx = builder.build();
     let server = context.server.clone();
     let name = metadata.name.clone();
@@ -565,6 +582,48 @@ pub async fn on_load(
             })
         })
         .await
+}
+
+/// Lets the plugin's generation workers start, each with a store set up like the main one:
+/// the same server, permissions, name and memory limit, stdout and stderr, and the plugin's data
+/// folder read-only (workers run side by side, so they get no write access).
+#[cfg(feature = "v0_2")]
+fn enable_generation_pool(
+    wasm_plugin: &WasmPlugin,
+    context: &Context,
+    permissions: &[String],
+    may_read_data: bool,
+    max_memory_mb: Option<u64>,
+) {
+    let Some(pool) = wasm_plugin.generation_pool.as_ref().and_then(|pool| {
+        pool.downcast_ref::<pumpkin_wasm_host_v0_2::generation_pool::GenerationPool>()
+    }) else {
+        return;
+    };
+    let server = context.server.clone();
+    let name = context.get_metadata().name.clone();
+    let permissions = permissions.to_vec();
+    let data_folder = may_read_data.then(|| context.get_data_folder());
+    pool.enable(Arc::new(move |state: &mut PluginHostState| {
+        let mut builder = WasiCtxBuilder::new();
+        builder.inherit_stdout();
+        builder.inherit_stderr();
+        if let Some(data_folder) = &data_folder
+            && let Err(error) = builder.preopened_dir(data_folder, "data", FsPerms::ReadOnly)
+        {
+            tracing::warn!("Plugin generation worker gets no data folder: {error:#}");
+        }
+        state.wasi_ctx = builder.build();
+        if let Some(mb) = max_memory_mb {
+            let limit_bytes = (mb as usize).saturating_mul(1024 * 1024);
+            state.limits = wasmtime::StoreLimitsBuilder::new()
+                .memory_size(limit_bytes)
+                .build();
+        }
+        state.permissions.clone_from(&permissions);
+        state.server = Some(server.clone());
+        state.name = Some(name.clone());
+    }));
 }
 
 pub async fn on_unload(

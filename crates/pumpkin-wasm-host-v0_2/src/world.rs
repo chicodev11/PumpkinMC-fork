@@ -3367,6 +3367,52 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
         Ok(Ok(()))
     }
 
+    fn set_biomes(
+        &mut self,
+        this: Resource<pumpkin::plugin::world::ChunkBuffer>,
+        cells: Vec<pumpkin::plugin::world::BiomeCell>,
+    ) -> wasmtime::Result<()> {
+        let res = self.get(&this)?;
+        let mut proto = CenterGuard::lock(res);
+        let bottom_cell = proto.bottom_y() as i32 >> 2;
+        let layers = proto.height() as i32 / 4;
+        for cell in cells {
+            let layer = cell.y - bottom_cell;
+            if cell.x < 4 && cell.z < 4 && (0..layers).contains(&layer) {
+                let index = proto.local_biome_pos_to_biome_index(
+                    i32::from(cell.x),
+                    layer,
+                    i32::from(cell.z),
+                );
+                if let Some(slot) = proto.flat_biome_map.get_mut(index) {
+                    *slot = cell.biome as u8;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn set_all_biomes(
+        &mut self,
+        this: Resource<pumpkin::plugin::world::ChunkBuffer>,
+        biomes: Vec<pumpkin::plugin::biomes::Biome>,
+    ) -> wasmtime::Result<bool> {
+        let res = self.get(&this)?;
+        let mut proto = CenterGuard::lock(res);
+        let layers = proto.height() as usize / 4;
+        if biomes.len() != layers * 16 {
+            return Ok(false);
+        }
+        for (i, biome) in biomes.into_iter().enumerate() {
+            let (layer, z, x) = (i / 16, (i / 4) % 4, i % 4);
+            let index = proto.local_biome_pos_to_biome_index(x as i32, layer as i32, z as i32);
+            if let Some(slot) = proto.flat_biome_map.get_mut(index) {
+                *slot = biome as u8;
+            }
+        }
+        Ok(true)
+    }
+
     fn get_seed(
         &mut self,
         this: Resource<pumpkin::plugin::world::ChunkBuffer>,
@@ -3746,7 +3792,21 @@ impl WasmChunkGenerator {
         };
         let generator_id = self.generator_id;
         let buffer_chunk = Arc::clone(&chunk_buffer.proto_chunk);
+        let pool = self
+            .plugin
+            .generation_pool
+            .as_ref()
+            .and_then(|pool| pool.downcast_ref::<crate::generation_pool::GenerationPool>());
         let run = async {
+            // A generator the plugin also registered on its worker instances runs on one of
+            // them: chunks generate in parallel and never wait for the main instance.
+            let chunk_buffer = match pool {
+                Some(pool) => match pool.run(generator_id, phase, chunk_buffer).await {
+                    Ok(result) => return result,
+                    Err(chunk_buffer) => chunk_buffer,
+                },
+                None => chunk_buffer,
+            };
             // Generation blocks a chunk worker until the plugin returns, while plugin code may
             // be waiting for that very chunk (`load-chunk`, `get-chunk-at-async`, creating a
             // world). Not taking the root admission lets this call run beside such a call.

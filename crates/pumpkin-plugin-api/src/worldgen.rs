@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 pub use crate::wit::pumpkin::plugin::biomes::Biome as PluginBiome;
+pub use crate::wit::pumpkin::plugin::world::BiomeCell;
 pub use crate::wit::pumpkin::plugin::world::GenerationPhase;
 
 /// Wrapper around the WIT `chunk-buffer` resource representing a 16x16 chunk column
@@ -99,6 +100,20 @@ impl ChunkBuffer {
         self.inner.set_biome_by_name(x, y, z, name)
     }
 
+    /// Sets many 4x4x4 biome cells in one host call; see [`BiomeCell`] for the coordinates.
+    /// Cells outside the chunk are skipped.
+    pub fn set_biomes(&mut self, cells: &[BiomeCell]) {
+        self.inner.set_biomes(cells);
+    }
+
+    /// Sets every biome cell of the chunk in one host call. `biomes` lists the cells from the
+    /// bottom cell layer up, each layer in z, x order: index `(layer * 4 + z) * 4 + x`, with
+    /// `layer = (y - min_y) / 4`. Its length must be `height / 4 * 16`; otherwise nothing
+    /// changes and false is returned.
+    pub fn set_all_biomes(&mut self, biomes: &[Biome]) -> bool {
+        self.inner.set_all_biomes(biomes)
+    }
+
     /// Like [`Self::fill_biome`], by id (see [`Self::set_biome_by_name`]).
     ///
     /// # Errors
@@ -156,6 +171,21 @@ pub trait ChunkGenerator: Send + Sync + 'static {
 
     /// Step 4: Populate chunk with features, structures, decorations, ores, etc.
     fn generate_features(&self, chunk: &mut ChunkBuffer) {}
+}
+
+static WORKER_GENERATORS: std::sync::OnceLock<Vec<u32>> = std::sync::OnceLock::new();
+
+/// Runs [`Plugin::register_generators`](crate::Plugin::register_generators) once in this
+/// instance and returns the ids it registered.
+pub(crate) fn register_worker_generators(plugin: &dyn crate::ErasedPlugin) -> Vec<u32> {
+    WORKER_GENERATORS
+        .get_or_init(|| {
+            let first = *NEXT_GENERATOR_ID.lock().unwrap_or_else(|e| e.into_inner());
+            plugin.register_generators();
+            let next = *NEXT_GENERATOR_ID.lock().unwrap_or_else(|e| e.into_inner());
+            (first..next).collect()
+        })
+        .clone()
 }
 
 pub(crate) static GENERATOR_HANDLERS: Mutex<BTreeMap<u32, Arc<dyn ChunkGenerator>>> =

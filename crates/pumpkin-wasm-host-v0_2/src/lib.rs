@@ -30,6 +30,7 @@ pub mod events;
 pub mod forms;
 pub mod gametest;
 pub mod generated_packets;
+pub mod generation_pool;
 pub mod gui;
 pub mod i18n;
 pub mod inventory;

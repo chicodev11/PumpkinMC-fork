@@ -151,3 +151,19 @@ world plugin {
     /// Dispatches gametest callbacks to the plugin.
     export gametest-callbacks;
 }
+
+/// The `plugin` world plus the export of generation worker instances. The Rust SDK builds
+/// plugins against this world. The host loads plugins of either world; a plugin without
+/// `init-generation-worker` runs every generator phase on its main instance.
+world plugin-with-generation-workers {
+    include plugin;
+
+    /// Called once in each generation worker instance, right after `init-plugin` and instead
+    /// of `on-load`. The plugin registers its worker generators here and returns their ids;
+    /// it must register them in the same order (and so get the same ids) as its main instance
+    /// does before `on-load`. The host then runs `handle-generate-phase` for those ids on a
+    /// pool of such instances, one call per instance at a time, so chunks generate in
+    /// parallel and never wait for the main instance. A worker instance has no context: only
+    /// `chunk-buffer`, `logging` and other calls that need no plugin context work there.
+    export init-generation-worker: func() -> list<u32>;
+}

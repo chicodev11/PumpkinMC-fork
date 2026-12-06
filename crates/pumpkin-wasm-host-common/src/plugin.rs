@@ -230,6 +230,8 @@ pub struct WasmPlugin {
     pub task_scheduler: Arc<TaskScheduler>,
     /// The plugin's name, for logs about its failures.
     pub name: String,
+    /// The pool of generation worker instances (v0.2 plugins; the API version's own type).
+    pub generation_pool: Option<Arc<dyn Any + Send + Sync>>,
 }
 
 impl WasmPlugin {

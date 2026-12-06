@@ -1584,6 +1584,16 @@ interface %world {
         features,
     }
 
+    /// One 4x4x4 biome cell of a chunk buffer, for `chunk-buffer.set-biomes`. `x` and `z` are
+    /// the cell's column in the chunk (0..4, local block x / 4 and z / 4); `y` is the cell's
+    /// absolute cell y (block y >> 2, so -16 is blocks -64..-61 in the overworld).
+    record biome-cell {
+        x: u8,
+        y: s32,
+        z: u8,
+        biome: biome,
+    }
+
     /// Mutable chunk buffer representing a 16x16 column during custom world generation.
     resource chunk-buffer {
         /// Returns the chunk X coordinate.
@@ -1615,6 +1625,14 @@ interface %world {
         set-biome-by-name: func(x: u8, y: s32, z: u8, name: string) -> result<_, string>;
         /// Like `fill-biome`, by id, also for custom biomes.
         fill-biome-by-name: func(name: string) -> result<_, string>;
+        /// Sets many biome cells in one call (one `set-biome` per cell otherwise). Cells
+        /// outside the chunk are skipped; a later cell overrides an earlier one.
+        set-biomes: func(cells: list<biome-cell>);
+        /// Sets every biome cell of the chunk in one call. `biomes` lists the cells from the
+        /// bottom cell layer up, each layer in z, x order: index = (cell-layer * 4 + z) * 4 + x,
+        /// with cell-layer = (block y - min-y) / 4. Its length must be get-height() / 4 * 16
+        /// (384 in the overworld); otherwise nothing changes and false is returned.
+        set-all-biomes: func(biomes: list<biome>) -> bool;
 
         /// Returns the world seed.
         get-seed: func() -> s64;
