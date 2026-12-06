@@ -71,32 +71,16 @@ fn place_in_world<T: GenerationCache>(
     processors: &[StructureProcessor],
     random: &mut RandomGenerator,
 ) -> bool {
-    if template.palettes.is_empty() {
-        return false;
-    }
-    // `StructurePlaceSettings.getRandomPalette` draws from the settings' random, here the
-    // feature's. The templates of template features have one palette, which is the one the
-    // shared placement below places.
-    random.next_bounded_i32(template.palettes.len() as i32);
-    let size = template.size;
-    if (template.blocks.is_empty() && template.entities.is_empty())
-        || size.x < 1
-        || size.y < 1
-        || size.z < 1
-    {
-        return false;
-    }
-
     // `getRotatedOffset`: west and north by half the width and depth, turned with the template.
+    let size = template.size;
     let (offset_x, offset_z) = rotation.rotate_offset(-(size.x / 2), -(size.z / 2));
     let position = Vector3::new(origin.0.x + offset_x, origin.0.y, origin.0.z + offset_z);
-    // `StructurePlaceSettings`: turned around `position` itself, the processor list, and vanilla's
-    // default liquid settings, which waterlog. Rule processors seed their random from the block's
-    // position as in vanilla; processors drawing from the settings' random (block rot) draw from
-    // a position random here instead of the feature's.
+    // `StructurePlaceSettings`: turned around `position` itself, the feature's random
+    // (`setRandom`), the processor list, and vanilla's default liquid settings, which waterlog.
     let mut settings = StructurePlaceSettings::new()
         .set_rotation(rotation)
-        .set_apply_waterlogging(true);
+        .set_apply_waterlogging(true)
+        .set_shared_random(true);
     settings.processors = processors.into();
     let level_seed = chunk.seed() as i64;
     place_template_with_options(
@@ -111,10 +95,7 @@ fn place_in_world<T: GenerationCache>(
             skip_air: false,
             keep_jigsaws: true,
         },
-    );
-    // Vanilla then updates the shapes of the placed blocks and their neighbours (`knownShape` is
-    // false), which the shared placement does not do.
-    true
+    )
 }
 
 /// The generation region as a template sees it while a feature places one.
