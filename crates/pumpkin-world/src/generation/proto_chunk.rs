@@ -203,6 +203,10 @@ impl FluidLevelSamplerImpl for StandardChunkFluidLevelSampler {
     }
 }
 
+/// Key a saved proto chunk's pending entity carries when it is to be finalized (byte 1).
+/// Vanilla's `entities` has no such flag; the key is removed again on load.
+pub(crate) const FINALIZE_SPAWN_KEY: &str = "pumpkin:finalize_spawn";
+
 /// A structure start's pieces, shared by every chunk it reaches.
 type SharedCollector = Arc<Mutex<StructurePiecesCollector>>;
 
@@ -608,6 +612,24 @@ impl ProtoChunk {
 
         let saved_stage = StagedChunkEnum::from(chunk_data.status);
         proto_chunk.stage = saved_stage;
+        // Entities generation created wait for the spawn stage; a chunk saved at or after it
+        // has spawned them already.
+        if saved_stage < StagedChunkEnum::Spawn {
+            proto_chunk.pending_structure_entities = chunk_data
+                .pending_entities
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .iter()
+                .cloned()
+                .map(|mut nbt| {
+                    let finalize = nbt
+                        .child_tags
+                        .remove(FINALIZE_SPAWN_KEY)
+                        .is_some_and(|tag| tag.extract_byte() == Some(1));
+                    (nbt, finalize)
+                })
+                .collect();
+        }
         if saved_stage >= StagedChunkEnum::Features {
             proto_chunk.loaded_structures = Some(
                 chunk_data
@@ -672,6 +694,22 @@ impl ProtoChunk {
     /// `setFinalizeEntities(true)`.
     pub fn add_structure_entity(&mut self, nbt: NbtCompound, finalize: bool) {
         self.pending_structure_entities.push((nbt, finalize));
+    }
+
+    /// The pending structure entities as a saved proto chunk's `entities` holds them; one to be
+    /// finalized carries [`FINALIZE_SPAWN_KEY`], which vanilla's format has no field for.
+    #[must_use]
+    pub fn saved_structure_entities(&self) -> Vec<NbtCompound> {
+        self.pending_structure_entities
+            .iter()
+            .map(|(nbt, finalize)| {
+                let mut nbt = nbt.clone();
+                if *finalize {
+                    nbt.put_byte(FINALIZE_SPAWN_KEY, 1);
+                }
+                nbt
+            })
+            .collect()
     }
 
     pub fn take_pending_structure_entities(&mut self) -> Vec<(NbtCompound, bool)> {

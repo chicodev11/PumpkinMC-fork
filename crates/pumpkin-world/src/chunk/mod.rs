@@ -93,6 +93,9 @@ pub struct ChunkData {
     /// Blocks generation marked for post-processing, per section from the bottom, packed like
     /// vanilla (`x | y << 4 | z << 8` within the section); run when the chunk starts ticking.
     pub post_processing: std::sync::Mutex<Vec<Vec<u16>>>,
+    /// Vanilla's `entities` of a proto chunk: entities generation created that wait for the
+    /// chunk's spawn stage. Empty for full chunks, whose entities live in the entity chunks.
+    pub pending_entities: std::sync::Mutex<Vec<NbtCompound>>,
 }
 
 pub struct ChunkEntityData {
@@ -659,6 +662,7 @@ impl ChunkData {
             structures: std::sync::Mutex::new(NbtCompound::new()),
             preserved_tags: std::sync::Mutex::new(NbtCompound::new()),
             post_processing: std::sync::Mutex::default(),
+            pending_entities: std::sync::Mutex::default(),
         }
     }
 

@@ -268,6 +268,62 @@ fn write_post_processing(
 
 /// The post-processing block of a pump chunk: section count, then per section the packed
 /// positions; every length bounded before it is read.
+/// Vanilla's `entities` of a proto chunk: the entity compounds waiting for the spawn stage.
+fn read_pending_entities(root_tag: &NbtCompound) -> Vec<NbtCompound> {
+    root_tag
+        .get_list("entities")
+        .map(|list| {
+            list.iter()
+                .filter_map(|tag| match tag {
+                    pumpkin_nbt::tag::NbtTag::Compound(entity) => Some(entity.clone()),
+                    _ => None,
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The pending entity block of a pump chunk: entity count, then per entity its length and
+/// unnamed NBT; every length bounded before it is read.
+fn read_pump_pending_entities(buf: &mut &[u8]) -> Result<Vec<NbtCompound>, ChunkParsingError> {
+    const MAX_ENTITIES: usize = 4096;
+    const MAX_ENTITY_LEN: usize = 1 << 20;
+    let eof = || {
+        ChunkParsingError::ErrorDeserializingChunk("Unexpected EOF reading pending entities".into())
+    };
+    let invalid = |what: &str| {
+        ChunkParsingError::ErrorDeserializingChunk(format!("Invalid pending entity {what}"))
+    };
+    if buf.remaining() < 4 {
+        return Err(eof());
+    }
+    let count = buf.get_u32() as usize;
+    if count > MAX_ENTITIES {
+        return Err(invalid("count"));
+    }
+    let mut entities = Vec::with_capacity(count);
+    for _ in 0..count {
+        if buf.remaining() < 4 {
+            return Err(eof());
+        }
+        let len = buf.get_u32() as usize;
+        if len > MAX_ENTITY_LEN {
+            return Err(invalid("length"));
+        }
+        if buf.remaining() < len {
+            return Err(eof());
+        }
+        let mut cursor = std::io::Cursor::new(&buf[..len]);
+        let mut reader = pumpkin_nbt::deserializer::NbtReadHelperJava::new(&mut cursor);
+        let nbt = pumpkin_nbt::Nbt::read_unnamed(&mut reader)
+            .map_err(|e| ChunkParsingError::ErrorDeserializingChunk(e.to_string()))?
+            .root_tag;
+        buf.advance(len);
+        entities.push(nbt);
+    }
+    Ok(entities)
+}
+
 fn read_pump_post_processing(
     buf: &mut &[u8],
     max_sections: usize,
@@ -543,6 +599,7 @@ impl ChunkData {
         }
 
         let post_processing = read_post_processing(&root_tag);
+        let pending_entities = read_pending_entities(&root_tag);
 
         let mut block_entities = FxHashMap::default();
         if let Some(list) = root_tag.get_list("block_entities") {
@@ -604,6 +661,7 @@ impl ChunkData {
             structures: std::sync::Mutex::new(structures),
             preserved_tags: std::sync::Mutex::new(preserved_root_tags(&root_tag)),
             post_processing: std::sync::Mutex::new(post_processing),
+            pending_entities: std::sync::Mutex::new(pending_entities),
         })
     }
 
@@ -798,6 +856,22 @@ impl ChunkData {
             self.section.count,
         );
         root_compound.put_list("PostProcessing", post_processing);
+        // Vanilla writes `entities` for proto chunks only; a full chunk's entities live in its
+        // entity chunk.
+        if self.status != ChunkStatus::Full {
+            let pending_entities = self
+                .pending_entities
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            root_compound.put_list(
+                "entities",
+                pending_entities
+                    .iter()
+                    .cloned()
+                    .map(NbtTag::Compound)
+                    .collect(),
+            );
+        }
 
         let mut block_entities_list = Vec::new();
         for entity_comp in block_entities_nbt {
@@ -1068,6 +1142,21 @@ impl ChunkData {
                 for &packed in offsets {
                     out.put_u16(packed);
                 }
+            }
+        }
+
+        // Pending entities of a proto chunk, a trailing block (every flag bit is taken): a
+        // chunk written without it ends here.
+        let pending_entities = self
+            .pending_entities
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if self.status != ChunkStatus::Full && !pending_entities.is_empty() {
+            out.put_u32(pending_entities.len() as u32);
+            for entity in pending_entities.iter() {
+                let bytes = pumpkin_nbt::Nbt::new(String::new(), entity.clone()).write_unnamed();
+                out.put_u32(bytes.len() as u32);
+                out.extend_from_slice(&bytes);
             }
         }
 
@@ -1437,6 +1526,11 @@ impl ChunkData {
         } else {
             Vec::new()
         };
+        let pending_entities = if buf.has_remaining() {
+            read_pump_pending_entities(&mut buf)?
+        } else {
+            Vec::new()
+        };
 
         Ok(Self {
             section,
@@ -1456,6 +1550,7 @@ impl ChunkData {
             structures: std::sync::Mutex::new(structures),
             preserved_tags: std::sync::Mutex::new(NbtCompound::new()),
             post_processing: std::sync::Mutex::new(post_processing),
+            pending_entities: std::sync::Mutex::new(pending_entities),
         })
     }
 

@@ -572,3 +572,66 @@ fn structures_tag_survives_resuming_after_features() {
     };
     assert_eq!(*chunk_again.structures.lock().unwrap(), saved);
 }
+
+#[test]
+fn structure_entities_survive_saving_before_the_spawn_stage() {
+    use crate::chunk::ChunkData;
+    use pumpkin_config::lighting::LightingEngineConfig;
+    use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
+    use pumpkin_util::math::vector2::Vector2;
+
+    fn entity(id: &str, x: f64) -> NbtCompound {
+        let mut nbt = NbtCompound::new();
+        nbt.put_string("id", id.to_string());
+        nbt.put_list(
+            "Pos",
+            vec![
+                NbtTag::Double(x),
+                NbtTag::Double(64.5),
+                NbtTag::Double(-30.5),
+            ],
+        );
+        nbt
+    }
+
+    let seed = Seed(4242);
+    let world_gen = get_world_gen(seed, Dimension::OVERWORLD, false, Vec::new(), String::new());
+
+    let mut proto = ProtoChunk::new(3, -2, &world_gen);
+    let minecart = entity("minecraft:chest_minecart", 50.5);
+    let villager = entity("minecraft:villager", 52.5);
+    proto.add_structure_entity(minecart.clone(), false);
+    proto.add_structure_entity(villager.clone(), true);
+    // Saved after its features, before its spawn stage took the entities.
+    proto.stage = StagedChunkEnum::Features;
+
+    let mut staged = Chunk::Proto(Box::new(proto));
+    staged.upgrade_to_level_chunk(&Dimension::OVERWORLD, &LightingEngineConfig::Default);
+    let Chunk::Level(chunk_data) = staged else {
+        unreachable!()
+    };
+    for bytes in [
+        chunk_data.internal_to_bytes(),
+        chunk_data.internal_to_pump_bytes(),
+    ] {
+        let read = if bytes.starts_with(&crate::chunk::format::pump::PUMP_CHUNK_MAGIC) {
+            ChunkData::internal_from_pump_bytes(&bytes, Vector2::new(3, -2)).unwrap()
+        } else {
+            ChunkData::internal_from_bytes(&bytes, Vector2::new(3, -2)).unwrap()
+        };
+        let mut resumed = ProtoChunk::from_chunk_data(&read, &world_gen);
+        assert_eq!(resumed.stage, StagedChunkEnum::Features);
+        assert_eq!(
+            resumed.take_pending_structure_entities(),
+            vec![(minecart.clone(), false), (villager.clone(), true)]
+        );
+
+        // A chunk saved at its spawn stage has spawned them already.
+        let spawned = ChunkData {
+            status: pumpkin_data::chunk::ChunkStatus::Spawn,
+            ..read
+        };
+        let mut resumed = ProtoChunk::from_chunk_data(&spawned, &world_gen);
+        assert!(resumed.take_pending_structure_entities().is_empty());
+    }
+}

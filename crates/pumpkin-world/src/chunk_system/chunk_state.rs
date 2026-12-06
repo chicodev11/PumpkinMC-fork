@@ -295,6 +295,7 @@ impl Chunk {
                 structures: Mutex::new(NbtCompound::new()),
                 preserved_tags: Mutex::new(NbtCompound::new()),
                 post_processing: Mutex::default(),
+                pending_entities: Mutex::default(),
             })),
         ) {
             Self::Proto(proto) => proto,
@@ -303,6 +304,9 @@ impl Chunk {
 
         let proto_chunk = *proto_chunk_box;
         let structures = proto_chunk.structures_tag();
+        // Entities still waiting for the spawn stage are saved with the proto chunk, like
+        // vanilla's `entities`; the spawn stage has taken them from a later chunk.
+        let pending_entities = proto_chunk.saved_structure_entities();
 
         let sections = Self::build_level_sections(&proto_chunk, dimension);
         let heightmaps = Self::build_level_heightmaps(&proto_chunk, dimension.min_y);
@@ -346,6 +350,7 @@ impl Chunk {
             structures: Mutex::new(structures),
             preserved_tags: Mutex::new(NbtCompound::new()),
             post_processing: Mutex::new(proto_chunk.post_processing),
+            pending_entities: Mutex::new(pending_entities),
         };
 
         *self = Self::Level(Arc::new(chunk));

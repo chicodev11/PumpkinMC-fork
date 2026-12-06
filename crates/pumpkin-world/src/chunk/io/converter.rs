@@ -498,6 +498,7 @@ mod tests {
             structures: Mutex::new(NbtCompound::default()),
             preserved_tags: Mutex::new(NbtCompound::default()),
             post_processing: Mutex::default(),
+            pending_entities: Mutex::default(),
         };
         chunk.set_custom_data("test_ns", "flag", NbtTag::Int(99));
 
