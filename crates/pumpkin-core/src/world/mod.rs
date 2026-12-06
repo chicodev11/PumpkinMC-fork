@@ -308,6 +308,9 @@ pub struct World {
     tick_spawns: std::sync::Mutex<Vec<(u64, i32)>>,
     active_chunk_tracker: std::sync::Mutex<ActiveChunkTracker>,
     pub forced_chunks: std::sync::Mutex<FxHashSet<Vector2<i32>>>,
+    /// The forced chunks that hold a forced ticket in the chunk loader, synced with
+    /// `forced_chunks` by `update_active_chunks`.
+    forced_chunk_tickets: std::sync::Mutex<FxHashSet<Vector2<i32>>>,
     /// Paper plugin chunk tickets: chunks a plugin keeps loaded and ticking (holograms, NPCs),
     /// with the plugins holding each. Not saved, and dropped when the plugin unloads.
     pub plugin_chunk_tickets: std::sync::Mutex<FxHashMap<Vector2<i32>, FxHashSet<String>>>,
@@ -602,6 +605,7 @@ impl World {
             tick_spawns: std::sync::Mutex::new(Vec::new()),
             active_chunk_tracker: std::sync::Mutex::new(ActiveChunkTracker::default()),
             forced_chunks: std::sync::Mutex::new(FxHashSet::default()),
+            forced_chunk_tickets: std::sync::Mutex::new(FxHashSet::default()),
             plugin_chunk_tickets: std::sync::Mutex::new(FxHashMap::default()),
             server,
             block_entities: DashMap::new(),
@@ -614,6 +618,36 @@ impl World {
             encoded_chunk_cache: DashMap::new(),
             entity_tracker: entity_tracker::EntityTracker::new(),
         }
+    }
+
+    /// Gives every forced chunk vanilla's forced ticket (`ServerLevel.setChunkForced`), which
+    /// loads the two rings around it as well, and takes it from chunks no longer forced.
+    fn sync_forced_chunk_tickets(&self) {
+        let forced = self
+            .forced_chunks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        let mut ticketed = self
+            .forced_chunk_tickets
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if *ticketed == forced {
+            return;
+        }
+        let mut loading = self
+            .level
+            .chunk_loading
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for &pos in ticketed.difference(&forced) {
+            loading.remove_forced_chunk_ticket(pos);
+        }
+        for &pos in forced.difference(&ticketed) {
+            loading.add_forced_chunk_ticket(pos);
+        }
+        loading.send_change();
+        *ticketed = forced;
     }
 
     /// Chunks kept active without players: `/forceload` and plugin tickets.
@@ -653,7 +687,7 @@ impl World {
                 .chunk_loading
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            loading.add_force_ticket(pos);
+            loading.add_forced_chunk_ticket(pos);
             loading.send_change();
             drop(loading);
             self.update_active_chunks();
@@ -686,7 +720,7 @@ impl World {
                 .chunk_loading
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            loading.remove_force_ticket(pos);
+            loading.remove_forced_chunk_ticket(pos);
             loading.send_change();
             drop(loading);
             self.update_active_chunks();
@@ -718,6 +752,7 @@ impl World {
             s.advanced_config.networking.java.simulation_distance.get()
         }) as i32;
         let players = self.players.load();
+        self.sync_forced_chunk_tickets();
         let forced_chunks = self.held_chunks();
         let mut tracker = self
             .active_chunk_tracker

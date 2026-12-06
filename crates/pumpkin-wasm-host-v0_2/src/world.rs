@@ -858,14 +858,7 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
             }
         };
         if changed {
-            let mut loading = world_ref.level.chunk_loading.lock_ignore_poison();
-            if forced {
-                loading.add_force_ticket(pos);
-            } else {
-                loading.remove_force_ticket(pos);
-            }
-            loading.send_change();
-            drop(loading);
+            // `update_active_chunks` gives the chunk its forced ticket.
             world_ref.update_active_chunks();
         }
         Ok(())
@@ -2634,14 +2627,7 @@ impl pumpkin::plugin::world::HostChunk for PluginHostState {
             }
         };
         if changed {
-            let mut loading = world.level.chunk_loading.lock_ignore_poison();
-            if forced {
-                loading.add_force_ticket(pos);
-            } else {
-                loading.remove_force_ticket(pos);
-            }
-            loading.send_change();
-            drop(loading);
+            // `update_active_chunks` gives the chunk its forced ticket.
             world.update_active_chunks();
         }
         Ok(())
