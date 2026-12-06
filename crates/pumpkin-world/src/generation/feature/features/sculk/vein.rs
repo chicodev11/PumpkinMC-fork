@@ -281,9 +281,9 @@ impl VeinRules {
         else {
             return false;
         };
-        // Vanilla marks the position for post-processing when `post_process` is set; the fork has
-        // no post-processing yet (FORK_TODO batch C).
-        let _ = post_process;
+        if post_process {
+            level.mark_pos_for_post_processing(&spread_pos.0);
+        }
         level.set_block_state(&spread_pos.0, spread_state);
         true
     }

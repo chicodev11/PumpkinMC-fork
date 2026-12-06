@@ -90,6 +90,9 @@ pub struct ChunkData {
     /// `carving_mask` and others; writing the chunk back without them loses
     /// map data that nothing here can regenerate.
     pub preserved_tags: std::sync::Mutex<NbtCompound>,
+    /// Blocks generation marked for post-processing, per section from the bottom, packed like
+    /// vanilla (`x | y << 4 | z << 8` within the section); run when the chunk starts ticking.
+    pub post_processing: std::sync::Mutex<Vec<Vec<u16>>>,
 }
 
 pub struct ChunkEntityData {
@@ -655,6 +658,7 @@ impl ChunkData {
             custom_data: std::sync::Mutex::new(NbtCompound::new()),
             structures: std::sync::Mutex::new(NbtCompound::new()),
             preserved_tags: std::sync::Mutex::new(NbtCompound::new()),
+            post_processing: std::sync::Mutex::default(),
         }
     }
 

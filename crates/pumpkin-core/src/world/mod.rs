@@ -40,6 +40,7 @@ mod neighbor_updater;
 pub mod phantom_spawner;
 pub mod poi_scan;
 pub mod portal;
+mod post_process;
 pub mod raid;
 pub mod random_sequences;
 pub mod stopwatches;
@@ -318,6 +319,10 @@ pub struct World {
     /// Chunk load/unload/save changes seen by `update_active_chunks`, fired as plugin events
     /// from the tick (`fire_chunk_lifecycle_events`).
     pending_chunk_events: crossbeam::queue::SegQueue<pumpkin_world::level::LoadedChunkChange>,
+    /// Chunks that started ticking since the last tick; their generation post-processing runs at
+    /// the start of the next tick (vanilla `ChunkMap.prepareTickingChunk`).
+    pending_post_processing: crossbeam::queue::SegQueue<Vector2<i32>>,
+
     /// Persistent custom data for the world (matching Bukkit's `PersistentDataHolder`)
     pub custom_data: std::sync::Mutex<NbtCompound>,
     /// Persistent custom data for block entities at specific positions
@@ -601,6 +606,8 @@ impl World {
             block_entities: DashMap::new(),
             pending_block_entity_migrations: crossbeam::queue::SegQueue::new(),
             pending_chunk_events: crossbeam::queue::SegQueue::new(),
+            pending_post_processing: crossbeam::queue::SegQueue::new(),
+
             custom_data: std::sync::Mutex::new(custom_data),
             custom_block_entity_data: DashMap::new(),
             encoded_chunk_cache: DashMap::new(),
@@ -827,6 +834,7 @@ impl World {
                 .map(|player| player.get_entity().chunk_pos.load()),
         );
         for pos in migrations {
+            self.pending_post_processing.push(pos);
             self.migrate_pending_block_entities(pos);
         }
 
@@ -2041,6 +2049,9 @@ impl World {
         });
         self.handling_tick.store(true, Ordering::Relaxed);
         self.update_active_chunks();
+        while let Some(chunk) = self.pending_post_processing.pop() {
+            self.post_process_generation(chunk);
+        }
         self.fire_chunk_lifecycle_events(server);
         self.process_poi_chunks();
         self.tick_environment();

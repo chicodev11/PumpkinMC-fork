@@ -291,6 +291,7 @@ impl Chunk {
                 custom_data: Mutex::new(NbtCompound::new()),
                 structures: Mutex::new(NbtCompound::new()),
                 preserved_tags: Mutex::new(NbtCompound::new()),
+                post_processing: Mutex::default(),
             })),
         ) {
             Self::Proto(proto) => proto,
@@ -341,6 +342,7 @@ impl Chunk {
             custom_data: Mutex::new(NbtCompound::new()),
             structures: Mutex::new(structures),
             preserved_tags: Mutex::new(NbtCompound::new()),
+            post_processing: Mutex::new(proto_chunk.post_processing),
         };
 
         *self = Self::Level(Arc::new(chunk));

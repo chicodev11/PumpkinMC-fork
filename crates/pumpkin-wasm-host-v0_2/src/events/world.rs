@@ -147,6 +147,7 @@ impl ToFromWasmEvent for ChunkSend {
                     custom_data: std::sync::Mutex::new(pumpkin_nbt::compound::NbtCompound::new()),
                     structures: std::sync::Mutex::new(pumpkin_nbt::compound::NbtCompound::new()),
                     preserved_tags: std::sync::Mutex::new(pumpkin_nbt::compound::NbtCompound::new()),
+                    post_processing: std::sync::Mutex::default(),
                 };
                 Self {
                     world,
