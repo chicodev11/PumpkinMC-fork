@@ -501,7 +501,7 @@ impl StructurePiece {
     }
 
     #[must_use]
-    pub const fn is_under_sea_level(
+    pub fn is_under_sea_level(
         &self,
         chunk: &ProtoChunk,
         x: i32,
@@ -886,6 +886,8 @@ impl StructurePiecesCollector {
                 }
             }
         }
+        // Vanilla's `Structure.afterPlace`, which the desert pyramid overrides.
+        desert_pyramid::after_place(&self.pieces, cache.get_center_chunk_mut(), &chunk_box, seed);
     }
 
     pub fn shift(&mut self, y_offset: i32) {
