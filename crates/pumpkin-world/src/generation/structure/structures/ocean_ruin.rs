@@ -483,7 +483,8 @@ impl StructurePieceBase for OceanRuinPiece {
         );
         nbt.put_string(
             "Rot",
-            crate::generation::structure::structures::rotation_name(self.place_settings.rotation).to_string(),
+            crate::generation::structure::structures::rotation_name(self.place_settings.rotation)
+                .to_string(),
         );
         nbt.put_float("Integrity", self.integrity);
         nbt.put_string(

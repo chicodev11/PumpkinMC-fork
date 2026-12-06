@@ -1844,12 +1844,11 @@ impl ProtoChunk {
             let decorator_seed = get_decorator_seed(population_seed, index as u64, step as u64);
             let mut random = RandomGenerator::Worldgen(WorldgenRandom::from_seed(decorator_seed));
 
-            let chunk = cache.get_center_chunk_mut();
             for collector_arc in tasks {
                 let mut collector = collector_arc
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                collector.generate_in_chunk(chunk, block_registry, &mut random, world_seed);
+                collector.generate_in_chunk(cache, block_registry, &mut random, world_seed);
             }
         }
     }
@@ -2355,17 +2354,26 @@ impl GenerationCache for ProtoChunk {
     fn try_get_proto_chunk(&self, cx: i32, cz: i32) -> Option<&ProtoChunk> {
         self.get_chunk(cx, cz)
     }
+    // A lone chunk is a cache of one chunk: like `Cache` outside its chunks, it reads air around
+    // itself and ignores writes there.
     fn get_block_state(&self, pos: &Vector3<i32>) -> BlockStateId {
+        if GenerationCache::get_chunk(self, pos.x >> 4, pos.z >> 4).is_none() {
+            return BlockStateId::AIR;
+        }
         Self::get_block_state(self, pos)
     }
     fn get_fluid_and_fluid_state(&self, pos: &Vector3<i32>) -> (&'static Fluid, FluidState) {
         Fluid::fluid_state_of(GenerationCache::get_block_state(self, pos))
     }
     fn set_block_state_raw(&mut self, pos: &Vector3<i32>, block_state: &BlockState) {
-        Self::set_block_state(self, pos.x, pos.y, pos.z, block_state);
+        if GenerationCache::get_chunk(self, pos.x >> 4, pos.z >> 4).is_some() {
+            Self::set_block_state(self, pos.x, pos.y, pos.z, block_state);
+        }
     }
-    fn add_block_entity(&mut self, _pos: &Vector3<i32>, nbt: NbtCompound) {
-        self.add_block_entity(nbt);
+    fn add_block_entity(&mut self, pos: &Vector3<i32>, nbt: NbtCompound) {
+        if GenerationCache::get_chunk(self, pos.x >> 4, pos.z >> 4).is_some() {
+            self.add_block_entity(nbt);
+        }
     }
     fn top_motion_blocking_block_height_exclusive(&self, x: i32, z: i32) -> i32 {
         Self::top_motion_blocking_block_height_exclusive(self, x, z)
@@ -2389,7 +2397,7 @@ impl GenerationCache for ProtoChunk {
         Self::ocean_floor_wg_height_exclusive(self, x, z)
     }
     fn is_air(&self, local_pos: &Vector3<i32>) -> bool {
-        self.is_air(local_pos)
+        is_air(GenerationCache::get_block_state(self, local_pos))
     }
     fn get_biome_for_terrain_gen(&self, x: i32, y: i32, z: i32) -> &'static Biome {
         let biome_pos = self.get_terrain_gen_biome_pos(x, y, z);
