@@ -111,6 +111,7 @@ fn place_in_world<T: GenerationCache>(
         processors,
         None,
         true,
+        random,
         TemplatePlacement {
             position,
             level_seed,
