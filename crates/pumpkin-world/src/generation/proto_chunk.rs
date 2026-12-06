@@ -1855,6 +1855,11 @@ impl ProtoChunk {
             }
         }
 
+        // Vanilla `applyBiomeDecoration` decorates the chunk with one `WorldgenRandom` and
+        // reseeds it before every structure and feature; the reseed keeps the Gaussian the last
+        // `nextGaussian` cached, so it carries over into the next structure or feature. The 0
+        // seed is never drawn from: every use reseeds first.
+        let mut random = RandomGenerator::Worldgen(WorldgenRandom::from_seed(0));
         for step in 0..11 {
             if structures {
                 Self::generate_structure_step(
@@ -1863,6 +1868,7 @@ impl ProtoChunk {
                     step,
                     population_seed,
                     random_config.seed as i64,
+                    &mut random,
                 );
             }
             if !features {
@@ -1875,8 +1881,7 @@ impl ProtoChunk {
                 if let Some(feature) = PLACED_FEATURES.get(&feature_enum) {
                     let decorator_seed =
                         get_decorator_seed(population_seed, global_index as u64, step as u64);
-                    let mut random =
-                        RandomGenerator::Worldgen(WorldgenRandom::from_seed(decorator_seed));
+                    random.set_worldgen_seed(decorator_seed);
 
                     feature.generate(
                         cache,
@@ -1903,6 +1908,7 @@ impl ProtoChunk {
         step: usize,
         population_seed: u64,
         world_seed: i64,
+        random: &mut RandomGenerator,
     ) {
         static STRUCTURES_PER_STEP: LazyLock<[Vec<StructureKeys>; 11]> = LazyLock::new(|| {
             let mut steps: [Vec<StructureKeys>; 11] = Default::default();
@@ -2000,7 +2006,7 @@ impl ProtoChunk {
             }
 
             let decorator_seed = get_decorator_seed(population_seed, index as u64, step as u64);
-            let mut random = RandomGenerator::Worldgen(WorldgenRandom::from_seed(decorator_seed));
+            random.set_worldgen_seed(decorator_seed);
 
             // Only this chunk changes while its structures are placed, so one snapshot of the
             // neighbours' heights serves the whole step.
@@ -2033,7 +2039,7 @@ impl ProtoChunk {
                 let mut collector = collector_arc
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                collector.generate_in_chunk(cache, block_registry, &mut random, world_seed);
+                collector.generate_in_chunk(cache, block_registry, random, world_seed);
             }
             region_heights = cache.get_center_chunk_mut().region_heights.take();
         }
