@@ -125,8 +125,16 @@ impl<T: GenerationCache> BlockPlacer for RegionPlacer<'_, T> {
         GenerationCache::get_block_state(self.0, pos)
     }
 
+    /// The block and its DUMMY block entity; the placement marks post-processing itself.
     fn set_block_state(&mut self, pos: &Vector3<i32>, state: &BlockState) {
-        GenerationCache::set_block_state(self.0, pos, state);
+        self.0.set_block_state_raw(pos, state);
+        if let Some(nbt) = crate::generation::structure::template::dummy_block_entity(state, pos) {
+            GenerationCache::add_block_entity(self.0, pos, nbt);
+        }
+    }
+
+    fn mark_pos_for_post_processing(&mut self, pos: &Vector3<i32>) {
+        GenerationCache::mark_pos_for_post_processing(self.0, pos);
     }
 
     fn add_block_entity(&mut self, pos: &Vector3<i32>, nbt: NbtCompound) {

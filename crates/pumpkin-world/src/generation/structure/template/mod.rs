@@ -30,6 +30,7 @@ pub mod processor;
 mod structure_template;
 mod template_piece;
 
+use pumpkin_data::BlockDirection;
 use pumpkin_data::BlockStateId;
 use pumpkin_data::Mirror;
 use pumpkin_data::Rotation;
@@ -38,7 +39,9 @@ use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_util::math::{vector3::Vector3, wrap_degrees};
 use pumpkin_util::random::{RandomGenerator, RandomImpl, hash_block_pos, legacy_rand::LegacyRand};
 
-use crate::generation::proto_chunk::GenerationCache;
+use rustc_hash::FxHashSet;
+
+use crate::generation::proto_chunk::{GenerationCache, post_process_pos};
 
 pub use block_state_resolver::BlockStateResolver;
 pub use cache::{
@@ -72,6 +75,9 @@ pub trait BlockPlacer {
     /// Adds an entity of the template, which runs `finalizeSpawn` when `finalize` is set; a placer
     /// without entities ignores it.
     fn add_entity(&mut self, _nbt: NbtCompound, _finalize: bool) {}
+    /// Vanilla's `ChunkAccess.markPosForPostProcessing`: once its chunk ticks, the block takes the
+    /// shape its neighbours give it; a placer without generation post-processing ignores it.
+    fn mark_pos_for_post_processing(&mut self, _pos: &Vector3<i32>) {}
 }
 
 /// A [`BlockPlacer`] over the generation region around a chunk, for the pieces vanilla lets write
@@ -83,8 +89,13 @@ impl BlockPlacer for RegionPlacer<'_> {
         GenerationCache::get_block_state(self.0, pos)
     }
 
+    /// `WorldGenRegion.setBlock` with `UPDATE_KNOWN_SHAPE`: the block and its DUMMY block entity;
+    /// the placement marks post-processing itself when the shape is not known.
     fn set_block_state(&mut self, pos: &Vector3<i32>, state: &BlockState) {
-        GenerationCache::set_block_state(self.0, pos, state);
+        self.0.set_block_state_raw(pos, state);
+        if let Some(nbt) = dummy_block_entity(state, pos) {
+            self.0.add_block_entity(pos, nbt);
+        }
     }
 
     fn add_block_entity(&mut self, pos: &Vector3<i32>, nbt: NbtCompound) {
@@ -101,6 +112,10 @@ impl BlockPlacer for RegionPlacer<'_> {
 
     fn add_entity(&mut self, nbt: NbtCompound, _finalize: bool) {
         self.0.get_center_chunk_mut().add_structure_entity(nbt);
+    }
+
+    fn mark_pos_for_post_processing(&mut self, pos: &Vector3<i32>) {
+        self.0.mark_pos_for_post_processing(pos);
     }
 }
 
@@ -294,6 +309,7 @@ pub fn place_template_with_options(
     // source once the whole template stands.
     let mut locked_fluids = Vec::new();
     let mut to_fill = Vec::new();
+    let mut placed = Vec::new();
     for ProcessedBlock {
         pos: world_pos,
         state,
@@ -316,6 +332,14 @@ pub fn place_template_with_options(
             .apply_waterlogging
             .then(|| placer.get_block_state(&world_pos));
         placer.set_block_state(&world_pos, state);
+        if !settings.known_shape {
+            // Vanilla's `WorldGenRegion.setBlock` without `UPDATE_KNOWN_SHAPE`: the block marks
+            // its `getPostProcessPos`.
+            if let Some(mark) = post_process_pos(state, &world_pos) {
+                placer.mark_pos_for_post_processing(&mark);
+            }
+            placed.push(world_pos);
+        }
         if let Some(previous) = previous {
             if holds_fluid_source(state.id) {
                 locked_fluids.push(world_pos);
@@ -391,10 +415,37 @@ pub fn place_template_with_options(
         });
     }
 
+    if !settings.known_shape {
+        mark_shape_updates(placer, &placed);
+    }
+
     if !settings.ignore_entities {
         place_entities(placer, template, position, settings);
     }
     true
+}
+
+/// Vanilla's shape updates of a placement whose shape is not known: `updateShapeAtEdge` on the
+/// faces between the placed blocks and the rest of the world, then
+/// `Block.updateFromNeighbourShapes` on every placed block.
+///
+/// The block behaviours need the running world, so the neighbours across those faces and then the
+/// placed blocks are marked for post-processing, which updates their shapes once their chunk
+/// ticks. A neighbour takes the shape all its neighbours give it, not only the placed one.
+fn mark_shape_updates(placer: &mut impl BlockPlacer, placed: &[Vector3<i32>]) {
+    let placed_set: FxHashSet<Vector3<i32>> = placed.iter().copied().collect();
+    let mut edges = FxHashSet::default();
+    for pos in placed {
+        for direction in BlockDirection::all() {
+            let neighbor = *pos + direction.to_offset();
+            if !placed_set.contains(&neighbor) && edges.insert(neighbor) {
+                placer.mark_pos_for_post_processing(&neighbor);
+            }
+        }
+    }
+    for pos in placed {
+        placer.mark_pos_for_post_processing(pos);
+    }
 }
 
 /// Vanilla's `TemplateStructurePiece.postProcess` once the piece has moved its template: the
@@ -707,5 +758,93 @@ mod tests {
         }
 
         assert!(placed_templates > 0);
+    }
+
+    /// A world of still water that records what a placement writes and marks.
+    struct WaterPlacer {
+        blocks: rustc_hash::FxHashMap<Vector3<i32>, BlockStateId>,
+        marks: FxHashSet<Vector3<i32>>,
+    }
+
+    impl WaterPlacer {
+        fn new() -> Self {
+            Self {
+                blocks: rustc_hash::FxHashMap::default(),
+                marks: FxHashSet::default(),
+            }
+        }
+    }
+
+    impl BlockPlacer for WaterPlacer {
+        fn get_block_state(&self, pos: &Vector3<i32>) -> BlockStateId {
+            self.blocks
+                .get(pos)
+                .copied()
+                .unwrap_or(Block::WATER.default_state.id)
+        }
+
+        fn set_block_state(&mut self, pos: &Vector3<i32>, state: &BlockState) {
+            self.blocks.insert(*pos, state.id);
+        }
+
+        fn add_block_entity(&mut self, _pos: &Vector3<i32>, _nbt: NbtCompound) {}
+
+        fn mark_pos_for_post_processing(&mut self, pos: &Vector3<i32>) {
+            self.marks.insert(*pos);
+        }
+    }
+
+    /// The shipwreck of the report: its template keeps dry `outer_right` stairs. Vanilla's
+    /// placement waterlogs the ones that replace water and, as the shape is not known, updates the
+    /// shape of every placed block and of the blocks around it, which post-processing does here.
+    #[test]
+    fn unknown_shapes_are_waterlogged_and_marked_for_post_processing() {
+        let template = get_template("shipwreck/rightsideup_full").unwrap();
+        let position = Vector3::new(3, 40, -7);
+        let settings = StructurePlaceSettings::new()
+            .set_rotation(Rotation::Clockwise90)
+            .set_rotation_pivot(Vector3::new(4, 0, 15))
+            .set_apply_waterlogging(true)
+            .add_processor(StructureProcessor::ignore_structure_blocks_and_air());
+        let place = |settings: &StructurePlaceSettings| {
+            let mut placer = WaterPlacer::new();
+            assert!(place_template_with_options(
+                &mut placer,
+                &template,
+                position,
+                settings,
+                &mut RandomGenerator::Legacy(LegacyRand::from_seed(0)),
+                TemplatePlacement::piece(position, 0),
+            ));
+            placer
+        };
+
+        let placer = place(&settings);
+        let stairs = placer
+            .blocks
+            .values()
+            .filter(|id| {
+                id.to_block_id()
+                    .has_tag(pumpkin_data::tag::Block::MINECRAFT_STAIRS)
+            })
+            .collect::<Vec<_>>();
+        assert!(!stairs.is_empty());
+        assert!(stairs.iter().all(|id| id.is_waterlogged()));
+        assert!(placer.blocks.keys().all(|pos| placer.marks.contains(pos)));
+        assert!(
+            placer
+                .marks
+                .iter()
+                .any(|pos| !placer.blocks.contains_key(pos))
+        );
+        assert!(placer.marks.iter().all(|pos| {
+            placer.blocks.contains_key(pos)
+                || BlockDirection::all()
+                    .iter()
+                    .any(|direction| placer.blocks.contains_key(&(*pos + direction.to_offset())))
+        }));
+
+        let known = place(&settings.set_known_shape(true));
+        assert!(known.marks.is_empty());
     }
 }
