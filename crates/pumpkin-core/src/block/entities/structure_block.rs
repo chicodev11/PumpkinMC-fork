@@ -446,7 +446,7 @@ pub fn place_structure_template_in_world(
             if placed_nbt.get_string("LootTable").is_some() {
                 placed_nbt.put_long("LootTableSeed", rng.next_i64());
             }
-            placer.add_block_entity(placed_nbt);
+            placer.add_block_entity(&world_vec, placed_nbt);
         }
     }
 

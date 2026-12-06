@@ -129,11 +129,8 @@ impl<T: GenerationCache> BlockPlacer for RegionPlacer<'_, T> {
         GenerationCache::set_block_state(self.0, pos, state);
     }
 
-    fn add_block_entity(&mut self, nbt: NbtCompound) {
-        if let (Some(x), Some(y), Some(z)) = (nbt.get_int("x"), nbt.get_int("y"), nbt.get_int("z"))
-        {
-            GenerationCache::add_block_entity(self.0, &Vector3::new(x, y, z), nbt);
-        }
+    fn add_block_entity(&mut self, pos: &Vector3<i32>, nbt: NbtCompound) {
+        GenerationCache::add_block_entity(self.0, pos, nbt);
     }
 
     fn get_height(&self, heightmap: HeightmapType, x: i32, z: i32) -> Option<i32> {

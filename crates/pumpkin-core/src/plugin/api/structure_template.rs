@@ -99,7 +99,7 @@ impl BlockPlacer for Collector {
         self.blocks.push((*pos, state.id));
     }
 
-    fn add_block_entity(&mut self, _nbt: NbtCompound) {}
+    fn add_block_entity(&mut self, _pos: &Vector3<i32>, _nbt: NbtCompound) {}
 }
 
 /// The blocks template `name` places, relative to its minimum corner, after `rotation`:
