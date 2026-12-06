@@ -886,8 +886,16 @@ impl StructurePiecesCollector {
                 }
             }
         }
-        // Vanilla's `Structure.afterPlace`, which the desert pyramid overrides.
+        // Vanilla's `Structure.afterPlace`, which the desert pyramid and the woodland mansion
+        // override.
         desert_pyramid::after_place(&self.pieces, cache.get_center_chunk_mut(), &chunk_box, seed);
+        if self
+            .pieces
+            .iter()
+            .any(|piece| piece.as_any().is::<mansion::MansionTemplatePiece>())
+        {
+            mansion::after_place(self, cache.get_center_chunk_mut(), &chunk_box);
+        }
     }
 
     pub fn shift(&mut self, y_offset: i32) {
