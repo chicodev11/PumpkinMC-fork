@@ -51,6 +51,7 @@ use crate::generation::noise::{CHUNK_DIM, ChunkNoiseGenerator, LAVA_BLOCK, WATER
 use crate::generation::section_coords::section_to_block;
 use crate::generation::structure::lazily_generate_structure;
 use crate::generation::structure::placement::should_generate_structure;
+use crate::generation::structure::reference_order::vanilla_reference_order;
 use crate::generation::structure::structures::{
     StructureGeneratorContext, StructureInstance, StructurePiecesCollector, StructurePosition,
     create_chunk_random,
@@ -201,6 +202,9 @@ impl FluidLevelSamplerImpl for StandardChunkFluidLevelSampler {
         }
     }
 }
+
+/// A structure start's pieces, shared by every chunk it reaches.
+type SharedCollector = Arc<Mutex<StructurePiecesCollector>>;
 
 pub struct ProtoChunk {
     pub x: i32,
@@ -1892,6 +1896,7 @@ impl ProtoChunk {
         center.stage = StagedChunkEnum::Features;
     }
 
+    #[expect(clippy::too_many_lines)]
     fn generate_structure_step<T: GenerationCache>(
         cache: &mut T,
         block_registry: &dyn WorldPortalExt,
@@ -1918,28 +1923,44 @@ impl ProtoChunk {
         let structures = &STRUCTURES_PER_STEP[step];
         let mut region_heights = None;
         for (index, &structure_key) in structures.iter().enumerate() {
-            let mut tasks = Vec::new();
+            // Each start with the chunk holding it, when known.
+            let mut tasks: Vec<(Option<(i32, i32)>, SharedCollector)> = Vec::new();
+            let mut add_task =
+                |start_chunk: Option<(i32, i32)>,
+                 collector_arc: &Arc<Mutex<StructurePiecesCollector>>| {
+                    if let Some(task) = tasks
+                        .iter_mut()
+                        .find(|(_, t)| Arc::ptr_eq(t, collector_arc))
+                    {
+                        task.0 = task.0.or(start_chunk);
+                    } else {
+                        tasks.push((start_chunk, collector_arc.clone()));
+                    }
+                };
             {
                 let center_chunk = cache.get_center_chunk();
 
                 for (id, instance) in &center_chunk.structure_starts {
                     if *id == structure_key {
                         match instance {
-                            StructureInstance::Start(pos) => tasks.push(pos.collector.clone()),
-                            StructureInstance::Reference(collector) => {
-                                let collector_arc = collector.clone();
-                                if !tasks.iter().any(|t| Arc::ptr_eq(t, &collector_arc)) {
-                                    tasks.push(collector_arc);
-                                }
+                            StructureInstance::Start(pos) => {
+                                add_task(Some((center_x, center_z)), &pos.collector);
                             }
+                            StructureInstance::Reference(collector) => add_task(None, collector),
                         }
                     }
                 }
 
-                for (id, collector_arc) in &center_chunk.structure_references {
-                    if *id == structure_key && !tasks.iter().any(|t| Arc::ptr_eq(t, collector_arc))
-                    {
-                        tasks.push(collector_arc.clone());
+                let reference_chunks = &center_chunk.structure_reference_chunks;
+                for (reference_index, (id, collector_arc)) in
+                    center_chunk.structure_references.iter().enumerate()
+                {
+                    if *id == structure_key {
+                        let start_chunk = reference_chunks
+                            .get(reference_index)
+                            .filter(|(key, _, _)| key == id)
+                            .map(|&(_, x, z)| (x, z));
+                        add_task(start_chunk, collector_arc);
                     }
                 }
 
@@ -1966,10 +1987,7 @@ impl ProtoChunk {
                                         .get_bounding_box()
                                         .intersects_raw_xz(start_x, start_z, end_x, end_z)
                                 {
-                                    let collector_arc = pos.collector.clone();
-                                    if !tasks.iter().any(|t| Arc::ptr_eq(t, &collector_arc)) {
-                                        tasks.push(collector_arc);
-                                    }
+                                    add_task(Some((neighbor_x, neighbor_z)), &pos.collector);
                                 }
                             }
                         }
@@ -1990,7 +2008,28 @@ impl ProtoChunk {
                 .take()
                 .unwrap_or_else(|| Box::new(RegionHeights::snapshot(cache, center_x, center_z)));
             cache.get_center_chunk_mut().region_heights = Some(heights);
-            for collector_arc in tasks {
+            // Vanilla seeds one random per structure and step and runs the chunk's starts of that
+            // structure in its reference set's order with it, so the order decides every later
+            // draw. Starts whose chunk is unknown (references loaded without one) come last.
+            let start_chunks: Vec<(i32, i32)> = tasks
+                .iter()
+                .filter_map(|(start_chunk, _)| *start_chunk)
+                .collect();
+            let known: Vec<&Arc<Mutex<StructurePiecesCollector>>> = tasks
+                .iter()
+                .filter(|(start_chunk, _)| start_chunk.is_some())
+                .map(|(_, t)| t)
+                .collect();
+            let ordered = vanilla_reference_order(&start_chunks)
+                .into_iter()
+                .map(|known_index| known[known_index])
+                .chain(
+                    tasks
+                        .iter()
+                        .filter(|(start_chunk, _)| start_chunk.is_none())
+                        .map(|(_, t)| t),
+                );
+            for collector_arc in ordered {
                 let mut collector = collector_arc
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
