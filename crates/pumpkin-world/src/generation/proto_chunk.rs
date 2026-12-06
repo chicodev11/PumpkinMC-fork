@@ -224,6 +224,9 @@ pub struct ProtoChunk {
     pub(crate) structure_references: Vec<(StructureKeys, Arc<Mutex<StructurePiecesCollector>>)>,
     /// The chunks holding the starts in `structure_references`, vanilla's `References`.
     pub(crate) structure_reference_chunks: Vec<(StructureKeys, i32, i32)>,
+    /// The `structures` tag a chunk saved at or after its features was loaded with: its starts
+    /// and references no longer change, and a resume does not rebuild them.
+    loaded_structures: Option<pumpkin_nbt::compound::NbtCompound>,
 
     height: u16,
     bottom_y: i8,
@@ -413,6 +416,7 @@ impl ProtoChunk {
             structure_starts: FxHashMap::default(),
             structure_references: Vec::new(),
             structure_reference_chunks: Vec::new(),
+            loaded_structures: None,
             height,
             bottom_y,
             generation_height,
@@ -604,6 +608,15 @@ impl ProtoChunk {
 
         let saved_stage = StagedChunkEnum::from(chunk_data.status);
         proto_chunk.stage = saved_stage;
+        if saved_stage >= StagedChunkEnum::Features {
+            proto_chunk.loaded_structures = Some(
+                chunk_data
+                    .structures
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone(),
+            );
+        }
         if let super::generator::WorldGenerator::Noise(generator) = generator
             && (StagedChunkEnum::StructureStart..StagedChunkEnum::Features).contains(&saved_stage)
         {
@@ -2220,6 +2233,9 @@ impl ProtoChunk {
     #[must_use]
     pub fn structures_tag(&self) -> pumpkin_nbt::compound::NbtCompound {
         use pumpkin_nbt::compound::NbtCompound;
+        if let Some(loaded) = &self.loaded_structures {
+            return loaded.clone();
+        }
         let mut starts = NbtCompound::new();
         for (key, instance) in &self.structure_starts {
             if let StructureInstance::Start(pos) = instance {

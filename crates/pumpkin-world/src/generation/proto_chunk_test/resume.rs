@@ -531,3 +531,44 @@ fn village_start_saves_jigsaw_pieces() {
     }
     panic!("no village start found in sampled regions");
 }
+
+/// A chunk saved at or after its features keeps its `structures` tag (starts and references)
+/// across a resume, which does not rebuild them.
+#[test]
+fn structures_tag_survives_resuming_after_features() {
+    use pumpkin_config::lighting::LightingEngineConfig;
+
+    let seed = Seed(1_782_124_772_053_846_960);
+    let world_gen = get_world_gen(seed, Dimension::OVERWORLD, false, Vec::new(), String::new());
+    let WorldGenerator::Noise(generator) = &*world_gen else {
+        unreachable!()
+    };
+
+    // This chunk holds the monument start at (-553, 173).
+    let mut proto = ProtoChunk::new(-553, 173, &world_gen);
+    proto.step_to_biomes(generator);
+    proto.set_structure_starts(generator);
+    proto.set_structure_references(generator);
+    proto.stage = StagedChunkEnum::Features;
+
+    let mut staged = Chunk::Proto(Box::new(proto));
+    staged.upgrade_to_level_chunk(&Dimension::OVERWORLD, &LightingEngineConfig::Default);
+    let Chunk::Level(chunk_data) = staged else {
+        unreachable!()
+    };
+    let saved = chunk_data.structures.lock().unwrap().clone();
+    assert!(
+        saved
+            .get_compound("starts")
+            .is_some_and(|starts| starts.get_compound("minecraft:monument").is_some())
+    );
+
+    let resumed = ProtoChunk::from_chunk_data(&chunk_data, &world_gen);
+    assert_eq!(resumed.stage, StagedChunkEnum::Features);
+    let mut staged_again = Chunk::Proto(Box::new(resumed));
+    staged_again.upgrade_to_level_chunk(&Dimension::OVERWORLD, &LightingEngineConfig::Default);
+    let Chunk::Level(chunk_again) = staged_again else {
+        unreachable!()
+    };
+    assert_eq!(*chunk_again.structures.lock().unwrap(), saved);
+}
