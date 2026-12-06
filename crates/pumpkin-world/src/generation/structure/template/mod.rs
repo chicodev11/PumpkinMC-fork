@@ -33,6 +33,7 @@ mod template_piece;
 use pumpkin_data::BlockStateId;
 use pumpkin_data::Mirror;
 use pumpkin_data::Rotation;
+use pumpkin_data::fluid::Fluid;
 use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::random::{RandomGenerator, RandomImpl, hash_block_pos, legacy_rand::LegacyRand};
@@ -65,6 +66,32 @@ pub trait BlockPlacer {
     /// terrain-matching pieces. `None` skips gravity.
     fn get_height(&self, _heightmap: processor::HeightmapType, _x: i32, _z: i32) -> Option<i32> {
         None
+    }
+    /// Schedules a fluid tick, like vanilla's `scheduleTick`; a placer without ticks ignores it.
+    fn schedule_fluid_tick(&mut self, _pos: &Vector3<i32>, _fluid: &'static Fluid, _delay: u8) {}
+}
+
+/// Whether the block's fluid state is a water source (vanilla `getType() == Fluids.WATER`):
+/// still water, waterlogged blocks, seagrass, kelp and bubble columns.
+fn holds_water_source(state_id: BlockStateId) -> bool {
+    let (fluid, state) = Fluid::fluid_state_of(state_id);
+    state.is_source && fluid.id == Fluid::WATER.id
+}
+
+/// Whether the block's fluid state is a source of any fluid.
+fn holds_fluid_source(state_id: BlockStateId) -> bool {
+    Fluid::fluid_state_of(state_id).1.is_source
+}
+
+/// Vanilla's `SimpleWaterloggedBlock.placeLiquid` for a water source: a block that is not
+/// waterlogged yet becomes waterlogged and the water ticks.
+fn waterlog(placer: &mut impl BlockPlacer, pos: &Vector3<i32>, state: &'static BlockState) {
+    if !state.id.is_waterlogged()
+        && let Some(waterlogged) = state.set_waterlogged(true)
+    {
+        placer.set_block_state(pos, waterlogged);
+        let water = &Fluid::WATER;
+        placer.schedule_fluid_tick(pos, water, water.flow.tick_delay);
     }
 }
 
@@ -249,6 +276,11 @@ pub fn place_template_with_options(
         }
     }
 
+    // Vanilla's waterlogging: a block that holds a source locks it, a waterloggable block takes
+    // the water source it replaces, and one that replaced no source fills from a neighbouring
+    // source once the whole template stands.
+    let mut locked_fluids = Vec::new();
+    let mut to_fill = Vec::new();
     for ProcessedBlock {
         pos: world_pos,
         state,
@@ -271,7 +303,20 @@ pub fn place_template_with_options(
             continue;
         }
 
+        let previous = apply_waterlogging.then(|| placer.get_block_state(&world_pos));
         placer.set_block_state(&world_pos, state);
+        if let Some(previous) = previous {
+            if holds_fluid_source(state.id) {
+                locked_fluids.push(world_pos);
+            } else if state.set_waterlogged(true).is_some() {
+                if holds_water_source(previous) {
+                    waterlog(placer, &world_pos, state);
+                }
+                if !holds_fluid_source(previous) {
+                    to_fill.push(world_pos);
+                }
+            }
+        }
 
         // Create block entities for interactive blocks (furnaces, chests, etc.)
         let final_block = pumpkin_data::Block::from_id(state.id.to_block_id());
@@ -303,6 +348,33 @@ pub fn place_template_with_options(
 
             placer.add_block_entity(placed_nbt);
         }
+    }
+
+    let mut filled = true;
+    while filled && !to_fill.is_empty() {
+        filled = false;
+        to_fill.retain(|pos: &Vector3<i32>| {
+            let current = placer.get_block_state(pos);
+            let mut source = holds_fluid_source(current).then_some(current);
+            for offset in [(0, 1, 0), (0, 0, -1), (1, 0, 0), (0, 0, 1), (-1, 0, 0)] {
+                if source.is_some() {
+                    break;
+                }
+                let neighbor = Vector3::new(pos.x + offset.0, pos.y + offset.1, pos.z + offset.2);
+                let neighbor_state = placer.get_block_state(&neighbor);
+                if holds_fluid_source(neighbor_state) && !locked_fluids.contains(&neighbor) {
+                    source = Some(neighbor_state);
+                }
+            }
+            let Some(source) = source else {
+                return true;
+            };
+            if holds_water_source(source) {
+                waterlog(placer, pos, current.to_state());
+            }
+            filled = true;
+            false
+        });
     }
 }
 

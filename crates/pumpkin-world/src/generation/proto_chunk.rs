@@ -2326,6 +2326,12 @@ impl BlockPlacer for ProtoChunk {
         };
         Some(self.get_top_y(&heightmap, x, z))
     }
+
+    fn schedule_fluid_tick(&mut self, pos: &Vector3<i32>, fluid: &'static Fluid, _delay: u8) {
+        // A generating chunk keeps its ticks until it becomes a full chunk, like the other
+        // generation ticks here.
+        Self::schedule_fluid_tick(self, pos.x, pos.y, pos.z, fluid);
+    }
 }
 
 impl GenerationCache for ProtoChunk {
