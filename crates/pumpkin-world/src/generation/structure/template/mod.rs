@@ -110,8 +110,10 @@ impl BlockPlacer for RegionPlacer<'_> {
         self.0.schedule_fluid_tick_at(pos, fluid, delay);
     }
 
-    fn add_entity(&mut self, nbt: NbtCompound, _finalize: bool) {
-        self.0.get_center_chunk_mut().add_structure_entity(nbt);
+    fn add_entity(&mut self, nbt: NbtCompound, finalize: bool) {
+        self.0
+            .get_center_chunk_mut()
+            .add_structure_entity(nbt, finalize);
     }
 
     fn mark_pos_for_post_processing(&mut self, pos: &Vector3<i32>) {

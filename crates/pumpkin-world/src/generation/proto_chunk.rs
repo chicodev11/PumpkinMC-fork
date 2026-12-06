@@ -230,7 +230,8 @@ pub struct ProtoChunk {
     pub light: ChunkLight,
     pub blending_data: Option<crate::generation::blender::blending_data::BlendingData>,
     pub pending_block_entities: Vec<NbtCompound>,
-    pending_structure_entities: Vec<NbtCompound>,
+    /// Structure entities with vanilla's `finalizeEntities` choice for each.
+    pending_structure_entities: Vec<(NbtCompound, bool)>,
     pub fluid_ticks: Vec<ScheduledTick<&'static Fluid>>,
     pub block_ticks: Vec<ScheduledTick<&'static Block>>,
     /// Blocks marked for post-processing, per section from the bottom, packed like vanilla
@@ -585,11 +586,14 @@ impl ProtoChunk {
         std::mem::take(&mut self.pending_block_entities)
     }
 
-    pub fn add_structure_entity(&mut self, nbt: NbtCompound) {
-        self.pending_structure_entities.push(nbt);
+    /// A structure entity waiting for the spawn step; `finalize` runs the mob's `finalizeSpawn`
+    /// first, as vanilla does for data-marker mobs and templates placed with
+    /// `setFinalizeEntities(true)`.
+    pub fn add_structure_entity(&mut self, nbt: NbtCompound, finalize: bool) {
+        self.pending_structure_entities.push((nbt, finalize));
     }
 
-    pub fn take_pending_structure_entities(&mut self) -> Vec<NbtCompound> {
+    pub fn take_pending_structure_entities(&mut self) -> Vec<(NbtCompound, bool)> {
         std::mem::take(&mut self.pending_structure_entities)
     }
 
@@ -1457,10 +1461,10 @@ impl ProtoChunk {
         let entities = center
             .take_pending_structure_entities()
             .into_iter()
-            .map(|nbt| {
+            .map(|(nbt, finalize)| {
                 let entity_biome = structure_entity_position(&nbt)
                     .map_or(biome, |(x, y, z)| center.get_terrain_gen_biome(x, y, z));
-                (nbt, entity_biome)
+                (nbt, entity_biome, finalize)
             })
             .collect();
         block_registry.spawn_structure_entities(entities);
@@ -2372,9 +2376,8 @@ impl BlockPlacer for ProtoChunk {
         Self::schedule_fluid_tick(self, pos.x, pos.y, pos.z, fluid, delay);
     }
 
-    fn add_entity(&mut self, nbt: NbtCompound, _finalize: bool) {
-        // Finalizing structure mobs is not ported yet (mfr 1afd5e10e).
-        self.add_structure_entity(nbt);
+    fn add_entity(&mut self, nbt: NbtCompound, finalize: bool) {
+        self.add_structure_entity(nbt, finalize);
     }
 
     fn mark_pos_for_post_processing(&mut self, pos: &Vector3<i32>) {
