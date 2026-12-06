@@ -1,25 +1,15 @@
-//! Driver for the sculk-patch configured feature.
+//! Vanilla `SculkPatchFeature`: rounds of charge cursors spreading sculk from the origin.
 //!
-//! This module keeps the public struct / field layout required by the
-//! codegen (`configured_features_generated.rs`) and the two generation entry
-//! points (`generate` / `generate_in_proto_chunk`). The actual spreading
-//! algorithm lives in the [`sculk`] sub-module.
-//!
-//! In 26.3 the feature only spreads sculk; the catalyst and the shriekers of
-//! `sculk_patch_deep_dark` / `sculk_patch_ancient_city` are features of their own,
-//! placed after it by a `minecraft:sequence`.
+//! The catalysts and shriekers of the deep dark and ancient cities are features of their own,
+//! run after it in a sequence.
 
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::random::RandomGenerator;
 
 use crate::generation::feature::features::sculk;
-use crate::generation::feature::features::sculk::ProtoChunkSculkView;
-use crate::generation::feature::features::sculk::SculkLevel;
 use crate::generation::feature::features::sculk::spreader::SculkSpreader;
 use crate::generation::proto_chunk::GenerationCache;
-use crate::world::WorldPortalExt;
 
-/// Vanilla's `SculkPatchFeature`.
 pub struct SculkPatchFeature {
     pub charge_count: i32,
     pub amount_per_charge: i32,
@@ -29,36 +19,13 @@ pub struct SculkPatchFeature {
 }
 
 impl SculkPatchFeature {
-    /// Post-terrain generation entry point. `T: GenerationCache` also
-    /// implements `SculkLevel` via the blanket impl.
     pub fn generate<T: GenerationCache>(
         &self,
-        _block_registry: &dyn WorldPortalExt,
         chunk: &mut T,
         random: &mut RandomGenerator,
         pos: BlockPos,
     ) -> bool {
-        self.spread(chunk, random, pos)
-    }
-
-    /// In-chunk (proto-chunk) generation entry point used during terrain.
-    pub fn generate_in_proto_chunk(
-        &self,
-        chunk: &mut crate::ProtoChunk,
-        random: &mut RandomGenerator,
-        pos: BlockPos,
-    ) -> bool {
-        let mut view = ProtoChunkSculkView::new(chunk);
-        self.spread(&mut view, random, pos)
-    }
-
-    fn spread<L: SculkLevel>(
-        &self,
-        level: &mut L,
-        random: &mut RandomGenerator,
-        pos: BlockPos,
-    ) -> bool {
-        if !sculk::can_spread_from(&*level, pos) {
+        if !sculk::can_spread_from(chunk, pos) {
             return false;
         }
 
@@ -68,12 +35,62 @@ impl SculkPatchFeature {
             for _ in 0..self.charge_count {
                 spreader.add_cursors(pos, self.amount_per_charge);
             }
+            let spread_veins = round < self.spread_rounds;
             for _ in 0..self.spread_attempts {
-                spreader.update_cursors(level, pos, random, round < self.spread_rounds);
+                spreader.update_cursors(chunk, pos, random, spread_veins);
             }
             spreader.clear();
         }
-
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use pumpkin_data::{Block, BlockId};
+    use pumpkin_util::random::legacy_rand::LegacyRand;
+
+    use super::*;
+    use crate::generation::feature::features::sculk::test_utils::{empty_region, set};
+
+    #[test]
+    fn sculk_stays_within_twelve_blocks_of_the_origin() {
+        // A deepslate floor under air, three chunks wide. On a floor sculk only grows straight
+        // above or below a vein a cursor stood on, and world generation cursors stay within
+        // twelve blocks (horizontally) of the origin.
+        let mut level = empty_region();
+        for x in 0..48 {
+            for z in 0..48 {
+                set(
+                    &mut level,
+                    BlockPos::new(x, 0, z),
+                    Block::DEEPSLATE.default_state,
+                );
+            }
+        }
+        let origin = BlockPos::new(24, 1, 24);
+        let feature = SculkPatchFeature {
+            charge_count: 32,
+            amount_per_charge: 500,
+            spread_attempts: 64,
+            growth_rounds: 0,
+            spread_rounds: 8,
+        };
+        let mut random = RandomGenerator::Legacy(LegacyRand::from_seed(1));
+        assert!(feature.generate(&mut level, &mut random, origin));
+
+        let mut sculk = 0;
+        for x in 0..48 {
+            for z in 0..48 {
+                let pos = BlockPos::new(x, 0, z);
+                if GenerationCache::get_block_state(&level, &pos.0).to_block_id() == BlockId::SCULK
+                {
+                    sculk += 1;
+                    let (dx, dz) = (x - origin.0.x, z - origin.0.z);
+                    assert!(dx * dx + dz * dz <= 144, "sculk at {pos:?}");
+                }
+            }
+        }
+        assert!(sculk > 0);
     }
 }
