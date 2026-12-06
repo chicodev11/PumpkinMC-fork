@@ -138,9 +138,9 @@ impl<T: GenerationCache> BlockPlacer for RegionPlacer<'_, T> {
         &mut self,
         pos: &Vector3<i32>,
         fluid: &'static pumpkin_data::fluid::Fluid,
-        _delay: u8,
+        delay: u8,
     ) {
-        self.0.schedule_fluid_tick_at(pos, fluid);
+        self.0.schedule_fluid_tick_at(pos, fluid, delay);
     }
 }
 

@@ -106,8 +106,8 @@ impl BlockPlacer for RegionPlacer<'_> {
         Some(self.0.get_top_y(&heightmap.into(), x, z))
     }
 
-    fn schedule_fluid_tick(&mut self, pos: &Vector3<i32>, fluid: &'static Fluid, _delay: u8) {
-        self.0.schedule_fluid_tick_at(pos, fluid);
+    fn schedule_fluid_tick(&mut self, pos: &Vector3<i32>, fluid: &'static Fluid, delay: u8) {
+        self.0.schedule_fluid_tick_at(pos, fluid, delay);
     }
 
     fn add_entity(&mut self, nbt: NbtCompound, _finalize: bool) {

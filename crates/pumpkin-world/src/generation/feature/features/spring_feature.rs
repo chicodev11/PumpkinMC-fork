@@ -143,9 +143,8 @@ impl SpringFeatureFeature {
     fn schedule_fluid_tick<T: GenerationCache>(&self, chunk: &mut T, pos: BlockPos) {
         if let Some(fluid) = Fluid::from_state_id(self.state.id)
             && fluid.id != Fluid::EMPTY.id
-            && let Some(target) = chunk.get_chunk_mut(pos.0.x >> 4, pos.0.z >> 4)
         {
-            target.schedule_fluid_tick(pos.0.x, pos.0.y, pos.0.z, fluid);
+            chunk.schedule_fluid_tick_at(&pos.0, fluid, 0);
         }
     }
 }
