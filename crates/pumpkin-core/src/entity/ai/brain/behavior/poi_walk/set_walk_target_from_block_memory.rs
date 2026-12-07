@@ -36,7 +36,7 @@ pub fn create(
             let cant_reach_target_since =
                 tick.state.get(types::CANT_REACH_WALK_TARGET_SINCE).copied();
             let body_pos = tick.mob.get_entity().block_pos.load();
-            if target_pos.dimension.id == tick.world.dimension.id
+            if target_pos.is_in(tick.world)
                 && cant_reach_target_since
                     .is_none_or(|since| tick.time - since <= too_long_unreachable_duration)
             {

@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use pumpkin_data::data_component_impl::EquipmentSlot;
-use pumpkin_data::dimension::Dimension;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_util::math::vector3::Vector3;
@@ -20,16 +19,11 @@ use super::super::memory::{MemoryModuleType, types};
 use super::super::{BrainState, BrainTick, VisibilityContext};
 
 #[must_use]
-pub fn world_for_dimension(world: &Arc<World>, dimension: &Dimension) -> Option<Arc<World>> {
-    if world.dimension.id == dimension.id {
+pub fn world_for_level(world: &Arc<World>, level: &str) -> Option<Arc<World>> {
+    if world.level_key() == level {
         return Some(Arc::clone(world));
     }
-    let server = world.server.upgrade()?;
-    let worlds = server.worlds.load();
-    worlds
-        .iter()
-        .find(|candidate| candidate.dimension.id == dimension.id)
-        .cloned()
+    world.server.upgrade()?.world_by_key(level)
 }
 
 const MAX_SWIMMABLE_POS_ATTEMPTS: i32 = 10;
@@ -207,14 +201,13 @@ pub fn is_other_target_much_further_away_than_current_attack_target(
     dist_to_other > dist_to_current + how_much_further_away * how_much_further_away
 }
 
-/// A global position in `world`'s dimension.
+/// A global position in `world`.
 #[must_use]
 pub fn global_pos_in(
     world: &World,
     pos: pumpkin_util::math::position::BlockPos,
 ) -> Option<super::super::memory::GlobalPos> {
-    Dimension::from_name(world.dimension.minecraft_name)
-        .map(|dimension| super::super::memory::GlobalPos::new(dimension, pos))
+    Some(super::super::memory::GlobalPos::at(world, pos))
 }
 
 #[must_use]

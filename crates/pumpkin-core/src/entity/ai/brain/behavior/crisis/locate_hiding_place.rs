@@ -1,4 +1,3 @@
-use pumpkin_data::dimension::Dimension;
 use pumpkin_data::poi_type::PoiType;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -71,10 +70,8 @@ pub fn create(radius: i32, speed_modifier: f32, close_enough_dist: i32) -> OneSh
                 tick.state.erase(types::LOOK_TARGET.id());
                 tick.state.erase(types::BREED_TARGET.id());
                 tick.state.erase(types::INTERACTION_TARGET.id());
-                if let Some(dimension) = Dimension::from_name(tick.world.dimension.minecraft_name) {
-                    tick.state
-                        .set(types::HIDING_PLACE, GlobalPos::new(dimension, pos));
-                }
+                tick.state
+                    .set(types::HIDING_PLACE, GlobalPos::at(tick.world, pos));
                 if !closer_to_center_than(pos, body_pos, close_enough_dist) {
                     tick.state.set(
                         types::WALK_TARGET,

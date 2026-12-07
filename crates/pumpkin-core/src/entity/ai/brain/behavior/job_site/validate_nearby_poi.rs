@@ -8,7 +8,7 @@ use pumpkin_util::math::vector3::Vector3;
 
 use super::super::super::memory::{GlobalPos, MemoryModuleType, MemoryStatus};
 use super::super::OneShot;
-use super::super::utils::world_for_dimension;
+use super::super::utils::world_for_level;
 use crate::entity::EntityBase;
 use crate::entity::mob::Mob;
 use crate::entity::passive::villager::VillagerEntity;
@@ -29,7 +29,7 @@ pub fn create(
                 return false;
             };
             let pos = global_pos.pos;
-            if tick.world.dimension.id != global_pos.dimension.id
+            if !global_pos.is_in(tick.world)
                 || !closer_to_center_than(
                     pos,
                     tick.mob.get_entity().pos.load(),
@@ -38,7 +38,7 @@ pub fn create(
             {
                 return false;
             }
-            let Some(poi_level) = world_for_dimension(tick.world, global_pos.dimension) else {
+            let Some(poi_level) = world_for_level(tick.world, global_pos.level) else {
                 tick.state.erase(memory_type.id());
                 return true;
             };

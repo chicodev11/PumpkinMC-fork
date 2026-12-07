@@ -1,4 +1,3 @@
-use pumpkin_data::dimension::Dimension;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::math::position::BlockPos;
@@ -57,7 +56,7 @@ fn uuid_from_tag(tag: &NbtTag) -> Option<Uuid> {
 
 fn global_pos_to_tag(pos: &GlobalPos) -> NbtTag {
     let mut compound = NbtCompound::new();
-    compound.put_string("dimension", pos.dimension.minecraft_name.to_owned());
+    compound.put_string("dimension", pos.level.to_owned());
     compound.put("pos", block_pos_to_tag(pos.pos));
     NbtTag::Compound(compound)
 }
@@ -66,9 +65,9 @@ fn global_pos_from_tag(tag: &NbtTag) -> Option<GlobalPos> {
     let NbtTag::Compound(compound) = tag else {
         return None;
     };
-    let dimension = Dimension::from_name(compound.get_string("dimension")?)?;
+    let level = super::global_pos::intern_level_key(compound.get_string("dimension")?);
     let pos = block_pos_from_tag(compound.get("pos")?)?;
-    Some(GlobalPos::new(dimension, pos))
+    Some(GlobalPos { level, pos })
 }
 
 fn global_pos_list_to_tag<'a>(positions: impl Iterator<Item = &'a GlobalPos>) -> NbtTag {
@@ -192,6 +191,7 @@ pub static GLOBAL_POS_SET: MemoryCodec = MemoryCodec {
 
 #[cfg(test)]
 mod tests {
+    use pumpkin_data::dimension::Dimension;
     use super::super::value::MemoryValue;
     use super::*;
 

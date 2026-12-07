@@ -1,6 +1,5 @@
 use std::cell::RefCell;
 
-use pumpkin_data::dimension::Dimension;
 use pumpkin_data::entity::EntityStatus;
 use pumpkin_data::poi_type::PoiType;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
@@ -102,10 +101,8 @@ pub fn create(
                     1,
                 );
                 drop(pois);
-                if let Some(dimension) = Dimension::from_name(tick.world.dimension.minecraft_name) {
-                    tick.state
-                        .set(memory_to_acquire, GlobalPos::new(dimension, target_pos));
-                }
+                tick.state
+                    .set(memory_to_acquire, GlobalPos::at(tick.world, target_pos));
                 if let Some(event) = on_poi_acquisition_event {
                     let (status, bedrock_status) = event();
                     tick.world

@@ -4,7 +4,7 @@ use super::super::super::BrainTick;
 use super::super::super::memory::{MemoryModuleId, MemoryStatus, types};
 use super::super::timed::Behavior;
 use super::super::utils;
-use super::super::utils::world_for_dimension;
+use super::super::utils::world_for_level;
 
 const TICKS_UNTIL_TIMEOUT: i32 = 1200;
 
@@ -61,7 +61,7 @@ impl Behavior for GoToPotentialJobSite {
 
     fn stop(&mut self, tick: &mut BrainTick<'_>) {
         if let Some(global_pos) = tick.state.get(types::POTENTIAL_JOB_SITE).copied()
-            && let Some(poi_level) = world_for_dimension(tick.world, global_pos.dimension)
+            && let Some(poi_level) = world_for_level(tick.world, global_pos.level)
         {
             let mut pois = poi_level
                 .portal_poi

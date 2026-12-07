@@ -267,6 +267,8 @@ pub struct World {
     /// Vanilla `ServerLevel.handlingTick`: set while the level runs its block, fluid and
     /// chunk ticks and block events.
     handling_tick: std::sync::atomic::AtomicBool,
+    /// The level key, cached once the world is registered (see [`World::level_key`]).
+    level_key: std::sync::OnceLock<&'static str>,
     /// The type of dimension the world is in.
     pub dimension: Dimension,
     pub sea_level: i32,
@@ -578,6 +580,7 @@ impl World {
             worldborder: std::sync::Mutex::new(worldborder),
             level_time: std::sync::Mutex::new(LevelTime::new()),
             handling_tick: std::sync::atomic::AtomicBool::new(false),
+            level_key: std::sync::OnceLock::new(),
             dimension,
             weather: std::sync::Mutex::new(Weather::new()),
             sleep_status: std::sync::Mutex::new((0, 0)),
@@ -8249,6 +8252,29 @@ impl World {
                 .find(|world| world.uuid == self.uuid)
                 .map(Arc::downgrade)
         })
+    }
+
+    /// Vanilla `level.dimension()` as a key: see [`Server::world_key`]. Cached once the world
+    /// is among the server's worlds; before that the dimension's key.
+    pub fn level_key(&self) -> &'static str {
+        if let Some(key) = self.level_key.get() {
+            return key;
+        }
+        let Some(server) = self.server.upgrade() else {
+            return self.dimension.minecraft_name;
+        };
+        if !server
+            .worlds
+            .load()
+            .iter()
+            .any(|world| std::ptr::eq(world.as_ref(), self))
+        {
+            return self.dimension.minecraft_name;
+        }
+        let key = crate::entity::ai::brain::memory::global_pos::intern_level_key(
+            &server.world_key(self),
+        );
+        *self.level_key.get_or_init(|| key)
     }
 
     pub fn get_block_entity(&self, block_pos: &BlockPos) -> Option<Arc<dyn BlockEntity>> {

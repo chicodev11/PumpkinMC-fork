@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use pumpkin_data::dimension::Dimension;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_util::math::{position::BlockPos, vector3::Vector3};
 use rustc_hash::FxHashSet;
@@ -56,9 +55,7 @@ pub fn create() -> OneShot {
             let Some(from_pos) = previous_pos else {
                 return false;
             };
-            let Some(dimension) = Dimension::from_name(tick.world.dimension.minecraft_name) else {
-                return false;
-            };
+            let dimension = tick.world.level_key();
 
             let mut doors = tick.state.get(types::DOORS_TO_CLOSE).cloned();
             let from_block = tick.world.get_block_and_state_id(&from_pos).0;
@@ -209,7 +206,7 @@ fn is_door_too_far_away(
     body_pos: Vector3<f64>,
     door_global_pos: &GlobalPos,
 ) -> bool {
-    door_global_pos.dimension.id != world.dimension.id
+    !door_global_pos.is_in(world)
         || !closer_to_center_than(
             door_global_pos.pos,
             body_pos,
@@ -220,10 +217,13 @@ fn is_door_too_far_away(
 fn remember_door_to_close(
     state: &mut BrainState,
     doors: Option<FxHashSet<GlobalPos>>,
-    dimension: &'static Dimension,
+    level: &'static str,
     door_pos: BlockPos,
 ) -> FxHashSet<GlobalPos> {
-    let global_door_pos = GlobalPos::new(dimension, door_pos);
+    let global_door_pos = GlobalPos {
+        level,
+        pos: door_pos,
+    };
     doors.map_or_else(
         || {
             let mut set = FxHashSet::default();

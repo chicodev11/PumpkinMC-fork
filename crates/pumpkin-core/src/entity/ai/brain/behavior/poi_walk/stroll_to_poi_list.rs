@@ -42,7 +42,7 @@ pub fn create(
             let Some(target_pos) = stroll_to.get(index).copied() else {
                 return false;
             };
-            if target_pos.dimension.id != tick.world.dimension.id
+            if !target_pos.is_in(tick.world)
                 || !closer_to_center_than(
                     stay_close_to.pos,
                     tick.mob.get_entity().pos.load(),

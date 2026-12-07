@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use pumpkin_data::dimension::Dimension;
 use pumpkin_data::entity::{EntityStatus, EntityType};
 use pumpkin_data::poi_type::PoiType;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
@@ -119,11 +118,9 @@ fn give_bed_to_child(tick: &BrainTick<'_>, child: &Arc<VillagerEntity>, bed: Blo
     let Some(child_mob) = child.get_mob() else {
         return;
     };
-    let Some(dimension) = Dimension::from_name(tick.world.dimension.minecraft_name) else {
-        return;
-    };
+    let home = GlobalPos::at(tick.world, bed);
     child_mob.get_mob_entity().with_brain(child_mob, |brain| {
-        brain.set(types::HOME, GlobalPos::new(dimension, bed));
+        brain.set(types::HOME, home);
     });
 }
 

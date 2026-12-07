@@ -1,4 +1,3 @@
-use pumpkin_data::dimension::Dimension;
 
 use crate::entity::passive::villager::VillagerEntity;
 
@@ -25,9 +24,6 @@ impl Sensor for SecondaryPoiSensor {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .profession_enum();
         let secondary_poi = profession.secondary_poi();
-        let Some(dimension) = Dimension::from_name(tick.world.dimension.minecraft_name) else {
-            return;
-        };
         let center = tick.mob.get_entity().block_pos.load();
         let mut job_sites = Vec::new();
         for x in -4..=4 {
@@ -36,7 +32,7 @@ impl Sensor for SecondaryPoiSensor {
                     let pos = center.add(x, y, z);
                     let block = tick.world.get_block(&pos);
                     if secondary_poi.contains(&block) {
-                        job_sites.push(GlobalPos::new(dimension, pos));
+                        job_sites.push(GlobalPos::at(tick.world, pos));
                     }
                 }
             }

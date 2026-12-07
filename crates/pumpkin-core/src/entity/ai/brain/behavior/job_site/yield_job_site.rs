@@ -1,4 +1,3 @@
-use pumpkin_data::dimension::Dimension;
 use pumpkin_data::poi_type::PoiType;
 use pumpkin_data::villager::VillagerProfession;
 use pumpkin_util::math::position::BlockPos;
@@ -51,9 +50,6 @@ pub fn create(speed_modifier: f32) -> OneShot {
             let Some(poi_type) = poi_type else {
                 return true;
             };
-            let Some(dimension) = Dimension::from_name(tick.world.dimension.minecraft_name) else {
-                return true;
-            };
             let nearby_entity = {
                 let Some(entities) = tick.state.get(types::NEAREST_LIVING_ENTITIES) else {
                     return true;
@@ -95,7 +91,7 @@ pub fn create(speed_modifier: f32) -> OneShot {
                     );
                     brain.set(
                         types::POTENTIAL_JOB_SITE,
-                        GlobalPos::new(dimension, potential_job_site.pos),
+                        GlobalPos::at(tick.world, potential_job_site.pos),
                     );
                 });
             }

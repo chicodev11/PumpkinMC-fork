@@ -1,7 +1,7 @@
 use std::sync::{Arc, PoisonError};
 
 use pumpkin_data::{
-    Block, BlockDirection, BlockState, data_component_impl::EquipmentSlot, dimension::Dimension,
+    Block, BlockDirection, BlockState, data_component_impl::EquipmentSlot,
     item_stack::ItemStack, tag,
 };
 use pumpkin_inventory::Inventory;
@@ -125,8 +125,7 @@ impl TransportItemsBetweenContainers {
     }
 
     fn global_pos(world: &World, pos: BlockPos) -> Option<GlobalPos> {
-        Dimension::from_name(world.dimension.minecraft_name)
-            .map(|dimension| GlobalPos::new(dimension, pos))
+        Some(GlobalPos::at(world, pos))
     }
 
     fn set_visited_block_pos(&mut self, tick: &mut BrainTick<'_>, pos: BlockPos) {

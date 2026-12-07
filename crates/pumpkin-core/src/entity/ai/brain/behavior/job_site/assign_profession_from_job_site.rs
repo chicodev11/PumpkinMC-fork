@@ -4,7 +4,7 @@ use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 
 use super::super::super::memory::{MemoryStatus, types};
 use super::super::OneShot;
-use super::super::utils::world_for_dimension;
+use super::super::utils::world_for_level;
 use super::validate_nearby_poi::closer_to_center_than;
 use crate::entity::passive::villager::{VillagerData, VillagerEntity};
 
@@ -38,7 +38,7 @@ pub fn create() -> OneShot {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             if data.profession_enum() == VillagerProfession::None
-                && let Some(poi_level) = world_for_dimension(tick.world, global_pos.dimension)
+                && let Some(poi_level) = world_for_level(tick.world, global_pos.level)
             {
                 let poi_type = {
                     let mut pois = poi_level

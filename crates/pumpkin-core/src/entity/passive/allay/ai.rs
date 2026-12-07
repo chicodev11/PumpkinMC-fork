@@ -149,12 +149,7 @@ fn has_item_to_throw(tick: &BrainTick<'_>) -> bool {
 
 pub(super) fn hear_noteblock(allay: &AllayEntity, pos: BlockPos) {
     let world = allay.get_entity().world.load();
-    let Some(dimension) =
-        pumpkin_data::dimension::Dimension::from_name(world.dimension.minecraft_name)
-    else {
-        return;
-    };
-    let target = GlobalPos::new(dimension, pos);
+    let target = GlobalPos::at(&world, pos);
     allay.mob_entity.with_brain(allay, |brain| {
         if brain
             .get(types::LIKED_NOTEBLOCK_POSITION)
@@ -173,7 +168,7 @@ fn get_item_deposit_position(tick: &mut BrainTick<'_>) -> Option<Arc<dyn Positio
     if let Some(liked) = tick.state.get(types::LIKED_NOTEBLOCK_POSITION).copied() {
         // Loading runs outside the brain tick; missing data is not air.
         if liked.is_close_enough(
-            &tick.world.dimension,
+            tick.world,
             tick.mob.get_entity().block_pos.load(),
             MAX_NOTEBLOCK_DISTANCE,
         ) && tick.world.is_in_build_limit(liked.pos)
@@ -201,7 +196,7 @@ fn has_wanted_item(tick: &BrainTick<'_>) -> bool {
 
 fn should_deposit_items_at_liked_noteblock(tick: &BrainTick<'_>, liked: &GlobalPos) -> bool {
     liked.is_close_enough(
-        &tick.world.dimension,
+        tick.world,
         tick.mob.get_entity().block_pos.load(),
         MAX_NOTEBLOCK_DISTANCE,
     ) && tick.world.get_block(&liked.pos) == &Block::NOTE_BLOCK

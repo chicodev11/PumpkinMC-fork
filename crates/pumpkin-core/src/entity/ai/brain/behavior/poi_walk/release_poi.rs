@@ -2,7 +2,7 @@ use pumpkin_data::poi_type::PoiType;
 use pumpkin_data::tag::{PointOfInterestType, Taggable};
 use pumpkin_data::villager::VillagerProfession;
 
-use super::super::utils::world_for_dimension;
+use super::super::utils::world_for_level;
 use crate::entity::ai::brain::BrainState;
 use crate::entity::ai::brain::memory::{GlobalPos, MemoryModuleId, MemoryModuleType, types};
 use crate::entity::mob::Mob;
@@ -27,7 +27,7 @@ pub fn release_poi(
         },
     );
     let current_world = mob.get_entity().world.load_full();
-    let Some(world) = world_for_dimension(&current_world, memory.dimension) else {
+    let Some(world) = world_for_level(&current_world, memory.level) else {
         return;
     };
     let mut poi_store = world
