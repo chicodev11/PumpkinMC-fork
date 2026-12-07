@@ -38,6 +38,8 @@ pub struct LootContextParameters<'a> {
     pub is_on_fire: Option<bool>,
     pub direct_attacker_weapon: Option<ItemStack>,
     pub enchantment_level: Option<i32>,
+    /// Vanilla `BLOCK_ENTITY`, the source of `copy_components`.
+    pub block_entity: Option<std::sync::Arc<dyn crate::block::entities::BlockEntity>>,
 }
 
 fn enchantment_level_chance(

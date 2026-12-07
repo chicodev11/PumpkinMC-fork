@@ -219,6 +219,7 @@ impl Generator<'_, '_> {
             "set_name" => set_name(stack, function),
             "set_components" => set_components(stack, function),
             "copy_state" => self.copy_state(stack, function),
+            "copy_components" => self.copy_components(stack, function),
             "filtered" => self.filtered(stack, count, function),
             // Vanilla `DiscardItem.run`: `ItemStack.EMPTY`.
             "discard" => {
@@ -527,6 +528,47 @@ fn set_name(stack: &mut ItemStack, function: &Value) {
 
 /// Vanilla `SetComponentsFunction.run`: `ItemStack.applyComponentsAndValidate`, with `!id`
 /// removing a component.
+impl Generator<'_, '_> {
+    /// Vanilla `CopyComponentsFunction.run` from `block_entity`: the block entity's
+    /// `collectComponents` filtered by `include` / `exclude`, applied to the stack. Entity
+    /// sources are not modelled.
+    fn copy_components(&self, stack: &mut ItemStack, function: &Value) {
+        if function.get("source").and_then(Value::as_str) != Some("block_entity") {
+            return;
+        }
+        let Some(block_entity) = &self.params.block_entity else {
+            return;
+        };
+        let names = |field: &str| -> Option<Vec<DataComponent>> {
+            function.get(field).and_then(Value::as_array).map(|list| {
+                list.iter()
+                    .filter_map(Value::as_str)
+                    .filter_map(DataComponent::try_from_name)
+                    .collect()
+            })
+        };
+        let include = names("include");
+        let exclude = names("exclude").unwrap_or_default();
+        let mut collected = ItemStack::new(1, stack.item);
+        block_entity.collect_item_components(&mut collected);
+        for (id, component) in collected.patch {
+            let Some(component) = component else {
+                continue;
+            };
+            if include.as_ref().is_some_and(|include| !include.contains(&id))
+                || exclude.contains(&id)
+            {
+                continue;
+            }
+            if let Some((_, old)) = stack.patch.iter_mut().find(|(patched, _)| *patched == id) {
+                *old = Some(component);
+            } else {
+                stack.patch.push((id, Some(component)));
+            }
+        }
+    }
+}
+
 fn set_components(stack: &mut ItemStack, function: &Value) {
     let Some(components) = function.get("components").and_then(Value::as_object) else {
         return;

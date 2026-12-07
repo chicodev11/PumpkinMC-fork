@@ -21,6 +21,7 @@ const JSON_FUNCTIONS: &[&str] = &[
     "set_name",
     "set_components",
     "copy_state",
+    "copy_components",
     "filtered",
     "discard",
     "exploration_map",
