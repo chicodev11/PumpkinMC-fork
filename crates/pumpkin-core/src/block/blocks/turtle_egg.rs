@@ -131,11 +131,17 @@ impl BlockBehaviour for TurtleEggBlock {
     }
 
     fn on_landed_upon(&self, args: OnLandedUponArgs<'_>) {
-        if let Some(living) = args.entity.get_living_entity() {
-            living.handle_fall_damage(args.entity, args.fall_distance, 1.0);
-        }
-
-        if args.entity.get_entity().entity_type.id != EntityType::ZOMBIE.id {
+        // Vanilla: `instanceof Zombie`, which its subclasses are too.
+        let entity_type = args.entity.get_entity().entity_type;
+        let is_zombie = [
+            &EntityType::ZOMBIE,
+            &EntityType::DROWNED,
+            &EntityType::HUSK,
+            &EntityType::ZOMBIE_VILLAGER,
+            &EntityType::ZOMBIFIED_PIGLIN,
+        ]
+        .contains(&entity_type);
+        if !is_zombie {
             let entity_pos = args.entity.get_entity().pos.load();
             let pos = BlockPos(Vector3::new(
                 entity_pos.x.floor() as i32,
@@ -147,6 +153,7 @@ impl BlockBehaviour for TurtleEggBlock {
                 Self::destroy_egg(args.world, &pos, state.id, block, args.entity, 3);
             }
         }
+        crate::entity::cause_fall_damage(args.entity, args.fall_distance, 1.0);
     }
 
     fn random_tick(&self, args: RandomTickArgs<'_>) {

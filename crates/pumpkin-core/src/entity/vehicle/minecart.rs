@@ -634,6 +634,35 @@ impl MinecartEntity {
 const LOWERED_PASSENGER_ATTACHMENT: Vector3<f64> = Vector3::new(0.0, 0.0, 0.0);
 
 impl EntityBase for MinecartEntity {
+    /// Vanilla `MinecartTNT.causeFallDamage`: a fall of 3 or more sets it off.
+    fn cause_non_living_fall_damage(
+        &self,
+        caller: &dyn EntityBase,
+        fall_distance: f32,
+        damage_modifier: f32,
+    ) -> bool {
+        if let MinecartKind::Tnt(minecart) = &self.kind
+            && f64::from(fall_distance) >= 3.0
+        {
+            let power = f64::from(fall_distance) / 10.0;
+            minecart.explode(caller, power * power, None);
+        }
+        if self
+            .vehicle
+            .entity
+            .entity_type
+            .has_tag(&pumpkin_data::tag::EntityType::MINECRAFT_FALL_DAMAGE_IMMUNE)
+        {
+            return false;
+        }
+        crate::entity::propagate_fall_to_passengers(
+            &self.vehicle.entity,
+            fall_distance,
+            damage_modifier,
+        );
+        false
+    }
+
     fn passenger_attachment_point(
         &self,
         passenger: &dyn EntityBase,

@@ -3159,17 +3159,7 @@ impl LivingEntity {
     }
 
     pub fn propagate_fall_to_passengers(&self, fall_distance: f32, damage_modifier: f32) {
-        let passengers = self
-            .entity
-            .passengers
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
-        for passenger in passengers {
-            if let Some(living) = passenger.get_living_entity() {
-                living.handle_fall_damage(passenger.as_ref(), fall_distance, damage_modifier);
-            }
-        }
+        crate::entity::propagate_fall_to_passengers(&self.entity, fall_distance, damage_modifier);
     }
 
     /// Vanilla `getFallDamageSound`.

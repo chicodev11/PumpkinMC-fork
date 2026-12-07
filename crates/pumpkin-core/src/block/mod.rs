@@ -126,11 +126,8 @@ pub trait BlockBehaviour: Send + Sync {
     }
 
     fn on_landed_upon(&self, args: OnLandedUponArgs<'_>) {
-        if let Some(living) = args.entity.get_living_entity() {
-            let reduced_fall_distance =
-                args.fall_distance * (1.0 - args.block.fall_distance_reduction);
-            living.handle_fall_damage(args.entity, reduced_fall_distance, 1.0);
-        }
+        let reduced_fall_distance = args.fall_distance * (1.0 - args.block.fall_distance_reduction);
+        crate::entity::cause_fall_damage(args.entity, reduced_fall_distance, 1.0);
     }
 
     /// Vanilla `Block.bounceOn`: called when an entity bounces off this block (the entity's

@@ -1395,9 +1395,9 @@ impl BlockRegistry {
                 fall_distance,
                 entity,
             });
-        } else if let Some(living) = entity.get_living_entity() {
+        } else {
             let reduced_fall_distance = fall_distance * (1.0 - block.fall_distance_reduction);
-            living.handle_fall_damage(entity, reduced_fall_distance, 1.0);
+            crate::entity::cause_fall_damage(entity, reduced_fall_distance, 1.0);
         }
     }
 

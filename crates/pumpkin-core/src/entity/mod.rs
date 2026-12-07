@@ -256,6 +256,8 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         self.get_entity().write_nbt(nbt);
         if let Some(living) = self.get_living_entity() {
             living.write_living_nbt(nbt);
+        } else if let Some(fall_distance) = self.own_fall_distance() {
+            nbt.put_double("fall_distance", fall_distance.load());
         }
         if let Some(owner) = self.get_projectile_owner() {
             owner.write_nbt(nbt);
@@ -287,6 +289,8 @@ pub trait EntityBase: Send + Sync + std::any::Any {
             .read_nbt_with_max_air_supply(nbt, self.get_max_air_supply());
         if let Some(living) = self.get_living_entity() {
             living.read_living_nbt_non_mut(nbt);
+        } else if let Some(fall_distance) = self.own_fall_distance() {
+            fall_distance.store(nbt.get_double("fall_distance").unwrap_or(0.0));
         }
         if let Some(owner) = self.get_projectile_owner() {
             owner.read_nbt(nbt);
@@ -672,10 +676,33 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         self.get_entity().is_alive() && self.can_hit()
     }
 
-    /// Vanilla `Entity.fallDistance` for an entity that keeps its own outside `LivingEntity`
-    /// (falling blocks).
+    /// Vanilla `Entity.fallDistance` of a non-living entity: [`Entity::fall_distance`] unless
+    /// it keeps its own (falling blocks).
     fn own_fall_distance(&self) -> Option<&AtomicCell<f64>> {
-        None
+        Some(&self.get_entity().fall_distance)
+    }
+
+    /// Vanilla `Entity.checkFallDamage` of a non-living entity, from `move`.
+    fn check_fall_damage(&self, caller: &dyn EntityBase, moved_y: f64, on_ground: bool) {
+        default_check_fall_damage(caller, moved_y, on_ground);
+    }
+
+    /// Vanilla `Entity.causeFallDamage` of a non-living entity: only its passengers take it.
+    fn cause_non_living_fall_damage(
+        &self,
+        caller: &dyn EntityBase,
+        fall_distance: f32,
+        damage_modifier: f32,
+    ) -> bool {
+        if caller
+            .get_entity()
+            .entity_type
+            .has_tag(&tag::EntityType::MINECRAFT_FALL_DAMAGE_IMMUNE)
+        {
+            return false;
+        }
+        propagate_fall_to_passengers(caller.get_entity(), fall_distance, damage_modifier);
+        false
     }
 
     /// What a projectile hitting this entity does instead of hitting it.
@@ -1514,6 +1541,61 @@ pub fn set_fall_distance(entity: &dyn EntityBase, distance: f64) {
     }
 }
 
+/// Vanilla `Entity.causeFallDamage` through the entity's own override, living or not.
+pub fn cause_fall_damage(
+    entity: &dyn EntityBase,
+    fall_distance: f32,
+    damage_modifier: f32,
+) -> bool {
+    entity.get_living_entity().map_or_else(
+        || entity.cause_non_living_fall_damage(entity, fall_distance, damage_modifier),
+        |living| living.handle_fall_damage(entity, fall_distance, damage_modifier),
+    )
+}
+
+/// Vanilla `propagateFallToPassengers`: every passenger, living or not, takes the fall.
+pub fn propagate_fall_to_passengers(vehicle: &Entity, fall_distance: f32, damage_modifier: f32) {
+    let passengers = vehicle
+        .passengers
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    for passenger in passengers {
+        cause_fall_damage(passenger.as_ref(), fall_distance, damage_modifier);
+    }
+}
+
+/// Vanilla `Entity.checkFallDamage`: the tick's drop adds up outside water, and landing hands
+/// it to the block's `fallOn` and sends `HIT_GROUND`.
+pub fn default_check_fall_damage(caller: &dyn EntityBase, moved_y: f64, on_ground: bool) {
+    let Some(stored) = caller.own_fall_distance() else {
+        return;
+    };
+    let entity = caller.get_entity();
+    if !entity.is_in_water() && moved_y < 0.0 {
+        stored.store(stored.load() - f64::from(moved_y as f32));
+    }
+    if !on_ground {
+        return;
+    }
+    let fall_distance = stored.load();
+    if fall_distance > 0.0 {
+        let world = entity.world.load_full();
+        let block = world.get_block(&entity.get_pos_with_y_offset(0.2).0);
+        world
+            .block_registry
+            .on_landed_upon(block, &world, fall_distance as f32, caller);
+        world.emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::HitGround.name(),
+            entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(caller),
+            },
+        );
+    }
+    stored.store(0.0);
+}
+
 /// The end of a ridden entity's own tick: it stays on its seat and builds no fall.
 pub fn ride_tick(entity: &dyn EntityBase) {
     let Some(vehicle) = entity.get_entity().get_vehicle() else {
@@ -1776,6 +1858,9 @@ pub struct Entity {
     pub last_sent_velocity: AtomicCell<Vector3<f64>>,
     /// Persistent custom data container for plugins
     pub custom_data: std::sync::Mutex<NbtCompound>,
+    /// Vanilla `Entity.fallDistance` of an entity without a fall distance of its own (items,
+    /// boats, minecarts, ...); living entities and falling blocks keep theirs.
+    pub fall_distance: AtomicCell<f64>,
 }
 
 /// Entity bounds that keep the world's spatial queries current when written.
@@ -1985,6 +2070,7 @@ impl Entity {
             bounding_box,
             entity_dimension: AtomicCell::new(bounding_box_size),
             default_dimensions: AtomicCell::new(None),
+            fall_distance: AtomicCell::new(0.0),
             scale: AtomicCell::new(1.0),
             invulnerable: AtomicBool::new(false),
             damage_immunities: std::sync::Mutex::new(Vec::new()),
@@ -3497,9 +3583,11 @@ impl Entity {
         }
         self.move_pos(final_move);
 
+        let on_ground = self.on_ground.load(Ordering::SeqCst);
         if let Some(living) = caller.get_living_entity() {
-            let on_ground = self.on_ground.load(Ordering::SeqCst);
             living.fall(caller, final_move.y, on_ground);
+        } else {
+            caller.check_fall_damage(caller, final_move.y, on_ground);
         }
 
         let (effect_pos, effect_block, effect_state) = self.get_block_with_y_offset(0.2);
@@ -3587,7 +3675,7 @@ impl Entity {
         if bounced {
             let world = self.world.load_full();
             let below = self.get_block_pos_below_that_affects_my_movement();
-            let fall_distance = living.map_or(0.0, |living| f64::from(living.fall_distance.load()));
+            let fall_distance = fall_distance(caller);
             world
                 .block_registry
                 .bounce_on(&world, on_block, &below, caller, fall_distance);

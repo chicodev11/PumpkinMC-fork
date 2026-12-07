@@ -112,7 +112,7 @@ impl FallingEntity {
     /// Vanilla `causeFallDamage`: crush whatever the block lands on.
     /// Vanilla `Entity.checkFallDamage` inside `move`: the drop adds up outside water and the
     /// landing hands it to the block's `fallOn`, which calls `causeFallDamage`.
-    fn check_fall_damage(&self, caller: &dyn EntityBase, moved_y: f64) {
+    fn check_own_fall_damage(&self, caller: &dyn EntityBase, moved_y: f64) {
         let entity = &self.entity;
         if !entity.is_in_water() && moved_y < 0.0 {
             self.fall_distance
@@ -445,7 +445,6 @@ impl EntityBase for FallingEntity {
 
         let from = entity.pos.load();
         entity.move_entity(caller, velo);
-        self.check_fall_damage(caller, entity.pos.load().y - from.y);
         entity.tick_block_collisions(caller);
         // Vanilla `handlePortal` right after the block effects. The teleport is a task here, so
         // this entity becomes the copy in the new world, and `teleport`'s
@@ -578,6 +577,10 @@ impl EntityBase for FallingEntity {
 
     fn own_fall_distance(&self) -> Option<&AtomicCell<f64>> {
         Some(&self.fall_distance)
+    }
+
+    fn check_fall_damage(&self, caller: &dyn EntityBase, moved_y: f64, _on_ground: bool) {
+        self.check_own_fall_damage(caller, moved_y);
     }
 
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {

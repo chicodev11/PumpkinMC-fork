@@ -56,7 +56,7 @@ impl BlockBehaviour for FarmlandBlock {
     }
 
     fn on_landed_upon(&self, args: OnLandedUponArgs<'_>) {
-        if let Some(living) = args.entity.get_living_entity() {
+        if args.entity.get_living_entity().is_some() {
             let entity = args.entity.get_entity();
             let pos = entity.get_supporting_block_pos().unwrap_or_else(|| {
                 let entity_pos = entity.pos.load();
@@ -81,8 +81,8 @@ impl BlockBehaviour for FarmlandBlock {
                     turn_to_dirt(args.world, &pos, Some(args.entity));
                 }
             }
-            living.handle_fall_damage(args.entity, args.fall_distance, 1.0);
         }
+        crate::entity::cause_fall_damage(args.entity, args.fall_distance, 1.0);
     }
 
     fn random_tick(&self, args: RandomTickArgs<'_>) {

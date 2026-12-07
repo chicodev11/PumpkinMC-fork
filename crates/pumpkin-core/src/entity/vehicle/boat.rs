@@ -615,6 +615,28 @@ impl EntityBase for BoatEntity {
         None
     }
 
+    /// Vanilla `AbstractBoat.checkFallDamage`: a boat builds up a fall over anything but water and
+    /// drops it on landing without `fallOn`.
+    fn check_fall_damage(&self, _caller: &dyn EntityBase, moved_y: f64, on_ground: bool) {
+        let entity = &self.vehicle.entity;
+        if entity.get_vehicle().is_some() {
+            return;
+        }
+        if on_ground {
+            entity.fall_distance.store(0.0);
+        } else if moved_y < 0.0
+            && !entity
+                .world
+                .load()
+                .get_fluid(&entity.block_pos.load().down())
+                .has_tag(&pumpkin_data::tag::Fluid::MINECRAFT_WATER)
+        {
+            entity
+                .fall_distance
+                .store(entity.fall_distance.load() - f64::from(moved_y as f32));
+        }
+    }
+
     fn has_container_inventory(&self) -> bool {
         self.inventory.is_some()
     }
