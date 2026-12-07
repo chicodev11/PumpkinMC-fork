@@ -412,6 +412,26 @@ impl<S: CommandSource> CommandDispatcher<S> {
         }
     }
 
+    /// Vanilla `Commands.validateParseResults` and `ContextChain.tryFlatten` without running the
+    /// command: what `CommandFunction.parseCommand` checks when a function loads.
+    pub fn validate(&self, parsed: ParsingResult<'_, S>) -> Result<(), CommandSyntaxError> {
+        if parsed.reader.peek().is_some() {
+            return if let Some(err) = parsed.errors.values().next() {
+                Err(err.clone())
+            } else if parsed.context.range.is_empty() {
+                Err(Self::unknown_command_error(&parsed.reader))
+            } else {
+                Err(DISPATCHER_UNKNOWN_ARGUMENT.create(&parsed.reader))
+            };
+        }
+        let command = parsed.reader.string();
+        let context = parsed.context.build(command);
+        if ContextChain::try_flatten(&context).is_none() {
+            return Err(Self::unknown_command_error(&parsed.reader));
+        }
+        Ok(())
+    }
+
     /// Only parses a given source with the specified source.
     #[must_use]
     pub fn parse_input(&self, command: &str, source: &S) -> ParsingResult<'_, S> {

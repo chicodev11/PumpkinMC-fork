@@ -592,10 +592,21 @@ impl Server {
             );
         }
 
-        let source = crate::command::CommandSender::Console.into_source(self);
+        self.datapack_manager.validate_functions(self);
+        let source = self.game_loop_source();
         let _ = self
             .datapack_manager
             .execute_function(self, &source, "#minecraft:load");
+    }
+
+    /// Vanilla `ServerFunctionManager.getGameLoopSender`: the server source with game master
+    /// permissions and no output, for tick/load functions.
+    #[must_use]
+    pub fn game_loop_source(self: &Arc<Self>) -> crate::command::CommandSource {
+        crate::command::CommandSender::Console
+            .into_source(self)
+            .with_maximum_permission(pumpkin_util::permission::PermissionLvl::Two)
+            .with_silent()
     }
 
     /// Spawns a task associated with this server. All tasks spawned with this method are awaited
@@ -792,8 +803,9 @@ impl Server {
         let world_path = self.basic_config.get_world_path();
         self.datapack_manager
             .load_all(&world_path, &enabled_packs, &self.recipe_manager);
+        self.datapack_manager.validate_functions(server);
 
-        let source = crate::command::CommandSender::Console.into_source(server);
+        let source = server.game_loop_source();
         let _ = self
             .datapack_manager
             .execute_function(server, &source, "#minecraft:load");
@@ -1574,9 +1586,7 @@ impl Server {
 
     /// Ticks the game logic for all worlds. This is the part that is affected by `/tick freeze`.
     pub fn tick_worlds(self: &Arc<Self>) {
-        let source = crate::command::CommandSender::Console
-            .into_source(self)
-            .with_silent();
+        let source = self.game_loop_source();
         let _ = self
             .datapack_manager
             .execute_function(self, &source, "#minecraft:tick");

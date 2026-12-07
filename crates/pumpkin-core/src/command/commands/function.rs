@@ -305,8 +305,11 @@ impl CommandExecutor for FunctionExecutor {
         }
         let args = self.arguments(context)?;
         let source = context.source.as_ref();
-        // `modifySenderForExecution`: output suppressed.
-        let executor = source.clone().with_silent();
+        // `modifySenderForExecution`: output suppressed, at most game master permissions.
+        let executor = source
+            .clone()
+            .with_silent()
+            .with_maximum_permission(pumpkin_util::permission::PermissionLvl::Two);
 
         let message = if functions.len() == 1 {
             TextComponent::translate_cross(

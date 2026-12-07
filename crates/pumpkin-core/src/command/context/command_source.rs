@@ -61,6 +61,9 @@ pub struct CommandSource {
     pub entity_anchor: EntityAnchor,
     /// Vanilla `ChainModifiers.isReturn`, set by `return run`.
     pub return_mode: bool,
+    /// Vanilla `withMaximumPermission`: permission nodes whose default needs a higher op
+    /// level are refused (functions run at most as game masters).
+    pub max_permission: Option<pumpkin_util::permission::PermissionLvl>,
 }
 
 impl CommandSource {
@@ -89,6 +92,7 @@ impl CommandSource {
             command_result_taker: ResultValueTaker::new(),
             entity_anchor: EntityAnchor::Feet,
             return_mode: false,
+            max_permission: None,
         }
     }
 
@@ -117,7 +121,15 @@ impl CommandSource {
             command_result_taker: ResultValueTaker(Vec::new()),
             entity_anchor: EntityAnchor::Feet,
             return_mode: false,
+            max_permission: None,
         }
+    }
+
+    /// Vanilla `withMaximumPermission`: caps the permission (only lowers an existing cap).
+    #[must_use]
+    pub fn with_maximum_permission(mut self, level: pumpkin_util::permission::PermissionLvl) -> Self {
+        self.max_permission = Some(self.max_permission.map_or(level, |max| max.min(level)));
+        self
     }
 
     /// Returns a new [`CommandSource`] with the specified output and
@@ -137,6 +149,7 @@ impl CommandSource {
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
+            max_permission: self.max_permission,
         }
     }
 
@@ -157,6 +170,7 @@ impl CommandSource {
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
+            max_permission: self.max_permission,
         }
     }
 
@@ -179,6 +193,7 @@ impl CommandSource {
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
+            max_permission: self.max_permission,
         }
     }
 
@@ -199,6 +214,7 @@ impl CommandSource {
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
+            max_permission: self.max_permission,
         }
     }
 
@@ -219,6 +235,7 @@ impl CommandSource {
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
+            max_permission: self.max_permission,
         }
     }
 
@@ -247,6 +264,7 @@ impl CommandSource {
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
+            max_permission: self.max_permission,
         }
     }
 
@@ -267,6 +285,7 @@ impl CommandSource {
             command_result_taker,
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
+            max_permission: self.max_permission,
         }
     }
 
@@ -294,6 +313,7 @@ impl CommandSource {
             command_result_taker: self.command_result_taker,
             entity_anchor,
             return_mode: self.return_mode,
+            max_permission: self.max_permission,
         }
     }
 
@@ -459,6 +479,16 @@ impl CommandSource {
     /// server (i.e. this is a dummy [`CommandSource`].)
     #[must_use]
     pub fn has_permission(&self, permission: &str) -> bool {
+        if let (Some(max), Some(server)) = (self.max_permission, self.server.as_ref())
+            && server
+                .permission_manager
+                .get_permission(permission)
+                .is_some_and(|node| {
+                    matches!(node.default, pumpkin_util::permission::PermissionDefault::Op(level) if level > max)
+                })
+        {
+            return false;
+        }
         self.server.as_ref().map_or(
             matches!(
                 self.output,

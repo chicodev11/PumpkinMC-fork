@@ -1253,6 +1253,35 @@ impl DatapackManager {
         names
     }
 
+    /// Vanilla `ServerFunctionLibrary.reload` / `CommandFunction.fromLines`: parses every command
+    /// of every function with the compilation source (game master permissions) and drops a
+    /// function whose command does not parse (`Failed to load function`). Macro lines are
+    /// parsed when they are instantiated. Runs once commands are registered (plugins included).
+    pub fn validate_functions(&self, server: &Arc<Server>) {
+        let source = crate::command::CommandSender::Console
+            .into_source(server)
+            .with_silent()
+            .with_maximum_permission(pumpkin_util::permission::PermissionLvl::Two);
+        let dispatcher = server.command_dispatcher.load();
+        let mut functions = self
+            .functions
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        functions.retain(|id, lines| {
+            for line in lines.iter().filter(|line| !line.starts_with('$')) {
+                let parsed = dispatcher.parse_input(line, &source);
+                if let Err(error) = dispatcher.validate(parsed) {
+                    tracing::error!(
+                        "Failed to load function {id}: Whilst parsing command '{line}': {}",
+                        error.message.clone().get_text()
+                    );
+                    return false;
+                }
+            }
+            true
+        });
+    }
+
     /// Runs every function of a function or function tag in its own frame with no result
     /// callback (vanilla `ServerFunctionManager.execute`: tick/load tags, advancement rewards,
     /// `run_function` enchantment effects, the plugin API); also bounds the chain.
@@ -1740,11 +1769,13 @@ impl DatapackManager {
         Ok(())
     }
 
+    /// Runs a function with the game loop source (vanilla `FunctionCallback` for `/schedule`
+    /// uses `getGameLoopSender`).
     pub fn execute_function_from_console(
         server: &Arc<Server>,
         name: &str,
     ) -> Result<usize, String> {
-        let source = crate::command::CommandSender::Console.into_source(server);
+        let source = server.game_loop_source();
         server
             .datapack_manager
             .execute_function(server, &source, name)
