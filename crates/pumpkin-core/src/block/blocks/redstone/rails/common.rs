@@ -12,6 +12,29 @@ use crate::world::World;
 use super::super::block_receives_redstone_power;
 use super::{RailProperties, RailState};
 
+/// Vanilla `BaseRailBlock.neighborChanged` for a rail that cannot stay:
+/// `Block.dropResources(state, level, pos)` (loot and `spawnAfterBreak`, no break particles,
+/// sound or destroy event) and `level.removeBlock(pos, false)` (water if waterlogged).
+pub(super) fn drop_and_remove_rail(world: &Arc<World>, block: &Block, pos: &BlockPos) {
+    let state_id = world.get_block_state_id(pos);
+    let params = crate::world::loot::LootContextParameters {
+        world: Some(world),
+        block_state: Some(state_id.to_state()),
+        position: Some(pos.to_f64()),
+        ..Default::default()
+    };
+    for stack in crate::block::collect_loot(world, block, pos, &params) {
+        world.drop_stack(pos, stack);
+    }
+    crate::block::spawn_after_break(world, block, pos, true, false);
+    let replacement = if RailProperties::new(state_id, block).is_waterlogged() {
+        Block::WATER.default_state.id
+    } else {
+        BlockStateId::AIR
+    };
+    world.set_block_state(pos, replacement, crate::world::BlockFlags::NOTIFY_ALL);
+}
+
 pub(super) fn rail_placement_is_valid(world: &World, block: &Block, pos: &BlockPos) -> bool {
     if !can_place_rail_at(world, pos) {
         return false;

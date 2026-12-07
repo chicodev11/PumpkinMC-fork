@@ -29,7 +29,7 @@ use crate::world::World;
 
 use super::RailProperties;
 use super::StraightRailShapeExt;
-use super::common::{
+use super::common::{drop_and_remove_rail, 
     can_place_rail_at, is_new_rail, placement_state, rail_placement_is_valid, update_dir,
 };
 use pumpkin_data::block_properties::DetectorRailProperties;
@@ -119,8 +119,7 @@ impl BlockBehaviour for DetectorRailBlock {
         }
         let state_id = update_dir(args.world, args.position, args.state_id, true);
         if !rail_placement_is_valid(args.world, args.block, args.position) {
-            args.world
-                .break_block(args.position, None, BlockFlags::NOTIFY_ALL);
+            drop_and_remove_rail(args.world, args.block, args.position);
             return;
         }
         self.check_pressed(args.world, args.position, args.block, state_id);
@@ -143,8 +142,7 @@ impl BlockBehaviour for DetectorRailBlock {
 
     fn on_neighbor_update(&self, args: OnNeighborUpdateArgs<'_>) {
         if !rail_placement_is_valid(args.world, args.block, args.position) {
-            args.world
-                .break_block(args.position, None, BlockFlags::NOTIFY_ALL);
+            drop_and_remove_rail(args.world, args.block, args.position);
         }
     }
 
