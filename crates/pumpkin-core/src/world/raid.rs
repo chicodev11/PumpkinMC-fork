@@ -106,6 +106,9 @@ pub struct Raid {
     pub bossbar_visible: bool,
     pub group_to_leader_map: HashMap<i32, Uuid>,
     pub group_raider_map: HashMap<i32, HashSet<Uuid>>,
+    /// Each raider's health when last seen loaded: vanilla keeps the `Raider` object, so an
+    /// unloaded raider still counts its last health on the bar until `updateRaiders` drops it.
+    last_raider_health: HashMap<Uuid, f32>,
     pub heroes_of_the_village: HashSet<Uuid>,
     pub players_in_raid: HashSet<Uuid>,
     pub wave_spawn_pos: Option<BlockPos>,
@@ -156,6 +159,7 @@ impl Raid {
             bossbar_visible: true,
             group_to_leader_map: HashMap::new(),
             group_raider_map: HashMap::new(),
+            last_raider_health: HashMap::new(),
             heroes_of_the_village: HashSet::new(),
             players_in_raid: HashSet::new(),
             wave_spawn_pos: None,
@@ -558,11 +562,15 @@ impl Raid {
             return;
         }
         if update {
-            // A raider no longer in the world counts with no health left.
+            // An unloaded raider counts the health it had when last seen (vanilla keeps the
+            // `Raider` object).
             self.total_health -= entity
                 .and_then(|e| e.get_living_entity())
-                .map_or(0.0, |living| living.health.load());
+                .map(|living| living.health.load())
+                .or_else(|| self.last_raider_health.get(&uuid).copied())
+                .unwrap_or(0.0);
         }
+        self.last_raider_health.remove(&uuid);
         if let Some(raider) = entity.and_then(raider_of) {
             raider.get_raider_data().raid_id.store(None);
         }
@@ -727,6 +735,15 @@ impl Raid {
 
     /// Vanilla `Raid.updateBossbar`.
     pub fn update_bossbar(&mut self, world: &World) {
+        for raiders in self.group_raider_map.values() {
+            for &uuid in raiders {
+                if let Some(entity) = world.get_entity_by_uuid(uuid)
+                    && let Some(living) = entity.get_living_entity()
+                {
+                    self.last_raider_health.insert(uuid, living.health.load());
+                }
+            }
+        }
         let progress = if self.total_health > 0.0 {
             (self.get_health_of_living_raiders(world) / self.total_health).clamp(0.0, 1.0)
         } else {
@@ -744,6 +761,8 @@ impl Raid {
                     && let Some(living) = e.get_living_entity()
                 {
                     health += living.health.load();
+                } else if let Some(last) = self.last_raider_health.get(&uuid) {
+                    health += last;
                 }
             }
         }
