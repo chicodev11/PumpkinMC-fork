@@ -26,6 +26,7 @@ use tracing::{debug, error, info, trace, warn};
 
 mod active_chunks;
 pub mod brightness;
+pub mod exploration_map;
 pub mod chunker;
 mod entity_index;
 pub(crate) use entity_index::EntityIndex;

@@ -225,11 +225,48 @@ impl Generator<'_, '_> {
                 *stack = ItemStack::EMPTY.clone();
                 *count = 0;
             }
-            // `ExplorationMapFunction` needs `findNearestMapStructure` and map rendering. Until
-            // then the blank map stays, as when vanilla finds no structure, and the `filtered`
-            // after it in the vanilla tables discards it.
-            "exploration_map" => {}
+            "exploration_map" => self.exploration_map(stack, count, function),
             other => tracing::warn!("Unsupported loot function {other}"),
+        }
+    }
+
+    /// Vanilla `ExplorationMapFunction.run`: a blank map becomes a filled map of the nearest
+    /// `destination` structure (`ServerLevel.findNearestMapStructure`) with its target marker;
+    /// with none in `search_radius` the blank map stays. `skip_existing_chunks` is not modelled
+    /// (structure references are not tracked).
+    fn exploration_map(&mut self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
+        if stack.item != &Item::MAP {
+            return;
+        }
+        let (Some(world), Some(origin)) = (self.params.world, self.params.position) else {
+            return;
+        };
+        let destination = function
+            .get("destination")
+            .and_then(Value::as_str)
+            .unwrap_or("#minecraft:on_treasure_maps");
+        let decoration = function
+            .get("decoration")
+            .and_then(Value::as_str)
+            .unwrap_or("minecraft:mansion");
+        let zoom = function
+            .get("zoom")
+            .and_then(Value::as_i64)
+            .map_or(2, |zoom| zoom.clamp(0, 4) as i8);
+        let radius = function
+            .get("search_radius")
+            .and_then(Value::as_i64)
+            .map_or(50, |radius| radius as i32);
+        if let Some(map) = crate::world::exploration_map::create(
+            world,
+            origin.to_block_pos(),
+            destination,
+            decoration,
+            zoom,
+            radius,
+        ) {
+            *stack = map;
+            *count = 1;
         }
     }
 
