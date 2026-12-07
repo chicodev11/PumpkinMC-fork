@@ -1273,7 +1273,7 @@ impl DatapackManager {
                 if let Err(error) = dispatcher.validate(parsed) {
                     tracing::error!(
                         "Failed to load function {id}: Whilst parsing command '{line}': {}",
-                        error.message.clone().get_text()
+                        error.message.get_text()
                     );
                     return false;
                 }

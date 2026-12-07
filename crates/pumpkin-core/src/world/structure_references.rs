@@ -83,7 +83,11 @@ impl World {
     /// `key` in chunk `x`, `z` can still be referenced.
     pub fn try_add_structure_reference(&self, key: StructureKeys, x: i32, z: i32) -> bool {
         let id = format!("minecraft:{}", key.to_name());
-        let chunk = self.level.loaded_chunks.get(&Vector2::new(x, z)).map(|c| c.clone());
+        let chunk = self
+            .level
+            .loaded_chunks
+            .get(&Vector2::new(x, z))
+            .map(|c| c.clone());
         let chunk_count = chunk.as_ref().and_then(|chunk| {
             chunk
                 .structures
@@ -116,7 +120,9 @@ impl World {
                 start.put_int("references", count + 1);
                 starts.put_compound(&id, start);
                 structures.put_compound("starts", starts);
-                chunk.dirty.store(true, std::sync::atomic::Ordering::Relaxed);
+                chunk
+                    .dirty
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
             }
         }
         true
@@ -151,10 +157,11 @@ mod tests {
     #[test]
     fn references_round_trip() {
         let mut references = StructureReferences::default();
-        references
-            .counts
-            .insert((StructureKeys::Mansion, -3, 7), 1);
+        references.counts.insert((StructureKeys::Mansion, -3, 7), 1);
         let loaded = StructureReferences::from_nbt(&references.to_nbt());
-        assert_eq!(loaded.counts.get(&(StructureKeys::Mansion, -3, 7)), Some(&1));
+        assert_eq!(
+            loaded.counts.get(&(StructureKeys::Mansion, -3, 7)),
+            Some(&1)
+        );
     }
 }

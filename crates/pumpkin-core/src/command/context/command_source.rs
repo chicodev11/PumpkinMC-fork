@@ -127,7 +127,10 @@ impl CommandSource {
 
     /// Vanilla `withMaximumPermission`: caps the permission (only lowers an existing cap).
     #[must_use]
-    pub fn with_maximum_permission(mut self, level: pumpkin_util::permission::PermissionLvl) -> Self {
+    pub fn with_maximum_permission(
+        mut self,
+        level: pumpkin_util::permission::PermissionLvl,
+    ) -> Self {
         self.max_permission = Some(self.max_permission.map_or(level, |max| max.min(level)));
         self
     }

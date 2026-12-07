@@ -555,7 +555,9 @@ impl Generator<'_, '_> {
             let Some(component) = component else {
                 continue;
             };
-            if include.as_ref().is_some_and(|include| !include.contains(&id))
+            if include
+                .as_ref()
+                .is_some_and(|include| !include.contains(&id))
                 || exclude.contains(&id)
             {
                 continue;
