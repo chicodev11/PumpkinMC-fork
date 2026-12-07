@@ -69,6 +69,12 @@ pub struct Style {
 }
 
 impl Style {
+    /// Reads a style from NBT (vanilla `Style.Serializer.CODEC` through `NbtOps`).
+    #[must_use]
+    pub fn from_nbt(tag: &pumpkin_nbt::tag::NbtTag) -> Option<Self> {
+        Self::deserialize(super::nbt_de::TagDeserializer(tag)).ok()
+    }
+
     /// Reads a style from vanilla's `Style.Serializer` NBT form (the style keys alone).
     #[must_use]
     pub fn from_nbt_compound(compound: &pumpkin_nbt::NbtCompound) -> Self {

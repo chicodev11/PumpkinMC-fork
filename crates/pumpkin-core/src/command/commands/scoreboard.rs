@@ -679,23 +679,21 @@ impl ArgumentType<CommandSource> for ScoreboardSlotArgumentType {
     }
 }
 
-/// Vanilla `StyleArgument`; Pumpkin reads the style as JSON.
+/// Vanilla `StyleArgument`: one SNBT value (JSON objects are SNBT too) read with
+/// `Style.Serializer.CODEC`.
 struct StyleArgumentType;
 
 impl ArgumentType<CommandSource> for StyleArgumentType {
     type Item = Style;
 
     fn parse(&self, reader: &mut StringReader) -> Result<Self::Item, CommandSyntaxError> {
-        let remaining = reader.remaining_part();
-        let mut stream = serde_json::Deserializer::from_str(remaining).into_iter::<Style>();
-        match stream.next() {
-            Some(Ok(style)) => {
-                let consumed = stream.byte_offset();
-                reader.set_cursor(reader.cursor() + consumed);
-                Ok(style)
-            }
-            _ => Err(ERROR_INVALID_JSON.create(reader, TextComponent::text(remaining.to_string()))),
-        }
+        let start = reader.cursor();
+        let remaining = reader.remaining_part().to_string();
+        let tag = crate::command::snbt::SnbtParser::parse_for_commands(reader)?;
+        Style::from_nbt(&tag).ok_or_else(|| {
+            reader.set_cursor(start);
+            ERROR_INVALID_JSON.create(reader, TextComponent::text(remaining))
+        })
     }
 
     fn client_side_parser(&self) -> JavaClientArgumentType {
@@ -1385,6 +1383,14 @@ mod tests {
         for (name, slot) in DISPLAY_SLOTS {
             assert_eq!(display_slot_name(slot), name);
         }
+    }
+
+    #[test]
+    fn style_argument_reads_snbt() {
+        let mut reader = StringReader::new("{bold:true,color:red} rest");
+        let style = StyleArgumentType.parse(&mut reader).unwrap();
+        assert_eq!(style.bold, Some(true));
+        assert_eq!(reader.remaining_part(), " rest");
     }
 
     #[test]
