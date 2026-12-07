@@ -2226,9 +2226,11 @@ impl LivingEntity {
     pub fn interact_animation(stack: &ItemStack) -> SwingAnimationImpl {
         stack
             .get_data_component::<pumpkin_data::data_component_impl::InteractAnimationImpl>()
-            .map_or_else(SwingAnimationImpl::default, |animation| SwingAnimationImpl {
-                animation_type: animation.animation_type,
-                duration: animation.duration,
+            .map_or_else(SwingAnimationImpl::default, |animation| {
+                SwingAnimationImpl {
+                    animation_type: animation.animation_type,
+                    duration: animation.duration,
+                }
             })
     }
 
@@ -7543,7 +7545,12 @@ struct SwingState {
 }
 
 impl SwingState {
-    fn start_if_able(&mut self, hand: Hand, animation: SwingAnimationImpl, duration: i32) -> bool {
+    const fn start_if_able(
+        &mut self,
+        hand: Hand,
+        animation: SwingAnimationImpl,
+        duration: i32,
+    ) -> bool {
         if let Some((_, _, current_duration)) = self.current
             && self.ticks < current_duration / 2
             && self.ticks > 0
@@ -7555,12 +7562,12 @@ impl SwingState {
         true
     }
 
-    fn tick(&mut self) {
+    const fn tick(&mut self) {
         let Some((_, _, duration)) = self.current else {
             return;
         };
         self.ticks += 1;
-        if self.ticks - 1 >= duration {
+        if self.ticks > duration {
             self.current = None;
         }
     }

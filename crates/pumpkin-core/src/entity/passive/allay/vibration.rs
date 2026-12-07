@@ -83,7 +83,7 @@ impl VibrationUser for AllayEntity {
                 .get(crate::entity::ai::brain::memory::types::LIKED_NOTEBLOCK_POSITION)
                 .is_none_or(|liked| {
                     liked.is_close_enough(
-                        &world,
+                        world,
                         entity.block_pos.load(),
                         ai::MAX_NOTEBLOCK_DISTANCE,
                     ) && liked.pos == pos

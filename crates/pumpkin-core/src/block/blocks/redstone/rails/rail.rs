@@ -12,9 +12,9 @@ use crate::block::OnStateReplacedArgs;
 use crate::block::PlacedArgs;
 use crate::entity::EntityBase;
 
-use super::common::{drop_and_remove_rail, 
-    can_place_rail_at, is_new_rail, is_signal_source, placement_state, rail_placement_is_valid,
-    update_dir,
+use super::common::{
+    can_place_rail_at, drop_and_remove_rail, is_new_rail, is_signal_source, placement_state,
+    rail_placement_is_valid, update_dir,
 };
 use super::{RailProperties, RailState};
 

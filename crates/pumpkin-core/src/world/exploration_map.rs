@@ -29,7 +29,12 @@ fn structures(destination: &str) -> Vec<StructureKeys> {
 
 /// The nearest start of one of `destination`'s structures within `radius` placement regions.
 #[must_use]
-pub fn find_nearest(world: &World, origin: BlockPos, destination: &str, radius: i32) -> Option<BlockPos> {
+pub fn find_nearest(
+    world: &World,
+    origin: BlockPos,
+    destination: &str,
+    radius: i32,
+) -> Option<BlockPos> {
     let mut scans: Vec<(usize, Vec<StructureKeys>)> = Vec::new();
     for key in structures(destination) {
         let Some(index) = StructureSet::ALL
@@ -87,9 +92,10 @@ pub fn create(
         format!("minecraft:{decoration}")
     };
     let mut stack = ItemStack::new(1, &Item::FILLED_MAP);
-    stack
-        .patch
-        .push((DataComponent::MapId, Some(MapIdImpl { id: map_id }.to_dyn())));
+    stack.patch.push((
+        DataComponent::MapId,
+        Some(MapIdImpl { id: map_id }.to_dyn()),
+    ));
     stack.set_data_component(MapDecorationsImpl {
         decorations: vec![(
             "+".to_string(),

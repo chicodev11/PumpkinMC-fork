@@ -191,9 +191,9 @@ pub static GLOBAL_POS_SET: MemoryCodec = MemoryCodec {
 
 #[cfg(test)]
 mod tests {
-    use pumpkin_data::dimension::Dimension;
     use super::super::value::MemoryValue;
     use super::*;
+    use pumpkin_data::dimension::Dimension;
 
     fn round_trip<T: MemoryValue + PartialEq + std::fmt::Debug>(codec: &MemoryCodec, value: &T) {
         let tag = (codec.encode)(value).unwrap();

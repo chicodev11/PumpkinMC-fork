@@ -430,7 +430,8 @@ impl Mob for CreakingEntity {
             return false;
         }
         let death_time = self.death_time.fetch_add(1, Ordering::Relaxed) + 1;
-        if death_time > TWITCH_DEATH_DURATION && !self.mob_entity.living_entity.entity.is_removed() {
+        if death_time > TWITCH_DEATH_DURATION && !self.mob_entity.living_entity.entity.is_removed()
+        {
             self.tear_down();
         }
         true

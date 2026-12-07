@@ -234,7 +234,7 @@ impl Generator<'_, '_> {
     /// `destination` structure (`ServerLevel.findNearestMapStructure`) with its target marker;
     /// with none in `search_radius` the blank map stays. `skip_existing_chunks` is not modelled
     /// (structure references are not tracked).
-    fn exploration_map(&mut self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
+    fn exploration_map(&self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
         if stack.item != &Item::MAP {
             return;
         }

@@ -1,8 +1,8 @@
 use std::sync::{Arc, PoisonError};
 
 use pumpkin_data::{
-    Block, BlockDirection, BlockState, data_component_impl::EquipmentSlot,
-    item_stack::ItemStack, tag,
+    Block, BlockDirection, BlockState, data_component_impl::EquipmentSlot, item_stack::ItemStack,
+    tag,
 };
 use pumpkin_inventory::Inventory;
 use pumpkin_util::math::{
@@ -124,14 +124,12 @@ impl TransportItemsBetweenContainers {
             .set(types::TRANSPORT_ITEMS_COOLDOWN_TICKS, IDLE_COOLDOWN);
     }
 
-    fn global_pos(world: &World, pos: BlockPos) -> Option<GlobalPos> {
-        Some(GlobalPos::at(world, pos))
+    fn global_pos(world: &World, pos: BlockPos) -> GlobalPos {
+        GlobalPos::at(world, pos)
     }
 
     fn set_visited_block_pos(&mut self, tick: &mut BrainTick<'_>, pos: BlockPos) {
-        let Some(pos) = Self::global_pos(tick.world, pos) else {
-            return;
-        };
+        let pos = Self::global_pos(tick.world, pos);
         let mut visited = tick
             .state
             .get(types::VISITED_BLOCK_POSITIONS)
@@ -150,9 +148,7 @@ impl TransportItemsBetweenContainers {
     }
 
     fn mark_visited_block_pos_as_unreachable(&mut self, tick: &mut BrainTick<'_>, pos: BlockPos) {
-        let Some(pos) = Self::global_pos(tick.world, pos) else {
-            return;
-        };
+        let pos = Self::global_pos(tick.world, pos);
         let mut visited = tick
             .state
             .get(types::VISITED_BLOCK_POSITIONS)
@@ -243,10 +239,9 @@ impl TransportItemsBetweenContainers {
                         continue;
                     };
                     if container.positions.iter().any(|pos| {
-                        Self::global_pos(tick.world, *pos).is_some_and(|pos| {
-                            visited.is_some_and(|set| set.contains(&pos))
-                                || unreachable.is_some_and(|set| set.contains(&pos))
-                        })
+                        let pos = Self::global_pos(tick.world, *pos);
+                        visited.is_some_and(|set| set.contains(&pos))
+                            || unreachable.is_some_and(|set| set.contains(&pos))
                     }) {
                         continue;
                     }

@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
-use pumpkin_util::Hand;
 use pumpkin_data::BlockStateId;
 use pumpkin_data::world::WorldEvent;
 use pumpkin_util::Difficulty;
+use pumpkin_util::Hand;
 use pumpkin_world::world::BlockFlags;
 use rand::RngExt;
 

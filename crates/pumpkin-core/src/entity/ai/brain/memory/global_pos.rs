@@ -7,9 +7,10 @@ use rustc_hash::FxHashSet;
 
 use crate::world::World;
 
-/// Vanilla `GlobalPos`: a position in a level, keyed like vanilla's `ResourceKey<Level>` by
-/// the level key (`minecraft:overworld`, or `minecraft:<name>` for a plugin world), so two
-/// worlds of the same dimension type stay apart.
+/// Vanilla `GlobalPos`: a position in a level.
+///
+/// Keyed like vanilla's `ResourceKey<Level>` by the level key (`minecraft:overworld`, or
+/// `minecraft:<name>` for a plugin world), so two worlds of the same dimension type stay apart.
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct GlobalPos {
     pub level: &'static str,
@@ -89,7 +90,10 @@ mod tests {
         let pos = GlobalPos::new(&Dimension::OVERWORLD, BlockPos::new(0, 64, 0));
         assert!(pos.is_within(BlockPos::new(1024, 1088, -1024), 1024));
         assert!(!pos.is_within(BlockPos::new(1025, 64, 0), 1024));
-        assert_ne!(pos, GlobalPos::new(&Dimension::THE_NETHER, BlockPos::new(0, 64, 0)));
+        assert_ne!(
+            pos,
+            GlobalPos::new(&Dimension::THE_NETHER, BlockPos::new(0, 64, 0))
+        );
         assert_ne!(
             pos,
             GlobalPos {

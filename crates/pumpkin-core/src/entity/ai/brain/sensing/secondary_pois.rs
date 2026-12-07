@@ -1,4 +1,3 @@
-
 use crate::entity::passive::villager::VillagerEntity;
 
 use super::super::BrainTick;

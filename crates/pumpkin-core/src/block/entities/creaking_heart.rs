@@ -1,5 +1,5 @@
-use std::sync::atomic::{AtomicI32, AtomicI64, Ordering};
 use pumpkin_data::damage::DamageType;
+use std::sync::atomic::{AtomicI32, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crossbeam::atomic::AtomicCell;

@@ -58,17 +58,16 @@ fn next_poi_seq() -> u64 {
 /// Where vanilla's `PoiSection.byType` `HashSet<PoiRecord>` (a Java `HashMap` keyed by
 /// `BlockPos.hashCode`) iterates a record: its bucket for a table sized for `count` records,
 /// then insertion order inside the bucket.
-fn java_hash_set_order(pos: BlockPos, count: usize, seq: u64) -> (u32, u64) {
+const fn java_hash_set_order(pos: BlockPos, count: usize, seq: u64) -> (u32, u64) {
     let mut capacity = 16usize;
     while count * 4 > capacity * 3 {
         capacity *= 2;
     }
     let p = pos.0;
-    let hash = p
-        .y
-        .wrapping_add(p.z.wrapping_mul(31))
-        .wrapping_mul(31)
-        .wrapping_add(p.x);
+    let hash =
+        p.y.wrapping_add(p.z.wrapping_mul(31))
+            .wrapping_mul(31)
+            .wrapping_add(p.x);
     let spread = (hash ^ ((hash as u32) >> 16) as i32) as u32;
     (spread & (capacity as u32 - 1), seq)
 }
@@ -648,11 +647,12 @@ impl PoiStorage {
                             continue;
                         };
                         if predicate(record.poi_type) && occupancy.test(&record) {
-                            let count = type_counts.get(entry.poi_type.as_str()).copied().unwrap_or(1);
-                            records.push((
-                                record,
-                                java_hash_set_order(record.pos, count, entry.seq),
-                            ));
+                            let count = type_counts
+                                .get(entry.poi_type.as_str())
+                                .copied()
+                                .unwrap_or(1);
+                            records
+                                .push((record, java_hash_set_order(record.pos, count, entry.seq)));
                         }
                     }
                 }
@@ -1120,10 +1120,16 @@ mod tests {
 
     #[test]
     fn java_hash_set_order_matches_block_pos_hash() {
-        // Java: new BlockPos(1, 2, 3).hashCode() == (2 + 3 * 31) * 31 + 1 == 2946.
-        assert_eq!(java_hash_set_order(BlockPos::new(1, 2, 3), 1, 7), (2946 & 15, 7));
+        // Java: new BlockPos(1, 2, 3).hashCode() == (2 + 3 * 31) * 31 + 1 == 2946 == 0xB82.
+        assert_eq!(
+            java_hash_set_order(BlockPos::new(1, 2, 3), 1, 7),
+            (0xB82 & 0xF, 7)
+        );
         // 13 records need 32 buckets (12 is the 16-bucket threshold).
-        assert_eq!(java_hash_set_order(BlockPos::new(1, 2, 3), 13, 0).0, 2946 & 31);
+        assert_eq!(
+            java_hash_set_order(BlockPos::new(1, 2, 3), 13, 0).0,
+            0xB82 & 0x1F
+        );
     }
 
     #[test]

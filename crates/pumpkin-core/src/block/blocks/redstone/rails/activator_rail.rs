@@ -19,8 +19,9 @@ use pumpkin_util::math::position::BlockPos;
 
 use super::super::block_receives_redstone_power;
 use super::RailProperties;
-use super::common::{drop_and_remove_rail, 
-    can_place_rail_at, is_new_rail, placement_state, rail_placement_is_valid, update_dir,
+use super::common::{
+    can_place_rail_at, drop_and_remove_rail, is_new_rail, placement_state, rail_placement_is_valid,
+    update_dir,
 };
 
 #[pumpkin_block("minecraft:activator_rail")]

@@ -26,9 +26,9 @@ use tracing::{debug, error, info, trace, warn};
 
 mod active_chunks;
 pub mod brightness;
-pub mod exploration_map;
 pub mod chunker;
 mod entity_index;
+pub mod exploration_map;
 pub(crate) use entity_index::EntityIndex;
 pub mod cat_spawner;
 pub mod entity_islands;
@@ -8272,10 +8272,9 @@ impl World {
         {
             return self.dimension.minecraft_name;
         }
-        let key = crate::entity::ai::brain::memory::global_pos::intern_level_key(
-            &server.world_key(self),
-        );
-        *self.level_key.get_or_init(|| key)
+        let key =
+            crate::entity::ai::brain::memory::global_pos::intern_level_key(&server.world_key(self));
+        self.level_key.get_or_init(|| key)
     }
 
     pub fn get_block_entity(&self, block_pos: &BlockPos) -> Option<Arc<dyn BlockEntity>> {

@@ -7,8 +7,8 @@ pub mod statistics;
 
 pub use client_move::{ClientMove, ClientMoveOutcome};
 
-use pumpkin_data::data_component_impl::SwingAnimationImpl;
 use core::f32;
+use pumpkin_data::data_component_impl::SwingAnimationImpl;
 use std::collections::{HashMap, VecDeque};
 use std::f64::consts::TAU;
 use std::num::NonZero;
@@ -635,7 +635,8 @@ pub struct Player {
     pub open_container_block: AtomicCell<Option<pumpkin_data::BlockId>>,
     /// The container block entity the open menu was opened from, for vanilla
     /// `Container.stillValidBlockEntity` (the same block entity must still be there).
-    open_container_block_entity: Mutex<Option<std::sync::Weak<dyn crate::block::entities::BlockEntity>>>,
+    open_container_block_entity:
+        Mutex<Option<std::sync::Weak<dyn crate::block::entities::BlockEntity>>>,
     /// Sync id and Bedrock equipment slot of an open mount screen.
     bedrock_mount_screen: AtomicCell<Option<(u8, usize)>>,
     /// The village position where Raid Omen was triggered.
