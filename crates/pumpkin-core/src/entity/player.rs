@@ -633,6 +633,9 @@ pub struct Player {
     pub open_container_pos: AtomicCell<Option<BlockPos>>,
     /// The block the open container was opened from (for vanilla `stillValid`).
     pub open_container_block: AtomicCell<Option<pumpkin_data::BlockId>>,
+    /// The container block entity the open menu was opened from, for vanilla
+    /// `Container.stillValidBlockEntity` (the same block entity must still be there).
+    open_container_block_entity: Mutex<Option<std::sync::Weak<dyn crate::block::entities::BlockEntity>>>,
     /// Sync id and Bedrock equipment slot of an open mount screen.
     bedrock_mount_screen: AtomicCell<Option<(u8, usize)>>,
     /// The village position where Raid Omen was triggered.
@@ -1055,6 +1058,7 @@ impl Player {
             open_container: AtomicCell::new(None),
             open_container_pos: AtomicCell::new(None),
             open_container_block: AtomicCell::new(None),
+            open_container_block_entity: Mutex::new(None),
             bedrock_mount_screen: AtomicCell::new(None),
             raid_omen_position: AtomicCell::new(None),
             entered_lava_pos: AtomicCell::new(None),
@@ -6258,6 +6262,19 @@ impl Player {
         if !self.can_interact_with_block_at(&pos, 4.0) {
             return false;
         }
+        let opened_entity = self
+            .open_container_block_entity
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let Some(opened_entity) = opened_entity {
+            // `Container.stillValidBlockEntity`: `level.getBlockEntity(pos) == this`.
+            return opened_entity.upgrade().is_some_and(|opened| {
+                self.world()
+                    .get_block_entity(&pos)
+                    .is_some_and(|current| Arc::ptr_eq(&current, &opened))
+            });
+        }
         let Some(opened) = self.open_container_block.load() else {
             return true;
         };
@@ -8116,6 +8133,10 @@ impl Player {
             self.player_screen_handler.clone();
         self.open_container_pos.store(None);
         self.open_container_block.store(None);
+        *self
+            .open_container_block_entity
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
         self.bedrock_mount_screen.store(None);
     }
 
@@ -8274,6 +8295,14 @@ impl Player {
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = screen_handler;
             self.open_container_pos.store(block_pos);
             self.open_container_block.store(block.map(|block| block.id));
+            let container_entity = block_pos
+                .and_then(|pos| self.world().get_block_entity(&pos))
+                .filter(|entity| entity.clone().get_inventory().is_some());
+            *self
+                .open_container_block_entity
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                container_entity.as_ref().map(Arc::downgrade);
             if let Some(pos) = block_pos {
                 self.refresh_container_viewers(pos);
             }
@@ -8391,6 +8420,10 @@ impl Player {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = screen_handler;
         self.open_container_pos.store(None);
         self.open_container_block.store(None);
+        *self
+            .open_container_block_entity
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
         true
     }
 
@@ -8448,6 +8481,10 @@ impl Player {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = screen_handler;
         self.open_container_pos.store(None);
         self.open_container_block.store(None);
+        *self
+            .open_container_block_entity
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
     }
 
     #[allow(clippy::too_many_lines)]
