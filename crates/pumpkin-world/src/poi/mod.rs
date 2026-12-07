@@ -43,6 +43,34 @@ pub struct PoiEntry {
     #[serde(rename = "type")]
     pub poi_type: String,
     pub free_tickets: i32,
+    /// Insertion order, for vanilla's per-type `HashSet<PoiRecord>` iteration (see
+    /// [`java_hash_set_order`]). Not saved: loading inserts in the saved order.
+    #[serde(skip)]
+    pub seq: u64,
+}
+
+/// The next [`PoiEntry::seq`].
+fn next_poi_seq() -> u64 {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Where vanilla's `PoiSection.byType` `HashSet<PoiRecord>` (a Java `HashMap` keyed by
+/// `BlockPos.hashCode`) iterates a record: its bucket for a table sized for `count` records,
+/// then insertion order inside the bucket.
+fn java_hash_set_order(pos: BlockPos, count: usize, seq: u64) -> (u32, u64) {
+    let mut capacity = 16usize;
+    while count * 4 > capacity * 3 {
+        capacity *= 2;
+    }
+    let p = pos.0;
+    let hash = p
+        .y
+        .wrapping_add(p.z.wrapping_mul(31))
+        .wrapping_mul(31)
+        .wrapping_add(p.x);
+    let spread = (hash ^ ((hash as u32) >> 16) as i32) as u32;
+    (spread & (capacity as u32 - 1), seq)
 }
 
 impl PoiEntry {
@@ -54,6 +82,7 @@ impl PoiEntry {
             z: pos.0.z,
             poi_type: POI_TYPE_NETHER_PORTAL.to_string(),
             free_tickets: 0,
+            seq: 0,
         }
     }
 
@@ -136,7 +165,8 @@ impl PoiRegion {
         self.sections.get_mut(&section)?.get_mut(&key)
     }
 
-    pub fn add(&mut self, entry: PoiEntry) {
+    pub fn add(&mut self, mut entry: PoiEntry) {
+        entry.seq = next_poi_seq();
         self.mark_dirty(entry.x >> 4, entry.z >> 4);
         let section = SectionPos::of(&entry.pos());
         let key = (entry.x, entry.y, entry.z);
@@ -268,6 +298,7 @@ impl PoiRegion {
                                         .unwrap_or(POI_TYPE_NETHER_PORTAL)
                                         .to_string(),
                                     free_tickets: rc.get_int("free_tickets").unwrap_or(0),
+                                    seq: 0,
                                 });
                             }
                         }
@@ -437,7 +468,8 @@ impl PoiRegion {
             match Self::decompress_chunk_data(compressed) {
                 Ok(chunk_data) => {
                     for (_section_key, section) in chunk_data.sections {
-                        for entry in section.records {
+                        for mut entry in section.records {
+                            entry.seq = next_poi_seq();
                             let section_pos = SectionPos::of(&entry.pos());
                             let key = (entry.x, entry.y, entry.z);
                             region
@@ -567,6 +599,21 @@ impl PoiStorage {
         radius: i32,
         occupancy: Occupancy,
     ) -> Vec<PoiRecord> {
+        self.records_in_square_ordered(predicate, center, radius, occupancy)
+            .into_iter()
+            .map(|(record, _)| record)
+            .collect()
+    }
+
+    /// [`Self::records_in_square`] with each record's place in its section's per-type hash set
+    /// (see [`java_hash_set_order`]).
+    fn records_in_square_ordered(
+        &mut self,
+        predicate: &dyn Fn(PoiType) -> bool,
+        center: BlockPos,
+        radius: i32,
+        occupancy: Occupancy,
+    ) -> Vec<(PoiRecord, (u32, u64))> {
         let min_x = center.0.x - radius;
         let max_x = center.0.x + radius;
         let min_z = center.0.z - radius;
@@ -588,6 +635,10 @@ impl PoiStorage {
                     {
                         continue;
                     }
+                    let mut type_counts: FxHashMap<&str, usize> = FxHashMap::default();
+                    for entry in entries.values() {
+                        *type_counts.entry(entry.poi_type.as_str()).or_default() += 1;
+                    }
                     for entry in entries.values() {
                         if entry.x < min_x || entry.x > max_x || entry.z < min_z || entry.z > max_z
                         {
@@ -597,7 +648,11 @@ impl PoiStorage {
                             continue;
                         };
                         if predicate(record.poi_type) && occupancy.test(&record) {
-                            records.push(record);
+                            let count = type_counts.get(entry.poi_type.as_str()).copied().unwrap_or(1);
+                            records.push((
+                                record,
+                                java_hash_set_order(record.pos, count, entry.seq),
+                            ));
                         }
                     }
                 }
@@ -633,6 +688,7 @@ impl PoiStorage {
             z: pos.0.z,
             poi_type: poi_type.to_string(),
             free_tickets,
+            seq: 0,
         });
     }
 
@@ -661,6 +717,7 @@ impl PoiStorage {
             z: pos.0.z,
             poi_type: poi_type_string(poi_type),
             free_tickets: poi_type.max_tickets(),
+            seq: 0,
         });
         true
     }
@@ -703,8 +760,8 @@ impl PoiStorage {
     }
 
     /// Vanilla `getInRange` without sorting: chunks in `ChunkPos.rangeClosed` order (x fastest,
-    /// then z), sections bottom to top. Inside a section vanilla follows its hash map; this uses
-    /// the packed section-relative position instead.
+    /// then z), sections bottom to top, then each section's `byType` sets. Vanilla iterates the
+    /// types in identity hash order, which differs per run; this takes them by id.
     fn records_in_range_scan_order(
         &mut self,
         predicate: &dyn Fn(PoiType) -> bool,
@@ -713,18 +770,19 @@ impl PoiStorage {
         occupancy: Occupancy,
     ) -> Vec<PoiRecord> {
         let radius_sqr = i64::from(radius) * i64::from(radius);
-        let mut records = self.records_in_square(predicate, center, radius, occupancy);
-        records.retain(|record| distance_sq(center, record.pos) <= radius_sqr);
-        records.sort_unstable_by_key(|record| {
+        let mut records = self.records_in_square_ordered(predicate, center, radius, occupancy);
+        records.retain(|(record, _)| distance_sq(center, record.pos) <= radius_sqr);
+        records.sort_unstable_by_key(|(record, order)| {
             let pos = record.pos.0;
             (
                 pos.z >> 4,
                 pos.x >> 4,
                 pos.y >> 4,
-                ((pos.x & 15) << 8) | ((pos.z & 15) << 4) | (pos.y & 15),
+                record.poi_type as u32,
+                *order,
             )
         });
-        records
+        records.into_iter().map(|(record, _)| record).collect()
     }
 
     /// Vanilla `findAllWithType`: every match in scan order, not sorted by distance.
@@ -923,6 +981,7 @@ impl PoiStorage {
                 z: pos.0.z,
                 poi_type: poi_type_string(*poi_type),
                 free_tickets: poi_type.max_tickets(),
+                seq: 0,
             });
         }
     }
@@ -1058,6 +1117,14 @@ impl PoiStorage {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn java_hash_set_order_matches_block_pos_hash() {
+        // Java: new BlockPos(1, 2, 3).hashCode() == (2 + 3 * 31) * 31 + 1 == 2946.
+        assert_eq!(java_hash_set_order(BlockPos::new(1, 2, 3), 1, 7), (2946 & 15, 7));
+        // 13 records need 32 buckets (12 is the 16-bucket threshold).
+        assert_eq!(java_hash_set_order(BlockPos::new(1, 2, 3), 13, 0).0, 2946 & 31);
+    }
 
     #[test]
     fn poi_entry() {
