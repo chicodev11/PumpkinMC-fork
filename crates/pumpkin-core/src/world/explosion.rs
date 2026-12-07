@@ -244,6 +244,30 @@ impl IndirectSource<'_> {
     }
 }
 
+/// Vanilla `ServerExplosion.getDamageSource` as its type and attacker (the explosion's own
+/// `damage_source`, else `DamageSources.explosion(source, indirect source)`).
+impl Explosion<'_> {
+    fn damage_source_parts<'s>(
+        &'s self,
+        indirect: &'s IndirectSource<'_>,
+    ) -> (DamageType, Option<&'s dyn EntityBase>) {
+        self.damage_source.as_ref().map_or_else(
+            || {
+                let attacker = indirect.get();
+                let damage_type = if self.damage_type != DamageType::EXPLOSION {
+                    self.damage_type
+                } else if attacker.is_some() && self.source.is_some() {
+                    DamageType::PLAYER_EXPLOSION
+                } else {
+                    DamageType::EXPLOSION
+                };
+                (damage_type, attacker)
+            },
+            |source| (source.damage_type, source.attacker.as_deref()),
+        )
+    }
+}
+
 pub struct Explosion<'a> {
     power: f32,
     pos: Vector3<f64>,
@@ -652,20 +676,7 @@ impl<'a> Explosion<'a> {
                     calc.get_entity_damage_amount(self, entity_base.as_ref(), exposure as f32);
                 // Vanilla `DamageSources.explosion(source, indirect)`: credited explosions
                 // are `player_explosion` ("blown up by"), whoever the attacker is.
-                let (damage_type, attacker) = self.damage_source.as_ref().map_or_else(
-                    || {
-                        let attacker = indirect.get();
-                        let damage_type = if self.damage_type != DamageType::EXPLOSION {
-                            self.damage_type
-                        } else if attacker.is_some() && self.source.is_some() {
-                            DamageType::PLAYER_EXPLOSION
-                        } else {
-                            DamageType::EXPLOSION
-                        };
-                        (damage_type, attacker)
-                    },
-                    |source| (source.damage_type, source.attacker.as_deref()),
-                );
+                let (damage_type, attacker) = self.damage_source_parts(&indirect);
                 entity.damage_with_context(
                     entity_base.as_ref(),
                     damage,
@@ -896,10 +907,12 @@ impl<'a> Explosion<'a> {
                     let pumpkin_block = world.block_registry.get_pumpkin_block(block.id);
 
                     if block == &Block::CREAKING_HEART {
+                        let (damage_type, attacker) = self.damage_source_parts(&indirect);
                         crate::block::entities::creaking_heart::CreakingHeartBlockEntity::explosion_hit(
                             world,
                             pos,
                             state.id,
+                            (damage_type, self.source, attacker),
                             indirect.get().and_then(|cause| cause.get_player()),
                         );
                     }
