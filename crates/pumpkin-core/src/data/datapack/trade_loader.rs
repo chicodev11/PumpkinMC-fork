@@ -71,7 +71,9 @@ impl TradeRegistry {
         let parse = |entries: &[(&str, &str)]| -> HashMap<String, Value> {
             entries
                 .iter()
-                .filter_map(|(id, json)| Some(((*id).to_string(), serde_json::from_str(json).ok()?)))
+                .filter_map(|(id, json)| {
+                    Some(((*id).to_string(), serde_json::from_str(json).ok()?))
+                })
                 .collect()
         };
         Self {
@@ -145,7 +147,10 @@ impl TradeRegistry {
                 .get("random_sequence")
                 .and_then(Value::as_str)
                 .map(String::from),
-            trades: ids.iter().filter_map(|id| self.trade(id).cloned()).collect(),
+            trades: ids
+                .iter()
+                .filter_map(|id| self.trade(id).cloned())
+                .collect(),
         })
     }
 }
@@ -214,7 +219,10 @@ pub fn load_trade_tags_from_dir<S: std::hash::BuildHasher>(
     let mut count = 0;
     walk_json(namespace, dir, dir, &mut |id, json| {
         let values = tag_values(&json);
-        let replace = json.get("replace").and_then(Value::as_bool).unwrap_or(false);
+        let replace = json
+            .get("replace")
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
         let entry = registry.entry(id).or_default();
         if replace {
             entry.clear();
@@ -236,7 +244,9 @@ mod tests {
     #[test]
     fn vanilla_trade_sets_resolve() {
         let registry = TradeRegistry::vanilla();
-        let armorer = registry.resolve_trade_set("minecraft:armorer/level_1").unwrap();
+        let armorer = registry
+            .resolve_trade_set("minecraft:armorer/level_1")
+            .unwrap();
         assert_eq!(armorer.amount, Value::from(2));
         assert_eq!(
             armorer.random_sequence.as_deref(),
@@ -264,7 +274,8 @@ mod tests {
 
     #[test]
     fn datapack_tags_add_to_vanilla_tags() {
-        let dir = std::env::temp_dir().join(format!("pumpkin_trade_tags_{}", rand::random::<u64>()));
+        let dir =
+            std::env::temp_dir().join(format!("pumpkin_trade_tags_{}", rand::random::<u64>()));
         fs::create_dir_all(dir.join("armorer")).unwrap();
         fs::write(
             dir.join("armorer").join("level_1.json"),

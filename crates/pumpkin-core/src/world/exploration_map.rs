@@ -74,14 +74,18 @@ fn claim_structure_at(world: &World, pos: BlockPos, destination: &str) {
     let pumpkin_world::generation::generator::WorldGenerator::Noise(generator) = &*generator else {
         return;
     };
-    let starts =
-        generator.structure_starts_referencing(pos.0.x >> 4, pos.0.z >> 4, &|key| keys.contains(&key));
+    let starts = generator
+        .structure_starts_referencing(pos.0.x >> 4, pos.0.z >> 4, &|key| keys.contains(&key));
     for (key, start, (x, z)) in starts {
         let mut collector = start
             .collector
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if collector.is_empty() || !collector.get_adjusted_bounding_box(&key).contains_pos(&pos.0) {
+        if collector.is_empty()
+            || !collector
+                .get_adjusted_bounding_box(&key)
+                .contains_pos(&pos.0)
+        {
             continue;
         }
         drop(collector);
@@ -90,8 +94,9 @@ fn claim_structure_at(world: &World, pos: BlockPos, destination: &str) {
     }
 }
 
-/// Vanilla `ExplorationMapFunction.run` (26.3): on any non-empty stack, claims the structure at
-/// `origin` (with `skip_existing_chunks`), then `MapItem.applyNewSavedData(level, stack, x, z,
+/// Vanilla `ExplorationMapFunction.run` (26.3) on any non-empty stack.
+///
+/// Claims the structure at `origin` (with `skip_existing_chunks`), then `MapItem.applyNewSavedData(level, stack, x, z,
 /// zoom, true, true)`, `renderBiomePreviewMap` and `addTargetDecoration(stack, pos, "+",
 /// decoration)`. False (stack untouched) when no structure is found.
 #[expect(clippy::too_many_arguments)]

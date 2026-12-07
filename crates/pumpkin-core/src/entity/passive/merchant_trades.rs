@@ -7,10 +7,10 @@ use std::sync::{Arc, LazyLock};
 use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::{AdditionalTradeCostImpl, StoredEnchantmentsImpl};
 use pumpkin_data::item::Item;
-use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
-use pumpkin_protocol::java::client::play::MerchantOffer;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::tag::Taggable;
+use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
+use pumpkin_protocol::java::client::play::MerchantOffer;
 use serde_json::Value;
 
 use crate::data::datapack::trade_loader::{ResolvedTradeSet, TradeRegistry};
@@ -32,7 +32,12 @@ fn item(id: &str) -> Option<&'static Item> {
 }
 
 /// `ItemStackTemplate.create()` / an `ItemCost` stack: `id`, `count` and `components`.
-fn stack_of(session: &mut LootSession<'_, '_>, item: &'static Item, count: i32, template: &Value) -> ItemStack {
+fn stack_of(
+    session: &mut LootSession<'_, '_>,
+    item: &'static Item,
+    count: i32,
+    template: &Value,
+) -> ItemStack {
     let stack = ItemStack::new(count.clamp(0, i32::from(u8::MAX)) as u8, item);
     match template.get("components") {
         Some(components) => session.modify(
@@ -159,8 +164,9 @@ fn roll(session: &mut LootSession<'_, '_>, set: &ResolvedTradeSet) -> Vec<Mercha
     rolled
 }
 
-/// Vanilla `AbstractVillager.addOffersFromTradeSet`: `amount` offers of the trade set `key`,
-/// trades picked at random without repeats, from a loot context at the merchant (its
+/// Vanilla `AbstractVillager.addOffersFromTradeSet` for the trade set `key`.
+///
+/// `amount` offers, trades picked at random without repeats, from a loot context at the merchant (its
 /// `random_sequence`, `this` = the merchant, additional costs allowed).
 ///
 /// Bukkit `VillagerAcquireTradeEvent` runs on each new offer (`existing` offers come first); a
@@ -184,11 +190,12 @@ pub fn add_offers_from_trade_set(
     let rolled = LootRng::new(set.random_sequence.as_deref(), 0, Some(world))
         .with(|rng| with_session(rng, &params, |session| roll(session, &set)));
     for offer in rolled {
-        let mut event = crate::plugin::api::events::entity::villager_acquire_trade::VillagerAcquireTradeEvent {
-            entity_id: merchant.get_entity().entity_id,
-            recipe_index: offers.len() as i32,
-            cancelled: false,
-        };
+        let mut event =
+            crate::plugin::api::events::entity::villager_acquire_trade::VillagerAcquireTradeEvent {
+                entity_id: merchant.get_entity().entity_id,
+                recipe_index: offers.len() as i32,
+                cancelled: false,
+            };
         if !world.fire_plugin_event(&mut event) {
             offers.push(offer);
         }
@@ -256,7 +263,13 @@ mod tests {
             })
             .unwrap();
             assert_eq!(offer.output.0.item, &Item::ENCHANTED_BOOK);
-            assert!(offer.output.0.get_data_component::<AdditionalTradeCostImpl>().is_none());
+            assert!(
+                offer
+                    .output
+                    .0
+                    .get_data_component::<AdditionalTradeCostImpl>()
+                    .is_none()
+            );
             assert!(offer.base_cost_a.0.item_count >= 1);
             assert_eq!(offer.cost_b.unwrap().0.item, &Item::BOOK);
         }
@@ -265,7 +278,10 @@ mod tests {
     #[test]
     fn water_bottle_cost_carries_its_components() {
         let offer = session_roll(1, |session| {
-            get_offer(session, &trade("minecraft:wandering_trader/water_bottle_emerald"))
+            get_offer(
+                session,
+                &trade("minecraft:wandering_trader/water_bottle_emerald"),
+            )
         })
         .unwrap();
         assert!(
@@ -287,7 +303,10 @@ mod tests {
     #[test]
     fn dyed_armor_gets_a_colour() {
         let offer = session_roll(3, |session| {
-            get_offer(session, &trade("minecraft:leatherworker/1/emerald_dyed_leather_chestplate"))
+            get_offer(
+                session,
+                &trade("minecraft:leatherworker/1/emerald_dyed_leather_chestplate"),
+            )
         })
         .unwrap();
         assert!(

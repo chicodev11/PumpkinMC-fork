@@ -6,9 +6,9 @@ use pumpkin_data::{
     Enchantment,
     data_component::DataComponent,
     data_component_impl::{
-        AdditionalTradeCostImpl, BlockStateImpl, CustomNameImpl, DyedColorImpl, EnchantableImpl, EnchantmentsImpl, InstrumentImpl,
-        ItemNameImpl, OminousBottleAmplifierImpl, PotionContentsImpl, StoredEnchantmentsImpl,
-        read_data,
+        AdditionalTradeCostImpl, BlockStateImpl, CustomNameImpl, DyedColorImpl, EnchantableImpl,
+        EnchantmentsImpl, InstrumentImpl, ItemNameImpl, OminousBottleAmplifierImpl,
+        PotionContentsImpl, StoredEnchantmentsImpl, read_data,
     },
     item::Item,
     item_stack::ItemStack,
@@ -226,7 +226,7 @@ impl Generator<'_, '_> {
                 *stack = ItemStack::EMPTY.clone();
                 *count = 0;
             }
-            "exploration_map" => self.exploration_map(stack, count, function),
+            "exploration_map" => self.exploration_map(stack, *count, function),
             "set_random_dyes" => self.set_random_dyes(stack, count, function),
             "set_random_potion" => self.set_random_potion(stack, function),
             other => tracing::warn!("Unsupported loot function {other}"),
@@ -238,8 +238,8 @@ impl Generator<'_, '_> {
     /// (`ServerLevel.findNearestMapStructure`) with its target marker; with none in
     /// `search_radius` the stack stays as it is. `skip_existing_chunks` (default true) claims
     /// the structure at the origin and passes over starts another map already points at.
-    fn exploration_map(&self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
-        if *count <= 0 {
+    fn exploration_map(&self, stack: &mut ItemStack, count: i32, function: &Value) {
+        if count <= 0 {
             return;
         }
         let (Some(world), Some(origin)) = (self.params.world, self.params.position) else {
@@ -581,7 +581,9 @@ impl Generator<'_, '_> {
             0xF9FFFE, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52,
             0x9D9D97, 0x169C9C, 0x8932B8, 0x3C44AA, 0x835432, 0x5E7C16, 0xB02E26, 0x1D1D21,
         ];
-        let Some(dyes) = function.get("number_of_dyes").and_then(|value| self.json_int(value))
+        let Some(dyes) = function
+            .get("number_of_dyes")
+            .and_then(|value| self.json_int(value))
         else {
             return;
         };
@@ -620,28 +622,34 @@ impl Generator<'_, '_> {
 
     /// Vanilla `SetRandomPotionFunction.run`: a random potion of `options` (or of the registry).
     fn set_random_potion(&mut self, stack: &mut ItemStack, function: &Value) {
-        let potions: Vec<&'static pumpkin_data::potion::Potion> = match function.get("options") {
-            Some(options) => potion_options(options),
-            None => (0..=u8::MAX)
-                .map_while(pumpkin_data::potion::Potion::from_id)
-                .collect(),
-        };
+        let potions: Vec<&'static pumpkin_data::potion::Potion> =
+            function.get("options").map_or_else(
+                || {
+                    (0..=u8::MAX)
+                        .map_while(pumpkin_data::potion::Potion::from_id)
+                        .collect()
+                },
+                potion_options,
+            );
         if potions.is_empty() {
             return;
         }
         let potion = potions[self.rng.next_bounded_i32(potions.len() as i32) as usize];
-        let contents = match stack.get_data_component::<PotionContentsImpl>() {
-            Some(old) => PotionContentsImpl {
-                potion_id: Some(i32::from(potion.id)),
-                ..old.clone()
-            },
-            None => PotionContentsImpl {
-                potion_id: Some(i32::from(potion.id)),
-                custom_color: None,
-                custom_effects: Vec::new(),
-                custom_name: None,
-            },
-        };
+        let potion_id = Some(i32::from(potion.id));
+        let contents = stack
+            .get_data_component::<PotionContentsImpl>()
+            .map_or_else(
+                || PotionContentsImpl {
+                    potion_id,
+                    custom_color: None,
+                    custom_effects: Vec::new(),
+                    custom_name: None,
+                },
+                |old| PotionContentsImpl {
+                    potion_id,
+                    ..old.clone()
+                },
+            );
         stack.set_data_component(contents);
     }
 
@@ -692,7 +700,11 @@ fn potion_options(options: &Value) -> Vec<&'static pumpkin_data::potion::Potion>
     let names: Vec<&str> = match options {
         Value::String(name) => name.strip_prefix('#').map_or_else(
             || vec![name.as_str()],
-            |tag| get_tag_values(RegistryKey::Potion, tag).unwrap_or_default().to_vec(),
+            |tag| {
+                get_tag_values(RegistryKey::Potion, tag)
+                    .unwrap_or_default()
+                    .to_vec()
+            },
         ),
         Value::Array(list) => list.iter().filter_map(Value::as_str).collect(),
         _ => Vec::new(),
