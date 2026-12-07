@@ -6,7 +6,7 @@ use pumpkin_data::{
     Enchantment,
     data_component::DataComponent,
     data_component_impl::{
-        AdditionalTradeCostImpl, BlockStateImpl, CustomNameImpl, EnchantableImpl, EnchantmentsImpl, InstrumentImpl,
+        AdditionalTradeCostImpl, BlockStateImpl, CustomNameImpl, DyedColorImpl, EnchantableImpl, EnchantmentsImpl, InstrumentImpl,
         ItemNameImpl, OminousBottleAmplifierImpl, PotionContentsImpl, StoredEnchantmentsImpl,
         read_data,
     },
@@ -227,6 +227,8 @@ impl Generator<'_, '_> {
                 *count = 0;
             }
             "exploration_map" => self.exploration_map(stack, count, function),
+            "set_random_dyes" => self.set_random_dyes(stack, count, function),
+            "set_random_potion" => self.set_random_potion(stack, function),
             other => tracing::warn!("Unsupported loot function {other}"),
         }
     }
@@ -544,6 +546,105 @@ fn set_name(stack: &mut ItemStack, function: &Value) {
 /// Vanilla `SetComponentsFunction.run`: `ItemStack.applyComponentsAndValidate`, with `!id`
 /// removing a component.
 impl Generator<'_, '_> {
+    /// A number provider read from JSON: a constant, `uniform`, `binomial` or `add` (vanilla
+    /// `ContextIntProviders`, whose `add` sums its `inputs`).
+    pub(super) fn json_number(&mut self, value: &Value) -> Option<f32> {
+        if matches!(kind(value), "add" | "sum") {
+            let mut total = 0.0;
+            for input in value.get("inputs").and_then(Value::as_array)? {
+                total += self.json_number(input)?;
+            }
+            return Some(total);
+        }
+        let provider = provider(value)?;
+        Some(self.number_float(provider))
+    }
+
+    /// [`Self::json_number`] as vanilla `ContextIntProvider.getInt`.
+    pub(super) fn json_int(&mut self, value: &Value) -> Option<i32> {
+        if matches!(kind(value), "add" | "sum") {
+            let mut total = 0i32;
+            for input in value.get("inputs").and_then(Value::as_array)? {
+                total = total.saturating_add(self.json_int(input)?);
+            }
+            return Some(total);
+        }
+        let provider = provider(value)?;
+        Some(self.number_int(provider))
+    }
+
+    /// Vanilla `SetRandomDyesFunction.run`: `number_of_dyes` random dye colours mixed into the
+    /// stack's colour (`DyedItemColor.applyDyes`).
+    fn set_random_dyes(&mut self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
+        // `DyeColor.getTextureDiffuseColor`, in `DyeColor.VALUES` order.
+        const COLORS: [i32; 16] = [
+            0xF9FFFE, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52,
+            0x9D9D97, 0x169C9C, 0x8932B8, 0x3C44AA, 0x835432, 0x5E7C16, 0xB02E26, 0x1D1D21,
+        ];
+        let Some(dyes) = function.get("number_of_dyes").and_then(|value| self.json_int(value))
+        else {
+            return;
+        };
+        if dyes <= 0 {
+            return;
+        }
+        let colors: Vec<i32> = (0..dyes)
+            .map(|_| COLORS[self.rng.next_bounded_i32(COLORS.len() as i32) as usize])
+            .collect();
+        let mut totals = [0i32; 3];
+        let mut brightness = 0i32;
+        let mut dyed = 0i32;
+        let existing = stack
+            .get_data_component::<DyedColorImpl>()
+            .map(|color| color.rgb);
+        for color in existing.into_iter().chain(colors) {
+            let rgb = [(color >> 16) & 255, (color >> 8) & 255, color & 255];
+            brightness += rgb[0].max(rgb[1]).max(rgb[2]);
+            for (total, value) in totals.iter_mut().zip(rgb) {
+                *total += value;
+            }
+            dyed += 1;
+        }
+        let mut rgb = totals.map(|total| total / dyed);
+        let average = brightness as f32 / dyed as f32;
+        let max = rgb[0].max(rgb[1]).max(rgb[2]) as f32;
+        for channel in &mut rgb {
+            *channel = (*channel as f32 * average / max) as i32;
+        }
+        // `copyWithCount(1)`.
+        *count = 1;
+        stack.set_data_component(DyedColorImpl {
+            rgb: (rgb[0] << 16) | (rgb[1] << 8) | rgb[2],
+        });
+    }
+
+    /// Vanilla `SetRandomPotionFunction.run`: a random potion of `options` (or of the registry).
+    fn set_random_potion(&mut self, stack: &mut ItemStack, function: &Value) {
+        let potions: Vec<&'static pumpkin_data::potion::Potion> = match function.get("options") {
+            Some(options) => potion_options(options),
+            None => (0..=u8::MAX)
+                .map_while(pumpkin_data::potion::Potion::from_id)
+                .collect(),
+        };
+        if potions.is_empty() {
+            return;
+        }
+        let potion = potions[self.rng.next_bounded_i32(potions.len() as i32) as usize];
+        let contents = match stack.get_data_component::<PotionContentsImpl>() {
+            Some(old) => PotionContentsImpl {
+                potion_id: Some(i32::from(potion.id)),
+                ..old.clone()
+            },
+            None => PotionContentsImpl {
+                potion_id: Some(i32::from(potion.id)),
+                custom_color: None,
+                custom_effects: Vec::new(),
+                custom_name: None,
+            },
+        };
+        stack.set_data_component(contents);
+    }
+
     /// Vanilla `CopyComponentsFunction.run` from `block_entity`: the block entity's
     /// `collectComponents` filtered by `include` / `exclude`, applied to the stack. Entity
     /// sources are not modelled.
@@ -584,6 +685,24 @@ impl Generator<'_, '_> {
             }
         }
     }
+}
+
+/// The potions of a `HolderSet<Potion>`: `#tag`, one id or a list of ids.
+fn potion_options(options: &Value) -> Vec<&'static pumpkin_data::potion::Potion> {
+    let names: Vec<&str> = match options {
+        Value::String(name) => name.strip_prefix('#').map_or_else(
+            || vec![name.as_str()],
+            |tag| get_tag_values(RegistryKey::Potion, tag).unwrap_or_default().to_vec(),
+        ),
+        Value::Array(list) => list.iter().filter_map(Value::as_str).collect(),
+        _ => Vec::new(),
+    };
+    names
+        .into_iter()
+        .filter_map(|name| {
+            pumpkin_data::potion::Potion::from_name(name.strip_prefix("minecraft:").unwrap_or(name))
+        })
+        .collect()
 }
 
 fn set_components(stack: &mut ItemStack, function: &Value) {

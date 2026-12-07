@@ -41,7 +41,7 @@ use self::damage_type_loader::{DamageTypeDefinition, DamageTypeEntry, DamageType
 use self::test_loader::{
     TestInstance, TestInstanceRegistry, load_test_instances_from_dir, to_registry_entry,
 };
-use self::trade_loader::{DynamicVillagerTradeSet, TradeRegistry};
+use self::trade_loader::{ResolvedTradeSet, TradeRegistry};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KnownPackData {
@@ -255,7 +255,7 @@ impl DatapackManager {
                     pumpkin_data::packet::CURRENT_MC_VERSION,
                 ),
             ),
-            trade_registry: RwLock::new(TradeRegistry::new()),
+            trade_registry: RwLock::new(TradeRegistry::vanilla()),
             advancements: RwLock::new(HashMap::new()),
             predicates: RwLock::new(HashMap::new()),
             item_modifiers: RwLock::new(HashMap::new()),
@@ -301,7 +301,7 @@ impl DatapackManager {
         }
         let mut all_dynamic_registries: HashMap<String, HashMap<String, RegistryEntryData>> =
             HashMap::new();
-        let mut all_trade_registry = TradeRegistry::new();
+        let mut all_trade_registry = TradeRegistry::vanilla();
         let mut all_advancements: HashMap<
             String,
             advancement_loader::DynamicAdvancementDefinition,
@@ -1011,30 +1011,9 @@ impl DatapackManager {
         Some(tag_entry.values.clone())
     }
 
+    /// The trade set `key` with its trades (vanilla ones unless a datapack replaced them).
     #[must_use]
-    pub fn get_villager_trade_set(
-        &self,
-        profession: &str,
-        level: i32,
-    ) -> Option<DynamicVillagerTradeSet> {
-        let registry = self
-            .trade_registry
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        registry.get_villager_trade_set(profession, level)
-    }
-
-    #[must_use]
-    pub fn get_wandering_trader_trade_set(&self, tier: &str) -> Option<DynamicVillagerTradeSet> {
-        let registry = self
-            .trade_registry
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        registry.get_wandering_trader_trade_set(tier)
-    }
-
-    #[must_use]
-    pub fn get_trade_set(&self, key: &str) -> Option<DynamicVillagerTradeSet> {
+    pub fn get_trade_set(&self, key: &str) -> Option<ResolvedTradeSet> {
         let registry = self
             .trade_registry
             .read()

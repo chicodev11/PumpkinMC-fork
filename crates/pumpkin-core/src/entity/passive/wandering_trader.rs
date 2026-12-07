@@ -1,4 +1,3 @@
-use std::borrow::Cow;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Weak};
 use uuid::Uuid;
@@ -9,28 +8,20 @@ use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::statistic::{CustomStatistic, StatisticCategory};
-use pumpkin_data::villager::{
-    TRADES_WANDERING_TRADER_BUYING, TRADES_WANDERING_TRADER_COMMON,
-    TRADES_WANDERING_TRADER_UNCOMMON, VillagerTrade,
-};
 use pumpkin_inventory::SimpleInventory;
 use pumpkin_inventory::merchant::merchant_screen_handler::MerchantScreenHandler;
 use pumpkin_inventory::screen_handler::{
     InventoryPlayer, ScreenHandlerFactory, SharedScreenHandler,
 };
 use pumpkin_nbt::compound::NbtCompound;
-use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
 use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_protocol::java::client::play::CMerchantOffers;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::text::TextComponent;
 use rand::RngExt;
-use rand::seq::IndexedRandom;
 
-use super::villager::{
-    apply_potion, apply_random_dye, apply_stew_effect, trigger_trade_advancement,
-};
+use super::villager::{apply_potion, trigger_trade_advancement};
 use crate::entity::ageable::{AgeableData, AgeableMob};
 use crate::entity::ai::behavior::fleeing::{self, Flee};
 use crate::entity::ai::goal::escape_danger::EscapeDangerGoal;
@@ -61,70 +52,6 @@ fn create_invisibility_potion() -> ItemStack {
     let mut stack = ItemStack::new(1, &Item::POTION);
     apply_potion(&mut stack, "invisibility");
     stack
-}
-
-use crate::data::datapack::trade_loader::{DynamicTradeModifier, DynamicVillagerTrade};
-
-fn add_offers_from_dynamic_trades(
-    offers: &mut Vec<pumpkin_protocol::java::client::play::MerchantOffer>,
-    trade_pool: &[DynamicVillagerTrade],
-    amount: usize,
-    rng: &mut impl rand::Rng,
-) {
-    let mut remaining = trade_pool.iter().collect::<Vec<_>>();
-    let mut added = 0;
-    while added < amount && !remaining.is_empty() {
-        let index = rng.random_range(0..remaining.len());
-        let trade = remaining.remove(index);
-
-        let base_cost_a = ItemStack::new(trade.wants.count as u8, trade.wants.item);
-        let mut output = ItemStack::new(trade.gives.count as u8, trade.gives.item);
-        let cost_b = trade
-            .wants_b
-            .as_ref()
-            .map(|b| ItemStack::new(b.count as u8, b.item));
-
-        match &trade.modifier {
-            DynamicTradeModifier::RandomDyes => apply_random_dye(rng, &mut output),
-            DynamicTradeModifier::RandomPotion => {
-                if let Some(potion_name) =
-                    pumpkin_data::tag::Potion::MINECRAFT_TRADEABLE.0.choose(rng)
-                {
-                    apply_potion(&mut output, potion_name);
-                }
-            }
-            DynamicTradeModifier::SuspiciousStew(effects) => {
-                apply_stew_effect(rng, &mut output, effects);
-            }
-            DynamicTradeModifier::Potion(potion) => apply_potion(&mut output, potion),
-            _ => {}
-        }
-
-        offers.push(pumpkin_protocol::java::client::play::MerchantOffer {
-            base_cost_a: ItemStackSerializer(Cow::Owned(base_cost_a)),
-            output: ItemStackSerializer(Cow::Owned(output)),
-            cost_b: cost_b.map(|stack| ItemStackSerializer(Cow::Owned(stack))),
-            reward_exp: true,
-            uses: 0,
-            max_uses: trade.max_uses,
-            xp: trade.xp,
-            special_price: 0,
-            price_multiplier: trade.price_multiplier,
-            demand: 0,
-        });
-        added += 1;
-    }
-}
-
-fn add_offers_from_trade_set(
-    offers: &mut Vec<pumpkin_protocol::java::client::play::MerchantOffer>,
-    trade_pool: &'static [VillagerTrade],
-    amount: usize,
-    rng: &mut impl rand::Rng,
-) {
-    let dynamic_trades: Vec<DynamicVillagerTrade> =
-        trade_pool.iter().map(DynamicVillagerTrade::from).collect();
-    add_offers_from_dynamic_trades(offers, &dynamic_trades, amount, rng);
 }
 
 const TRADER_FLEES: &[Flee] = &[
@@ -284,63 +211,26 @@ impl WanderingTraderEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = target;
     }
 
+    /// Vanilla `WanderingTrader.updateTrades`: the buying, uncommon and common trade sets.
     pub fn generate_trades(&self) {
-        let mut offers = self
+        let world = self.get_entity().world.load_full();
+        let mut offers = Vec::new();
+        for key in [
+            "minecraft:wandering_trader/buying",
+            "minecraft:wandering_trader/uncommon",
+            "minecraft:wandering_trader/common",
+        ] {
+            crate::entity::passive::merchant_trades::add_offers_from_trade_set(
+                &world,
+                self,
+                key,
+                &mut offers,
+            );
+        }
+        *self
             .offers
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        offers.clear();
-        let mut rng = rand::rng();
-
-        let datapack_manager = self
-            .get_entity()
-            .world
-            .load()
-            .server
-            .upgrade()
-            .map(|server| server.datapack_manager.clone());
-
-        if let Some(buying) = datapack_manager
-            .as_ref()
-            .and_then(|dm| dm.get_wandering_trader_trade_set("buying"))
-        {
-            add_offers_from_dynamic_trades(
-                &mut offers,
-                &buying.trades,
-                buying.amount as usize,
-                &mut rng,
-            );
-        } else {
-            add_offers_from_trade_set(&mut offers, TRADES_WANDERING_TRADER_BUYING, 2, &mut rng);
-        }
-
-        if let Some(uncommon) = datapack_manager
-            .as_ref()
-            .and_then(|dm| dm.get_wandering_trader_trade_set("uncommon"))
-        {
-            add_offers_from_dynamic_trades(
-                &mut offers,
-                &uncommon.trades,
-                uncommon.amount as usize,
-                &mut rng,
-            );
-        } else {
-            add_offers_from_trade_set(&mut offers, TRADES_WANDERING_TRADER_UNCOMMON, 2, &mut rng);
-        }
-
-        if let Some(common) = datapack_manager
-            .as_ref()
-            .and_then(|dm| dm.get_wandering_trader_trade_set("common"))
-        {
-            add_offers_from_dynamic_trades(
-                &mut offers,
-                &common.trades,
-                common.amount as usize,
-                &mut rng,
-            );
-        } else {
-            add_offers_from_trade_set(&mut offers, TRADES_WANDERING_TRADER_COMMON, 5, &mut rng);
-        }
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = offers;
     }
 
     pub fn open_trading_screen(&self, player: &Arc<Player>) {
@@ -1101,17 +991,6 @@ mod tests {
     #[test]
     fn default_wandering_trader_despawn_delay_is_zero() {
         assert_eq!(DEFAULT_DESPAWN_DELAY, 0);
-    }
-
-    #[tokio::test]
-    async fn generate_trades_creates_expected_trade_count() {
-        let mut offers = Vec::new();
-        let mut rng = rand::rng();
-        add_offers_from_trade_set(&mut offers, TRADES_WANDERING_TRADER_BUYING, 2, &mut rng);
-        add_offers_from_trade_set(&mut offers, TRADES_WANDERING_TRADER_UNCOMMON, 2, &mut rng);
-        add_offers_from_trade_set(&mut offers, TRADES_WANDERING_TRADER_COMMON, 5, &mut rng);
-
-        assert_eq!(offers.len(), 9);
     }
 
     #[test]

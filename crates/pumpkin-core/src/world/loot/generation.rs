@@ -663,3 +663,110 @@ impl Generator<'_, '_> {
         output.push(stack);
     }
 }
+
+/// A loot context the caller drives step by step, sharing one random source: vanilla code
+/// that evaluates loot pieces outside a table (villager trades, `VillagerTrade.getOffer`).
+pub struct LootSession<'a, 'b>(Generator<'a, 'b>);
+
+/// Runs `f` with a [`LootSession`] over `rng` and `params`.
+pub fn with_session<T>(
+    rng: &mut RandomGenerator,
+    params: &LootContextParameters<'_>,
+    f: impl FnOnce(&mut LootSession<'_, '_>) -> T,
+) -> T {
+    let has_silk_touch = params
+        .tool
+        .as_ref()
+        .is_some_and(|tool| tool.get_enchantment_level(&pumpkin_data::Enchantment::SILK_TOUCH) > 0);
+    let has_shears = params
+        .tool
+        .as_ref()
+        .is_some_and(|tool| tool.item == &Item::SHEARS);
+    f(&mut LootSession(Generator {
+        params,
+        rng,
+        visited: HashSet::new(),
+        has_silk_touch,
+        has_shears,
+    }))
+}
+
+impl LootSession<'_, '_> {
+    /// `RandomSource.nextInt(bound)` of the context.
+    pub fn next_int(&mut self, bound: i32) -> i32 {
+        if bound <= 0 {
+            return 0;
+        }
+        self.0.rng.next_bounded_i32(bound)
+    }
+
+    /// Vanilla `ContextIntProvider.getInt` for a JSON provider (`None` when it does not parse).
+    pub fn int(&mut self, provider: &serde_json::Value) -> Option<i32> {
+        self.0.json_int(provider)
+    }
+
+    /// Vanilla `ContextFloatProvider.getFloat` for a JSON provider.
+    pub fn float(&mut self, provider: &serde_json::Value) -> Option<f32> {
+        self.0.json_number(provider)
+    }
+
+    /// Vanilla `LootItemCondition.test` for a JSON condition; one that does not parse fails.
+    pub fn test(&mut self, condition: &serde_json::Value) -> bool {
+        let Some(condition) =
+            pumpkin_util::loot_table::parser::parse_condition_with_predicates(condition, &|name| {
+                pumpkin_data::loot_table::get_loot_predicate(name).cloned()
+            })
+        else {
+            return false;
+        };
+        self.0.test(Condition::Dynamic(&condition))
+    }
+
+    /// Vanilla `LootItemFunction.apply` for an item modifier: one function, a list of them, or
+    /// the id of a datapack item modifier. The result may be empty (`discard`).
+    pub fn modify(&mut self, stack: ItemStack, modifier: &serde_json::Value) -> ItemStack {
+        let resolved;
+        let modifier = if let Some(id) = modifier.as_str() {
+            let Some(found) = self
+                .0
+                .params
+                .world
+                .and_then(|world| world.server.upgrade())
+                .and_then(|server| server.datapack_manager.get_item_modifier(id))
+            else {
+                tracing::warn!("Unknown item modifier {id}");
+                return stack;
+            };
+            resolved = found;
+            &resolved
+        } else {
+            modifier
+        };
+        let table = serde_json::json!({ "pools": [], "functions": modifier });
+        let Some(table) = pumpkin_util::loot_table::parser::parse_loot_table_with_predicates(
+            &table.to_string(),
+            &|name| pumpkin_data::loot_table::get_loot_predicate(name).cloned(),
+        ) else {
+            return stack;
+        };
+        let mut output = Vec::new();
+        self.0.emit(
+            Stack {
+                item: stack.item,
+                count: i32::from(stack.item_count),
+                patch: stack.patch,
+            },
+            &[Functions::Dynamic(&table.functions)],
+            &mut output,
+        );
+        let Some(result) = output.pop() else {
+            return ItemStack::EMPTY.clone();
+        };
+        if result.count <= 0 || result.item == &Item::AIR {
+            return ItemStack::EMPTY.clone();
+        }
+        let mut stack = ItemStack::new(result.count.min(i32::from(u8::MAX)) as u8, result.item);
+        stack.patch = result.patch;
+        stack
+    }
+}

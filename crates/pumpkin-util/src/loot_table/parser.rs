@@ -25,6 +25,8 @@ const JSON_FUNCTIONS: &[&str] = &[
     "filtered",
     "discard",
     "exploration_map",
+    "set_random_dyes",
+    "set_random_potion",
 ];
 
 /// Parses loot tables while preserving composite entries and nested table references.

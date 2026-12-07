@@ -2,13 +2,12 @@ use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64, Ordering};
 use std::sync::{Arc, Weak};
 use uuid::Uuid;
 
-use pumpkin_data::Enchantment;
 use pumpkin_data::attributes::Attributes;
 use pumpkin_data::effect::StatusEffect;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::potion::Effect;
-use pumpkin_data::tag::{Enchantment as EnchantmentTag, Taggable};
+use pumpkin_data::tag::Taggable;
 use pumpkin_data::tracked_data;
 use pumpkin_inventory::SimpleInventory;
 use pumpkin_inventory::merchant::merchant_screen_handler::MerchantScreenHandler;
@@ -60,156 +59,6 @@ pub(crate) fn trigger_trade_advancement(player: &Player) {
     );
 }
 
-fn enchanted_book_offer_items(
-    rng: &mut impl rand::Rng,
-) -> Option<(ItemStack, ItemStack, Option<ItemStack>)> {
-    use pumpkin_data::data_component::DataComponent;
-    use pumpkin_data::data_component_impl::StoredEnchantmentsImpl;
-    use rand::{RngExt, seq::IndexedRandom};
-    use std::borrow::Cow;
-
-    let enchantment_id = *EnchantmentTag::MINECRAFT_TRADEABLE.1.choose(rng)? as u8;
-    let enchantment = Enchantment::from_id(enchantment_id)?;
-    let level = rng.random_range(1..=enchantment.max_level);
-    let mut emeralds = 2 + rng.random_range(0..5 + level * 10) + 3 * level;
-    if enchantment.has_tag(&EnchantmentTag::MINECRAFT_DOUBLE_TRADE_PRICE) {
-        emeralds *= 2;
-    }
-
-    let output = ItemStack::new_with_component(
-        1,
-        &Item::ENCHANTED_BOOK,
-        vec![(
-            DataComponent::StoredEnchantments,
-            Some(Box::new(StoredEnchantmentsImpl {
-                enchantment: Cow::Owned(vec![(enchantment, level)]),
-            })),
-        )],
-    );
-
-    Some((
-        ItemStack::new(emeralds.min(64) as u8, &Item::EMERALD),
-        output,
-        Some(ItemStack::new(1, &Item::BOOK)),
-    ))
-}
-
-fn enchant_trade_item(
-    rng: &mut impl rand::Rng,
-    item: &'static Item,
-    min_level: i32,
-    max_level: i32,
-) -> Option<(ItemStack, i32)> {
-    use pumpkin_data::data_component_impl::EnchantableImpl;
-    use rand::RngExt;
-
-    let mut stack = ItemStack::new(1, item);
-    let enchantability = stack
-        .get_data_component::<EnchantableImpl>()
-        .map_or(1, |value| value.value);
-    let additional_cost = rng.random_range(min_level..=max_level);
-    let mut level = additional_cost
-        + 1
-        + rng.random_range(0..=enchantability / 4)
-        + rng.random_range(0..=enchantability / 4);
-    let bonus = (rng.random::<f32>() + rng.random::<f32>() - 1.0) * 0.15;
-    level = ((level as f32 + level as f32 * bonus).round() as i32).max(1);
-
-    let mut available = EnchantmentTag::MINECRAFT_ON_TRADED_EQUIPMENT
-        .1
-        .iter()
-        .filter_map(|id| Enchantment::from_id(*id as u8))
-        .filter(|enchantment| enchantment.can_enchant(item))
-        .filter_map(|enchantment| {
-            (1..=enchantment.max_level)
-                .rev()
-                .find(|candidate_level| {
-                    (enchantment.min_cost.calculate(*candidate_level)
-                        ..=enchantment.max_cost.calculate(*candidate_level))
-                        .contains(&level)
-                })
-                .map(|candidate_level| (enchantment, candidate_level))
-        })
-        .collect::<Vec<_>>();
-
-    if available.is_empty() {
-        return None;
-    }
-
-    while !available.is_empty() {
-        let total_weight: i32 = available
-            .iter()
-            .map(|(enchantment, _)| enchantment.weight)
-            .sum();
-        let mut choice = rng.random_range(0..total_weight);
-        let chosen_index = available
-            .iter()
-            .position(|(enchantment, _)| {
-                choice -= enchantment.weight;
-                choice < 0
-            })
-            .unwrap_or(0);
-        let (enchantment, enchantment_level) = available[chosen_index];
-        stack.enchant(enchantment, enchantment_level);
-
-        if rng.random_range(0..50) > level {
-            break;
-        }
-        available.retain(|(candidate, _)| candidate.are_compatible(enchantment));
-        level /= 2;
-    }
-    Some((stack, additional_cost))
-}
-
-pub(crate) fn apply_random_dye(rng: &mut impl rand::Rng, stack: &mut ItemStack) {
-    use pumpkin_data::data_component::DataComponent;
-    use pumpkin_data::data_component_impl::{DataComponentImpl, DyedColorImpl};
-    use rand::RngExt;
-
-    const COLORS: [i32; 16] = [
-        0xF9FFFE, 0xF9801D, 0xC74EBD, 0x3AB3DA, 0xFED83D, 0x80C71F, 0xF38BAA, 0x474F52, 0x9D9D97,
-        0x169C9C, 0x8932B8, 0x3C44AA, 0x835432, 0x5E7C16, 0xB02E26, 0x1D1D21,
-    ];
-    let dye_count = 1 + i32::from(rng.random_bool(0.75)) + i32::from(rng.random_bool(0.75));
-    let mut channels = [0; 3];
-    let mut brightness = 0;
-    for _ in 0..dye_count {
-        let color = COLORS[rng.random_range(0..COLORS.len())];
-        let rgb = [(color >> 16) & 255, (color >> 8) & 255, color & 255];
-        brightness += rgb[0].max(rgb[1]).max(rgb[2]);
-        for (total, value) in channels.iter_mut().zip(rgb) {
-            *total += value;
-        }
-    }
-    let mut rgb = channels.map(|channel| channel / dye_count);
-    let average_brightness = brightness / dye_count;
-    let max_channel = rgb[0].max(rgb[1]).max(rgb[2]);
-    for channel in &mut rgb {
-        *channel = average_brightness * *channel / max_channel;
-    }
-    let color = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
-    stack.patch.push((
-        DataComponent::DyedColor,
-        Some(DyedColorImpl { rgb: color }.to_dyn()),
-    ));
-}
-
-pub(crate) fn apply_stew_effect(
-    rng: &mut impl rand::Rng,
-    stack: &mut ItemStack,
-    effects: &[(String, i32)],
-) {
-    use rand::RngExt;
-
-    if effects.is_empty() {
-        return;
-    }
-    let (effect, duration) = &effects[rng.random_range(0..effects.len())];
-    if let Some(effect) = pumpkin_data::effect::StatusEffect::from_minecraft_name(effect) {
-        crate::world::loot::add_stew_effect(stack, effect, *duration);
-    }
-}
-
 pub(crate) fn apply_potion(stack: &mut ItemStack, potion_name: &str) {
     use pumpkin_data::data_component::DataComponent;
     use pumpkin_data::data_component_impl::{DataComponentImpl, PotionContentsImpl};
@@ -233,85 +82,6 @@ pub(crate) fn apply_potion(stack: &mut ItemStack, potion_name: &str) {
             .to_dyn(),
         ),
     ));
-}
-
-/// Resolves a trade destination to its structure set, structure, fallback map
-/// name and decoration. 26.3 prefixes these with `#` and renamed several, so
-/// both spellings are accepted.
-fn explorer_map_target(
-    destination: &str,
-) -> Option<(
-    &'static str,
-    pumpkin_data::structures::StructureKeys,
-    &'static str,
-    i32,
-)> {
-    use pumpkin_data::structures::StructureKeys;
-
-    let destination = destination.strip_prefix('#').unwrap_or(destination);
-    Some(match destination {
-        "minecraft:on_jungle_pyramid_maps" | "minecraft:on_jungle_explorer_maps" => (
-            "jungle_temples",
-            StructureKeys::JunglePyramid,
-            "filled_map.explorer_jungle",
-            32,
-        ),
-        "minecraft:on_swamp_hut_maps" | "minecraft:on_swamp_explorer_maps" => (
-            "swamp_huts",
-            StructureKeys::SwampHut,
-            "filled_map.explorer_swamp",
-            33,
-        ),
-        "minecraft:on_desert_village_maps" => (
-            "villages",
-            StructureKeys::VillageDesert,
-            "filled_map.village_desert",
-            27,
-        ),
-        "minecraft:on_plains_village_maps" => (
-            "villages",
-            StructureKeys::VillagePlains,
-            "filled_map.village_plains",
-            28,
-        ),
-        "minecraft:on_savanna_village_maps" => (
-            "villages",
-            StructureKeys::VillageSavanna,
-            "filled_map.village_savanna",
-            29,
-        ),
-        "minecraft:on_snowy_village_maps" => (
-            "villages",
-            StructureKeys::VillageSnowy,
-            "filled_map.village_snowy",
-            30,
-        ),
-        "minecraft:on_taiga_village_maps" => (
-            "villages",
-            StructureKeys::VillageTaiga,
-            "filled_map.village_taiga",
-            31,
-        ),
-        "minecraft:on_ocean_monument_maps" | "minecraft:on_ocean_explorer_maps" => (
-            "ocean_monuments",
-            StructureKeys::Monument,
-            "filled_map.monument",
-            9,
-        ),
-        "minecraft:on_buried_trial_chambers_maps" | "minecraft:on_trial_chambers_maps" => (
-            "trial_chambers",
-            StructureKeys::TrialChambers,
-            "filled_map.trial_chambers",
-            34,
-        ),
-        "minecraft:on_woodland_mansion_maps" | "minecraft:on_woodland_explorer_maps" => (
-            "woodland_mansions",
-            StructureKeys::Mansion,
-            "filled_map.mansion",
-            8,
-        ),
-        _ => return None,
-    })
 }
 
 const INVENTORY_SIZE: usize = 8;
@@ -565,210 +335,22 @@ impl VillagerEntity {
         }
     }
 
-    fn create_explorer_map(&self, destination: &str, given: &ItemStack) -> Option<ItemStack> {
-        use pumpkin_data::data_component::DataComponent;
-        use pumpkin_data::data_component_impl::{DataComponentImpl, ItemNameImpl, MapIdImpl};
-        use pumpkin_data::structures::StructureSet;
-        use pumpkin_world::generation::generator::structure_finder::find_nearest_structure_start_accepting;
-
-        let (structure_set, structure, name, icon_type) = explorer_map_target(destination)?;
-
-        let world = self.get_entity().world.load().clone();
-        let generator = world.level.world_gen();
-        // Vanilla `TreasureMapForEmeralds`: `findNearestMapStructure(.., 100, true)`, so a
-        // structure another map already points at is passed over.
-        let (target, _) = find_nearest_structure_start_accepting(
-            self.get_entity().block_pos.load(),
-            StructureSet::get(structure_set)?,
-            &[structure],
-            100,
-            &generator,
-            &mut |key, x, z| world.try_add_structure_reference(key, x, z),
-        )?;
-        let server = world.server.upgrade()?;
-        // Vanilla `ExplorationMapFunction`: `MapItem.create(level, x, z, 2, true, true)`,
-        // `renderBiomePreviewMap`, then the target marker on the stack.
-        let map_id = server.map_manager.create_map(
-            f64::from(target.0.x),
-            f64::from(target.0.z),
-            2,
-            true,
-            true,
-            world.dimension.minecraft_name,
-        );
-        world.notify_plugins(
-            &mut crate::plugin::api::events::server::map_initialize::MapInitializeEvent { map_id },
-        );
-        if let Some(map) = server.map_manager.get_map(map_id) {
-            map.lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .render_biome_preview(&world);
-        }
-        let marker = pumpkin_data::map_decoration::MapDecorationType::from_id(icon_type as u32)
-            .map_or("minecraft:red_x".to_string(), |t| {
-                format!("minecraft:{}", t.name)
-            });
-
-        // 26.3 trades hand out a dedicated map item that already carries its own
-        // name; older data trades a plain filled map that has to be named here.
-        let mut stack = if given.is_empty() || given.item.id == Item::FILLED_MAP.id {
-            let mut stack = ItemStack::new(1, &Item::FILLED_MAP);
-            stack.patch.push((
-                DataComponent::ItemName,
-                Some(ItemNameImpl { name: name.into() }.to_dyn()),
-            ));
-            stack
-        } else {
-            given.clone()
-        };
-        stack.patch.push((
-            DataComponent::MapId,
-            Some(MapIdImpl { id: map_id }.to_dyn()),
-        ));
-        // Vanilla `MapItemSavedData.addTargetDecoration(stack, pos, "+", type)`.
-        stack.set_data_component(pumpkin_data::data_component_impl::MapDecorationsImpl {
-            decorations: vec![(
-                "+".to_string(),
-                pumpkin_data::data_component_impl::MapDecorationEntry {
-                    kind: marker,
-                    x: f64::from(target.0.x),
-                    z: f64::from(target.0.z),
-                    rotation: 180.0,
-                },
-            )],
-        });
-        Some(stack)
-    }
-
-    #[allow(clippy::too_many_lines)]
+    /// Vanilla `Villager.updateTrades`: the offers of the profession's trade set for `level`.
     pub fn add_trades(&self, profession: VillagerProfession, level: i32) {
-        use crate::data::datapack::trade_loader::{DynamicTradeModifier, DynamicVillagerTradeSet};
-        use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
-        use rand::seq::IndexedRandom;
-        use rand::{RngExt, SeedableRng, rngs::StdRng};
-        use std::borrow::Cow;
-
-        let villager_type = self
-            .villager_data
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .type_enum();
-        let mut new_offers = Vec::new();
-        let existing_offers = self
+        let Some(key) = profession.trade_set_key(level) else {
+            return;
+        };
+        let world = self.get_entity().world.load_full();
+        let mut offers = self
             .offers
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .len();
-        let world = self.get_entity().world.load_full();
-
-        let trade_set = self
-            .get_entity()
-            .world
-            .load()
-            .server
-            .upgrade()
-            .and_then(|server| {
-                server
-                    .datapack_manager
-                    .get_villager_trade_set(profession.to_name(), level)
-            })
-            .or_else(|| {
-                profession
-                    .trade_set(level)
-                    .map(DynamicVillagerTradeSet::from)
-            });
-
-        if let Some(trade_set) = trade_set {
-            let mut rng = StdRng::from_rng(&mut rand::rng());
-            let mut remaining_trades = trade_set.trades.clone();
-            let mut added = 0;
-            while added < trade_set.amount && !remaining_trades.is_empty() {
-                let index = rng.random_range(0..remaining_trades.len());
-                let trade = remaining_trades.remove(index);
-                if !trade.allowed_types.is_empty() && !trade.allowed_types.contains(&villager_type)
-                {
-                    continue;
-                }
-                let mut base_cost_a = ItemStack::new(trade.wants.count as u8, trade.wants.item);
-                let mut output = ItemStack::new(trade.gives.count as u8, trade.gives.item);
-                let mut cost_b = trade
-                    .wants_b
-                    .as_ref()
-                    .map(|b| ItemStack::new(b.count as u8, b.item));
-
-                match &trade.modifier {
-                    DynamicTradeModifier::None => {}
-                    DynamicTradeModifier::EnchantRandomly => {
-                        let Some(items) = enchanted_book_offer_items(&mut rng) else {
-                            continue;
-                        };
-                        (base_cost_a, output, cost_b) = items;
-                    }
-                    DynamicTradeModifier::EnchantWithLevels { min, max } => {
-                        let Some((enchanted, additional_cost)) =
-                            enchant_trade_item(&mut rng, trade.gives.item, *min, *max)
-                        else {
-                            continue;
-                        };
-                        output = enchanted;
-                        let count = i32::from(base_cost_a.item_count)
-                            .saturating_add(additional_cost)
-                            .clamp(0, i32::from(base_cost_a.get_max_stack_size()));
-                        if count == 0 {
-                            continue;
-                        }
-                        base_cost_a.set_count(count as u8);
-                    }
-                    DynamicTradeModifier::ExplorationMap { destination } => {
-                        let Some(map) = self.create_explorer_map(destination, &output) else {
-                            continue;
-                        };
-                        output = map;
-                    }
-                    DynamicTradeModifier::RandomDyes => apply_random_dye(&mut rng, &mut output),
-                    DynamicTradeModifier::RandomPotion => {
-                        let Some(potion_name) = pumpkin_data::tag::Potion::MINECRAFT_TRADEABLE
-                            .0
-                            .choose(&mut rng)
-                        else {
-                            continue;
-                        };
-                        apply_potion(&mut output, potion_name);
-                    }
-                    DynamicTradeModifier::SuspiciousStew(effects) => {
-                        apply_stew_effect(&mut rng, &mut output, effects);
-                    }
-                    DynamicTradeModifier::Potion(potion) => apply_potion(&mut output, potion),
-                }
-                added += 1;
-                // Bukkit `VillagerAcquireTradeEvent`: a cancelled trade still uses its slot.
-                let mut event = crate::plugin::api::events::entity::villager_acquire_trade::VillagerAcquireTradeEvent {
-                    entity_id: self.get_entity().entity_id,
-                    recipe_index: (existing_offers + new_offers.len()) as i32,
-                    cancelled: false,
-                };
-                if world.fire_plugin_event(&mut event) {
-                    continue;
-                }
-                new_offers.push(pumpkin_protocol::java::client::play::MerchantOffer {
-                    base_cost_a: ItemStackSerializer(Cow::Owned(base_cost_a)),
-                    output: ItemStackSerializer(Cow::Owned(output)),
-                    cost_b: cost_b.map(|stack| ItemStackSerializer(Cow::Owned(stack))),
-                    reward_exp: true,
-                    uses: 0,
-                    max_uses: trade.max_uses,
-                    xp: trade.xp,
-                    special_price: 0,
-                    price_multiplier: trade.price_multiplier,
-                    demand: 0,
-                });
-            }
-        }
-
-        self.offers
+            .clone();
+        super::merchant_trades::add_offers_from_trade_set(&world, self, key, &mut offers);
+        *self
+            .offers
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .extend(new_offers);
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = offers;
     }
 
     pub fn generate_trades(&self, profession: VillagerProfession, level: i32) {
@@ -1493,6 +1075,25 @@ impl AgeableMob for VillagerEntity {
 }
 
 impl Mob for VillagerEntity {
+    fn mob_get_component(
+        &self,
+        component: pumpkin_data::data_component::DataComponent,
+    ) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>> {
+        (component == pumpkin_data::data_component::DataComponent::VillagerVariant).then(|| {
+            Box::new(pumpkin_data::data_component_impl::VillagerVariantImpl {
+                value: format!(
+                    "minecraft:{}",
+                    self.villager_data
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .type_enum()
+                        .to_name()
+                )
+                .into(),
+            }) as Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>
+        })
+    }
+
     /// Vanilla `Villager.removeWhenFarAway`: never despawns for distance.
     fn remove_when_far_away(&self, _distance_sq: f64) -> bool {
         false
@@ -2048,7 +1649,6 @@ impl Mob for VillagerEntity {
 #[cfg(test)]
 #[allow(clippy::expect_used, clippy::unwrap_used)]
 mod tests {
-    use pumpkin_data::data_component_impl::{EnchantmentsImpl, StoredEnchantmentsImpl};
     use pumpkin_data::villager::VillagerTradeModifier;
     use pumpkin_protocol::java::client::play::Metadata;
     use pumpkin_util::version::JavaMinecraftVersion;
@@ -2110,54 +1710,6 @@ mod tests {
     }
 
     #[test]
-    fn enchanted_book_offer_has_vanilla_items_and_a_nonzero_price() {
-        let (emeralds, enchanted_book, book) = enchanted_book_offer_items(&mut rand::rng())
-            .expect("the generated tradeable-enchantment tag is populated");
-        let stored = enchanted_book
-            .get_data_component::<StoredEnchantmentsImpl>()
-            .unwrap();
-
-        assert_eq!(emeralds.item.id, Item::EMERALD.id);
-        assert!((5..=64).contains(&emeralds.item_count));
-        assert_eq!(book.unwrap().item.id, Item::BOOK.id);
-        assert_eq!(enchanted_book.item.id, Item::ENCHANTED_BOOK.id);
-        assert_eq!(stored.enchantment.len(), 1);
-        assert!(
-            stored.enchantment[0]
-                .0
-                .has_tag(&EnchantmentTag::MINECRAFT_TRADEABLE)
-        );
-        assert!((1..=stored.enchantment[0].0.max_level).contains(&stored.enchantment[0].1));
-    }
-
-    #[test]
-    fn every_exploration_map_destination_resolves() {
-        // An unresolved destination makes the trade get skipped silently, so the
-        // generated data and the lookup have to stay in step.
-        let mut checked = 0;
-        for id in 0..=14 {
-            let Some(profession) = VillagerProfession::from_i32(id) else {
-                continue;
-            };
-            for level in 1..=5 {
-                let Some(trade_set) = profession.trade_set(level) else {
-                    continue;
-                };
-                for trade in trade_set.trades {
-                    if let VillagerTradeModifier::ExplorationMap { destination } = trade.modifier {
-                        assert!(
-                            explorer_map_target(destination).is_some(),
-                            "unresolved exploration map destination: {destination}"
-                        );
-                        checked += 1;
-                    }
-                }
-            }
-        }
-        assert!(checked > 0, "no exploration map trades found");
-    }
-
-    #[test]
     fn generated_trades_keep_dynamic_modifiers_and_secondary_costs() {
         let librarian = VillagerProfession::Librarian.trade_set(1).unwrap();
         let enchanted_book = librarian
@@ -2210,15 +1762,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn traded_equipment_is_enchanted_and_reports_its_additional_price() {
-        for _ in 0..32 {
-            let (stack, additional_price) =
-                enchant_trade_item(&mut rand::rng(), &Item::DIAMOND_SWORD, 5, 19).unwrap();
-            let enchantments = stack.get_data_component::<EnchantmentsImpl>().unwrap();
-
-            assert!((5..=19).contains(&additional_price));
-            assert!(!enchantments.enchantment.is_empty());
-        }
-    }
 }

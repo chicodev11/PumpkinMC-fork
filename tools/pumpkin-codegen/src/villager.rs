@@ -87,6 +87,12 @@ where
     }
 }
 
+fn minify_json(content: &str) -> String {
+    serde_json::from_str::<Value>(content)
+        .map(|value| value.to_string())
+        .unwrap_or_else(|_| content.to_string())
+}
+
 pub fn build() -> TokenStream {
     let data: VillagerDataJson =
         serde_json::from_str(&fs::read_to_string("../../assets/villager_data.json").unwrap())
@@ -95,7 +101,9 @@ pub fn build() -> TokenStream {
     // Load trade sets from datapack
     let trade_set_dir = std::path::Path::new("../../assets/datapack/data/minecraft/trade_set");
     let mut trade_sets: IndexMap<String, TradeSetJson> = IndexMap::new();
+    let mut raw_trade_set_json: Vec<(String, String)> = Vec::new();
     walk_json_files(trade_set_dir, trade_set_dir, &mut |key, content| {
+        raw_trade_set_json.push((format!("minecraft:{key}"), minify_json(&content)));
         if let Ok(trade_set) = serde_json::from_str::<TradeSetJson>(&content) {
             trade_sets.insert(format!("minecraft:{key}"), trade_set.clone());
             trade_sets.insert(key, trade_set);
@@ -106,7 +114,9 @@ pub fn build() -> TokenStream {
     let trade_tags_dir =
         std::path::Path::new("../../assets/datapack/data/minecraft/tags/villager_trade");
     let mut raw_trade_tags: IndexMap<String, Vec<String>> = IndexMap::new();
+    let mut raw_trade_tag_json: Vec<(String, String)> = Vec::new();
     walk_json_files(trade_tags_dir, trade_tags_dir, &mut |key, content| {
+        raw_trade_tag_json.push((format!("minecraft:{key}"), minify_json(&content)));
         #[derive(Deserialize)]
         struct TagFile {
             values: Vec<Value>,
@@ -167,7 +177,9 @@ pub fn build() -> TokenStream {
     // Load individual villager trades from datapack
     let trades_dir = std::path::Path::new("../../assets/datapack/data/minecraft/villager_trade");
     let mut villager_trades: IndexMap<String, TradeJson> = IndexMap::new();
+    let mut raw_trade_json: Vec<(String, String)> = Vec::new();
     walk_json_files(trades_dir, trades_dir, &mut |key, content| {
+        raw_trade_json.push((format!("minecraft:{key}"), minify_json(&content)));
         if let Ok(trade) = serde_json::from_str::<TradeJson>(&content) {
             villager_trades.insert(format!("minecraft:{key}"), trade.clone());
             villager_trades.insert(key, trade);
@@ -350,6 +362,7 @@ pub fn build() -> TokenStream {
     }
 
     let mut profession_trade_sets = Vec::new();
+    let mut profession_trade_set_keys = Vec::new();
     let mut profession_to_name = Vec::new();
     let mut profession_from_name = Vec::new();
 
@@ -431,8 +444,15 @@ pub fn build() -> TokenStream {
         profession_from_i32.push(quote! { #i => Some(Self::#ident) });
 
         let mut level_matches = Vec::new();
+        let mut key_matches = Vec::new();
         for (level_str, set_key) in &prof_data.trade_sets {
             let level = level_str.parse::<i32>().unwrap();
+            let full_key = if set_key.contains(':') {
+                set_key.clone()
+            } else {
+                format!("minecraft:{set_key}")
+            };
+            key_matches.push(quote! { #level => Some(#full_key) });
             let set_key_clean = set_key.strip_prefix("minecraft:").unwrap_or(set_key);
             if let Some(trades_ident) = trade_sets
                 .get(set_key_clean)
@@ -454,6 +474,16 @@ pub fn build() -> TokenStream {
             }
         };
         profession_trade_sets.push(profession_trade_set);
+        profession_trade_set_keys.push(if key_matches.is_empty() {
+            quote! { Self::#ident => None }
+        } else {
+            quote! {
+                Self::#ident => match level {
+                    #(#key_matches,)*
+                    _ => None,
+                }
+            }
+        });
     }
 
     let mut type_to_name = Vec::new();
@@ -467,6 +497,15 @@ pub fn build() -> TokenStream {
         let i = i as i32;
         type_from_i32.push(quote! { #i => Some(Self::#ident) });
     }
+
+    let entries = |raw: &[(String, String)]| -> Vec<TokenStream> {
+        raw.iter()
+            .map(|(key, json)| quote! { (#key, #json) })
+            .collect()
+    };
+    let trade_set_entries = entries(&raw_trade_set_json);
+    let trade_entries = entries(&raw_trade_json);
+    let trade_tag_entries = entries(&raw_trade_tag_json);
 
     quote! {
         use serde::Serialize;
@@ -508,6 +547,13 @@ pub fn build() -> TokenStream {
         }
 
         #(#trade_set_data)*
+
+        /// The vanilla `trade_set` files, by id, as JSON.
+        pub static VANILLA_TRADE_SETS: &[(&str, &str)] = &[#(#trade_set_entries),*];
+        /// The vanilla `villager_trade` files, by id, as JSON.
+        pub static VANILLA_VILLAGER_TRADES: &[(&str, &str)] = &[#(#trade_entries),*];
+        /// The vanilla `tags/villager_trade` files, by id, as JSON.
+        pub static VANILLA_VILLAGER_TRADE_TAGS: &[(&str, &str)] = &[#(#trade_tag_entries),*];
 
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
         #[repr(i32)]
@@ -602,6 +648,15 @@ pub fn build() -> TokenStream {
             pub const fn trade_set(&self, level: i32) -> Option<VillagerTradeSet> {
                 match self {
                     #(#profession_trade_sets,)*
+                }
+            }
+
+            /// Vanilla `VillagerProfession.tradeSetsByLevel`: the trade set for `level`.
+            #[must_use]
+            #[allow(clippy::match_same_arms)]
+            pub const fn trade_set_key(&self, level: i32) -> Option<&'static str> {
+                match self {
+                    #(#profession_trade_set_keys,)*
                 }
             }
         }

@@ -15,6 +15,7 @@ pub use pumpkin_util::loot_table::{
 use pumpkin_util::random::{RandomGenerator, RandomImpl, legacy_rand::LegacyRand};
 
 mod generation;
+pub use generation::{LootSession, with_session};
 mod predicates;
 
 #[derive(Default, Clone)]

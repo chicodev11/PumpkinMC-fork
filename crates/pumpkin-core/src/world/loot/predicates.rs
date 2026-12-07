@@ -224,6 +224,31 @@ fn entity_matches(
                         .is_some_and(|expected| actual.equal(expected.as_ref()))
                 })
             }),
+            // Vanilla `EntityPredicate.components`' partial predicates: `villager/variant` holds a
+            // holder set of variants; any other component only asks that the entity has it.
+            "predicates" => expected.as_object().is_some_and(|predicates| {
+                predicates.iter().all(|(key, requirements)| {
+                    let Some(component) = DataComponent::try_from_name(key) else {
+                        return false;
+                    };
+                    let Some(actual) = entity.get_component(component) else {
+                        return false;
+                    };
+                    match key.strip_prefix("minecraft:").unwrap_or(key) {
+                        "villager/variant" => holder_set_matches(requirements, |name| {
+                            let name = if name.contains(':') {
+                                name.to_string()
+                            } else {
+                                format!("minecraft:{name}")
+                            };
+                            actual.equal(&pumpkin_data::data_component_impl::VillagerVariantImpl {
+                                value: name.into(),
+                            })
+                        }),
+                        _ => true,
+                    }
+                })
+            }),
             "type_specific" | "sub_predicate" => expected.as_object().is_some_and(|obj| {
                 let kind = obj
                     .get("type")
