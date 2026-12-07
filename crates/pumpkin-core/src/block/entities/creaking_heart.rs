@@ -1,4 +1,5 @@
 use std::sync::atomic::{AtomicI32, AtomicI64, Ordering};
+use pumpkin_data::damage::DamageType;
 use std::sync::{Arc, Mutex};
 
 use crossbeam::atomic::AtomicCell;
@@ -150,7 +151,7 @@ impl BlockEntity for CreakingHeartBlockEntity {
                     || self.distance_to_creaking(world) > DISTANCE_CREAKING_TOO_FAR
                     || c.player_is_stuck_in_you_nearby()
                 {
-                    self.remove_protector(world, false);
+                    self.remove_protector(world, None);
                 }
             }
             return;
@@ -186,7 +187,7 @@ impl BlockEntity for CreakingHeartBlockEntity {
 
     /// Vanilla `preRemoveSideEffects`.
     fn on_block_replaced(self: Arc<Self>, world: &Arc<World>, _position: &BlockPos) {
-        self.remove_protector(world, false);
+        self.remove_protector(world, None);
     }
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -506,13 +507,15 @@ impl CreakingHeartBlockEntity {
 
     /// Vanilla `removeProtector`: without a cause the creaking crumbles at once, otherwise it
     /// twitches and dies.
-    /// `killed` is vanilla's non-null `DamageSource` (a player or an explosion broke the heart).
-    pub fn remove_protector(&self, world: &World, killed: bool) {
+    /// `killed` is vanilla's non-null `DamageSource`: its type and the player behind it (a player
+    /// or an explosion broke the heart).
+    pub fn remove_protector(&self, world: &World, killed: Option<(DamageType, Option<&Player>)>) {
         if let Some(creaking) = self.get_creaking_protector(world)
             && let Some(c) = as_creaking(&creaking)
         {
-            if killed {
-                c.creaking_death_effects();
+            if let Some((damage_type, player)) = killed {
+                let player = player.map(|player| player as &dyn crate::entity::EntityBase);
+                c.creaking_death_effects(damage_type, player, player);
                 c.set_tearing_down();
                 c.get_mob_entity().living_entity.health.store(0.0);
             } else {
@@ -536,7 +539,8 @@ impl CreakingHeartBlockEntity {
         if let Some(be) = world.get_block_entity(position)
             && let Some(heart) = be.as_any().downcast_ref::<Self>()
         {
-            heart.remove_protector(world, true);
+            // `damageSources().playerAttack(player)`.
+            heart.remove_protector(world, Some((DamageType::PLAYER_ATTACK, Some(player))));
             Self::try_award_experience(world, position, state_id, Some(player));
         }
     }
@@ -551,7 +555,13 @@ impl CreakingHeartBlockEntity {
         if let Some(be) = world.get_block_entity(position)
             && let Some(heart) = be.as_any().downcast_ref::<Self>()
         {
-            heart.remove_protector(world, true);
+            // `ServerExplosion.getDamageSource`: a player explosion when a player set it off.
+            let damage_type = if indirect_player.is_some() {
+                DamageType::PLAYER_EXPLOSION
+            } else {
+                DamageType::EXPLOSION
+            };
+            heart.remove_protector(world, Some((damage_type, indirect_player)));
             if indirect_player.is_some() {
                 Self::try_award_experience(world, position, state_id, indirect_player);
             }

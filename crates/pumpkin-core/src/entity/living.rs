@@ -2105,6 +2105,46 @@ impl LivingEntity {
         }
     }
 
+    /// Vanilla `resolvePlayerResponsibleForDamage`: a player, or a tame wolf's owner.
+    fn resolve_player_responsible_for_damage(&self, attacker: &dyn EntityBase) {
+        if let Some(attacker_player) = attacker.get_player() {
+            self.last_hurt_by_player
+                .store(Some(attacker_player.gameprofile.id));
+            self.last_hurt_by_player_memory_time
+                .store(LAST_HURT_BY_PLAYER_MEMORY_TIME, Relaxed);
+        } else if attacker.get_entity().entity_type == &EntityType::WOLF
+            && let Some(wolf) = attacker.get_mob()
+            && wolf.is_tamed()
+        {
+            let owner = wolf.get_owner_uuid();
+            self.last_hurt_by_player.store(owner);
+            self.last_hurt_by_player_memory_time.store(
+                if owner.is_some() {
+                    LAST_HURT_BY_PLAYER_MEMORY_TIME
+                } else {
+                    0
+                },
+                Relaxed,
+            );
+        }
+    }
+
+    /// Vanilla `blameSourceForDamage`: the attacker becomes the last hurting mob and player, as
+    /// for a hit, without one.
+    pub fn blame_source_for_damage(
+        &self,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) {
+        let Some(attacker) = cause.or(source) else {
+            return;
+        };
+        if attacker.get_living_entity().is_some() {
+            self.set_last_hurt_by_mob(Some(attacker));
+        }
+        self.resolve_player_responsible_for_damage(attacker);
+    }
+
     /// Vanilla `isSwinging`.
     #[must_use]
     pub fn is_swinging(&self) -> bool {
@@ -4885,26 +4925,7 @@ impl LivingEntity {
         // Vanilla `resolvePlayerResponsibleForDamage`: every accepted hit, even one the
         // absorption or a shield takes; a tame wolf credits its owner.
         if let Some(attacker) = cause.or(source) {
-            if let Some(attacker_player) = attacker.get_player() {
-                self.last_hurt_by_player
-                    .store(Some(attacker_player.gameprofile.id));
-                self.last_hurt_by_player_memory_time
-                    .store(LAST_HURT_BY_PLAYER_MEMORY_TIME, Relaxed);
-            } else if attacker.get_entity().entity_type == &EntityType::WOLF
-                && let Some(wolf) = attacker.get_mob()
-                && wolf.is_tamed()
-            {
-                let owner = wolf.get_owner_uuid();
-                self.last_hurt_by_player.store(owner);
-                self.last_hurt_by_player_memory_time.store(
-                    if owner.is_some() {
-                        LAST_HURT_BY_PLAYER_MEMORY_TIME
-                    } else {
-                        0
-                    },
-                    Relaxed,
-                );
-            }
+            self.resolve_player_responsible_for_damage(attacker);
         }
         let config = &server.advanced_config.pvp;
 

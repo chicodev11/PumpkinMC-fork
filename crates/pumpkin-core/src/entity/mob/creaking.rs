@@ -400,8 +400,18 @@ impl CreakingEntity {
         entity.remove();
     }
 
-    pub fn creaking_death_effects(&self) {
+    /// Vanilla `creakingDeathEffects(source)`: `blameSourceForDamage`, `die` (kill credit, stats,
+    /// death event) and the twitch sound.
+    pub fn creaking_death_effects(
+        &self,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) {
+        let living = &self.mob_entity.living_entity;
+        living.blame_source_for_damage(source, cause);
         self.set_tearing_down();
+        living.on_death(damage_type, source, cause, false);
         self.play_sound(Sound::EntityCreakingTwitch);
     }
 
@@ -413,6 +423,19 @@ impl CreakingEntity {
 }
 
 impl Mob for CreakingEntity {
+    /// Vanilla `Creaking.tickDeath`: a heart-bound creaking tearing down twitches for 45 ticks
+    /// and crumbles.
+    fn mob_tick_death(&self) -> bool {
+        if !(self.is_heart_bound() && self.is_tearing_down()) {
+            return false;
+        }
+        let death_time = self.death_time.fetch_add(1, Ordering::Relaxed) + 1;
+        if death_time > TWITCH_DEATH_DURATION && !self.mob_entity.living_entity.entity.is_removed() {
+            self.tear_down();
+        }
+        true
+    }
+
     /// Vanilla `Creaking.getWalkTargetValue`.
     fn get_walk_target_value(&self, _pos: &pumpkin_util::math::position::BlockPos) -> f32 {
         0.0
@@ -559,14 +582,6 @@ impl Mob for CreakingEntity {
 
             if !has_protection {
                 self.mob_entity.living_entity.health.store(0.0);
-            }
-        }
-
-        // Teardown / death tick
-        if self.is_heart_bound() && self.is_tearing_down() {
-            let death_time = self.death_time.fetch_add(1, Ordering::Relaxed) + 1;
-            if death_time > TWITCH_DEATH_DURATION && !entity.is_removed() {
-                self.tear_down();
             }
         }
     }
