@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use pumpkin_util::Hand;
 use pumpkin_data::BlockStateId;
 use pumpkin_data::world::WorldEvent;
 use pumpkin_util::Difficulty;
@@ -127,7 +128,17 @@ impl Goal for BreakDoorGoal {
                 self.door_interact_goal.door_pos,
                 0,
             );
-            mob.get_mob_entity().living_entity.swing_hand();
+            // Vanilla 26.3: only when no swing is running.
+            let living = &mob.get_mob_entity().living_entity;
+            if !living.is_swinging() {
+                // Vanilla `getUsedItemHand`: the hand in use, else the main hand.
+                let hand = living
+                    .active_hand
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .unwrap_or(Hand::Right);
+                living.swing_for_attack(hand);
+            }
         }
 
         self.break_time += 1;

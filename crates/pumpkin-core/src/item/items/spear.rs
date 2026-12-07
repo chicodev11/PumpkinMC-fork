@@ -126,7 +126,7 @@ impl ItemBehaviour for SpearItem {
         if let Some(sound) = piercing.sound.as_ref() {
             world.play_sound_event_expect(player, sound, SoundCategory::Players, &position);
         }
-        player.swing_hand(Hand::Right, false);
+        player.swing_for_attack(Hand::Right);
     }
 
     fn on_use_tick(&self, stack: &ItemStack, user: &dyn EntityBase, remaining_use_ticks: i32) {

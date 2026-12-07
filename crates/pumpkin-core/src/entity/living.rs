@@ -39,6 +39,7 @@ use pumpkin_data::AttributeModifierSlot;
 use pumpkin_data::attributes::Attributes;
 use pumpkin_data::block_properties::{LadderLikeProperties, OakTrapdoorLikeProperties};
 use pumpkin_data::data_component_impl::Operation;
+use pumpkin_data::data_component_impl::SwingAnimationImpl;
 use pumpkin_data::data_component_impl::food::{ConsumableImpl, ConsumeAnimation, ConsumeEffect};
 use pumpkin_data::data_component_impl::{
     AttributeModifiersImpl, BlocksAttacksImpl, DeathProtectionImpl, EnchantmentsImpl,
@@ -107,6 +108,8 @@ pub struct LivingEntity {
     pub item_use_time: AtomicI32,
     pub item_in_use: std::sync::Mutex<Option<ItemStack>>,
     pub active_hand: std::sync::Mutex<Option<Hand>>,
+    /// Vanilla `LivingEntity.swingState`: the swing in progress, which gates new ones.
+    swing_state: std::sync::Mutex<SwingState>,
     pub recent_kinetic_enemies: std::sync::Mutex<FxHashMap<i32, i32>>,
     pub death_time: AtomicU8,
     /// Indicates whether the entity is dead. (`on_death` called)
@@ -557,6 +560,7 @@ impl LivingEntity {
             item_use_time: AtomicI32::new(0),
             item_in_use: std::sync::Mutex::new(None),
             active_hand: std::sync::Mutex::new(None),
+            swing_state: std::sync::Mutex::new(SwingState::default()),
             recent_kinetic_enemies: std::sync::Mutex::new(FxHashMap::default()),
             livings_flags: AtomicU8::new(0),
             active_effects: std::sync::Mutex::new(FxHashMap::default()),
@@ -2101,37 +2105,116 @@ impl LivingEntity {
         }
     }
 
-    pub fn swing_hand(&self) {
+    /// Vanilla `isSwinging`.
+    #[must_use]
+    pub fn is_swinging(&self) -> bool {
+        self.swing_state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .current
+            .is_some()
+    }
+
+    /// Vanilla `getModifiedSwingDuration`: Haste or Conduit Power shorten a swing, Mining
+    /// Fatigue lengthens it.
+    fn modified_swing_duration(&self, duration: i32) -> i32 {
+        let haste = self.get_effect(&StatusEffect::HASTE);
+        let conduit = self.get_effect(&StatusEffect::CONDUIT_POWER);
+        if haste.is_some() || conduit.is_some() {
+            let amplifier = haste
+                .map_or(0, |effect| effect.amplifier)
+                .max(conduit.map_or(0, |effect| effect.amplifier));
+            return duration - (1 + i32::from(amplifier));
+        }
+        self.get_effect(&StatusEffect::MINING_FATIGUE)
+            .map_or(duration, |effect| {
+                duration + (1 + i32::from(effect.amplifier)) * 2
+            })
+    }
+
+    /// Vanilla `LivingEntity.swing(hand, animation, includeSelf)`: starts a swing unless one is
+    /// still in its first half, and only then shows it to the players tracking this entity
+    /// (and to this player too with `include_self`).
+    pub fn swing(&self, hand: Hand, animation: SwingAnimationImpl, include_self: bool) -> bool {
+        let duration = self.modified_swing_duration(animation.duration);
+        if !self
+            .swing_state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .start_if_able(hand, animation, duration)
+        {
+            return false;
+        }
         let world = self.entity.world.load();
         let entity_id = self.entity_id();
-
-        let je_packet =
-            pumpkin_protocol::java::client::play::CSwingArm::new(entity_id.into(), false);
+        let je_packet = CSwingArm::with_animation(
+            entity_id.into(),
+            hand == Hand::Left,
+            animation.animation_type.to_id(),
+            animation.duration,
+        );
         let be_packet = pumpkin_protocol::bedrock::server::animate::SAnimate {
             action: pumpkin_protocol::bedrock::server::animate::AnimateAction::SwingArm,
             target_actor_runtime_id: pumpkin_protocol::codec::var_ulong::VarULong(entity_id as u64),
             data: 0.0,
             swing_source: None,
-            hand: 0,
+            hand: u8::from(hand == Hand::Left),
         };
+        if include_self || self.entity.entity_type != &EntityType::PLAYER {
+            world.broadcast_editioned(&je_packet, &be_packet);
+        } else {
+            world.broadcast_packet_except_editioned(
+                &[self.entity.entity_uuid],
+                &je_packet,
+                &be_packet,
+            );
+        }
+        true
+    }
 
-        world.broadcast_editioned(&je_packet, &be_packet);
+    /// Vanilla `ItemStack.getAttackAnimation`.
+    #[must_use]
+    pub fn attack_animation(stack: &ItemStack) -> SwingAnimationImpl {
+        stack
+            .get_data_component::<SwingAnimationImpl>()
+            .copied()
+            .unwrap_or_default()
+    }
+
+    /// Vanilla `ItemStack.getInteractAnimation`.
+    #[must_use]
+    pub fn interact_animation(stack: &ItemStack) -> SwingAnimationImpl {
+        stack
+            .get_data_component::<pumpkin_data::data_component_impl::InteractAnimationImpl>()
+            .map_or_else(SwingAnimationImpl::default, |animation| SwingAnimationImpl {
+                animation_type: animation.animation_type,
+                duration: animation.duration,
+            })
+    }
+
+    /// Vanilla `Mob.swingForAttack`: the attack animation of the item in that hand.
+    pub fn swing_for_attack(&self, hand: Hand) -> bool {
+        let slot = if hand == Hand::Left {
+            EquipmentSlot::OFF_HAND
+        } else {
+            EquipmentSlot::MAIN_HAND
+        };
+        let animation = self
+            .entity_equipment
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .equipment
+            .get(&slot)
+            .map_or_else(SwingAnimationImpl::default, Self::attack_animation);
+        self.swing(hand, animation, false)
+    }
+
+    pub fn swing_hand(&self) {
+        self.swing_for_attack(Hand::Right);
     }
 
     pub fn swing_off_hand(&self) {
-        let world = self.entity.world.load();
-        let entity_id = self.entity_id();
-
-        let je_packet = CSwingArm::new(entity_id.into(), true);
-        let be_packet = pumpkin_protocol::bedrock::server::animate::SAnimate {
-            action: pumpkin_protocol::bedrock::server::animate::AnimateAction::SwingArm,
-            target_actor_runtime_id: pumpkin_protocol::codec::var_ulong::VarULong(entity_id as u64),
-            data: 0.0,
-            swing_source: None,
-            hand: 1,
-        };
-
-        world.broadcast_editioned(&je_packet, &be_packet);
+        self.swing_for_attack(Hand::Left);
     }
 
     /// Paper `EntityMoveEvent`, right after `aiStep`: a cancelled move snaps the entity back,
@@ -5354,6 +5437,11 @@ impl EntityBase for LivingEntity {
                 self.entity.pitch.load(),
             )
         });
+        // Vanilla `LivingEntity.baseTick` starts with `swingState.tick()`.
+        self.swing_state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .tick();
         self.entity.tick(caller, server);
         self.tick_last_hurt_by_mob();
         if let Some(mob) = caller.get_mob() {
@@ -7422,5 +7510,37 @@ mod player_wall_tests {
 
         world.level.shutdown().await;
         Ok(())
+    }
+}
+
+/// Vanilla `LivingEntity.SwingState`, without the client-side animation progress.
+#[derive(Default)]
+struct SwingState {
+    /// Vanilla `SwingDescription`: hand, animation and the duration after effects.
+    current: Option<(Hand, SwingAnimationImpl, i32)>,
+    ticks: i32,
+}
+
+impl SwingState {
+    fn start_if_able(&mut self, hand: Hand, animation: SwingAnimationImpl, duration: i32) -> bool {
+        if let Some((_, _, current_duration)) = self.current
+            && self.ticks < current_duration / 2
+            && self.ticks > 0
+        {
+            return false;
+        }
+        self.current = Some((hand, animation, duration));
+        self.ticks = 0;
+        true
+    }
+
+    fn tick(&mut self) {
+        let Some((_, _, duration)) = self.current else {
+            return;
+        };
+        self.ticks += 1;
+        if self.ticks - 1 >= duration {
+            self.current = None;
+        }
     }
 }

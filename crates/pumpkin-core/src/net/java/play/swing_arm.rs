@@ -64,11 +64,11 @@ impl JavaClient {
                 &server;
                 event;
                 'after: {
-                    player.swing_hand(hand, false);
+                    player.swing_for_attack(hand);
                 }
             }}
         } else {
-            player.swing_hand(hand, false);
+            player.swing_for_attack(hand);
         }
     }
 }

@@ -7,6 +7,7 @@ pub mod statistics;
 
 pub use client_move::{ClientMove, ClientMoveOutcome};
 
+use pumpkin_data::data_component_impl::SwingAnimationImpl;
 use core::f32;
 use std::collections::{HashMap, VecDeque};
 use std::f64::consts::TAU;
@@ -8887,28 +8888,29 @@ impl Player {
             && self.world().level_info.load().difficulty != Difficulty::Peaceful
     }
 
-    /// Swing the hand of the player
-    pub fn swing_hand(&self, hand: Hand, all: bool) {
-        let world = self.world();
-        let entity_id = self.entity_id();
+    /// Vanilla `LivingEntity.swing` with the default animation, e.g. dropping an item. `all`
+    /// also shows it to this player's own client.
+    pub fn swing_hand(&self, hand: Hand, all: bool) -> bool {
+        self.living_entity
+            .swing(hand, SwingAnimationImpl::default(), all)
+    }
 
-        let je_packet = pumpkin_protocol::java::client::play::CSwingArm::new(
-            VarInt(entity_id),
-            hand == Hand::Left,
-        );
+    /// Vanilla `handlePunch`: the held item's attack animation.
+    pub fn swing_for_attack(&self, hand: Hand) -> bool {
+        let stack = self.inventory.get_stack_in_hand(hand);
+        self.living_entity
+            .swing(hand, LivingEntity::attack_animation(&stack), false)
+    }
 
-        let be_packet = pumpkin_protocol::bedrock::server::animate::SAnimate {
-            action: pumpkin_protocol::bedrock::server::animate::AnimateAction::SwingArm,
-            target_actor_runtime_id: pumpkin_protocol::codec::var_ulong::VarULong(entity_id as u64),
-            data: 0.0,
-            swing_source: None,
-            hand: u8::from(hand == Hand::Left),
-        };
-
-        if all {
-            world.broadcast_editioned(&je_packet, &be_packet);
-        } else {
-            world.broadcast_packet_except_editioned(&[self.gameprofile.id], &je_packet, &be_packet);
+    /// Vanilla `ServerPlayer.swingAndResetAttackStrength` with the held item's interact
+    /// animation: the attack charge restarts only when the swing started.
+    pub fn swing_and_reset_attack_strength(&self, hand: Hand, all: bool) {
+        let stack = self.inventory.get_stack_in_hand(hand);
+        if self
+            .living_entity
+            .swing(hand, LivingEntity::interact_animation(&stack), all)
+        {
+            self.last_attacked_ticks.store(0, Ordering::Relaxed);
         }
     }
 
