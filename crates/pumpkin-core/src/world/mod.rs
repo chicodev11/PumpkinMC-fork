@@ -29,6 +29,7 @@ pub mod brightness;
 pub mod chunker;
 mod entity_index;
 pub mod exploration_map;
+pub mod structure_references;
 pub(crate) use entity_index::EntityIndex;
 pub mod cat_spawner;
 pub mod entity_islands;
@@ -297,6 +298,8 @@ pub struct World {
     pub village_siege: village_siege::VillageSiege,
     /// Active raids in this world.
     pub raids: std::sync::Mutex<raid::Raids>,
+    /// Vanilla `StructureStart.references` for exploration maps.
+    pub structure_references: std::sync::Mutex<structure_references::StructureReferences>,
     /// Paper `World.setSpawnLimit` per `MobCategory` id; negative uses the category's `max`.
     pub spawn_limits: [std::sync::atomic::AtomicI32; 8],
     /// Paper `World.setTicksPerSpawns` per `MobCategory` id; negative uses vanilla's schedule.
@@ -563,6 +566,8 @@ impl World {
         )
         .map(|(data, _)| raid::Raids::from_nbt(&data, level_info.load().difficulty))
         .unwrap_or_default();
+        let structure_references =
+            structure_references::StructureReferences::load(&level.level_folder.dim_folder);
         let worldborder = Self::load_world_border(
             &level.level_folder.dim_folder,
             &dimension,
@@ -599,6 +604,7 @@ impl World {
             cat_spawner: cat_spawner::CatSpawner::default(),
             village_siege: village_siege::VillageSiege::default(),
             raids: std::sync::Mutex::new(raids),
+            structure_references: std::sync::Mutex::new(structure_references),
             spawn_limits: std::array::from_fn(|_| std::sync::atomic::AtomicI32::new(-1)),
             ticks_per_spawn: std::array::from_fn(|_| std::sync::atomic::AtomicI64::new(-1)),
             dragon_fight,
@@ -1001,6 +1007,7 @@ impl World {
 
         self.save_world_border();
         self.save_raids();
+        self.save_structure_references();
         self.save_scoreboard();
 
         // Save portal POI to disk
@@ -9107,6 +9114,7 @@ impl World {
     pub async fn save(&self) {
         self.save_world_border();
         self.save_raids();
+        self.save_structure_references();
         self.save_scoreboard();
         let entities = self.entities.load_full();
         self.save_entities_by_chunk(&entities, self.level.live_entity_chunk_positions())

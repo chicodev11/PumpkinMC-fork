@@ -9,7 +9,7 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::structures::{StructureKeys, StructureSet};
 use pumpkin_data::tag::{RegistryKey, get_tag_values};
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_world::generation::generator::structure_finder::find_nearest_structure_start_in_sets;
+use pumpkin_world::generation::generator::structure_finder::find_nearest_structure_start_in_sets_accepting;
 
 use super::World;
 
@@ -27,13 +27,15 @@ fn structures(destination: &str) -> Vec<StructureKeys> {
     )
 }
 
-/// The nearest start of one of `destination`'s structures within `radius` placement regions.
+/// The nearest start of one of `destination`'s structures within `radius` placement regions;
+/// with `skip_known`, only a start not referenced yet, which then gets a reference.
 #[must_use]
 pub fn find_nearest(
     world: &World,
     origin: BlockPos,
     destination: &str,
     radius: i32,
+    skip_known: bool,
 ) -> Option<BlockPos> {
     let mut scans: Vec<(usize, Vec<StructureKeys>)> = Vec::new();
     for key in structures(destination) {
@@ -54,7 +56,14 @@ pub fn find_nearest(
         .map(|(index, keys)| (&StructureSet::ALL[*index], keys.as_slice()))
         .collect();
     let generator = world.level.world_gen();
-    find_nearest_structure_start_in_sets(origin, &searches, radius, &generator).map(|(pos, _)| pos)
+    find_nearest_structure_start_in_sets_accepting(
+        origin,
+        &searches,
+        radius,
+        &generator,
+        &mut |key, x, z| !skip_known || world.try_add_structure_reference(key, x, z),
+    )
+    .map(|(pos, _)| pos)
 }
 
 /// Vanilla `ExplorationMapFunction`: `MapItem.create(level, x, z, zoom, true, true)`,
@@ -67,8 +76,9 @@ pub fn create(
     decoration: &str,
     zoom: i8,
     radius: i32,
+    skip_existing_chunks: bool,
 ) -> Option<ItemStack> {
-    let target = find_nearest(world, origin, destination, radius)?;
+    let target = find_nearest(world, origin, destination, radius, skip_existing_chunks)?;
     let server = world.server.upgrade()?;
     let map_id = server.map_manager.create_map(
         f64::from(target.0.x),

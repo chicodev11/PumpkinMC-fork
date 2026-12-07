@@ -232,8 +232,8 @@ impl Generator<'_, '_> {
 
     /// Vanilla `ExplorationMapFunction.run`: a blank map becomes a filled map of the nearest
     /// `destination` structure (`ServerLevel.findNearestMapStructure`) with its target marker;
-    /// with none in `search_radius` the blank map stays. `skip_existing_chunks` is not modelled
-    /// (structure references are not tracked).
+    /// with none in `search_radius` the blank map stays. `skip_existing_chunks` (default true)
+    /// passes over starts another map already points at.
     fn exploration_map(&self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
         if stack.item != &Item::MAP {
             return;
@@ -257,6 +257,10 @@ impl Generator<'_, '_> {
             .get("search_radius")
             .and_then(Value::as_i64)
             .map_or(50, |radius| radius as i32);
+        let skip_existing_chunks = function
+            .get("skip_existing_chunks")
+            .and_then(Value::as_bool)
+            .unwrap_or(true);
         if let Some(map) = crate::world::exploration_map::create(
             world,
             origin.to_block_pos(),
@@ -264,6 +268,7 @@ impl Generator<'_, '_> {
             decoration,
             zoom,
             radius,
+            skip_existing_chunks,
         ) {
             *stack = map;
             *count = 1;

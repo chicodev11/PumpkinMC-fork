@@ -131,6 +131,28 @@ pub fn find_nearest_structure_start(
         max_search_radius,
         generator,
         false,
+        &mut |_, _, _| true,
+    )
+}
+
+/// [`find_nearest_structure_start`] that passes over a start `accept` refuses (vanilla
+/// `skipKnownStructures`: `tryAddReference` on each candidate start).
+#[must_use]
+pub fn find_nearest_structure_start_accepting(
+    origin: BlockPos,
+    structure_set: &StructureSet,
+    target_structures: &[pumpkin_data::structures::StructureKeys],
+    max_search_radius: i32,
+    generator: &WorldGenerator,
+    accept: &mut dyn FnMut(pumpkin_data::structures::StructureKeys, i32, i32) -> bool,
+) -> Option<(BlockPos, pumpkin_data::structures::StructureKeys)> {
+    search_structure_starts(
+        origin,
+        &[(structure_set, target_structures)],
+        max_search_radius,
+        generator,
+        false,
+        accept,
     )
 }
 
@@ -142,7 +164,26 @@ pub fn find_nearest_structure_start_in_sets(
     max_search_radius: i32,
     generator: &WorldGenerator,
 ) -> Option<(BlockPos, pumpkin_data::structures::StructureKeys)> {
-    search_structure_starts(origin, searches, max_search_radius, generator, true)
+    search_structure_starts(
+        origin,
+        searches,
+        max_search_radius,
+        generator,
+        true,
+        &mut |_, _, _| true,
+    )
+}
+
+/// [`find_nearest_structure_start_in_sets`] that passes over a start `accept` refuses.
+#[must_use]
+pub fn find_nearest_structure_start_in_sets_accepting(
+    origin: BlockPos,
+    searches: &[(&StructureSet, &[pumpkin_data::structures::StructureKeys])],
+    max_search_radius: i32,
+    generator: &WorldGenerator,
+    accept: &mut dyn FnMut(pumpkin_data::structures::StructureKeys, i32, i32) -> bool,
+) -> Option<(BlockPos, pumpkin_data::structures::StructureKeys)> {
+    search_structure_starts(origin, searches, max_search_radius, generator, true, accept)
 }
 
 #[expect(clippy::too_many_lines)]
@@ -152,6 +193,7 @@ fn search_structure_starts(
     max_search_radius: i32,
     generator: &WorldGenerator,
     first_in_each_placement: bool,
+    accept: &mut dyn FnMut(pumpkin_data::structures::StructureKeys, i32, i32) -> bool,
 ) -> Option<(BlockPos, pumpkin_data::structures::StructureKeys)> {
     use crate::{
         biome::BiomeSupplier,
@@ -252,6 +294,9 @@ fn search_structure_starts(
                         let Some(_start) = start else {
                             continue;
                         };
+                        if !accept(key, chunk_x, chunk_z) {
+                            continue;
+                        }
                         // Vanilla getLocatePos: chunkPos.getMinBlockX(), 0, chunkPos.getMinBlockZ()
                         let locate_x = chunk_x << 4;
                         let locate_z = chunk_z << 4;

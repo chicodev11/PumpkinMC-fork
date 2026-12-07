@@ -569,18 +569,21 @@ impl VillagerEntity {
         use pumpkin_data::data_component::DataComponent;
         use pumpkin_data::data_component_impl::{DataComponentImpl, ItemNameImpl, MapIdImpl};
         use pumpkin_data::structures::StructureSet;
-        use pumpkin_world::generation::generator::structure_finder::find_nearest_structure_start;
+        use pumpkin_world::generation::generator::structure_finder::find_nearest_structure_start_accepting;
 
         let (structure_set, structure, name, icon_type) = explorer_map_target(destination)?;
 
         let world = self.get_entity().world.load().clone();
         let generator = world.level.world_gen();
-        let (target, _) = find_nearest_structure_start(
+        // Vanilla `TreasureMapForEmeralds`: `findNearestMapStructure(.., 100, true)`, so a
+        // structure another map already points at is passed over.
+        let (target, _) = find_nearest_structure_start_accepting(
             self.get_entity().block_pos.load(),
             StructureSet::get(structure_set)?,
             &[structure],
             100,
             &generator,
+            &mut |key, x, z| world.try_add_structure_reference(key, x, z),
         )?;
         let server = world.server.upgrade()?;
         // Vanilla `ExplorationMapFunction`: `MapItem.create(level, x, z, 2, true, true)`,
