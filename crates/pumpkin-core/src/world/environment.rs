@@ -216,8 +216,9 @@ impl<'a> EnvironmentAttributes<'a> {
         }
     }
 
-    /// Evaluates a boolean environment attribute at a position.
-    // TODO: biome attribute layer (EnvironmentAttributeSystem), positional values use the dimension only
+    /// Evaluates a boolean environment attribute at a position: the biome's value (vanilla's
+    /// biome layer, e.g. `snow_golem_melts`, `increased_fire_burnout`), else the dimension's.
+    /// Biomes set no gameplay attributes of the other types.
     #[must_use]
     pub fn get_value_bool(&self, attribute: EnvironmentAttribute, pos: &BlockPos) -> bool {
         self.world
