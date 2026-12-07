@@ -266,6 +266,27 @@ impl VanillaGenerator {
             .collect()
     }
 
+    /// [`Self::structure_references_at`] with each start's chunk.
+    #[must_use]
+    pub fn structure_starts_referencing(
+        &self,
+        chunk_x: i32,
+        chunk_z: i32,
+        wanted: &dyn Fn(pumpkin_data::structures::StructureKeys) -> bool,
+    ) -> Vec<(
+        pumpkin_data::structures::StructureKeys,
+        crate::generation::structure::structures::StructurePosition,
+        (i32, i32),
+    )> {
+        let shape = self.settings.shape.trim_height(
+            self.dimension.min_y as i8,
+            (self.dimension.min_y + self.dimension.height) as u16,
+        );
+        let min_y = i32::from(shape.min_y).max(self.dimension.min_y);
+        let height = shape.height.min(self.dimension.height as u16);
+        crate::ProtoChunk::structure_references(self, chunk_x, chunk_z, min_y, height, wanted)
+    }
+
     /// Whether `/locate` may look for `key` through the set at `set_index`, like vanilla
     /// `ChunkGeneratorStructureState.getPlacementsForStructure`: the set has to generate in
     /// this dimension and one of the structure's own biomes has to be possible here.

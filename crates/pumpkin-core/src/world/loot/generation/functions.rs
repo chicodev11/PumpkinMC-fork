@@ -6,7 +6,7 @@ use pumpkin_data::{
     Enchantment,
     data_component::DataComponent,
     data_component_impl::{
-        BlockStateImpl, CustomNameImpl, EnchantableImpl, EnchantmentsImpl, InstrumentImpl,
+        AdditionalTradeCostImpl, BlockStateImpl, CustomNameImpl, EnchantableImpl, EnchantmentsImpl, InstrumentImpl,
         ItemNameImpl, OminousBottleAmplifierImpl, PotionContentsImpl, StoredEnchantmentsImpl,
         read_data,
     },
@@ -231,12 +231,13 @@ impl Generator<'_, '_> {
         }
     }
 
-    /// Vanilla `ExplorationMapFunction.run`: a blank map becomes a filled map of the nearest
-    /// `destination` structure (`ServerLevel.findNearestMapStructure`) with its target marker;
-    /// with none in `search_radius` the blank map stays. `skip_existing_chunks` (default true)
-    /// passes over starts another map already points at.
+    /// Vanilla `ExplorationMapFunction.run` (26.3): any non-empty stack (the dedicated treasure
+    /// map items in vanilla tables) gets a map of the nearest `destination` structure
+    /// (`ServerLevel.findNearestMapStructure`) with its target marker; with none in
+    /// `search_radius` the stack stays as it is. `skip_existing_chunks` (default true) claims
+    /// the structure at the origin and passes over starts another map already points at.
     fn exploration_map(&self, stack: &mut ItemStack, count: &mut i32, function: &Value) {
-        if stack.item != &Item::MAP {
+        if *count <= 0 {
             return;
         }
         let (Some(world), Some(origin)) = (self.params.world, self.params.position) else {
@@ -262,18 +263,16 @@ impl Generator<'_, '_> {
             .get("skip_existing_chunks")
             .and_then(Value::as_bool)
             .unwrap_or(true);
-        if let Some(map) = crate::world::exploration_map::create(
+        crate::world::exploration_map::apply(
             world,
+            stack,
             origin.to_block_pos(),
             destination,
             decoration,
             zoom,
             radius,
             skip_existing_chunks,
-        ) {
-            *stack = map;
-            *count = 1;
-        }
+        );
     }
 
     /// Vanilla `EnchantRandomlyFunction.run` and `enchantItem`: a book becomes a single
@@ -306,6 +305,19 @@ impl Generator<'_, '_> {
         update_enchantments(stack, |enchantments| {
             upgrade(enchantments, enchantment, level);
         });
+        if self.include_additional_cost(function) {
+            let cost = 2 + self.rng.next_bounded_i32(5 + level * 10) + 3 * level;
+            stack.set_data_component(AdditionalTradeCostImpl { cost });
+        }
+    }
+
+    /// `include_additional_cost_component` with `ADDITIONAL_COST_COMPONENT_ALLOWED` present.
+    fn include_additional_cost(&self, function: &Value) -> bool {
+        self.params.additional_cost_allowed
+            && function
+                .get("include_additional_cost_component")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
     }
 
     /// Vanilla `EnchantWithLevelsFunction.run` and `EnchantmentHelper.enchantItem`: the whole
@@ -330,6 +342,9 @@ impl Generator<'_, '_> {
                 upgrade(current, enchantment, level);
             }
         });
+        if self.include_additional_cost(function) && !stack.is_empty() && *count > 0 && cost > 0 {
+            stack.set_data_component(AdditionalTradeCostImpl { cost });
+        }
     }
 
     /// Vanilla `SetEnchantmentsFunction.run`: a book becomes an enchanted book, keeping its count

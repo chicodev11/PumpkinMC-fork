@@ -112,7 +112,27 @@ pub struct FilledMapItem;
 
 impl ItemMetadata for FilledMapItem {
     fn ids() -> Box<[u16]> {
-        [Item::FILLED_MAP.id].into()
+        // Vanilla registers every treasure map item as a `MapItem` too (`Items.mapProperties`).
+        [
+            Item::FILLED_MAP.id,
+            Item::OCEAN_MONUMENT_MAP.id,
+            Item::WOODLAND_MANSION_MAP.id,
+            Item::BURIED_TRIAL_CHAMBERS_MAP.id,
+            Item::JUNGLE_PYRAMID_MAP.id,
+            Item::SWAMP_HUT_MAP.id,
+            Item::DESERT_VILLAGE_MAP.id,
+            Item::PLAINS_VILLAGE_MAP.id,
+            Item::SAVANNA_VILLAGE_MAP.id,
+            Item::SNOWY_VILLAGE_MAP.id,
+            Item::TAIGA_VILLAGE_MAP.id,
+            Item::BURIED_TREASURE_MAP.id,
+            Item::BURIED_ANCIENT_CITY_MAP.id,
+            Item::BURIED_MINESHAFT_MAP.id,
+            Item::DESERT_PYRAMID_MAP.id,
+            Item::ABANDONED_CAMP_MAP.id,
+            Item::WARM_OCEAN_RUINS_MAP.id,
+        ]
+        .into()
     }
 }
 

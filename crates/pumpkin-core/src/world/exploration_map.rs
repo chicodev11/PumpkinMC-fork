@@ -4,7 +4,6 @@ use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::{
     DataComponentImpl, MapDecorationEntry, MapDecorationsImpl, MapIdImpl,
 };
-use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::structures::{StructureKeys, StructureSet};
 use pumpkin_data::tag::{RegistryKey, get_tag_values};
@@ -66,20 +65,59 @@ pub fn find_nearest(
     .map(|(pos, _)| pos)
 }
 
-/// Vanilla `ExplorationMapFunction`: `MapItem.create(level, x, z, zoom, true, true)`,
-/// `renderBiomePreviewMap` and `addTargetDecoration(map, pos, "+", decoration)`.
-#[must_use]
-pub fn create(
+/// Vanilla `ExplorationMapFunction.claimStructureAt`: the first valid start of one of
+/// `destination`'s structures whose bounds hold `pos` gets a reference, so a map found inside
+/// a structure does not lead back to it.
+fn claim_structure_at(world: &World, pos: BlockPos, destination: &str) {
+    let keys = structures(destination);
+    let generator = world.level.world_gen();
+    let pumpkin_world::generation::generator::WorldGenerator::Noise(generator) = &*generator else {
+        return;
+    };
+    let starts =
+        generator.structure_starts_referencing(pos.0.x >> 4, pos.0.z >> 4, &|key| keys.contains(&key));
+    for (key, start, (x, z)) in starts {
+        let mut collector = start
+            .collector
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if collector.is_empty() || !collector.get_adjusted_bounding_box(&key).contains_pos(&pos.0) {
+            continue;
+        }
+        drop(collector);
+        world.try_add_structure_reference(key, x, z);
+        return;
+    }
+}
+
+/// Vanilla `ExplorationMapFunction.run` (26.3): on any non-empty stack, claims the structure at
+/// `origin` (with `skip_existing_chunks`), then `MapItem.applyNewSavedData(level, stack, x, z,
+/// zoom, true, true)`, `renderBiomePreviewMap` and `addTargetDecoration(stack, pos, "+",
+/// decoration)`. False (stack untouched) when no structure is found.
+#[expect(clippy::too_many_arguments)]
+pub fn apply(
     world: &World,
+    stack: &mut ItemStack,
     origin: BlockPos,
     destination: &str,
     decoration: &str,
     zoom: i8,
     radius: i32,
     skip_existing_chunks: bool,
-) -> Option<ItemStack> {
-    let target = find_nearest(world, origin, destination, radius, skip_existing_chunks)?;
-    let server = world.server.upgrade()?;
+) -> bool {
+    if stack.is_empty() {
+        return false;
+    }
+    if skip_existing_chunks {
+        claim_structure_at(world, origin, destination);
+    }
+    let Some(target) = find_nearest(world, origin, destination, radius, skip_existing_chunks)
+    else {
+        return false;
+    };
+    let Some(server) = world.server.upgrade() else {
+        return false;
+    };
     let map_id = server.map_manager.create_map(
         f64::from(target.0.x),
         f64::from(target.0.z),
@@ -101,21 +139,33 @@ pub fn create(
     } else {
         format!("minecraft:{decoration}")
     };
-    let mut stack = ItemStack::new(1, &Item::FILLED_MAP);
-    stack.patch.push((
-        DataComponent::MapId,
-        Some(MapIdImpl { id: map_id }.to_dyn()),
+    if let Some((_, old)) = stack
+        .patch
+        .iter_mut()
+        .find(|(component, _)| *component == DataComponent::MapId)
+    {
+        *old = Some(MapIdImpl { id: map_id }.to_dyn());
+    } else {
+        stack.patch.push((
+            DataComponent::MapId,
+            Some(MapIdImpl { id: map_id }.to_dyn()),
+        ));
+    }
+    // `addTargetDecoration`: added to the stack's decorations under the key "+".
+    let mut decorations = stack
+        .get_data_component::<MapDecorationsImpl>()
+        .map(|current| current.decorations.clone())
+        .unwrap_or_default();
+    decorations.retain(|(key, _)| key != "+");
+    decorations.push((
+        "+".to_string(),
+        MapDecorationEntry {
+            kind,
+            x: f64::from(target.0.x),
+            z: f64::from(target.0.z),
+            rotation: 180.0,
+        },
     ));
-    stack.set_data_component(MapDecorationsImpl {
-        decorations: vec![(
-            "+".to_string(),
-            MapDecorationEntry {
-                kind,
-                x: f64::from(target.0.x),
-                z: f64::from(target.0.z),
-                rotation: 180.0,
-            },
-        )],
-    });
-    Some(stack)
+    stack.set_data_component(MapDecorationsImpl { decorations });
+    true
 }
