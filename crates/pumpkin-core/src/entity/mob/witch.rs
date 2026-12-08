@@ -272,6 +272,16 @@ impl Mob for WitchEntity {
         // runs once it reaches 0 (read by `NearestAttackableWitchTargetGoal`).
         if self.mob_entity.living_entity.entity.is_alive() {
             self.heal_cooldown.fetch_sub(1, Ordering::Relaxed);
+            // Vanilla `Witch.aiStep`: now and then the hat sparkles (entity event 15). Vanilla
+            // rolls it after the potion logic; that logic can return early here.
+            if rand::random::<f32>() < 7.5E-4 {
+                let entity = &self.mob_entity.living_entity.entity;
+                entity.world.load().broadcast_entity_event(
+                    entity,
+                    pumpkin_data::entity::EntityStatus::WitchHatMagic,
+                    pumpkin_protocol::bedrock::server::actor_event::ActorEventID::None,
+                );
+            }
         }
         let entity = &self.mob_entity.living_entity.entity;
         let living = &self.mob_entity.living_entity;
