@@ -95,6 +95,18 @@ impl TurtleEggBlock {
 }
 
 impl BlockBehaviour for TurtleEggBlock {
+    /// Vanilla `TurtleEggBlock.onPlace`: eggs on sand show the placement particles (event 2012,
+    /// 15 particles).
+    fn placed(&self, args: crate::block::PlacedArgs<'_>) {
+        if Self::on_sand(args.world.as_ref(), args.position) {
+            args.world.sync_world_event(
+                pumpkin_data::world::WorldEvent::ParticlesTurtleEggPlacement,
+                *args.position,
+                15,
+            );
+        }
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         if args.player.get_entity().pose.load() != EntityPose::Crouching
             && let BlockIsReplacing::Itself(state_id) = args.replacing

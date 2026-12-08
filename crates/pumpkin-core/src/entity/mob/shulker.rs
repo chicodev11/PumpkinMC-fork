@@ -299,8 +299,30 @@ impl ShulkerEntity {
                     f64::from(candidate.0.z) + 0.5,
                 );
 
+                // Vanilla `Shulker.teleportSomewhere`: the sound plays before moving, from the
+                // old spot; `TELEPORT` and the particles (event 2016) start there too.
                 self.set_attach_face(dir);
+                let old_pos = entity.pos.load();
+                world.play_sound_fine(
+                    Sound::EntityShulkerTeleport,
+                    SoundCategory::Hostile,
+                    &old_pos,
+                    1.0,
+                    1.0,
+                );
                 entity.set_pos(new_pos);
+                world.emit_game_event_with_context(
+                    pumpkin_data::game_event::GameEvent::Teleport.name(),
+                    base_pos.to_centered_f64(),
+                    &crate::world::game_event::GameEventContext {
+                        source_entity: Some(self as &dyn crate::entity::EntityBase),
+                    },
+                );
+                world.sync_world_event(
+                    pumpkin_data::world::WorldEvent::ParticlesShulkerTeleport,
+                    base_pos,
+                    base_pos.pack_difference_in_position(&entity.block_pos.load(), 8, 8, 8),
+                );
 
                 let chunk_pos = entity.chunk_pos.load();
                 world.broadcast_to_chunk(
@@ -316,14 +338,6 @@ impl ShulkerEntity {
                 );
 
                 entity.last_sent_pos.store(new_pos);
-
-                world.play_sound_fine(
-                    Sound::EntityShulkerTeleport,
-                    SoundCategory::Hostile,
-                    &new_pos,
-                    1.0,
-                    1.0,
-                );
 
                 self.set_raw_peek(0);
                 self.mob_entity.set_target(None);

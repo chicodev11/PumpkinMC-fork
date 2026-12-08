@@ -10,13 +10,11 @@ use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::potion::Potion;
 use pumpkin_data::potion_brewing::BREWING_RECIPES;
-use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::tag::Taggable;
 use pumpkin_inventory::{Inventory, sync_read_items_from_nbt, sync_write_items_to_nbt};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::codec::recipe::DynamicRecipe;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::math::vector3::Vector3;
 
 pub struct BrewingStandBlockEntity {
     pub position: BlockPos,
@@ -352,13 +350,12 @@ impl BrewingStandBlockEntity {
             }
         }
 
-        // Play sound at the center of the block
-        let pos = Vector3::new(
-            self.position.0.x as f64 + 0.5,
-            self.position.0.y as f64 + 0.5,
-            self.position.0.z as f64 + 0.5,
+        // Vanilla `BrewingStandBlockEntity.doBrew`: level event 1035 (the brew sound).
+        world.sync_world_event(
+            pumpkin_data::world::WorldEvent::SoundBrewingStandBrew,
+            self.position,
+            0,
         );
-        world.play_sound(Sound::BlockBrewingStandBrew, SoundCategory::Blocks, &pos);
 
         // Mark dirty to trigger update
         self.mark_dirty();

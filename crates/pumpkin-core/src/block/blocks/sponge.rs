@@ -1,10 +1,8 @@
 use pumpkin_macros::pumpkin_block;
-use pumpkin_util::math::vector3::Vector3;
 use std::collections::{HashSet, VecDeque};
 use std::sync::Arc;
 
 use crate::block::{BlockBehaviour, OnNeighborUpdateArgs, PlacedArgs};
-use pumpkin_data::particle::Particle;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::{Block, BlockStateId};
 use pumpkin_util::math::position::BlockPos;
@@ -116,23 +114,20 @@ impl BlockBehaviour for WetSpongeBlock {
                     BlockFlags::NOTIFY_ALL,
                 );
 
-                // Play dry sound and spawn smoke particles
-                args.world.play_block_sound(
+                // Vanilla `WetSpongeBlock.onPlace`: event 2009 (the client's evaporation
+                // particles), then the dry sound at pitch (1 + 0.2 * random) * 0.7.
+                args.world.sync_world_event(
+                    pumpkin_data::world::WorldEvent::ParticlesWaterEvaporating,
+                    *args.position,
+                    0,
+                );
+                let pitch = rand::random::<f32>().mul_add(0.2, 1.0) * 0.7;
+                args.world.play_sound_fine(
                     Sound::BlockWetSpongeDries,
                     SoundCategory::Blocks,
-                    *args.position,
-                );
-
-                args.world.spawn_particle(
-                    Vector3::new(
-                        args.position.0.x as f64 + 0.5,
-                        args.position.0.y as f64 + 1.0,
-                        args.position.0.z as f64 + 0.5,
-                    ),
-                    Vector3::new(0.25, 0.0, 0.25),
-                    0.01,
-                    16,
-                    Particle::Cloud,
+                    &args.position.to_centered_f64(),
+                    1.0,
+                    pitch,
                 );
             }
         }
