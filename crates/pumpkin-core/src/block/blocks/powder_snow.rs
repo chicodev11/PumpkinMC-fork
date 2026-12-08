@@ -97,6 +97,23 @@ impl BlockBehaviour for PowderSnowBlock {
             || args.world.get_block(&entity.block_pos.load()) == &pumpkin_data::Block::POWDER_SNOW
         {
             entity.slow_movement(args.entity, args.state, Vector3::new(0.9, 1.5, 0.9));
+            // Snowflakes when moving horizontally, half of the time.
+            use rand::RngExt;
+            let movement = entity.known_movement();
+            let mut rng = rand::rng();
+            if (movement.x != 0.0 || movement.z != 0.0) && rng.random::<bool>() {
+                let pos = entity.pos.load();
+                let mut spread = || rng.random_range(-1.0f32..1.0) * 0.083_333_336;
+                let speed = Vector3::new(spread(), 0.05, spread());
+                args.world.spawn_particles_with_speed(
+                    pumpkin_data::particle::Particle::Snowflake,
+                    Vector3::new(pos.x, f64::from(args.position.0.y + 1), pos.z),
+                    1,
+                    Vector3::new(0.0, 0.0, 0.0),
+                    speed,
+                    1,
+                );
+            }
         }
 
         if entity.fire_ticks.load(std::sync::atomic::Ordering::Relaxed) > 0 {

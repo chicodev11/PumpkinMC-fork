@@ -340,6 +340,15 @@ fn play_bucket_evaporation(world: &Arc<World>, pos: BlockPos, player: Option<&Pl
         }
         None => world.play_sound_raw(sound, SoundCategory::Blocks, &position, 0.5, pitch),
     }
+    // `sendParticles(LARGE_SMOKE, x, y, z, 8, 1, 1, 1, 0, ALTERNATIVE)` at the block corner.
+    world.spawn_particles_with_speed(
+        pumpkin_data::particle::Particle::LargeSmoke,
+        pos.0.to_f64(),
+        8,
+        Vector3::new(1.0, 1.0, 1.0),
+        Vector3::new(0.0, 0.0, 0.0),
+        1,
+    );
 }
 
 fn can_be_replaced_by_fluid(block: &Block, state: &BlockState) -> bool {

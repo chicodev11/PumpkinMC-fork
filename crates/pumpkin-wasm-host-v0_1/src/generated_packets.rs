@@ -568,6 +568,8 @@ pub fn serialize_java_packet(
                 particle_count: data.particle_count.try_into().unwrap(),
                 particle_id: VarInt(data.particle_id),
                 data: &data.data,
+                axis_speed: None,
+                randomization: 0,
             };
             let mut buf = Vec::new();
             pumpkin_core::net::java::JavaClient::write_packet_for_version(&p, version, &mut buf)

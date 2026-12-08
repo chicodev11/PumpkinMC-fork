@@ -1995,6 +1995,31 @@ impl World {
         self.broadcast_packet_all(&packet);
     }
 
+    /// Vanilla `ServerLevel.sendParticles` with a speed per axis and a 26.3 `RandomizationType`
+    /// (0 default, 1 alternative, 2 alternative with speed).
+    pub fn spawn_particles_with_speed(
+        &self,
+        particle: pumpkin_data::particle::Particle,
+        pos: Vector3<f64>,
+        count: i32,
+        offset: Vector3<f32>,
+        speed: Vector3<f32>,
+        randomization: u8,
+    ) {
+        let packet = CParticle::new(
+            false,
+            false,
+            pos,
+            offset,
+            speed.x,
+            count,
+            (particle.to_id() as i32).into(),
+            &[],
+        )
+        .with_axis_speed(speed, randomization);
+        self.broadcast_packet_all(&packet);
+    }
+
     /// Spawns a cluster of particles in the world for all players in range.
     pub fn spawn_particles(
         &self,

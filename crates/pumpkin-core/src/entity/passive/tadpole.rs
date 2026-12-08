@@ -175,10 +175,14 @@ impl Mob for TadpoleEntity {
         if !self.is_age_locked() {
             self.set_age(self.age.load(Relaxed) + 1);
         }
-        let timer = self.age_lock_particle_timer.load(Relaxed);
-        if timer > 0 {
-            self.age_lock_particle_timer.store(timer - 1, Relaxed);
-        }
+        self.age_lock_particle_timer.store(
+            crate::entity::ageable::make_age_locked_particle(
+                self.get_entity(),
+                self.age_lock_particle_timer.load(Relaxed),
+                self.is_age_locked(),
+            ),
+            Relaxed,
+        );
     }
 
     fn mob_write_nbt(&self, nbt: &mut NbtCompound) {

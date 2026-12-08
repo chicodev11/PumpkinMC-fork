@@ -56,6 +56,42 @@ pub fn can_use_golden_dandelion(
             .has_tag(&tag::EntityType::MINECRAFT_CANNOT_BE_AGE_LOCKED)
 }
 
+/// Vanilla `AgeableMob.makeAgeLockedParticle`: every other tick of the timer a pause (locked)
+/// or reset growth particle above the mob. Returns the timer, one lower.
+pub fn make_age_locked_particle(
+    entity: &crate::entity::Entity,
+    ticks: i32,
+    age_locked: bool,
+) -> i32 {
+    use rand::RngExt;
+    if ticks <= 0 {
+        return ticks;
+    }
+    if ticks % 2 == 0 {
+        let mut rng = rand::rng();
+        let pos = entity.pos.load();
+        let width = f64::from(entity.width());
+        let height = f64::from(entity.height());
+        let offset = if age_locked { 0.2 } else { 0.0 };
+        let x = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.x);
+        let y =
+            height.mul_add(rng.random::<f64>().mul_add(2.0, -1.0) * 0.2, pos.y) + height + offset;
+        let z = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.z);
+        entity.world.load().spawn_particles(
+            if age_locked {
+                pumpkin_data::particle::Particle::PauseMobGrowth
+            } else {
+                pumpkin_data::particle::Particle::ResetMobGrowth
+            },
+            pumpkin_util::math::vector3::Vector3::new(x, y, z),
+            1,
+            pumpkin_util::math::vector3::Vector3::new(0.0, 0.0, 0.0),
+            0.0,
+        );
+    }
+    ticks - 1
+}
+
 pub fn set_age_locked(
     mob: &(impl Mob + ?Sized),
     is_age_locked: impl Fn() -> bool,
@@ -227,10 +263,10 @@ pub trait AgeableMob: Mob {
 
     fn tick_age_lock_particle_timer(&self) {
         let timer = &self.get_ageable_data().age_lock_particle_timer;
-        let ticks = timer.load(Relaxed);
-        if ticks > 0 {
-            timer.store(ticks - 1, Relaxed);
-        }
+        timer.store(
+            make_age_locked_particle(self.get_entity(), timer.load(Relaxed), self.is_age_locked()),
+            Relaxed,
+        );
     }
 
     fn can_age_up(&self) -> bool {

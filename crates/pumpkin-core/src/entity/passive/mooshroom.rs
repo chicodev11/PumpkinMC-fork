@@ -161,29 +161,23 @@ impl MooshroomEntity {
         }
     }
 
+    /// Vanilla `MushroomCow.mobInteract`: `sendParticles(.., count, 0.5, 0, 0.5, 0, 0.2, 0,
+    /// ALTERNATIVE_WITH_SPEED)` at `getY(0.5)`.
     fn spawn_feeding_particles(&self, particle: Particle, data: &[u8], count: usize) {
         let entity = self.get_entity();
-        let world = entity.world.load();
         let pos = entity.pos.load();
-        let y = entity.get_y(0.5);
-        let mut rng = self.get_random();
-        for _ in 0..count {
-            let packet = CParticle::new(
-                false,
-                false,
-                Vector3::new(
-                    pos.x + rng.random::<f64>() / 2.0,
-                    y,
-                    pos.z + rng.random::<f64>() / 2.0,
-                ),
-                Vector3::new(0.0, (rng.random::<f64>() / 5.0) as f32, 0.0),
-                1.0,
-                0,
-                VarInt(i32::from(particle.to_id())),
-                data,
-            );
-            world.broadcast_packet_all(&packet);
-        }
+        let packet = CParticle::new(
+            false,
+            false,
+            Vector3::new(pos.x, entity.get_y(0.5), pos.z),
+            Vector3::new(0.5, 0.0, 0.5),
+            0.0,
+            count as i32,
+            VarInt(i32::from(particle.to_id())),
+            data,
+        )
+        .with_axis_speed(Vector3::new(0.0, 0.2, 0.0), 2);
+        entity.world.load().broadcast_packet_all(&packet);
     }
 
     fn milk_stew(&self, player: &Player, item_stack: &mut ItemStack) {
