@@ -1,6 +1,6 @@
 use std::sync::{
     Arc, Weak,
-    atomic::{AtomicBool, Ordering},
+    atomic::{AtomicBool, AtomicI32, Ordering},
 };
 
 use pumpkin_data::BlockState;
@@ -42,6 +42,8 @@ pub struct PolarBearEntity {
     pub ageable_data: AgeableData,
     pub neutral_data: NeutralData,
     pub standing: AtomicBool,
+    /// Vanilla `PolarBear.warningSoundTicks`.
+    warning_sound_ticks: AtomicI32,
 }
 
 impl PolarBearEntity {
@@ -52,6 +54,7 @@ impl PolarBearEntity {
             ageable_data: AgeableData::default(),
             neutral_data: NeutralData::default(),
             standing: AtomicBool::new(false),
+            warning_sound_ticks: AtomicI32::new(0),
         };
         let mob_arc = Arc::new(polar_bear);
         let mob_weak: Weak<dyn Mob> = {
@@ -63,7 +66,14 @@ impl PolarBearEntity {
             let goal_selector = &mob_arc.mob_entity.goals_selector;
 
             goal_selector.add_goal(0, Box::new(SwimGoal::default()));
-            goal_selector.add_goal(1, Box::new(MeleeAttackGoal::new(1.25, true)));
+            // Vanilla `PolarBearMeleeAttackGoal`.
+            goal_selector.add_goal(
+                1,
+                Box::new(
+                    MeleeAttackGoal::new(1.25, true)
+                        .checking(polar_bear_check_and_perform_attack, polar_bear_stop_attack),
+                ),
+            );
             goal_selector.add_goal(1, EscapeDangerGoal::new(2.0));
             goal_selector.add_goal(4, Box::new(FollowParentGoal::new(1.25)));
             goal_selector.add_goal(5, Box::new(WanderAroundGoal::new(1.0)));
@@ -98,6 +108,15 @@ impl PolarBearEntity {
         self.standing.load(Ordering::Relaxed)
     }
 
+    /// Vanilla `PolarBear.playWarningSound`: at most once every 40 ticks.
+    fn play_warning_sound(&self) {
+        if self.warning_sound_ticks.load(Ordering::Relaxed) <= 0 {
+            let pitch = self.mob_entity.living_entity.get_pitch();
+            self.play_entity_sound(Sound::EntityPolarBearWarning, 1.0, pitch);
+            self.warning_sound_ticks.store(40, Ordering::Relaxed);
+        }
+    }
+
     pub fn set_standing(&self, standing: bool) {
         self.standing.store(standing, Ordering::Relaxed);
         let entity = self.get_entity();
@@ -105,6 +124,52 @@ impl PolarBearEntity {
             pumpkin_data::tracked_data::polar_bear::DATA_STANDING_ID,
             standing,
         );
+    }
+}
+
+/// Vanilla `PolarBearMeleeAttackGoal.checkAndPerformAttack`: no swing; a target just out of
+/// reach makes the bear rear up and warn when the attack is 10 ticks away.
+fn polar_bear_check_and_perform_attack(
+    mob: &dyn Mob,
+    target: &dyn EntityBase,
+    cooldown: &mut i32,
+    max_cooldown: i32,
+) {
+    let Some(bear) = mob.cast_any().downcast_ref::<PolarBearEntity>() else {
+        return;
+    };
+    if *cooldown <= 0 && mob.is_in_attack_range(target) && mob.has_line_of_sight(target.get_entity())
+    {
+        *cooldown = max_cooldown;
+        mob.do_hurt_target(target);
+        bear.set_standing(false);
+        return;
+    }
+    let reach = f64::from(target.get_entity().entity_dimension.load().width + 3.0);
+    let distance_sq = mob
+        .get_entity()
+        .pos
+        .load()
+        .squared_distance_to_vec(&target.get_entity().pos.load());
+    if distance_sq < (reach * reach) {
+        if *cooldown <= 0 {
+            bear.set_standing(false);
+            *cooldown = max_cooldown;
+        }
+        if *cooldown <= 10 {
+            bear.set_standing(true);
+            bear.play_warning_sound();
+        }
+    } else {
+        *cooldown = max_cooldown;
+        bear.set_standing(false);
+    }
+}
+
+/// Vanilla `PolarBearMeleeAttackGoal.stop`.
+fn polar_bear_stop_attack(mob: &dyn Mob) {
+    if let Some(bear) = mob.cast_any().downcast_ref::<PolarBearEntity>() {
+        bear.set_standing(false);
     }
 }
 
@@ -141,6 +206,14 @@ impl Mob for PolarBearEntity {
 
     fn mob_play_step_sound(&self, _pos: &BlockPos, _state: &BlockState) {
         self.play_entity_sound(Sound::EntityPolarBearStep, 0.15, 1.0);
+    }
+
+    /// Vanilla `PolarBear.tick`: the warning sound cooldown.
+    fn mob_tick(&self, _caller: &dyn EntityBase) {
+        let ticks = self.warning_sound_ticks.load(Ordering::Relaxed);
+        if ticks > 0 {
+            self.warning_sound_ticks.store(ticks - 1, Ordering::Relaxed);
+        }
     }
 
     fn as_ageable(&self) -> Option<&dyn AgeableMob> {

@@ -25,7 +25,15 @@ pub struct MeleeAttackGoal {
     last_target_position: Option<Vector3<f64>>,
     gate: Option<MobFilter>,
     attack: Option<fn(&dyn Mob, &dyn EntityBase)>,
+    /// A whole `checkAndPerformAttack` override run every tick: `(mob, target, cooldown,
+    /// max_cooldown)`, with the cooldown already counted down for this tick.
+    check: Option<MeleeCheck>,
+    /// Runs after the base `stop` (vanilla `stop` overrides).
+    on_stop: Option<fn(&dyn Mob)>,
 }
+
+/// See [`MeleeAttackGoal::checking`].
+pub type MeleeCheck = fn(&dyn Mob, &dyn EntityBase, &mut i32, i32);
 
 impl MeleeAttackGoal {
     #[must_use]
@@ -42,6 +50,8 @@ impl MeleeAttackGoal {
             last_target_position: None,
             gate: None,
             attack: None,
+            check: None,
+            on_stop: None,
         }
     }
 
@@ -56,6 +66,15 @@ impl MeleeAttackGoal {
     #[must_use]
     pub const fn performing(mut self, attack: fn(&dyn Mob, &dyn EntityBase)) -> Self {
         self.attack = Some(attack);
+        self
+    }
+
+    /// Replaces the whole per-tick attack check (vanilla `checkAndPerformAttack` overrides that
+    /// do more than swing and hit, like the polar bear's).
+    #[must_use]
+    pub const fn checking(mut self, check: MeleeCheck, on_stop: fn(&dyn Mob)) -> Self {
+        self.check = Some(check);
+        self.on_stop = Some(on_stop);
         self
     }
 
@@ -159,6 +178,9 @@ impl Goal for MeleeAttackGoal {
 
         // Vanilla: this.mob.getNavigation().stop()
         mob.get_mob_entity().steered().navigator().stop();
+        if let Some(on_stop) = self.on_stop {
+            on_stop(mob);
+        }
     }
 
     fn tick(&mut self, mob: &dyn Mob) {
@@ -207,6 +229,12 @@ impl Goal for MeleeAttackGoal {
         }
 
         self.cooldown = (self.cooldown - 1).max(0);
+
+        if let Some(check) = self.check {
+            let max_cooldown = self.get_max_cooldown();
+            check(mob, target.as_ref(), &mut self.cooldown, max_cooldown);
+            return;
+        }
 
         if self.cooldown <= 0
             && mob.is_in_attack_range(target.as_ref())
