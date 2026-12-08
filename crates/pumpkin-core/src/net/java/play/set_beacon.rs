@@ -46,21 +46,20 @@ impl JavaClient {
             {
                 false
             } else {
+                let levels = beacon_entity.levels.load(Ordering::Relaxed);
+                let primary_id = packet.primary_effect.map(|v| v.0);
+                let secondary_id = packet.secondary_effect.map(|v| v.0);
 
-            let levels = beacon_entity.levels.load(Ordering::Relaxed);
-            let primary_id = packet.primary_effect.map(|v| v.0);
-            let secondary_id = packet.secondary_effect.map(|v| v.0);
-
-            if BeaconBlockEntity::validate_effects(primary_id, secondary_id, levels) {
-                // Paper `PlayerChangeBeaconEffectEvent`
-                let effect_name = |id: Option<i32>| {
-                    id.and_then(|id| u16::try_from(id).ok())
+                if BeaconBlockEntity::validate_effects(primary_id, secondary_id, levels) {
+                    // Paper `PlayerChangeBeaconEffectEvent`
+                    let effect_name = |id: Option<i32>| {
+                        id.and_then(|id| u16::try_from(id).ok())
                         .and_then(<pumpkin_data::effect::StatusEffect as pumpkin_data::data_component_impl::IDSetContent>::from_id)
                         .map(|effect| effect.minecraft_name.to_string())
-                };
-                let mut consume = true;
-                let (mut primary_id, mut secondary_id) = (primary_id, secondary_id);
-                if let Some(event) = player.plugin_event(|player| {
+                    };
+                    let mut consume = true;
+                    let (mut primary_id, mut secondary_id) = (primary_id, secondary_id);
+                    if let Some(event) = player.plugin_event(|player| {
                     crate::plugin::api::events::player::player_change_beacon_effect::PlayerChangeBeaconEffectEvent {
                         player,
                         beacon: beacon_entity.position,
@@ -84,40 +83,40 @@ impl JavaClient {
                     secondary_id = effect_id(event.secondary);
                     consume = event.consume_item;
                 }
-                // Vanilla `ContainerData.set`: the power select sound while there is a beam, then
-                // `filterEffect`.
-                if beacon_entity.has_beam() {
-                    BeaconBlockEntity::play_beacon_sound(
-                        &player.world(),
-                        &beacon_entity.position,
-                        pumpkin_data::sound::Sound::BlockBeaconPowerSelect,
+                    // Vanilla `ContainerData.set`: the power select sound while there is a beam, then
+                    // `filterEffect`.
+                    if beacon_entity.has_beam() {
+                        BeaconBlockEntity::play_beacon_sound(
+                            &player.world(),
+                            &beacon_entity.position,
+                            pumpkin_data::sound::Sound::BlockBeaconPowerSelect,
+                        );
+                    }
+                    beacon_entity.primary_effect.store(
+                        primary_id.map_or(-1, BeaconBlockEntity::filter_effect),
+                        Ordering::Relaxed,
                     );
+                    beacon_entity.secondary_effect.store(
+                        secondary_id.map_or(-1, BeaconBlockEntity::filter_effect),
+                        Ordering::Relaxed,
+                    );
+
+                    // Remove 1 item from payment slot
+                    if consume {
+                        beacon_entity.remove_stack_specific(0, 1);
+                    }
+                    beacon_entity.mark_dirty();
+
+                    screen_handler.sync_state();
+
+                    info!(
+                        "Player {} updated beacon effects: primary {:?}, secondary {:?}",
+                        player.gameprofile.name, primary_id, secondary_id
+                    );
+                    true
+                } else {
+                    false
                 }
-                beacon_entity.primary_effect.store(
-                    primary_id.map_or(-1, BeaconBlockEntity::filter_effect),
-                    Ordering::Relaxed,
-                );
-                beacon_entity.secondary_effect.store(
-                    secondary_id.map_or(-1, BeaconBlockEntity::filter_effect),
-                    Ordering::Relaxed,
-                );
-
-                // Remove 1 item from payment slot
-                if consume {
-                    beacon_entity.remove_stack_specific(0, 1);
-                }
-                beacon_entity.mark_dirty();
-
-                screen_handler.sync_state();
-
-                info!(
-                    "Player {} updated beacon effects: primary {:?}, secondary {:?}",
-                    player.gameprofile.name, primary_id, secondary_id
-                );
-                true
-            } else {
-                false
-            }
             }
         };
 

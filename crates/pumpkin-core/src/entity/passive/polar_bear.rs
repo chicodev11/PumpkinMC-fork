@@ -138,7 +138,9 @@ fn polar_bear_check_and_perform_attack(
     let Some(bear) = mob.cast_any().downcast_ref::<PolarBearEntity>() else {
         return;
     };
-    if *cooldown <= 0 && mob.is_in_attack_range(target) && mob.has_line_of_sight(target.get_entity())
+    if *cooldown <= 0
+        && mob.is_in_attack_range(target)
+        && mob.has_line_of_sight(target.get_entity())
     {
         *cooldown = max_cooldown;
         mob.do_hurt_target(target);

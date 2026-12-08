@@ -664,6 +664,21 @@ impl BlockPosExt for BlockPos {
     }
 }
 
+impl crate::entity::custom_sound::CustomSound for ShulkerEntity {
+    fn death_sound(&self) -> Option<pumpkin_data::sound::Sound> {
+        None
+    }
+
+    /// Vanilla `Shulker.getHurtSound`: a different sound while the shell is closed.
+    fn hurt_sound(&self) -> Option<pumpkin_data::sound::Sound> {
+        Some(if self.is_closed() {
+            pumpkin_data::sound::Sound::EntityShulkerHurtClosed
+        } else {
+            pumpkin_data::sound::Sound::EntityShulkerHurt
+        })
+    }
+}
+
 #[cfg(test)]
 mod search_area_tests {
     use super::*;
@@ -699,20 +714,5 @@ mod search_area_tests {
         assert_eq!(east, (4.0, 16.0, 16.0));
         assert_eq!(north, (16.0, 16.0, 4.0));
         Ok(())
-    }
-}
-
-impl crate::entity::custom_sound::CustomSound for ShulkerEntity {
-    fn death_sound(&self) -> Option<pumpkin_data::sound::Sound> {
-        None
-    }
-
-    /// Vanilla `Shulker.getHurtSound`: a different sound while the shell is closed.
-    fn hurt_sound(&self) -> Option<pumpkin_data::sound::Sound> {
-        Some(if self.is_closed() {
-            pumpkin_data::sound::Sound::EntityShulkerHurtClosed
-        } else {
-            pumpkin_data::sound::Sound::EntityShulkerHurt
-        })
     }
 }

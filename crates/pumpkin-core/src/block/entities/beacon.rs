@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex};
 
 use pumpkin_data::Block;
 use pumpkin_data::effect::StatusEffect;
-use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
@@ -120,7 +120,10 @@ impl BeaconBlockEntity {
         };
         Self::BEACON_EFFECTS
             .iter()
-            .position(|tier| tier.iter().any(|candidate| i32::from(candidate.id) == effect))
+            .position(|tier| {
+                tier.iter()
+                    .any(|candidate| i32::from(candidate.id) == effect)
+            })
             .map_or(i32::MAX, |tier| tier as i32 + 1)
     }
 
@@ -492,8 +495,10 @@ impl BlockEntity for BeaconBlockEntity {
             self.last_check_y
                 .store(world.dimension.min_y - 1, Ordering::Relaxed);
             let was_active = levels_before > 0;
-            self.beam
-                .store(self.checking_beam.load(Ordering::Relaxed), Ordering::Relaxed);
+            self.beam.store(
+                self.checking_beam.load(Ordering::Relaxed),
+                Ordering::Relaxed,
+            );
             let levels = self.levels.load(Ordering::Relaxed);
             let is_active = levels > 0;
             if !was_active && is_active {
