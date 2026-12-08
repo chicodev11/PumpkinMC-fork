@@ -65,6 +65,10 @@ impl Mob for MagmaCubeEntity {
         self.slime.xp_reward()
     }
 
+    fn as_custom_sound(&self) -> Option<&dyn CustomSound> {
+        Some(self)
+    }
+
     fn get_mob_entity(&self) -> &MobEntity {
         self.slime.get_mob_entity()
     }

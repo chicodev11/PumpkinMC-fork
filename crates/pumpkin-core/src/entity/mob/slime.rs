@@ -147,6 +147,10 @@ impl SlimeEntity {
             && self.get_entity().has_line_of_sight(player.get_entity())
             && self.entity.try_attack(self, player)
         {
+            // Vanilla `AbstractCubeMob.dealDamage`: the attack sound after a hit.
+            let mut rng = rand::rng();
+            let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
+            self.play_entity_sound(Sound::EntitySlimeAttack, 1.0, pitch);
             self.on_attack(player);
         }
     }
@@ -215,19 +219,25 @@ impl CubeMob for SlimeEntity {
         &self.cube
     }
 
+    /// Vanilla `Slime.getJumpSound` / `MagmaCube.getJumpSound` (a magma cube wraps a slime).
     fn get_jump_sound(&self) -> Sound {
-        if self.is_tiny() {
-            Sound::EntitySlimeJumpSmall
-        } else {
-            Sound::EntitySlimeJump
+        let magma = self.get_entity().entity_type == &EntityType::MAGMA_CUBE;
+        match (magma, self.is_tiny()) {
+            // `MagmaCube.getJumpSound` has no small variant.
+            (true, _) => Sound::EntityMagmaCubeJump,
+            (false, true) => Sound::EntitySlimeJumpSmall,
+            (false, false) => Sound::EntitySlimeJump,
         }
     }
 
+    /// Vanilla `Slime.getSquishSound` / `MagmaCube.getSquishSound`.
     fn get_squish_sound(&self) -> Sound {
-        if self.is_tiny() {
-            Sound::EntitySlimeSquishSmall
-        } else {
-            Sound::EntitySlimeSquish
+        let magma = self.get_entity().entity_type == &EntityType::MAGMA_CUBE;
+        match (magma, self.is_tiny()) {
+            (true, true) => Sound::EntityMagmaCubeSquishSmall,
+            (true, false) => Sound::EntityMagmaCubeSquish,
+            (false, true) => Sound::EntitySlimeSquishSmall,
+            (false, false) => Sound::EntitySlimeSquish,
         }
     }
 }
