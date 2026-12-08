@@ -110,6 +110,13 @@ impl EntityBase for CushionEntity {
         &self.entity
     }
 
+    /// Vanilla `Cushion.removePassenger`: getting up is heard unless the cushion is going away.
+    fn on_passenger_removed(&self, _passenger: &dyn EntityBase) {
+        if !self.entity.is_removed() {
+            self.play_entity_sound(Sound::EntityCushionGetUp, 1.0, 1.0);
+        }
+    }
+
     fn get_living_entity(&self) -> Option<&LivingEntity> {
         None
     }
@@ -177,13 +184,12 @@ impl EntityBase for CushionEntity {
             return false;
         };
 
-        world.play_sound(
-            Sound::EntityCushionSit,
-            SoundCategory::Blocks,
-            &self.entity.pos.load(),
-        );
         self.entity
             .add_passenger(vehicle, passenger as Arc<dyn EntityBase>);
+        // Vanilla `Cushion.interact`: the sit sound only once `startRiding` succeeded.
+        if player.get_entity().has_vehicle() {
+            self.play_entity_sound(Sound::EntityCushionSit, 1.0, 1.0);
+        }
         true
     }
 

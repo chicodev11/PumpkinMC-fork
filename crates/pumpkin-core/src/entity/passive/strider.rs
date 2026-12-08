@@ -492,7 +492,21 @@ impl Mob for StriderEntity {
             return true;
         }
 
+        let is_food = self.is_food(item_stack);
         if self.animal_interact(player, item_stack) {
+            // Vanilla `Strider.mobInteract`: eating is heard by everyone, the feeder included.
+            let entity = self.get_entity();
+            if is_food && !entity.is_silent() {
+                let mut rng = self.get_random();
+                let pitch = 1.0 + (rng.random::<f32>() - rng.random::<f32>()) * 0.2;
+                entity.world.load().play_sound_fine(
+                    Sound::EntityStriderEat,
+                    self.sound_source(),
+                    &entity.pos.load(),
+                    1.0,
+                    pitch,
+                );
+            }
             return true;
         }
         self.is_equippable_in_slot(item_stack, &EquipmentSlot::SADDLE)
