@@ -232,7 +232,24 @@ impl ItemFrameEntity {
         }
     }
 
+    /// Vanilla `ItemFrame.dropItem`: the drops, then the frame change is heard (also for a
+    /// fixed frame, which drops nothing).
     pub fn drop_item(&self, caused_by: Option<&dyn EntityBase>, with_frame: bool) {
+        self.drop_contents(caused_by, with_frame);
+        self.emit_block_change(caused_by);
+    }
+
+    fn emit_block_change(&self, source: Option<&dyn EntityBase>) {
+        self.entity.world.load().emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::BlockChange.name(),
+            self.entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: source,
+            },
+        );
+    }
+
+    fn drop_contents(&self, caused_by: Option<&dyn EntityBase>, with_frame: bool) {
         if self.is_fixed() {
             return;
         }
@@ -531,11 +548,13 @@ impl EntityBase for ItemFrameEntity {
             let new_rot = self.get_rotation() + 1;
             self.set_rotation(new_rot, true);
             self.entity.play_sound(self.get_rotate_item_sound());
+            self.emit_block_change(Some(player.as_ref()));
             true
         } else if has_held_item && !self.entity.removed.load(Ordering::Relaxed) {
             let mut new_stack = item_stack.clone();
             new_stack.item_count = 1;
             self.set_item(new_stack, true);
+            self.emit_block_change(Some(player.as_ref()));
 
             if !player.is_creative() {
                 item_stack.decrement(1);
@@ -553,8 +572,10 @@ impl EntityBase for ItemFrameEntity {
         damage_type: DamageType,
         _position: Option<Vector3<f64>>,
         source: Option<&dyn EntityBase>,
-        _cause: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
     ) -> bool {
+        // Vanilla `DamageSource.getEntity`: the attacker drops and is heard
+        let attacker = cause.or(source);
         let fixed = self.is_fixed();
         let is_creative_player = source.is_some_and(|s| {
             s.cast_any()
@@ -571,7 +592,7 @@ impl EntityBase for ItemFrameEntity {
             if super::fire_hanging_break(&self.entity, source) {
                 return false;
             }
-            self.drop_item(source, true);
+            self.drop_item(attacker, true);
             self.entity.remove();
             return true;
         }
@@ -581,13 +602,13 @@ impl EntityBase for ItemFrameEntity {
             damage_type == DamageType::EXPLOSION || damage_type == DamageType::PLAYER_EXPLOSION;
 
         if !is_explosion && has_item {
-            self.drop_item(source, false);
+            self.drop_item(attacker, false);
             self.entity.play_sound(self.get_remove_item_sound());
         } else {
             if super::fire_hanging_break(&self.entity, source) {
                 return false;
             }
-            self.drop_item(source, true);
+            self.drop_item(attacker, true);
             self.entity.play_sound(self.get_break_sound());
             self.entity.remove();
         }

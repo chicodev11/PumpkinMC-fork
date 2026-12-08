@@ -40,6 +40,11 @@ impl PotentSulfurBlock {
             if let Some(sound) = Self::get_eruption_start_sound(state) {
                 world.play_sound(sound, SoundCategory::Blocks, &pos.to_f64());
             }
+            // Vanilla `PotentSulfurBlock.onPlace`
+            world.emit_game_event(
+                pumpkin_data::game_event::GameEvent::BlockActivate.name(),
+                pos.to_centered_f64(),
+            );
         }
     }
 

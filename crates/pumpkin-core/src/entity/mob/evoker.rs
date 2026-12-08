@@ -509,6 +509,14 @@ impl Goal for EvokerSummonSpellGoal {
                     vex.get_entity().join_team(team);
                 }
                 world.spawn_entity(vex);
+                // Vanilla `performSpellCasting`: heard with the evoker as source
+                world.emit_game_event_with_context(
+                    pumpkin_data::game_event::GameEvent::EntityPlace.name(),
+                    pos.to_centered_f64(),
+                    &crate::world::game_event::GameEventContext {
+                        source_entity: Some(evoker.as_ref()),
+                    },
+                );
             }
         }
     }

@@ -1035,7 +1035,19 @@ impl EatBerriesGoal {
                 with_property(state, "berries", "false"),
                 pumpkin_world::world::BlockFlags::NOTIFY_LISTENERS,
             );
+            Self::emit_block_change(fox, &world, pos);
         }
+    }
+
+    /// Vanilla `gameEvent(BLOCK_CHANGE)` after picking, the fox as source.
+    fn emit_block_change(fox: &FoxEntity, world: &crate::world::World, pos: BlockPos) {
+        world.emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::BlockChange.name(),
+            pos.to_centered_f64(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(fox),
+            },
+        );
     }
 
     /// Vanilla `pickSweetBerries`: 1-2 berries (one more when fully grown), the first into
@@ -1076,6 +1088,7 @@ impl EatBerriesGoal {
             with_property(state, "age", "1"),
             pumpkin_world::world::BlockFlags::NOTIFY_LISTENERS,
         );
+        Self::emit_block_change(fox, world, pos);
     }
 }
 

@@ -871,7 +871,12 @@ impl CopperGolemStatueBlock {
         }
     }
 
-    fn update_pose(world: &Arc<World>, block: &Block, pos: &BlockPos) {
+    fn update_pose(
+        world: &Arc<World>,
+        block: &Block,
+        pos: &BlockPos,
+        player: &crate::entity::player::Player,
+    ) {
         let state_id = world.get_block_state_id(pos);
         let mut props = CopperGolemStatueLikeProperties::from_state_id(state_id);
         props.copper_golem_pose = Self::next_pose(props.copper_golem_pose);
@@ -882,7 +887,14 @@ impl CopperGolemStatueBlock {
         );
         world.set_block_state(pos, props.to_state_id(block), BlockFlags::NOTIFY_ALL);
         world.update_neighbour_for_output_signal(pos, block);
-        world.emit_game_event(GameEvent::BlockChange.name(), pos.to_centered_f64());
+        // Vanilla `updatePose`: heard with the player as source
+        world.emit_game_event_with_context(
+            GameEvent::BlockChange.name(),
+            pos.to_centered_f64(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(player),
+            },
+        );
     }
 
     /// The pose stored on a statue item by pick block.
@@ -975,7 +987,7 @@ impl BlockBehaviour for CopperGolemStatueBlock {
     }
 
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
-        Self::update_pose(args.world, args.block, args.position);
+        Self::update_pose(args.world, args.block, args.position, args.player);
         BlockActionResult::Success
     }
 

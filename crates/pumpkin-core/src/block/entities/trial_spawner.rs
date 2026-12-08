@@ -1241,6 +1241,7 @@ impl TrialSpawner {
             mob.get_mob_entity().set_persistence_required();
         }
         spawn_data.equip(world, entity.as_ref());
+        let placed = entity.clone();
         world.spawn_entity(entity);
 
         let flame_data = i32::from(self.is_ominous);
@@ -1254,6 +1255,14 @@ impl TrialSpawner {
             WorldEvent::ParticlesTrialSpawnerSpawnMobAt,
             spawn_block_pos,
             flame_data,
+        );
+        // Vanilla `TrialSpawner.spawnMob`
+        world.emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::EntityPlace.name(),
+            spawn_block_pos.to_centered_f64(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(placed.as_ref()),
+            },
         );
 
         Some(entity_uuid)
