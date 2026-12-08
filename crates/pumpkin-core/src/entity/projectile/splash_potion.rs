@@ -6,7 +6,6 @@ use crate::{
     server::Server,
 };
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::{Block, BlockId};
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -102,13 +101,6 @@ impl SplashPotionEntity {
     }
 }
 
-fn is_water_potion(stack: &ItemStack) -> bool {
-    stack
-        .get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
-        .and_then(|pc| pc.potion_id)
-        == Some(pumpkin_data::potion::Potion::WATER.id as i32)
-}
-
 /// Vanilla `PotionContents.is(PotionTags.REHYDRATES_AXOLOTLS)`.
 fn rehydrates_axolotls(stack: &ItemStack) -> bool {
     potion_has_tag(
@@ -153,39 +145,93 @@ pub(crate) fn rehydrate_axolotls_around(
     }
 }
 
-/// Extinguishes fire (including soul fire) at the hit position and its four horizontal neighbors.
-fn extinguish_fire(world: &Arc<crate::world::World>, hit_pos: Vector3<f64>) {
-    let air_state_id = Block::AIR.default_state.id;
-
-    let neighbors = [
-        hit_pos,
-        Vector3::new(hit_pos.x + 1.0, hit_pos.y, hit_pos.z),
-        Vector3::new(hit_pos.x - 1.0, hit_pos.y, hit_pos.z),
-        Vector3::new(hit_pos.x, hit_pos.y, hit_pos.z + 1.0),
-        Vector3::new(hit_pos.x, hit_pos.y, hit_pos.z - 1.0),
-    ];
-
-    for p in neighbors {
-        let pos = BlockPos(Vector3::new(
-            p.x.floor() as i32,
-            p.y.floor() as i32,
-            p.z.floor() as i32,
-        ));
-        let state_id = world.get_block_state_id(&pos);
-        let raw_block_id = state_id.to_block_id();
-        if raw_block_id == BlockId::FIRE || raw_block_id == BlockId::SOUL_FIRE {
-            world.set_block_state(&pos, air_state_id, BlockFlags::NOTIFY_ALL);
-        }
+/// Vanilla `AbstractThrownPotion.onHitBlock`: a potion tagged `douses_fire` douses the block
+/// in front of the hit face, the hit block itself, and the four horizontal neighbours of the
+/// first. Only block hits douse.
+pub(crate) fn extinguish_fire_if_water_potion(
+    world: &Arc<crate::world::World>,
+    hit: &crate::entity::projectile::ProjectileHit,
+    stack: &ItemStack,
+    owner: Option<&dyn crate::entity::EntityBase>,
+) {
+    let crate::entity::projectile::ProjectileHit::Block { pos, face, .. } = hit else {
+        return;
+    };
+    if !potion_has_tag(stack, pumpkin_data::tag::Potion::MINECRAFT_DOUSES_FIRE) {
+        return;
+    }
+    let front = pos.offset(face.to_offset());
+    douse_fire(world, front, owner);
+    douse_fire(world, front.offset(face.opposite().to_offset()), owner);
+    for direction in [
+        pumpkin_data::BlockDirection::North,
+        pumpkin_data::BlockDirection::East,
+        pumpkin_data::BlockDirection::South,
+        pumpkin_data::BlockDirection::West,
+    ] {
+        douse_fire(world, front.offset(direction.to_offset()), owner);
     }
 }
 
-pub(crate) fn extinguish_fire_if_water_potion(
+/// Vanilla `AbstractThrownPotion.douseFire`: fire is destroyed, lit candles are blown out, and
+/// a lit campfire goes out with the extinguish sound.
+fn douse_fire(
     world: &Arc<crate::world::World>,
-    hit_pos: Vector3<f64>,
-    stack: &ItemStack,
+    pos: BlockPos,
+    owner: Option<&dyn crate::entity::EntityBase>,
 ) {
-    if is_water_potion(stack) {
-        extinguish_fire(world, hit_pos);
+    use pumpkin_data::block_properties::{
+        CampfireLikeProperties, CandleCakeProperties, CandleLikeProperties,
+    };
+    use pumpkin_data::tag::Taggable;
+    let (block, state) = world.get_block_and_state(&pos);
+    if block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_FIRE) {
+        // `Level.destroyBlock(pos, false, this)`
+        world.break_block(&pos, None, BlockFlags::NOTIFY_ALL | BlockFlags::SKIP_DROPS);
+        return;
+    }
+    let unlit = if block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_CANDLES) {
+        let mut props = CandleLikeProperties::from_state_id(state.id);
+        props.lit.then(|| {
+            props.lit = false;
+            props.to_state_id(block)
+        })
+    } else if block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_CANDLE_CAKES) {
+        let mut props = CandleCakeProperties::from_state_id(state.id);
+        props.lit.then(|| {
+            props.lit = false;
+            props.to_state_id(block)
+        })
+    } else {
+        None
+    };
+    if let Some(unlit) = unlit {
+        // `AbstractCandleBlock.extinguish(null, ...)`
+        world.set_block_state(&pos, unlit, BlockFlags::NOTIFY_ALL);
+        world.play_sound(
+            pumpkin_data::sound::Sound::BlockCandleExtinguish,
+            pumpkin_data::sound::SoundCategory::Blocks,
+            &pos.to_centered_f64(),
+        );
+        world.emit_game_event(
+            pumpkin_data::game_event::GameEvent::BlockChange.name(),
+            pos.to_centered_f64(),
+        );
+        return;
+    }
+    if crate::block::blocks::campfire::CampfireBlock::is_lit_campfire(block, state.id) {
+        world.sync_world_event(pumpkin_data::world::WorldEvent::SoundExtinguishFire, pos, 0);
+        // `CampfireBlock.douse`: heard with the thrower as source
+        world.emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::BlockChange.name(),
+            pos.to_centered_f64(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: owner,
+            },
+        );
+        let mut props = CampfireLikeProperties::from_state_id(state.id);
+        props.lit = false;
+        world.set_block_state(&pos, props.to_state_id(block), BlockFlags::NOTIFY_ALL);
     }
 }
 
@@ -238,7 +284,8 @@ impl EntityBase for SplashPotionEntity {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
-        extinguish_fire_if_water_potion(&world, hit_pos, &stack);
+        let owner = self.thrown.owner.get(&world);
+        extinguish_fire_if_water_potion(&world, &hit, &stack, owner.as_deref());
 
         let effects = crate::item::potion::PotionContents::read_potion_effects(&stack);
 
