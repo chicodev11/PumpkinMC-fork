@@ -177,7 +177,7 @@ impl Goal for BreakDoorGoal {
             // Vanilla reads the state after `removeBlock`: air, so no break particles.
             let (_, block_state_id) = world.get_block_and_state_id(&door_pos);
             world.sync_world_event(
-                WorldEvent::ParticlesDestroyBlock,
+                WorldEvent::ParticlesAndSoundDestroyBlock,
                 door_pos,
                 i32::from(block_state_id.as_u16()),
             );

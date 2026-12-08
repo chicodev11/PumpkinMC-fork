@@ -187,7 +187,7 @@ fn spawn_copper_golem(world: &Arc<World>, pattern: &CopperGolemPattern) {
             BlockFlags::NOTIFY_LISTENERS,
         );
         world.sync_world_event(
-            WorldEvent::ParticlesDestroyBlock,
+            WorldEvent::ParticlesAndSoundDestroyBlock,
             position,
             i32::from(state.as_u16()),
         );
@@ -263,7 +263,7 @@ fn spawn_golem_in_world(
             BlockFlags::NOTIFY_LISTENERS,
         );
         world.sync_world_event(
-            WorldEvent::ParticlesDestroyBlock,
+            WorldEvent::ParticlesAndSoundDestroyBlock,
             pos,
             i32::from(state_id.as_u16()),
         );
