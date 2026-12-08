@@ -121,6 +121,10 @@ impl CommandExecutor for SetBoolExecutor {
         }
 
         context.server().level_info.store(Arc::new(new_info));
+        // Vanilla `GameRules.set` -> `MinecraftServer.onGameRuleChanged`.
+        if let Some(world) = context.server().worlds.load().first() {
+            world.on_game_rule_changed(&self.0, Some(arg_value));
+        }
 
         if self.0 == GameRule::SpectatorsGenerateChunks {
             let server = context.server();

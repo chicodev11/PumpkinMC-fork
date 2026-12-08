@@ -1349,6 +1349,40 @@ impl World {
             _ => {}
         }
         self.level_info.store(Arc::new(new_info));
+        self.on_game_rule_changed(rule, bool_value);
+    }
+
+    /// Vanilla `MinecraftServer.onGameRuleChanged`: what clients must hear when a rule changes.
+    /// `spawn_monsters` needs nothing here (spawning reads the rule live); `locator_bar` has
+    /// no waypoint manager to update yet.
+    pub fn on_game_rule_changed(&self, rule: &GameRule, bool_value: Option<bool>) {
+        let server = self.server.upgrade();
+        match (rule, bool_value) {
+            (GameRule::ReducedDebugInfo, Some(value)) => {
+                if let Some(server) = &server {
+                    let status = if value { 22 } else { 23 };
+                    for player in server.get_all_players() {
+                        player.try_send_client_packet(&CEntityStatus::new(player.entity_id(), status));
+                    }
+                }
+                return;
+            }
+            (GameRule::LimitedCrafting | GameRule::ImmediateRespawn, Some(value)) => {
+                if let Some(server) = &server {
+                    let event = if *rule == GameRule::LimitedCrafting {
+                        pumpkin_protocol::java::client::play::GameEvent::LimitedCrafting
+                    } else {
+                        pumpkin_protocol::java::client::play::GameEvent::EnabledRespawnScreen
+                    };
+                    server.broadcast_packet_all(&CGameEvent::new(
+                        event,
+                        if value { 1.0 } else { 0.0 },
+                    ));
+                }
+                return;
+            }
+            _ => {}
+        }
         if *rule == GameRule::AdvanceTime {
             let level_time = self
                 .level_time
@@ -4344,6 +4378,14 @@ impl World {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
+        let login_rules = {
+            let rules = &self.level_info.load().game_rules;
+            (
+                rules.reduced_debug_info,
+                rules.immediate_respawn,
+                rules.limited_crafting,
+            )
+        };
         // Send the login packet for our new player
         client
             .send_packet(&CLogin::new(
@@ -4365,9 +4407,10 @@ impl World {
                     .simulation_distance
                     .get()
                     .into(),
-                false,
-                true,
-                false,
+                // Vanilla `PlayerList.placeNewPlayer`: the rules the client needs to know.
+                login_rules.0,
+                !login_rules.1,
+                login_rules.2,
                 PlayerSpawnData::new(
                     self.dimension.clone(),
                     biome::hash_seed(self.level.seed.0), // seed
