@@ -25,8 +25,9 @@ use crate::{
 
 const MIN_TADPOLES_SPAWN: u8 = 2;
 const MAX_TADPOLES_SPAWN: u8 = 5;
-/// Clamped to `u8::MAX` due to Pumpkin's block tick delay representation.
-const HATCH_DELAY: u8 = u8::MAX;
+/// Vanilla `FrogspawnBlock.DEFAULT_MIN_HATCH_TICK_DELAY` / `DEFAULT_MAX_HATCH_TICK_DELAY`.
+const MIN_HATCH_TICK_DELAY: i32 = 3600;
+const MAX_HATCH_TICK_DELAY: i32 = 12000;
 
 #[pumpkin_block("minecraft:frogspawn")]
 pub struct FrogspawnBlock;
@@ -69,7 +70,8 @@ impl BlockBehaviour for FrogspawnBlock {
         args.world.schedule_block_tick(
             args.block,
             *args.position,
-            HATCH_DELAY,
+            // `getFrogspawnHatchDelay`: `random.nextInt(min, max)`.
+            rand::rng().random_range(MIN_HATCH_TICK_DELAY..MAX_HATCH_TICK_DELAY),
             TickPriority::Normal,
         );
     }

@@ -7540,7 +7540,7 @@ impl World {
         &self,
         block: &Block,
         block_pos: BlockPos,
-        delay: u8,
+        delay: impl Into<i32>,
         priority: TickPriority,
     ) {
         self.level
@@ -7551,7 +7551,7 @@ impl World {
         &self,
         fluid: &'static Fluid,
         block_pos: BlockPos,
-        delay: u8,
+        delay: impl Into<i32>,
         priority: TickPriority,
     ) {
         self.level

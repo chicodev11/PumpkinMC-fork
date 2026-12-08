@@ -1,6 +1,7 @@
+use std::collections::BTreeMap;
 use std::sync::{
     Mutex,
-    atomic::{AtomicUsize, Ordering},
+    atomic::{AtomicU64, AtomicUsize, Ordering},
 };
 
 use pumpkin_util::math::position::BlockPos;
@@ -11,6 +12,8 @@ use crate::tick::{MAX_TICK_DELAY, OrderedTick, ScheduledTick};
 pub struct ChunkTickScheduler<T> {
     inner: Mutex<Option<Box<ChunkTickSchedulerInner<T>>>>,
     offset: AtomicUsize,
+    /// Steps run so far; ticks too far ahead for the wheel are keyed by the step they run on.
+    step: AtomicU64,
 }
 
 struct ChunkTickSchedulerInner<T> {
@@ -18,6 +21,9 @@ struct ChunkTickSchedulerInner<T> {
     /// Ticks that were due but left over by the per-tick cap; they run before the next
     /// step's ticks.
     overdue: Vec<OrderedTick<T>>,
+    /// Ticks more than [`MAX_TICK_DELAY`] steps ahead (vanilla delays are `int`), by the step
+    /// they run on.
+    far: BTreeMap<u64, Vec<OrderedTick<T>>>,
     queued_ticks: FxHashSet<(BlockPos, T)>,
 }
 
@@ -26,6 +32,7 @@ impl<T> ChunkTickSchedulerInner<T> {
         Self {
             tick_queue: std::array::from_fn(|_| Vec::new()),
             overdue: Vec::new(),
+            far: BTreeMap::new(),
             queued_ticks: FxHashSet::default(),
         }
     }
@@ -37,6 +44,7 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
         let current_offset = self.offset.fetch_add(1, Ordering::SeqCst) % MAX_TICK_DELAY;
         let next_offset = (current_offset + 1) % MAX_TICK_DELAY;
         self.offset.store(next_offset, Ordering::SeqCst);
+        let current_step = self.step.fetch_add(1, Ordering::SeqCst) + 1;
 
         let mut inner_guard = self
             .inner
@@ -46,7 +54,13 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
             return Vec::new();
         };
 
-        let res = std::mem::take(&mut inner.tick_queue[current_offset]);
+        let mut res = std::mem::take(&mut inner.tick_queue[current_offset]);
+        while let Some(entry) = inner.far.first_entry() {
+            if *entry.key() > current_step {
+                break;
+            }
+            res.extend(entry.remove());
+        }
 
         if !res.is_empty() {
             for next_tick in &res {
@@ -109,14 +123,20 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
             // `offset` is the slot the next `step_tick` runs. Vanilla schedules for
             // `gameTime + delay` and advances the time before running ticks, so a tick with
             // delay `d` runs on the `d`-th step from now (delay 0 runs on the next one).
-            let index = (offset + (tick.delay as usize).max(1) - 1) % MAX_TICK_DELAY;
-
-            inner.tick_queue[index].push(OrderedTick {
+            let delay = tick.delay.max(1) as usize;
+            let ordered = OrderedTick {
                 priority: tick.priority,
                 sub_tick_order,
                 position: tick.position,
                 value: tick.value,
-            });
+            };
+            if delay <= MAX_TICK_DELAY {
+                let index = (offset + delay - 1) % MAX_TICK_DELAY;
+                inner.tick_queue[index].push(ordered);
+            } else {
+                let run_step = self.step.load(Ordering::SeqCst) + delay as u64;
+                inner.far.entry(run_step).or_default().push(ordered);
+            }
         }
     }
 
@@ -150,6 +170,10 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
             queue.retain(|tick| !contains(&tick.position));
         }
         inner.overdue.retain(|tick| !contains(&tick.position));
+        for queue in inner.far.values_mut() {
+            queue.retain(|tick| !contains(&tick.position));
+        }
+        inner.far.retain(|_, queue| !queue.is_empty());
         inner
             .queued_ticks
             .retain(|(position, _)| !contains(position));
@@ -195,7 +219,17 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
             let index = (offset + i) % MAX_TICK_DELAY;
             // Slot `offset + i` runs on step `i + 1`: vanilla's saved `t`.
             res.extend(inner.tick_queue[index].iter().map(|x| ScheduledTick {
-                delay: (i + 1).min(u8::MAX as usize) as u8,
+                delay: i32::try_from(i + 1).unwrap_or(i32::MAX),
+                priority: x.priority,
+                position: x.position,
+                value: x.value,
+            }));
+        }
+        let step = self.step.load(Ordering::SeqCst);
+        for (run_step, queue) in &inner.far {
+            let delay = i32::try_from(run_step.saturating_sub(step)).unwrap_or(i32::MAX);
+            res.extend(queue.iter().map(|x| ScheduledTick {
+                delay,
                 priority: x.priority,
                 position: x.position,
                 value: x.value,
@@ -234,6 +268,7 @@ impl<T> Default for ChunkTickScheduler<T> {
         Self {
             inner: Mutex::new(None),
             offset: AtomicUsize::new(0),
+            step: AtomicU64::new(0),
         }
     }
 }
@@ -246,7 +281,7 @@ mod tests {
 
     static VALUE: u8 = 0;
 
-    fn schedule(scheduler: &ChunkTickScheduler<&'static u8>, x: i32, delay: u8) {
+    fn schedule(scheduler: &ChunkTickScheduler<&'static u8>, x: i32, delay: i32) {
         scheduler.schedule_tick(
             &ScheduledTick {
                 delay,
@@ -295,6 +330,19 @@ mod tests {
         let overdue = scheduler.take_overdue();
         assert_eq!(overdue.len(), 1);
         assert_eq!(overdue[0].position.0.x, 1);
+        assert!(!scheduler.has_ticks());
+    }
+
+    /// Vanilla tick delays are `int`: a sniffer egg waits thousands of ticks.
+    #[test]
+    fn delays_beyond_the_wheel_run_on_time() {
+        let scheduler = ChunkTickScheduler::default();
+        schedule(&scheduler, 0, 300);
+        for _ in 0..299 {
+            assert!(scheduler.step_tick().is_empty());
+        }
+        assert_eq!(scheduler.to_vec()[0].delay, 1);
+        assert_eq!(scheduler.step_tick().len(), 1);
         assert!(!scheduler.has_ticks());
     }
 

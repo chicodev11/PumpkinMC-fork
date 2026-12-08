@@ -737,7 +737,7 @@ impl ProtoChunk {
         delay: u8,
     ) {
         self.fluid_ticks.push(ScheduledTick {
-            delay,
+            delay: i32::from(delay),
             priority: TickPriority::Normal,
             position: BlockPos::new(x, y, z),
             value: fluid,
@@ -753,7 +753,7 @@ impl ProtoChunk {
         delay: u8,
     ) {
         self.block_ticks.push(ScheduledTick {
-            delay,
+            delay: i32::from(delay),
             priority: TickPriority::Normal,
             position: BlockPos::new(x, y, z),
             value: block,
