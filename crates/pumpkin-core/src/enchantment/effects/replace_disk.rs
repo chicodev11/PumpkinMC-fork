@@ -165,7 +165,14 @@ impl ReplaceDisk {
             if old_state_id != new_state.id {
                 changed = true;
                 if let Some(event) = self.trigger_game_event {
-                    world.emit_game_event(event.name(), pos.to_centered_f64());
+                    // Vanilla `level.gameEvent(entity, event, pos)`
+                    world.emit_game_event_with_context(
+                        event.name(),
+                        pos.to_centered_f64(),
+                        &crate::world::game_event::GameEventContext {
+                            source_entity: former.as_deref(),
+                        },
+                    );
                 }
             }
         }

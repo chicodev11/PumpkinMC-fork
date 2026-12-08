@@ -4,8 +4,8 @@ use crate::block::entities::calibrated_sculk_sensor::CalibratedSculkSensorBlockE
 use crate::block::entities::sculk_sensor::SculkSensorBlockEntity;
 use crate::block::{
     BlockBehaviour, BlockMetadata, EmitsRedstonePowerArgs, GetComparatorOutputArgs,
-    GetRedstonePowerArgs, GetStateForNeighborUpdateArgs, OnPlaceArgs, OnScheduledTickArgs,
-    OnStateReplacedArgs, PathComputationType, PlacedArgs,
+    GetRedstonePowerArgs, GetStateForNeighborUpdateArgs, OnEntityStepArgs, OnPlaceArgs,
+    OnScheduledTickArgs, OnStateReplacedArgs, PathComputationType, PlacedArgs,
 };
 use crate::world::World;
 use pumpkin_data::block_properties::{
@@ -436,6 +436,19 @@ impl BlockBehaviour for SculkSensorBlock {
     fn on_state_replaced(&self, args: OnStateReplacedArgs<'_>) {
         if sculk_sensor_phase(args.block, args.old_state_id) == SculkSensorPhase::Active {
             update_neighbors(args.world, args.position);
+        }
+    }
+
+    /// Vanilla `SculkSensorBlock.stepOn` (also the calibrated sensor).
+    fn on_entity_step(&self, args: OnEntityStepArgs<'_>) {
+        let Some(block_entity) = args.world.get_block_entity(args.position) else {
+            return;
+        };
+        let any = block_entity.as_any();
+        if let Some(sensor) = any.downcast_ref::<SculkSensorBlockEntity>() {
+            sensor.listener.step_on(args.world, args.entity);
+        } else if let Some(sensor) = any.downcast_ref::<CalibratedSculkSensorBlockEntity>() {
+            sensor.listener.step_on(args.world, args.entity);
         }
     }
 

@@ -84,6 +84,34 @@ impl SculkListener {
         visit(&VibrationListener(self));
     }
 
+    /// Vanilla `SculkSensorBlock.stepOn`: any entity but a warden stepping on an inactive
+    /// sensor makes it vibrate, even when it would not hear the step.
+    pub fn step_on(&self, world: &Arc<World>, entity: &dyn EntityBase) {
+        if entity.get_entity().entity_type == &pumpkin_data::entity::EntityType::WARDEN {
+            return;
+        }
+        *self
+            .world
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Arc::downgrade(world);
+        if self.can_receive_vibration(
+            world,
+            self.pos,
+            GameEvent::Step,
+            &GameEventContext {
+                source_entity: None,
+            },
+        ) {
+            vibration::force_schedule_vibration(
+                self,
+                world,
+                GameEvent::Step,
+                Some(entity),
+                entity.get_entity().pos.load(),
+            );
+        }
+    }
+
     fn block(&self, world: &World) -> &'static Block {
         world.get_block(&self.pos)
     }

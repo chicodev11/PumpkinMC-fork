@@ -279,33 +279,56 @@ impl<U: VibrationUser + ?Sized> GameEventListener for VibrationListener<'_, U> {
         {
             return false;
         }
-        let time = world.get_world_age();
-        #[expect(clippy::cast_possible_truncation, reason = "vanilla stores a float")]
-        let distance = (source_position - destination).length() as f32;
-        let mut data = user
-            .vibration_data()
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if data
-            .candidate
-            .as_ref()
-            .is_none_or(|(previous, tick)| *tick == time && distance < previous.distance)
-        {
-            let source = context.source_entity;
-            data.candidate = Some((
-                VibrationInfo {
-                    event,
-                    distance,
-                    pos: source_position,
-                    source: source.map(|source| source.get_entity().entity_uuid),
-                    projectile_owner: source
-                        .and_then(EntityBase::get_projectile_owner)
-                        .and_then(|owner| owner.owner().uuid()),
-                },
-                time,
-            ));
-        }
+        schedule_vibration(user, world, event, context.source_entity, source_position);
         true
+    }
+}
+
+/// Vanilla `VibrationSystem.Listener.forceScheduleVibration`: offers a candidate without the
+/// range, occlusion and busy checks (an entity stepping on a sculk sensor).
+pub fn force_schedule_vibration<U: VibrationUser + ?Sized>(
+    user: &U,
+    world: &World,
+    event: GameEvent,
+    source: Option<&dyn EntityBase>,
+    source_position: Vector3<f64>,
+) {
+    schedule_vibration(user, world, event, source, source_position);
+}
+
+/// Vanilla `Listener.scheduleVibration` / `VibrationSelector.addCandidate`: the closest
+/// vibration of the tick wins.
+fn schedule_vibration<U: VibrationUser + ?Sized>(
+    user: &U,
+    world: &World,
+    event: GameEvent,
+    source: Option<&dyn EntityBase>,
+    source_position: Vector3<f64>,
+) {
+    let time = world.get_world_age();
+    #[expect(clippy::cast_possible_truncation, reason = "vanilla stores a float")]
+    let distance = (source_position - user.vibration_position()).length() as f32;
+    let mut data = user
+        .vibration_data()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if data
+        .candidate
+        .as_ref()
+        .is_none_or(|(previous, tick)| *tick == time && distance < previous.distance)
+    {
+        data.candidate = Some((
+            VibrationInfo {
+                event,
+                distance,
+                pos: source_position,
+                source: source.map(|source| source.get_entity().entity_uuid),
+                projectile_owner: source
+                    .and_then(EntityBase::get_projectile_owner)
+                    .and_then(|owner| owner.owner().uuid()),
+            },
+            time,
+        ));
     }
 }
 

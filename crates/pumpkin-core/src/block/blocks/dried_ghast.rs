@@ -108,8 +108,14 @@ impl BlockBehaviour for DriedGhastBlock {
                     args.position.to_centered_f64(),
                 );
             } else {
+                // Vanilla `spawnGhastling`: `removeBlock`, no break effects or game event
+                let fluid_state = pumpkin_data::fluid::Fluid::fluid_state_of(
+                    args.world.get_block_state_id(args.position),
+                )
+                .1
+                .block_state_id;
                 args.world
-                    .break_block(args.position, None, BlockFlags::SKIP_DROPS);
+                    .set_block_state(args.position, fluid_state, BlockFlags::NOTIFY_ALL);
                 let spawn_pos = Vector3::new(
                     f64::from(args.position.0.x) + 0.5,
                     f64::from(args.position.0.y),
