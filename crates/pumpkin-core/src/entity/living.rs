@@ -5115,6 +5115,15 @@ impl LivingEntity {
                 // Totem rescue sends `1.0` directly without a spurious `0.0` death packet.
                 self.health.store(0.0);
             }
+            // Vanilla `LivingEntity.actuallyHurt` / `Player.actuallyHurt`: a hit that reached
+            // the health is heard
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::EntityDamage.name(),
+                self.entity.pos.load(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(caller),
+                },
+            );
         }
 
         // Vanilla `actuallyHurt`: a hit fully taken by the absorption is not recorded.
@@ -6058,6 +6067,19 @@ impl LivingEntity {
             return;
         };
         self.apply_consume_effects(caller, &consumable.effects);
+        // Vanilla `Consumable.onConsume`: drinking or eating is heard
+        let event = if consumable.animation == ConsumeAnimation::Drink {
+            pumpkin_data::game_event::GameEvent::Drink
+        } else {
+            pumpkin_data::game_event::GameEvent::Eat
+        };
+        self.entity.world.load().emit_game_event_with_context(
+            event.name(),
+            self.entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(caller),
+            },
+        );
     }
 
     /// Vanilla `ConsumeEffect.apply` for each effect, from a consumable or death protection.

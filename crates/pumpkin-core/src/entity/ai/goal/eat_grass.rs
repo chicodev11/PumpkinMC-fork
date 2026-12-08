@@ -99,7 +99,7 @@ impl Goal for EatGrassGoal {
                     // Break effects, no drops.
                     world.break_block(&block_pos, None, BlockFlags::SKIP_DROPS);
                 }
-                mob.on_eating_grass();
+                ate(mob);
             } else {
                 let below_pos = block_pos.down();
                 let block_below = world.get_block(&below_pos);
@@ -116,7 +116,7 @@ impl Goal for EatGrassGoal {
                             BlockFlags::NOTIFY_LISTENERS,
                         );
                     }
-                    mob.on_eating_grass();
+                    ate(mob);
                 }
             }
         }
@@ -129,4 +129,17 @@ impl Goal for EatGrassGoal {
     fn controls(&self) -> Controls {
         self.goal_control
     }
+}
+
+/// Vanilla `Mob.ate`: eating is heard, then the mob's own reaction (`Sheep.ate` regrows wool).
+fn ate(mob: &dyn Mob) {
+    let entity = &mob.get_mob_entity().living_entity.entity;
+    entity.world.load().emit_game_event_with_context(
+        pumpkin_data::game_event::GameEvent::Eat.name(),
+        entity.pos.load(),
+        &crate::world::game_event::GameEventContext {
+            source_entity: Some(mob),
+        },
+    );
+    mob.on_eating_grass();
 }

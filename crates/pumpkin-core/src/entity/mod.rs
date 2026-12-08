@@ -6363,6 +6363,14 @@ impl Entity {
         if let Some(vehicle) = self.world.load().get_entity_by_id(self.entity_id) {
             vehicle.on_passenger_added(added_passenger.as_ref(), was_vehicle);
         }
+        // Vanilla `Entity.startRiding`: the rider is heard mounting at the vehicle
+        self.world.load().emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::EntityMount.name(),
+            self.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(added_passenger.as_ref()),
+            },
+        );
 
         let be_link = pumpkin_protocol::bedrock::client::CSetActorLink {
             link: pumpkin_protocol::bedrock::client::common::ActorLink {

@@ -219,6 +219,14 @@ impl EntityBase for LightningBoltEntity {
 
             self.power_lightning_rod(&world);
             self.clear_copper_on_lightning_strike(&world);
+            // Vanilla `LightningBolt.tick`
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::LightningStrike.name(),
+                pos,
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(self),
+                },
+            );
         }
 
         let new_life = life - 1;
