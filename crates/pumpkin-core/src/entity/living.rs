@@ -77,6 +77,10 @@ struct LastHurtByMob {
     entity_id: i32,
 }
 
+/// Enchantments of one slot with their active location-changed effect indices.
+pub type ActiveLocationEnchantments =
+    Vec<(&'static pumpkin_data::enchantment::Enchantment, Vec<usize>)>;
+
 /// Represents a living entity within the game world.
 ///
 /// This struct encapsulates the core properties and behaviors of living entities, including players, mobs, and other creatures.
@@ -189,12 +193,8 @@ pub struct LivingEntity {
     equipment_attribute_modifier_ids: std::sync::Mutex<FxHashMap<EquipmentSlot, Vec<(u8, String)>>>,
     /// Vanilla `LivingEntity.activeLocationDependentEnchantments`: per slot, the enchantments
     /// whose location-changed effects (by index) are currently on.
-    pub active_location_enchantments: std::sync::Mutex<
-        FxHashMap<
-            EquipmentSlot,
-            Vec<(&'static pumpkin_data::enchantment::Enchantment, Vec<usize>)>,
-        >,
-    >,
+    pub active_location_enchantments:
+        std::sync::Mutex<FxHashMap<EquipmentSlot, ActiveLocationEnchantments>>,
 }
 
 #[derive(Clone)]

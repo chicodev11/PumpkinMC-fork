@@ -11,6 +11,7 @@ use pumpkin_world::world::BlockFlags;
 
 use crate::block::{BlockBehaviour, OnEntityCollisionArgs, OnLandedUponArgs, PathComputationType};
 use crate::entity::EntityBase;
+use rand::RngExt;
 
 #[pumpkin_block("minecraft:powder_snow")]
 pub struct PowderSnowBlock;
@@ -98,7 +99,6 @@ impl BlockBehaviour for PowderSnowBlock {
         {
             entity.slow_movement(args.entity, args.state, Vector3::new(0.9, 1.5, 0.9));
             // Snowflakes when moving horizontally, half of the time.
-            use rand::RngExt;
             let movement = entity.known_movement();
             let mut rng = rand::rng();
             if (movement.x != 0.0 || movement.z != 0.0) && rng.random::<bool>() {
