@@ -237,6 +237,108 @@ fn evaluate_score_provider_float(
         .map_or(Ok(0.0), |fallback| evaluate_tag_float(fallback, ctx))
 }
 
+/// Vanilla `LootContextSources.ContextDecorator.createParams`: the source's entity and
+/// position, plus the block state for `/compute ... block`, tested against a condition (inline or
+/// a predicate id).
+fn condition_holds(condition: Option<&NbtTag>, ctx: &ComputeContext) -> bool {
+    let (Some(condition), Some(world)) = (condition, ctx.source.world.as_ref()) else {
+        return false;
+    };
+    let params = crate::world::loot::LootContextParameters {
+        world: Some(world),
+        this_entity: ctx.source.entity.as_deref(),
+        position: Some(ctx.source.position),
+        block_state: ctx.block_pos.map(|pos| world.get_block_state(&pos)),
+        ..Default::default()
+    };
+    match condition {
+        NbtTag::String(id) => crate::world::loot::evaluate_predicate(id, &params),
+        other => crate::world::loot::evaluate_predicate_value(
+            &pumpkin_protocol::ser::nbt_tag_to_json_ext(other, true),
+            &params,
+        ),
+    }
+}
+
+/// Vanilla `DispatcherProvider.selectValue`: the first case whose condition holds, else
+/// `default`.
+fn dispatch<'a>(compound: &'a NbtCompound, ctx: &ComputeContext) -> Option<&'a NbtTag> {
+    if let Some(NbtTag::List(cases)) = compound.get("cases") {
+        for case in cases {
+            if let NbtTag::Compound(case) = case
+                && condition_holds(case.get("condition"), ctx)
+            {
+                return case.get("value");
+            }
+        }
+    }
+    compound.get("default")
+}
+
+/// Vanilla `WeightedList.getRandomOrThrow` over `{data, weight}` entries.
+fn pick_weighted(distribution: Option<&NbtTag>) -> Option<&NbtTag> {
+    let Some(NbtTag::List(entries)) = distribution else {
+        return None;
+    };
+    let entries: Vec<(&NbtTag, i64)> = entries
+        .iter()
+        .filter_map(|entry| match entry {
+            NbtTag::Compound(entry) => Some((entry.get("data")?, entry.get_int("weight")?.into())),
+            _ => None,
+        })
+        .collect();
+    let total: i64 = entries.iter().map(|(_, weight)| *weight).sum();
+    if total <= 0 {
+        return None;
+    }
+    let mut roll = rand::rng().random_range(0..total);
+    for (data, weight) in entries {
+        if roll < weight {
+            return Some(data);
+        }
+        roll -= weight;
+    }
+    None
+}
+
+/// Vanilla `StoredNumberAccess.getNumericTag`: one numeric tag at `path` in command storage.
+fn storage_number(compound: &NbtCompound, ctx: &ComputeContext) -> Option<f64> {
+    let id = compound.get_string("storage")?;
+    let id = if id.contains(':') {
+        id.to_string()
+    } else {
+        format!("minecraft:{id}")
+    };
+    let path = <crate::command::argument_types::nbt_path::NbtPathArgumentType as ArgumentType<
+        CommandSource,
+    >>::parse(
+        &crate::command::argument_types::nbt_path::NbtPathArgumentType,
+        &mut StringReader::new(compound.get_string("path")?),
+    )
+    .ok()?;
+    let data = ctx
+        .source
+        .server
+        .as_ref()?
+        .command_storage
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(&id)
+        .cloned()
+        .unwrap_or_default();
+    let tags = path.get(&NbtTag::Compound(data)).ok()?;
+    match tags.as_slice() {
+        [NbtTag::Byte(v)] => Some(f64::from(*v)),
+        [NbtTag::Short(v)] => Some(f64::from(*v)),
+        [NbtTag::Int(v)] => Some(f64::from(*v)),
+        #[allow(clippy::cast_precision_loss)]
+        [NbtTag::Long(v)] => Some(*v as f64),
+        [NbtTag::Float(v)] => Some(f64::from(*v)),
+        [NbtTag::Double(v)] => Some(*v),
+        _ => None,
+    }
+}
+
 fn resolve_int_provider_id(id: &str, ctx: &ComputeContext) -> Result<i64, CommandSyntaxError> {
     if ctx.depth.get() >= MAX_PROVIDER_DEPTH {
         return Err(ERROR_EVALUATION_FAILED.create_without_context());
@@ -553,6 +655,73 @@ fn evaluate_compound_int(
             Ok(rand::rng().random_range(min..=max))
         }
         Some("score") => evaluate_score_provider_int(compound, ctx),
+        Some("conditional") => {
+            let branch = if condition_holds(compound.get("condition"), ctx) {
+                "on_true"
+            } else {
+                "on_false"
+            };
+            evaluate_tag_int(
+                compound
+                    .get(branch)
+                    .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+                ctx,
+            )
+        }
+        Some("number_dispatcher") => evaluate_tag_int(
+            dispatch(compound, ctx)
+                .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+            ctx,
+        ),
+        Some("weighted_list") => evaluate_tag_int(
+            pick_weighted(compound.get("distribution"))
+                .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+            ctx,
+        ),
+        // Vanilla `BinomialDistributionGenerator`: `n` trials with chance `p`.
+        Some("binomial") => {
+            let n = evaluate_tag_int(
+                compound
+                    .get("n")
+                    .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+                ctx,
+            )?;
+            let p = evaluate_tag_float(
+                compound
+                    .get("p")
+                    .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+                ctx,
+            )?;
+            let mut rng = rand::rng();
+            Ok((0..n).filter(|_| rng.random::<f64>() < p).count() as i64)
+        }
+        // Vanilla `FromFloat` (`ContextIntProvider.floatToIntSafe`).
+        Some("from_float") => {
+            let value = evaluate_tag_float(
+                compound
+                    .get("input")
+                    .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+                ctx,
+            )?;
+            if !value.is_finite() {
+                return Err(ERROR_EVALUATION_FAILED.create_without_context());
+            }
+            #[allow(clippy::cast_possible_truncation)]
+            let value = value as i64;
+            i32::try_from(value)
+                .map(i64::from)
+                .map_err(|_| ERROR_EVALUATION_FAILED.create_without_context())
+        }
+        Some("storage") => match storage_number(compound, ctx) {
+            #[allow(clippy::cast_possible_truncation)]
+            Some(value) => Ok(i64::from(value as i32)),
+            None => evaluate_tag_int(
+                compound
+                    .get("fallback")
+                    .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+                ctx,
+            ),
+        },
         _ => compound.get("value").map_or_else(
             || Err(ERROR_EVALUATION_FAILED.create_without_context()),
             |val_tag| evaluate_tag_int(val_tag, ctx),
@@ -946,6 +1115,50 @@ fn evaluate_compound_float(
             Ok(evaluate_tag_int(input, ctx)? as f64)
         }
         Some("score") => evaluate_score_provider_float(compound, ctx),
+        Some("conditional") => {
+            let branch = if condition_holds(compound.get("condition"), ctx) {
+                "on_true"
+            } else {
+                "on_false"
+            };
+            evaluate_tag_float(
+                compound
+                    .get(branch)
+                    .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+                ctx,
+            )
+        }
+        Some("number_dispatcher") => evaluate_tag_float(
+            dispatch(compound, ctx)
+                .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+            ctx,
+        ),
+        Some("weighted_list") => evaluate_tag_float(
+            pick_weighted(compound.get("distribution"))
+                .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+            ctx,
+        ),
+        // Vanilla `Length`: the euclidean length of `inputs`.
+        Some("length") => {
+            let Some(NbtTag::List(inputs)) = compound.get("inputs") else {
+                return Err(ERROR_EVALUATION_FAILED.create_without_context());
+            };
+            let mut sum = 0.0;
+            for tag in inputs {
+                let value = evaluate_tag_float(tag, ctx)?;
+                sum += value * value;
+            }
+            Ok(f64::sqrt(sum))
+        }
+        Some("storage") => match storage_number(compound, ctx) {
+            Some(value) => Ok(value),
+            None => evaluate_tag_float(
+                compound
+                    .get("fallback")
+                    .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?,
+                ctx,
+            ),
+        },
         _ => compound.get("value").map_or_else(
             || Err(ERROR_EVALUATION_FAILED.create_without_context()),
             |val_tag| evaluate_tag_float(val_tag, ctx),
