@@ -1,7 +1,9 @@
 use std::sync::{
     Arc, Weak,
-    atomic::{AtomicU8, Ordering},
+    atomic::{AtomicBool, AtomicU8, Ordering},
 };
+
+use crossbeam::atomic::AtomicCell;
 
 use pumpkin_data::BlockState;
 use pumpkin_data::attributes::Attributes;
@@ -72,6 +74,12 @@ pub struct WolfEntity {
     pub tamable_data: TamableData,
     pub ageable_data: crate::entity::ageable::AgeableData,
     pub neutral_data: NeutralData,
+    /// Vanilla `Wolf.isWet`.
+    is_wet: AtomicBool,
+    /// Vanilla `Wolf.isShaking`.
+    is_shaking: AtomicBool,
+    /// Vanilla `Wolf.shakeAnim` (`shakeAnimO` is the value before this tick's step).
+    shake_anim: AtomicCell<f32>,
 }
 
 impl WolfEntity {
@@ -85,6 +93,9 @@ impl WolfEntity {
             tamable_data: TamableData::default(),
             ageable_data: crate::entity::ageable::AgeableData::default(),
             neutral_data: NeutralData::default(),
+            is_wet: AtomicBool::new(false),
+            is_shaking: AtomicBool::new(false),
+            shake_anim: AtomicCell::new(0.0),
         };
         let mob_arc = Arc::new(wolf);
         let mob_weak: Weak<dyn Mob> = {
@@ -216,6 +227,72 @@ impl NeutralMob for WolfEntity {
 }
 
 impl Mob for WolfEntity {
+    /// Vanilla `Wolf.aiStep`: a wet wolf standing still on the ground starts shaking.
+    fn mob_ai_step(&self) {
+        let entity = &self.mob_entity.living_entity.entity;
+        if self.is_wet.load(Ordering::Relaxed)
+            && !self.is_shaking.load(Ordering::Relaxed)
+            && self.mob_entity.steered().navigator().is_done()
+            && entity.on_ground.load(Ordering::Relaxed)
+        {
+            self.is_shaking.store(true, Ordering::Relaxed);
+            self.shake_anim.store(0.0);
+            entity.world.load().broadcast_entity_event(
+                entity,
+                pumpkin_data::entity::EntityStatus::ShakeWetness,
+                pumpkin_protocol::bedrock::server::actor_event::ActorEventID::None,
+            );
+        }
+    }
+
+    /// Vanilla `Wolf.tick` after `super.tick`: water or rain makes it wet (and stops a
+    /// shake); a shake plays its sound on the first step and dries the wolf after 2.0.
+    fn post_tick(&self) {
+        let entity = &self.mob_entity.living_entity.entity;
+        if !self.mob_entity.living_entity.is_alive() {
+            return;
+        }
+        if entity.is_in_water_or_rain() {
+            self.is_wet.store(true, Ordering::Relaxed);
+            if self.is_shaking.load(Ordering::Relaxed) {
+                entity.world.load().broadcast_entity_event(
+                    entity,
+                    pumpkin_data::entity::EntityStatus::CancelShakeWetness,
+                    pumpkin_protocol::bedrock::server::actor_event::ActorEventID::None,
+                );
+                // `cancelShake`
+                self.is_shaking.store(false, Ordering::Relaxed);
+                self.shake_anim.store(0.0);
+            }
+        } else if self.is_shaking.load(Ordering::Relaxed) {
+            let shake_anim = self.shake_anim.load();
+            if shake_anim == 0.0 {
+                let mut rng = self.get_random();
+                let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
+                self.play_entity_sound(
+                    pumpkin_data::sound::Sound::EntityWolfShake,
+                    self.sound_volume(),
+                    pitch,
+                );
+                entity.emit_own_game_event(self, pumpkin_data::game_event::GameEvent::EntityAction);
+            }
+            // `shakeAnimO` is the value before the step; the splash particles are client side.
+            self.shake_anim.store(shake_anim + 0.05);
+            if shake_anim >= 2.0 {
+                self.is_wet.store(false, Ordering::Relaxed);
+                self.is_shaking.store(false, Ordering::Relaxed);
+                self.shake_anim.store(0.0);
+            }
+        }
+    }
+
+    /// Vanilla `Wolf.die`: a dying wolf is dry and still.
+    fn on_die(&self, _source: Option<&dyn EntityBase>) {
+        self.is_wet.store(false, Ordering::Relaxed);
+        self.is_shaking.store(false, Ordering::Relaxed);
+        self.shake_anim.store(0.0);
+    }
+
     /// Vanilla `getAmbientSound`: growls when angry, otherwise a 1 in 3 chance of a whine
     /// (hurt and tame) or a pant.
     fn get_ambient_sound(&self) -> Option<pumpkin_data::sound::Sound> {
