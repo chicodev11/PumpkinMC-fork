@@ -37,15 +37,15 @@ impl JavaClient {
                 return;
             };
 
-            // Check if payment slot has an item
+            // Vanilla `BeaconMenu.updateEffects`: no payment is an invalid request (kick).
             if beacon_entity
                 .payment
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .is_empty()
             {
-                return;
-            }
+                false
+            } else {
 
             let levels = beacon_entity.levels.load(Ordering::Relaxed);
             let primary_id = packet.primary_effect.map(|v| v.0);
@@ -84,12 +84,23 @@ impl JavaClient {
                     secondary_id = effect_id(event.secondary);
                     consume = event.consume_item;
                 }
-                beacon_entity
-                    .primary_effect
-                    .store(primary_id.unwrap_or(-1), Ordering::Relaxed);
-                beacon_entity
-                    .secondary_effect
-                    .store(secondary_id.unwrap_or(-1), Ordering::Relaxed);
+                // Vanilla `ContainerData.set`: the power select sound while there is a beam, then
+                // `filterEffect`.
+                if beacon_entity.has_beam() {
+                    BeaconBlockEntity::play_beacon_sound(
+                        &player.world(),
+                        &beacon_entity.position,
+                        pumpkin_data::sound::Sound::BlockBeaconPowerSelect,
+                    );
+                }
+                beacon_entity.primary_effect.store(
+                    primary_id.map_or(-1, BeaconBlockEntity::filter_effect),
+                    Ordering::Relaxed,
+                );
+                beacon_entity.secondary_effect.store(
+                    secondary_id.map_or(-1, BeaconBlockEntity::filter_effect),
+                    Ordering::Relaxed,
+                );
 
                 // Remove 1 item from payment slot
                 if consume {
@@ -106,6 +117,7 @@ impl JavaClient {
                 true
             } else {
                 false
+            }
             }
         };
 

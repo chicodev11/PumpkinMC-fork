@@ -4,11 +4,14 @@ use std::any::Any;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Mutex};
 
+use pumpkin_data::Block;
 use pumpkin_data::effect::StatusEffect;
+use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
+use pumpkin_util::math::vector3::Vector3;
 
 use crate::block::entities::BlockEntity;
 use crate::world::World;
@@ -27,6 +30,10 @@ pub struct BeaconBlockEntity {
     pub lock_key: Mutex<Option<String>>,
     pub metadata: super::ContainerMetadata,
     pub last_check_y: AtomicI32,
+    /// Vanilla `checkingBeamSections` is not empty (the scan in progress still sees the sky).
+    checking_beam: AtomicBool,
+    /// Vanilla `beamSections` is not empty (the last finished scan reached the sky).
+    beam: AtomicBool,
 }
 
 impl BeaconBlockEntity {
@@ -50,7 +57,10 @@ impl BeaconBlockEntity {
             custom_name: Mutex::new(None),
             lock_key: Mutex::new(None),
             metadata: super::ContainerMetadata::default(),
-            last_check_y: AtomicI32::new(position.0.y - 1),
+            // Vanilla `lastCheckY` starts at 0.
+            last_check_y: AtomicI32::new(0),
+            checking_beam: AtomicBool::new(false),
+            beam: AtomicBool::new(false),
         }
     }
 
@@ -58,8 +68,11 @@ impl BeaconBlockEntity {
     pub fn get_data(&self, id: usize) -> i32 {
         match id {
             Self::DATA_LEVELS => self.levels.load(Ordering::Relaxed),
-            Self::DATA_PRIMARY => self.primary_effect.load(Ordering::Relaxed),
-            Self::DATA_SECONDARY => self.secondary_effect.load(Ordering::Relaxed),
+            // Vanilla `BeaconMenu.encodeEffect`: registry id + 1, 0 for none.
+            Self::DATA_PRIMARY => Self::encode_effect(self.primary_effect.load(Ordering::Relaxed)),
+            Self::DATA_SECONDARY => {
+                Self::encode_effect(self.secondary_effect.load(Ordering::Relaxed))
+            }
             _ => 0,
         }
     }
@@ -67,56 +80,86 @@ impl BeaconBlockEntity {
     pub fn set_data(&self, id: usize, value: i32) {
         match id {
             Self::DATA_LEVELS => self.levels.store(value, Ordering::Relaxed),
-            Self::DATA_PRIMARY => self.primary_effect.store(value, Ordering::Relaxed),
-            Self::DATA_SECONDARY => self.secondary_effect.store(value, Ordering::Relaxed),
+            Self::DATA_PRIMARY => self
+                .primary_effect
+                .store(Self::filter_effect(value - 1), Ordering::Relaxed),
+            Self::DATA_SECONDARY => self
+                .secondary_effect
+                .store(Self::filter_effect(value - 1), Ordering::Relaxed),
             _ => {}
         }
         self.mark_dirty();
     }
 
-    #[must_use]
-    pub const fn is_valid_primary_effect(effect_id: i32, levels: i32) -> bool {
-        match effect_id {
-            // Speed (1), Haste (3)
-            1 | 3 => levels >= 1,
-            // Resistance (11), Jump Boost (8)
-            11 | 8 => levels >= 2,
-            // Strength (5)
-            5 => levels >= 3,
-            _ => false,
-        }
+    /// Vanilla `BeaconBlockEntity.BEACON_EFFECTS`, by the levels each tier needs.
+    const BEACON_EFFECTS: [&'static [&'static StatusEffect]; 4] = [
+        &[&StatusEffect::SPEED, &StatusEffect::HASTE],
+        &[&StatusEffect::RESISTANCE, &StatusEffect::JUMP_BOOST],
+        &[&StatusEffect::STRENGTH],
+        &[&StatusEffect::REGENERATION],
+    ];
+
+    const fn encode_effect(effect: i32) -> i32 {
+        if effect < 0 { 0 } else { effect + 1 }
     }
 
+    /// Vanilla `filterEffect` (`VALID_EFFECTS`): -1 for anything that is not a beacon effect.
     #[must_use]
-    pub const fn is_valid_secondary_effect(
-        primary_id: i32,
-        secondary_id: i32,
-        levels: i32,
-    ) -> bool {
-        if secondary_id <= 0 {
-            return true;
-        }
-        if levels < 4 {
-            return false;
-        }
-        // Regeneration (10) or identical to primary
-        secondary_id == 10 || secondary_id == primary_id
+    pub fn filter_effect(effect: i32) -> i32 {
+        let valid = Self::BEACON_EFFECTS
+            .iter()
+            .flat_map(|tier| tier.iter())
+            .any(|candidate| i32::from(candidate.id) == effect);
+        if valid { effect } else { -1 }
     }
 
+    /// Vanilla `getRequiredLevelsFor`: 0 for no effect, `i32::MAX` for a non-beacon effect.
+    fn required_levels_for(effect: Option<i32>) -> i32 {
+        let Some(effect) = effect else {
+            return 0;
+        };
+        Self::BEACON_EFFECTS
+            .iter()
+            .position(|tier| tier.iter().any(|candidate| i32::from(candidate.id) == effect))
+            .map_or(i32::MAX, |tier| tier as i32 + 1)
+    }
+
+    /// Vanilla `BeaconBlockEntity.validateEffects` (effects are registry ids).
     #[must_use]
     pub fn validate_effects(primary: Option<i32>, secondary: Option<i32>, levels: i32) -> bool {
-        let primary_id = primary.unwrap_or(0);
-        let secondary_id = secondary.unwrap_or(0);
-
-        if primary_id > 0 && !Self::is_valid_primary_effect(primary_id, levels) {
+        if secondary.is_some() && levels < 4 {
             return false;
         }
-
-        if secondary_id > 0 && !Self::is_valid_secondary_effect(primary_id, secondary_id, levels) {
+        let primary_levels = Self::required_levels_for(primary);
+        let secondary_levels = Self::required_levels_for(secondary);
+        if primary_levels > levels || secondary_levels > levels || primary_levels >= 4 {
             return false;
         }
+        !(secondary_levels != 0 && secondary_levels < 4 && primary != secondary)
+    }
 
-        true
+    /// Vanilla `beamSections` is not empty.
+    #[must_use]
+    pub fn has_beam(&self) -> bool {
+        self.beam.load(Ordering::Relaxed)
+    }
+
+    /// Vanilla `BeaconBeamBlock`: the beacon, stained glass and stained glass panes.
+    fn is_beam_block(block: &Block) -> bool {
+        block == &Block::BEACON
+            || block.name.ends_with("_stained_glass")
+            || block.name.ends_with("_stained_glass_pane")
+    }
+
+    /// Vanilla `BeaconBlockEntity.playSound`: blocks category, volume and pitch 1.
+    pub fn play_beacon_sound(world: &World, position: &BlockPos, sound: Sound) {
+        world.play_sound_fine(
+            sound,
+            SoundCategory::Blocks,
+            &position.to_centered_f64(),
+            1.0,
+            1.0,
+        );
     }
 
     pub fn update_base(&self, world: &Arc<World>) -> i32 {
@@ -198,7 +241,7 @@ impl BeaconBlockEntity {
         let primary_id = self.primary_effect.load(Ordering::Relaxed);
         let secondary_id = self.secondary_effect.load(Ordering::Relaxed);
 
-        if primary_id <= 0 {
+        if primary_id < 0 {
             return;
         }
 
@@ -217,7 +260,8 @@ impl BeaconBlockEntity {
         let box_min = [pos.x - range, pos.y - range, pos.z - range];
         let box_max = [
             pos.x + range + 1.0,
-            pos.y + range + 1.0 + 384.0,
+            // `expandTowards(0, level.getHeight(), 0)`
+            pos.y + range + 1.0 + f64::from(world.dimension.height),
             pos.z + range + 1.0,
         ];
         let bounds = BoundingBox::new_array(box_min, box_max);
@@ -228,12 +272,6 @@ impl BeaconBlockEntity {
             if !bounds.intersects(&player.living_entity.entity.bounding_box.load()) {
                 continue;
             }
-
-            player.trigger_advancement(
-                crate::entity::player::advancement::trigger::AdvancementTrigger::ConstructBeacon {
-                    level: levels,
-                },
-            );
 
             if let Some(effect) = primary_effect
                 && let Some(effect) = self.beacon_effect_event(
@@ -309,7 +347,7 @@ impl BlockEntity for BeaconBlockEntity {
                     .map(|e| e.id as i32)
             })
             .or_else(|| nbt.get_int("primary_effect"))
-            .unwrap_or(-1);
+            .map_or(-1, Self::filter_effect);
         let secondary = nbt
             .get_string("secondary_effect")
             .and_then(|s| {
@@ -318,7 +356,7 @@ impl BlockEntity for BeaconBlockEntity {
                     .map(|e| e.id as i32)
             })
             .or_else(|| nbt.get_int("secondary_effect"))
-            .unwrap_or(-1);
+            .map_or(-1, Self::filter_effect);
         let levels = nbt.get_int("Levels").unwrap_or(0);
         let custom_name = nbt
             .get_string("CustomName")
@@ -336,7 +374,10 @@ impl BlockEntity for BeaconBlockEntity {
             custom_name: Mutex::new(custom_name),
             lock_key: Mutex::new(lock_key),
             metadata: super::ContainerMetadata::from_nbt(nbt),
-            last_check_y: AtomicI32::new(position.0.y - 1),
+            // Vanilla `lastCheckY` starts at 0.
+            last_check_y: AtomicI32::new(0),
+            checking_beam: AtomicBool::new(false),
+            beam: AtomicBool::new(false),
         }
     }
 
@@ -396,31 +437,101 @@ impl BlockEntity for BeaconBlockEntity {
         self.metadata.get_custom_name()
     }
 
+    /// Vanilla `BeaconBlockEntity.tick`: the beam scan climbs 10 blocks a tick from the beacon to
+    /// the world surface (stained glass and blocks letting light through keep it, bedrock too);
+    /// every 80 game ticks the pyramid is measured (while there is a beam) and the effects and
+    /// ambient sound apply; a finished scan that turns the beacon on or off plays its sound, and
+    /// turning on triggers `CONSTRUCT_BEACON` for players next to it.
     fn tick(&self, world: &Arc<World>) {
-        // Check properties every 80 ticks matching Java
-        if world.get_time_of_day() % 80 == 0 {
-            let levels = self.update_base(world);
-            let old_levels = self.levels.swap(levels, Ordering::Relaxed);
-            // Paper `BeaconActivatedEvent` / `BeaconDeactivatedEvent`
-            if old_levels <= 0 && levels > 0 {
+        let (x, y, z) = (self.position.0.x, self.position.0.y, self.position.0.z);
+        let mut check_pos = if self.last_check_y.load(Ordering::Relaxed) < y {
+            self.checking_beam.store(false, Ordering::Relaxed);
+            self.last_check_y.store(y - 1, Ordering::Relaxed);
+            self.position
+        } else {
+            BlockPos::new(x, self.last_check_y.load(Ordering::Relaxed) + 1, z)
+        };
+        let height = world.get_heightmap_height(
+            pumpkin_world::chunk::ChunkHeightmapType::WorldSurface,
+            x,
+            z,
+        );
+        for _ in 0..10 {
+            if check_pos.0.y > height {
+                break;
+            }
+            let (block, state) = world.get_block_and_state(&check_pos);
+            if Self::is_beam_block(block) {
+                // A beam block starts or continues a section.
+                self.checking_beam.store(true, Ordering::Relaxed);
+            } else if !self.checking_beam.load(Ordering::Relaxed)
+                || (state.opacity >= 15 && block != &Block::BEDROCK)
+            {
+                self.checking_beam.store(false, Ordering::Relaxed);
+                self.last_check_y.store(height, Ordering::Relaxed);
+                break;
+            }
+            check_pos = check_pos.up();
+            self.last_check_y.fetch_add(1, Ordering::Relaxed);
+        }
+
+        let levels_before = self.levels.load(Ordering::Relaxed);
+        if world.get_world_age() % 80 == 0 {
+            if self.has_beam() {
+                let levels = self.update_base(world);
+                self.levels.store(levels, Ordering::Relaxed);
+            }
+            let levels = self.levels.load(Ordering::Relaxed);
+            if levels > 0 && self.has_beam() {
+                self.apply_effects(world, levels);
+                Self::play_beacon_sound(world, &self.position, Sound::BlockBeaconAmbient);
+            }
+        }
+
+        if self.last_check_y.load(Ordering::Relaxed) >= height {
+            self.last_check_y
+                .store(world.dimension.min_y - 1, Ordering::Relaxed);
+            let was_active = levels_before > 0;
+            self.beam
+                .store(self.checking_beam.load(Ordering::Relaxed), Ordering::Relaxed);
+            let levels = self.levels.load(Ordering::Relaxed);
+            let is_active = levels > 0;
+            if !was_active && is_active {
+                Self::play_beacon_sound(world, &self.position, Sound::BlockBeaconActivate);
+                let min = self.position.0.to_f64();
+                let area = BoundingBox::new(
+                    Vector3::new(min.x, min.y - 4.0, min.z),
+                    Vector3::new(min.x, min.y, min.z),
+                )
+                .expand(10.0, 5.0, 10.0);
+                for player in world.get_players_at_box(&area) {
+                    player.trigger_advancement(
+                        crate::entity::player::advancement::trigger::AdvancementTrigger::ConstructBeacon {
+                            level: levels,
+                        },
+                    );
+                }
                 world.plugin_event(|| {
                     crate::plugin::api::events::block::beacon_activated::BeaconActivatedEvent {
                         block: self.position,
                         levels,
                     }
                 });
-            } else if old_levels > 0 && levels <= 0 {
+            } else if was_active && !is_active {
+                Self::play_beacon_sound(world, &self.position, Sound::BlockBeaconDeactivate);
                 world.plugin_event(|| {
                     crate::plugin::api::events::block::beacon_deactivated::BeaconDeactivatedEvent {
                         block: self.position,
                     }
                 });
             }
-
-            if levels > 0 {
-                self.apply_effects(world, levels);
-            }
         }
+    }
+
+    /// Vanilla `BeaconBlockEntity.setRemoved`: the deactivate sound, then the usual removal.
+    fn on_block_replaced(self: Arc<Self>, world: &Arc<World>, position: &BlockPos) {
+        Self::play_beacon_sound(world, position, Sound::BlockBeaconDeactivate);
+        world.scatter_inventory(position, &(self as Arc<dyn Inventory>));
     }
 
     fn chunk_data_nbt(&self) -> Option<NbtCompound> {
