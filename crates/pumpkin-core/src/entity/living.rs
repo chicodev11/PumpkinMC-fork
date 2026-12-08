@@ -1832,6 +1832,12 @@ impl LivingEntity {
                 1.0,
             );
         }
+        if is_new && effect.effect_type == &StatusEffect::LEVITATION {
+            // `ServerPlayer.onEffectAdded`: where and when the levitation started.
+            if let Some(player) = self.entity.world.load().get_player_by_id(self.entity.entity_id) {
+                player.start_levitation_tracking();
+            }
+        }
         self.trigger_effects_changed(source);
     }
 
@@ -2009,6 +2015,12 @@ impl LivingEntity {
         }
 
         if succeeded {
+            // `ServerPlayer.onEffectsRemoved`: levitation tracking ends with the effect.
+            if effect_type == &StatusEffect::LEVITATION
+                && let Some(player) = self.entity.world.load().get_player_by_id(self.entity.entity_id)
+            {
+                player.levitation_start.store(None);
+            }
             self.sync_effect_particles();
             self.trigger_effects_changed(None);
         }
@@ -2380,7 +2392,7 @@ impl LivingEntity {
         if self.has_effect(&StatusEffect::SLOW_FALLING)
             || self.has_effect(&StatusEffect::LEVITATION)
         {
-            self.fall_distance.store(0.0);
+            crate::entity::reset_fall_distance(caller);
         }
 
         // Vanilla Mob.isEffectiveAi / Mannequin.isEffectiveAi: non-effective AI entities don't travel.
@@ -3027,7 +3039,7 @@ impl LivingEntity {
 
     fn apply_climbing_speed(&self, caller: &dyn EntityBase) {
         if caller.on_climbable() {
-            self.fall_distance.store(0.0);
+            crate::entity::reset_fall_distance(caller);
 
             let mut velo = self.entity.velocity.load();
 
@@ -3156,37 +3168,34 @@ impl LivingEntity {
         }
         if ground {
             let fall_distance = self.fall_distance.swap(0.0);
-            if fall_distance > 0.0
-                && let Some(player) = caller.get_player()
-            {
-                let current_y = self.entity.pos.load().y;
-                player.trigger_advancement(
-                    crate::entity::player::advancement::trigger::AdvancementTrigger::FallFromHeight {
-                        distance_y: f64::from(fall_distance),
-                        from_y: current_y + f64::from(fall_distance),
-                        to_y: current_y,
-                    },
-                );
-            }
             // Vanilla `fallOn` runs for creative players and fall immune mobs too (farmland,
             // turtle eggs); `cause_fall_damage` filters the damage itself
-            if fall_distance <= 0.0 || self.should_prevent_fall_damage() {
-                return;
+            if fall_distance > 0.0 && !self.should_prevent_fall_damage() {
+                self.land_on_block(caller, fall_distance);
             }
-            let world = self.entity.world.load();
-            let block = world.get_block(&self.entity.get_pos_with_y_offset(0.2).0);
-            world
-                .block_registry
-                .on_landed_upon(block, &world, fall_distance, caller);
-            // Vanilla `HIT_GROUND` after `fallOn`, from the entity's position.
-            world.emit_game_event_with_context(
-                pumpkin_data::game_event::GameEvent::HitGround.name(),
-                self.entity.pos.load(),
-                &crate::world::game_event::GameEventContext {
-                    source_entity: Some(caller),
-                },
-            );
+            // Vanilla ends `checkFallDamage` on the ground with `resetFallDistance` (a player's
+            // `FALL_FROM_HEIGHT`, after the landing damage).
+            if let Some(player) = caller.get_player() {
+                player.on_reset_fall_distance();
+            }
         }
+    }
+
+    /// Vanilla `Entity.checkFallDamage` landing: the block's `fallOn`, then `HIT_GROUND`.
+    fn land_on_block(&self, caller: &dyn EntityBase, fall_distance: f32) {
+        let world = self.entity.world.load();
+        let block = world.get_block(&self.entity.get_pos_with_y_offset(0.2).0);
+        world
+            .block_registry
+            .on_landed_upon(block, &world, fall_distance, caller);
+        // Vanilla `HIT_GROUND` after `fallOn`, from the entity's position.
+        world.emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::HitGround.name(),
+            self.entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(caller),
+            },
+        );
     }
 
     /// Applies fall damage through the mob's override when it has one.

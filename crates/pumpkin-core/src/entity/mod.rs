@@ -1541,6 +1541,15 @@ pub fn set_fall_distance(entity: &dyn EntityBase, distance: f64) {
     }
 }
 
+/// Vanilla `Entity.resetFallDistance`, with `ServerPlayer`'s override: a player that was
+/// falling triggers `FALL_FROM_HEIGHT` from where the fall started first.
+pub fn reset_fall_distance(entity: &dyn EntityBase) {
+    if let Some(player) = entity.get_player() {
+        player.on_reset_fall_distance();
+    }
+    set_fall_distance(entity, 0.0);
+}
+
 /// Vanilla `Entity.causeFallDamage` through the entity's own override, living or not.
 pub fn cause_fall_damage(
     entity: &dyn EntityBase,
@@ -1603,7 +1612,7 @@ pub fn ride_tick(entity: &dyn EntityBase) {
     };
     let base = entity.get_entity();
     base.velocity.store(Vector3::default());
-    set_fall_distance(entity, 0.0);
+    reset_fall_distance(entity);
     position_rider(vehicle.as_ref(), entity);
     if let Some(mob) = entity.get_mob() {
         mob.mob_ride_tick();
@@ -3212,6 +3221,14 @@ impl Entity {
                 world
                     .block_registry
                     .on_entity_collision(block, world, caller, &pos, state, &server);
+                // Vanilla `Entity.onInsideBlock` (`ServerPlayer`: `ENTER_BLOCK`).
+                if let Some(player) = caller.get_player() {
+                    player.trigger_advancement(
+                        crate::entity::player::advancement::trigger::AdvancementTrigger::EnterBlock {
+                            block_id: block.registry_name(),
+                        },
+                    );
+                }
                 true
             },
         );
@@ -3350,7 +3367,7 @@ impl Entity {
         let in_water = in_fluid[0];
 
         if in_water {
-            set_fall_distance(caller, 0.0);
+            reset_fall_distance(caller);
 
             if !self.touching_water.load(Ordering::SeqCst)
                 && !self.first_tick.load(Ordering::Relaxed)
@@ -3726,7 +3743,7 @@ impl Entity {
             pumpkin_world::clip::ClipFluid::Water,
         ));
         if !hit.is_miss {
-            set_fall_distance(caller, 0.0);
+            reset_fall_distance(caller);
         }
     }
 
@@ -6929,7 +6946,7 @@ impl Entity {
             }
             _ => {}
         }
-        set_fall_distance(caller, 0.0);
+        reset_fall_distance(caller);
         self.movement_multiplier.store(multiplier);
     }
 

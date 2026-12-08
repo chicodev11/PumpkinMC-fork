@@ -189,6 +189,20 @@ impl BlockEntity for BeehiveBlockEntity {
             self.release_occupants(world, state, true, Some(player));
             crate::block::blocks::beehive::BeehiveBlock::anger_nearby_bees(world, &self.position);
         }
+        // Vanilla `BeehiveBlock.playerDestroy`: `BEE_NEST_DESTROYED` with the bees still inside
+        // (none once they were released, all of them with Silk Touch).
+        let occupants = self
+            .bees
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .map_or(0, Vec::len);
+        player.trigger_advancement(
+            crate::entity::player::advancement::trigger::AdvancementTrigger::BeeNestDestroyed {
+                block_id: Block::from_state_id(state).registry_name(),
+                num_bees_inside: i32::try_from(occupants).unwrap_or(i32::MAX),
+            },
+        );
     }
 }
 

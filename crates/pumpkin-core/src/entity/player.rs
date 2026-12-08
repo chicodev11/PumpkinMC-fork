@@ -1,6 +1,7 @@
 pub mod advancement;
 pub mod client_move;
 pub mod client_push;
+mod distance_triggers;
 pub mod recipe_book;
 mod shoulders;
 pub mod statistics;
@@ -783,6 +784,16 @@ pub struct Player {
     pub warden_spawn_tracker: std::sync::Mutex<WardenSpawnTracker>,
     pub score: AtomicI32,
     pub spawn_extra_particles_on_fall: AtomicBool,
+    /// Vanilla `ServerPlayer.startingToFallPosition`.
+    pub starting_to_fall_position: AtomicCell<Option<Vector3<f64>>>,
+    /// Vanilla `ServerPlayer.enteredNetherPosition` (saved as `entered_nether_pos`).
+    pub entered_nether_position: AtomicCell<Option<Vector3<f64>>>,
+    /// Vanilla `ServerPlayer.currentExplosionImpactPos` (saved as `last_explosion_impact_pos`).
+    pub current_explosion_impact_pos: AtomicCell<Option<Vector3<f64>>>,
+    /// The type of vanilla `ServerPlayer.currentExplosionCause`.
+    pub current_explosion_cause: AtomicCell<Option<&'static pumpkin_data::entity::EntityType>>,
+    /// Vanilla `ServerPlayer.levitationStartPos` and `levitationStartTime`.
+    pub levitation_start: AtomicCell<Option<(Vector3<f64>, i32)>>,
     /// Paper `setAffectsSpawning`: false hides this player from natural spawning, mob caps,
     /// spawners and mob despawning, like a spectator.
     pub affects_spawning: AtomicBool,
@@ -1175,6 +1186,11 @@ impl Player {
             warden_spawn_tracker: std::sync::Mutex::new(WardenSpawnTracker::default()),
             score: AtomicI32::new(0),
             spawn_extra_particles_on_fall: AtomicBool::new(false),
+            starting_to_fall_position: AtomicCell::new(None),
+            entered_nether_position: AtomicCell::new(None),
+            current_explosion_impact_pos: AtomicCell::new(None),
+            current_explosion_cause: AtomicCell::new(None),
+            levitation_start: AtomicCell::new(None),
             affects_spawning: AtomicBool::new(true),
             flying_fall_damage: AtomicCell::new(None),
             post_effects: std::sync::Mutex::new(Vec::new()),
@@ -2314,7 +2330,7 @@ impl Player {
         }
 
         if is_mace_smash_living {
-            self.living_entity.fall_distance.store(0.0);
+            crate::entity::reset_fall_distance(self);
         }
 
         // Vanilla `ItemStack.postHurtEnemy`: `Weapon.itemDamagePerAttack`.
@@ -4119,6 +4135,9 @@ impl Player {
         self.trigger_advancement(
             crate::entity::player::advancement::trigger::AdvancementTrigger::Tick,
         );
+        // Vanilla `ServerPlayer.tick` after `TICK`: `LEVITATION`, then the fall start.
+        self.tick_levitation_trigger();
+        self.track_start_falling_position();
         if self.tick_counter.load(Ordering::Relaxed) % 20 == 0 {
             self.trigger_advancement(
                 crate::entity::player::advancement::trigger::AdvancementTrigger::Location,
@@ -4481,6 +4500,7 @@ impl Player {
 
     /// Vanilla `ServerPlayer.onExplosionHit`: a wind charge blast spares the fall back down.
     pub fn on_explosion_hit(&self, source_type: Option<&'static pumpkin_data::entity::EntityType>) {
+        self.record_explosion_hit(source_type);
         self.living_entity
             .set_ignore_fall_damage_from_current_impulse(
                 source_type == Some(&pumpkin_data::entity::EntityType::WIND_CHARGE),
@@ -5941,6 +5961,11 @@ impl Player {
                 if matches!(self.client.as_ref(), ClientPlatform::Java(_)) {
                     self.is_changing_dimension.store(true, Ordering::Relaxed);
                 }
+                self.record_entered_nether(
+                    &current_world,
+                    &new_world,
+                    self.living_entity.entity.pos.load(),
+                );
                 let Some(player) = current_world.remove_player(self, false).await else {
                     return;
                 };
@@ -6000,6 +6025,7 @@ impl Player {
                 player.get_entity().set_pos(position);
                 player.get_entity().set_rotation(yaw, pitch);
                 player.get_entity().last_pos.store(position);
+                self.trigger_nether_travel(&current_world, &new_world);
 
                 // Registered after positioning, so spawns carry the new position.
                 new_world.add_arriving_player(&player);
@@ -9760,6 +9786,7 @@ impl EntityBase for Player {
         }
 
         nbt.put_bool("seenCredits", self.seen_credits.load(Ordering::Relaxed));
+        self.write_distance_trigger_nbt(nbt);
         nbt.put_compound(
             "warden_spawn_tracker",
             self.warden_spawn_tracker
@@ -9895,6 +9922,7 @@ impl EntityBase for Player {
             nbt.get_bool("seenCredits").unwrap_or(false),
             Ordering::Relaxed,
         );
+        self.read_distance_trigger_nbt(nbt);
         *self
             .warden_spawn_tracker
             .lock()

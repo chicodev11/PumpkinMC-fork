@@ -115,7 +115,7 @@ fn rider_move_intent(input: i8, yaw: f32) -> Vector3<f64> {
     Vector3::new(x * cos - z * sin, 0.0, z * cos + x * sin)
 }
 
-const fn is_minecart(entity_type: &EntityType) -> bool {
+pub(crate) const fn is_minecart(entity_type: &EntityType) -> bool {
     entity_type.id == EntityType::MINECART.id
         || entity_type.id == EntityType::CHEST_MINECART.id
         || entity_type.id == EntityType::COMMAND_BLOCK_MINECART.id
