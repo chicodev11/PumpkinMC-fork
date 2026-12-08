@@ -6,6 +6,7 @@ use crate::entity::decoration::cushion::CushionEntity;
 use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use crate::server::Server;
+use pumpkin_data::data_component_impl::CustomNameImpl;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::item::Item;
@@ -15,7 +16,6 @@ use pumpkin_data::{Block, BlockDirection};
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
-use pumpkin_util::math::wrap_degrees;
 
 pub struct CushionItem;
 
@@ -86,21 +86,34 @@ impl ItemBehaviour for CushionItem {
             ),
         );
 
-        if !world.is_space_empty(bounding_box)
-            || world
-                .get_entities_at_box(&bounding_box)
-                .iter()
-                .any(|e| e.get_entity().entity_type == &EntityType::CUSHION)
+        // Vanilla `CushionItem.useOn`
+        if !CushionEntity::can_be_placed_at(&world, &bounding_box)
+            || world.get_entities_at_box(&bounding_box).iter().any(|e| {
+                let e = e.get_entity();
+                e.entity_type == &EntityType::CUSHION && !e.is_removed()
+            })
         {
             return BlockActionResult::Fail;
         }
 
+        // `Direction.fromYRot(rotation).toYRot()`
         let (player_yaw, _) = player.rotation();
-        let rotation = ((wrap_degrees(player_yaw) + 45.0) / 90.0).floor() * 90.0;
+        let rotation = (((player_yaw / 90.0 + 0.5).floor() as i32) & 3) as f32 * 90.0;
         let entity = Entity::new(world.clone(), bottom_center, &EntityType::CUSHION);
         entity.set_rotation(rotation, 0.0);
+        // `EntityType.createDefaultStackConfig`: the item's name goes to the cushion
+        if let Some(custom_name) = item.get_data_component::<CustomNameImpl>() {
+            entity.set_custom_name(custom_name.name.clone());
+        }
 
-        let pos = entity.pos.load();
+        let cushion = Arc::new(CushionEntity::new(
+            entity,
+            CushionEntity::color_from_stack(item),
+        ));
+        world.spawn_entity(cushion.clone());
+        cushion.destroy_if_in_fire(cushion.as_ref());
+
+        let pos = cushion.entity.pos.load();
         world.play_sound_fine(
             Sound::EntityCushionPlace,
             SoundCategory::Blocks,
@@ -108,10 +121,13 @@ impl ItemBehaviour for CushionItem {
             0.75,
             0.8,
         );
-
-        let cushion = CushionEntity::new(entity, CushionEntity::color_from_stack(item));
-        world.spawn_entity(Arc::new(cushion));
-        world.emit_game_event(GameEvent::EntityPlace.name(), pos);
+        world.emit_game_event_with_context(
+            GameEvent::EntityPlace.name(),
+            pos,
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(player),
+            },
+        );
         item.decrement_unless_creative(player.gamemode.load(), 1);
         BlockActionResult::Success
     }
