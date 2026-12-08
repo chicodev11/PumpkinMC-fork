@@ -73,6 +73,22 @@ impl<'a> EnvironmentAttributes<'a> {
                     0.0
                 }
             }
+            // Default 0.002, raised by the day timeline (`maximum`) to 1.0 just before dawn.
+            EnvironmentAttribute::GameplayTurtleEggHatchChance => {
+                let default = 0.002;
+                if self.world.dimension.has_skylight && !self.world.dimension.has_fixed_time {
+                    f32::max(
+                        default,
+                        sample_step_float_track(
+                            DayTimeline::TURTLE_EGG_HATCH_CHANCE_KEYFRAMES,
+                            DayTimeline::PERIOD_TICKS,
+                            self.world.get_time_of_day(),
+                        ),
+                    )
+                } else {
+                    default
+                }
+            }
             EnvironmentAttribute::VisualSunAngle => {
                 super::calculate_celestial_angle(self.world.get_time_of_day()) * 360.0
             }

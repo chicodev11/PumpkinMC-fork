@@ -177,20 +177,12 @@ impl BlockBehaviour for TurtleEggBlock {
         if !Self::on_sand(args.world.as_ref(), args.position) {
             return;
         }
-        let time_of_day = (args
-            .world
-            .level_time
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .time_of_day
-            % 24000) as f32
-            / 24000.0;
-        let should_update = if (0.65..=0.69).contains(&time_of_day) {
-            true
-        } else {
-            rand::rng().random_range(0..500) == 0
-        };
-        if !should_update {
+        // Vanilla `shouldUpdateHatchLevel`: the `turtle_egg_hatch_chance` environment attribute.
+        let chance = args.world.environment_attributes().get_value_f32(
+            pumpkin_data::environment_attribute::EnvironmentAttribute::GameplayTurtleEggHatchChance,
+            args.position,
+        );
+        if !(chance > 0.0 && rand::rng().random::<f32>() < chance) {
             return;
         }
 
