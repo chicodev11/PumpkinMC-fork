@@ -302,8 +302,17 @@ impl MobSpawnerBlockEntity {
                     );
                 }
                 spawn_data.equip(world, entity.as_ref());
+                let placed = entity.clone();
                 world.spawn_entity(entity);
                 world.sync_world_event(WorldEvent::ParticlesMobblockSpawn, position, 0);
+                // Vanilla `BaseSpawner.serverTick`
+                world.emit_game_event_with_context(
+                    pumpkin_data::game_event::GameEvent::EntityPlace.name(),
+                    placed.get_entity().block_pos.load().to_centered_f64(),
+                    &crate::world::game_event::GameEventContext {
+                        source_entity: Some(placed.as_ref()),
+                    },
+                );
                 spawned_any = true;
             }
             if spawned_any || cancelled_any {

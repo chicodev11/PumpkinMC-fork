@@ -7053,6 +7053,17 @@ impl World {
                     .map(|entity| (player, entity))
             });
         let broken_state_id = self.set_block_state(position, new_state_id, flags);
+        // Vanilla `Block.playerWillDestroy` / `Level.destroyBlock`: the break is heard
+        if broken_state_id != new_state_id {
+            self.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+                position.to_centered_f64(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: cause
+                        .map(|player| player.as_ref() as &dyn crate::entity::EntityBase),
+                },
+            );
+        }
         if let Some((player, entity)) = block_entity
             && let Some(tool) = tool
         {

@@ -664,6 +664,14 @@ impl BlockBehaviour for SignBlock {
                 if !args.player.has_infinite_materials() {
                     args.item_stack.decrement(1);
                 }
+                // Vanilla `SignBlock.useItemOn`
+                args.world.emit_game_event_with_context(
+                    pumpkin_data::game_event::GameEvent::BlockChange.name(),
+                    args.position.to_centered_f64(),
+                    &crate::world::game_event::GameEventContext {
+                        source_entity: Some(args.player.as_ref()),
+                    },
+                );
                 return BlockActionResult::Success;
             }
         }

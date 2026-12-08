@@ -136,6 +136,15 @@ impl FireworkRocketEntity {
             EntityStatus::FireworksExplode,
             ActorEventID::FireworksExplode,
         );
+        // Vanilla `explode`: heard with the owner as source
+        let owner = self.entity.owner.get(world);
+        world.emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::Explode.name(),
+            entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: owner.as_deref(),
+            },
+        );
         self.deal_explosion_damage(world);
 
         entity.remove();

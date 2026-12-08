@@ -75,6 +75,11 @@ impl TurtleEggBlock {
             let mut new_props = props;
             new_props.eggs -= 1;
             world.set_block_state(pos, new_props.to_state_id(block), BlockFlags::NOTIFY_ALL);
+            // Vanilla `decreaseEggs`
+            world.emit_game_event(
+                pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+                pos.to_centered_f64(),
+            );
         }
     }
 
@@ -198,6 +203,11 @@ impl BlockBehaviour for TurtleEggBlock {
                 args.position,
                 props.to_state_id(args.block),
                 BlockFlags::NOTIFY_LISTENERS,
+            );
+            // Vanilla `randomTick`
+            args.world.emit_game_event(
+                pumpkin_data::game_event::GameEvent::BlockChange.name(),
+                args.position.to_centered_f64(),
             );
 
             args.world.play_sound(

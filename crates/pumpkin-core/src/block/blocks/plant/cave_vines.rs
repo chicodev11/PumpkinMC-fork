@@ -184,6 +184,14 @@ impl BlockBehaviour for CaveVinesBlock {
                     props.to_state_id(args.block),
                     BlockFlags::NOTIFY_ALL,
                 );
+                // Vanilla `CaveVines.use`
+                args.world.emit_game_event_with_context(
+                    pumpkin_data::game_event::GameEvent::BlockChange.name(),
+                    args.position.to_centered_f64(),
+                    &crate::world::game_event::GameEventContext {
+                        source_entity: Some(args.player.as_ref()),
+                    },
+                );
                 return BlockActionResult::SuccessServer;
             }
         } else if args.block == &Block::CAVE_VINES_PLANT {
@@ -203,6 +211,14 @@ impl BlockBehaviour for CaveVinesBlock {
                     args.position,
                     props.to_state_id(args.block),
                     BlockFlags::NOTIFY_ALL,
+                );
+                // Vanilla `CaveVines.use`
+                args.world.emit_game_event_with_context(
+                    pumpkin_data::game_event::GameEvent::BlockChange.name(),
+                    args.position.to_centered_f64(),
+                    &crate::world::game_event::GameEventContext {
+                        source_entity: Some(args.player.as_ref()),
+                    },
                 );
                 return BlockActionResult::SuccessServer;
             }
