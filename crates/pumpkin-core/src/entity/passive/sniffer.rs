@@ -447,6 +447,17 @@ impl Mob for SnifferEntity {
     /// Vanilla `Sniffer.tick`; the searching sound and digging particles are client side.
     fn mob_tick(&self, _caller: &dyn EntityBase) {
         if self.get_state() == SnifferState::Digging {
+            // Vanilla `emitDiggingParticles`: the digging is heard every 10 ticks
+            let entity = self.get_entity();
+            if entity.tick_count.load(Ordering::Relaxed) % 10 == 0 {
+                entity.world.load().emit_game_event_with_context(
+                    pumpkin_data::game_event::GameEvent::EntityAction.name(),
+                    self.get_head_block().to_centered_f64(),
+                    &crate::world::game_event::GameEventContext {
+                        source_entity: Some(self),
+                    },
+                );
+            }
             self.drop_seed();
         }
     }

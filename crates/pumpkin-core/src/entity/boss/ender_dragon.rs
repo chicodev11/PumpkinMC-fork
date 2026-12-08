@@ -589,6 +589,14 @@ impl EnderDragonEntity {
             }
             self.end_fight();
             entity.remove();
+            // Vanilla `tickDeath`
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::EntityDie.name(),
+                entity.pos.load(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(self),
+                },
+            );
         }
     }
 
@@ -629,7 +637,16 @@ impl Mob for EnderDragonEntity {
         if damage_type == DamageType::GENERIC_KILL {
             self.update_fight();
             self.end_fight();
-            self.mob_entity.living_entity.entity.remove();
+            let entity = &self.mob_entity.living_entity.entity;
+            entity.remove();
+            // Vanilla `kill`
+            entity.world.load().emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::EntityDie.name(),
+                entity.pos.load(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(self),
+                },
+            );
         } else if !self.phase_type().is_sitting() {
             self.mob_entity.living_entity.set_health(1.0);
             self.set_phase(EnderDragonPhase::Dying);

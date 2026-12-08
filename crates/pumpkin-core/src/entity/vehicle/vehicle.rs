@@ -228,6 +228,14 @@ impl VehicleEntity {
         }
 
         let new_strength = self.apply_damage_wobble(amount);
+        // Vanilla `VehicleEntity.hurtServer`: heard with the attacker as source
+        self.entity.world.load().emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::EntityDamage.name(),
+            self.entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: source,
+            },
+        );
 
         let is_creative = source
             .and_then(|s| s.get_player())

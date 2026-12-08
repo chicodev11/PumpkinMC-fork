@@ -201,6 +201,14 @@ impl ArmadilloEntity {
             self.mob_entity.reset_love_ticks();
             let entity = self.get_entity();
             let world = entity.world.load();
+            // Vanilla `rollUp`
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::EntityAction.name(),
+                entity.pos.load(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(self),
+                },
+            );
             world.play_sound(
                 Sound::EntityArmadilloRoll,
                 SoundCategory::Neutral,
@@ -214,6 +222,14 @@ impl ArmadilloEntity {
         if self.is_scared() {
             let entity = self.get_entity();
             let world = entity.world.load();
+            // Vanilla `rollOut`
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::EntityAction.name(),
+                entity.pos.load(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(self),
+                },
+            );
             world.play_sound(
                 Sound::EntityArmadilloUnrollFinish,
                 SoundCategory::Neutral,

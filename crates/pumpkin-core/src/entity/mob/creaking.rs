@@ -210,14 +210,28 @@ impl CreakingEntity {
         self.mob_entity.post_to_brain(Box::new(move |tick| {
             tick.state.set(types::ATTACK_TARGET, target);
         }));
+        self.emit_action();
         self.play_sound(Sound::EntityCreakingActivate);
         self.set_is_active(true);
+    }
+
+    /// Vanilla `gameEvent(ENTITY_ACTION)`.
+    fn emit_action(&self) {
+        let entity = &self.mob_entity.living_entity.entity;
+        entity.world.load().emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::EntityAction.name(),
+            entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(self),
+            },
+        );
     }
 
     pub fn deactivate(&self) {
         self.mob_entity.post_to_brain(Box::new(|tick| {
             tick.state.erase(types::ATTACK_TARGET.id());
         }));
+        self.emit_action();
         self.play_sound(Sound::EntityCreakingDeactivate);
         self.set_is_active(false);
     }
@@ -555,6 +569,8 @@ impl Mob for CreakingEntity {
         let now_can_move = self.check_can_move();
 
         if now_can_move != can_move {
+            // Vanilla `aiStep`
+            self.emit_action();
             let world = entity.world.load();
             if now_can_move {
                 world.play_sound_fine(
@@ -610,6 +626,8 @@ impl Mob for CreakingEntity {
                     entity.chunk_pos.load(),
                     &CEntityStatus::new(entity.entity_id, 66),
                 );
+                // Vanilla `hurtServer`
+                self.emit_action();
 
                 if let Some(home_pos) = self.get_home_pos()
                     && let Some(be) = world.get_block_entity(&home_pos)

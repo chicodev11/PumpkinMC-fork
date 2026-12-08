@@ -192,6 +192,13 @@ impl ShulkerEntity {
                 1.0,
                 1.0,
             );
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::ContainerClose.name(),
+                pos,
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(self),
+                },
+            );
         } else if self.peek_amount.load(Ordering::Relaxed) == 0 {
             world.play_sound_fine(
                 Sound::EntityShulkerOpen,
@@ -199,6 +206,13 @@ impl ShulkerEntity {
                 &pos,
                 1.0,
                 1.0,
+            );
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::ContainerOpen.name(),
+                pos,
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(self),
+                },
             );
         }
 

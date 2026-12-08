@@ -329,6 +329,14 @@ impl Mob for WitchEntity {
                         None,
                         None,
                     );
+                    // Vanilla `Witch.aiStep`
+                    world.emit_game_event_with_context(
+                        pumpkin_data::game_event::GameEvent::Drink.name(),
+                        entity.pos.load(),
+                        &crate::world::game_event::GameEventContext {
+                            source_entity: Some(caller),
+                        },
+                    );
                 }
             }
         } else {
