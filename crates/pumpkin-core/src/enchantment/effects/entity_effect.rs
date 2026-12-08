@@ -291,7 +291,8 @@ impl EnchantmentEntityEffectExt for EnchantmentEntityEffect {
                     position,
                 );
             }
-            Self::Other => {}
+            // Location-based only (`EnchantmentHelper::location_effect_changed`).
+            Self::Attribute(_) | Self::Other => {}
         }
     }
 }

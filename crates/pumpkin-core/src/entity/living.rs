@@ -187,6 +187,14 @@ pub struct LivingEntity {
     /// Modifier ids applied from the current item in each equipment slot.
     /// Used to remove them on unequip without the previous stack.
     equipment_attribute_modifier_ids: std::sync::Mutex<FxHashMap<EquipmentSlot, Vec<(u8, String)>>>,
+    /// Vanilla `LivingEntity.activeLocationDependentEnchantments`: per slot, the enchantments
+    /// whose location-changed effects (by index) are currently on.
+    pub active_location_enchantments: std::sync::Mutex<
+        FxHashMap<
+            EquipmentSlot,
+            Vec<(&'static pumpkin_data::enchantment::Enchantment, Vec<usize>)>,
+        >,
+    >,
 }
 
 #[derive(Clone)]
@@ -596,6 +604,7 @@ impl LivingEntity {
             auto_spin_attack_dmg: AtomicCell::new(0.0),
             auto_spin_attack_item_stack: std::sync::Mutex::new(None),
             equipment_attribute_modifier_ids: std::sync::Mutex::new(FxHashMap::default()),
+            active_location_enchantments: std::sync::Mutex::new(FxHashMap::default()),
         }
     }
 
@@ -680,32 +689,10 @@ impl LivingEntity {
         None
     }
 
-    /// Triggers location-based enchantment effects (e.g. Frost Walker) when the entity's block position changes.
+    /// Vanilla `LivingEntity.onChangedBlock`: location-changed enchantment effects of every
+    /// equipped item (Frost Walker, Soul Speed).
     pub fn on_changed_block(&self, caller: &dyn EntityBase, _pos: BlockPos) {
-        let pos_f64 = self.entity.pos.load();
-        if let Some(player) = caller.get_player() {
-            let boots = player.inventory.get_slot(36);
-            if !boots.is_empty() {
-                crate::enchantment::EnchantmentHelper::on_location_changed(
-                    &self.entity,
-                    &boots,
-                    pos_f64,
-                );
-            }
-        } else {
-            let boots = self
-                .entity_equipment
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .get(&EquipmentSlot::FEET);
-            if !boots.is_empty() {
-                crate::enchantment::EnchantmentHelper::on_location_changed(
-                    &self.entity,
-                    &boots,
-                    pos_f64,
-                );
-            }
-        }
+        crate::enchantment::EnchantmentHelper::run_location_changed_effects(caller, self);
     }
 
     /// Vanilla `EntityEquipment.tick` from `LivingEntity.aiStep`: `Item.inventoryTick` for
@@ -760,19 +747,24 @@ impl LivingEntity {
             });
         self.apply_and_send_equipment_attribute_modifiers(equipment);
 
-        if equipment
-            .iter()
-            .any(|(slot, _)| *slot == EquipmentSlot::FEET)
-        {
-            let pos_f64 = self.entity.pos.load();
-            for (slot, stack) in equipment {
-                if *slot == EquipmentSlot::FEET && !stack.is_empty() {
-                    crate::enchantment::EnchantmentHelper::on_location_changed(
-                        &self.entity,
-                        stack,
-                        pos_f64,
-                    );
-                }
+        // Vanilla `collectEquipmentChanges`: the old item's location-based effects stop and the
+        // new item's run.
+        let world = self.entity.world.load_full();
+        let caller = world
+            .get_player_by_id(self.entity.entity_id)
+            .map(|player| player as Arc<dyn EntityBase>)
+            .or_else(|| world.get_entity_by_id(self.entity.entity_id));
+        for (slot, stack) in equipment {
+            crate::enchantment::EnchantmentHelper::stop_location_based_effects_in_slot(self, slot);
+            if let Some(caller) = &caller
+                && !stack.is_empty()
+            {
+                crate::enchantment::EnchantmentHelper::run_location_changed_effects_in_slot(
+                    caller.as_ref(),
+                    self,
+                    stack,
+                    slot,
+                );
             }
         }
 
@@ -6401,7 +6393,7 @@ fn push_unique_attribute(touched: &mut Vec<Attributes>, attr: &Attributes) {
 }
 
 /// Vanilla `EquipmentSlot.getSerializedName`.
-fn equipment_slot_name(slot: &EquipmentSlot) -> &str {
+pub(crate) fn equipment_slot_name(slot: &EquipmentSlot) -> &str {
     match slot {
         EquipmentSlot::MainHand(d)
         | EquipmentSlot::OffHand(d)

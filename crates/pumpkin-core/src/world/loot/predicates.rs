@@ -161,16 +161,39 @@ fn entity_matches(
                     },
                 )
             }
+            // Vanilla `SteppingOnPredicate`: only on the ground, at the centre of `getOnPos`.
             "stepping_on" => {
-                let pos = entity.get_entity().pos.load();
-                let stepping_pos = pos.add_raw(0.0, -0.200_000_002_980_232_24, 0.0);
-                let world_arc = entity.get_entity().world.load();
+                let base = entity.get_entity();
+                if !base.on_ground.load(Ordering::Relaxed) {
+                    return false;
+                }
+                let stepping_pos = base.get_on_pos().to_centered_f64();
+                let world_arc = base.world.load();
                 let world = params.world.unwrap_or(&world_arc);
                 matches_location(
                     [0, 0, 0],
                     expected,
                     &LootContextParameters {
                         position: Some(stepping_pos),
+                        world: Some(world),
+                        ..params.clone()
+                    },
+                )
+            }
+            // Vanilla `MovementAffectedByPredicate`: the centre of
+            // `getBlockPosBelowThatAffectsMyMovement`.
+            "movement_affected_by" => {
+                let base = entity.get_entity();
+                let pos = base
+                    .get_block_pos_below_that_affects_my_movement()
+                    .to_centered_f64();
+                let world_arc = base.world.load();
+                let world = params.world.unwrap_or(&world_arc);
+                matches_location(
+                    [0, 0, 0],
+                    expected,
+                    &LootContextParameters {
+                        position: Some(pos),
                         world: Some(world),
                         ..params.clone()
                     },

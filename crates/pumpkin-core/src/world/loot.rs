@@ -39,6 +39,8 @@ pub struct LootContextParameters<'a> {
     pub is_on_fire: Option<bool>,
     pub direct_attacker_weapon: Option<ItemStack>,
     pub enchantment_level: Option<i32>,
+    /// Vanilla `ENCHANTMENT_ACTIVE`: whether a location-changed effect was already on.
+    pub enchantment_active: Option<bool>,
     /// Vanilla `ADDITIONAL_COST_COMPONENT_ALLOWED` (villager trades): enchant functions with
     /// `include_additional_cost_component` record their extra price.
     pub additional_cost_allowed: bool,
@@ -162,6 +164,9 @@ fn check_dynamic_condition(
         DynamicLootCondition::EntityProperties { target, predicate } => {
             predicates::matches_entity(*target, predicate, params)
         }
+        DynamicLootCondition::EnchantmentActiveCheck { active } => {
+            params.enchantment_active == Some(*active)
+        }
         DynamicLootCondition::DamageSourceTag { tag, expected } => params
             .damage_type
             .is_some_and(|damage| damage.is_tagged_with(tag) == Some(*expected)),
@@ -262,6 +267,9 @@ fn check_condition(
         } => weather_matches(params, raining, thundering),
         LootCondition::EntityProperties { target, predicate } => {
             predicates::matches_entity(target, predicate, params)
+        }
+        LootCondition::EnchantmentActiveCheck { active } => {
+            params.enchantment_active == Some(active)
         }
         LootCondition::DamageSourceTag { tag, expected } => params
             .damage_type

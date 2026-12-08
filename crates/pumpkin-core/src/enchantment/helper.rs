@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use crate::enchantment::effects::{DamageEntity, EnchantmentEntityEffectExt};
+use crate::entity::attributes::{Modifier, ModifierOperation};
 use crate::entity::living::{LivingEntity, attribute_modifier_slot_matches};
 use crate::entity::player::Player;
 use crate::entity::projectile::arrow::ArrowEntity;
@@ -8,6 +9,7 @@ use crate::entity::{Entity, EntityBase};
 use crate::world::World;
 use crate::world::loot::LootContextParameters;
 use pumpkin_data::damage::DamageType;
+use pumpkin_data::data_component_impl::Operation;
 use pumpkin_data::data_component_impl::{EnchantmentsImpl, EquipmentSlot};
 use pumpkin_data::enchantment::{Enchantment, EnchantmentEntityEffect, EnchantmentTarget};
 use pumpkin_data::entity::EntityType;
@@ -698,20 +700,272 @@ impl EnchantmentHelper {
         protection
     }
 
-    /// Applies location-changed enchantment effects (e.g. Frost Walker replacing water with frosted ice).
-    pub fn on_location_changed(
-        entity: &Entity,
-        item: &ItemStack,
-        position: pumpkin_util::math::vector3::Vector3<f64>,
+    /// Vanilla `EnchantmentHelper.runLocationChangedEffects(ServerLevel, LivingEntity)`.
+    pub fn run_location_changed_effects(caller: &dyn EntityBase, living: &LivingEntity) {
+        for (slot, stack) in Self::equipped_stacks(living, caller.get_player()) {
+            Self::run_location_changed_effects_in_slot(caller, living, &stack, &slot);
+        }
+    }
+
+    /// Vanilla `EnchantmentHelper.runLocationChangedEffects(ServerLevel, ItemStack, LivingEntity,
+    /// EquipmentSlot)`.
+    pub fn run_location_changed_effects_in_slot(
+        caller: &dyn EntityBase,
+        living: &LivingEntity,
+        stack: &ItemStack,
+        slot: &EquipmentSlot,
     ) {
-        let world = entity.world.load_full();
-        Self::run_iteration_on_item(item, |enchantment, level| {
-            for conditional_effect in enchantment.effects.location_changed {
-                conditional_effect
-                    .effect
-                    .apply(&world, level, None, Some(entity), position);
-            }
+        let world = living.entity.world.load_full();
+        Self::run_iteration_on_item(stack, |enchantment, level| {
+            Self::enchantment_location_changed(&world, caller, living, enchantment, level, slot);
         });
+    }
+
+    fn active_location_effects(
+        living: &LivingEntity,
+        slot: &EquipmentSlot,
+        enchantment: &'static Enchantment,
+    ) -> Vec<usize> {
+        living
+            .active_location_enchantments
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(slot)
+            .and_then(|active| active.iter().find(|(e, _)| e.id == enchantment.id))
+            .map(|(_, effects)| effects.clone())
+            .unwrap_or_default()
+    }
+
+    /// Records whether location-changed effect `index` of `enchantment` in `slot` is on;
+    /// empty entries are dropped like vanilla's.
+    fn set_location_effect_active(
+        living: &LivingEntity,
+        slot: &EquipmentSlot,
+        enchantment: &'static Enchantment,
+        index: usize,
+        active: bool,
+    ) -> bool {
+        let mut map = living
+            .active_location_enchantments
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let entries = map.entry(slot.clone()).or_default();
+        let position = entries.iter().position(|(e, _)| e.id == enchantment.id);
+        let changed = match (position, active) {
+            (Some(i), true) => {
+                if entries[i].1.contains(&index) {
+                    false
+                } else {
+                    entries[i].1.push(index);
+                    true
+                }
+            }
+            (None, true) => {
+                entries.push((enchantment, vec![index]));
+                true
+            }
+            (Some(i), false) => {
+                let before = entries[i].1.len();
+                entries[i].1.retain(|&e| e != index);
+                let changed = entries[i].1.len() != before;
+                if entries[i].1.is_empty() {
+                    entries.remove(i);
+                }
+                changed
+            }
+            (None, false) => false,
+        };
+        if entries.is_empty() {
+            map.remove(slot);
+        }
+        changed
+    }
+
+    /// Vanilla `Enchantment.runLocationChangedEffects`.
+    fn enchantment_location_changed(
+        world: &Arc<World>,
+        caller: &dyn EntityBase,
+        living: &LivingEntity,
+        enchantment: &'static Enchantment,
+        level: i32,
+        slot: &EquipmentSlot,
+    ) {
+        if !enchantment
+            .slots
+            .iter()
+            .any(|s| attribute_modifier_slot_matches(s, slot))
+        {
+            let removed = {
+                let mut map = living
+                    .active_location_enchantments
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let removed = map.get_mut(slot).and_then(|entries| {
+                    entries
+                        .iter()
+                        .position(|(e, _)| e.id == enchantment.id)
+                        .map(|i| entries.remove(i).1)
+                });
+                if map.get(slot).is_some_and(Vec::is_empty) {
+                    map.remove(slot);
+                }
+                removed
+            };
+            for index in removed.unwrap_or_default() {
+                if let Some(effect) = enchantment.effects.location_changed.get(index) {
+                    Self::location_effect_deactivated(&effect.effect, living, slot);
+                }
+            }
+            return;
+        }
+
+        let position = living.entity.pos.load();
+        for (index, conditional) in enchantment.effects.location_changed.iter().enumerate() {
+            let was_active =
+                Self::active_location_effects(living, slot, enchantment).contains(&index);
+            let params = LootContextParameters {
+                world: Some(world),
+                this_entity: Some(caller),
+                position: Some(position),
+                enchantment_level: Some(level),
+                enchantment_active: Some(was_active),
+                ..Default::default()
+            };
+            let matches = conditional.requirements.is_none_or(|requirements| {
+                crate::world::loot::test_loot_condition(requirements, &params)
+            });
+            if matches {
+                if !was_active {
+                    Self::set_location_effect_active(living, slot, enchantment, index, true);
+                }
+                Self::location_effect_changed(
+                    world,
+                    level,
+                    &conditional.effect,
+                    caller,
+                    living,
+                    slot,
+                    position,
+                    !was_active,
+                );
+            } else if Self::set_location_effect_active(living, slot, enchantment, index, false) {
+                Self::location_effect_deactivated(&conditional.effect, living, slot);
+            }
+        }
+    }
+
+    /// Vanilla `EnchantmentLocationBasedEffect.onChangedBlock`: attributes only go on when the
+    /// effect becomes active; entity effects run every time.
+    #[allow(clippy::too_many_arguments)]
+    fn location_effect_changed(
+        world: &Arc<World>,
+        level: i32,
+        effect: &EnchantmentEntityEffect,
+        caller: &dyn EntityBase,
+        living: &LivingEntity,
+        slot: &EquipmentSlot,
+        position: Vector3<f64>,
+        newly_active: bool,
+    ) {
+        match effect {
+            EnchantmentEntityEffect::AllOf(effects) => {
+                for effect in *effects {
+                    Self::location_effect_changed(
+                        world,
+                        level,
+                        effect,
+                        caller,
+                        living,
+                        slot,
+                        position,
+                        newly_active,
+                    );
+                }
+            }
+            EnchantmentEntityEffect::Attribute(attribute) => {
+                if newly_active {
+                    let id = format!(
+                        "{}/{}",
+                        attribute.id,
+                        crate::entity::living::equipment_slot_name(slot)
+                    );
+                    let amount = f64::from(attribute.amount.calculate(level));
+                    let operation = match attribute.operation {
+                        Operation::AddValue => ModifierOperation::Add,
+                        Operation::AddMultipliedBase => ModifierOperation::MultiplyBase,
+                        Operation::AddMultipliedTotal => ModifierOperation::MultiplyTotal,
+                    };
+                    living.update_attribute(attribute.attribute, |instance| {
+                        instance.add_or_replace_modifier(Modifier {
+                            id,
+                            amount,
+                            operation,
+                        });
+                    });
+                }
+            }
+            EnchantmentEntityEffect::ChangeItemDamage { amount } => {
+                living.damage_equipped_item(world, slot, amount.calculate(level) as i32);
+            }
+            _ => effect.apply(world, level, None, Some(caller.get_entity()), position),
+        }
+    }
+
+    /// Vanilla `EnchantmentLocationBasedEffect.onDeactivated`: only attributes undo anything.
+    fn location_effect_deactivated(
+        effect: &EnchantmentEntityEffect,
+        living: &LivingEntity,
+        slot: &EquipmentSlot,
+    ) {
+        match effect {
+            EnchantmentEntityEffect::AllOf(effects) => {
+                for effect in *effects {
+                    Self::location_effect_deactivated(effect, living, slot);
+                }
+            }
+            EnchantmentEntityEffect::Attribute(attribute) => {
+                let id = format!(
+                    "{}/{}",
+                    attribute.id,
+                    crate::entity::living::equipment_slot_name(slot)
+                );
+                living.update_attribute(attribute.attribute, |instance| {
+                    instance.remove_modifier(&id);
+                });
+            }
+            _ => {}
+        }
+    }
+
+    /// Vanilla `EnchantmentHelper.stopLocationBasedEffects(ItemStack, LivingEntity,
+    /// EquipmentSlot)`: every effect still on in `slot` is turned off.
+    pub fn stop_location_based_effects_in_slot(living: &LivingEntity, slot: &EquipmentSlot) {
+        let removed = living
+            .active_location_enchantments
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(slot);
+        for (enchantment, indices) in removed.unwrap_or_default() {
+            for index in indices {
+                if let Some(effect) = enchantment.effects.location_changed.get(index) {
+                    Self::location_effect_deactivated(&effect.effect, living, slot);
+                }
+            }
+        }
+    }
+
+    /// Vanilla `EnchantmentHelper.stopLocationBasedEffects(LivingEntity)`.
+    pub fn stop_location_based_effects(living: &LivingEntity) {
+        let slots: Vec<EquipmentSlot> = living
+            .active_location_enchantments
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .keys()
+            .cloned()
+            .collect();
+        for slot in slots {
+            Self::stop_location_based_effects_in_slot(living, &slot);
+        }
     }
 
     /// Applies hit-block enchantment effects.
