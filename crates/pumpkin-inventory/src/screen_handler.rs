@@ -173,6 +173,10 @@ pub trait InventoryPlayer: Send + Sync {
     /// Sets the player's enchantment seed.
     fn set_enchantment_seed(&self, seed: i32);
 
+    /// Vanilla `Entity.playSound` from the player (bundle clicks); a player's own client
+    /// predicts these, so others hear it.
+    fn play_sound(&self, _sound: pumpkin_data::sound::Sound, _volume: f32, _pitch: f32) {}
+
     /// Sends a full container content packet.
     fn enqueue_inventory_packet(
         &self,
@@ -1142,6 +1146,7 @@ pub trait ScreenHandler: Send + Sync {
                     .is_some()
                 {
                     if click_type == MouseClick::Left && !slot_stack.is_empty() {
+                        let mut inserted = false;
                         if can_grab
                             && slot.can_take_items(player)
                             && pumpkin_data::data_component_impl::BundleContentsImpl::can_item_be_in_bundle(&slot_stack)
@@ -1156,9 +1161,12 @@ pub trait ScreenHandler: Send + Sync {
                                     && let Some(bundle) = cursor_stack.get_data_component_mut::<pumpkin_data::data_component_impl::BundleContentsImpl>()
                                 {
                                     bundle.try_insert(&mut taken);
+                                    inserted = true;
                                 }
                             }
                         }
+                        // `BundleItem.playInsertSound` / `playInsertFailSound`
+                        play_bundle_insert_sound(player, inserted);
                         slot.mark_dirty();
                         return;
                     } else if click_type == MouseClick::Right && slot_stack.is_empty() {
@@ -1174,6 +1182,7 @@ pub trait ScreenHandler: Send + Sync {
                             if !remainder.is_empty() {
                                 bundle.try_insert(&mut remainder);
                             }
+                            play_bundle_remove_sound(player);
                         }
                         slot.mark_dirty();
                         return;
@@ -1203,6 +1212,7 @@ pub trait ScreenHandler: Send + Sync {
                             }
                         }
                     } else if click_type == MouseClick::Left && !cursor_stack.is_empty() {
+                        let mut inserted = false;
                         if can_put
                             && slot.allow_modification(player)
                             && slot.can_insert(&cursor_stack)
@@ -1215,8 +1225,10 @@ pub trait ScreenHandler: Send + Sync {
                                     *cursor_stack = ItemStack::EMPTY.clone();
                                 }
                                 slot.set_stack(inner_slot_stack);
+                                inserted = true;
                             }
                         }
+                        play_bundle_insert_sound(player, inserted);
                         slot.mark_dirty();
                         return;
                     } else if click_type == MouseClick::Right && cursor_stack.is_empty() {
@@ -1225,6 +1237,7 @@ pub trait ScreenHandler: Send + Sync {
                             if let Some(bundle) = inner_slot_stack.get_data_component_mut::<pumpkin_data::data_component_impl::BundleContentsImpl>()
                                 && let Some(extracted) = bundle.try_extract()
                             {
+                                play_bundle_remove_sound(player);
                                 *cursor_stack = extracted;
                                 slot.set_stack(inner_slot_stack);
                             }
@@ -1573,4 +1586,27 @@ impl ScreenHandlerBehaviour {
         self.revision.fetch_add(1, Ordering::Relaxed);
         self.revision.fetch_and(32767, Ordering::Relaxed) & 32767
     }
+}
+
+/// Vanilla `BundleItem.playInsertSound` (volume 0.8, pitch 0.8 + 0.4 * random) or
+/// `playInsertFailSound`.
+fn play_bundle_insert_sound(player: &dyn InventoryPlayer, inserted: bool) {
+    if inserted {
+        player.play_sound(
+            pumpkin_data::sound::Sound::ItemBundleInsert,
+            0.8,
+            rand::random::<f32>().mul_add(0.4, 0.8),
+        );
+    } else {
+        player.play_sound(pumpkin_data::sound::Sound::ItemBundleInsertFail, 1.0, 1.0);
+    }
+}
+
+/// Vanilla `BundleItem.playRemoveOneSound`.
+fn play_bundle_remove_sound(player: &dyn InventoryPlayer) {
+    player.play_sound(
+        pumpkin_data::sound::Sound::ItemBundleRemoveOne,
+        0.8,
+        rand::random::<f32>().mul_add(0.4, 0.8),
+    );
 }

@@ -10483,6 +10483,10 @@ impl InventoryPlayer for Player {
         self
     }
 
+    fn play_sound(&self, sound: pumpkin_data::sound::Sound, volume: f32, pitch: f32) {
+        self.play_entity_sound(sound, volume, pitch);
+    }
+
     fn cannot_take_items_back(&self) -> bool {
         !self.living_entity.entity.is_alive() || self.client.closed()
     }
