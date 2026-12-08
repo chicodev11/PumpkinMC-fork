@@ -4356,6 +4356,10 @@ impl LivingEntity {
     }
 
     fn death_sound(&self, entity: &dyn EntityBase) -> Sound {
+        // Vanilla `Player.getDeathSound`.
+        if entity.get_player().is_some() {
+            return Sound::EntityPlayerDeath;
+        }
         if let Some(sound_source) = entity.get_mob().and_then(|x| x.as_custom_sound())
             && let Some(audio) = sound_source.death_sound()
         {

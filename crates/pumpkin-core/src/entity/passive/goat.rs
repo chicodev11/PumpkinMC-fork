@@ -196,6 +196,10 @@ impl Animal for GoatEntity {
 }
 
 impl Mob for GoatEntity {
+    fn as_custom_sound(&self) -> Option<&dyn crate::entity::custom_sound::CustomSound> {
+        Some(self)
+    }
+
     fn get_ambient_sound(&self) -> Option<pumpkin_data::sound::Sound> {
         Some(if self.is_screaming() {
             pumpkin_data::sound::Sound::EntityGoatScreamingAmbient
@@ -334,5 +338,20 @@ impl Mob for GoatEntity {
             self.play_eating_sound();
         }
         consumed
+    }
+}
+
+impl crate::entity::custom_sound::CustomSound for GoatEntity {
+    fn death_sound(&self) -> Option<pumpkin_data::sound::Sound> {
+        None
+    }
+
+    /// Vanilla `Goat.getHurtSound`: screaming goats have their own.
+    fn hurt_sound(&self) -> Option<pumpkin_data::sound::Sound> {
+        Some(if self.is_screaming() {
+            pumpkin_data::sound::Sound::EntityGoatScreamingHurt
+        } else {
+            pumpkin_data::sound::Sound::EntityGoatHurt
+        })
     }
 }

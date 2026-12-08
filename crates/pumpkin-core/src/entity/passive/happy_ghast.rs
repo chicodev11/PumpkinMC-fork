@@ -503,6 +503,10 @@ impl Animal for HappyGhastEntity {
 }
 
 impl Mob for HappyGhastEntity {
+    fn as_custom_sound(&self) -> Option<&dyn crate::entity::custom_sound::CustomSound> {
+        Some(self)
+    }
+
     /// Vanilla `HappyGhast.getWalkTargetValue`: prefers air two blocks above the ground.
     fn get_walk_target_value(&self, pos: &pumpkin_util::math::position::BlockPos) -> f32 {
         let world = self.get_entity().world.load();
@@ -745,5 +749,34 @@ impl Mob for HappyGhastEntity {
             return true;
         }
         self.animal_interact(player, item_stack)
+    }
+}
+
+impl crate::entity::custom_sound::CustomSound for HappyGhastEntity {
+    /// Vanilla `HappyGhast.getDeathSound`: ghastlings have their own.
+    fn death_sound(&self) -> Option<pumpkin_data::sound::Sound> {
+        Some(if self.get_mob_entity().living_entity.is_baby() {
+            pumpkin_data::sound::Sound::EntityGhastlingDeath
+        } else {
+            pumpkin_data::sound::Sound::EntityHappyGhastDeath
+        })
+    }
+
+    /// Vanilla `HappyGhast.getHurtSound`.
+    fn hurt_sound(&self) -> Option<pumpkin_data::sound::Sound> {
+        Some(if self.get_mob_entity().living_entity.is_baby() {
+            pumpkin_data::sound::Sound::EntityGhastlingHurt
+        } else {
+            pumpkin_data::sound::Sound::EntityHappyGhastHurt
+        })
+    }
+
+    /// Vanilla `HappyGhast.getSoundVolume`: 1 for ghastlings, 4 for grown ones.
+    fn sound_volume(&self) -> f32 {
+        if self.get_mob_entity().living_entity.is_baby() {
+            1.0
+        } else {
+            4.0
+        }
     }
 }
