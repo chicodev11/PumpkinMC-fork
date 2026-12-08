@@ -4212,9 +4212,35 @@ impl Entity {
                                 }
                             }
 
-                            // Teleport the main entity
-                            entity_arc.teleport(teleport_pos, yaw_val, pitch, dest_world.clone());
+                            // Teleport the main entity (a player's dimension change is awaited
+                            // here, so the portal sound below follows its respawn packet).
+                            let player = world_clone.get_player_by_id(entity_id);
+                            if let Some(player) = &player
+                                && !Arc::ptr_eq(&world_clone, &dest_world)
+                            {
+                                player
+                                    .teleport_world(dest_world.clone(), teleport_pos, yaw_val, pitch)
+                                    .await;
+                            } else {
+                                entity_arc.teleport(teleport_pos, yaw_val, pitch, dest_world.clone());
+                            }
                             entity_arc.on_portal_teleport();
+                            // Vanilla `TeleportTransition.PLAY_PORTAL_SOUND` (nether portals, and end
+                            // portals into the End): level event 1032 to the player alone.
+                            if let Some(player) = &player
+                                && (portal_type == crate::world::portal::PortalType::Nether
+                                    || dest_world.dimension
+                                        == pumpkin_data::dimension::Dimension::THE_END)
+                            {
+                                player.try_send_client_packet(
+                                    &pumpkin_protocol::java::client::play::CWorldEvent::new(
+                                        pumpkin_data::world::WorldEvent::SoundPortalTravel as i32,
+                                        BlockPos::new(0, 0, 0),
+                                        0,
+                                        false,
+                                    ),
+                                );
+                            }
 
                             // Teleport all passengers recursively along with the vehicle
                             let yaw_delta = yaw_val.map(|y| y - yaw);
