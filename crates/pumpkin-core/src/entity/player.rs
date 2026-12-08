@@ -7510,12 +7510,18 @@ impl Player {
             }
         }
         let (main_hand_item, off_hand_item) = self.inventory.swap_item();
-        let equipment = &[
-            (EquipmentSlot::MAIN_HAND, main_hand_item),
-            (EquipmentSlot::OFF_HAND, off_hand_item),
-        ];
-        self.living_entity.send_equipment_changes(equipment);
-        // todo this.player.stopUsingItem();
+        // Vanilla `detectEquipmentUpdates`: equal stacks change nothing; otherwise
+        // `handleHandSwap` sends the swap as one entity event.
+        if !ItemStack::are_equal(&main_hand_item, &off_hand_item) {
+            let equipment = &[
+                (EquipmentSlot::MAIN_HAND, main_hand_item),
+                (EquipmentSlot::OFF_HAND, off_hand_item),
+            ];
+            self.living_entity.send_equipment_changes_with(equipment, true);
+        }
+        // Vanilla `handlePlayerAction(SWAP_ITEM_WITH_OFFHAND)`: `stopUsingItem`.
+        self.stop_using_item();
+        self.living_entity.clear_active_hand();
     }
 
     #[must_use]

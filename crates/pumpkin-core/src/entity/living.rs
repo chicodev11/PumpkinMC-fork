@@ -728,6 +728,17 @@ impl LivingEntity {
     }
 
     pub fn send_equipment_changes(&self, equipment: &[(EquipmentSlot, ItemStack)]) {
+        self.send_equipment_changes_with(equipment, false);
+    }
+
+    /// [`Self::send_equipment_changes`]; `hand_swap` is vanilla `LivingEntity.handleHandSwap`:
+    /// hands that only traded places reach Java trackers as entity event 55 instead of an
+    /// equipment packet.
+    pub fn send_equipment_changes_with(
+        &self,
+        equipment: &[(EquipmentSlot, ItemStack)],
+        hand_swap: bool,
+    ) {
         if equipment.is_empty() {
             return;
         }
@@ -774,9 +785,19 @@ impl LivingEntity {
                 )
             })
             .collect();
-        let je_packet = CSetEquipment::new(self.entity_id().into(), equipment_java);
         let world = self.entity.world.load();
-        world.send_to_tracking_players(&self.entity, &je_packet);
+        if hand_swap {
+            world.send_to_tracking_players(
+                &self.entity,
+                &pumpkin_protocol::java::client::play::CEntityStatus::new(
+                    self.entity_id(),
+                    pumpkin_data::entity::EntityStatus::SwapHands as i8,
+                ),
+            );
+        } else {
+            let je_packet = CSetEquipment::new(self.entity_id().into(), equipment_java);
+            world.send_to_tracking_players(&self.entity, &je_packet);
+        }
 
         let mut armor_changed = false;
         for (slot, stack) in equipment {
