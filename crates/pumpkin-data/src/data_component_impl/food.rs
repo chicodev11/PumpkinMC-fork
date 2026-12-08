@@ -176,7 +176,8 @@ pub enum ConsumeEffect {
     ApplyEffects((Cow<'static, [StatusEffectInstance]>, f32)),
     RemoveEffects(IDSet<StatusEffect>),
     ClearAllEffects,
-    TeleportRandomly(f32),
+    /// Vanilla `TeleportRandomlyConsumeEffect(diameter, directionalParticles)`.
+    TeleportRandomly(f32, bool),
     PlaySound(IdOr<SoundEvent>),
 }
 impl Hash for ConsumeEffect {
@@ -191,9 +192,10 @@ impl Hash for ConsumeEffect {
                 status_effect_instances.hash(state)
             }
             ConsumeEffect::ClearAllEffects => (),
-            ConsumeEffect::TeleportRandomly(dst) => unsafe {
-                (*(&raw const dst).cast::<u32>()).hash(state)
-            },
+            ConsumeEffect::TeleportRandomly(dst, directional_particles) => {
+                dst.to_bits().hash(state);
+                directional_particles.hash(state);
+            }
             ConsumeEffect::PlaySound(id_or) => id_or.hash(state),
         }
     }
@@ -204,7 +206,7 @@ impl ConsumeEffect {
             ConsumeEffect::ApplyEffects(_) => "apply_effects",
             ConsumeEffect::RemoveEffects(_) => "remove_effects",
             ConsumeEffect::ClearAllEffects => "clear_all_effects",
-            ConsumeEffect::TeleportRandomly(_) => "teleport_randomly",
+            ConsumeEffect::TeleportRandomly(..) => "teleport_randomly",
             ConsumeEffect::PlaySound(_) => "play_sound",
         }
     }
@@ -213,7 +215,7 @@ impl ConsumeEffect {
             ConsumeEffect::ApplyEffects(_) => 0,
             ConsumeEffect::RemoveEffects(_) => 1,
             ConsumeEffect::ClearAllEffects => 2,
-            ConsumeEffect::TeleportRandomly(_) => 3,
+            ConsumeEffect::TeleportRandomly(..) => 3,
             ConsumeEffect::PlaySound(_) => 4,
         }
     }
@@ -227,8 +229,11 @@ impl ConsumeEffect {
             }
             "clear_all_effects" => Some(Self::ClearAllEffects),
             "teleport_randomly" => {
-                let dst = compound.get_float("diameter")?;
-                Some(Self::TeleportRandomly(dst))
+                // Both fields are optional: diameter 16, directional particles on
+                let dst = compound.get_float("diameter").unwrap_or(16.0);
+                let directional_particles =
+                    compound.get_bool("directional_particles").unwrap_or(true);
+                Some(Self::TeleportRandomly(dst, directional_particles))
             }
             "play_sound" => {
                 let sound = get_idor(compound, "sound", Sound::EntityGenericEat);
@@ -259,7 +264,10 @@ impl ConsumeEffect {
             }
             ConsumeEffect::RemoveEffects(idset) => idset.write(&mut compound, "effects"),
             ConsumeEffect::ClearAllEffects => (),
-            ConsumeEffect::TeleportRandomly(dst) => compound.put_float("diameter", *dst),
+            ConsumeEffect::TeleportRandomly(dst, directional_particles) => {
+                compound.put_float("diameter", *dst);
+                compound.put_bool("directional_particles", *directional_particles);
+            }
             ConsumeEffect::PlaySound(id_or) => {
                 put_idor(&mut compound, "sound", id_or);
             }
@@ -284,7 +292,7 @@ impl ConsumeEffect {
             ConsumeEffect::ClearAllEffects => {
                 digest.update(&[3u8]);
             }
-            ConsumeEffect::TeleportRandomly(dst) => {
+            ConsumeEffect::TeleportRandomly(dst, _) => {
                 digest.update(&[4u8]);
                 digest.update(&get_f32_hash(*dst).to_le_bytes());
             }

@@ -20736,7 +20736,7 @@ impl Item {
                     animation: ConsumeAnimation::Eat,
                     sound_event: IdOr::Id(Sound::EntityGenericEat),
                     consume_particles: true,
-                    effects: Cow::Borrowed(&[ConsumeEffect::TeleportRandomly(16.0f32)]),
+                    effects: Cow::Borrowed(&[ConsumeEffect::TeleportRandomly(16.0f32, true)]),
                 },
             ),
             (

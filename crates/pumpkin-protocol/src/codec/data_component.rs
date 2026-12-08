@@ -188,7 +188,11 @@ fn deserialize_consume_effect(
         2 => Ok(ConsumeEffect::ClearAllEffects),
         3 => {
             let diameter = seq.get_f32()?;
-            Ok(ConsumeEffect::TeleportRandomly(diameter))
+            let directional_particles = seq.get_bool()?;
+            Ok(ConsumeEffect::TeleportRandomly(
+                diameter,
+                directional_particles,
+            ))
         }
         4 => {
             // Need to read IdOr<SoundEvent> manually. This depends on how it is serialized.
@@ -227,7 +231,10 @@ fn serialize_consume_effect(
         }
         ConsumeEffect::RemoveEffects(idset) => serialize_idset(idset, seq)?,
         ConsumeEffect::ClearAllEffects => (),
-        ConsumeEffect::TeleportRandomly(diameter) => seq.write_f32(*diameter)?,
+        ConsumeEffect::TeleportRandomly(diameter, directional_particles) => {
+            seq.write_f32(*diameter)?;
+            seq.write_bool(*directional_particles)?;
+        }
         ConsumeEffect::PlaySound(id_or) => {
             crate::IdOr::<crate::SoundEvent>::write(&data_to_proto_sound(id_or), seq, |w, e| {
                 w.write_string(&e.sound_name)?;

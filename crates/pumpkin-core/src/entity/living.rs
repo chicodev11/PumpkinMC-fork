@@ -6100,7 +6100,7 @@ impl LivingEntity {
                         }
                     }
                 }
-                ConsumeEffect::TeleportRandomly(diameter) => {
+                ConsumeEffect::TeleportRandomly(diameter, directional_particles) => {
                     // Java Edition dismounts the consumer before random teleport attempts.
                     if let Some(vehicle) = caller.get_entity().get_vehicle() {
                         vehicle
@@ -6121,8 +6121,6 @@ impl LivingEntity {
 
                     let destination = self.entity.pos.load();
                     if destination != center {
-                        self.fall_distance.store(0.0);
-                        self.reset_current_impulse_context();
                         // Vanilla broadcasts entity event 46 (teleport particles) on success.
                         world.send_entity_status(
                             &self.entity,
@@ -6130,11 +6128,30 @@ impl LivingEntity {
                             ActorEventID::None,
                         );
                         world.emit_game_event("teleport", center);
-                        world.play_sound(
-                            Sound::ItemChorusFruitTeleport,
-                            SoundCategory::Players,
-                            &destination,
-                        );
+                        // `TeleportRandomlyConsumeEffect.apply`: foxes have their own sound.
+                        let (sound, category) = if self.entity.entity_type == &EntityType::FOX {
+                            (Sound::EntityFoxTeleport, SoundCategory::Neutral)
+                        } else {
+                            (Sound::ItemChorusFruitTeleport, SoundCategory::Players)
+                        };
+                        world.play_sound(sound, category, &destination);
+                        if *directional_particles {
+                            // Level event 2017 from the old block toward the new one,
+                            // `BlockUtil.clampedPackDifferenceInPosition(from, to, 127, 127, 127)`.
+                            let from = center.to_block_pos();
+                            let to = destination.to_block_pos();
+                            let pack = |a: i32, b: i32| ((b - a).clamp(-127, 127) + 127) & 255;
+                            let data = (pack(from.0.x, to.0.x) << 16)
+                                | (pack(from.0.y, to.0.y) << 8)
+                                | pack(from.0.z, to.0.z);
+                            world.sync_world_event(
+                                pumpkin_data::world::WorldEvent::ParticlesConsumeEffectTeleport,
+                                from,
+                                data,
+                            );
+                        }
+                        self.fall_distance.store(0.0);
+                        self.reset_current_impulse_context();
                     }
                 }
                 ConsumeEffect::PlaySound(sound) => {
