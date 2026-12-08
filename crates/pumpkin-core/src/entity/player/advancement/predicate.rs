@@ -1504,6 +1504,8 @@ pub enum CriterionConditions {
     UsedEnderEye,
     ItemUsedOnBlock(ItemUsedOnBlockPredicate),
     DefaultBlockUse(ItemUsedOnBlockPredicate),
+    /// Vanilla `AnyBlockInteractionTrigger` (`any_block_use`).
+    AnyBlockUse(ItemUsedOnBlockPredicate),
     TargetHit(TargetHitPredicate),
     CuredZombieVillager,
     VillagerTrade,
@@ -2311,6 +2313,9 @@ impl CriterionConditions {
             }
             "minecraft:default_block_use" => {
                 Self::DefaultBlockUse(ItemUsedOnBlockPredicate::from_value(&val))
+            }
+            "minecraft:any_block_use" => {
+                Self::AnyBlockUse(ItemUsedOnBlockPredicate::from_value(&val))
             }
             "minecraft:target_hit" => Self::TargetHit(TargetHitPredicate::from_value(&val)),
             "minecraft:cured_zombie_villager" => Self::CuredZombieVillager,

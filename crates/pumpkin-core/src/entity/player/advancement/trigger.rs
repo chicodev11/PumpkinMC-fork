@@ -85,6 +85,16 @@ pub enum AdvancementTrigger {
         thrower_type: String,
     },
     Location,
+    /// Vanilla `ANY_BLOCK_USE`: any use of a block that consumed the action
+    /// (`ServerGamePacketListenerImpl.handleUseItemOn`), with the block as it is afterwards
+    /// and the hand's stack as the tool.
+    AnyBlockUse {
+        block_id: String,
+        item_id: String,
+        state: Option<(String, String)>,
+        smokey: Option<bool>,
+        biome: Option<String>,
+    },
     /// Vanilla `DEFAULT_BLOCK_USE`: a block used with an empty-handed interaction.
     DefaultBlockUse {
         block_id: String,
@@ -616,6 +626,26 @@ impl Player {
                         CriterionConditions::Custom { .. } => true,
                         _ => false,
                     }
+                });
+            }
+
+            AdvancementTrigger::AnyBlockUse {
+                block_id,
+                item_id,
+                state,
+                smokey,
+                biome,
+            } => {
+                self.trigger_criterion_event("minecraft:any_block_use", |cond| match cond {
+                    CriterionConditions::AnyBlockUse(pred) => pred.matches(
+                        &block_id,
+                        &item_id,
+                        state.as_ref().map(|(k, v)| (k.as_str(), v.as_str())),
+                        smokey,
+                        biome.as_deref(),
+                    ),
+                    CriterionConditions::Custom { .. } => true,
+                    _ => false,
                 });
             }
 

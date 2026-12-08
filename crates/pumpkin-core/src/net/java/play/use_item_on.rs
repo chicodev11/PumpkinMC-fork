@@ -161,6 +161,7 @@ impl JavaClient {
                         player, &world, &position, block, &before,
                     );
                 }
+                trigger_any_block_use_advancement(player, &world, &position, &item);
                 sync_used_hand_item(player, hand, slot_index, &before, item);
 
                 if matches!(result, BlockActionResult::SuccessServer) {
@@ -211,6 +212,11 @@ impl JavaClient {
 
         if item_result.consumes_action() || !item.are_equal(&before) {
             trigger_item_used_on_block_advancement(player, &world, &position, block, &before);
+        }
+
+        // Vanilla `gameMode.useItemOn(..).consumesAction()`: a placed block counts too.
+        if item_result.consumes_action() || should_try_decrement {
+            trigger_any_block_use_advancement(player, &world, &position, &item);
         }
 
         if matches!(item_result, BlockActionResult::SuccessServer) {
@@ -322,6 +328,33 @@ impl JavaClient {
             }
         }
     }
+}
+
+/// Vanilla `AnyBlockInteractionTrigger.trigger`, called by `handleUseItemOn` once
+/// `useItemOn` consumed the action: the block state is read again at the position (after the
+/// use) and the tool is the live hand stack (air once it was used up).
+fn trigger_any_block_use_advancement(
+    player: &Player,
+    world: &World,
+    position: &BlockPos,
+    item: &ItemStack,
+) {
+    let block = world.get_block(position);
+    let (state, smokey, biome) = block_use_location(world, position, block);
+    let item_id = if item.is_empty() {
+        pumpkin_data::item::Item::AIR.registry_key.to_string()
+    } else {
+        item.item.registry_key.to_string()
+    };
+    player.trigger_advancement(
+        crate::entity::player::advancement::trigger::AdvancementTrigger::AnyBlockUse {
+            block_id: block.registry_name(),
+            item_id,
+            state,
+            smokey: Some(smokey),
+            biome,
+        },
+    );
 }
 
 /// Vanilla `DefaultBlockInteractionTrigger`: the same location context as
