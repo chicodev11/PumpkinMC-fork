@@ -7,13 +7,51 @@ use crate::{
 };
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::{Block, BlockId};
-use pumpkin_protocol::java::client::play::CWorldEvent;
 use pumpkin_util::math::vector3::Vector3;
-use pumpkin_util::math::{boundingbox::BoundingBox, vector2::Vector2};
-use pumpkin_util::math::{position::BlockPos, vector2::to_chunk_pos};
+use pumpkin_util::math::boundingbox::BoundingBox;
+use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::world::BlockFlags;
 
 const GRAVITY: f64 = 0.05;
+
+/// Vanilla `AbstractThrownPotion.onHit` level events at the potion's block position: instant
+/// splash particles (2007) and sound (1054) when the base potion has an instant effect, the
+/// spell ones (2002, 1053) otherwise; no sound from a silent potion.
+pub(crate) fn potion_splash_events(
+    world: &crate::world::World,
+    entity: &Entity,
+    stack: &ItemStack,
+    color: i32,
+) {
+    use pumpkin_data::world::WorldEvent;
+    let instant = stack
+        .get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
+        .and_then(|contents| contents.potion_id)
+        .and_then(|id| u8::try_from(id).ok())
+        .and_then(pumpkin_data::potion::Potion::from_id)
+        .is_some_and(|potion| {
+            potion
+                .effects
+                .iter()
+                .any(|effect| effect.effect_type.instantaneous)
+        });
+    let (particles, sound) = if instant {
+        (
+            WorldEvent::ParticlesInstantPotionSplash,
+            WorldEvent::SoundInstantPotionSplash,
+        )
+    } else {
+        (
+            WorldEvent::ParticlesSpellPotionSplash,
+            WorldEvent::SoundSpellPotionSplash,
+        )
+    };
+    let pos = entity.block_pos.load();
+    world.sync_world_event(particles, pos, color);
+    if !entity.is_silent() {
+        world.sync_world_event(sound, pos, 0);
+    }
+}
 
 pub struct SplashPotionEntity {
     pub thrown: ThrownItemEntity,
@@ -202,12 +240,6 @@ impl EntityBase for SplashPotionEntity {
             .clone();
         extinguish_fire_if_water_potion(&world, hit_pos, &stack);
 
-        // Send impact entity status (plays break particles)
-        world.send_entity_status(
-            self.get_entity(),
-            pumpkin_data::entity::EntityStatus::Death,
-            pumpkin_protocol::bedrock::server::actor_event::ActorEventID::Death,
-        );
 
         let effects = crate::item::potion::PotionContents::read_potion_effects(&stack);
 
@@ -251,23 +283,12 @@ impl EntityBase for SplashPotionEntity {
             color = (r << 16) | (g << 8) | b;
         }
 
-        // Play splash particles
-        let has_instant = effects.iter().any(|(e, _, _, _, _, _)| {
-            e.id == pumpkin_data::effect::StatusEffect::INSTANT_DAMAGE.id
-                || e.id == pumpkin_data::effect::StatusEffect::INSTANT_HEALTH.id
-        });
-        let event_id = if has_instant { 2007 } else { 2002 };
-
-        // Convert hit_pos to BlockPos
+        potion_splash_events(&world, self.get_entity(), &stack, color);
         let block_pos = BlockPos(Vector3::new(
             hit_pos.x.floor() as i32,
             hit_pos.y.floor() as i32,
             hit_pos.z.floor() as i32,
         ));
-        world.broadcast_to_chunk(
-            to_chunk_pos(&Vector2::new(block_pos.0.x, block_pos.0.z)),
-            &CWorldEvent::new(event_id, block_pos, color, false),
-        );
 
         if self.hurts_water_sensitive_entities() {
             let owner = self.thrown.owner.get(&world);

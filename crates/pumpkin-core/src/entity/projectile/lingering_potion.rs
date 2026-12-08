@@ -2,18 +2,14 @@ use crate::entity::projectile::owner::ProjectileOwner;
 use std::sync::RwLock;
 
 use crate::entity::projectile::splash_potion::{
-    extinguish_fire_if_water_potion, rehydrate_axolotls_around,
+    extinguish_fire_if_water_potion, potion_splash_events, rehydrate_axolotls_around,
 };
 use crate::{
     entity::{Entity, EntityBase, projectile::ThrownItemEntity},
     server::Server,
 };
-use pumpkin_data::entity::EntityStatus;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
-use pumpkin_protocol::java::client::play::CWorldEvent;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::math::vector2::{Vector2, to_chunk_pos};
 use pumpkin_util::math::vector3::Vector3;
 use uuid::Uuid;
 
@@ -112,8 +108,6 @@ impl EntityBase for LingeringPotionEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
 
-        // Play impact particles
-        world.send_entity_status(self.get_entity(), EntityStatus::Death, ActorEventID::Death);
 
         let effects = crate::item::potion::PotionContents::read_potion_effects(&stack);
 
@@ -123,6 +117,8 @@ impl EntityBase for LingeringPotionEntity {
         // If no effects, just splash (like water bottles)
         if effects.is_empty() {
             extinguish_fire_if_water_potion(&world, hit_pos, &stack);
+            // Water: the spell splash in the default potion color.
+            potion_splash_events(&world, self.get_entity(), &stack, 0x0038_5dc6);
             return;
         }
 
@@ -166,21 +162,12 @@ impl EntityBase for LingeringPotionEntity {
             color = (r << 16) | (g << 8) | b;
         }
 
-        let has_instant = effects.iter().any(|(e, _, _, _, _, _)| {
-            e.id == pumpkin_data::effect::StatusEffect::INSTANT_DAMAGE.id
-                || e.id == pumpkin_data::effect::StatusEffect::INSTANT_HEALTH.id
-        });
-        let event_id = if has_instant { 2007 } else { 2002 };
+        potion_splash_events(&world, self.get_entity(), &stack, color);
         let block_pos = BlockPos(Vector3::new(
             hit_pos.x.floor() as i32,
             hit_pos.y.floor() as i32,
             hit_pos.z.floor() as i32,
         ));
-        let chunk_pos = to_chunk_pos(&Vector2::new(block_pos.0.x, block_pos.0.z));
-        world.broadcast_to_chunk(
-            chunk_pos,
-            &CWorldEvent::new(event_id, block_pos, color, false),
-        );
 
         // Spawn and configure an `AreaEffectCloud` entity
         extinguish_fire_if_water_potion(&world, hit_pos, &stack);
