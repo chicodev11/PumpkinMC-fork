@@ -1,5 +1,5 @@
-use pumpkin_data::entity::EntityType;
 use pumpkin_data::entity::EntityStatus;
+use pumpkin_data::entity::EntityType;
 use pumpkin_data::sound::Sound;
 use pumpkin_macros::pumpkin_block;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;

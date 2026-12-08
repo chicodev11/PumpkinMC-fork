@@ -4126,6 +4126,7 @@ impl Entity {
 
     /// Vanilla `Entity.handlePortal`. Returns the portal type when a teleport was started this
     /// tick (it finishes in a task, so the entity is still in its old world on return).
+    #[expect(clippy::too_many_lines)]
     pub(crate) fn tick_portal(
         &self,
         caller: &dyn EntityBase,

@@ -108,7 +108,6 @@ impl EntityBase for LingeringPotionEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
 
-
         let effects = crate::item::potion::PotionContents::read_potion_effects(&stack);
 
         let potion_bounds = self.get_entity().bounding_box.load();

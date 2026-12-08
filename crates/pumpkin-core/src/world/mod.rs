@@ -1362,7 +1362,10 @@ impl World {
                 if let Some(server) = &server {
                     let status = if value { 22 } else { 23 };
                     for player in server.get_all_players() {
-                        player.try_send_client_packet(&CEntityStatus::new(player.entity_id(), status));
+                        player.try_send_client_packet(&CEntityStatus::new(
+                            player.entity_id(),
+                            status,
+                        ));
                     }
                 }
                 return;

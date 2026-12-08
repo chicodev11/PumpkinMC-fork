@@ -30,7 +30,11 @@ impl SnifferEggBlock {
     /// Vanilla `SnifferEggBlock.onPlace`, which vanilla runs on every state change (each crack):
     /// moss below boosts the hatch (particles, event 3009) and the next stage comes after a third
     /// of 12000 or 24000 ticks plus up to 300.
-    fn on_place_like(world: &std::sync::Arc<crate::world::World>, block: &pumpkin_data::Block, pos: &pumpkin_util::math::position::BlockPos) {
+    fn on_place_like(
+        world: &std::sync::Arc<crate::world::World>,
+        block: &pumpkin_data::Block,
+        pos: &pumpkin_util::math::position::BlockPos,
+    ) {
         let boosted = Self::hatch_boost(world.as_ref(), pos);
         if boosted {
             world.sync_world_event(pumpkin_data::world::WorldEvent::ParticlesEggCrack, *pos, 0);
@@ -45,9 +49,19 @@ impl SnifferEggBlock {
     }
 
     /// Vanilla volume 0.7, pitch 0.9 + 0.2 * random.
-    fn play_egg_sound(world: &crate::world::World, sound: Sound, pos: &pumpkin_util::math::position::BlockPos) {
+    fn play_egg_sound(
+        world: &crate::world::World,
+        sound: Sound,
+        pos: &pumpkin_util::math::position::BlockPos,
+    ) {
         let pitch = rand::rng().random::<f32>().mul_add(0.2, 0.9);
-        world.play_sound_fine(sound, SoundCategory::Blocks, &pos.to_centered_f64(), 0.7, pitch);
+        world.play_sound_fine(
+            sound,
+            SoundCategory::Blocks,
+            &pos.to_centered_f64(),
+            0.7,
+            pitch,
+        );
     }
 }
 

@@ -1855,7 +1855,12 @@ impl LivingEntity {
         }
         if is_new && effect.effect_type == &StatusEffect::LEVITATION {
             // `ServerPlayer.onEffectAdded`: where and when the levitation started.
-            if let Some(player) = self.entity.world.load().get_player_by_id(self.entity.entity_id) {
+            if let Some(player) = self
+                .entity
+                .world
+                .load()
+                .get_player_by_id(self.entity.entity_id)
+            {
                 player.start_levitation_tracking();
             }
         }
@@ -2038,7 +2043,11 @@ impl LivingEntity {
         if succeeded {
             // `ServerPlayer.onEffectsRemoved`: levitation tracking ends with the effect.
             if effect_type == &StatusEffect::LEVITATION
-                && let Some(player) = self.entity.world.load().get_player_by_id(self.entity.entity_id)
+                && let Some(player) = self
+                    .entity
+                    .world
+                    .load()
+                    .get_player_by_id(self.entity.entity_id)
             {
                 player.levitation_start.store(None);
             }

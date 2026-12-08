@@ -7,9 +7,9 @@ use crate::{
 };
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::{Block, BlockId};
-use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
+use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::world::BlockFlags;
 
 const GRAVITY: f64 = 0.05;
@@ -239,7 +239,6 @@ impl EntityBase for SplashPotionEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
         extinguish_fire_if_water_potion(&world, hit_pos, &stack);
-
 
         let effects = crate::item::potion::PotionContents::read_potion_effects(&stack);
 

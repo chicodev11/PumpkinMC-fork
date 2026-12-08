@@ -65,7 +65,9 @@ impl Player {
             let cause = self
                 .current_explosion_cause
                 .load()
-                .map_or_else(String::new, |cause| format!("minecraft:{}", cause.resource_name));
+                .map_or_else(String::new, |cause| {
+                    format!("minecraft:{}", cause.resource_name)
+                });
             self.trigger_advancement(AdvancementTrigger::FallAfterExplosion {
                 distance_y: (impact.y - pos.y).abs(),
                 cause,
@@ -141,7 +143,11 @@ impl Player {
     /// Vanilla `ServerPlayer.addAdditionalSaveData`: `entered_nether_pos` and
     /// `last_explosion_impact_pos`.
     pub(crate) fn write_distance_trigger_nbt(&self, nbt: &mut NbtCompound) {
-        write_vec3(nbt, "entered_nether_pos", self.entered_nether_position.load());
+        write_vec3(
+            nbt,
+            "entered_nether_pos",
+            self.entered_nether_position.load(),
+        );
         write_vec3(
             nbt,
             "last_explosion_impact_pos",

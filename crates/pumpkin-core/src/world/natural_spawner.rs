@@ -605,11 +605,8 @@ pub fn spawn_mobs_for_chunk_generation(
     // Vanilla `NoiseBasedChunkGenerator.spawnOriginalMobs`: a `WorldgenRandom` over a legacy
     // source with the chunk's decoration seed draws every roll below; the placement rules and
     // the mobs' own finalization keep the level's random.
-    let mut rng = LegacyRand::from_seed(LegacyRand::get_population_seed(
-        world.level.seed.0,
-        xo,
-        zo,
-    ));
+    let mut rng =
+        LegacyRand::from_seed(LegacyRand::get_population_seed(world.level.seed.0, xo, zo));
 
     while rng.next_f32() < biome.creature_spawn_probability {
         let Some(spawner_data) =

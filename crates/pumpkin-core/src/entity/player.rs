@@ -7517,7 +7517,8 @@ impl Player {
                 (EquipmentSlot::MAIN_HAND, main_hand_item),
                 (EquipmentSlot::OFF_HAND, off_hand_item),
             ];
-            self.living_entity.send_equipment_changes_with(equipment, true);
+            self.living_entity
+                .send_equipment_changes_with(equipment, true);
         }
         // Vanilla `handlePlayerAction(SWAP_ITEM_WITH_OFFHAND)`: `stopUsingItem`.
         self.stop_using_item();

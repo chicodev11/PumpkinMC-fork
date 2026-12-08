@@ -82,7 +82,14 @@ fn place_at_corner(
         skip_air,
         keep_jigsaws: false,
     };
-    place_template_with_options(placer, template, position, &settings, &mut random, placement);
+    place_template_with_options(
+        placer,
+        template,
+        position,
+        &settings,
+        &mut random,
+        placement,
+    );
 }
 
 #[derive(Default)]
