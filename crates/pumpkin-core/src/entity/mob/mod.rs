@@ -2427,6 +2427,12 @@ pub trait Mob: EntityBase + Send + Sync {
 
     fn on_damage(&self, _damage_type: DamageType, _source: Option<&dyn EntityBase>) {}
 
+    /// Vanilla `actuallyHurt` overrides: returns true when the mob took `amount` (the damage
+    /// before armor) itself, so health, absorption and the combat tracker stay untouched.
+    fn mob_actually_hurt(&self, _damage_type: DamageType, _amount: f32) -> bool {
+        false
+    }
+
     fn on_damage_with_context(
         &self,
         damage_type: DamageType,

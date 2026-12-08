@@ -4387,7 +4387,7 @@ impl LivingEntity {
             };
         }
         if let Some(sound_source) = entity.get_mob().and_then(|x| x.as_custom_sound())
-            && let Some(audio) = sound_source.hurt_sound()
+            && let Some(audio) = sound_source.hurt_sound_for(damage_type)
         {
             return audio;
         }
@@ -5056,8 +5056,12 @@ impl LivingEntity {
             );
         }
 
-        // Vanilla parity: actuallyHurt
-        let original_damage = damage_amount;
+        // Vanilla parity: actuallyHurt. A mob overriding it (`Wolf` armor) takes the hit before
+        // armor and absorption, leaving health and the combat tracker alone.
+        let taken_by_mob = caller
+            .get_mob()
+            .is_some_and(|mob| mob.mob_actually_hurt(damage_type, incoming));
+        let original_damage = if taken_by_mob { 0.0 } else { damage_amount };
         let current_abs = self.absorption.load();
         let dmg_to_health = (original_damage - current_abs).max(0.0);
         let absorbed_damage = original_damage - dmg_to_health;
