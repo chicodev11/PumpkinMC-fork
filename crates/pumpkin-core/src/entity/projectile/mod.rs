@@ -32,6 +32,7 @@ pub mod llama_spit;
 pub mod owner;
 pub mod shulker_bullet;
 pub mod small_fireball;
+pub mod ice_ball;
 pub mod snowball;
 pub mod splash_potion;
 pub mod trident;

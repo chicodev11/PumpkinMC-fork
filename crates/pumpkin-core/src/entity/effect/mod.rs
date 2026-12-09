@@ -1,3 +1,4 @@
+pub mod freezing;
 pub mod hunger;
 pub mod infested;
 pub mod oozing;
@@ -51,6 +52,7 @@ pub static INFESTED: infested::InfestedMobEffect = infested::InfestedMobEffect;
 pub static OOZING: oozing::OozingMobEffect = oozing::OozingMobEffect;
 pub static WEAVING: weaving::WeavingMobEffect = weaving::WeavingMobEffect;
 pub static WIND_CHARGED: wind_charged::WindChargedMobEffect = wind_charged::WindChargedMobEffect;
+pub static FREEZING: freezing::FreezingMobEffect = freezing::FreezingMobEffect;
 
 #[must_use]
 pub fn get_mob_effect(effect: &'static StatusEffect) -> Option<&'static dyn MobEffect> {
@@ -74,6 +76,8 @@ pub fn get_mob_effect(effect: &'static StatusEffect) -> Option<&'static dyn MobE
         Some(&WEAVING)
     } else if effect == &StatusEffect::WIND_CHARGED {
         Some(&WIND_CHARGED)
+    } else if effect == &StatusEffect::FREEZING {
+        Some(&FREEZING)
     } else {
         None
     }

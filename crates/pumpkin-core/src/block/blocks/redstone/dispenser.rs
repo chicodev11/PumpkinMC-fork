@@ -26,6 +26,7 @@ use crate::entity::projectile::experience_bottle::ExperienceBottleEntity;
 use crate::entity::projectile::firework_rocket::FireworkRocketEntity;
 use crate::entity::projectile::lingering_potion::LingeringPotionEntity;
 use crate::entity::projectile::small_fireball::SmallFireballEntity;
+use crate::entity::projectile::ice_ball::IceBallEntity;
 use crate::entity::projectile::snowball::SnowballEntity;
 use crate::entity::projectile::splash_potion::SplashPotionEntity;
 use crate::entity::projectile::wind_charge::{WIND_CHARGE_GRAVITY, WindChargeEntity};
@@ -482,6 +483,8 @@ impl DispenserBlock {
             Self::fire_arrow(ctx, item);
         } else if id == Item::SNOWBALL.id {
             Self::dispense_snowball(ctx, item);
+        } else if id == Item::ICE_BALL.id {
+            Self::dispense_ice_ball(ctx, item);
         } else if id == Item::EGG.id || id == Item::BLUE_EGG.id || id == Item::BROWN_EGG.id {
             Self::dispense_egg(ctx, item);
         } else if id == Item::SPLASH_POTION.id {
@@ -760,6 +763,24 @@ impl DispenserBlock {
             Arc::new(snowball),
             DispenseSound::DEFAULT,
         );
+    }
+
+    /// 26.4 `ice_ball` uses the `minecraft:default_projectile` dispense behaviour.
+    fn dispense_ice_ball(ctx: &DispenseContext<'_>, item: &mut ItemStack) {
+        let _ = item.split(1);
+        let entity = Entity::new(
+            ctx.world.clone(),
+            Self::projectile_spawn_position(ctx),
+            &EntityType::ICE_BALL,
+        );
+        let ice_ball = IceBallEntity::new(entity);
+        Self::launch_thrown(
+            ctx,
+            &ice_ball.thrown,
+            Self::DEFAULT_PROJECTILE_POWER,
+            Self::DEFAULT_PROJECTILE_UNCERTAINTY,
+        );
+        Self::finish_projectile_launch(ctx, Arc::new(ice_ball), DispenseSound::DEFAULT);
     }
 
     fn dispense_egg(ctx: &DispenseContext<'_>, item: &mut ItemStack) {

@@ -4450,6 +4450,14 @@ impl Entity {
 
     /// Mirrors vanilla `LivingEntity#canFreeze`: spectators and entities wearing
     /// freeze-immune wearables (e.g. leather armor) cannot freeze.
+    /// Vanilla `Entity.freezeForTicks`.
+    pub fn freeze_for_ticks(&self, caller: &dyn EntityBase, ticks: i32) {
+        if self.can_freeze(caller) && !self.freeze_locked.load(Ordering::Relaxed) {
+            let current = self.frozen_ticks.load(Ordering::Relaxed);
+            self.set_frozen_ticks((current + ticks).min(Self::MAX_FROZEN_TICKS));
+        }
+    }
+
     fn can_freeze(&self, caller: &dyn EntityBase) -> bool {
         if caller.get_mob().is_some_and(|mob| !mob.mob_can_freeze()) {
             return false;
@@ -4489,12 +4497,19 @@ impl Entity {
         let can_freeze = self.can_freeze(caller);
         let in_powder_snow = self.is_in_powder_snow();
         let old_frozen_ticks = self.frozen_ticks.load(Ordering::Relaxed);
+        // 26.4 `LivingEntity.aiStep`: the freezing effect also stops thawing (its tick adds
+        // the frozen ticks) and raises the full-freeze damage to 1.5.
+        let has_freezing_effect = caller
+            .get_living_entity()
+            .is_some_and(|living| living.has_effect(&pumpkin_data::effect::StatusEffect::FREEZING));
 
         let new_frozen_ticks = if self.freeze_locked.load(Ordering::Relaxed) {
             old_frozen_ticks
         } else if in_powder_snow && can_freeze {
             // Increase frozen ticks when in powder snow
             (old_frozen_ticks + 1).min(Self::MAX_FROZEN_TICKS)
+        } else if can_freeze && has_freezing_effect {
+            old_frozen_ticks
         } else {
             // Vanilla: thaw whenever not in powder snow OR when freezing is prevented
             (old_frozen_ticks - 2).max(0)
@@ -4524,7 +4539,8 @@ impl Entity {
             if world.level_info.load().game_rules.freeze_damage
                 && let Some(entity) = world.get_entity_by_id(self.entity_id)
             {
-                entity.damage(entity.as_ref(), 1.0, DamageType::FREEZE);
+                let damage = if has_freezing_effect { 1.5 } else { 1.0 };
+                entity.damage(entity.as_ref(), damage, DamageType::FREEZE);
             }
         }
     }
