@@ -225,6 +225,11 @@ impl Generator {
             DynamicLootCondition::Reference(name) => {
                 quote! { LootCondition::Reference(#name) }
             }
+            DynamicLootCondition::IntValueCheck { .. }
+            | DynamicLootCondition::EntityScores { .. }
+            | DynamicLootCondition::EnvironmentAttributeCheck { .. } => {
+                unimplemented!("datapack-only loot condition in a vanilla table: {condition:?}")
+            }
         }
     }
 

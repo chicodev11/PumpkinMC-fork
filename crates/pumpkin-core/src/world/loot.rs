@@ -242,6 +242,15 @@ fn check_dynamic_condition(
         DynamicLootCondition::ValueCheck { value, range } => {
             predicates::matches_value(*value, range, params, rng)
         }
+        DynamicLootCondition::IntValueCheck { value, range } => {
+            predicates::matches_int_value(*value, range, rng)
+        }
+        DynamicLootCondition::EntityScores { entity, scores } => {
+            predicates::matches_scores(entity, scores, params)
+        }
+        DynamicLootCondition::EnvironmentAttributeCheck { attribute, value } => {
+            predicates::matches_environment_attribute(attribute, value, params)
+        }
         DynamicLootCondition::Reference(name) => evaluate_predicate(name, params),
     }
 }

@@ -248,6 +248,22 @@ pub enum DynamicLootCondition {
         value: LootNumberProvider,
         range: serde_json::Value,
     },
+    /// Vanilla `IntValueCheck`: an int provider (`ContextIntProvider.getInt`) in `range`.
+    IntValueCheck {
+        value: LootNumberProvider,
+        range: serde_json::Value,
+    },
+    /// Vanilla `EntityHasScoreCondition`: the `entity`'s score on every objective in `scores`
+    /// exists and is in its range.
+    EntityScores {
+        entity: String,
+        scores: serde_json::Value,
+    },
+    /// Vanilla `EnvironmentAttributeCheck`: the attribute's value at the origin equals `value`.
+    EnvironmentAttributeCheck {
+        attribute: String,
+        value: serde_json::Value,
+    },
     Reference(String),
 }
 

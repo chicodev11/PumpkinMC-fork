@@ -1,5 +1,5 @@
 //! Item-component loot functions read from their JSON (vanilla 26.3
-//! \`net.minecraft.world.level.storage.loot.functions\`): custom data, lore, names, tooltips,
+//! `net.minecraft.world.level.storage.loot.functions`): custom data, lore, names, tooltips,
 //! custom model data, books, fireworks, banners, attributes, player heads and container loot.
 
 use std::borrow::Cow;
@@ -30,8 +30,8 @@ use crate::command::{
 use crate::entity::EntityBase;
 use crate::world::loot::predicates::json_to_nbt;
 
-/// Vanilla \`ListOperation\` (\`mode\`, \`offset\`, \`size\`) applied to \`current\` with
-/// \`values\`; an out-of-bounds offset or an overflow past \`max\` keeps \`current\`.
+/// Vanilla `ListOperation` (`mode`, `offset`, `size`) applied to `current` with
+/// `values`; an out-of-bounds offset or an overflow past `max` keeps `current`.
 fn list_operation<T: Clone>(op: &Value, current: &[T], values: Vec<T>, max: usize) -> Vec<T> {
     let mode = op
         .get("mode")
@@ -88,7 +88,7 @@ fn list_operation<T: Clone>(op: &Value, current: &[T], values: Vec<T>, max: usiz
     }
 }
 
-/// A \`FireworkExplosion\` from its JSON codec form (colour lists as plain int lists).
+/// A `FireworkExplosion` from its JSON codec form (colour lists as plain int lists).
 fn firework_explosion(value: &Value) -> Option<FireworkExplosionImpl> {
     let NbtTag::Compound(mut compound) = json_to_nbt(value)? else {
         return None;
@@ -125,7 +125,7 @@ fn parse_path(path: &str) -> Option<NbtPath> {
 }
 
 impl Generator<'_, '_> {
-    /// Runs one of this module's functions; \`false\` when \`name\` is not one of them.
+    /// Runs one of this module's functions; `false` when `name` is not one of them.
     pub(super) fn run_component_json(
         &mut self,
         name: &str,
@@ -140,7 +140,7 @@ impl Generator<'_, '_> {
             "toggle_tooltips" => toggle_tooltips(stack, function),
             "set_custom_model_data" => self.set_custom_model_data(stack, function),
             "set_item" => {
-                // Vanilla \`SetItemFunction.run\`: \`ItemStack.transmuteCopy\`, keeping count and patch.
+                // Vanilla `SetItemFunction.run`: `ItemStack.transmuteCopy`, keeping count and patch.
                 if let Some(item) = function
                     .get("item")
                     .and_then(Value::as_str)
@@ -158,7 +158,7 @@ impl Generator<'_, '_> {
             "set_attributes" => self.set_attributes(stack, function),
             "fill_player_head" => self.fill_player_head(stack, function),
             "set_loot_table" => {
-                // Vanilla \`SetContainerLootTable.run\` (26.3: no block entity type check).
+                // Vanilla `SetContainerLootTable.run` (26.3: no block entity type check).
                 if let Some(table) = function.get("loot_table_id").and_then(Value::as_str) {
                     let seed = function.get("seed").and_then(Value::as_i64).unwrap_or(0);
                     stack.set_data_component(ContainerLootImpl {
@@ -172,27 +172,17 @@ impl Generator<'_, '_> {
         true
     }
 
-    /// Vanilla \`LootContextArg\` entity names (\`LootContext.EntityTarget\`).
     fn entity_target(&self, name: &str) -> Option<&dyn EntityBase> {
-        match name.trim_start_matches("minecraft:") {
-            "this" => self.params.this_entity,
-            "attacker" | "killer" => self.params.killer_entity,
-            "direct_attacker" | "direct_killer" => self.params.direct_killer_entity,
-            "attacking_player" | "killer_player" => self
-                .params
-                .killer_entity
-                .filter(|entity| entity.get_player().is_some()),
-            _ => None,
-        }
+        crate::world::loot::predicates::context_entity(self.params, name)
     }
 
-    /// Vanilla \`CopyNameFunction.run\`: a \`Nameable\` source's custom name (none removes it).
+    /// Vanilla `CopyNameFunction.run`: a `Nameable` source's custom name (none removes it).
     fn copy_name(&self, stack: &mut ItemStack, function: &Value) {
         let Some(source) = function.get("source").and_then(Value::as_str) else {
             return;
         };
         let name = if source.trim_start_matches("minecraft:") == "block_entity" {
-            // Block entities that are not \`Nameable\` leave the stack alone in vanilla; here
+            // Block entities that are not `Nameable` leave the stack alone in vanilla; here
             // a block entity without a name does.
             let Some(name) = self
                 .params
@@ -215,7 +205,7 @@ impl Generator<'_, '_> {
         }
     }
 
-    /// Vanilla \`NbtProvider.get\`: entity data (\`NbtPredicate.getEntityTagForPredicate\`),
+    /// Vanilla `NbtProvider.get`: entity data (`NbtPredicate.getEntityTagForPredicate`),
     /// block entity data, or a command storage.
     fn nbt_source(&self, source: &Value) -> Option<NbtTag> {
         let (kind, target) = match source {
@@ -267,7 +257,7 @@ impl Generator<'_, '_> {
         Some(NbtTag::Compound(nbt))
     }
 
-    /// Vanilla \`CopyCustomDataFunction.run\`: each operation copies tags from the source to the
+    /// Vanilla `CopyCustomDataFunction.run`: each operation copies tags from the source to the
     /// stack's custom data, which is written only when an operation touched it.
     fn copy_custom_data(&self, stack: &mut ItemStack, function: &Value) {
         let Some(source) = function
@@ -317,7 +307,7 @@ impl Generator<'_, '_> {
                     let _ = target_path.insert(-1, target, &tags);
                 }
                 "merge" => {
-                    // \`getOrCreate(target, CompoundTag::new)\`, then every compound source merged
+                    // `getOrCreate(target, CompoundTag::new)`, then every compound source merged
                     // into every compound found there.
                     let existing = target_path.get(target).unwrap_or_default();
                     let existing = if existing.is_empty() {
@@ -345,7 +335,7 @@ impl Generator<'_, '_> {
         }
     }
 
-    /// Vanilla \`SetCustomModelDataFunction.run\`: each present list operation applied to the
+    /// Vanilla `SetCustomModelDataFunction.run`: each present list operation applied to the
     /// stack's custom model data (values resolved from their providers).
     fn set_custom_model_data(&mut self, stack: &mut ItemStack, function: &Value) {
         let current = stack
@@ -393,7 +383,7 @@ impl Generator<'_, '_> {
                 let resolved = list
                     .iter()
                     .filter_map(|value| match value {
-                        // \`ExtraCodecs.RGB_COLOR_CODEC\`'s vector form.
+                        // `ExtraCodecs.RGB_COLOR_CODEC`'s vector form.
                         Value::Array(rgb) if rgb.len() == 3 => {
                             let channel = |index: usize| {
                                 ((rgb[index].as_f64().unwrap_or(0.0) as f32 * 255.0).floor() as i32)
@@ -416,8 +406,8 @@ impl Generator<'_, '_> {
         });
     }
 
-    /// Vanilla \`SetAttributesFunction.run\`: each modifier picks one of its slots at random and
-    /// replaces any entry with the same attribute and id (\`withModifierAdded\`); \`replace\`
+    /// Vanilla `SetAttributesFunction.run`: each modifier picks one of its slots at random and
+    /// replaces any entry with the same attribute and id (`withModifierAdded`); `replace`
     /// (default true) starts from no modifiers instead of the stack's.
     fn set_attributes(&mut self, stack: &mut ItemStack, function: &Value) {
         let replace = function
@@ -446,7 +436,7 @@ impl Generator<'_, '_> {
             if slots.is_empty() {
                 continue;
             }
-            // \`Util.getRandom\`.
+            // `Util.getRandom`.
             let slot = slots[self.rng.next_bounded_i32(slots.len() as i32) as usize];
             let Some(amount) = modifier
                 .get("amount")
@@ -482,7 +472,7 @@ impl Generator<'_, '_> {
         });
     }
 
-    /// Vanilla \`FillPlayerHead.run\`: a player head takes the target player's resolved profile.
+    /// Vanilla `FillPlayerHead.run`: a player head takes the target player's resolved profile.
     fn fill_player_head(&self, stack: &mut ItemStack, function: &Value) {
         if stack.item != &Item::PLAYER_HEAD {
             return;
@@ -522,7 +512,7 @@ impl Generator<'_, '_> {
     }
 }
 
-/// Vanilla \`CustomData.set\`: an empty tag removes the component.
+/// Vanilla `CustomData.set`: an empty tag removes the component.
 fn set_custom_data_tag(stack: &mut ItemStack, data: NbtCompound) {
     if data.is_empty() {
         stack.remove_data_component(DataComponent::CustomData);
@@ -531,7 +521,7 @@ fn set_custom_data_tag(stack: &mut ItemStack, data: NbtCompound) {
     }
 }
 
-/// Vanilla \`SetCustomDataFunction.run\`: \`tag\` (SNBT or a compound) merged into the custom data.
+/// Vanilla `SetCustomDataFunction.run`: `tag` (SNBT or a compound) merged into the custom data.
 fn set_custom_data(stack: &mut ItemStack, function: &Value) {
     let tag = match function.get("tag") {
         Some(Value::String(snbt)) => {
@@ -548,7 +538,7 @@ fn set_custom_data(stack: &mut ItemStack, function: &Value) {
     set_custom_data_tag(stack, data);
 }
 
-/// Vanilla \`SetLoreFunction.run\`: the lore list operation, at most 256 lines.
+/// Vanilla `SetLoreFunction.run`: the lore list operation, at most 256 lines.
 fn set_lore(stack: &mut ItemStack, function: &Value) {
     let lines: Vec<TextComponent> = function
         .get("lore")
@@ -565,7 +555,7 @@ fn set_lore(stack: &mut ItemStack, function: &Value) {
     stack.set_data_component(LoreImpl { lines });
 }
 
-/// Vanilla \`ToggleTooltips.run\`: \`TooltipDisplay.withHidden(component, !shown)\` per toggle.
+/// Vanilla `ToggleTooltips.run`: `TooltipDisplay.withHidden(component, !shown)` per toggle.
 fn toggle_tooltips(stack: &mut ItemStack, function: &Value) {
     let Some(toggles) = function.get("toggles").and_then(Value::as_object) else {
         return;
@@ -605,7 +595,7 @@ fn written_book(stack: &ItemStack) -> WrittenBookContentImpl {
         })
 }
 
-/// Vanilla \`SetBookCoverFunction.run\`: title, author and generation, each kept when absent.
+/// Vanilla `SetBookCoverFunction.run`: title, author and generation, each kept when absent.
 fn set_book_cover(stack: &mut ItemStack, function: &Value) {
     let mut book = written_book(stack);
     if let Some(title) = function.get("title").and_then(json_to_nbt) {
@@ -624,7 +614,7 @@ fn set_book_cover(stack: &mut ItemStack, function: &Value) {
     stack.set_data_component(book);
 }
 
-/// The \`pages\` of a function, parsed as \`Filterable\` pages of a book component.
+/// The `pages` of a function, parsed as `Filterable` pages of a book component.
 fn pages_nbt(function: &Value) -> NbtTag {
     let pages = function
         .get("pages")
@@ -638,7 +628,7 @@ fn pages_nbt(function: &Value) -> NbtTag {
     NbtTag::Compound(compound)
 }
 
-/// Vanilla \`SetWrittenBookPagesFunction.run\`: \`withReplacedPages\` (unresolved again).
+/// Vanilla `SetWrittenBookPagesFunction.run`: `withReplacedPages` (unresolved again).
 fn set_written_book_pages(stack: &mut ItemStack, function: &Value) {
     let Some(pages) = WrittenBookContentImpl::read_data(&pages_nbt(function)) else {
         return;
@@ -649,7 +639,7 @@ fn set_written_book_pages(stack: &mut ItemStack, function: &Value) {
     stack.set_data_component(book);
 }
 
-/// Vanilla \`SetWritableBookPagesFunction.run\`: at most 100 pages.
+/// Vanilla `SetWritableBookPagesFunction.run`: at most 100 pages.
 fn set_writable_book_pages(stack: &mut ItemStack, function: &Value) {
     let Some(pages) = WritableBookContentImpl::read_data(&pages_nbt(function)) else {
         return;
@@ -662,7 +652,7 @@ fn set_writable_book_pages(stack: &mut ItemStack, function: &Value) {
     stack.set_data_component(WritableBookContentImpl { pages });
 }
 
-/// Vanilla \`SetFireworkExplosionFunction.run\`: each present field replaces the stack's (default
+/// Vanilla `SetFireworkExplosionFunction.run`: each present field replaces the stack's (default
 /// a small ball without colours).
 fn set_firework_explosion(stack: &mut ItemStack, function: &Value) {
     let mut explosion = stack
@@ -707,7 +697,7 @@ fn set_firework_explosion(stack: &mut ItemStack, function: &Value) {
     stack.set_data_component(explosion);
 }
 
-/// Vanilla \`SetFireworksFunction.run\`: flight duration and the explosions list operation.
+/// Vanilla `SetFireworksFunction.run`: flight duration and the explosions list operation.
 fn set_fireworks(stack: &mut ItemStack, function: &Value) {
     let current = stack
         .get_data_component::<FireworksImpl>()
@@ -733,7 +723,7 @@ fn set_fireworks(stack: &mut ItemStack, function: &Value) {
     stack.set_data_component(FireworksImpl::new(flight_duration, explosions));
 }
 
-/// Vanilla \`SetBannerPatternFunction.run\`: \`patterns\` appended to or replacing the stack's.
+/// Vanilla `SetBannerPatternFunction.run`: `patterns` appended to or replacing the stack's.
 fn set_banner_pattern(stack: &mut ItemStack, function: &Value) {
     let Some(patterns) = function
         .get("patterns")

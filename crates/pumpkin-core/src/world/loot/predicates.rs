@@ -1032,3 +1032,123 @@ pub(super) fn matches_value(
     };
     float_matches(f64::from(num), range)
 }
+
+/// Vanilla `LootContextArg` entity names (`LootContext.EntityTarget`).
+pub(super) fn context_entity<'a>(
+    params: &LootContextParameters<'a>,
+    name: &str,
+) -> Option<&'a dyn EntityBase> {
+    match name.trim_start_matches("minecraft:") {
+        "this" => params.this_entity,
+        "attacker" | "killer" => params.killer_entity,
+        "direct_attacker" | "direct_killer" => params.direct_killer_entity,
+        "attacking_player" | "killer_player" => params
+            .killer_entity
+            .filter(|entity| entity.get_player().is_some()),
+        _ => None,
+    }
+}
+
+/// Vanilla `IntValueCheck.test`: `ContextIntProvider.getInt` (`Mth.nextInt` for uniform)
+/// tested against `range`.
+pub(super) fn matches_int_value(
+    value: LootNumberProvider,
+    range: &Value,
+    rng: &mut RandomGenerator,
+) -> bool {
+    let num = match value {
+        LootNumberProvider::Constant(c) => c as i32,
+        LootNumberProvider::Uniform { min, max } => {
+            let (min, max) = (min as i32, max as i32);
+            if min >= max {
+                min
+            } else {
+                min + rng.next_bounded_i32(max - min + 1)
+            }
+        }
+        LootNumberProvider::Binomial { n, probability } => {
+            (0..n).filter(|_| rng.next_f32() < probability).count() as i32
+        }
+    };
+    float_matches(f64::from(num), range)
+}
+
+/// Vanilla `EntityHasScoreCondition.test`: false without the entity, a missing objective or a
+/// missing score.
+pub(super) fn matches_scores(
+    entity: &str,
+    scores: &Value,
+    params: &LootContextParameters<'_>,
+) -> bool {
+    let (Some(entity), Some(world)) = (context_entity(params, entity), params.world) else {
+        return false;
+    };
+    let Some(scores) = scores.as_object() else {
+        return false;
+    };
+    let name = entity.get_scoreboard_name();
+    let scoreboard = world
+        .scoreboard
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    scores.iter().all(|(objective, range)| {
+        scoreboard.get_objective(objective).is_some()
+            && scoreboard
+                .get_score_value(&name, objective)
+                .is_some_and(|score| float_matches(f64::from(score), range))
+    })
+}
+
+/// Vanilla `EnvironmentAttributeCheck.test`: `EnvironmentAttributeSystem.getValue` at the loot
+/// origin (the dimension value without one) equals `value`. Attribute types the server does not
+/// evaluate (colours, sounds, particles, bed rules) never match.
+pub(super) fn matches_environment_attribute(
+    attribute: &str,
+    value: &Value,
+    params: &LootContextParameters<'_>,
+) -> bool {
+    use pumpkin_data::environment_attribute::{
+        Activity, EnvironmentAttribute, EnvironmentAttributeType, MoonPhase,
+    };
+    let (Some(world), Some(attribute)) = (params.world, EnvironmentAttribute::from_name(attribute))
+    else {
+        return false;
+    };
+    let attributes = world.environment_attributes();
+    let pos = params.position.map(|position| position.to_block_pos());
+    match attribute.attribute_type() {
+        EnvironmentAttributeType::Boolean => {
+            let actual = pos.map_or_else(
+                || attributes.get_dimension_value_bool(attribute),
+                |pos| attributes.get_value_bool(attribute, &pos),
+            );
+            value.as_bool() == Some(actual)
+        }
+        EnvironmentAttributeType::Float | EnvironmentAttributeType::AngleDegrees => {
+            let actual = attributes.get_dimension_value_f32(attribute);
+            value.as_f64().is_some_and(|value| value as f32 == actual)
+        }
+        EnvironmentAttributeType::TriState => {
+            let expected = match value {
+                Value::Bool(value) => Some(*value),
+                Value::String(name) if name == "true" => Some(true),
+                Value::String(name) if name == "false" => Some(false),
+                Value::String(name) if name == "default" => None,
+                _ => return false,
+            };
+            attributes.get_dimension_value_tri_state(attribute) == expected
+        }
+        EnvironmentAttributeType::MoonPhase => value
+            .as_str()
+            .and_then(MoonPhase::from_name)
+            .is_some_and(|phase| phase == attributes.get_dimension_value_moon_phase()),
+        EnvironmentAttributeType::Activity => {
+            let baby = attribute == EnvironmentAttribute::GameplayBabyVillagerActivity;
+            value
+                .as_str()
+                .and_then(Activity::from_name)
+                .is_some_and(|activity| activity == attributes.get_dimension_value_activity(baby))
+        }
+        _ => false,
+    }
+}

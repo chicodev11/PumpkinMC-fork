@@ -397,11 +397,24 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
                 let value = value.get("value").cloned().unwrap_or(Value::Null);
                 Condition::TimeCheck { value, period }
             }
-            "value_check" => {
+            "value_check" | "float_value_check" => {
                 let val = value.get("value").and_then(provider)?;
                 let range = value.get("range").cloned().unwrap_or(Value::Null);
                 Condition::ValueCheck { value: val, range }
             }
+            "int_value_check" => {
+                let val = value.get("value").and_then(provider)?;
+                let range = value.get("range").cloned().unwrap_or(Value::Null);
+                Condition::IntValueCheck { value: val, range }
+            }
+            "entity_scores" => Condition::EntityScores {
+                entity: value.get("entity")?.as_str()?.to_owned(),
+                scores: value.get("scores")?.clone(),
+            },
+            "environment_attribute_check" => Condition::EnvironmentAttributeCheck {
+                attribute: value.get("attribute")?.as_str()?.to_owned(),
+                value: value.get("value")?.clone(),
+            },
             "reference" => {
                 let name = value.get("name").and_then(Value::as_str)?;
                 (self.predicates)(name)
