@@ -33,6 +33,19 @@ pub struct ClientMove {
     pub horizontal_collision: bool,
 }
 
+/// Vanilla `ServerGamePacketListenerImpl` movement check state.
+#[derive(Default)]
+pub struct MoveCheck {
+    /// `firstGoodX/Y/Z`: where the player was when the last tick ended.
+    first_good: Option<Vector3<f64>>,
+    /// `receivedMovePacketCount` / `knownMovePacketCount`
+    received: i32,
+    known: i32,
+    /// `clientIsFloating` / `aboveGroundTickCount`
+    client_is_floating: bool,
+    above_ground_ticks: i32,
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ClientMoveOutcome {
     Applied,
@@ -243,6 +256,12 @@ impl Player {
         }
 
         if let Some(pos) = target
+            && self.refuse_client_move(server, last_pos, pos, requested)
+        {
+            return ClientMoveOutcome::Rejected;
+        }
+
+        if let Some(pos) = target
             && pos != last_pos
             && server.plugin_manager.has_handlers::<PlayerMoveEvent>()
         {
@@ -341,8 +360,232 @@ impl Player {
         }
         entity.emit_client_movement(self, delta);
         self.check_movement_statistics(delta);
+        self.update_client_floating(server, last_pos, pos, was_on_ground);
 
         ClientMoveOutcome::Applied
+    }
+
+    /// Vanilla `ServerGamePacketListenerImpl.handlePlayerPositionChange` checks before a move is
+    /// taken: "moved too quickly" (against where the last tick ended) and "moved wrongly" (the
+    /// server's collision result for the same move). True when the player was sent back.
+    fn refuse_client_move(
+        &self,
+        server: &Server,
+        last_pos: Vector3<f64>,
+        pos: Vector3<f64>,
+        requested: ClientMove,
+    ) -> bool {
+        // Bedrock clients run their own collision shapes; the checks are Java's.
+        if !matches!(self.client.as_ref(), ClientPlatform::Java(_)) {
+            return false;
+        }
+        let entity = self.get_entity();
+        let world = self.world();
+        let fall_flying = entity.is_fall_flying();
+        if server.tick_rate_manager.runs_normally() {
+            let (first_good, mut packets) = {
+                let mut check = self
+                    .move_check
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let first_good = *check.first_good.get_or_insert(last_pos);
+                check.received += 1;
+                (first_good, check.received - check.known)
+            };
+            if packets > 5 {
+                tracing::debug!(
+                    "{} is sending move packets too frequently ({packets} packets since last tick)",
+                    self.gameprofile.name
+                );
+                packets = 1;
+            }
+            if self.should_check_player_movement(fall_flying) {
+                let moved = pos - first_good;
+                let expected = entity.velocity.load().length_squared();
+                let limit = if fall_flying { 300.0f32 } else { 100.0 };
+                #[allow(clippy::cast_precision_loss)]
+                if moved.length_squared() - expected > f64::from(limit * packets as f32) {
+                    tracing::warn!(
+                        "{} moved too quickly! {},{},{}",
+                        self.gameprofile.name,
+                        moved.x,
+                        moved.y,
+                        moved.z
+                    );
+                    self.reject_client_move();
+                    return true;
+                }
+            }
+        }
+
+        // `player.move(MoverType.PLAYER, delta)` only for where the server's collisions end up;
+        // the move's side effects (fall damage, block stepping, statistics) run below for the
+        // client's position, as they do in vanilla after `absSnapTo`.
+        let old_box = entity.bounding_box.load();
+        let collided = entity.adjust_movement_for_collisions(pos - last_pos, self);
+        let server_pos = last_pos + collided;
+        // Vanilla `if (dy > -0.5 || dy < 0.5) dy = 0`: the vertical error never counts.
+        let error_x = pos.x - server_pos.x;
+        let error_z = pos.z - server_pos.z;
+        let sleeping = self.is_sleeping();
+        let moved_wrongly = !self.is_changing_dimension.load(Ordering::Relaxed)
+            && error_x.mul_add(error_x, error_z * error_z) > 0.0625
+            && !sleeping
+            && !self.is_creative()
+            && !self.is_spectator()
+            && !self.living_entity.is_in_post_impulse_grace_time();
+        if moved_wrongly {
+            tracing::warn!("{} moved wrongly!", self.gameprofile.name);
+        }
+        if !entity.no_physics.load(Ordering::Relaxed)
+            && !sleeping
+            && ((moved_wrongly && world.no_collision(self, old_box))
+                || self.is_colliding_with_anything_new(&world, old_box, pos - last_pos))
+        {
+            self.reject_client_move();
+            self.do_check_fall_damage(Vector3::default(), requested.on_ground, false);
+            return true;
+        }
+        false
+    }
+
+    /// Vanilla `shouldCheckPlayerMovement`: the `player_movement_check` and
+    /// `elytra_movement_check` game rules (no single player owner on a dedicated server).
+    fn should_check_player_movement(&self, fall_flying: bool) -> bool {
+        if self.is_changing_dimension.load(Ordering::Relaxed) {
+            return false;
+        }
+        let level_info = self.world().level_info.load();
+        let rules = &level_info.game_rules;
+        rules.player_movement_check && (!fall_flying || rules.elytra_movement_check)
+    }
+
+    /// Vanilla `isEntityCollidingWithAnythingNew`: the box at the new position hits a shape the
+    /// old box was not already inside.
+    fn is_colliding_with_anything_new(
+        &self,
+        world: &crate::world::World,
+        old_box: pumpkin_util::math::boundingbox::BoundingBox,
+        delta: Vector3<f64>,
+    ) -> bool {
+        let new_box = old_box.shift(delta).contract_all(1.0E-5);
+        let old_box = old_box.contract_all(1.0E-5);
+        let (shapes, _) = world.get_block_collisions(new_box, self);
+        shapes.iter().any(|shape| !shape.intersects(&old_box))
+    }
+
+    /// Vanilla `clientIsFloating` after a taken move: rising or level, nothing below, no
+    /// blocks around and nothing that lets the player fly.
+    fn update_client_floating(
+        &self,
+        server: &Server,
+        last_pos: Vector3<f64>,
+        pos: Vector3<f64>,
+        was_on_ground: bool,
+    ) {
+        if !matches!(self.client.as_ref(), ClientPlatform::Java(_)) {
+            return;
+        }
+        let entity = self.get_entity();
+        let may_fly = self
+            .abilities
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .allow_flying;
+        let floating = pos.y - last_pos.y >= -0.031_25
+            && !was_on_ground
+            && !self.is_spectator()
+            && !server
+                .management_hub
+                .settings
+                .allow_flight
+                .load(Ordering::Relaxed)
+            && !may_fly
+            && !self
+                .living_entity
+                .has_effect(&pumpkin_data::effect::StatusEffect::LEVITATION)
+            && !entity.is_fall_flying()
+            && !self.living_entity.is_auto_spin_attack()
+            && self.no_blocks_around();
+        self.move_check
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .client_is_floating = floating;
+    }
+
+    /// Vanilla `noBlocksAround`: only air in the box grown by 1/16 and 0.55 down.
+    fn no_blocks_around(&self) -> bool {
+        let entity = self.get_entity();
+        let area = entity
+            .bounding_box
+            .load()
+            .expand_all(0.0625)
+            .expand_towards(0.0, -0.55, 0.0);
+        let world = self.world();
+        let min = pumpkin_util::math::position::BlockPos::floored_v(area.min);
+        let max = pumpkin_util::math::position::BlockPos::floored_v(area.max);
+        pumpkin_util::math::position::BlockPos::iterate(min, max)
+            .all(|pos| world.get_block_state(&pos).is_air())
+    }
+
+    /// A confirmed teleport: the next moves are measured from where it put the player.
+    pub(crate) fn reset_move_check_position(&self, pos: Vector3<f64>) {
+        self.move_check
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .first_good = Some(pos);
+    }
+
+    /// Vanilla `tickPlayer` after the player's tick: the next moves are measured from here, and
+    /// a player floating for too long without being allowed to fly is kicked
+    /// (`multiplayer.disconnect.flying`). True when the player was kicked.
+    pub(crate) fn tick_move_check(&self) -> bool {
+        let entity = self.get_entity();
+        let max_ticks = {
+            let gravity = self
+                .living_entity
+                .get_attribute_value(&pumpkin_data::attributes::Attributes::GRAVITY);
+            if gravity < 1.0E-5 {
+                i32::MAX
+            } else {
+                #[allow(clippy::cast_possible_truncation)]
+                let ticks = (80.0 * (0.08 / gravity).max(1.0)).ceil() as i32;
+                ticks
+            }
+        };
+        let mut check = self
+            .move_check
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        check.first_good = Some(entity.pos.load());
+        check.known = check.received;
+        if check.client_is_floating
+            && !self.is_sleeping()
+            && !entity.has_vehicle()
+            && !self.living_entity.dead.load(Ordering::Relaxed)
+        {
+            check.above_ground_ticks += 1;
+            if check.above_ground_ticks > max_ticks {
+                drop(check);
+                tracing::warn!(
+                    "{} was kicked for floating too long!",
+                    self.gameprofile.name
+                );
+                self.client.try_kick(
+                    DisconnectReason::Kicked,
+                    &TextComponent::translate_cross(
+                        translation::java::MULTIPLAYER_DISCONNECT_FLYING,
+                        translation::java::MULTIPLAYER_DISCONNECT_FLYING,
+                        [],
+                    ),
+                );
+                return true;
+            }
+        } else {
+            check.client_is_floating = false;
+            check.above_ground_ticks = 0;
+        }
+        false
     }
 
     fn look_changed(&self, requested: ClientMove) -> bool {

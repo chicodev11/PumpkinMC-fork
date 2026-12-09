@@ -16,6 +16,7 @@ impl JavaClient {
             match *awaiting_teleport {
                 Some((id, position)) if id == confirm_id => {
                     player.get_entity().set_pos(position);
+                    player.reset_move_check_position(position);
                     *awaiting_teleport = None;
                     drop(awaiting_teleport);
                     // Vanilla `hasChangedDimension` once the dimension change is confirmed.

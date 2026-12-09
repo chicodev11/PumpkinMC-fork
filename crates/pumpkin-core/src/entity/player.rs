@@ -683,6 +683,8 @@ pub struct Player {
     pub teleport_id_count: AtomicI32,
     /// The pending teleport information, including the teleport ID and target location.
     pub awaiting_teleport: Mutex<Option<(VarInt, Vector3<f64>)>>,
+    /// Vanilla movement checks (moved too quickly / wrongly, floating), see `client_move`.
+    pub move_check: Mutex<client_move::MoveCheck>,
     /// Vanilla `ServerPlayer.isChangingDimension`: set by a teleport to another world until the
     /// client confirms it; the portal cooldown does not count down meanwhile.
     pub is_changing_dimension: AtomicBool,
@@ -1060,6 +1062,7 @@ impl Player {
             gameprofile,
             client,
             awaiting_teleport: Mutex::new(None),
+            move_check: Mutex::new(client_move::MoveCheck::default()),
             is_changing_dimension: AtomicBool::new(false),
             breath_manager: BreathManager::default(),
             // Loaded from the player data in `read_nbt`.
@@ -3822,6 +3825,10 @@ impl Player {
     /// Inbound packets go first, for all players, so every tick sees this tick's moves.
     #[expect(clippy::too_many_lines)]
     pub fn tick<'a>(&'a self, server: &'a Server) {
+        // Vanilla `tickPlayer`: `resetPosition` and the floating kick.
+        if self.tick_move_check() {
+            return;
+        }
         if let ClientPlatform::Bedrock(client) = self.client.as_ref() {
             client.tick_network_latency(self);
         }

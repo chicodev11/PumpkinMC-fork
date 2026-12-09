@@ -2622,7 +2622,7 @@ impl Entity {
 
     /// Block collisions, then stepping up onto what was hit.
     #[expect(clippy::float_cmp)]
-    fn adjust_movement_for_collisions(
+    pub(crate) fn adjust_movement_for_collisions(
         &self,
         movement: Vector3<f64>,
         caller: &dyn EntityBase,
@@ -4193,6 +4193,18 @@ impl Entity {
 
                         if let Some(transition) = transition {
                             let dest_world = transition.new_world.clone();
+                            // Vanilla `Entity.teleportToPortalDestination` ->
+                            // `ServerLevel.isAllowedToEnterPortal`: the current level's
+                            // `allow_entering_nether_using_portals` gates travel into the Nether.
+                            if dest_world.dimension == pumpkin_data::dimension::Dimension::THE_NETHER
+                                && !world_clone
+                                    .level_info
+                                    .load()
+                                    .game_rules
+                                    .allow_entering_nether_using_portals
+                            {
+                                return;
+                            }
                             let yaw_val = transition.yaw;
                             let pitch = transition.pitch;
                             let teleport_pos = transition.position;
