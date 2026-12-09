@@ -2320,6 +2320,17 @@ impl LivingEntity {
     fn tick_movement(&self, caller: &dyn EntityBase) {
         if let Some(mob) = caller.get_mob() {
             mob.before_mob_ai_step();
+            // Vanilla `Monster.updateNoActionTime` (+2 in bright light); `Raider` overrides it to
+            // always add 2.
+            if mob.as_raider().is_some()
+                || (mob.is_monster_class() && {
+                    let world = self.entity.world.load();
+                    world.get_light_level_dependent_magic_value(&self.entity.get_eye_pos().to_block_pos())
+                        > 0.5
+                })
+            {
+                self.no_action_time.fetch_add(2, Relaxed);
+            }
         }
         let client_controlled = caller.get_mob().is_some()
             && caller
