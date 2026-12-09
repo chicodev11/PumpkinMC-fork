@@ -712,6 +712,9 @@ fn evaluate_compound_int(
                 .map(i64::from)
                 .map_err(|_| ERROR_EVALUATION_FAILED.create_without_context())
         }
+        // Vanilla `ints.EnvironmentAttributeValue`: only attribute types with `toInt` (26.3:
+        // `integer`, which no attribute uses), so every vanilla attribute fails.
+        Some("environment_attribute") => Err(ERROR_EVALUATION_FAILED.create_without_context()),
         Some("storage") => match storage_number(compound, ctx) {
             #[allow(clippy::cast_possible_truncation)]
             Some(value) => Ok(i64::from(value as i32)),
@@ -1150,6 +1153,14 @@ fn evaluate_compound_float(
             }
             Ok(f64::sqrt(sum))
         }
+        Some("environment_attribute") => environment_attribute_float(compound, ctx),
+        // Vanilla `EnchantmentLevelProvider`: `amount` at `ENCHANTMENT_LEVEL`, which /compute
+        // never has, so level 0.
+        Some("enchantment_level") => compound
+            .get("amount")
+            .and_then(|amount| level_based_value(amount, 0))
+            .map(f64::from)
+            .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context()),
         Some("storage") => match storage_number(compound, ctx) {
             Some(value) => Ok(value),
             None => evaluate_tag_float(
@@ -1432,6 +1443,100 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
             .then(block_node)
             .then(entity_node),
     );
+}
+
+/// Vanilla `floats.EnvironmentAttributeValue`: the attribute at the origin through
+/// `AttributeType.toFloat` (`float`, `angle_degrees`, `integer`; other types fail).
+fn environment_attribute_float(
+    compound: &NbtCompound,
+    ctx: &ComputeContext,
+) -> Result<f64, CommandSyntaxError> {
+    use pumpkin_data::environment_attribute::{EnvironmentAttribute, EnvironmentAttributeType};
+    let attribute = compound
+        .get_string("attribute")
+        .and_then(EnvironmentAttribute::from_name)
+        .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?;
+    if !matches!(
+        attribute.attribute_type(),
+        EnvironmentAttributeType::Float
+            | EnvironmentAttributeType::AngleDegrees
+            | EnvironmentAttributeType::Integer
+    ) {
+        return Err(ERROR_EVALUATION_FAILED.create_without_context());
+    }
+    let world = ctx
+        .source
+        .world
+        .as_ref()
+        .ok_or_else(|| ERROR_EVALUATION_FAILED.create_without_context())?;
+    let pos = BlockPos::floored_v(ctx.source.position);
+    Ok(f64::from(
+        world
+            .environment_attributes()
+            .get_value_f32(attribute, &pos),
+    ))
+}
+
+/// Vanilla `LevelBasedValue.calculate` read from its NBT form: a number (`constant`),
+/// `linear`, `clamped`, `fraction`, `levels_squared`, `lookup` or `exponent`.
+fn level_based_value(tag: &NbtTag, level: i32) -> Option<f32> {
+    let number = |tag: &NbtTag| -> Option<f32> {
+        match tag {
+            NbtTag::Byte(v) => Some(f32::from(*v)),
+            NbtTag::Short(v) => Some(f32::from(*v)),
+            #[allow(clippy::cast_precision_loss)]
+            NbtTag::Int(v) => Some(*v as f32),
+            #[allow(clippy::cast_precision_loss)]
+            NbtTag::Long(v) => Some(*v as f32),
+            NbtTag::Float(v) => Some(*v),
+            #[allow(clippy::cast_possible_truncation)]
+            NbtTag::Double(v) => Some(*v as f32),
+            _ => None,
+        }
+    };
+    if let Some(value) = number(tag) {
+        return Some(value);
+    }
+    let NbtTag::Compound(compound) = tag else {
+        return None;
+    };
+    let field = |name: &str| compound.get(name);
+    let kind = compound.get_string("type")?;
+    #[allow(clippy::cast_precision_loss)]
+    Some(match kind.strip_prefix("minecraft:").unwrap_or(kind) {
+        "linear" => {
+            number(field("base")?)? + number(field("per_level_above_first")?)? * (level - 1) as f32
+        }
+        "clamped" => {
+            let (min, max) = (number(field("min")?)?, number(field("max")?)?);
+            level_based_value(field("value")?, level)?.clamp(min, max)
+        }
+        "fraction" => {
+            let denominator = level_based_value(field("denominator")?, level)?;
+            if denominator == 0.0 {
+                0.0
+            } else {
+                level_based_value(field("numerator")?, level)? / denominator
+            }
+        }
+        "levels_squared" => (level.wrapping_mul(level)) as f32 + number(field("added")?)?,
+        "lookup" => {
+            let Some(NbtTag::List(values)) = field("values") else {
+                return None;
+            };
+            // `level - 1` out of range below (level 0) throws in vanilla.
+            if level <= values.len() as i32 {
+                number(values.get(usize::try_from(level - 1).ok()?)?)?
+            } else {
+                level_based_value(field("fallback")?, level)?
+            }
+        }
+        #[allow(clippy::cast_possible_truncation)]
+        "exponent" => f64::from(level_based_value(field("base")?, level)?)
+            .powf(f64::from(level_based_value(field("power")?, level)?))
+            as f32,
+        _ => return None,
+    })
 }
 
 #[cfg(test)]
