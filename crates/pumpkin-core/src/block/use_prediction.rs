@@ -18,7 +18,7 @@ fn property(block: &Block, state: BlockStateId, name: &str) -> Option<&'static s
         .to_props()
         .into_iter()
         .find(|prop| prop.key().to_str() == name)
-        .map(|prop| prop.value_str())
+        .map(pumpkin_data::Property::value_str)
 }
 
 fn is(block: &Block, state: BlockStateId, name: &str, value: &str) -> bool {
@@ -45,8 +45,9 @@ fn direction_named(name: &str) -> Option<BlockDirection> {
     })
 }
 
-/// Whether a right click by `player` on `face` of the block at `pos`, hitting `cursor`
-/// (relative to the block), would be used by the block itself: vanilla
+/// Whether the block at `pos` would use a right click itself.
+///
+/// The click is by `player` on `face`, hitting `cursor` (relative to the block): vanilla
 /// `ServerPlayerGameMode.useItemOn` reaching `useWithoutItem` and that consuming the action.
 /// A sneaking player holding an item never uses the block. Custom blocks count as using the
 /// click when they registered a `use` callback.

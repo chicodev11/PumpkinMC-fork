@@ -1026,6 +1026,7 @@ impl BlockRegistry {
     /// `BlockCanBuildEvent`/`BlockPlaceEvent`, the place sound and the placed callbacks. On
     /// success the placer gets the block, the item in `hand` is used up (not in creative) and
     /// the `used` statistic counts it. `Ok(false)` when something refused the placement.
+    #[allow(clippy::too_many_arguments)]
     pub fn place_block_as(
         &self,
         player: &Arc<Player>,
@@ -1075,7 +1076,7 @@ impl BlockRegistry {
                 1,
             );
             if player.gamemode.load() != pumpkin_util::GameMode::Creative {
-                let mut after = before.clone();
+                let mut after = before;
                 after.decrement(1);
                 let inventory = player.inventory();
                 let slot = match hand {

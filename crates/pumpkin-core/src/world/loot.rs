@@ -142,6 +142,7 @@ fn weather_matches(
     })
 }
 
+#[allow(clippy::too_many_lines)]
 fn check_dynamic_condition(
     cond: &DynamicLootCondition,
     has_silk_touch: bool,

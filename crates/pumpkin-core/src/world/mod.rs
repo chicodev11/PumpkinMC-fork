@@ -7852,7 +7852,7 @@ impl World {
         };
         for player in server.get_all_players() {
             let player_pos = player.get_entity().pos.load();
-            let pos = if std::ptr::eq(&*player.world(), self) {
+            let pos = if std::ptr::eq(Arc::as_ptr(&player.world()), self) {
                 if player_pos.squared_distance_to_vec(&center) < 32.0 * 32.0 {
                     center
                 } else {

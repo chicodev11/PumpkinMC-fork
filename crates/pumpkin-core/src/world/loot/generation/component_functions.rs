@@ -107,7 +107,7 @@ fn text(value: &Value) -> Option<TextComponent> {
     serde_json::from_value::<TextComponent>(value.clone()).ok()
 }
 
-fn uuid_ints(uuid: uuid::Uuid) -> [i32; 4] {
+const fn uuid_ints(uuid: uuid::Uuid) -> [i32; 4] {
     let (most, least) = uuid.as_u64_pair();
     [
         (most >> 32) as i32,
@@ -598,7 +598,7 @@ impl Generator<'_, '_> {
                     .collect();
                 list_operation(op, &current.colors, resolved, usize::MAX)
             }
-            None => current.colors.clone(),
+            None => current.colors,
         };
         stack.set_data_component(CustomModelDataImpl {
             floats,
@@ -808,7 +808,7 @@ fn set_book_cover(stack: &mut ItemStack, function: &Value) {
         }
     }
     if let Some(author) = function.get("author").and_then(Value::as_str) {
-        book.author = author.to_owned();
+        author.clone_into(&mut book.author);
     }
     if let Some(generation) = function.get("generation").and_then(Value::as_i64) {
         book.generation = generation.clamp(0, 3) as i32;

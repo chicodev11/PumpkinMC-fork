@@ -1,5 +1,6 @@
-//! Plugin colliders: boxes that block movement like a solid block without being one
-//! (furniture). The server adds each box to entity collision; clients get invisible shulkers,
+//! Plugin colliders: solid boxes for furniture.
+//!
+//! They block movement like a solid block without being one. The server adds each box to entity collision; clients get invisible shulkers,
 //! scaled with the `scale` attribute and riding invisible item displays so they sit off the
 //! block grid (`Shulker.setPos` snaps a shulker that rides nothing). A click on one fires
 //! `PlayerInteractEntityEvent` with the collider id.
