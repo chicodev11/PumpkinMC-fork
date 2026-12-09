@@ -24,6 +24,10 @@ pub struct LevelConfig {
     /// it from its first chunk. Chunks a world already has stay as they are.
     #[serde(default)]
     pub generators: std::collections::BTreeMap<String, String>,
+    /// Threads that read and write region files; 0 picks the core count, at least 16.
+    /// Raise it for storage with high latency, such as network volumes.
+    #[serde(default)]
+    pub chunk_io_threads: usize,
     // TODO: More options
 }
 
@@ -88,6 +92,7 @@ impl Default for LevelConfig {
             autosave_ticks: default_autosave_ticks(),
             entity_islands: EntityIslandsConfig::default(),
             generators: std::collections::BTreeMap::new(),
+            chunk_io_threads: 0,
         }
     }
 }
