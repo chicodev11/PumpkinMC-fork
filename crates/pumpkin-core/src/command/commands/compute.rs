@@ -14,6 +14,7 @@ use rand::RngExt;
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
 use crate::command::argument_types::FromStringReader;
 use crate::command::argument_types::argument_type::{ArgumentType, JavaClientArgumentType};
+use pumpkin_protocol::java::client::play::LootContextSet;
 use crate::command::argument_types::client_parsed::ClientParsed;
 use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
 use crate::command::argument_types::core::double::DoubleArgumentType;
@@ -59,6 +60,17 @@ pub enum TargetType {
     Default,
     Block,
     Entity,
+}
+
+impl TargetType {
+    /// Vanilla `LootContextSources.addContextSources`: `COMMAND_COMPUTE_*`.
+    const fn context_set(self) -> LootContextSet {
+        match self {
+            Self::Default => LootContextSet::CommandComputeDefault,
+            Self::Block => LootContextSet::CommandComputePosition,
+            Self::Entity => LootContextSet::CommandComputeEntity,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1378,7 +1390,7 @@ fn add_provider_nodes<B: ArgumentBuilder>(builder: B, target_type: TargetType) -
                     ARG_INT_PROVIDER,
                     ClientParsed::new(
                         ProviderArgumentType,
-                        JavaClientArgumentType::ContextIntProvider,
+                        JavaClientArgumentType::ContextIntProvider(target_type.context_set()),
                     ),
                 )
                 .suggests(ContextIntProviderSuggestionProvider)
@@ -1391,7 +1403,7 @@ fn add_provider_nodes<B: ArgumentBuilder>(builder: B, target_type: TargetType) -
                     ARG_FLOAT_PROVIDER,
                     ClientParsed::new(
                         ProviderArgumentType,
-                        JavaClientArgumentType::ContextFloatProvider,
+                        JavaClientArgumentType::ContextFloatProvider(target_type.context_set()),
                     ),
                 )
                 .suggests(ContextFloatProviderSuggestionProvider)

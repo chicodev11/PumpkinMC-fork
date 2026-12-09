@@ -16,6 +16,7 @@ use crate::command::argument_builder::{
     ArgumentBuilder, LiteralArgumentBuilder, argument, command, literal,
 };
 use crate::command::argument_types::argument_type::JavaClientArgumentType;
+use pumpkin_protocol::java::client::play::LootContextSet;
 use crate::command::argument_types::client_parsed::{ClientParsed, IdStringArgumentType};
 use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
 use crate::command::argument_types::coordinates::vec3::Vec3ArgumentType;
@@ -651,7 +652,10 @@ fn add_sources(target: Target) -> Vec<LiteralArgumentBuilder> {
         literal("fish").then(
             argument(
                 "loot_table",
-                ClientParsed::new(IdStringArgumentType, JavaClientArgumentType::LootTable),
+                ClientParsed::new(
+                    IdStringArgumentType,
+                    JavaClientArgumentType::LootTable(LootContextSet::Fishing),
+                ),
             )
             .suggests(LootTableSuggestionProvider)
             .then(
@@ -687,7 +691,10 @@ fn add_sources(target: Target) -> Vec<LiteralArgumentBuilder> {
         literal("loot").then(
             argument(
                 "loot_table",
-                ClientParsed::new(IdStringArgumentType, JavaClientArgumentType::LootTable),
+                ClientParsed::new(
+                    IdStringArgumentType,
+                    JavaClientArgumentType::LootTable(LootContextSet::Chest),
+                ),
             )
             .suggests(LootTableSuggestionProvider)
             .executes(LootExecutor {

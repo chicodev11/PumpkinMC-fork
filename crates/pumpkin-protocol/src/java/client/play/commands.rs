@@ -170,7 +170,13 @@ impl ProtoNode<'_> {
                     let suggestion_type = override_suggestion_type.as_ref().ok_or_else(|| {
                         WritingError::Message("ProtoNode::FLAG_HAS_SUGGESTION_TYPE set but override_suggestion_type is None".into())
                     })?;
-                    write.write_string(suggestion_type.resource_location())?;
+                    if *version >= JavaMinecraftVersion::V_26_4 {
+                        // `SerializableSuggestionTypes.STREAM_CODEC`: registry id, then the
+                        // (here always empty) payload.
+                        write.write_var_int(&suggestion_type.id_26_4().into())?;
+                    } else {
+                        write.write_string(suggestion_type.resource_location())?;
+                    }
                 }
                 _ => return Err(WritingError::Message(
                     "`ProtoNode::FLAG_HAS_SUGGESTION_TYPE` is only implemented for `ProtoNodeType::Argument`".into()
@@ -233,15 +239,15 @@ pub enum ArgumentType {
     ResourceOrTagKey { identifier: Identifier },
     Resource { identifier: Identifier },
     ResourceKey { identifier: Identifier },
-    ResourceSelector,
+    ResourceSelector { identifier: Identifier },
     TemplateMirror,
     TemplateRotation,
     Heightmap,
-    LootTable,
+    LootTable(LootContextSet),
     LootPredicate,
     LootModifier,
-    ContextFloatProvider,
-    ContextIntProvider,
+    ContextFloatProvider(LootContextSet),
+    ContextIntProvider(LootContextSet),
     SlotSource,
     Dialog,
     Feature,
@@ -376,6 +382,9 @@ impl ArgumentType {
         write: &mut impl Write,
         version: &JavaMinecraftVersion,
     ) -> Result<(), WritingError> {
+        if *version >= JavaMinecraftVersion::V_26_4 {
+            return self.write_serializable(write);
+        }
         if *version >= JavaMinecraftVersion::V_1_19 {
             let id = self.to_id(version);
             write.write_var_int(&(id).into())?;
@@ -448,6 +457,121 @@ impl ArgumentType {
         }
     }
 
+    /// Id in the 26.4 `command_argument_type` registry, in `SerializableArgumentTypes.bootstrap`
+    /// order. `resource_key` and `resource_or_tag_key` are gone in 26.4; they fall back to
+    /// `resource` and `resource_or_tag`.
+    #[must_use]
+    pub const fn id_26_4(&self) -> i32 {
+        match self {
+            Self::Angle => 0,
+            Self::BlockPos => 1,
+            Self::BlockPredicate => 2,
+            Self::BlockState => 3,
+            Self::Bool => 4,
+            Self::ColumnPos => 5,
+            Self::Component => 6,
+            Self::ContextFloatProvider(_) => 7,
+            Self::ContextIntProvider(_) => 8,
+            Self::Dialog => 9,
+            Self::Dimension => 10,
+            Self::Double { .. } => 11,
+            Self::Entity { .. } => 12,
+            Self::EntityAnchor => 13,
+            Self::Feature => 14,
+            Self::Float { .. } => 15,
+            Self::FloatRange => 16,
+            Self::Function => 17,
+            Self::GameProfile => 18,
+            Self::Gamemode => 19,
+            Self::String(StringProtoArgBehavior::GreedyPhrase) => 20,
+            Self::Heightmap => 21,
+            Self::HexColor => 22,
+            Self::IntRange => 23,
+            Self::Integer { .. } => 24,
+            Self::ItemPredicate => 25,
+            Self::ItemSlot => 26,
+            Self::ItemSlots => 27,
+            Self::ItemStack => 28,
+            Self::Long { .. } => 29,
+            Self::LootModifier => 30,
+            Self::LootPredicate => 31,
+            Self::LootTable(_) => 32,
+            Self::Message => 33,
+            Self::NbtCompound => 34,
+            Self::NbtPath => 35,
+            Self::NbtTag => 36,
+            Self::Objective => 37,
+            Self::ObjectiveCriteria => 38,
+            Self::Operation => 39,
+            Self::Particle => 40,
+            // 41 is `pattern`
+            Self::String(StringProtoArgBehavior::QuotablePhrase) => 42,
+            Self::Resource { .. } | Self::ResourceKey { .. } => 43,
+            Self::ResourceLocation => 44,
+            Self::ResourceOrTag { .. } | Self::ResourceOrTagKey { .. } => 45,
+            Self::ResourceSelector { .. } => 46,
+            Self::Rotation => 47,
+            Self::ScoreHolder { .. } => 48,
+            Self::ScoreboardSlot => 49,
+            Self::SlotSource => 50,
+            Self::Style => 51,
+            Self::SwingAnimation => 52,
+            Self::Swizzle => 53,
+            Self::Team => 54,
+            Self::Color => 55,
+            Self::TemplateMirror => 56,
+            Self::TemplateRotation => 57,
+            Self::Time { .. } => 58,
+            Self::Uuid => 59,
+            Self::Vec2 => 60,
+            Self::Vec3 => 61,
+            Self::String(StringProtoArgBehavior::SingleWord) => 62,
+        }
+    }
+
+    /// 26.4 `SerializableArgumentTypes.STREAM_CODEC`: the registry id, then the type's own
+    /// stream codec.
+    fn write_serializable(&self, write: &mut impl Write) -> Result<(), WritingError> {
+        write.write_var_int(&self.id_26_4().into())?;
+        match self {
+            // `MinMaxBounds.Bounds.createStreamCodec`
+            Self::Float { min, max } => Self::write_number_arg(*min, *max, write),
+            Self::Double { min, max } => Self::write_number_arg(*min, *max, write),
+            Self::Integer { min, max } => Self::write_number_arg(*min, *max, write),
+            Self::Long { min, max } => Self::write_number_arg(*min, *max, write),
+            Self::Time { min } => Self::write_number_arg(Some(*min), None::<i32>, write),
+            Self::Entity { flags } => Self::write_with_flags(*flags, write),
+            // `ScoreHolderArgument`: `multiple`
+            Self::ScoreHolder { flags } => {
+                write.write_bool(flags & Self::SCORE_HOLDER_FLAG_ALLOW_MULTIPLE != 0)
+            }
+            // `Vec2Argument` / `Vec3Argument`: `centerCorrect`
+            Self::Vec2 | Self::Vec3 => write.write_bool(true),
+            // `ResourceKey.REGISTRY_STREAM_CODEC`
+            Self::Resource { identifier }
+            | Self::ResourceKey { identifier }
+            | Self::ResourceOrTag { identifier }
+            | Self::ResourceOrTagKey { identifier }
+            | Self::ResourceSelector { identifier } => {
+                Self::write_with_identifier(identifier, write)
+            }
+            // `ValidatableArgument.codecWithValidation`: the loot context set
+            Self::LootTable(context)
+            | Self::ContextFloatProvider(context)
+            | Self::ContextIntProvider(context) => write.write_var_int(&(*context as i32).into()),
+            Self::LootPredicate => {
+                write.write_var_int(&(LootContextSet::CommandPredicate as i32).into())
+            }
+            Self::LootModifier => {
+                write.write_var_int(&(LootContextSet::CommandModifier as i32).into())
+            }
+            Self::SlotSource => {
+                write.write_var_int(&(LootContextSet::CommandSlotSource as i32).into())
+            }
+            _ => Ok(()),
+        }
+    }
+
     fn write_number_arg<T: NumberCmdArg>(
         min: Option<T>,
         max: Option<T>,
@@ -482,6 +606,20 @@ impl ArgumentType {
     ) -> Result<(), WritingError> {
         write.write_string(extra_identifier.to_string().as_str())
     }
+}
+
+/// Ids in the `context_key_set` registry (`LootContextParamSets` registration order) used
+/// by the 26.4 loot and context provider arguments.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LootContextSet {
+    Chest = 2,
+    CommandPredicate = 3,
+    CommandModifier = 4,
+    CommandSlotSource = 5,
+    CommandComputeDefault = 6,
+    CommandComputePosition = 7,
+    CommandComputeEntity = 8,
+    Fishing = 11,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -529,6 +667,16 @@ pub enum SuggestionProviders {
 }
 
 impl SuggestionProviders {
+    /// Id in the 26.4 `command_suggestion_type` registry (`SerializableSuggestionTypes`).
+    /// 26.4 has no `all_recipes` provider; the server answers instead.
+    const fn id_26_4(self) -> i32 {
+        match self {
+            Self::AskServer | Self::AllRecipes => 0,
+            Self::AvailableSounds => 1,
+            Self::SummonableEntities => 2,
+        }
+    }
+
     const fn resource_location(self) -> &'static str {
         match self {
             Self::AskServer => "minecraft:ask_server",
@@ -549,12 +697,35 @@ mod argument_type_id_tests {
     fn ids_follow_vanilla() {
         let v = JavaMinecraftVersion::V_26_3;
         assert_eq!(ArgumentType::LootModifier.to_id(&v), 54);
-        assert_eq!(ArgumentType::ContextFloatProvider.to_id(&v), 55);
-        assert_eq!(ArgumentType::ContextIntProvider.to_id(&v), 56);
+        assert_eq!(
+            ArgumentType::ContextFloatProvider(super::LootContextSet::Chest).to_id(&v),
+            55
+        );
+        assert_eq!(
+            ArgumentType::ContextIntProvider(super::LootContextSet::Chest).to_id(&v),
+            56
+        );
         assert_eq!(ArgumentType::SlotSource.to_id(&v), 57);
         assert_eq!(ArgumentType::Dialog.to_id(&v), 58);
         assert_eq!(ArgumentType::Feature.to_id(&v), 59);
         assert_eq!(ArgumentType::SwingAnimation.to_id(&v), 60);
         assert_eq!(ArgumentType::Uuid.to_id(&v), 61);
+    }
+
+    /// Ids of `SerializableArgumentTypes` in 26.4.
+    #[test]
+    fn ids_follow_26_4_registry() {
+        use super::StringProtoArgBehavior;
+        assert_eq!(ArgumentType::Angle.id_26_4(), 0);
+        assert_eq!(ArgumentType::Bool.id_26_4(), 4);
+        assert_eq!(
+            ArgumentType::String(StringProtoArgBehavior::GreedyPhrase).id_26_4(),
+            20
+        );
+        assert_eq!(ArgumentType::Particle.id_26_4(), 40);
+        assert_eq!(
+            ArgumentType::String(StringProtoArgBehavior::SingleWord).id_26_4(),
+            62
+        );
     }
 }
