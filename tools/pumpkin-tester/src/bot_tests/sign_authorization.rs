@@ -142,13 +142,13 @@ async fn move_to_and_wait(
     target: Vector3<f64>,
 ) -> Result<(), String> {
     bot.confirm_pending_teleports().await?;
-    bot.move_to(target, true).await?;
+    // A single move packet this far is refused like vanilla ("moved too quickly"), so the
+    // server teleports the bot instead.
+    let entity = player.get_entity();
+    player.request_teleport(target, entity.yaw.load(), entity.pitch.load());
     for _ in 0..MAX_POLL_TICKS {
         tick(server, 1).await;
-        // A teleport sent meanwhile makes the server drop the move; confirm it and resend.
-        if bot.confirm_pending_teleports().await? > 0 {
-            bot.move_to(target, true).await?;
-        }
+        bot.confirm_pending_teleports().await?;
         let pos = player.get_entity().pos.load();
         if (pos.x - target.x).abs() < 0.5 && (pos.z - target.z).abs() < 0.5 {
             return Ok(());

@@ -98,7 +98,7 @@ impl Connection {
         }
     }
 
-    fn target(&self) -> WaypointTarget {
+    const fn target(&self) -> WaypointTarget {
         match self.kind {
             Kind::Block(pos) => WaypointTarget::Position {
                 x: pos.0.x,
@@ -170,7 +170,7 @@ impl Connection {
     }
 }
 
-fn manhattan(a: BlockPos, b: BlockPos) -> i32 {
+const fn manhattan(a: BlockPos, b: BlockPos) -> i32 {
     (a.0.x - b.0.x).abs() + (a.0.y - b.0.y).abs() + (a.0.z - b.0.z).abs()
 }
 
@@ -248,7 +248,7 @@ fn is_chunk_visible(x: i32, z: i32, receiver: &Player) -> bool {
     let view = receiver.watched_section.load();
     let dx = i64::from(((x - view.center.x).abs() - 1).max(0));
     let dz = i64::from(((z - view.center.y).abs() - 1).max(0));
-    let distance = i64::from(view.view_distance.get());
+    let distance = std::num::NonZeroI64::from(view.view_distance).get();
     dx * dx + dz * dz < distance * distance
 }
 

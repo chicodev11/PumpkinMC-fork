@@ -4409,6 +4409,7 @@ impl LivingEntity {
 }
 
 impl LivingEntity {
+    #[allow(clippy::too_many_lines)]
     pub fn write_living_nbt(&self, nbt: &mut NbtCompound) {
         // Avoid persisting a lethal fall distance when the entity is dead to prevent death loops
         let fall_distance = if self.dead.load(Relaxed) {
