@@ -1018,6 +1018,8 @@ impl Player {
                 server.recipe_manager.clone(),
                 recipe_book.clone(),
                 world.level_info.clone(),
+                world.server.clone(),
+                gameprofile.id,
             ))),
         )));
 
@@ -8761,20 +8763,12 @@ impl Player {
                     self.clone(),
                     stack.item.registry_key.to_string(),
                 );
-            let mut prep_craft =
-                crate::plugin::api::events::inventory::prepare_item_craft::PrepareItemCraftEvent::new(
-                    self.clone(),
-                    stack.item.registry_key.to_string(),
-                );
             if let Some(server) = self.world().server.upgrade() {
                 server
                     .plugin_manager
                     .fire_blocking(&server, &mut craft_event);
-                server
-                    .plugin_manager
-                    .fire_blocking(&server, &mut prep_craft);
             }
-            if craft_event.cancelled || prep_craft.cancelled {
+            if craft_event.cancelled {
                 cancel_screen();
                 return;
             }

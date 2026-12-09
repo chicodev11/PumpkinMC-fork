@@ -3016,7 +3016,13 @@ interface event {
 
     record prepare-item-craft-event-data {
         player: player,
+        /// The matched recipe's id, empty when no recipe matched.
         recipe-id: string,
+        /// The crafting grid row by row (2x2 or 3x3); none for an empty slot.
+        matrix: list<option<item-stack>>,
+        /// The result shown in the result slot; set it to change it, or none to clear it
+        /// (keeping custom items out of vanilla recipes, for example).
+        %result: option<item-stack>,
         cancelled: bool
     }
 

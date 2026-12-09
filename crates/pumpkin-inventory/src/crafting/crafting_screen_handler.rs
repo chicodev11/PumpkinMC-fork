@@ -1119,10 +1119,22 @@ impl ResultSlot {
     }
 
     fn refill_output(&self) -> ItemStack {
-        let result = self.match_recipe().map_or_else(
-            || ItemStack::EMPTY.clone(),
-            |matched| matched.to_item_stack(),
-        );
+        let matched = self.match_recipe();
+        let mut result = matched
+            .as_ref()
+            .map_or_else(|| ItemStack::EMPTY.clone(), RecipeResult::to_item_stack);
+        if let Some(provider) = &self.recipe_provider {
+            let matrix: Vec<ItemStack> = (0..self.inventory.size())
+                .map(|slot| self.inventory.get_stack(slot))
+                .collect();
+            if matched.is_some() || matrix.iter().any(|stack| !stack.is_empty()) {
+                result = provider.prepare_result(
+                    &matrix,
+                    matched.as_ref().and_then(|m| m.recipe_id.as_deref()),
+                    result,
+                );
+            }
+        }
         *self
             .result
             .lock()

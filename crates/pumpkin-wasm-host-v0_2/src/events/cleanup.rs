@@ -407,6 +407,14 @@ pub fn cleanup_event(event: &Event, state: &mut PluginHostState) {
         }
         Event::PrepareItemCraftEvent(data) => {
             cleanup_player(state, &data.player);
+            for stack in data
+                .matrix
+                .iter()
+                .chain(std::iter::once(&data.result))
+                .flatten()
+            {
+                cleanup_item_stack(state, stack);
+            }
         }
         Event::PrepareSmithingEvent(data) => {
             cleanup_player(state, &data.player);

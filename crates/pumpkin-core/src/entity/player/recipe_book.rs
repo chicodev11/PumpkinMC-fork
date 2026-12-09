@@ -192,6 +192,10 @@ pub struct PlayerRecipeProvider {
     manager: Arc<RecipeManager>,
     book: Arc<Mutex<ServerRecipeBook>>,
     level_info: Arc<ArcSwap<LevelData>>,
+    /// The server and player for `PrepareItemCraftEvent` (the player is looked up when the
+    /// event fires, as the provider is made before the player).
+    server: std::sync::Weak<Server>,
+    player: uuid::Uuid,
 }
 
 impl PlayerRecipeProvider {
@@ -200,11 +204,15 @@ impl PlayerRecipeProvider {
         manager: Arc<RecipeManager>,
         book: Arc<Mutex<ServerRecipeBook>>,
         level_info: Arc<ArcSwap<LevelData>>,
+        server: std::sync::Weak<Server>,
+        player: uuid::Uuid,
     ) -> Self {
         Self {
             manager,
             book,
             level_info,
+            server,
+            player,
         }
     }
 }
@@ -224,6 +232,33 @@ impl RecipeProvider for PlayerRecipeProvider {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .contains(id)
         })
+    }
+
+    fn prepare_result(
+        &self,
+        matrix: &[pumpkin_data::item_stack::ItemStack],
+        recipe_id: Option<&str>,
+        result: pumpkin_data::item_stack::ItemStack,
+    ) -> pumpkin_data::item_stack::ItemStack {
+        let Some(server) = self.server.upgrade() else {
+            return result;
+        };
+        let Some(player) = server.get_player_by_uuid(self.player) else {
+            return result;
+        };
+        let mut event =
+            crate::plugin::api::events::inventory::prepare_item_craft::PrepareItemCraftEvent::new(
+                player,
+                recipe_id.unwrap_or_default().to_string(),
+                matrix.to_vec(),
+                result,
+            );
+        server.plugin_manager.fire_blocking(&server, &mut event);
+        if event.cancelled {
+            pumpkin_data::item_stack::ItemStack::EMPTY.clone()
+        } else {
+            event.result
+        }
     }
 }
 
@@ -251,6 +286,8 @@ impl Player {
             server.recipe_manager.clone(),
             self.recipe_book.clone(),
             self.world().level_info.clone(),
+            self.world().server.clone(),
+            self.gameprofile.id,
         ))
     }
 

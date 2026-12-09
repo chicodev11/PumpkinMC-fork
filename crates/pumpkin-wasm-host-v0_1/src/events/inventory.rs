@@ -452,6 +452,8 @@ impl ToFromWasmEvent for PrepareItemCraftEvent {
             Event::PrepareItemCraftEvent(data) => Self {
                 player: consume_player(state, &data.player),
                 recipe_id: data.recipe_id,
+                matrix: Vec::new(),
+                result: pumpkin_data::item_stack::ItemStack::EMPTY.clone(),
                 cancelled: data.cancelled,
             },
             _ => panic!("unexpected event type"),

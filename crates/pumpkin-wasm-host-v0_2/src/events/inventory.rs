@@ -475,20 +475,58 @@ impl ToFromWasmEvent for PrepareItemCraftEvent {
             .add(self.player.clone())
             .expect("failed to add player resource");
 
+        let mut add_stack = |stack: &pumpkin_data::item_stack::ItemStack| {
+            (!stack.is_empty()).then(|| {
+                state
+                    .add(std::sync::Arc::new(tokio::sync::Mutex::new(stack.clone())))
+                    .expect("failed to add item stack resource")
+            })
+        };
+        let matrix = self.matrix.iter().map(&mut add_stack).collect();
+        let result = add_stack(&self.result);
         Event::PrepareItemCraftEvent(PrepareItemCraftEventData {
             player,
             recipe_id: self.recipe_id.clone(),
+            matrix,
+            result,
             cancelled: self.cancelled,
         })
     }
 
     fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
-            Event::PrepareItemCraftEvent(data) => Self {
-                player: consume_player(state, &data.player),
-                recipe_id: data.recipe_id,
-                cancelled: data.cancelled,
-            },
+            Event::PrepareItemCraftEvent(data) => {
+                let mut take = |stack: &Option<
+                    wasmtime::component::Resource<crate::pumpkin::plugin::item_stack::ItemStack>,
+                >| {
+                    stack.as_ref().map_or_else(
+                        || pumpkin_data::item_stack::ItemStack::EMPTY.clone(),
+                        |stack| {
+                            state
+                                .resource_table
+                                .delete::<std::sync::Arc<
+                                    tokio::sync::Mutex<pumpkin_data::item_stack::ItemStack>,
+                                >>(
+                                    wasmtime::component::Resource::new_own(stack.rep())
+                                )
+                                .ok()
+                                .and_then(|mutex| mutex.try_lock().ok().map(|s| s.clone()))
+                                .unwrap_or_else(|| {
+                                    pumpkin_data::item_stack::ItemStack::EMPTY.clone()
+                                })
+                        },
+                    )
+                };
+                let matrix = data.matrix.iter().map(&mut take).collect();
+                let result = take(&data.result);
+                Self {
+                    player: consume_player(state, &data.player),
+                    recipe_id: data.recipe_id,
+                    matrix,
+                    result,
+                    cancelled: data.cancelled,
+                }
+            }
             _ => panic!("unexpected event type"),
         }
     }

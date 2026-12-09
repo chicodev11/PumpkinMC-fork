@@ -9,6 +9,18 @@ pub trait RecipeProvider: Send + Sync {
     fn can_craft(&self, _recipe_id: Option<&str>, _special: bool) -> bool {
         true
     }
+
+    /// Bukkit `PrepareItemCraftEvent`: the result shown for the grid `matrix` (row by row),
+    /// matched by `recipe_id` (none when no recipe matched). A player's provider lets plugins
+    /// replace or clear it.
+    fn prepare_result(
+        &self,
+        _matrix: &[pumpkin_data::item_stack::ItemStack],
+        _recipe_id: Option<&str>,
+        result: pumpkin_data::item_stack::ItemStack,
+    ) -> pumpkin_data::item_stack::ItemStack {
+        result
+    }
 }
 
 #[derive(Clone, Copy)]
