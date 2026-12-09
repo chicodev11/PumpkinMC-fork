@@ -799,7 +799,16 @@ pub fn equip_on_target(mob: &dyn Mob, player: &Player, stack: &mut ItemStack) ->
     if !entity.is_silent() {
         let world = entity.world.load();
         let pos = entity.pos.load();
-        match mob.get_equip_sound(slot) {
+        // 26.4 `LivingEntity.getEquipSound`: a `Saddleable` mob only swaps in its own saddle
+        // sound for the default horse one, so a custom saddle keeps its equip sound.
+        let default_saddle_sound = matches!(
+            equip_sound,
+            pumpkin_data::data_component_impl::IdOr::Id(pumpkin_data::sound::Sound::EntityHorseSaddle)
+        );
+        match mob
+            .get_equip_sound(slot)
+            .filter(|_| *slot != EquipmentSlot::SADDLE || default_saddle_sound)
+        {
             Some(sound) => world.play_sound(sound, SoundCategory::Neutral, &pos),
             None => world.play_sound_event(&equip_sound, SoundCategory::Neutral, &pos),
         }
