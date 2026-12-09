@@ -96,6 +96,18 @@ pub fn build_consumed_args_from_context(context: &CommandContext) -> HashMap<Str
             map.insert(name.clone(), OwnedArg::Difficulty(diff));
         } else if let Some(t) = res.downcast_ref::<TextComponent>() {
             map.insert(name.clone(), OwnedArg::TextComponent(t.clone()));
+        } else if let Some(id) = res.downcast_ref::<pumpkin_util::identifier::Identifier>() {
+            map.insert(name.clone(), OwnedArg::ResourceLocation(id.to_string()));
+        } else if res.is::<pumpkin_data::item_stack::ItemStack>() {
+            // `item`, `block` and the predicates reach plugins as the text the sender typed
+            // (`minecraft:diamond_sword[damage=5]`), which keeps components, properties and NBT.
+            map.insert(name.clone(), OwnedArg::Item(raw_argument(context, parsed)));
+        } else if res.is::<pumpkin_core::command::argument_types::item_predicate::ItemPredicate>() {
+            map.insert(name.clone(), OwnedArg::ItemPredicate(raw_argument(context, parsed)));
+        } else if res.is::<pumpkin_core::command::argument_types::block::BlockInput>() {
+            map.insert(name.clone(), OwnedArg::Block(raw_argument(context, parsed)));
+        } else if res.is::<pumpkin_core::command::argument_types::block_predicate::BlockPredicate>() {
+            map.insert(name.clone(), OwnedArg::BlockPredicate(raw_argument(context, parsed)));
         } else if let Some(&anchor) = res.downcast_ref::<EntityAnchor>() {
             map.insert(name.clone(), OwnedArg::EntityAnchor(anchor));
         } else if let Some(&coords) = res.downcast_ref::<Coordinates>() {
@@ -115,6 +127,18 @@ pub fn build_consumed_args_from_context(context: &CommandContext) -> HashMap<Str
         }
     }
     map
+}
+
+/// The input text an argument was parsed from.
+fn raw_argument(
+    context: &CommandContext,
+    parsed: &pumpkin_core::command::context::command_context::ParsedArgument,
+) -> String {
+    context
+        .input
+        .get(parsed.range.start..parsed.range.end)
+        .unwrap_or_default()
+        .to_string()
 }
 
 /// The Java client-side parser declared for argument `name`
