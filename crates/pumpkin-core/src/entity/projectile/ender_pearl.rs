@@ -63,6 +63,21 @@ impl EntityBase for EnderPearlEntity {
     }
 
     fn tick(&self, caller: &dyn EntityBase, server: &Server) {
+        // `ThrownEnderpearl.tick`: a dead player's pearls vanish with `ender_pearls_vanish_on_death`
+        // (vanilla also spares a player who won the game; Pumpkin has no such state).
+        if let Some(owner) = self.get_owner_entity()
+            && let Some(player) = owner.get_player()
+            && !player.living_entity.is_alive()
+            && player
+                .world()
+                .level_info
+                .load()
+                .game_rules
+                .ender_pearls_vanish_on_death
+        {
+            self.get_entity().remove();
+            return;
+        }
         self.thrown.process_tick(caller, server);
     }
 
