@@ -17,6 +17,7 @@ pub mod entities;
 pub mod fluid;
 pub mod frozen_states;
 pub mod registry;
+pub mod use_prediction;
 pub mod viewer;
 
 use crate::block::registry::BlockActionResult;

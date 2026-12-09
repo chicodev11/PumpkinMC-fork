@@ -942,6 +942,14 @@ interface player {
         /// a game mode that cannot build (spectator, or adventure without `can_place_on`) or a
         /// position outside the world.
         place-block: async func (hand: hand, pos: block-pos, face: block-direction, cursor: position, state: u16) -> result<bool, string>;
+
+        /// Whether this player right clicking `face` of the block at `pos` (hitting `cursor`,
+        /// relative to the block) would be used by the block itself (vanilla `useWithoutItem`
+        /// consuming the action: opening a chest, flipping a lever, eating cake, ...) rather than
+        /// passed on to the held item. Follows the block's state and the player (sneaking with an
+        /// item, game mode, hunger, operator blocks). A custom block counts when it has a `use`
+        /// callback. Blocks that only react to a held item (cauldrons, campfires) are not covered.
+        would-use-block: func (pos: block-pos, face: block-direction, cursor: position) -> bool;
         /// Makes the player send a chat message, or executes a command if it begins with '/'.
         chat: async func (message: string);
 

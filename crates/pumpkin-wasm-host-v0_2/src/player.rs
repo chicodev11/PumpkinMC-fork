@@ -1185,6 +1185,26 @@ use pumpkin_protocol::java::client::play::CSetContainerSlot;
 use crate::pumpkin::plugin::item_stack::ItemStack as WitHostItemStack;
 
 impl pumpkin::plugin::player::HostPlayer for PluginHostState {
+    fn would_use_block(
+        &mut self,
+        player: Resource<Player>,
+        pos: crate::pumpkin::plugin::common::BlockPos,
+        face: crate::pumpkin::plugin::world::BlockDirection,
+        cursor: (f64, f64, f64),
+    ) -> wasmtime::Result<bool> {
+        let player = self.get(&player)?.clone();
+        let world = player.world();
+        Ok(
+            pumpkin_core::block::use_prediction::uses_click_without_item(
+                &world,
+                &player,
+                &pumpkin_util::math::position::BlockPos::new(pos.x, pos.y, pos.z),
+                crate::mob::from_wit_block_direction(face),
+                pumpkin_util::math::vector3::Vector3::new(cursor.0, cursor.1, cursor.2),
+            ),
+        )
+    }
+
     fn get_inventory(
         &mut self,
         player: Resource<Player>,
