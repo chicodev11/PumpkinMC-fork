@@ -131,6 +131,8 @@ thread_local! {
     static FUNCTION_CHAIN_HIT_DEPTH_LIMIT: Cell<bool> = const { Cell::new(false) };
     /// Command budget tripped somewhere in the chain; tells every level to stop.
     static FUNCTION_CHAIN_HIT_COMMAND_LIMIT: Cell<bool> = const { Cell::new(false) };
+    /// Command budget of the current (or last) chain, from `max_command_sequence_length`.
+    static FUNCTION_CHAIN_COMMAND_LIMIT: Cell<usize> = const { Cell::new(MAX_FUNCTION_CHAIN_COMMANDS) };
 }
 
 /// Why a function could not be executed.
@@ -166,7 +168,8 @@ impl fmt::Display for FunctionRunError {
             ),
             Self::CommandChainLimitExceeded => write!(
                 f,
-                "Maximum number of commands in a function chain reached ({MAX_FUNCTION_CHAIN_COMMANDS})"
+                "Maximum number of commands in a function chain reached ({})",
+                FUNCTION_CHAIN_COMMAND_LIMIT.with(Cell::get)
             ),
             Self::Instantiation { id, message } => write!(
                 f,
@@ -197,7 +200,7 @@ impl FunctionChainGuard {
         FUNCTION_CHAIN_COMMANDS.with(|commands| {
             let count = commands.get() + 1;
             commands.set(count);
-            if count > MAX_FUNCTION_CHAIN_COMMANDS {
+            if count > FUNCTION_CHAIN_COMMAND_LIMIT.with(Cell::get) {
                 FUNCTION_CHAIN_HIT_COMMAND_LIMIT.with(|hit| hit.set(true));
                 return false;
             }
@@ -1302,6 +1305,28 @@ impl DatapackManager {
         callback: ResultValueTaker,
         control: FrameControl,
     ) -> Result<usize, FunctionRunError> {
+        if !is_nested_function_call() {
+            // Vanilla `Commands.executeCommandInContext`: a new context takes
+            // `max(1, max_command_sequence_length)` from the source's level.
+            let limit = source.world.as_ref().map_or_else(
+                || {
+                    server
+                        .level_info
+                        .load()
+                        .game_rules
+                        .max_command_sequence_length
+                },
+                |world| {
+                    world
+                        .level_info
+                        .load()
+                        .game_rules
+                        .max_command_sequence_length
+                },
+            );
+            FUNCTION_CHAIN_COMMAND_LIMIT
+                .with(|cell| cell.set(usize::try_from(limit.max(1)).unwrap_or(1)));
+        }
         let Ok(_guard) = FunctionChainGuard::enter() else {
             return Err(FunctionRunError::ChainLimitExceeded);
         };
