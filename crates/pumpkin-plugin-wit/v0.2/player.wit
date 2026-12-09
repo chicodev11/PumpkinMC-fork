@@ -2,7 +2,7 @@
 interface player {
     use common.{hand, position, game-mode, block-pos};
     use item-stack.{item-stack};
-    use %world.{%world, entity, ray-trace-block-result, ray-trace-entity-result, equipment-slot};
+    use %world.{%world, entity, ray-trace-block-result, ray-trace-entity-result, equipment-slot, block-direction};
     use permission.{permission-level};
     use text.{text-component};
     use gui.{gui};
@@ -930,6 +930,18 @@ interface player {
 
         /// Executes a command as this player, checking permissions and returning true if parsed successfully.
         perform-command: async func (command: string) -> bool;
+
+        /// Vanilla `BlockItem.place` with a chosen block: places the block of `state` against
+        /// `face` of `pos` as this player clicking with `hand` at `cursor` (the hit point
+        /// relative to the clicked block, 0..1 per axis). Runs the game mode and spawn
+        /// protection checks, a custom block's `can-place` and `placement-state`, the entity
+        /// collision check, `block-can-build-event` and `block-place-event`, the place sound,
+        /// statistics and advancements, and uses up the item in `hand` (not in creative).
+        /// `state` is placed when the placement logic picks no other state. Ok(false) when the
+        /// placement was refused (occupied, protected, cancelled, ...); Err for an unknown state,
+        /// a game mode that cannot build (spectator, or adventure without `can_place_on`) or a
+        /// position outside the world.
+        place-block: async func (hand: hand, pos: block-pos, face: block-direction, cursor: position, state: u16) -> result<bool, string>;
         /// Makes the player send a chat message, or executes a command if it begins with '/'.
         chat: async func (message: string);
 

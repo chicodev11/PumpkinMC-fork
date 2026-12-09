@@ -703,7 +703,6 @@ impl BlockRegistry {
         replace_previous_block.map(|replacing| (block_pos, face.opposite(), replacing))
     }
 
-    #[expect(clippy::too_many_lines)]
     pub fn place_block(
         &self,
         player: &Arc<Player>,
@@ -712,6 +711,31 @@ impl BlockRegistry {
         use_item_on: &SUseItemOn,
         location: BlockPos,
         face: BlockDirection,
+    ) -> Result<Option<(BlockPos, BlockStateId)>, BlockPlacingError> {
+        self.place_block_with_state(
+            player,
+            placed_block,
+            server,
+            use_item_on,
+            location,
+            face,
+            None,
+        )
+    }
+
+    /// [`Self::place_block`] where `fallback_state` replaces the block's default state when the
+    /// placement logic (vanilla `getStateForPlacement` or a custom block's `placement-state`)
+    /// picks nothing else.
+    #[expect(clippy::too_many_lines, clippy::too_many_arguments)]
+    pub fn place_block_with_state(
+        &self,
+        player: &Arc<Player>,
+        placed_block: &'static Block,
+        server: &Arc<Server>,
+        use_item_on: &SUseItemOn,
+        location: BlockPos,
+        face: BlockDirection,
+        fallback_state: Option<BlockStateId>,
     ) -> Result<Option<(BlockPos, BlockStateId)>, BlockPlacingError> {
         let entity = &player.get_entity();
         let held_stack = pumpkin_util::Hand::from_packet_id(use_item_on.hand.0)
@@ -799,6 +823,12 @@ impl BlockRegistry {
             replacing,
             use_item_on,
         );
+        if let Some(fallback) = fallback_state
+            && new_state == placed_block.default_state.id
+            && Block::from_state_id(fallback).id == placed_block.id
+        {
+            new_state = fallback;
+        }
 
         if let Some(ref stack) = held_stack
             && let Some(block_state_comp) =
@@ -989,6 +1019,78 @@ impl BlockRegistry {
 
         Ok(Some((final_block_pos, new_state)))
     }
+    /// Vanilla `BlockItem.useOn` for a block chosen by the caller (a plugin placing a custom
+    /// block from its item): the block of `state` is placed against `face` of `location` as
+    /// a click with `hand` at `cursor` (relative to the block) would place it, running the
+    /// game mode, spawn protection, `can-place`/`placement-state`, entity and build checks,
+    /// `BlockCanBuildEvent`/`BlockPlaceEvent`, the place sound and the placed callbacks. On
+    /// success the placer gets the block, the item in `hand` is used up (not in creative) and
+    /// the `used` statistic counts it. `Ok(false)` when something refused the placement.
+    pub fn place_block_as(
+        &self,
+        player: &Arc<Player>,
+        server: &Arc<Server>,
+        hand: pumpkin_util::Hand,
+        location: BlockPos,
+        face: BlockDirection,
+        cursor: pumpkin_util::math::vector3::Vector3<f32>,
+        state: BlockStateId,
+    ) -> Result<bool, BlockPlacingError> {
+        use pumpkin_protocol::codec::var_int::VarInt;
+        let block = Block::from_state_id(state);
+        let hand_id = match hand {
+            pumpkin_util::Hand::Right => 0,
+            pumpkin_util::Hand::Left => 1,
+        };
+        let use_item_on = SUseItemOn {
+            hand: VarInt(hand_id),
+            position: location,
+            face: VarInt(face as i32),
+            cursor_pos: cursor,
+            inside_block: false,
+            is_against_world_border: false,
+            sequence: VarInt(0),
+        };
+        let before = player.inventory().get_stack_in_hand(hand);
+        let Some((placed_pos, placed_state)) = self.place_block_with_state(
+            player,
+            block,
+            server,
+            &use_item_on,
+            location,
+            face,
+            Some(state),
+        )?
+        else {
+            return Ok(false);
+        };
+        player.try_send_client_packet(&pumpkin_protocol::java::client::play::CBlockUpdate::new(
+            placed_pos,
+            VarInt(i32::from(placed_state.as_u16())),
+        ));
+        if !before.is_empty() {
+            player.increment_stat(
+                crate::entity::player::statistics::StatisticCategory::Used,
+                i32::from(before.item.id),
+                1,
+            );
+            if player.gamemode.load() != pumpkin_util::GameMode::Creative {
+                let mut after = before.clone();
+                after.decrement(1);
+                let inventory = player.inventory();
+                let slot = match hand {
+                    pumpkin_util::Hand::Right => inventory.get_selected_slot() as usize,
+                    pumpkin_util::Hand::Left => {
+                        pumpkin_inventory::player::player_inventory::PlayerInventory::OFF_HAND_SLOT
+                    }
+                };
+                inventory.set_stack_in_hand(hand, after.clone());
+                player.sync_hand_slot(slot, after);
+            }
+        }
+        Ok(true)
+    }
+
     #[allow(clippy::expect_used)]
     /// Sets the behaviour every custom block uses (once; later calls are ignored).
     pub fn set_custom_behaviour(&self, behaviour: Arc<dyn BlockBehaviour>) {

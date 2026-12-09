@@ -3625,6 +3625,51 @@ impl pumpkin::plugin::player::HostPlayerWithStore<PluginHostState> for HasSelf<P
         Ok(true)
     }
 
+    async fn place_block(
+        accessor: &Accessor<PluginHostState, Self>,
+        player: Resource<Player>,
+        hand: crate::pumpkin::plugin::common::Hand,
+        pos: crate::pumpkin::plugin::common::BlockPos,
+        face: crate::pumpkin::plugin::world::BlockDirection,
+        cursor: (f64, f64, f64),
+        state: u16,
+    ) -> wasmtime::Result<Result<bool, String>> {
+        let (player, server) = accessor.with(|mut host| -> wasmtime::Result<_> {
+            let state = host.get();
+            Ok((
+                state.get(&player)?.clone(),
+                state.require_server().cloned()?,
+            ))
+        })?;
+        let Some(state) = pumpkin_data::BlockStateId::new(state) else {
+            return Ok(Err(format!("unknown block state id {state}")));
+        };
+        let hand = crate::events::from_wasm_hand(hand);
+        let pos = pumpkin_util::math::position::BlockPos::new(pos.x, pos.y, pos.z);
+        let face = crate::mob::from_wit_block_direction(face);
+        #[expect(clippy::cast_possible_truncation)]
+        let cursor = pumpkin_util::math::vector3::Vector3::new(
+            cursor.0 as f32,
+            cursor.1 as f32,
+            cursor.2 as f32,
+        );
+        crate::run_blocking(accessor, move || {
+            match server
+                .block_registry
+                .place_block_as(&player, &server, hand, pos, face, cursor, state)
+            {
+                Ok(placed) => Ok(placed),
+                Err(pumpkin_core::block::registry::BlockPlacingError::InvalidGamemode) => {
+                    Err("the player's game mode cannot place this block".to_string())
+                }
+                Err(pumpkin_core::block::registry::BlockPlacingError::BlockOutOfWorld) => {
+                    Err("the position is outside the world".to_string())
+                }
+            }
+        })
+        .await
+    }
+
     async fn chat(
         accessor: &Accessor<PluginHostState, Self>,
         player: Resource<Player>,
