@@ -195,6 +195,7 @@ pub mod scoreboard;
 pub mod spawn_finder;
 pub mod structure_spawns;
 pub mod village_spawners;
+pub mod waypoints;
 pub mod weather;
 
 pub use environment::EnvironmentAttributes;
@@ -290,6 +291,8 @@ pub struct World {
     pub portal_poi: std::sync::Mutex<portal::PortalPoiStorage>,
     /// Plugin colliders (furniture boxes), see [`collider::Colliders`].
     pub colliders: collider::Colliders,
+    /// Vanilla `ServerLevel.waypointManager` (the locator bar).
+    pub waypoints: std::sync::Mutex<waypoints::WaypointManager>,
     poi_chunk_receiver: std::sync::Mutex<Receiver<(ChunkPos, Weak<ChunkData>)>>,
     /// Villager job sites and their current owners.
     pub patrol_spawner: village_spawners::PatrolSpawner,
@@ -600,6 +603,7 @@ impl World {
             unsent_block_changes: std::sync::Mutex::new(HashMap::new()),
             portal_poi: std::sync::Mutex::new(portal_poi),
             colliders: collider::Colliders::default(),
+            waypoints: std::sync::Mutex::new(waypoints::WaypointManager::default()),
             poi_chunk_receiver: std::sync::Mutex::new(poi_chunk_receiver),
             patrol_spawner: village_spawners::PatrolSpawner::default(),
             structure_spawns: structure_spawns::StructureSpawnCache::default(),
@@ -1357,8 +1361,8 @@ impl World {
     }
 
     /// Vanilla `MinecraftServer.onGameRuleChanged`: what clients must hear when a rule changes.
-    /// `spawn_monsters` needs nothing here (spawning reads the rule live); `locator_bar` has
-    /// no waypoint manager to update yet.
+    /// `spawn_monsters` needs nothing here (spawning reads the rule live); `locator_bar`
+    /// turned on is picked up by the next waypoint pass.
     pub fn on_game_rule_changed(&self, rule: &GameRule, bool_value: Option<bool>) {
         let server = self.server.upgrade();
         match (rule, bool_value) {
@@ -1372,6 +1376,14 @@ impl World {
                         ));
                     }
                 }
+                return;
+            }
+            (GameRule::LocatorBar, Some(false)) => {
+                // Vanilla `onGameRuleChanged`: `breakAllConnections`.
+                self.waypoints
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .break_all_connections();
                 return;
             }
             (GameRule::LimitedCrafting | GameRule::ImmediateRespawn, Some(value)) => {
@@ -2366,6 +2378,11 @@ impl World {
             player.send_velocity_changes();
         }
         self.entity_tracker.update_all(self);
+        // Vanilla updates waypoint connections from `Entity.setPosRaw`; one pass after the moves.
+        self.waypoints
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .tick(self);
 
         let mut block_entities: Vec<Arc<dyn BlockEntity>> = Vec::new();
         if self.block_entities.len() < active_chunks.len() {
@@ -6310,6 +6327,13 @@ impl World {
             new_entities
         });
         self.record_tick_spawn(entity.get_entity().entity_id);
+        // Vanilla `EntityCallbacks.onTrackingStart`: a transmitting entity is a waypoint.
+        if entity.get_player().is_none() && waypoints::is_transmitting(entity.as_ref()) {
+            self.waypoints
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .track(entity.clone());
+        }
         self.add_pending_riders(&entity);
         self.fire_entity_add_to_world(&entity);
     }
@@ -6498,6 +6522,13 @@ impl World {
             new_entities
         });
         self.record_tick_spawn(entity.get_entity().entity_id);
+        // Vanilla `EntityCallbacks.onTrackingStart`: a transmitting entity is a waypoint.
+        if entity.get_player().is_none() && waypoints::is_transmitting(entity.as_ref()) {
+            self.waypoints
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .track(entity.clone());
+        }
         self.add_pending_riders(&entity);
         self.fire_entity_add_to_world(&entity);
     }

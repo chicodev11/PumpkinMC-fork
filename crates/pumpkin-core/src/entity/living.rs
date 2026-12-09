@@ -91,6 +91,8 @@ pub struct LivingEntity {
     /// While set, this (player) entity's own client is sent a `block_break_speed` of zero, so it
     /// does not predict the dig the server is driving (custom blocks, see `Player::continue_mining`).
     pub client_break_speed_locked: AtomicBool,
+    /// Vanilla `LivingEntity.locatorBarIcon` (`/waypoint modify`).
+    pub locator_bar_icon: std::sync::Mutex<crate::world::waypoints::LocatorBarIcon>,
     /// Tracks the remaining time until the entity can regenerate health.
     pub hurt_cooldown: AtomicI32,
     /// Bukkit `maximumNoDamageTicks`: the hurt cooldown a full hit starts (vanilla 20); a
@@ -555,6 +557,9 @@ impl LivingEntity {
             max_hurt_cooldown: AtomicI32::new(20),
             collides: AtomicBool::new(true),
             arrow_count: AtomicI32::new(0),
+            locator_bar_icon: std::sync::Mutex::new(
+                crate::world::waypoints::LocatorBarIcon::default(),
+            ),
             remove_arrow_time: AtomicI32::new(0),
             stinger_count: AtomicI32::new(0),
             remove_stinger_time: AtomicI32::new(0),
@@ -1474,6 +1479,21 @@ impl LivingEntity {
             .collect();
         if !syncable.is_empty() {
             crate::entity::attributes::send_attribute_updates_for_living(self, syncable);
+        }
+        // Vanilla `LivingEntity.onAttributeUpdated`: a transmit range above zero tracks the
+        // waypoint (players are picked up by the waypoint pass itself).
+        if caller.get_player().is_none()
+            && updated.contains(&Attributes::WAYPOINT_TRANSMIT_RANGE.id)
+            && crate::world::waypoints::is_transmitting(caller)
+        {
+            let world = self.entity.world.load_full();
+            if let Some(entity) = world.get_entity_by_id(self.entity.entity_id) {
+                world
+                    .waypoints
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .track(entity);
+            }
         }
         if let Some(mob) = caller.get_mob() {
             for attribute in updated {
@@ -4406,6 +4426,15 @@ impl LivingEntity {
         nbt.put("AbsorptionAmount", NbtTag::Float(self.absorption.load()));
         nbt.put_list("attributes", pack_attributes(self));
         {
+            let icon = self
+                .locator_bar_icon
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if icon.has_data() {
+                nbt.put("locator_bar_icon", NbtTag::Compound(icon.to_nbt()));
+            }
+        }
+        {
             let effects_vec: Vec<pumpkin_data::potion::Effect> = {
                 let effects = self
                     .active_effects
@@ -4511,6 +4540,13 @@ impl LivingEntity {
         self.absorption
             .store(nbt.get_numeric_float("AbsorptionAmount").unwrap_or(0.0));
 
+        if let Some(icon) = nbt.get_compound("locator_bar_icon") {
+            *self
+                .locator_bar_icon
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                crate::world::waypoints::LocatorBarIcon::from_nbt(icon);
+        }
         if let Some(packed) = nbt.get_list("attributes") {
             apply_attributes(self, packed);
         }
