@@ -84,6 +84,12 @@ pub trait CommandSource: Clone + Send + Sync + 'static {
         false
     }
 
+    /// Vanilla `ExecutionContext.forkLimit` (`max_command_forks` of the source's level): a
+    /// chain stage may not fork into this many sources.
+    fn fork_limit(&self) -> usize {
+        usize::MAX
+    }
+
     /// Vanilla `FallthroughTask`: a `return run` chain produced no command to run, so the
     /// current function frame returns a failure and is discarded.
     fn return_fallthrough(&self) {}

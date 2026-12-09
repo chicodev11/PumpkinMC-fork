@@ -307,13 +307,24 @@ impl<'a, S: CommandSource> ContextChain<'a, S> {
         // Vanilla `ChainModifiers.isReturn`: set once a `return run` modifier ran.
         let mut return_source: Option<Arc<S>> = None;
 
+        let fork_limit = source.fork_limit();
         for modifier in &self.modifiers {
             forked_mode |= modifier.forks;
+            let keeps_source = matches!(modifier.modifier, RedirectModifier::KeepSource);
 
             let mut next_sources = Vec::new();
             for source in current_sources {
                 let mut to_add =
                     Self::run_modifier(modifier, &source, result_consumer, forked_mode)?;
+                // Vanilla `BuildContexts.execute`: reaching the fork limit stops the chain with
+                // `ERROR_FORK_LIMIT_REACHED`, which `handleError` reports only when not forked.
+                if !keeps_source && next_sources.len() + to_add.len() >= fork_limit {
+                    if forked_mode {
+                        return Ok(0);
+                    }
+                    return Err(crate::errors::error_types::FORK_LIMIT_REACHED
+                        .create_without_context(TextComponent::text(fork_limit.to_string())));
+                }
                 next_sources.append(&mut to_add);
             }
             if return_source.is_none() {

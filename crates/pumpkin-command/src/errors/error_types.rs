@@ -9,6 +9,11 @@ pub const READER_EXPECTED_END_QUOTE: CommandErrorType<0> = CommandErrorType::new
     translation::java::PARSING_QUOTE_EXPECTED_END,
     translation::java::PARSING_QUOTE_EXPECTED_END,
 );
+/// Vanilla `BuildContexts.ERROR_FORK_LIMIT_REACHED` (`max_command_forks`).
+pub const FORK_LIMIT_REACHED: CommandErrorType<1> = CommandErrorType::new(
+    translation::java::COMMAND_FORKLIMIT,
+    translation::java::COMMAND_FORKLIMIT,
+);
 pub const READER_INVALID_ESCAPE: CommandErrorType<1> = CommandErrorType::new(
     translation::java::PARSING_QUOTE_ESCAPE,
     translation::java::PARSING_QUOTE_ESCAPE,

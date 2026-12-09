@@ -547,6 +547,18 @@ impl pumpkin_command::source::CommandSource for CommandSource {
         self.return_mode
     }
 
+    fn fork_limit(&self) -> usize {
+        let limit = self.world.as_ref().map_or_else(
+            || {
+                self.server.as_ref().map_or(i64::MAX, |server| {
+                    server.level_info.load().game_rules.max_command_forks
+                })
+            },
+            |world| world.level_info.load().game_rules.max_command_forks,
+        );
+        usize::try_from(limit).unwrap_or(0)
+    }
+
     fn return_fallthrough(&self) {
         crate::command::frame::return_failure();
         crate::command::frame::discard();
