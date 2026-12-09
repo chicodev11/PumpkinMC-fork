@@ -282,8 +282,10 @@ impl Generator<'_, '_> {
             .cloned()
             .unwrap_or(Value::Array(Vec::new()));
         let wrapper = serde_json::json!({ "pools": [{ "rolls": 1, "entries": entries }] });
-        let Some(table) = pumpkin_util::loot_table::parser::parse_loot_table(&wrapper.to_string())
-        else {
+        let Some(table) = pumpkin_util::loot_table::parser::parse_loot_table_with_predicates(
+            &wrapper.to_string(),
+            &|name| pumpkin_data::loot_table::get_loot_predicate(name).cloned(),
+        ) else {
             return;
         };
         let mut output = Vec::new();
@@ -306,8 +308,8 @@ impl Generator<'_, '_> {
     }
 
     /// Vanilla `ModifyContainerContents.run`: `modifier` runs on every non-empty item of the
-    /// component, each then limited to its max stack size. Item modifier references by id are
-    /// not resolved.
+    /// component, each then limited to its max stack size; a string modifier is a datapack item
+    /// modifier id.
     fn modify_contents(&mut self, stack: &mut ItemStack, function: &Value) {
         let (Some(component), Some(modifier)) = (
             function.get("component").and_then(Value::as_str),
@@ -318,9 +320,27 @@ impl Generator<'_, '_> {
         let Some(items) = Self::container_items(stack, component) else {
             return;
         };
+        let resolved;
+        let modifier = if let Some(id) = modifier.as_str() {
+            let Some(found) = self
+                .params
+                .world
+                .and_then(|world| world.server.upgrade())
+                .and_then(|server| server.datapack_manager.get_item_modifier(id))
+            else {
+                tracing::warn!("Unknown item modifier {id}");
+                return;
+            };
+            resolved = found;
+            &resolved
+        } else {
+            modifier
+        };
         let wrapper = serde_json::json!({ "pools": [], "functions": modifier });
-        let Some(table) = pumpkin_util::loot_table::parser::parse_loot_table(&wrapper.to_string())
-        else {
+        let Some(table) = pumpkin_util::loot_table::parser::parse_loot_table_with_predicates(
+            &wrapper.to_string(),
+            &|name| pumpkin_data::loot_table::get_loot_predicate(name).cloned(),
+        ) else {
             return;
         };
         let functions = [super::Functions::Dynamic(&table.functions)];
