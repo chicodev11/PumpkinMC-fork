@@ -7,9 +7,10 @@ use std::borrow::Cow;
 use pumpkin_data::{
     data_component::DataComponent,
     data_component_impl::{
-        AttributeModifiersImpl, BannerPatternsImpl, ContainerLootImpl, CustomDataImpl,
-        CustomModelDataImpl, CustomNameImpl, FireworkExplosionImpl, FireworksImpl, LoreImpl,
-        ProfileImpl, TooltipDisplayImpl, WritableBookContentImpl, WrittenBookContentImpl,
+        AttributeModifiersImpl, BannerPatternsImpl, BundleContentsImpl, ChargedProjectilesImpl,
+        ContainerImpl, ContainerLootImpl, CustomDataImpl, CustomModelDataImpl, CustomNameImpl,
+        FireworkExplosionImpl, FireworksImpl, LoreImpl, ProfileImpl, TooltipDisplayImpl,
+        WritableBookContentImpl, WrittenBookContentImpl,
     },
     item::Item,
     item_stack::ItemStack,
@@ -130,9 +131,13 @@ impl Generator<'_, '_> {
         &mut self,
         name: &str,
         stack: &mut ItemStack,
+        count: i32,
         function: &Value,
     ) -> bool {
         match name {
+            "set_contents" if count > 0 => self.set_contents(stack, function),
+            "modify_contents" if count > 0 => self.modify_contents(stack, function),
+            "set_contents" | "modify_contents" => {}
             "set_custom_data" => set_custom_data(stack, function),
             "copy_custom_data" => self.copy_custom_data(stack, function),
             "set_lore" => set_lore(stack, function),
@@ -170,6 +175,183 @@ impl Generator<'_, '_> {
             _ => return false,
         }
         true
+    }
+
+    /// Vanilla `ContainerComponentManipulator.setContents`: `items` replace the `component`
+    /// (`container`, `bundle_contents` or `charged_projectiles`).
+    fn set_container_component(stack: &mut ItemStack, component: &str, items: Vec<ItemStack>) {
+        match component.trim_start_matches("minecraft:") {
+            "container" => {
+                // `ItemContainerContents.fromItems`: slots in order, at most 256.
+                let items = items
+                    .into_iter()
+                    .take(256)
+                    .enumerate()
+                    .filter(|(_, item)| !item.is_empty())
+                    .map(|(slot, item)| (slot as u8, item))
+                    .collect();
+                stack.set_data_component(ContainerImpl { items });
+            }
+            "bundle_contents" => {
+                let items = items.into_iter().filter(|item| !item.is_empty()).collect();
+                stack.set_data_component(BundleContentsImpl {
+                    items,
+                    selected_item: -1,
+                });
+            }
+            "charged_projectiles" => {
+                let projectiles = items
+                    .iter()
+                    .filter(|item| !item.is_empty())
+                    .filter_map(ItemStack::to_nbt)
+                    .collect();
+                stack.set_data_component(ChargedProjectilesImpl { projectiles });
+            }
+            other => tracing::warn!("Unknown container component {other}"),
+        }
+    }
+
+    /// The items of a container `component` (`ContainerComponent.itemCopies`), with empty
+    /// container slots kept in place; `None` when the stack has no such component.
+    fn container_items(stack: &ItemStack, component: &str) -> Option<Vec<ItemStack>> {
+        match component.trim_start_matches("minecraft:") {
+            "container" => {
+                let container = stack.get_data_component::<ContainerImpl>()?;
+                let size = container
+                    .items
+                    .iter()
+                    .map(|(slot, _)| usize::from(*slot) + 1)
+                    .max()
+                    .unwrap_or(0);
+                let mut items = vec![ItemStack::EMPTY.clone(); size];
+                for (slot, item) in &container.items {
+                    items[usize::from(*slot)] = item.clone();
+                }
+                Some(items)
+            }
+            "bundle_contents" => Some(
+                stack
+                    .get_data_component::<BundleContentsImpl>()?
+                    .items
+                    .clone(),
+            ),
+            "charged_projectiles" => Some(
+                stack
+                    .get_data_component::<ChargedProjectilesImpl>()?
+                    .projectiles
+                    .iter()
+                    .filter_map(ItemStack::read_item_stack)
+                    .collect(),
+            ),
+            _ => None,
+        }
+    }
+
+    /// Generated stacks as item stacks, split at their max stack size
+    /// (`LootTable.createStackSplitter`).
+    fn split_stacks(stacks: Vec<super::Stack>) -> Vec<ItemStack> {
+        let mut result = Vec::new();
+        for stack in stacks {
+            let max_count = i32::from(ItemStack::new(1, stack.item).get_max_stack_size());
+            let mut count = stack.count;
+            while count > 0 {
+                let split = count.min(max_count);
+                let mut item_stack = ItemStack::new(split as u8, stack.item);
+                item_stack.patch = stack
+                    .patch
+                    .iter()
+                    .map(|(component, value)| {
+                        (*component, value.as_ref().map(|value| value.clone_dyn()))
+                    })
+                    .collect();
+                result.push(item_stack);
+                count -= split;
+            }
+        }
+        result
+    }
+
+    /// Vanilla `SetContainerContents.run`: every entry is expanded and every generator it yields
+    /// creates its items (no weighted pick, unlike a pool); they replace the component.
+    fn set_contents(&mut self, stack: &mut ItemStack, function: &Value) {
+        let Some(component) = function.get("component").and_then(Value::as_str) else {
+            return;
+        };
+        let entries = function
+            .get("entries")
+            .cloned()
+            .unwrap_or(Value::Array(Vec::new()));
+        let wrapper = serde_json::json!({ "pools": [{ "rolls": 1, "entries": entries }] });
+        let Some(table) = pumpkin_util::loot_table::parser::parse_loot_table(&wrapper.to_string())
+        else {
+            return;
+        };
+        let mut output = Vec::new();
+        if let Some(pool) = table.pools.first() {
+            for entry in &pool.entries {
+                let mut candidates = Vec::new();
+                self.expand(
+                    super::Entry::Dynamic(entry),
+                    &mut Vec::new(),
+                    &mut candidates,
+                );
+                for candidate in &candidates {
+                    let mut functions = super::chain(candidate.entry.functions(), &[]);
+                    functions.extend(candidate.parents.iter().rev().copied());
+                    self.create(candidate, &functions, &mut output);
+                }
+            }
+        }
+        Self::set_container_component(stack, component, Self::split_stacks(output));
+    }
+
+    /// Vanilla `ModifyContainerContents.run`: `modifier` runs on every non-empty item of the
+    /// component, each then limited to its max stack size. Item modifier references by id are
+    /// not resolved.
+    fn modify_contents(&mut self, stack: &mut ItemStack, function: &Value) {
+        let (Some(component), Some(modifier)) = (
+            function.get("component").and_then(Value::as_str),
+            function.get("modifier"),
+        ) else {
+            return;
+        };
+        let Some(items) = Self::container_items(stack, component) else {
+            return;
+        };
+        let wrapper = serde_json::json!({ "pools": [], "functions": modifier });
+        let Some(table) = pumpkin_util::loot_table::parser::parse_loot_table(&wrapper.to_string())
+        else {
+            return;
+        };
+        let functions = [super::Functions::Dynamic(&table.functions)];
+        let items = items
+            .into_iter()
+            .map(|item| {
+                if item.is_empty() {
+                    return item;
+                }
+                let mut output = Vec::new();
+                self.emit(
+                    super::Stack {
+                        item: item.item,
+                        count: i32::from(item.item_count),
+                        patch: item.patch,
+                    },
+                    &functions,
+                    &mut output,
+                );
+                output.pop().map_or_else(
+                    || ItemStack::EMPTY.clone(),
+                    |stack| {
+                        let max = i32::from(ItemStack::new(1, stack.item).get_max_stack_size());
+                        let mut item = ItemStack::new(stack.count.clamp(0, max) as u8, stack.item);
+                        item.patch = stack.patch;
+                        item
+                    },
+                )
+            })
+            .collect();
+        Self::set_container_component(stack, component, items);
     }
 
     fn entity_target(&self, name: &str) -> Option<&dyn EntityBase> {

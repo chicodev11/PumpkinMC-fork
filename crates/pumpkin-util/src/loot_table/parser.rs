@@ -43,6 +43,8 @@ const JSON_FUNCTIONS: &[&str] = &[
     "set_attributes",
     "fill_player_head",
     "set_loot_table",
+    "set_contents",
+    "modify_contents",
 ];
 
 /// Parses loot tables while preserving composite entries and nested table references.

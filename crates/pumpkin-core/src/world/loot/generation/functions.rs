@@ -230,7 +230,7 @@ impl Generator<'_, '_> {
             "set_random_dyes" => self.set_random_dyes(stack, count, function),
             "set_random_potion" => self.set_random_potion(stack, function),
             other => {
-                if !self.run_component_json(other, stack, function) {
+                if !self.run_component_json(other, stack, *count, function) {
                     tracing::warn!("Unsupported loot function {other}");
                 }
             }
