@@ -1703,41 +1703,28 @@ impl LivingEntity {
         self.entity.entity_id
     }
 
-    // canBeAffected, with the mob overrides folded in
+    /// Vanilla 26.4 `LivingEntity.canBeAffected` (final; immunities are entity type tags).
     fn can_be_affected(&self, effect: &Effect) -> bool {
         let entity_type = self.entity.entity_type;
         // Vanilla `EnderDragon.addEffect` refuses everything.
         if entity_type == &EntityType::ENDER_DRAGON {
             return false;
         }
-        if (entity_type == &EntityType::WITHER_SKELETON || entity_type == &EntityType::WITHER)
-            && effect.effect_type == &StatusEffect::WITHER
-        {
-            return false;
-        }
-        // Vanilla `Parched.canBeAffected`
-        if entity_type == &EntityType::PARCHED && effect.effect_type == &StatusEffect::WEAKNESS {
-            return false;
-        }
-        if (entity_type == &EntityType::NAUTILUS
-            || entity_type == &EntityType::ZOMBIE_NAUTILUS
-            || entity_type == &EntityType::SPIDER
-            || entity_type == &EntityType::CAVE_SPIDER)
-            && effect.effect_type == &StatusEffect::POISON
-        {
-            return false;
-        }
-
-        if entity_type.has_tag(&tag::EntityType::MINECRAFT_IMMUNE_TO_INFESTED) {
-            effect.effect_type != &StatusEffect::INFESTED
-        } else if entity_type.has_tag(&tag::EntityType::MINECRAFT_IMMUNE_TO_OOZING) {
-            effect.effect_type != &StatusEffect::OOZING
-        } else if entity_type.has_tag(&tag::EntityType::MINECRAFT_IGNORES_POISON_AND_REGEN) {
-            effect.effect_type != &StatusEffect::REGENERATION
-                && effect.effect_type != &StatusEffect::POISON
-        } else {
-            true
-        }
+        let immunities = [
+            (&StatusEffect::INFESTED, &tag::EntityType::MINECRAFT_IMMUNE_TO_INFESTED),
+            (&StatusEffect::FREEZING, &tag::EntityType::MINECRAFT_IMMUNE_TO_FREEZING),
+            (&StatusEffect::OOZING, &tag::EntityType::MINECRAFT_IMMUNE_TO_OOZING),
+            (
+                &StatusEffect::REGENERATION,
+                &tag::EntityType::MINECRAFT_IMMUNE_TO_REGENERATION,
+            ),
+            (&StatusEffect::POISON, &tag::EntityType::MINECRAFT_IMMUNE_TO_POISON),
+            (&StatusEffect::WITHER, &tag::EntityType::MINECRAFT_IMMUNE_TO_WITHER),
+            (&StatusEffect::WEAKNESS, &tag::EntityType::MINECRAFT_IMMUNE_TO_WEAKNESS),
+        ];
+        !immunities
+            .iter()
+            .any(|(kind, tag)| effect.effect_type == *kind && entity_type.has_tag(tag))
     }
 
     /// Vanilla `LivingEntity.addEffect`: returns whether the running instance changed (what
@@ -3371,11 +3358,13 @@ impl LivingEntity {
         }
         if !state.is_air() {
             let sound_type = state.get_sound_type();
-            caller.play_entity_sound(
-                sound_type.fall_sound,
-                sound_type.volume * 0.5,
-                sound_type.pitch * 0.75,
-            );
+            if let Some(fall_sound) = sound_type.fall_sound {
+                caller.play_entity_sound(
+                    fall_sound,
+                    sound_type.volume * 0.5,
+                    sound_type.pitch * 0.75,
+                );
+            }
         }
     }
 

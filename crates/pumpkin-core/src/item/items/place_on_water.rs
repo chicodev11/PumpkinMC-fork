@@ -97,14 +97,16 @@ impl ItemBehaviour for PlaceOnWaterBlockItem {
         );
         // Vanilla BlockItem.place: playSound(player, ..) with the block SoundType place sound.
         let sound_type = placed_block.default_state.get_sound_type();
-        world.play_sound_raw_expect(
-            player,
-            sound_type.place_sound as u16,
-            SoundCategory::Blocks,
-            &above_pos.to_centered_f64(),
-            f32::midpoint(sound_type.volume, 1.0),
-            sound_type.pitch * 0.8,
-        );
+        if let Some(place_sound) = sound_type.place_sound {
+            world.play_sound_raw_expect(
+                player,
+                place_sound as u16,
+                SoundCategory::Blocks,
+                &above_pos.to_centered_f64(),
+                f32::midpoint(sound_type.volume, 1.0),
+                sound_type.pitch * 0.8,
+            );
+        }
         world.emit_game_event(GameEvent::BlockPlace.name(), above_pos.to_f64());
 
         let mut stack = player.inventory.get_stack_in_hand(hand);

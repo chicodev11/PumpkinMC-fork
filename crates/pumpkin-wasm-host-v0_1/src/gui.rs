@@ -39,6 +39,8 @@ pub const fn to_wit_screen(window_type: WindowType) -> WitScreen {
         WindowType::Smoker => WitScreen::Smoker,
         WindowType::CartographyTable => WitScreen::CartographyTable,
         WindowType::Stonecutter => WitScreen::Stonecutter,
+        // v0.1 predates the 26.4 jukebox playlist screen: a chest screen of the same size
+        WindowType::Jukebox => WitScreen::Generic9x3,
     }
 }
 

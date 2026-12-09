@@ -1124,9 +1124,16 @@ impl DataComponentImpl for BlocksAttacksImpl {
 }
 
 fn get_optional_idor(compound: &NbtCompound, key: &str) -> Option<IdOr<SoundEvent>> {
-    compound
-        .get(key)
-        .map(|_| get_idor(compound, key, Sound::IntentionallyEmpty))
+    if let Some(sound) = compound.get_string(key) {
+        let sound = sound.strip_prefix("minecraft:").unwrap_or(sound);
+        Sound::from_name(sound).map(IdOr::Id)
+    } else {
+        let sound = compound.get_compound(key)?;
+        Some(IdOr::Value(SoundEvent {
+            sound_name: sound.get_string("sound_id")?.to_string(),
+            range: sound.get_float("range"),
+        }))
+    }
 }
 
 fn put_optional_idor(compound: &mut NbtCompound, key: &str, sound: Option<&IdOr<SoundEvent>>) {

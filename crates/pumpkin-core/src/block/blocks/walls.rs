@@ -17,7 +17,7 @@ use pumpkin_world::tick::TickPriority;
 
 type FenceGateProperties = pumpkin_data::block_properties::OakFenceGateLikeProperties;
 type FenceLikeProperties = pumpkin_data::block_properties::OakFenceLikeProperties;
-type WallProperties = pumpkin_data::block_properties::ResinBrickWallLikeProperties;
+type WallProperties = pumpkin_data::block_properties::SnowBrickWallLikeProperties;
 
 #[pumpkin_block_from_tag("minecraft:walls")]
 pub struct WallBlock;

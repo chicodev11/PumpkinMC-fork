@@ -17,17 +17,24 @@ struct Potion {
 /// A single status effect instance applied by a potion, as defined in `potion.json`.
 #[derive(Deserialize)]
 pub struct Effect {
-    /// Namespaced effect resource location (e.g. `"minecraft:speed"`).
+    /// Namespaced effect resource location (e.g. `"minecraft:speed"`). 26.4's codec output
+    /// calls it `id` and leaves out fields at their defaults.
+    #[serde(alias = "id")]
     effect_type: String,
     /// Duration of the effect in ticks.
+    #[serde(default)]
     duration: i32,
     /// Amplifier level (0 = level I, 1 = level II, …).
+    #[serde(default)]
     amplifier: u8,
     /// Whether this effect is ambient (produced by beacon, reducing particle density).
+    #[serde(default)]
     ambient: bool,
     /// Whether particles should be displayed while the effect is active.
+    #[serde(default = "default_true")]
     show_particles: bool,
     /// Whether the effect icon should appear in the HUD.
+    #[serde(default = "default_true")]
     show_icon: bool,
 }
 
@@ -129,4 +136,8 @@ pub fn build() -> TokenStream {
             }
         }
     }
+}
+
+const fn default_true() -> bool {
+    true
 }

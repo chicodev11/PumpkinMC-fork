@@ -16,6 +16,8 @@ use pumpkin_data::{
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
 use pumpkin_util::math::vector3::Vector3;
+
+use crate::block::blocks::redstone::dispenser::DispenseSound;
 use rand::RngExt;
 
 use crate::{
@@ -274,10 +276,10 @@ impl OminousItemSpawnerEntity {
         pos: Vector3<f64>,
         item: &ItemStack,
     ) -> Option<Arc<dyn EntityBase>> {
-        let block_pos = self.entity.block_pos.load();
         let id = item.item.id;
         let arc: Arc<dyn EntityBase> = if id == Item::FIREWORK_ROCKET.id {
-            world.sync_world_event(WorldEvent::SoundFireworkShoot, block_pos, 0);
+            // OminousItemSpawner.spawnProjectile: the behaviour's sound at the spawn point
+            DispenseSound::FIREWORK_ROCKET.play(world, &pos, SoundCategory::Neutral);
             let rocket = FireworkRocketEntity::new_with_owner(
                 Entity::new(world.clone(), pos, &EntityType::FIREWORK_ROCKET),
                 &self.entity,
@@ -293,7 +295,7 @@ impl OminousItemSpawnerEntity {
             );
             Arc::new(rocket)
         } else if id == Item::FIRE_CHARGE.id {
-            world.sync_world_event(WorldEvent::SoundBlazeFireball, block_pos, 0);
+            DispenseSound::FIRE_CHARGE.play(world, &pos, SoundCategory::Neutral);
             let mut fireball = SmallFireballEntity::new(Entity::new(
                 world.clone(),
                 pos,
@@ -309,7 +311,7 @@ impl OminousItemSpawnerEntity {
             );
             Arc::new(fireball)
         } else if id == Item::WIND_CHARGE.id {
-            world.sync_world_event(WorldEvent::SoundWindChargeShoot, block_pos, 0);
+            DispenseSound::WIND_CHARGE.play(world, &pos, SoundCategory::Neutral);
             let thrown = ThrownItemEntity::owned(
                 Entity::new(world.clone(), pos, &EntityType::WIND_CHARGE),
                 &self.entity,

@@ -84,10 +84,7 @@ fn careful_traversal_possible(world: &crate::world::World, pos: &BlockPos) -> bo
         return false;
     }
     let fluid = world.get_fluid(pos);
-    !(fluid.id == Fluid::WATER.id
-        || fluid.id == Fluid::FLOWING_WATER.id
-        || fluid.id == Fluid::LAVA.id
-        || fluid.id == Fluid::FLOWING_LAVA.id)
+    !(fluid.id == Fluid::WATER.id || fluid.id == Fluid::LAVA.id)
 }
 
 /// Vanilla `Mob.stopInPlace`.

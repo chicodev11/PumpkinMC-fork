@@ -550,32 +550,6 @@ pub fn serialize_java_packet(
                 .unwrap();
             Some(buf.into())
         }
-        ClientboundPacket::CParticle(data) => {
-            let p = pumpkin_protocol::java::client::play::CParticle {
-                force_spawn: data.force_spawn.try_into().unwrap(),
-                important: data.important.try_into().unwrap(),
-                position: pumpkin_util::math::vector3::Vector3::new(
-                    data.position.0 as _,
-                    data.position.1 as _,
-                    data.position.2 as _,
-                ),
-                offset: pumpkin_util::math::vector3::Vector3::new(
-                    data.offset.0 as _,
-                    data.offset.1 as _,
-                    data.offset.2 as _,
-                ),
-                max_speed: data.max_speed.try_into().unwrap(),
-                particle_count: data.particle_count.try_into().unwrap(),
-                particle_id: VarInt(data.particle_id),
-                data: &data.data,
-                axis_speed: None,
-                randomization: 0,
-            };
-            let mut buf = Vec::new();
-            pumpkin_core::net::java::JavaClient::write_packet_for_version(&p, version, &mut buf)
-                .unwrap();
-            Some(buf.into())
-        }
         ClientboundPacket::CPlayPing(data) => {
             let p = pumpkin_protocol::java::client::play::CPlayPing {
                 id: data.id.try_into().unwrap(),
@@ -2273,25 +2247,6 @@ impl ToWitClientboundJava for pumpkin_protocol::java::client::play::COpenSignEdi
     }
 }
 
-impl ToWitClientboundJava for pumpkin_protocol::java::client::play::CParticle<'_> {
-    fn to_wit(&self) -> ClientboundPacket {
-        ClientboundPacket::CParticle(crate::pumpkin::plugin::java_packets::CParticle {
-            force_spawn: self.force_spawn.try_into().unwrap(),
-            important: self.important.try_into().unwrap(),
-            position: (
-                self.position.x as _,
-                self.position.y as _,
-                self.position.z as _,
-            ),
-            offset: (self.offset.x as _, self.offset.y as _, self.offset.z as _),
-            max_speed: self.max_speed.try_into().unwrap(),
-            particle_count: self.particle_count.try_into().unwrap(),
-            particle_id: self.particle_id.0.try_into().unwrap(),
-            data: self.data.iter().map(|v| *v as _).collect(),
-        })
-    }
-}
-
 impl ToWitClientboundJava for pumpkin_protocol::java::client::play::CPlayPing {
     fn to_wit(&self) -> ClientboundPacket {
         ClientboundPacket::CPlayPing(crate::pumpkin::plugin::java_packets::CPlayPing {
@@ -2940,9 +2895,6 @@ pub fn clientbound_java_any_to_wit(any: &dyn Any) -> Option<ClientboundPacket> {
     if let Some(p) = any.downcast_ref::<pumpkin_protocol::java::client::play::COpenSignEditor>() {
         return Some(p.to_wit());
     }
-    if let Some(p) = any.downcast_ref::<pumpkin_protocol::java::client::play::CParticle>() {
-        return Some(p.to_wit());
-    }
     if let Some(p) = any.downcast_ref::<pumpkin_protocol::java::client::play::CPlayPing>() {
         return Some(p.to_wit());
     }
@@ -3513,6 +3465,23 @@ pub fn deserialize_bedrock_serverbound_packet(
             let p = <pumpkin_protocol::bedrock::server::SCursorItemDrag as pumpkin_protocol::BServerPacket>::read(&mut Cursor::new(payload)).ok()?;
             Some(BServerboundPacket::SCursorItemDrag(crate::pumpkin::plugin::bedrock_packets::SCursorItemDrag {
                 state: p.state.try_into().ok()?,
+            }))
+        }
+        id if id == <pumpkin_protocol::bedrock::server::SDisconnect as pumpkin_protocol::Packet>::PACKET_ID as i32 => {
+            use pumpkin_protocol::BServerPacket;
+            let p = <pumpkin_protocol::bedrock::server::SDisconnect as pumpkin_protocol::BServerPacket>::read(&mut Cursor::new(payload)).ok()?;
+            Some(BServerboundPacket::SDisconnect(crate::pumpkin::plugin::bedrock_packets::SDisconnect {
+                reason: p.reason.0.try_into().ok()?,
+                skip_message: p.skip_message.try_into().ok()?,
+                message: p.message.into(),
+                filtered_message: p.filtered_message.into(),
+            }))
+        }
+        id if id == <pumpkin_protocol::bedrock::server::SMapInfoRequest as pumpkin_protocol::Packet>::PACKET_ID as i32 => {
+            use pumpkin_protocol::BServerPacket;
+            let p = <pumpkin_protocol::bedrock::server::SMapInfoRequest as pumpkin_protocol::BServerPacket>::read(&mut Cursor::new(payload)).ok()?;
+            Some(BServerboundPacket::SMapInfoRequest(crate::pumpkin::plugin::bedrock_packets::SMapInfoRequest {
+                map_id: p.map_id.try_into().ok()?,
             }))
         }
         id if id == <pumpkin_protocol::bedrock::server::SPacketViolationWarning as pumpkin_protocol::Packet>::PACKET_ID as i32 => {

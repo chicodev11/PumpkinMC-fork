@@ -18,26 +18,10 @@ const RETRY_DELAY: i64 = 20 + 2;
 const TOO_CLOSE_DISTANCE: f64 = 1.5;
 const CLOSE_ENOUGH_DISTANCE: i32 = 0;
 
-/// Vanilla `getFluidState(pos).getType()` for the fluid families that exist here: a source
-/// block (and any block holding still water) is the still variant, the rest of a liquid block the
-/// flowing one. The fluid tags list the two apart, `axolotl_tries_to_find` has only still water.
+/// Vanilla `getFluidState(pos).getType()`.
 fn fluid_type_at(world: &World, pos: &BlockPos) -> &'static Fluid {
-    let (family, state) = world.get_fluid_and_fluid_state(pos);
-    if family.matches_type(&Fluid::WATER) {
-        if state.is_still {
-            &Fluid::WATER
-        } else {
-            &Fluid::FLOWING_WATER
-        }
-    } else if family.matches_type(&Fluid::LAVA) {
-        if state.is_still {
-            &Fluid::LAVA
-        } else {
-            &Fluid::FLOWING_LAVA
-        }
-    } else {
-        &Fluid::EMPTY
-    }
+    // 26.4: one fluid per family
+    world.get_fluid(pos)
 }
 
 /// The first liquid block of `fluid_tag` around the mob, nearest by manhattan distance, on the

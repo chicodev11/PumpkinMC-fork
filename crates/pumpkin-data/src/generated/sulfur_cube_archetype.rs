@@ -93,6 +93,55 @@ impl SulfurCubeArchetype {
             push_sound_cooldown: 0.7f32,
         },
     };
+    pub const COLD: Self = Self {
+        name: "cold",
+        items: &crate::tag::Item::MINECRAFT_SULFUR_CUBE_ARCHETYPE_COLD,
+        attribute_modifiers: &[
+            SulfurCubeAttributeModifier {
+                attribute: &Attributes::KNOCKBACK_RESISTANCE,
+                id: "minecraft:cold_add_knockback_resistance",
+                amount: 0.5f64,
+                operation: Operation::AddValue,
+            },
+            SulfurCubeAttributeModifier {
+                attribute: &Attributes::EXPLOSION_KNOCKBACK_RESISTANCE,
+                id: "minecraft:cold_add_explosion_knockback_resistance",
+                amount: 0.5f64,
+                operation: Operation::AddValue,
+            },
+            SulfurCubeAttributeModifier {
+                attribute: &Attributes::BOUNCINESS,
+                id: "minecraft:cold_add_bounciness",
+                amount: 0.10000000149011612f64,
+                operation: Operation::AddValue,
+            },
+            SulfurCubeAttributeModifier {
+                attribute: &Attributes::FRICTION_MODIFIER,
+                id: "minecraft:cold_mul_friction_modifier",
+                amount: -0.9499999992549419f64,
+                operation: Operation::AddMultipliedTotal,
+            },
+            SulfurCubeAttributeModifier {
+                attribute: &Attributes::AIR_DRAG_MODIFIER,
+                id: "minecraft:cold_mul_air_drag_modifier",
+                amount: -0.9900000002235174f64,
+                operation: Operation::AddMultipliedTotal,
+            },
+        ],
+        buoyant: false,
+        explosion: None,
+        contact_damage: None,
+        knockback_modifiers: SulfurCubeKnockbackModifiers {
+            horizontal_power: 0.6625f32,
+            vertical_power: 0.09f32,
+        },
+        sound_settings: SulfurCubeSoundSettings {
+            hit_sound: Sound::EntitySulfurCubeFastSlidingHit,
+            push_sound: Sound::EntitySulfurCubeFastSlidingPush,
+            push_sound_impulse_threshold: 0.05f32,
+            push_sound_cooldown: 1f32,
+        },
+    };
     pub const EXPLOSIVE: Self = Self {
         name: "explosive",
         items: &crate::tag::Item::MINECRAFT_SULFUR_CUBE_ARCHETYPE_EXPLOSIVE,
@@ -644,6 +693,7 @@ impl SulfurCubeArchetype {
     pub const fn all() -> &'static [&'static Self] {
         &[
             &Self::BOUNCY,
+            &Self::COLD,
             &Self::EXPLOSIVE,
             &Self::FAST_FLAT,
             &Self::FAST_SLIDING,

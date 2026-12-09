@@ -14,7 +14,7 @@ pub struct FlowingWater;
 
 impl FluidMetadata for FlowingWater {
     fn ids() -> Box<[u16]> {
-        [Fluid::FLOWING_WATER.id].into()
+        [Fluid::WATER.id].into()
     }
 }
 
@@ -67,7 +67,7 @@ impl FluidBehaviour for FlowingWater {
 
 impl FlowingFluid for FlowingWater {
     fn fluid(&self) -> &'static Fluid {
-        &Fluid::FLOWING_WATER
+        &Fluid::WATER
     }
 
     /// Determines if water can convert to source blocks based on game rules.

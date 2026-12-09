@@ -341,6 +341,20 @@ impl DataComponentCodec<Self> for ItemModelImpl {
     }
 }
 
+/// Not network synchronized in vanilla; sent as its registry key.
+impl DataComponentCodec<Self> for DispenseBehaviorImpl {
+    fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
+        seq.write_string(&self.id)
+    }
+
+    fn deserialize(seq: &mut impl NetworkReadExt) -> Result<Self, ReadingError> {
+        let id = seq.get_str()?;
+        Ok(Self {
+            id: Cow::Owned(id.into()),
+        })
+    }
+}
+
 impl DataComponentCodec<Self> for CustomNameImpl {
     fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
         let mut bytes = Vec::new();
@@ -989,6 +1003,7 @@ pub fn deserialize(
         DataComponent::DamageType => Ok(DamageTypeImpl::deserialize(seq)?.to_dyn()),
         DataComponent::ItemName => Ok(ItemNameImpl::deserialize(seq)?.to_dyn()),
         DataComponent::ItemModel => Ok(ItemModelImpl::deserialize(seq)?.to_dyn()),
+        DataComponent::DispenseBehavior => Ok(DispenseBehaviorImpl::deserialize(seq)?.to_dyn()),
         DataComponent::Lore => Ok(LoreImpl::deserialize(seq)?.to_dyn()),
         DataComponent::Rarity => Ok(RarityImpl::deserialize(seq)?.to_dyn()),
         DataComponent::Enchantments => Ok(EnchantmentsImpl::deserialize(seq)?.to_dyn()),
@@ -1151,6 +1166,7 @@ pub fn serialize(
         DataComponent::DamageType => get::<DamageTypeImpl>(value).serialize(seq),
         DataComponent::ItemName => get::<ItemNameImpl>(value).serialize(seq),
         DataComponent::ItemModel => get::<ItemModelImpl>(value).serialize(seq),
+        DataComponent::DispenseBehavior => get::<DispenseBehaviorImpl>(value).serialize(seq),
         DataComponent::Lore => get::<LoreImpl>(value).serialize(seq),
         DataComponent::Rarity => get::<RarityImpl>(value).serialize(seq),
         DataComponent::Enchantments => get::<EnchantmentsImpl>(value).serialize(seq),

@@ -528,10 +528,20 @@ impl DispenserBlock {
     fn finish_projectile_launch(
         ctx: &DispenseContext<'_>,
         projectile: Arc<dyn EntityBase>,
-        launch_event: WorldEvent,
+        sound: DispenseSound,
     ) {
         ctx.world.spawn_entity(projectile);
-        Self::play_dispense_effects(ctx, launch_event);
+        // ShootProjectileDispenseBehavior.playSuccessSound: half a block out of the face
+        let pos = ctx
+            .position
+            .to_centered_f64()
+            .add(&(to_normal(ctx.facing) * 0.5));
+        sound.play(&ctx.world, &pos, SoundCategory::Blocks);
+        ctx.world.sync_world_event(
+            WorldEvent::ParticlesShootSmoke,
+            *ctx.position,
+            to_data3d(ctx.facing),
+        );
     }
 
     fn play_dispense_effects(ctx: &DispenseContext<'_>, sound_event: WorldEvent) {
@@ -567,7 +577,7 @@ impl DispenserBlock {
         Self::finish_projectile_launch(
             ctx,
             Arc::new(arrow),
-            WorldEvent::SoundDispenserProjectileLaunch,
+            DispenseSound::DEFAULT,
         );
     }
 
@@ -748,7 +758,7 @@ impl DispenserBlock {
         Self::finish_projectile_launch(
             ctx,
             Arc::new(snowball),
-            WorldEvent::SoundDispenserProjectileLaunch,
+            DispenseSound::DEFAULT,
         );
     }
 
@@ -770,7 +780,7 @@ impl DispenserBlock {
         Self::finish_projectile_launch(
             ctx,
             Arc::new(egg),
-            WorldEvent::SoundDispenserProjectileLaunch,
+            DispenseSound::DEFAULT,
         );
     }
 
@@ -792,7 +802,7 @@ impl DispenserBlock {
         Self::finish_projectile_launch(
             ctx,
             Arc::new(potion),
-            WorldEvent::SoundDispenserProjectileLaunch,
+            DispenseSound::DEFAULT,
         );
     }
 
@@ -814,7 +824,7 @@ impl DispenserBlock {
         Self::finish_projectile_launch(
             ctx,
             Arc::new(potion),
-            WorldEvent::SoundDispenserProjectileLaunch,
+            DispenseSound::DEFAULT,
         );
     }
 
@@ -834,7 +844,7 @@ impl DispenserBlock {
         )
         .normalize();
         fireball.thrown.assign_directional_movement(dir);
-        Self::finish_projectile_launch(ctx, Arc::new(fireball), WorldEvent::SoundBlazeFireball);
+        Self::finish_projectile_launch(ctx, Arc::new(fireball), DispenseSound::FIRE_CHARGE);
     }
 
     fn dispense_wind_charge(ctx: &DispenseContext<'_>, item: &mut ItemStack) {
@@ -858,7 +868,7 @@ impl DispenserBlock {
         Self::finish_projectile_launch(
             ctx,
             Arc::new(WindChargeEntity::new_normal(thrown)),
-            WorldEvent::SoundWindChargeShoot,
+            DispenseSound::WIND_CHARGE,
         );
     }
 
@@ -896,7 +906,7 @@ impl DispenserBlock {
             velocity.y.atan2(velocity.horizontal_length()) as f32 * 57.295_776,
         );
 
-        Self::finish_projectile_launch(ctx, Arc::new(rocket), WorldEvent::SoundFireworkShoot);
+        Self::finish_projectile_launch(ctx, Arc::new(rocket), DispenseSound::FIREWORK_ROCKET);
     }
 
     fn dispense_empty_bucket(
@@ -1326,7 +1336,7 @@ impl DispenserBlock {
         Self::finish_projectile_launch(
             ctx,
             Arc::new(bottle),
-            WorldEvent::SoundDispenserProjectileLaunch,
+            DispenseSound::DEFAULT,
         );
     }
 
@@ -1524,6 +1534,71 @@ impl DispenserBlock {
             ctx.facing.to_block_direction(),
             position,
         );
+    }
+}
+
+/// Vanilla 26.4 `ShootProjectileDispenseBehavior.DispenseSound`, as set by the
+/// `dispense_behavior` data. TODO(26.4): read it from the data instead.
+#[derive(Clone, Copy)]
+pub struct DispenseSound {
+    pub sound: Sound,
+    pub volume: f32,
+    pub pitch: DispensePitch,
+}
+
+/// The `FloatProvider`s the vanilla behaviours use for pitch.
+#[derive(Clone, Copy)]
+pub enum DispensePitch {
+    Constant(f32),
+    /// `UniformFloat`: `[min, max)`.
+    Uniform(f32, f32),
+    /// `TrapezoidFloat` with plateau 0.
+    Triangle(f32, f32),
+}
+
+impl DispensePitch {
+    fn sample(self) -> f32 {
+        let mut rng = rng();
+        match self {
+            Self::Constant(value) => value,
+            Self::Uniform(min, max) => rng.random_range(min..max),
+            // TrapezoidFloat.sample: min + nextFloat() * plateauEnd + nextFloat() * plateauStart
+            Self::Triangle(min, max) => {
+                let half = (max - min) / 2.0;
+                min + rng.random::<f32>() * half + rng.random::<f32>() * half
+            }
+        }
+    }
+}
+
+impl DispenseSound {
+    /// `DEFAULT_SOUND`.
+    pub const DEFAULT: Self = Self {
+        sound: Sound::BlockDispenserLaunch,
+        volume: 1.0,
+        pitch: DispensePitch::Constant(1.2),
+    };
+    /// `dispense_behavior/firework_rocket.json`.
+    pub const FIREWORK_ROCKET: Self = Self {
+        sound: Sound::EntityFireworkRocketShoot,
+        volume: 1.0,
+        pitch: DispensePitch::Constant(1.2),
+    };
+    /// `dispense_behavior/fire_charge.json`.
+    pub const FIRE_CHARGE: Self = Self {
+        sound: Sound::EntityBlazeShoot,
+        volume: 2.0,
+        pitch: DispensePitch::Triangle(0.8, 1.2),
+    };
+    /// `dispense_behavior/wind_charge.json`.
+    pub const WIND_CHARGE: Self = Self {
+        sound: Sound::EntityWindChargeThrow,
+        volume: 0.5,
+        pitch: DispensePitch::Uniform(0.333_333_34, 0.5),
+    };
+
+    pub fn play(self, world: &World, pos: &Vector3<f64>, category: SoundCategory) {
+        world.play_sound_fine(self.sound, category, pos, self.volume, self.pitch.sample());
     }
 }
 

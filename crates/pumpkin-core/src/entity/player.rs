@@ -516,7 +516,8 @@ const fn bedrock_container_slot(
             | WindowType::Generic3x3
             | WindowType::Crafter3x3
             | WindowType::Hopper
-            | WindowType::ShulkerBox,
+            | WindowType::ShulkerBox
+            | WindowType::Jukebox,
         ) => Some((ContainerName::LevelEntity, slot_idx as u8)),
         Some(WindowType::Lectern) | None => None,
     }
@@ -4568,11 +4569,9 @@ impl Player {
     /// Vanilla `playMuffledStepSound`: the block under a carpet or under water, quieter and lower.
     fn play_muffled_step_sound(&self, state: &BlockState) {
         let sound_type = state.get_sound_type();
-        self.play_entity_sound(
-            sound_type.step_sound,
-            sound_type.volume * 0.05,
-            sound_type.pitch * 0.8,
-        );
+        if let Some(step_sound) = sound_type.step_sound {
+            self.play_entity_sound(step_sound, sound_type.volume * 0.05, sound_type.pitch * 0.8);
+        }
     }
 
     #[must_use]

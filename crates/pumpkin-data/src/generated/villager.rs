@@ -1461,7 +1461,7 @@ pub const TRADES_FARMER_LEVEL_4: &[VillagerTrade] = &[
     VillagerTrade {
         wants: VillagerTradeItem {
             item: &crate::item::Item::EMERALD,
-            count: 3i32,
+            count: 1i32,
         },
         wants_b: None,
         gives: VillagerTradeItem {
@@ -6105,6 +6105,22 @@ pub const TRADES_WANDERING_TRADER_COMMON: &[VillagerTrade] = &[
         },
         wants_b: None,
         gives: VillagerTradeItem {
+            item: &crate::item::Item::ICICLE,
+            count: 2i32,
+        },
+        max_uses: 5i32,
+        xp: 2i32,
+        price_multiplier: 0.05f32,
+        modifier: VillagerTradeModifier::None,
+        allowed_types: &[],
+    },
+    VillagerTrade {
+        wants: VillagerTradeItem {
+            item: &crate::item::Item::EMERALD,
+            count: 1i32,
+        },
+        wants_b: None,
+        gives: VillagerTradeItem {
             item: &crate::item::Item::ROOTED_DIRT,
             count: 2i32,
         },
@@ -6237,6 +6253,22 @@ pub const TRADES_WANDERING_TRADER_COMMON: &[VillagerTrade] = &[
             count: 3i32,
         },
         max_uses: 12i32,
+        xp: 2i32,
+        price_multiplier: 0.05f32,
+        modifier: VillagerTradeModifier::None,
+        allowed_types: &[],
+    },
+    VillagerTrade {
+        wants: VillagerTradeItem {
+            item: &crate::item::Item::EMERALD,
+            count: 2i32,
+        },
+        wants_b: None,
+        gives: VillagerTradeItem {
+            item: &crate::item::Item::ICE_CRYSTAL,
+            count: 1i32,
+        },
+        max_uses: 5i32,
         xp: 2i32,
         price_multiplier: 0.05f32,
         modifier: VillagerTradeModifier::None,
@@ -6547,7 +6579,7 @@ pub const TRADES_WEAPONSMITH_LEVEL_1: &[VillagerTrade] = &[
             item: &crate::item::Item::IRON_SWORD,
             count: 1i32,
         },
-        max_uses: 12i32,
+        max_uses: 3i32,
         xp: 2i32,
         price_multiplier: 0.2f32,
         modifier: VillagerTradeModifier::EnchantWithLevels {
@@ -7254,7 +7286,7 @@ pub static VANILLA_VILLAGER_TRADES: &[(&str, &str)] = &[
     ),
     (
         "minecraft:farmer/4/emerald_cake",
-        "{\"gives\":{\"id\":\"minecraft:cake\"},\"max_uses\":12,\"reputation_discount\":0.05,\"wants\":{\"count\":3,\"id\":\"minecraft:emerald\"},\"xp\":15}",
+        "{\"gives\":{\"id\":\"minecraft:cake\"},\"max_uses\":12,\"reputation_discount\":0.05,\"wants\":{\"id\":\"minecraft:emerald\"},\"xp\":15}",
     ),
     (
         "minecraft:farmer/4/emerald_suspicious_stew",
@@ -8225,6 +8257,14 @@ pub static VANILLA_VILLAGER_TRADES: &[(&str, &str)] = &[
         "{\"gives\":{\"id\":\"minecraft:horn_coral_block\"},\"max_uses\":8,\"reputation_discount\":0.05,\"wants\":{\"count\":3,\"id\":\"minecraft:emerald\"}}",
     ),
     (
+        "minecraft:wandering_trader/emerald_ice_crystal",
+        "{\"gives\":{\"id\":\"minecraft:ice_crystal\"},\"max_uses\":5,\"reputation_discount\":0.05,\"wants\":{\"count\":2,\"id\":\"minecraft:emerald\"}}",
+    ),
+    (
+        "minecraft:wandering_trader/emerald_icicle",
+        "{\"gives\":{\"count\":2,\"id\":\"minecraft:icicle\"},\"max_uses\":5,\"reputation_discount\":0.05,\"wants\":{\"id\":\"minecraft:emerald\"}}",
+    ),
+    (
         "minecraft:wandering_trader/emerald_jungle_log",
         "{\"gives\":{\"count\":8,\"id\":\"minecraft:jungle_log\"},\"reputation_discount\":0.05,\"wants\":{\"id\":\"minecraft:emerald\"}}",
     ),
@@ -8482,7 +8522,7 @@ pub static VANILLA_VILLAGER_TRADES: &[(&str, &str)] = &[
     ),
     (
         "minecraft:weaponsmith/1/emerald_enchanted_iron_sword",
-        "{\"given_item_modifier\":[{\"type\":\"minecraft:enchant_with_levels\",\"include_additional_cost_component\":true,\"levels\":{\"type\":\"minecraft:uniform\",\"max\":19,\"min\":5},\"options\":\"#minecraft:on_traded_equipment\"},{\"type\":\"minecraft:filtered\",\"item_filter\":{\"items\":\"minecraft:iron_sword\",\"predicates\":{\"minecraft:enchantments\":[{}]}},\"on_fail\":{\"type\":\"minecraft:discard\"}}],\"gives\":{\"id\":\"minecraft:iron_sword\"},\"max_uses\":12,\"reputation_discount\":0.2,\"wants\":{\"count\":2,\"id\":\"minecraft:emerald\"}}",
+        "{\"given_item_modifier\":[{\"type\":\"minecraft:enchant_with_levels\",\"include_additional_cost_component\":true,\"levels\":{\"type\":\"minecraft:uniform\",\"max\":19,\"min\":5},\"options\":\"#minecraft:on_traded_equipment\"},{\"type\":\"minecraft:filtered\",\"item_filter\":{\"items\":\"minecraft:iron_sword\",\"predicates\":{\"minecraft:enchantments\":[{}]}},\"on_fail\":{\"type\":\"minecraft:discard\"}}],\"gives\":{\"id\":\"minecraft:iron_sword\"},\"max_uses\":3,\"reputation_discount\":0.2,\"wants\":{\"count\":2,\"id\":\"minecraft:emerald\"}}",
     ),
     (
         "minecraft:weaponsmith/1/emerald_iron_axe",
@@ -8764,7 +8804,7 @@ pub static VANILLA_VILLAGER_TRADE_TAGS: &[(&str, &str)] = &[
     ),
     (
         "minecraft:wandering_trader/common",
-        "{\"values\":[\"minecraft:wandering_trader/emerald_white_dye\",\"minecraft:wandering_trader/emerald_orange_dye\",\"minecraft:wandering_trader/emerald_magenta_dye\",\"minecraft:wandering_trader/emerald_light_blue_dye\",\"minecraft:wandering_trader/emerald_yellow_dye\",\"minecraft:wandering_trader/emerald_lime_dye\",\"minecraft:wandering_trader/emerald_pink_dye\",\"minecraft:wandering_trader/emerald_gray_dye\",\"minecraft:wandering_trader/emerald_light_gray_dye\",\"minecraft:wandering_trader/emerald_cyan_dye\",\"minecraft:wandering_trader/emerald_purple_dye\",\"minecraft:wandering_trader/emerald_blue_dye\",\"minecraft:wandering_trader/emerald_brown_dye\",\"minecraft:wandering_trader/emerald_green_dye\",\"minecraft:wandering_trader/emerald_red_dye\",\"minecraft:wandering_trader/emerald_black_dye\",\"minecraft:wandering_trader/emerald_fish_bucket\",\"minecraft:wandering_trader/emerald_pufferfish_bucket\",\"minecraft:wandering_trader/emerald_sea_pickle\",\"minecraft:wandering_trader/emerald_slime_ball\",\"minecraft:wandering_trader/emerald_glowstone\",\"minecraft:wandering_trader/emerald_nautilus_shell\",\"minecraft:wandering_trader/emerald_fern\",\"minecraft:wandering_trader/emerald_sugar_cane\",\"minecraft:wandering_trader/emerald_pumpkin\",\"minecraft:wandering_trader/emerald_kelp\",\"minecraft:wandering_trader/emerald_cactus\",\"minecraft:wandering_trader/emerald_dandelion\",\"minecraft:wandering_trader/emerald_poppy\",\"minecraft:wandering_trader/emerald_blue_orchid\",\"minecraft:wandering_trader/emerald_allium\",\"minecraft:wandering_trader/emerald_azure_bluet\",\"minecraft:wandering_trader/emerald_red_tulip\",\"minecraft:wandering_trader/emerald_orange_tulip\",\"minecraft:wandering_trader/emerald_white_tulip\",\"minecraft:wandering_trader/emerald_pink_tulip\",\"minecraft:wandering_trader/emerald_oxeye_daisy\",\"minecraft:wandering_trader/emerald_cornflower\",\"minecraft:wandering_trader/emerald_lily_of_the_valley\",\"minecraft:wandering_trader/emerald_open_eyeblossom\",\"minecraft:wandering_trader/emerald_wheat_seeds\",\"minecraft:wandering_trader/emerald_beetroot_seeds\",\"minecraft:wandering_trader/emerald_pumpkin_seeds\",\"minecraft:wandering_trader/emerald_melon_seeds\",\"minecraft:wandering_trader/emerald_acacia_sapling\",\"minecraft:wandering_trader/emerald_birch_sapling\",\"minecraft:wandering_trader/emerald_dark_oak_sapling\",\"minecraft:wandering_trader/emerald_jungle_sapling\",\"minecraft:wandering_trader/emerald_oak_sapling\",\"minecraft:wandering_trader/emerald_spruce_sapling\",\"minecraft:wandering_trader/emerald_cherry_sapling\",\"minecraft:wandering_trader/emerald_pale_oak_sapling\",\"minecraft:wandering_trader/emerald_mangrove_propagule\",\"minecraft:wandering_trader/emerald_poplar_sapling\",\"minecraft:wandering_trader/emerald_brain_coral_block\",\"minecraft:wandering_trader/emerald_bubble_coral_block\",\"minecraft:wandering_trader/emerald_fire_coral_block\",\"minecraft:wandering_trader/emerald_horn_coral_block\",\"minecraft:wandering_trader/emerald_tube_coral_block\",\"minecraft:wandering_trader/emerald_vine\",\"minecraft:wandering_trader/emerald_pale_hanging_moss\",\"minecraft:wandering_trader/emerald_brown_mushroom\",\"minecraft:wandering_trader/emerald_red_mushroom\",\"minecraft:wandering_trader/emerald_lily_pad\",\"minecraft:wandering_trader/emerald_small_dripleaf\",\"minecraft:wandering_trader/emerald_sand\",\"minecraft:wandering_trader/emerald_red_sand\",\"minecraft:wandering_trader/emerald_pointed_dripstone\",\"minecraft:wandering_trader/emerald_sulfur_spike\",\"minecraft:wandering_trader/emerald_rooted_dirt\",\"minecraft:wandering_trader/emerald_moss_block\",\"minecraft:wandering_trader/emerald_pale_moss_block\",\"minecraft:wandering_trader/emerald_wildflowers\",\"minecraft:wandering_trader/emerald_dry_tall_grass\",\"minecraft:wandering_trader/emerald_firefly_bush\",\"minecraft:wandering_trader/emerald_golden_dandelion\",\"minecraft:wandering_trader/emerald_name_tag\",\"minecraft:wandering_trader/emerald_shelf_mushroom\"]}",
+        "{\"values\":[\"minecraft:wandering_trader/emerald_white_dye\",\"minecraft:wandering_trader/emerald_orange_dye\",\"minecraft:wandering_trader/emerald_magenta_dye\",\"minecraft:wandering_trader/emerald_light_blue_dye\",\"minecraft:wandering_trader/emerald_yellow_dye\",\"minecraft:wandering_trader/emerald_lime_dye\",\"minecraft:wandering_trader/emerald_pink_dye\",\"minecraft:wandering_trader/emerald_gray_dye\",\"minecraft:wandering_trader/emerald_light_gray_dye\",\"minecraft:wandering_trader/emerald_cyan_dye\",\"minecraft:wandering_trader/emerald_purple_dye\",\"minecraft:wandering_trader/emerald_blue_dye\",\"minecraft:wandering_trader/emerald_brown_dye\",\"minecraft:wandering_trader/emerald_green_dye\",\"minecraft:wandering_trader/emerald_red_dye\",\"minecraft:wandering_trader/emerald_black_dye\",\"minecraft:wandering_trader/emerald_fish_bucket\",\"minecraft:wandering_trader/emerald_pufferfish_bucket\",\"minecraft:wandering_trader/emerald_sea_pickle\",\"minecraft:wandering_trader/emerald_slime_ball\",\"minecraft:wandering_trader/emerald_glowstone\",\"minecraft:wandering_trader/emerald_nautilus_shell\",\"minecraft:wandering_trader/emerald_fern\",\"minecraft:wandering_trader/emerald_sugar_cane\",\"minecraft:wandering_trader/emerald_pumpkin\",\"minecraft:wandering_trader/emerald_kelp\",\"minecraft:wandering_trader/emerald_cactus\",\"minecraft:wandering_trader/emerald_dandelion\",\"minecraft:wandering_trader/emerald_poppy\",\"minecraft:wandering_trader/emerald_blue_orchid\",\"minecraft:wandering_trader/emerald_allium\",\"minecraft:wandering_trader/emerald_azure_bluet\",\"minecraft:wandering_trader/emerald_red_tulip\",\"minecraft:wandering_trader/emerald_orange_tulip\",\"minecraft:wandering_trader/emerald_white_tulip\",\"minecraft:wandering_trader/emerald_pink_tulip\",\"minecraft:wandering_trader/emerald_oxeye_daisy\",\"minecraft:wandering_trader/emerald_cornflower\",\"minecraft:wandering_trader/emerald_lily_of_the_valley\",\"minecraft:wandering_trader/emerald_open_eyeblossom\",\"minecraft:wandering_trader/emerald_wheat_seeds\",\"minecraft:wandering_trader/emerald_beetroot_seeds\",\"minecraft:wandering_trader/emerald_pumpkin_seeds\",\"minecraft:wandering_trader/emerald_melon_seeds\",\"minecraft:wandering_trader/emerald_acacia_sapling\",\"minecraft:wandering_trader/emerald_birch_sapling\",\"minecraft:wandering_trader/emerald_dark_oak_sapling\",\"minecraft:wandering_trader/emerald_jungle_sapling\",\"minecraft:wandering_trader/emerald_oak_sapling\",\"minecraft:wandering_trader/emerald_spruce_sapling\",\"minecraft:wandering_trader/emerald_cherry_sapling\",\"minecraft:wandering_trader/emerald_pale_oak_sapling\",\"minecraft:wandering_trader/emerald_mangrove_propagule\",\"minecraft:wandering_trader/emerald_poplar_sapling\",\"minecraft:wandering_trader/emerald_brain_coral_block\",\"minecraft:wandering_trader/emerald_bubble_coral_block\",\"minecraft:wandering_trader/emerald_fire_coral_block\",\"minecraft:wandering_trader/emerald_horn_coral_block\",\"minecraft:wandering_trader/emerald_tube_coral_block\",\"minecraft:wandering_trader/emerald_vine\",\"minecraft:wandering_trader/emerald_pale_hanging_moss\",\"minecraft:wandering_trader/emerald_brown_mushroom\",\"minecraft:wandering_trader/emerald_red_mushroom\",\"minecraft:wandering_trader/emerald_lily_pad\",\"minecraft:wandering_trader/emerald_small_dripleaf\",\"minecraft:wandering_trader/emerald_sand\",\"minecraft:wandering_trader/emerald_red_sand\",\"minecraft:wandering_trader/emerald_pointed_dripstone\",\"minecraft:wandering_trader/emerald_sulfur_spike\",\"minecraft:wandering_trader/emerald_icicle\",\"minecraft:wandering_trader/emerald_rooted_dirt\",\"minecraft:wandering_trader/emerald_moss_block\",\"minecraft:wandering_trader/emerald_pale_moss_block\",\"minecraft:wandering_trader/emerald_wildflowers\",\"minecraft:wandering_trader/emerald_dry_tall_grass\",\"minecraft:wandering_trader/emerald_firefly_bush\",\"minecraft:wandering_trader/emerald_golden_dandelion\",\"minecraft:wandering_trader/emerald_name_tag\",\"minecraft:wandering_trader/emerald_shelf_mushroom\",\"minecraft:wandering_trader/emerald_ice_crystal\"]}",
     ),
     (
         "minecraft:wandering_trader/uncommon",

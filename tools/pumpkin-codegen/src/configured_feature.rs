@@ -1374,6 +1374,8 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
                 })
             }
         }
+        // TODO(26.4 worldgen): port CrevasseFeature and LargeSpeleothemFeature.
+        "minecraft:crevasse" | "minecraft:large_speleothem" => quote! { ConfiguredFeature::NoOp },
         other => {
             let msg = format!("unknown configured feature type: {other}");
             quote! { compile_error!(#msg) }

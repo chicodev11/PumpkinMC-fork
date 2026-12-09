@@ -55,11 +55,12 @@ pub struct SoundType {
     pub name: &'static str,
     pub volume: f32,
     pub pitch: f32,
-    pub break_sound: Sound,
-    pub step_sound: Sound,
-    pub place_sound: Sound,
-    pub hit_sound: Sound,
-    pub fall_sound: Sound,
+    /// 26.4 `BlockSoundSet`: `None` plays nothing.
+    pub break_sound: Option<Sound>,
+    pub step_sound: Option<Sound>,
+    pub place_sound: Option<Sound>,
+    pub hit_sound: Option<Sound>,
+    pub fall_sound: Option<Sound>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

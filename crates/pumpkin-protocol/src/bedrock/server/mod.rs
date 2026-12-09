@@ -57,6 +57,7 @@ pub use inventory_transaction::*;
 pub use item_stack_request::*;
 pub use loading_screen::*;
 pub use login::*;
+pub use map_info_request::*;
 pub use matchmaking_cancel::*;
 pub use mob_equipment::*;
 pub use modal_form_response::*;

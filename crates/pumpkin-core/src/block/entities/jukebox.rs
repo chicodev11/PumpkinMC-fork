@@ -281,12 +281,12 @@ impl JukeboxBlockEntity {
             .get_data_component::<pumpkin_data::data_component_impl::JukeboxPlayableImpl>()
             .and_then(|playable| crate::block::blocks::jukebox::SongInfo::resolve(playable.song));
         if let Some(world) = self.world.get().and_then(Weak::upgrade) {
-            let (block, _) = world.get_block_and_state(&self.position);
+            let (block, state) = world.get_block_and_state(&self.position);
             if block == &pumpkin_data::Block::JUKEBOX {
-                let state_id = pumpkin_data::block_properties::JukeboxLikeProperties {
-                    has_record: inserted,
-                }
-                .to_state_id(block);
+                let mut props =
+                    pumpkin_data::block_properties::JukeboxLikeProperties::from_state_id(state.id);
+                props.has_record = inserted;
+                let state_id = props.to_state_id(block);
                 world.set_block_state(
                     &self.position,
                     state_id,
@@ -406,11 +406,12 @@ impl Inventory for JukeboxBlockEntity {
         if !taken.is_empty()
             && let Some(world) = self.world.get().and_then(Weak::upgrade)
         {
-            let (block, _) = world.get_block_and_state(&self.position);
+            let (block, state) = world.get_block_and_state(&self.position);
             if block == &pumpkin_data::Block::JUKEBOX {
-                let state_id =
-                    pumpkin_data::block_properties::JukeboxLikeProperties { has_record: false }
-                        .to_state_id(block);
+                let mut props =
+                    pumpkin_data::block_properties::JukeboxLikeProperties::from_state_id(state.id);
+                props.has_record = false;
+                let state_id = props.to_state_id(block);
                 world.set_block_state(
                     &self.position,
                     state_id,

@@ -258,6 +258,7 @@ fn generate_phase_modules(
                 ("LOGIN_SUCCESS", "LOGIN_FINISHED"),
                 ("GAME_PROFILE", "LOGIN_FINISHED"),
                 ("SET_COMPRESSION", "LOGIN_COMPRESSION"),
+                ("LOGIN_COMPRESSION", "SETUP_COMPRESSION"),
                 ("LOGIN_DISCONNECT", "LOGIN_DISCONNECT"),
                 ("ENCRYPTION_REQUEST", "HELLO"),
                 ("LOGIN_PLUGIN_REQUEST", "CUSTOM_QUERY"),

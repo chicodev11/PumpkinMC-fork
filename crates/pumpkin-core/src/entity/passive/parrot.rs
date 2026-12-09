@@ -447,7 +447,6 @@ const IMITATIONS: &[(&EntityType, Sound)] = &[
     (&EntityType::ENDERMITE, Sound::EntityParrotImitateEndermite),
     (&EntityType::EVOKER, Sound::EntityParrotImitateEvoker),
     (&EntityType::GHAST, Sound::EntityParrotImitateGhast),
-    (&EntityType::HAPPY_GHAST, Sound::IntentionallyEmpty),
     (&EntityType::GUARDIAN, Sound::EntityParrotImitateGuardian),
     (&EntityType::HOGLIN, Sound::EntityParrotImitateHoglin),
     (&EntityType::HUSK, Sound::EntityParrotImitateHusk),

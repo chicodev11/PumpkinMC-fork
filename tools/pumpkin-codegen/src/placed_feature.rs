@@ -549,6 +549,12 @@ pub fn value_to_block_predicate(v: &Value) -> TokenStream {
                 })
             }
         }
+        // TODO(26.4 worldgen): port BelowHeightmapPredicate; never matches until then.
+        "minecraft:below_heightmap" => quote! {
+            BlockPredicate::Not(NotBlockPredicate {
+                predicate: Box::new(BlockPredicate::AlwaysTrue),
+            })
+        },
         other => {
             let msg = format!("unknown block predicate: {other}");
             quote! { compile_error!(#msg) }

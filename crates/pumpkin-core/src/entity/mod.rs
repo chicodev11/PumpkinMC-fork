@@ -855,11 +855,9 @@ pub trait EntityBase: Send + Sync + std::any::Any {
             return;
         }
         let sound_type = state.get_sound_type();
-        self.play_entity_sound(
-            sound_type.step_sound,
-            sound_type.volume * 0.15,
-            sound_type.pitch,
-        );
+        if let Some(step_sound) = sound_type.step_sound {
+            self.play_entity_sound(step_sound, sound_type.volume * 0.15, sound_type.pitch);
+        }
     }
 
     /// Vanilla `getSwimSound`.
@@ -3334,7 +3332,7 @@ impl Entity {
                             in_fluid[i] = true;
 
                             if !is_pushed {
-                                fluids.insert(fluid.to_flowing().id, fluid.to_flowing());
+                                fluids.insert(fluid.id, fluid);
 
                                 continue;
                             }
@@ -3349,7 +3347,7 @@ impl Entity {
 
                             fluid_n[i] += 1;
 
-                            fluids.insert(fluid.to_flowing().id, fluid.to_flowing());
+                            fluids.insert(fluid.id, fluid);
                         }
                     }
                 }
@@ -4447,7 +4445,7 @@ impl Entity {
     /// Check if this entity type is immune to freezing
     pub fn is_freeze_immune(&self) -> bool {
         self.entity_type
-            .has_tag(&tag::EntityType::MINECRAFT_FREEZE_IMMUNE_ENTITY_TYPES)
+            .has_tag(&tag::EntityType::MINECRAFT_IMMUNE_TO_FREEZING)
     }
 
     /// Mirrors vanilla `LivingEntity#canFreeze`: spectators and entities wearing

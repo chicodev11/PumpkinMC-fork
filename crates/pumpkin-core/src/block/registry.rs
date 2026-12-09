@@ -953,14 +953,16 @@ impl BlockRegistry {
             crate::block::custom::SoundKind::Place,
         ) {
             let sound_type = BlockState::from_id(new_state).get_sound_type();
+            if let Some(place_sound) = sound_type.place_sound {
             world.play_sound_raw_expect(
                 player,
-                sound_type.place_sound as u16,
+                place_sound as u16,
                 pumpkin_data::sound::SoundCategory::Blocks,
                 &final_block_pos.to_centered_f64(),
                 f32::midpoint(sound_type.volume, 1.0),
                 sound_type.pitch * 0.8,
             );
+            }
         }
 
         world.play_bedrock_level_sound(
@@ -1718,13 +1720,7 @@ impl BlockRegistry {
 
     #[must_use]
     pub fn get_pumpkin_fluid(&self, fluid_id: u16) -> Option<&Arc<dyn FluidBehaviour>> {
-        // still fluids share their flowing behaviour
-        self.fluids.get(&fluid_id).or_else(|| {
-            let family = Fluid::family_id(fluid_id);
-            (family != fluid_id)
-                .then(|| self.fluids.get(&family))
-                .flatten()
-        })
+        self.fluids.get(&fluid_id)
     }
 
     #[must_use]

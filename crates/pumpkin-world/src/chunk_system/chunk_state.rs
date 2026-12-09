@@ -69,7 +69,10 @@ impl From<ChunkStatus> for StagedChunkEnum {
         match status {
             ChunkStatus::Empty => Self::Empty,
             ChunkStatus::StructureStarts => Self::StructureStart,
-            ChunkStatus::StructureReferences => Self::StructureReferences,
+            // TODO(26.4 worldgen): own stage; noise biomes are not filled yet
+            ChunkStatus::StructureReferences | ChunkStatus::NoiseBiomes => {
+                Self::StructureReferences
+            }
             ChunkStatus::Biomes => Self::Biomes,
             // Vanilla's `terrain` status is noise, surface and carvers in one step.
             ChunkStatus::Terrain => Self::Carvers,

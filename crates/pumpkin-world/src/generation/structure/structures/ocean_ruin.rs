@@ -590,7 +590,7 @@ impl StructurePieceBase for OceanRuinPiece {
 /// Whether the block holds water, flowing or not (vanilla's `FluidState.is(FluidTags.WATER)`).
 fn holds_water(cache: &dyn GenerationCache, pos: &Vector3<i32>) -> bool {
     let (fluid, _) = cache.get_fluid_and_fluid_state(pos);
-    fluid.id == Fluid::WATER.id || fluid.id == Fluid::FLOWING_WATER.id
+    fluid.id == Fluid::WATER.id
 }
 
 /// Vanilla's `OceanRuinPiece.makeSettings`.

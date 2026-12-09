@@ -860,17 +860,25 @@ impl ToTokens for SoundType {
             &self.hit_sound,
             &self.fall_sound,
         ]
-        .map(|sound| format_ident!("{}", sound.to_pascal_case()));
+        // 26.4 BlockSoundSet: empty slots are Optional.empty()
+        .map(|sound| {
+            if sound == "intentionally_empty" {
+                quote! { None }
+            } else {
+                let ident = format_ident!("{}", sound.to_pascal_case());
+                quote! { Some(Sound::#ident) }
+            }
+        });
         tokens.extend(quote! {
             SoundType {
                 name: #name,
                 volume: #volume,
                 pitch: #pitch,
-                break_sound: Sound::#break_sound,
-                step_sound: Sound::#step_sound,
-                place_sound: Sound::#place_sound,
-                hit_sound: Sound::#hit_sound,
-                fall_sound: Sound::#fall_sound,
+                break_sound: #break_sound,
+                step_sound: #step_sound,
+                place_sound: #place_sound,
+                hit_sound: #hit_sound,
+                fall_sound: #fall_sound,
             }
         });
     }

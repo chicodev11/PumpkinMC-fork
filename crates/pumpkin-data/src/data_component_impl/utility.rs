@@ -1230,6 +1230,7 @@ impl JukeboxPlayableImpl {
             JukeboxSong::Creator => "minecraft:creator",
             JukeboxSong::CreatorMusicBox => "minecraft:creator_music_box",
             JukeboxSong::Far => "minecraft:far",
+            JukeboxSong::Flurry => "minecraft:flurry",
             JukeboxSong::LavaChicken => "minecraft:lava_chicken",
             JukeboxSong::Mall => "minecraft:mall",
             JukeboxSong::Mellohi => "minecraft:mellohi",

@@ -33,7 +33,9 @@ impl JukeboxBlock {
     }
 
     fn set_record_state(has_record: bool, block: &Block, position: &BlockPos, world: &Arc<World>) {
-        let new_state = JukeboxLikeProperties { has_record };
+        // 26.4: keep PLAYLIST_MODE
+        let mut new_state = JukeboxLikeProperties::from_state_id(world.get_block_state_id(position));
+        new_state.has_record = has_record;
         world.set_block_state(
             position,
             new_state.to_state_id(block),

@@ -35,6 +35,11 @@ pub struct ItemComponents {
     /// Display name translation component.
     #[serde(rename = "minecraft:item_name")]
     pub item_name: TextComponent,
+    /// 26.4 dispenser behaviour key, e.g. `minecraft:boat`.
+    /// TODO(26.4): drive dispenser behaviour from this instead of item ids.
+    #[serde(rename = "minecraft:dispense_behavior")]
+    #[allow(dead_code)]
+    pub dispense_behavior: Option<String>,
     /// Maximum number of items per stack.
     #[serde(rename = "minecraft:max_stack_size")]
     pub max_stack_size: u8,

@@ -112,7 +112,7 @@ fn particle_tokens(particle: &str) -> TokenStream {
     match particle {
         "scrape" => quote! { Some(crate::world::WorldEvent::ParticlesScrape) },
         "wax_off" => quote! { Some(crate::world::WorldEvent::ParticlesWaxOff) },
-        "wax_on" => quote! { Some(crate::world::WorldEvent::ParticlesAndSoundWaxOn) },
+        "wax_on" => quote! { Some(crate::world::WorldEvent::ParticlesWaxOn) },
         _ => quote! { None },
     }
 }

@@ -179,6 +179,29 @@ impl DataComponentImpl for ItemModelImpl {
     default_impl!(ItemModel);
 }
 
+/// 26.4 `DataComponents.DISPENSE_BEHAVIOR`: a `dispense_behavior` registry key.
+/// TODO(26.4): inline behaviour lists.
+#[derive(Clone, Debug, Hash, PartialEq, Eq)]
+pub struct DispenseBehaviorImpl {
+    pub id: Cow<'static, str>,
+}
+impl DispenseBehaviorImpl {
+    pub fn read_data(data: &NbtTag) -> Option<Self> {
+        data.extract_string().map(|id| Self {
+            id: Cow::Owned(id.to_string()),
+        })
+    }
+}
+impl DataComponentImpl for DispenseBehaviorImpl {
+    fn write_data(&self) -> NbtTag {
+        NbtTag::String(self.id.clone().into_owned().into())
+    }
+    fn get_hash(&self) -> i32 {
+        get_str_hash(self.id.as_ref()) as i32
+    }
+    default_impl!(DispenseBehavior);
+}
+
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
 pub struct LoreImpl {
     pub lines: Vec<TextComponent>,

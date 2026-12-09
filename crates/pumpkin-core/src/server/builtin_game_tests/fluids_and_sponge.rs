@@ -39,7 +39,7 @@ pub(super) async fn test_water_lava_interactions(helper: GameTestHelper) -> Game
     helper
         .set_block(
             &lava_cobble_pos,
-            flowing_lava.to_state_id(&pumpkin_data::fluid::Fluid::FLOWING_LAVA),
+            flowing_lava.to_state_id(&pumpkin_data::fluid::Fluid::LAVA),
         )
         .await?;
     helper
@@ -58,7 +58,7 @@ pub(super) async fn test_water_lava_interactions(helper: GameTestHelper) -> Game
     helper
         .set_block(
             &basalt_pos,
-            flowing_lava.to_state_id(&pumpkin_data::fluid::Fluid::FLOWING_LAVA),
+            flowing_lava.to_state_id(&pumpkin_data::fluid::Fluid::LAVA),
         )
         .await?;
     helper

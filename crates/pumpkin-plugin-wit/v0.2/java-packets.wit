@@ -536,8 +536,7 @@ interface java-packets {
   enum test-instance-block-status {
     cleared,
     running,
-    success,
-    failed,
+    finished,
   }
   record s-update-sign {
     location: tuple<s32, s32, s32>,
@@ -1251,6 +1250,9 @@ interface java-packets {
   record c-swing-arm {
     entity-id: s32,
     off-hand: bool,
+    /// Vanilla `SwingAnimation`: its type id and duration in ticks.
+    animation-type: s32,
+    duration: s32,
   }
   enum animation {
     swing-main-arm,
@@ -1363,8 +1365,10 @@ interface java-packets {
     /// 
     /// WARNING: Could not fully translate type `IdOr < SoundEvent >` to WIT
     sound: inexpressible-host-type,
-    /// The size of the block particles pool, used for debris visuals in 1.21.9+.
-    block-particles-pool-size: s32,
+    /// Vanilla `blockParticles` (1.21.9+): the weighted debris particles the client picks
+    /// from for every destroyed block, as `(particle id, scaling, speed, weight)`.
+    /// Only particles without options are supported.
+    block-particles: list<tuple<s32, f32, f32, s32>>,
   }
   /// Updates the game state or triggers specific environmental changes.
   /// 
@@ -1440,7 +1444,7 @@ interface java-packets {
     old-diameter: f64,
     /// The diameter the border is moving toward.
     new-diameter: f64,
-    /// The time (in milliseconds) it will take to reach `new_diameter`.
+    /// The game ticks it will take to reach `new_diameter`.
     speed: s64,
     /// The maximum distance a player can be teleported by a portal
     /// before the border prevents the teleport.
@@ -1673,6 +1677,11 @@ interface java-packets {
     /// Extra data required by specific particles (e.g., block states for
     /// `block` particles or RGB values for `dust`).
     data: list<u8>,
+    /// 26.3 per-axis speed (vanilla `xMaxSpeed`, `yMaxSpeed`, `zMaxSpeed`); `None` sends
+    /// `max_speed` on every axis.
+    axis-speed: option<tuple<f64, f64, f64>>,
+    /// 26.3 `RandomizationType` ordinal: 0 default, 1 alternative, 2 alternative with speed.
+    randomization: u8,
   }
   record c-play-ping {
     id: s32,
@@ -1891,6 +1900,33 @@ interface java-packets {
     replace: bool,
     /// WARNING: Could not fully translate type `& 'a [DynamicRecipe]` to WIT
     dynamic-recipes: list<inexpressible-host-type>,
+  }
+  /// The recipe book add packet with only some displays.
+  /// 
+  /// Each display has its entry flags (`0x01` notification, `0x02` highlight). Kept apart from
+  /// [`CRecipeBookAdd`] so the plugin packet mapping, which cannot express the entries, stays as
+  /// it is.
+  record c-recipe-book-add-entries {
+    replace: bool,
+    /// WARNING: Could not fully translate type `& 'a [DynamicRecipe]` to WIT
+    dynamic-recipes: list<inexpressible-host-type>,
+    entries: list<tuple<s32, u8>>,
+  }
+  /// Where one recipe book display comes from. The display id is its index in
+  /// [`recipe_book_displays`].
+  variant recipe-book-display {
+    /// Index into `RECIPES_CRAFTING`.
+    crafting(s32),
+    /// Index into `RECIPES_COOKING`.
+    cooking(s32),
+    /// Index into `RECIPES_STONECUTTING`.
+    stonecutting(s32),
+    /// Index into `RECIPES_SMITHING_TRANSFORM`.
+    smithing-transform(s32),
+    /// Index into `RECIPES_SMITHING_TRIM`.
+    smithing-trim(s32),
+    /// Index into the dynamic (plugin and datapack) recipes.
+    dynamic(s32),
   }
   record c-recipe-book-remove {
     recipes: list<s32>,
@@ -2141,9 +2177,8 @@ interface java-packets {
     on-ground: bool,
   }
   record c-test-instance-block-status {
-    pos: tuple<s32, s32, s32>,
-    status: s32,
-    message: option<string>,
+    status: string,
+    size: option<list<s32>>,
   }
   record c-ticking-state {
     tick-rate: f32,
@@ -2253,29 +2288,42 @@ interface java-packets {
     /// WARNING: Could not fully translate type `& 'a [pumpkin_data :: tag :: RegistryKey]` to WIT
     tags: list<inexpressible-host-type>,
   }
+  /// `ClientboundTrackedWaypointPacket.Operation`
   enum waypoint-operation {
     track,
     untrack,
     update,
+  }
+  /// Generated; extracted from variant arm. See `waypoint-target.position` for details.
+  record waypoint-target-position {
+    x: s32,
+    y: s32,
+    z: s32,
   }
   /// Generated; extracted from variant arm. See `waypoint-target.chunk` for details.
   record waypoint-target-chunk {
     x: s32,
     z: s32,
   }
+  /// `TrackedWaypoint.Type` and its contents.
   variant waypoint-target {
-    position(tuple<s32, s32, s32>),
-    chunk(waypoint-target-chunk),
-    azimuth(f32),
     empty,
+    /// `Vec3iWaypoint`: three var ints.
+    position(waypoint-target-position),
+    /// `ChunkWaypoint`: two var ints.
+    chunk(waypoint-target-chunk),
+    /// `AzimuthWaypoint`: a float.
+    azimuth(f32),
   }
+  /// `Waypoint.Icon`: a waypoint style asset id and an optional RGB colour.
   record waypoint-icon {
-    style: option<string>,
-    color: s32,
+    style: string,
+    color: option<s32>,
   }
+  /// `TrackedWaypoint` identified by an entity UUID.
   record tracked-waypoint {
     identifier: uuid,
-    icon: option<waypoint-icon>,
+    icon: waypoint-icon,
     target: waypoint-target,
   }
   /// Syncs tracked waypoints (`ClientboundTrackedWaypointPacket`) to client.

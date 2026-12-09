@@ -91,16 +91,7 @@ fn state_tokens(state: &FluidState, falling: bool) -> TokenStream {
     }
 }
 
-/// Flowing fluid of `fluid`'s family, else `fluid`.
-fn family_of<'a>(fluids: &'a [Fluid], fluid: &'a Fluid) -> &'a Fluid {
-    let flowing = format!("flowing_{}", fluid.name);
-    fluids
-        .iter()
-        .find(|other| other.name == flowing)
-        .unwrap_or(fluid)
-}
-
-/// Generates the five fluid constants and their lookups.
+/// Generates the fluid constants and their lookups.
 pub fn build() -> TokenStream {
     let fluids: Vec<Fluid> =
         serde_json::from_str(&fs::read_to_string("../../assets/fluids.json").unwrap())
@@ -109,35 +100,21 @@ pub fn build() -> TokenStream {
     let mut constants = Vec::new();
     let mut id_arms = Vec::new();
     let mut name_arms = Vec::new();
-    let mut family_arms = Vec::new();
-    let mut flowing_arms = Vec::new();
     let mut state_arms = Vec::new();
     for fluid in &fluids {
         let ident = format_ident!("{}", fluid.name.to_shouty_snake_case());
-        let family = family_of(&fluids, fluid);
-        if family.id != fluid.id {
-            let (id, family_id) = (fluid.id, family.id);
-            let family_ident = format_ident!("{}", family.name.to_shouty_snake_case());
-            family_arms.push(quote! { #id => #family_id, });
-            flowing_arms.push(quote! { #id => &Self::#family_ident, });
-        }
-        // row asserts: flowing rows are level + 8 * falling, falling true first
-        if fluid.properties.len() == 2 {
+        // 26.4 FlowingFluid: LEVEL 1..=8 x SOURCE, rows (amount - 1) * 2 + !source
+        let flowing = !fluid.properties.is_empty();
+        if flowing {
             let names: Vec<&str> = fluid.properties.iter().map(|p| p.name.as_str()).collect();
-            assert_eq!(names, ["falling", "level"], "{}", fluid.name);
-            assert_eq!(
-                fluid.properties[0].values,
-                ["true", "false"],
-                "{}",
-                fluid.name
-            );
-            let first = fluid.states[0].block_state_id.0;
+            assert_eq!(names, ["level", "source"], "{}", fluid.name);
+            assert_eq!(fluid.properties[1].values, ["true", "false"], "{}", fluid.name);
+            assert_eq!(fluid.states.len(), 16, "{}", fluid.name);
             for (row, state) in fluid.states.iter().enumerate() {
-                assert_eq!(state.level as usize, row % 8 + 1, "{}", fluid.name);
-                assert_eq!(state.block_state_id.0, first - row as u16, "{}", fluid.name);
+                assert_eq!(state.level as usize, row / 2 + 1, "{}", fluid.name);
+                assert_eq!(state.is_still, row % 2 == 0, "{}", fluid.name);
             }
         }
-        let flowing = fluid.properties.len() == 2;
 
         let (id, name, default_state_index) = (fluid.id, &fluid.name, fluid.default_state_index);
         let flow = fluid.flow.to_tokens(&fluid.name);
@@ -145,8 +122,7 @@ pub fn build() -> TokenStream {
         let states = fluid
             .states
             .iter()
-            .enumerate()
-            .map(|(row, state)| state_tokens(state, flowing && row < 8));
+            .map(|state| state_tokens(state, !state.is_still && state.level == 8));
         constants.push(quote! {
             pub const #ident: Fluid = Fluid {
                 id: #id,
@@ -160,8 +136,10 @@ pub fn build() -> TokenStream {
         id_arms.push(quote! { #id => Some(&Self::#ident), });
         name_arms.push(quote! { #name => Some(&Self::#ident), });
 
-        let ids = fluid.states.iter().map(|s| s.block_state_id.0);
-        let (start, end) = (ids.clone().min().unwrap(), ids.max().unwrap());
+        // LiquidBlock: 16 LEVEL states from the source block; falling ones past 8
+        // all map to amount 8, so cover the whole block range.
+        let start = fluid.states.iter().map(|s| s.block_state_id.0).min().unwrap();
+        let end = if flowing { start + 15 } else { start };
         state_arms.push((
             end - start,
             quote! { #start..=#end => Some(&Self::#ident), },
@@ -174,8 +152,6 @@ pub fn build() -> TokenStream {
         .max()
         .unwrap();
 
-    // narrow ranges first: sources before their flowing family
-    state_arms.sort_by_key(|(width, _)| *width);
     let state_arms = state_arms.into_iter().map(|(_, arm)| arm);
 
     quote! {
@@ -204,25 +180,7 @@ pub fn build() -> TokenStream {
                 }
             }
 
-            /// Id of the flowing fluid of `id`'s family.
             #[must_use]
-            pub const fn family_id(id: u16) -> u16 {
-                match id {
-                    #(#family_arms)*
-                    own => own,
-                }
-            }
-
-            #[must_use]
-            pub const fn to_flowing(&'static self) -> &'static Self {
-                match self.id {
-                    #(#flowing_arms)*
-                    _ => self,
-                }
-            }
-
-            #[must_use]
-            #[allow(clippy::match_overlapping_arm)]
             pub const fn from_state_id(id: BlockStateId) -> Option<&'static Self> {
                 match id.as_u16() {
                     #(#state_arms)*

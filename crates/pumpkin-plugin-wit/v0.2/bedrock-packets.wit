@@ -179,6 +179,17 @@ interface bedrock-packets {
     /// Drag operation state (`0` for start, `1` for stop).
     state: u8,
   }
+  /// Sent by a Bedrock client (including split-screen sub-clients) when cleanly leaving the server.
+  record s-disconnect {
+    /// Disconnect reason code reported by the client.
+    reason: s32,
+    /// Whether the message fields are omitted on the wire.
+    skip-message: bool,
+    /// Optional disconnect explanation message.
+    message: string,
+    /// Optional profanity-filtered disconnect message.
+    filtered-message: string,
+  }
   /// Transmits player emote animations to the server and broadcasts them to nearby players.
   record s-emote {
     /// Runtime entity ID of the emoting player.
@@ -525,6 +536,11 @@ interface bedrock-packets {
     skin-animation-data: string,
     persona-pieces: list<login-persona-piece>,
     piece-tint-colours: list<login-persona-piece-tint-colour>,
+  }
+  /// A Bedrock client asks for the contents of a map it holds (`MapInfoRequestPacket`).
+  record s-map-info-request {
+    /// The map's unique id (`map_uuid` on the item).
+    map-id: s64,
   }
   /// Sent by the client to update the item held or equipped in a mob or player slot.
   record s-mob-equipment {
@@ -891,6 +907,13 @@ interface bedrock-packets {
     container-id: u8,
     /// Selected recipe index.
     recipe-index: s32,
+  }
+  /// Sent by a split-screen sub-client over an existing Bedrock connection to authenticate and join.
+  record s-sub-client-login {
+    /// Identity and authentication JSON/JWT payload.
+    jwt: list<u8>,
+    /// Raw client data JWT carrying skin parameters, device details, and locale settings.
+    raw-token: list<u8>,
   }
   /// Transmits in-game chat messages, system alerts, popups, and raw JSON text between client and server.
   record s-text {
@@ -1361,9 +1384,9 @@ interface bedrock-packets {
   }
   /// Sent by the server to send all crafting and smelting recipes available in the world.
   record c-crafting-data {
-    /// List of shaped and shapeless crafting recipes.
+    /// Additional shaped and shapeless recipes (or incremental recipes when `clean_recipes` is false).
     recipes: list<bedrock-recipe>,
-    /// Whether previous recipe entries should be cleared on the client.
+    /// Whether previous recipe entries should be cleared and replaced with the full static + dynamic set.
     clean-recipes: bool,
   }
   /// Sent by the server to populate the creative inventory menu with item categories, groups, and items.
@@ -1417,8 +1440,12 @@ interface bedrock-packets {
     /// Value associated with the gamerule.
     rule-value: rule-value,
   }
-  enum rule-value {
+  /// A gamerule value: the type tag (1 bool, 2 int, 3 float) and the value.
+  variant rule-value {
     null,
+    %bool(bool),
+    int(s32),
+    float(f32),
   }
   /// Sent by the server to synchronize the entire contents of an inventory or container window.
   record c-inventory-content {
@@ -1535,6 +1562,44 @@ interface bedrock-packets {
     actor-unique-id: s64,
     /// Optional explicit override position where the event should trigger.
     fire-at-position: option<tuple<f64, f64, f64>>,
+  }
+  /// A marker on a Bedrock map.
+  record bedrock-map-decoration {
+    /// Bedrock marker image index.
+    image: u8,
+    /// Rotation in sixteenths of a turn.
+    rotation: u8,
+    /// Map-space X, -128..=127 stored as a byte.
+    x: u8,
+    /// Map-space Y, -128..=127 stored as a byte.
+    y: u8,
+    label: string,
+    /// `0xAABBGGRR`.
+    color: s32,
+  }
+  /// A rectangle of map pixels, each `0xAABBGGRR`.
+  record bedrock-map-pixels {
+    width: s32,
+    height: s32,
+    x-offset: s32,
+    y-offset: s32,
+    pixels: list<s32>,
+  }
+  /// Map contents for Bedrock clients (`ClientboundMapItemDataPacket`).
+  record c-map-item-data {
+    /// The map's unique id, as in the item's `map_uuid`.
+    map-id: s64,
+    /// Bedrock dimension id: 0 overworld, 1 nether, 2 end.
+    dimension: u8,
+    locked: bool,
+    origin: tuple<s32, s32, s32>,
+    /// Sent with [`MAP_UPDATE_CREATION`]: the map ids this map belongs to.
+    included-in: option<list<s64>>,
+    scale: u8,
+    /// Sent with [`MAP_UPDATE_DECORATION`]. Tracked objects are not sent.
+    decorations: option<list<bedrock-map-decoration>>,
+    /// Sent with [`MAP_UPDATE_TEXTURE`].
+    pixels: option<bedrock-map-pixels>,
   }
   /// Matchmaking state reported to the client.
   enum matchmaking-state {
@@ -2593,6 +2658,8 @@ interface bedrock-packets {
     s-container-close(s-container-close),
     /// Sent by the client to signal the start and stop of a cursor item drag operation across inventory slots.
     s-cursor-item-drag(s-cursor-item-drag),
+    /// Sent by a Bedrock client (including split-screen sub-clients) when cleanly leaving the server.
+    s-disconnect(s-disconnect),
     /// Transmits player emote animations to the server and broadcasts them to nearby players.
     s-emote(s-emote),
     /// Sent by the client to provide the server with a list of all emotes unlocked and equipped by the player.
@@ -2607,6 +2674,8 @@ interface bedrock-packets {
     s-loading-screen(s-loading-screen),
     /// Sent by the client to initiate the login handshake, containing authentication tokens and device information.
     s-login(s-login),
+    /// A Bedrock client asks for the contents of a map it holds (`MapInfoRequestPacket`).
+    s-map-info-request(s-map-info-request),
     /// Sent by the client to request cancellation of the matchmaking ticket it currently holds.
     s-matchmaking-cancel,
     /// Sent by the client to update the item held or equipped in a mob or player slot.
@@ -2641,6 +2710,8 @@ interface bedrock-packets {
     s-set-player-inventory-options(s-set-player-inventory-options),
     /// Sent by the client when selecting a recipe in the stonecutter container.
     s-stonecutter-set-recipe(s-stonecutter-set-recipe),
+    /// Sent by a split-screen sub-client over an existing Bedrock connection to authenticate and join.
+    s-sub-client-login(s-sub-client-login),
     /// Transmits in-game chat messages, system alerts, popups, and raw JSON text between client and server.
     s-text(s-text),
     unknown,
@@ -2698,6 +2769,8 @@ interface bedrock-packets {
     c-level-event(c-level-event),
     /// Plays a sound effect at a designated world position or associated with an actor.
     c-level-sound-event(c-level-sound-event),
+    /// Map contents for Bedrock clients (`ClientboundMapItemDataPacket`).
+    c-map-item-data(c-map-item-data),
     /// Sent by the server to inform the client of matchmaking status.
     c-matchmaking-state(c-matchmaking-state),
     /// Sent by the server to synchronize the armor and body equipment worn by an actor.
@@ -2784,7 +2857,7 @@ interface bedrock-packets {
     c-update-equip(c-update-equip),
     /// Opens or refreshes a Bedrock merchant screen with its complete offer list.
     c-update-trade(c-update-trade),
-    /// Sends custom collision and selection voxel shapes to the client.
+    /// Sends collision and selection voxel shapes to the client before `CStartGame`.
     c-voxel-shapes,
     unknown,
   }

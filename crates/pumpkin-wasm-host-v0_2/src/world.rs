@@ -510,7 +510,10 @@ impl pumpkin::plugin::world::Host for PluginHostState {
             return Ok(None);
         };
         let sound_type = pumpkin_data::BlockState::from_id(bsid).get_sound_type();
-        let vanilla = |sound: pumpkin_data::sound::Sound| format!("minecraft:{}", sound.to_name());
+        // 26.4 BlockSoundSet: an empty slot is an empty id
+        let vanilla = |sound: Option<pumpkin_data::sound::Sound>| {
+            sound.map_or_else(String::new, |sound| format!("minecraft:{}", sound.to_name()))
+        };
         let custom =
             pumpkin_data::custom_block::state_info(bsid).and_then(|info| info.sounds.as_ref());
         let name = sound_type.name.to_string();
