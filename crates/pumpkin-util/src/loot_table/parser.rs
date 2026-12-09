@@ -294,9 +294,14 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
                         per_level_above_first,
                     }
                 }
-                // Other number providers can't be rolled here, so the condition is rejected.
-                Some(chance) => Condition::RandomChance {
-                    chance: scalar(chance)? as f32,
+                Some(chance) => match scalar(chance) {
+                    Some(chance) => Condition::RandomChance {
+                        chance: chance as f32,
+                    },
+                    // Vanilla `LootItemRandomChanceCondition`: any `ContextFloatProvider`.
+                    None => Condition::RandomChanceNumber {
+                        chance: provider(chance)?,
+                    },
                 },
                 None => return None,
             },

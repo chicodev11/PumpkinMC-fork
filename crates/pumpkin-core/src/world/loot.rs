@@ -180,6 +180,24 @@ fn check_dynamic_condition(
             .explosion_radius
             .is_none_or(|radius| radius <= 1.0 || rng.next_f32() <= 1.0 / radius),
         DynamicLootCondition::RandomChance { chance } => rng.next_f32() < *chance,
+        DynamicLootCondition::RandomChanceNumber { chance } => {
+            // `ContextFloatProvider.getFloat` first, then `nextFloat`.
+            let chance = match *chance {
+                LootNumberProvider::Constant(value) => value as f32,
+                LootNumberProvider::Uniform { min, max } => {
+                    let (min, max) = (min as f32, max as f32);
+                    if min >= max {
+                        min
+                    } else {
+                        min + rng.next_f32() * (max - min)
+                    }
+                }
+                LootNumberProvider::Binomial { n, probability } => {
+                    (0..n).filter(|_| rng.next_f32() < probability).count() as f32
+                }
+            };
+            rng.next_f32() < chance
+        }
         DynamicLootCondition::RandomChanceWithEnchantmentLevel {
             base,
             per_level_above_first,

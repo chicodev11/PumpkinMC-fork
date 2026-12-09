@@ -193,6 +193,10 @@ pub enum DynamicLootCondition {
     RandomChance {
         chance: f32,
     },
+    /// `RandomChance` whose chance is a rolled number provider.
+    RandomChanceNumber {
+        chance: LootNumberProvider,
+    },
     RandomChanceWithEnchantmentLevel {
         base: f32,
         per_level_above_first: f32,
