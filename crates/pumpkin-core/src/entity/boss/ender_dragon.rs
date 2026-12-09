@@ -575,7 +575,7 @@ impl EnderDragonEntity {
             ExperienceOrbEntity::spawn(&world, entity.pos.load(), (xp_count * 0.08f32) as u32);
         }
         if time == 1 && !entity.silent.load(Ordering::Relaxed) {
-            world.sync_world_event(WorldEvent::SoundDragonDeath, entity.block_pos.load(), 0);
+            world.sync_global_world_event(WorldEvent::SoundDragonDeath, entity.block_pos.load(), 0);
         }
         entity.update_last_pos();
         let rise = Vector3::new(0.0, 0.1, 0.0);

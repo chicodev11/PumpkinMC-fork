@@ -7818,8 +7818,45 @@ impl World {
         );
     }
 
+    /// Vanilla `ServerLevel.globalLevelEvent`. With `global_sound_events`, every player on the
+    /// server hears it: players in this world at most 32 blocks away towards the event, others at
+    /// their own position. Otherwise it is a plain `levelEvent` within 64 blocks.
     pub fn sync_global_world_event(&self, world_event: WorldEvent, position: BlockPos, data: i32) {
-        self.broadcast_packet_all(&CWorldEvent::new(world_event as i32, position, data, true));
+        let center = position.to_centered_f64();
+        if !self.level_info.load().game_rules.global_sound_events {
+            let origin = position.to_f64();
+            let packet = CWorldEvent::new(world_event as i32, position, data, false);
+            let players = self.players.load();
+            Self::broadcast_java_players(
+                &packet,
+                players.iter().filter(|player| {
+                    player
+                        .get_entity()
+                        .pos
+                        .load()
+                        .squared_distance_to_vec(&origin)
+                        < 64.0 * 64.0
+                }),
+            );
+            return;
+        }
+        let Some(server) = self.server.upgrade() else {
+            return;
+        };
+        for player in server.get_all_players() {
+            let player_pos = player.get_entity().pos.load();
+            let pos = if std::ptr::eq(&*player.world(), self) {
+                if player_pos.squared_distance_to_vec(&center) < 32.0 * 32.0 {
+                    center
+                } else {
+                    player_pos + (center - player_pos).normalize() * 32.0
+                }
+            } else {
+                player_pos
+            };
+            let packet = CWorldEvent::new(world_event as i32, BlockPos::floored_v(pos), data, true);
+            Self::broadcast_java_players(&packet, std::iter::once(&player));
+        }
     }
 
     pub fn set_block_destroy_stage(&self, entity_id: i32, location: BlockPos, stage: i8) {
