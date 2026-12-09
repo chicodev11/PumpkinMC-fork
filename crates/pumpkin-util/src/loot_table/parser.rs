@@ -27,6 +27,22 @@ const JSON_FUNCTIONS: &[&str] = &[
     "exploration_map",
     "set_random_dyes",
     "set_random_potion",
+    "set_custom_data",
+    "copy_custom_data",
+    "set_lore",
+    "copy_name",
+    "toggle_tooltips",
+    "set_custom_model_data",
+    "set_item",
+    "set_book_cover",
+    "set_written_book_pages",
+    "set_writable_book_pages",
+    "set_firework_explosion",
+    "set_fireworks",
+    "set_banner_pattern",
+    "set_attributes",
+    "fill_player_head",
+    "set_loot_table",
 ];
 
 /// Parses loot tables while preserving composite entries and nested table references.

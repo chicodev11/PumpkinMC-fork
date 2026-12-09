@@ -229,7 +229,11 @@ impl Generator<'_, '_> {
             "exploration_map" => self.exploration_map(stack, *count, function),
             "set_random_dyes" => self.set_random_dyes(stack, count, function),
             "set_random_potion" => self.set_random_potion(stack, function),
-            other => tracing::warn!("Unsupported loot function {other}"),
+            other => {
+                if !self.run_component_json(other, stack, function) {
+                    tracing::warn!("Unsupported loot function {other}");
+                }
+            }
         }
     }
 

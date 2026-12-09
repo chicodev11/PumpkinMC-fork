@@ -263,6 +263,7 @@ pub(super) fn generate(
     result
 }
 
+mod component_functions;
 mod functions;
 
 struct Generator<'a, 'b> {
