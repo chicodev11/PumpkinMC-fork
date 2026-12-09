@@ -811,6 +811,8 @@ impl ToFromWasmEvent for PlayerInteractEvent {
             clicked_pos: self.clicked_pos.map(to_wasm_block_position),
             block: self.block.name.to_string(),
             hand: super::to_wasm_hand(self.hand),
+            face: self.face.map(crate::world::to_wasm_block_direction),
+            cursor: self.cursor.map(|c| (c.x, c.y, c.z)),
             cancelled: self.cancelled,
         })
     }
@@ -818,6 +820,10 @@ impl ToFromWasmEvent for PlayerInteractEvent {
     fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
             Event::PlayerInteractEvent(data) => Self {
+                face: data.face.map(crate::mob::from_wit_block_direction),
+                cursor: data
+                    .cursor
+                    .map(|(x, y, z)| pumpkin_util::math::vector3::Vector3::new(x, y, z)),
                 player: consume_player(state, &data.player),
                 action: from_wasm_interact_action(data.action),
                 clicked_pos: data.clicked_pos.map(from_wasm_block_position),

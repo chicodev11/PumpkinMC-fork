@@ -832,6 +832,8 @@ impl ToFromWasmEvent for PlayerInteractEvent {
                 clicked_pos: data.clicked_pos.map(from_wasm_block_position),
                 block: from_wasm_block_name(&data.block),
                 hand: pumpkin_util::Hand::Right,
+                face: None,
+                cursor: None,
                 cancelled: data.cancelled,
             },
             _ => panic!("unexpected event type"),

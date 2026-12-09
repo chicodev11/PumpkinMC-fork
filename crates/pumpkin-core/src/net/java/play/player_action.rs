@@ -53,6 +53,11 @@ impl JavaClient {
                             block,
                             Some(position),
                         );
+                        if let Ok(face) =
+                            pumpkin_data::BlockDirection::try_from(i32::from(player_action.face))
+                        {
+                            interact_event = interact_event.with_hit(face, None);
+                        }
                         server_arc
                             .plugin_manager
                             .fire_blocking(&server_arc, &mut interact_event);

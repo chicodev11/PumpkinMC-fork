@@ -2,9 +2,11 @@ use std::sync::Arc;
 
 use crate::entity::player::Player;
 use pumpkin_data::Block;
+use pumpkin_data::BlockDirection;
 use pumpkin_macros::{Event, cancellable};
 use pumpkin_util::Hand;
 use pumpkin_util::math::position::BlockPos;
+use pumpkin_util::math::vector3::Vector3;
 
 use super::PlayerEvent;
 
@@ -32,6 +34,13 @@ pub struct PlayerInteractEvent {
     /// tries (main hand first, the off hand only when the main hand did nothing); left clicks are
     /// always the main hand.
     pub hand: Hand,
+
+    /// The clicked face of the block (Paper `getBlockFace`), for block clicks.
+    pub face: Option<BlockDirection>,
+
+    /// Where on the block the click hit, relative to the block's minimum corner (0..1 on each
+    /// axis; Paper `getClickedPosition`). Only right clicks carry it.
+    pub cursor: Option<Vector3<f64>>,
 }
 
 impl PlayerInteractEvent {
@@ -59,6 +68,8 @@ impl PlayerInteractEvent {
             block,
             clicked_pos,
             hand: Hand::Right,
+            face: None,
+            cursor: None,
             cancelled: false,
         }
     }
@@ -67,6 +78,14 @@ impl PlayerInteractEvent {
     #[must_use]
     pub const fn with_hand(mut self, hand: Hand) -> Self {
         self.hand = hand;
+        self
+    }
+
+    /// Sets the clicked face and the hit point inside the block.
+    #[must_use]
+    pub const fn with_hit(mut self, face: BlockDirection, cursor: Option<Vector3<f64>>) -> Self {
+        self.face = Some(face);
+        self.cursor = cursor;
         self
     }
 }

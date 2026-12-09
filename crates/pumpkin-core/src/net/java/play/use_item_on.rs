@@ -78,7 +78,8 @@ impl JavaClient {
                 block,
                 Some(position),
             )
-            .with_hand(hand);
+            .with_hand(hand)
+            .with_hit(face, Some(cursor_pos.to_f64()));
 
             send_cancellable_blocking! {{
                 server;
@@ -116,7 +117,8 @@ impl JavaClient {
             block,
             Some(position),
         )
-        .with_hand(hand);
+        .with_hand(hand)
+        .with_hit(face, Some(cursor_pos.to_f64()));
 
         send_cancellable_blocking! {{
             server;

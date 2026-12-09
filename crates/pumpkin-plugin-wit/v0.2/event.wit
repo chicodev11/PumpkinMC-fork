@@ -6,7 +6,7 @@ interface event {
     use screens.{screen};
     use player.{player, java-minecraft-version, bedrock-minecraft-version, merchant-trade};
     use text.{text-component};
-    use %world.{%world, entity};
+    use %world.{%world, entity, block-direction};
     use java-packets.{serverbound-packet as java-serverbound-packet, clientbound-packet as java-clientbound-packet};
     use bedrock-packets.{serverbound-packet as bedrock-serverbound-packet, clientbound-packet as bedrock-clientbound-packet};
     use uuid.{uuid};
@@ -211,6 +211,11 @@ interface event {
         /// client tries (main first, the off hand only when the main hand did nothing), so
         /// filter on it to handle a click once. Left clicks are always the main hand.
         hand: hand,
+        /// The clicked face (Paper `getBlockFace`) for block clicks.
+        face: option<block-direction>,
+        /// The hit point inside the clicked block, relative to its minimum corner (0..1 on each
+        /// axis; Paper `getClickedPosition`). Right clicks on a block only.
+        cursor: option<position>,
         cancelled: bool
     }
 
