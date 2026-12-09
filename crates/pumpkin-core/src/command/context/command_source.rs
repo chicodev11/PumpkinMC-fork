@@ -425,7 +425,8 @@ impl CommandSource {
         let Some(server) = &self.server else {
             return;
         };
-        if server.level_info.load().game_rules.send_command_feedback {
+        let game_rules = &server.level_info.load().game_rules;
+        if game_rules.send_command_feedback {
             let output_player = match &self.output {
                 CommandSender::Player(sender) => Some(sender),
                 _ => None,
@@ -437,6 +438,11 @@ impl CommandSource {
                     player.send_system_message(&text);
                 }
             }
+        }
+        // `CommandSourceStack.broadcastToAdmins`: the server console gets it too unless it ran the
+        // command, gated by `log_admin_commands` alone.
+        if !matches!(self.output, CommandSender::Console) && game_rules.log_admin_commands {
+            tracing::info!("{}", text.to_pretty_console());
         }
     }
 
