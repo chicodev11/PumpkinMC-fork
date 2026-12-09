@@ -60,6 +60,27 @@ pub fn create_generic_9x6(
     )
 }
 
+/// 26.4 `JukeboxMenu`: a single chest on a jukebox, with the playlist slot as data slot 0.
+pub fn create_jukebox(
+    sync_id: u8,
+    player_inventory: &Arc<PlayerInventory>,
+    inventory: Arc<dyn Inventory>,
+    player: &dyn InventoryPlayer,
+    data: Arc<dyn crate::window_property::PropertyDelegate>,
+) -> GenericContainerScreenHandler {
+    let mut handler = GenericContainerScreenHandler::new(
+        WindowType::Jukebox,
+        sync_id,
+        player_inventory,
+        inventory,
+        3,
+        9,
+        player.is_spectator(),
+    );
+    handler.add_property(crate::screen_handler::ScreenProperty::new(data, 0));
+    handler
+}
+
 /// Creates a generic 3x3 container.
 ///
 /// Used for dispensers, droppers, and similar containers.

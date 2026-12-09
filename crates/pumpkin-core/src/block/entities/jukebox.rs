@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use pumpkin_data::data_component_impl::JukeboxPlayableImpl;
+use pumpkin_data::tag::Taggable;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
@@ -27,10 +28,13 @@ pub struct JukeboxBlockEntity {
     song_length_ticks: AtomicU64,
     dirty: AtomicBool,
     comparator_dirty: AtomicBool,
+    /// 26.4 `playlistPosition`: the slot of the container above the last disc came from.
+    playlist_position: Mutex<Option<i32>>,
 }
 
 const RECORD_ITEM_NBT_KEY: &str = "RecordItem";
 const TICKS_SINCE_SONG_STARTED_NBT_KEY: &str = "ticks_since_song_started";
+const PLAYLIST_POSITION_NBT_KEY: &str = "playlist_position";
 
 impl BlockEntity for JukeboxBlockEntity {
     fn resource_location(&self) -> &'static str {
@@ -77,6 +81,7 @@ impl BlockEntity for JukeboxBlockEntity {
             song_length_ticks: AtomicU64::new(song_length_ticks),
             dirty: AtomicBool::new(false),
             comparator_dirty: AtomicBool::new(false),
+            playlist_position: Mutex::new(nbt.get_int(PLAYLIST_POSITION_NBT_KEY)),
         }
     }
 
@@ -93,15 +98,39 @@ impl BlockEntity for JukeboxBlockEntity {
             let ticks = self.ticks_since_song_started.load(Ordering::Relaxed);
             nbt.put_long(TICKS_SINCE_SONG_STARTED_NBT_KEY, ticks as i64);
         }
+
+        if let Some(position) = self.get_playlist_position() {
+            nbt.put_int(PLAYLIST_POSITION_NBT_KEY, position);
+        }
     }
 
     fn tick(&self, world: &Arc<World>) {
         self.world.get_or_init(|| Arc::downgrade(world));
         let song_length = self.song_length_ticks.load(Ordering::Relaxed);
-        if song_length > 0 {
+        if song_length == 0 {
+            // 26.4 `tickWithRecord` without a song / `tickWithoutRecord`.
+            let (block, state) = world.get_block_and_state(&self.position);
+            if block != &pumpkin_data::Block::JUKEBOX {
+                return;
+            }
+            let props = pumpkin_data::block_properties::JukeboxLikeProperties::from_state_id(state.id);
+            if props.has_record {
+                if self.should_loop(world) {
+                    self.try_to_advance_playlist(world, true);
+                }
+            } else if props.playlist_mode {
+                self.try_to_advance_playlist(world, false);
+            }
+            return;
+        }
+        {
             let ticks = self.ticks_since_song_started.load(Ordering::Relaxed);
             if ticks >= song_length {
                 self.stop_playing();
+                // `onSongChanged`: a finished song in a playlist moves on right away.
+                if self.should_loop(world) {
+                    self.try_to_advance_playlist(world, true);
+                }
             } else {
                 if ticks.is_multiple_of(20) {
                     world.emit_game_event(
@@ -109,10 +138,12 @@ impl BlockEntity for JukeboxBlockEntity {
                         self.position.to_centered_f64(),
                     );
                     let random_color = rand::rng().random_range(0..4) as f32 / 24.0;
+                    // 26.4: notes rise above the container on top in playlist mode.
+                    let y = if self.should_loop(world) { 2.2 } else { 1.2 };
                     world.spawn_particle(
                         pumpkin_util::math::vector3::Vector3::new(
                             f64::from(self.position.0.x) + 0.5,
-                            f64::from(self.position.0.y) + 1.2,
+                            f64::from(self.position.0.y) + y,
                             f64::from(self.position.0.z) + 0.5,
                         ),
                         pumpkin_util::math::vector3::Vector3::new(random_color, 0.0, 0.0),
@@ -182,11 +213,7 @@ impl BlockEntity for JukeboxBlockEntity {
         self.world.get_or_init(|| Arc::downgrade(world));
         let record = self.clear_record();
         if !record.is_empty() {
-            let spawn_pos = pumpkin_util::math::vector3::Vector3::new(
-                f64::from(position.0.x) + 0.5 + rand::rng().random_range(-0.35..0.35),
-                f64::from(position.0.y) + 1.01,
-                f64::from(position.0.z) + 0.5 + rand::rng().random_range(-0.35..0.35),
-            );
+            let spawn_pos = Self::pop_out_position(world, position);
             let entity = crate::entity::Entity::new(
                 world.clone(),
                 spawn_pos,
@@ -222,6 +249,98 @@ impl JukeboxBlockEntity {
             song_length_ticks: AtomicU64::new(0),
             dirty: AtomicBool::new(false),
             comparator_dirty: AtomicBool::new(false),
+            playlist_position: Mutex::new(None),
+        }
+    }
+
+    /// 26.4 `popOutTheItem`: above the container in playlist mode, else just above the jukebox.
+    #[must_use]
+    pub fn pop_out_position(
+        world: &World,
+        position: &BlockPos,
+    ) -> pumpkin_util::math::vector3::Vector3<f64> {
+        if Self::is_in_playlist_mode(world, position) {
+            return pumpkin_util::math::vector3::Vector3::new(
+                f64::from(position.0.x) + 0.5,
+                f64::from(position.0.y) + 2.2,
+                f64::from(position.0.z) + 0.5,
+            );
+        }
+        pumpkin_util::math::vector3::Vector3::new(
+            f64::from(position.0.x) + 0.5 + rand::rng().random_range(-0.35..0.35),
+            f64::from(position.0.y) + 1.01,
+            f64::from(position.0.z) + 0.5 + rand::rng().random_range(-0.35..0.35),
+        )
+    }
+
+    /// 26.4 `JukeboxBlockEntity.isInPlaylistMode`: a single container from
+    /// `#jukebox_containers` sits on top.
+    pub fn is_in_playlist_mode(world: &World, position: &BlockPos) -> bool {
+        let above = position.up();
+        let (block, state) = world.get_block_and_state(&above);
+        if !block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_JUKEBOX_CONTAINERS) {
+            return false;
+        }
+        if world
+            .get_block_entity(&above)
+            .and_then(BlockEntity::get_inventory)
+            .is_none()
+        {
+            return false;
+        }
+        let is_chest = block == &pumpkin_data::Block::CHEST
+            || block == &pumpkin_data::Block::TRAPPED_CHEST
+            || block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS);
+        !is_chest
+            || pumpkin_data::block_properties::ChestLikeProperties::from_state_id(state.id).r#type
+                == pumpkin_data::block_properties::ChestType::Single
+    }
+
+    /// 26.4 `shouldLoop`.
+    fn should_loop(&self, world: &World) -> bool {
+        is_music_disc(&self.get_record()) && Self::is_in_playlist_mode(world, &self.position)
+    }
+
+    #[must_use]
+    pub fn get_playlist_position(&self) -> Option<i32> {
+        *self
+            .playlist_position
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub fn set_playlist_position(&self, position: Option<i32>) {
+        *self
+            .playlist_position
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = position;
+        self.mark_dirty();
+    }
+
+    /// 26.4 `tryToAdvancePlaylist`: swaps the record for the next disc in the container above,
+    /// or replays the current one when there is none.
+    fn try_to_advance_playlist(&self, world: &World, replay_current_song_otherwise: bool) {
+        let Some(container) = world
+            .get_block_entity(&self.position.up())
+            .and_then(BlockEntity::get_inventory)
+        else {
+            return;
+        };
+        let next = find_next_playlist_position(
+            container.as_ref(),
+            self.get_playlist_position().unwrap_or(-1),
+        );
+        self.set_playlist_position(next);
+        match next {
+            Some(slot) => {
+                // `advancePlaylist`
+                let slot = slot as usize;
+                let record = container.get_stack(slot);
+                container.set_stack(slot, self.get_record());
+                self.set_stack(0, record);
+            }
+            None if replay_current_song_otherwise => self.set_stack(0, self.get_record()),
+            None => {}
         }
     }
 
@@ -292,10 +411,13 @@ impl JukeboxBlockEntity {
                     state_id,
                     pumpkin_world::world::BlockFlags::NOTIFY_ALL,
                 );
-                world.emit_game_event(
-                    pumpkin_data::game_event::GameEvent::BlockChange.name(),
-                    self.position.to_centered_f64(),
-                );
+                // 26.4: a disc swapped in by a playlist is not a block change.
+                if !inserted || !Self::is_in_playlist_mode(&world, &self.position) {
+                    world.emit_game_event(
+                        pumpkin_data::game_event::GameEvent::BlockChange.name(),
+                        self.position.to_centered_f64(),
+                    );
+                }
                 if inserted && let Some(song) = playable_song {
                     self.start_playing(song.length_in_ticks + Self::SONG_END_PADDING_TICKS);
                     world.sync_world_event(
@@ -496,6 +618,53 @@ impl Clearable for JukeboxBlockEntity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = ItemStack::EMPTY.clone();
         self.mark_dirty();
+    }
+}
+
+/// 26.4 `JukeboxBlockEntity.isMusicDisc`.
+fn is_music_disc(stack: &ItemStack) -> bool {
+    stack.get_data_component::<JukeboxPlayableImpl>().is_some()
+}
+
+/// 26.4 `JukeboxBlockEntity.findNextPlaylistPosition`: the next slot after `start` holding a
+/// disc, wrapping around.
+#[must_use]
+pub fn find_next_playlist_position(container: &dyn Inventory, start: i32) -> Option<i32> {
+    let size = container.size() as i32;
+    if size == 0 {
+        return None;
+    }
+    let start = start.clamp(-1, size);
+    (1..=size)
+        .map(|offset| (start + offset) % size)
+        .find(|&slot| is_music_disc(&container.get_stack(slot as usize)))
+}
+
+/// 26.4 `JukeboxBlockEntity.dataAccess`: the playlist slot the `JukeboxMenu` highlights.
+pub struct JukeboxPlaylistData(pub Arc<dyn BlockEntity>);
+
+impl pumpkin_inventory::window_property::PropertyDelegate for JukeboxPlaylistData {
+    fn get_property(&self, index: i32) -> i32 {
+        let Some(jukebox) = self.0.as_any().downcast_ref::<JukeboxBlockEntity>() else {
+            return 0;
+        };
+        if index == 0 {
+            jukebox.get_playlist_position().unwrap_or(-1)
+        } else {
+            0
+        }
+    }
+
+    fn set_property(&self, index: i32, value: i32) {
+        if index == 0
+            && let Some(jukebox) = self.0.as_any().downcast_ref::<JukeboxBlockEntity>()
+        {
+            jukebox.set_playlist_position(Some(value));
+        }
+    }
+
+    fn get_properties_size(&self) -> i32 {
+        1
     }
 }
 

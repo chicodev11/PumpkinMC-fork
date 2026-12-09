@@ -5,7 +5,7 @@ use crate::block::entities::jukebox::JukeboxBlockEntity;
 use crate::block::registry::BlockActionResult;
 use crate::block::{
     BlockBehaviour, EmitsRedstonePowerArgs, GetComparatorOutputArgs, GetRedstonePowerArgs,
-    NormalUseArgs, OnStateReplacedArgs, PlacedArgs, PlayerPlacedArgs, UseWithItemArgs,
+    GetStateForNeighborUpdateArgs, NormalUseArgs, OnNeighborUpdateArgs, OnPlaceArgs, OnStateReplacedArgs, PlacedArgs, PlayerPlacedArgs, UseWithItemArgs,
 };
 use crate::entity::Entity;
 use crate::entity::item::ItemEntity;
@@ -18,9 +18,7 @@ use pumpkin_data::world::WorldEvent;
 use pumpkin_data::{Block, BlockStateId, block_properties::JukeboxLikeProperties};
 use pumpkin_macros::pumpkin_block;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::world::BlockFlags;
-use rand::{RngExt, rng};
 
 use tracing::error;
 
@@ -51,13 +49,7 @@ impl JukeboxBlock {
         {
             let record = jukebox_entity.clear_record();
             if !record.is_empty() {
-                // Vanilla: Vec3d.add(pos, 0.5, 1.01, 0.5).addHorizontalRandom(random, 0.7F)
-                // addHorizontalRandom adds random in range [-0.35, 0.35] to x and z
-                let spawn_pos = Vector3::new(
-                    f64::from(position.0.x) + 0.5 + rng().random_range(-0.35..0.35),
-                    f64::from(position.0.y) + 1.01,
-                    f64::from(position.0.z) + 0.5 + rng().random_range(-0.35..0.35),
-                );
+                let spawn_pos = JukeboxBlockEntity::pop_out_position(world, position);
 
                 let entity = Entity::new(world.clone(), spawn_pos, &EntityType::ITEM);
                 // Vanilla: setToDefaultPickupDelay() = 10 ticks
@@ -81,7 +73,36 @@ impl JukeboxBlock {
     }
 }
 
+impl JukeboxBlock {
+    /// 26.4 `JukeboxBlock.withUpdatedPlaylistMode`.
+    fn with_updated_playlist_mode(world: &World, position: &BlockPos, state: BlockStateId) -> BlockStateId {
+        let mut props = JukeboxLikeProperties::from_state_id(state);
+        props.playlist_mode = JukeboxBlockEntity::is_in_playlist_mode(world, position);
+        props.to_state_id(&Block::JUKEBOX)
+    }
+}
+
 impl BlockBehaviour for JukeboxBlock {
+    /// 26.4 `JukeboxBlock.getStateForPlacement`.
+    fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
+        Self::with_updated_playlist_mode(args.world, args.position, args.block.default_state.id)
+    }
+
+    /// 26.4 `JukeboxBlock.updateShape`.
+    fn get_state_for_neighbor_update(&self, args: GetStateForNeighborUpdateArgs<'_>) -> BlockStateId {
+        Self::with_updated_playlist_mode(args.world, args.position, args.state_id)
+    }
+
+    /// 26.4 `JukeboxBlock.neighborChanged`.
+    fn on_neighbor_update(&self, args: OnNeighborUpdateArgs<'_>) {
+        let state = args.world.get_block_state_id(args.position);
+        let updated = Self::with_updated_playlist_mode(args.world, args.position, state);
+        if updated != state {
+            args.world
+                .set_block_state(args.position, updated, BlockFlags::NOTIFY_LISTENERS);
+        }
+    }
+
     /// Called when the jukebox is placed - creates the block entity
     fn placed(&self, args: PlacedArgs<'_>) {
         let block_entity = JukeboxBlockEntity::new(*args.position);

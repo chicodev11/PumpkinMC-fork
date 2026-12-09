@@ -44,6 +44,8 @@ use pumpkin_data::BlockState;
 struct ChestScreenFactory {
     inventory: Arc<dyn Inventory>,
     loot_pending: bool,
+    /// 26.4 `ChestBlockEntity.createMenu`: a single chest on a jukebox opens a `JukeboxMenu`.
+    jukebox: Option<Arc<dyn BlockEntity>>,
 }
 
 impl ScreenHandlerFactory for ChestScreenFactory {
@@ -55,6 +57,17 @@ impl ScreenHandlerFactory for ChestScreenFactory {
     ) -> Option<SharedScreenHandler> {
         if self.loot_pending && player.is_spectator() {
             return None;
+        }
+
+        if let Some(jukebox) = &self.jukebox {
+            let handler = pumpkin_inventory::generic_container_screen_handler::create_jukebox(
+                sync_id,
+                player_inventory,
+                self.inventory.clone(),
+                player,
+                Arc::new(crate::block::entities::jukebox::JukeboxPlaylistData(jukebox.clone())),
+            );
+            return Some(Arc::new(Mutex::new(handler)) as SharedScreenHandler);
         }
 
         let concrete_handler = if self.inventory.size() > 27 {
@@ -588,6 +601,18 @@ fn get_chest_screen_handler_factory(
         .any(|entity| entity.has_loot_table());
     let first_inventory = first_chest.and_then(BlockEntity::get_inventory)?;
 
+    let jukebox = if second.is_none() {
+        args.world
+            .get_block_entity(&args.position.down())
+            .filter(|entity| {
+                entity
+                    .as_any()
+                    .is::<crate::block::entities::jukebox::JukeboxBlockEntity>()
+            })
+    } else {
+        None
+    };
+
     let inventory = match second.and_then(BlockEntity::get_inventory) {
         Some(second_inventory) => {
             combine_halves(chest_props.r#type, first_inventory, second_inventory)
@@ -598,6 +623,7 @@ fn get_chest_screen_handler_factory(
     Some(Box::new(ChestScreenFactory {
         inventory,
         loot_pending,
+        jukebox,
     }))
 }
 
