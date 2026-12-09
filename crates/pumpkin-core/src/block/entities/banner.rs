@@ -80,6 +80,14 @@ impl BlockEntity for BannerBlockEntity {
         ))
     }
 
+    fn get_custom_name(&self) -> Option<pumpkin_util::text::TextComponent> {
+        self.custom_name
+            .lock()
+            .ok()
+            .and_then(|name| name.clone())
+            .map(pumpkin_util::text::TextComponent::text)
+    }
+
     fn collect_item_components(&self, stack: &mut pumpkin_data::item_stack::ItemStack) {
         if let Ok(pats) = self.patterns.lock()
             && let Some(pats) = pats.as_ref()

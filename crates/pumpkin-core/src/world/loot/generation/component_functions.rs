@@ -384,17 +384,33 @@ impl Generator<'_, '_> {
             return;
         };
         let name = if source.trim_start_matches("minecraft:") == "block_entity" {
-            // Block entities that are not `Nameable` leave the stack alone in vanilla; here
-            // a block entity without a name does.
-            let Some(name) = self
-                .params
-                .block_entity
-                .as_ref()
-                .and_then(|block_entity| block_entity.get_custom_name())
-            else {
+            // Vanilla `Nameable` block entities: `BaseContainerBlockEntity`, banners,
+            // beacons and enchanting tables. Others leave the stack alone.
+            let Some(block_entity) = self.params.block_entity.as_ref() else {
                 return;
             };
-            Some(name)
+            let id = block_entity.resource_location();
+            if !matches!(
+                id.trim_start_matches("minecraft:"),
+                "chest"
+                    | "trapped_chest"
+                    | "furnace"
+                    | "blast_furnace"
+                    | "smoker"
+                    | "hopper"
+                    | "dispenser"
+                    | "dropper"
+                    | "barrel"
+                    | "shulker_box"
+                    | "brewing_stand"
+                    | "crafter"
+                    | "banner"
+                    | "beacon"
+                    | "enchanting_table"
+            ) {
+                return;
+            }
+            block_entity.get_custom_name()
         } else {
             let Some(entity) = self.entity_target(source) else {
                 return;
