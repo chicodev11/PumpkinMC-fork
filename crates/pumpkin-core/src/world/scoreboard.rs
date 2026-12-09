@@ -189,7 +189,7 @@ fn number_format_to_nbt(format: &NumberFormat) -> NbtCompound {
     let mut compound = match format {
         NumberFormat::Blank => NbtCompound::new(),
         NumberFormat::Styled(style) => {
-            style.to_nbt_compound_for_version(&pumpkin_util::version::JavaMinecraftVersion::V_26_3)
+            style.to_nbt_compound_for_version(&pumpkin_util::version::JavaMinecraftVersion::V_26_4)
         }
         NumberFormat::Fixed(text) => {
             let mut compound = NbtCompound::new();

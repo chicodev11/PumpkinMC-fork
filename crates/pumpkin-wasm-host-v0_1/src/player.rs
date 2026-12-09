@@ -158,7 +158,10 @@ const fn to_wasm_java_version(
         JavaMinecraftVersion::V_1_21_11 => pumpkin::plugin::player::JavaMinecraftVersion::V12111,
         JavaMinecraftVersion::V_26_1 => pumpkin::plugin::player::JavaMinecraftVersion::V261,
         JavaMinecraftVersion::V_26_2 => pumpkin::plugin::player::JavaMinecraftVersion::V262,
-        JavaMinecraftVersion::V_26_3 => pumpkin::plugin::player::JavaMinecraftVersion::V263,
+        // TODO(26.4): a v-26-4 WIT case changes the enum type and breaks built plugins
+        JavaMinecraftVersion::V_26_3 | JavaMinecraftVersion::V_26_4 => {
+            pumpkin::plugin::player::JavaMinecraftVersion::V263
+        }
         JavaMinecraftVersion::Unknown => pumpkin::plugin::player::JavaMinecraftVersion::Unknown,
     }
 }
