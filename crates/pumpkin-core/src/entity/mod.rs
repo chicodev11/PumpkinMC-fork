@@ -4467,26 +4467,9 @@ impl Entity {
             return false;
         }
 
-        let Some(living) = caller.get_living_entity() else {
-            return true;
-        };
-
-        if let Ok(equipment) = living.entity_equipment.try_lock() {
-            for (slot, stack) in &equipment.equipment {
-                if (*slot == EquipmentSlot::HEAD
-                    || *slot == EquipmentSlot::CHEST
-                    || *slot == EquipmentSlot::LEGS
-                    || *slot == EquipmentSlot::FEET)
-                    && stack
-                        .get_item()
-                        .has_tag(&tag::Item::MINECRAFT_FREEZE_IMMUNE_WEARABLES)
-                {
-                    return false;
-                }
-            }
-        }
-
-        true
+        caller
+            .get_living_entity()
+            .is_none_or(|living| !living.is_wearing_freeze_immune_wearables())
     }
 
     /// Ticks the frozen state of the entity.

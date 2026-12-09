@@ -250,6 +250,15 @@ impl Mob for DrownedEntity {
         Some(Sound::EntityDrownedSwim)
     }
 
+    /// 26.4 `Drowned.convertsToWhenFreezing`: powder snow turns it into a zombie.
+    fn post_tick(&self) {
+        self.entity.tick_freezing(
+            self,
+            &EntityType::ZOMBIE,
+            pumpkin_data::world::WorldEvent::SoundDrownedToZombie,
+        );
+    }
+
     fn as_custom_sound(&self) -> Option<&dyn CustomSound> {
         Some(self)
     }

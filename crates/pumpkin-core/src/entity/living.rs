@@ -2057,6 +2057,22 @@ impl LivingEntity {
         succeeded
     }
 
+    /// Vanilla `LivingEntity.isWearingFreezeImmuneWearables`.
+    pub fn is_wearing_freeze_immune_wearables(&self) -> bool {
+        let Ok(equipment) = self.entity_equipment.try_lock() else {
+            return false;
+        };
+        equipment.equipment.iter().any(|(slot, stack)| {
+            (*slot == EquipmentSlot::HEAD
+                || *slot == EquipmentSlot::CHEST
+                || *slot == EquipmentSlot::LEGS
+                || *slot == EquipmentSlot::FEET)
+                && stack
+                    .get_item()
+                    .has_tag(&tag::Item::MINECRAFT_FREEZE_IMMUNE_WEARABLES)
+        })
+    }
+
     pub fn has_effect(&self, effect: &'static StatusEffect) -> bool {
         self.active_effects
             .lock()

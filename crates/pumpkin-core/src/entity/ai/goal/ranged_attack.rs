@@ -62,6 +62,12 @@ impl RangedAttackGoal {
 }
 
 impl RangedAttackGoal {
+    /// 26.4 `RangedAttackGoal` takes `IntSupplier` intervals; callers refresh them here.
+    pub const fn set_attack_intervals(&mut self, min: i32, max: i32) {
+        self.attack_interval_min = min;
+        self.attack_interval_max = max;
+    }
+
     /// The target picked when the goal started is still alive.
     #[must_use]
     pub fn target_alive(&self) -> bool {

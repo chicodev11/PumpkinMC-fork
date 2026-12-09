@@ -41,12 +41,13 @@ use std::sync::{Arc, Weak};
 use uuid::Uuid;
 
 pub mod drowned;
+pub mod frostbite;
 pub mod husk;
 #[allow(clippy::module_inception)]
 pub mod zombie;
 pub mod zombie_villager;
 
-const ZOMBIE_HUNTS: &[Hunt] = &[
+pub(crate) const ZOMBIE_HUNTS: &[Hunt] = &[
     Hunt::new(2, TargetMatch::Type(&EntityType::PLAYER), true),
     Hunt::new(3, TargetMatch::VILLAGER_LIKE, false),
     Hunt::new(3, TargetMatch::Type(&EntityType::IRON_GOLEM), true),
@@ -72,6 +73,9 @@ const HALLOWEEN_HEAD_CHANCE: f32 = 0.25;
 const JACK_O_LANTERN_CHANCE: f32 = 0.1;
 const DROWNING_AFFLICTION_TICKS: i32 = 600;
 const DROWNING_CONVERSION_TICKS: i32 = 300;
+/// 26.4 `Zombie` freezing tracker: 140 ticks in powder snow, then 300 converting.
+const FREEZING_AFFLICTION_TICKS: i32 = 140;
+const FREEZING_CONVERSION_TICKS: i32 = 300;
 
 /// Shared state and behaviour of every zombie-family mob.
 pub struct ZombieEntityBase {
@@ -79,6 +83,8 @@ pub struct ZombieEntityBase {
     pub can_break_doors: AtomicBool,
     pub is_baby: AtomicBool,
     drowning: ConversionTracker,
+    /// 26.4 `Zombie.freezingTracker`.
+    freezing: ConversionTracker,
 }
 
 impl ZombieEntityBase {
@@ -122,6 +128,13 @@ impl ZombieEntityBase {
                 DROWNING_AFFLICTION_TICKS,
                 "DrownedConversionTime",
                 DROWNING_CONVERSION_TICKS,
+            ),
+            freezing: ConversionTracker::new(
+                tracked_data::zombie::DATA_FROSTBITE_CONVERSION_ID,
+                "FreezingTime",
+                FREEZING_AFFLICTION_TICKS,
+                "FrostbiteConversionTime",
+                FREEZING_CONVERSION_TICKS,
             ),
         };
         let mob_arc = Arc::new(zombie);
@@ -421,6 +434,41 @@ impl ZombieEntityBase {
         });
     }
 
+    /// 26.4 `Zombie.freezingTracker`: converts to `converts_to` after enough time stuck in
+    /// powder snow without freeze-immune clothing.
+    pub fn tick_freezing(
+        &self,
+        mob: &dyn Mob,
+        converts_to: &'static EntityType,
+        conversion_sound: WorldEvent,
+    ) {
+        let entity = &self.mob_entity.living_entity.entity;
+        let afflicted = entity.is_in_powder_snow()
+            && !self.mob_entity.living_entity.is_wearing_freeze_immune_wearables();
+        self.freezing.tick(mob, afflicted, || {
+            let world = mob.get_entity().world.load_full();
+            convert_to(
+                mob,
+                converts_to,
+                ConversionParams::single(true, true),
+                |converted| {
+                    if let Some(zombie) = converted.as_zombie() {
+                        let difficulty_modifier = zombie.difficulty_here(&world).special_multiplier;
+                        zombie.handle_attributes(
+                            converted,
+                            difficulty_modifier,
+                            EntitySpawnReason::Conversion,
+                        );
+                    }
+                    let converted = converted.get_entity();
+                    if !converted.is_silent() {
+                        world.sync_world_event(conversion_sound, converted.block_pos.load(), 0);
+                    }
+                },
+            );
+        });
+    }
+
     /// Hard difficulty can call reinforcements from up to 40 blocks away when hurt.
     #[must_use]
     pub fn has_global_tick_reach(&self) -> bool {
@@ -603,12 +651,16 @@ impl ZombieEntityBase {
             nbt,
             self.mob_entity.living_entity.entity.is_submerged_in_water(),
         );
+        self.freezing
+            .write_nbt(nbt, self.mob_entity.living_entity.entity.is_in_powder_snow());
     }
 
     pub fn read_nbt(&self, mob: &dyn Mob, nbt: &NbtCompound) {
         self.set_baby(nbt.get_bool("IsBaby").unwrap_or(false));
         self.set_can_break_doors(nbt.get_bool("CanBreakDoors").unwrap_or(false), mob);
         self.drowning
+            .read_nbt(&self.mob_entity.living_entity.entity, nbt);
+        self.freezing
             .read_nbt(&self.mob_entity.living_entity.entity, nbt);
     }
 }

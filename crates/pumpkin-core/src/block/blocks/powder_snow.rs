@@ -97,7 +97,10 @@ impl BlockBehaviour for PowderSnowBlock {
         if args.entity.get_living_entity().is_none()
             || args.world.get_block(&entity.block_pos.load()) == &pumpkin_data::Block::POWDER_SNOW
         {
-            entity.slow_movement(args.entity, args.state, Vector3::new(0.9, 1.5, 0.9));
+            // 26.4 `Frostbite.makeStuckInBlock` ignores powder snow.
+            if entity.entity_type != &pumpkin_data::entity::EntityType::FROSTBITE {
+                entity.slow_movement(args.entity, args.state, Vector3::new(0.9, 1.5, 0.9));
+            }
             // Snowflakes when moving horizontally, half of the time.
             let movement = entity.known_movement();
             let mut rng = rand::rng();

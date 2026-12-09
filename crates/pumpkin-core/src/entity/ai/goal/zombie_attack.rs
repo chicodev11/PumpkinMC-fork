@@ -16,6 +16,18 @@ impl ZombieAttackGoal {
             ticks: 0,
         })
     }
+
+    /// 26.4 `ZombieAttackGoal(mob, speed, trackTarget, attackInterval)`.
+    #[must_use]
+    pub fn with_attack_interval(
+        speed: f64,
+        pause_when_mob_idle: bool,
+        attack_interval_ticks: i32,
+    ) -> Box<Self> {
+        let mut goal = Self::new(speed, pause_when_mob_idle);
+        goal.melee_attack_goal.attack_interval_ticks = attack_interval_ticks;
+        goal
+    }
 }
 
 impl Goal for ZombieAttackGoal {

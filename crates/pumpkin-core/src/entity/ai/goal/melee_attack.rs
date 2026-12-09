@@ -19,8 +19,8 @@ pub struct MeleeAttackGoal {
     path: Option<Path>,
     update_countdown_ticks: i32,
     pub cooldown: i32,
-    #[expect(dead_code)]
-    attack_interval_ticks: i32,
+    /// 26.4 `MeleeAttackGoal.attackInterval` (20 unless the mob passes its own).
+    pub(crate) attack_interval_ticks: i32,
     last_update_time: i64,
     last_target_position: Option<Vector3<f64>>,
     gate: Option<MobFilter>,
@@ -80,7 +80,7 @@ impl MeleeAttackGoal {
 
     #[must_use]
     pub fn get_max_cooldown(&self) -> i32 {
-        self.get_tick_count(20)
+        self.get_tick_count(self.attack_interval_ticks)
     }
 }
 

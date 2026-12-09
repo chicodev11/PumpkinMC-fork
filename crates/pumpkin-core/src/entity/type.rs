@@ -63,7 +63,9 @@ use crate::entity::mob::warden::WardenEntity;
 use crate::entity::mob::witch::WitchEntity;
 use crate::entity::mob::zoglin::ZoglinEntity;
 use crate::entity::mob::zombie::zombie_villager::ZombieVillagerEntity;
-use crate::entity::mob::zombie::{drowned::DrownedEntity, husk::HuskEntity, zombie::ZombieEntity};
+use crate::entity::mob::zombie::{
+    drowned::DrownedEntity, frostbite::FrostbiteEntity, husk::HuskEntity, zombie::ZombieEntity,
+};
 use crate::entity::mob::zombified_piglin::ZombifiedPiglinEntity;
 use crate::entity::ominous_item_spawner::OminousItemSpawnerEntity;
 use crate::entity::passive::allay::AllayEntity;
@@ -154,6 +156,7 @@ pub fn from_type(
         id if id == EntityType::ZOMBIE.id => ZombieEntity::new(entity),
         id if id == EntityType::DROWNED.id => DrownedEntity::new(entity),
         id if id == EntityType::HUSK.id => HuskEntity::new(entity),
+        id if id == EntityType::FROSTBITE.id => FrostbiteEntity::new(entity),
         id if id == EntityType::ZOMBIE_VILLAGER.id => ZombieVillagerEntity::new(entity),
         id if id == EntityType::ZOMBIFIED_PIGLIN.id => ZombifiedPiglinEntity::new(entity),
 
@@ -516,8 +519,8 @@ pub fn check_spawn_rules(
         );
     }
 
-    // Stray
-    if id == EntityType::STRAY.id {
+    // Vanilla 26.4 `Monster.checkColdVariantSpawnRules` (stray and frostbite)
+    if id == EntityType::STRAY.id || id == EntityType::FROSTBITE.id {
         if !mob::MobEntity::check_monster_spawn_rules(
             entity_type,
             world,
@@ -527,7 +530,12 @@ pub fn check_spawn_rules(
         ) {
             return false;
         }
-        let mut check_sky_pos = *pos;
+        if world.get_biome(pos).has_tag(
+            &pumpkin_data::tag::WorldgenBiome::MINECRAFT_SPAWNS_COLD_VARIANTS_UNDERGROUND,
+        ) {
+            return true;
+        }
+        let mut check_sky_pos = pos.up();
         while world.get_block(&check_sky_pos) == &pumpkin_data::Block::POWDER_SNOW {
             check_sky_pos = check_sky_pos.up();
         }
