@@ -61,31 +61,43 @@ impl PendingConnection {
         };
 
         if server.advanced_config.networking.java.online_mode {
-            match self
-                .authenticate(server, &shared_secret, &profile_name)
-                .await
-            {
+            let hash = server.digest_secret(&shared_secret);
+            match self.authenticate(server, &hash, &profile_name).await {
                 Ok(new_profile) => self.gameprofile = Some(new_profile),
                 Err(error) => {
-                    self.kick(match error {
-                        AuthError::FailedResponse => TextComponent::translate_cross(
-                            translation::java::MULTIPLAYER_DISCONNECT_AUTHSERVERS_DOWN,
-                            translation::bedrock::DISCONNECT_LOGINFAILEDINFO_SERVERSUNAVAILABLE,
-                            [],
-                        ),
-                        AuthError::UnverifiedUsername => TextComponent::translate_cross(
-                            translation::java::MULTIPLAYER_DISCONNECT_UNVERIFIED_USERNAME,
-                            translation::bedrock::DISCONNECT_LOGINFAILEDINFO_INVALIDSESSION,
-                            [],
-                        ),
-                        e => TextComponent::text(e.to_string()),
-                    })
-                    .await;
+                    self.kick(auth_error_message(error)).await;
                     return Some(PacketHandlerResult::Stop);
                 }
             }
         }
 
+        self.verify_and_finish_login(server).await
+    }
+}
+
+/// Kick message for a failed session server check.
+pub(super) fn auth_error_message(error: AuthError) -> TextComponent {
+    match error {
+        AuthError::FailedResponse => TextComponent::translate_cross(
+            translation::java::MULTIPLAYER_DISCONNECT_AUTHSERVERS_DOWN,
+            translation::bedrock::DISCONNECT_LOGINFAILEDINFO_SERVERSUNAVAILABLE,
+            [],
+        ),
+        AuthError::UnverifiedUsername => TextComponent::translate_cross(
+            translation::java::MULTIPLAYER_DISCONNECT_UNVERIFIED_USERNAME,
+            translation::bedrock::DISCONNECT_LOGINFAILEDINFO_INVALIDSESSION,
+            [],
+        ),
+        e => TextComponent::text(e.to_string()),
+    }
+}
+
+impl PendingConnection {
+    /// Vanilla `verifyLoginAndFinishConnectionSetup`: rejects duplicate players, then finishes.
+    pub(super) async fn verify_and_finish_login(
+        &mut self,
+        server: &Arc<Server>,
+    ) -> Option<PacketHandlerResult> {
         let Some(profile) = self.gameprofile.clone() else {
             return Some(PacketHandlerResult::Stop);
         };
@@ -177,6 +189,27 @@ impl PendingConnection {
             return Some(PacketHandlerResult::Stop);
         }
 
+        // 26.4 `verifyLoginAndFinishConnectionSetup`: `ClientboundSetupCompressionPacket` goes
+        // first, both sides switch at login acknowledgement (`loginFinishedPacketEnableOptions`).
+        let mut options = 0;
+        if self.version.load() >= JavaMinecraftVersion::V_26_4
+            && server.advanced_config.networking.java.compression.enabled
+        {
+            let compression = server
+                .advanced_config
+                .networking
+                .java
+                .compression
+                .info
+                .clone();
+            self.send_packet_now(&CSetCompression::new(
+                pumpkin_protocol::codec::var_int::VarInt(compression.threshold as i32),
+            ))
+            .await;
+            self.pending_compression = Some(compression);
+            options |= pumpkin_protocol::java::client::login::CONNECTION_OPTION_COMPRESSION;
+        }
+
         let props = profile.properties.load();
         let packet = CLoginSuccess::new(
             &profile.id,
@@ -184,6 +217,7 @@ impl PendingConnection {
             &props,
             false,
             uuid::Uuid::new_v4(),
+            options,
         );
         self.send_packet_now(&packet).await;
         self.login_success_sent = true;
@@ -203,17 +237,16 @@ impl PendingConnection {
     }
 
     /// Verifies the client with the session server and validates its profile.
-    async fn authenticate(
+    pub(super) async fn authenticate(
         &self,
         server: &Server,
-        shared_secret: &[u8],
+        hash: &str,
         username: &str,
     ) -> Result<GameProfile, AuthError> {
-        let hash = server.digest_secret(shared_secret);
         let ip = self.address.ip();
         let mut profile = authentication::authenticate(
             username,
-            &hash,
+            hash,
             &ip,
             &server.advanced_config.networking.java.authentication,
         )

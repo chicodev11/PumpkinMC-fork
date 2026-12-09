@@ -79,7 +79,9 @@ impl PendingConnection {
                 profile_actions: None,
             };
 
-            if server.advanced_config.networking.java.compression.enabled {
+            // 26.4 announces compression with `CLoginSuccess` instead (`finish_login`).
+            let modern = self.version.load() >= pumpkin_util::version::JavaMinecraftVersion::V_26_4;
+            if server.advanced_config.networking.java.compression.enabled && !modern {
                 self.enable_compression(server).await;
             }
 
@@ -92,6 +94,10 @@ impl PendingConnection {
                 && (online_mode
                     || self.version.load() >= pumpkin_util::version::JavaMinecraftVersion::V_1_20_5)
             {
+                if modern {
+                    self.start_key_exchange(online_mode).await;
+                    return None;
+                }
                 let verify_token: [u8; 4] = rand::random();
                 self.verify_token = Some(verify_token);
                 self.send_packet_now(&server.encryption_request(&verify_token, online_mode).await)

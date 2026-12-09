@@ -76,12 +76,21 @@ impl<R: AsyncRead + Unpin> TCPNetworkDecoder<R> {
 
     /// NOTE: Encryption can only be set; a minecraft stream cannot go back to being unencrypted
     pub fn set_encryption(&mut self, key: &[u8; 16]) -> Result<(), PacketDecodeError> {
+        self.set_encryption_with_iv(key, key)
+    }
+
+    /// AES/CFB8 with a separate IV, as the 26.4 session keys use.
+    pub fn set_encryption_with_iv(
+        &mut self,
+        key: &[u8; 16],
+        iv: &[u8; 16],
+    ) -> Result<(), PacketDecodeError> {
         if matches!(self.reader, Some(DecryptionReader::Decrypt(_))) {
             return Err(PacketDecodeError::Message(
                 "Encryption already enabled".into(),
             ));
         }
-        let cipher = Aes128Cfb8Dec::new_from_slices(key, key)
+        let cipher = Aes128Cfb8Dec::new_from_slices(key, iv)
             .map_err(|_| PacketDecodeError::Message("Invalid key".into()))?;
 
         if let Some(reader) = self.reader.take() {

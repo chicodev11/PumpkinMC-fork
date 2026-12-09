@@ -74,6 +74,15 @@ pub struct PendingConnection {
     pub brand: Option<String>,
     pub packet_limiter: PacketRateLimiter,
     pub verify_token: Option<[u8; 4]>,
+    /// 26.4: the exchange started by `CKey`, consumed by `SKey`.
+    pub key_exchange: Option<crate::net::java::login::session_keys::ServerKeyExchange>,
+    /// 26.4: keys waiting for `SOptionsApplied` (vanilla `APPLYING_ENCRYPTION`).
+    pub pending_session_keys: Option<(
+        crate::net::java::login::session_keys::SessionKeys,
+        crate::net::java::login::session_keys::IvPair,
+    )>,
+    /// 26.4: compression announced with `CLoginSuccess`, switched on at login acknowledgement.
+    pub pending_compression: Option<pumpkin_config::networking::compression::CompressionInfo>,
     pub vine_challenge: Option<[u8; 16]>,
     pub velocity_message_id: Option<i32>,
     /// Whether a login was started. Used to reject a second `SLoginStart`, which
@@ -133,6 +142,9 @@ impl PendingConnection {
             login_started: false,
             login_success_sent: false,
             verify_token: None,
+            key_exchange: None,
+            pending_session_keys: None,
+            pending_compression: None,
             vine_challenge: None,
             velocity_message_id: None,
             server,
@@ -166,6 +178,27 @@ impl PendingConnection {
             .map_err(|_| EncryptionError::AlreadyEncrypted)?;
         self.network_reader
             .set_encryption(&crypt_key)
+            .map_err(|_| EncryptionError::AlreadyEncrypted)?;
+        Ok(())
+    }
+
+    /// 26.4 session encryption with separate keys and IVs per direction.
+    pub async fn set_session_encryption(
+        &mut self,
+        inbound_key: &[u8; 16],
+        inbound_iv: &[u8; 16],
+        outbound_key: &[u8; 16],
+        outbound_iv: &[u8; 16],
+    ) -> Result<(), EncryptionError> {
+        self.network_writer
+            .flush()
+            .await
+            .map_err(|err| EncryptionError::UnencryptedFlushFailed(err.to_string()))?;
+        self.network_writer
+            .set_encryption_with_iv(outbound_key, outbound_iv)
+            .map_err(|_| EncryptionError::AlreadyEncrypted)?;
+        self.network_reader
+            .set_encryption_with_iv(inbound_key, inbound_iv)
             .map_err(|_| EncryptionError::AlreadyEncrypted)?;
         Ok(())
     }
@@ -536,6 +569,19 @@ impl PendingConnection {
                         )?,
                     )
                     .await)
+            }
+            id if id == pumpkin_protocol::java::server::login::SKey::to_id(version)
+                && self.version.load() >= JavaMinecraftVersion::V_26_4 =>
+            {
+                Ok(self
+                    .handle_key(
+                        server,
+                        pumpkin_protocol::java::server::login::SKey::read(&mut payload, &version)?,
+                    )
+                    .await)
+            }
+            id if id == pumpkin_protocol::java::server::login::SOptionsApplied::to_id(version) => {
+                Ok(self.handle_options_applied(server).await)
             }
             id if id
                 == pumpkin_protocol::java::server::login::SEncryptionResponse::to_id(version) =>
