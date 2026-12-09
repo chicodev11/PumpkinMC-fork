@@ -5159,12 +5159,23 @@ impl World {
             if player.position().squared_distance_to_vec(&position) > 4096.0 {
                 continue;
             }
+            let knockback = explosion.hit_player_knockback(player.entity_id());
+            // 26.4 `ServerExplosion.hurtEntities`: the pushed player gets its knockback as
+            // `ClientboundAddEntityMotionPacket`.
+            if let Some(knockback) = knockback {
+                player.try_send_client_packet(
+                    &pumpkin_protocol::java::client::play::CAddEntityMotion::new(
+                        player.entity_id().into(),
+                        knockback,
+                    ),
+                );
+            }
             player.try_send_client_packet(
                 &CExplosion::new(
                     position,
                     power,
                     block_count as i32,
-                    explosion.hit_player_knockback(player.entity_id()),
+                    knockback,
                     VarInt(particle as i32),
                     sound.clone(),
                 )

@@ -5426,6 +5426,7 @@ impl Entity {
                 self.velocity.load(),
                 yaw.unwrap_or(self.yaw.load()),
                 pitch.unwrap_or(self.pitch.load()),
+                yaw.unwrap_or(self.head_yaw.load()),
                 self.on_ground.load(Ordering::SeqCst),
             ),
         );

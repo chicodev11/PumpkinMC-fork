@@ -9607,6 +9607,7 @@ impl EntityBase for Player {
                     Vector3::new(0.0, 0.0, 0.0),
                     yaw,
                     pitch,
+                    yaw,
                     entity.on_ground.load(Ordering::SeqCst),
                 ),
             );

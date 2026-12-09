@@ -331,6 +331,10 @@ impl JavaClient {
                 Status::SwapItem => {
                     player.swap_item();
                 }
+                // 26.4 `ServerPlayer.cancelUsingItem`: `stopUsingItem` without `releaseUsing`.
+                Status::CancelUseItem => {
+                    player.living_entity.clear_active_hand();
+                }
                 Status::SpearJab => {
                     if player.gamemode.load() == GameMode::Spectator {
                         return;

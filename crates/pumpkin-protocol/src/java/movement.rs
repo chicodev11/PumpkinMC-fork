@@ -137,6 +137,7 @@ pub struct CEntityPositionSyncSteps {
     pub steps: Vec<PositionStep>,
     pub yaw: f32,
     pub pitch: f32,
+    pub head_yaw: f32,
     pub on_ground: bool,
 }
 
@@ -167,6 +168,7 @@ impl ClientPacket for CEntityPositionSyncSteps {
                 Vector3::new(0.0, 0.0, 0.0),
                 self.yaw,
                 self.pitch,
+                self.head_yaw,
                 self.on_ground,
             )
             .write_packet_data(write, version);
@@ -183,6 +185,9 @@ impl ClientPacket for CEntityPositionSyncSteps {
         }
         write.write_f32_be(self.yaw)?;
         write.write_f32_be(self.pitch)?;
+        if *version >= JavaMinecraftVersion::V_26_4 {
+            write.write_f32_be(self.head_yaw)?;
+        }
         write.write_bool(self.on_ground)
     }
 }

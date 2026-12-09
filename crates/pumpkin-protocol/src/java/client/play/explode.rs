@@ -87,15 +87,26 @@ impl ClientPacket for CExplosion {
                 write.write_i32_be(self.block_count)?;
             }
 
-            write.write_option(&self.knockback, |w, k| {
-                w.write_f64_be(k.x)?;
-                w.write_f64_be(k.y)?;
-                w.write_f64_be(k.z)?;
-                Ok(())
-            })?;
+            // 26.4 moved the knockback to `ClientboundAddEntityMotionPacket` and made the
+            // particle and sound optional.
+            let modern = *version >= JavaMinecraftVersion::V_26_4;
+            if !modern {
+                write.write_option(&self.knockback, |w, k| {
+                    w.write_f64_be(k.x)?;
+                    w.write_f64_be(k.y)?;
+                    w.write_f64_be(k.z)?;
+                    Ok(())
+                })?;
+            }
 
+            if modern {
+                write.write_bool(true)?;
+            }
             write.write_var_int(&self.particle)?;
 
+            if modern {
+                write.write_bool(true)?;
+            }
             crate::IdOr::<crate::SoundEvent>::write(&self.sound, &mut write, |w, e| {
                 w.write_string(&e.sound_name)?;
                 w.write_option(&e.range, |w2, r| w2.write_f32_be(*r))
@@ -111,8 +122,8 @@ impl ClientPacket for CExplosion {
                 }
             }
 
-            // Whether the explosion sound is played, added in 26.3
-            if *version >= JavaMinecraftVersion::V_26_3 {
+            // Whether the explosion sound is played, only in 26.3
+            if *version == JavaMinecraftVersion::V_26_3 {
                 write.write_bool(true)?;
             }
         } else {

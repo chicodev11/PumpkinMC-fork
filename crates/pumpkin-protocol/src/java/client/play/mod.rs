@@ -1,6 +1,8 @@
 mod award_stats;
 pub use award_stats::*;
 mod acknowledge_block;
+mod add_entity_motion;
+pub use add_entity_motion::*;
 mod actionbar;
 mod add_resource_pack;
 pub use add_resource_pack::*;

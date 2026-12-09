@@ -64,11 +64,22 @@ impl crate::ClientPacket for SPlayerAction {
     }
 }
 
-/// 26.3 added change destroy direction as action 1, shifting every later action by one. We keep
-/// the older numbering internally and give the new action the id after the last one.
+/// 26.3 added change destroy direction as action 1, shifting every later action by one, and
+/// 26.4 added cancel use item between release use item and swap. We keep the 26.2 numbering
+/// internally and give the new actions the ids after the last one.
 fn status_from_version(status: VarInt, version: JavaMinecraftVersion) -> VarInt {
     if version < JavaMinecraftVersion::V_26_3 || status.0 < 1 {
         return status;
+    }
+    if version >= JavaMinecraftVersion::V_26_4 {
+        return VarInt(match status.0 {
+            1 => Status::ChangeDestroyDirection as i32,
+            2..=6 => status.0 - 1,
+            7 => Status::CancelUseItem as i32,
+            8 => Status::SwapItem as i32,
+            9 => Status::SpearJab as i32,
+            other => other + 100,
+        });
     }
     if status.0 == 1 {
         VarInt(Status::ChangeDestroyDirection as i32)
@@ -82,10 +93,17 @@ fn status_to_version(status: VarInt, version: JavaMinecraftVersion) -> VarInt {
         return status;
     }
     if status.0 == Status::ChangeDestroyDirection as i32 {
-        VarInt(1)
-    } else {
-        VarInt(status.0 + 1)
+        return VarInt(1);
     }
+    if version >= JavaMinecraftVersion::V_26_4 {
+        return VarInt(match status.0 {
+            s if s == Status::CancelUseItem as i32 => 7,
+            s if s == Status::SwapItem as i32 => 8,
+            s if s == Status::SpearJab as i32 => 9,
+            s => s + 1,
+        });
+    }
+    VarInt(status.0 + 1)
 }
 
 #[expect(clippy::doc_markdown)]
@@ -109,6 +127,8 @@ pub enum Status {
     SpearJab,
     /// Sent since 26.3 when the player keeps mining but looks at another face of the block.
     ChangeDestroyDirection,
+    /// Sent since 26.4 when the client stops using an item without releasing it.
+    CancelUseItem,
 }
 
 pub struct InvalidStatus;
@@ -127,6 +147,7 @@ impl TryFrom<i32> for Status {
             6 => Ok(Self::SwapItem),
             7 => Ok(Self::SpearJab),
             8 => Ok(Self::ChangeDestroyDirection),
+            9 => Ok(Self::CancelUseItem),
             _ => Err(InvalidStatus),
         }
     }

@@ -347,6 +347,7 @@ impl ShulkerEntity {
                         Vector3::new(0.0, 0.0, 0.0),
                         entity.yaw.load(),
                         entity.pitch.load(),
+                        entity.head_yaw.load(),
                         entity.on_ground.load(Ordering::Relaxed),
                     ),
                 );
