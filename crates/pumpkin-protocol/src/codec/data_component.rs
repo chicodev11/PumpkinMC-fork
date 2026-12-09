@@ -520,14 +520,17 @@ impl DataComponentCodec<Self> for ConsumableImpl {
     fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
         seq.write_f32(self.consume_seconds)?;
         seq.write_var_int(&VarInt(self.animation as i32))?;
-        crate::IdOr::<crate::SoundEvent>::write(
-            &data_to_proto_sound(&self.sound_event),
-            seq,
-            |w, e| {
-                w.write_string(&e.sound_name)?;
-                w.write_option(&e.range, |w2, r| w2.write_f32(*r))
-            },
-        )?;
+        // 26.4: `SoundEvent.STREAM_CODEC.apply(ByteBufCodecs::optional)`
+        seq.write_option(&self.sound_event, |seq, sound_event| {
+            crate::IdOr::<crate::SoundEvent>::write(
+                &data_to_proto_sound(sound_event),
+                seq,
+                |w, e| {
+                    w.write_string(&e.sound_name)?;
+                    w.write_option(&e.range, |w2, r| w2.write_f32(*r))
+                },
+            )
+        })?;
         seq.write_bool(self.consume_particles)?;
         seq.write_var_int(&VarInt(self.effects.len() as i32))?;
 
@@ -548,16 +551,22 @@ impl DataComponentCodec<Self> for ConsumableImpl {
             .0
             .try_into()
             .map_err(|()| ReadingError::Message("Invalid ConsumableImpl animation id!".into()))?;
-        let proto_sound_event = crate::IdOr::<crate::SoundEvent>::read(seq, |r| {
-            let sound_name = r.get_str()?.into();
-            let range = r.get_option(NetworkReadExt::get_f32)?;
-            Ok(crate::SoundEvent { sound_name, range })
+        let proto_sound_event = seq.get_option(|seq| {
+            crate::IdOr::<crate::SoundEvent>::read(seq, |r| {
+                let sound_name = r.get_str()?.into();
+                let range = r.get_option(NetworkReadExt::get_f32)?;
+                Ok(crate::SoundEvent { sound_name, range })
+            })
         })?;
         let consume_particles = seq.get_bool()?;
 
-        let sound_event = proto_to_data_sound(&proto_sound_event).ok_or(ReadingError::Message(
-            "Invalid sound in ConsumableImpl".into(),
-        ))?;
+        let sound_event = proto_sound_event
+            .map(|sound| {
+                proto_to_data_sound(&sound).ok_or(ReadingError::Message(
+                    "Invalid sound in ConsumableImpl".into(),
+                ))
+            })
+            .transpose()?;
         let effects_len = seq.get_var_int()?.0;
         if !(0..=MAX_CONSUME_EFFECTS).contains(&effects_len) {
             return Err(ReadingError::Message("Invalid consume effect count".into()));
@@ -1940,6 +1949,7 @@ impl DataComponentCodec<Self> for CustomModelDataImpl {
 
 impl DataComponentCodec<Self> for TooltipDisplayImpl {
     fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
+        seq.write_bool(self.split_lines)?;
         seq.write_bool(self.hide_tooltip)?;
         seq.write_var_int(&VarInt(self.hidden_components.len() as i32))?;
         for comp in self.hidden_components.iter() {
@@ -1950,6 +1960,7 @@ impl DataComponentCodec<Self> for TooltipDisplayImpl {
 
     fn deserialize(seq: &mut impl NetworkReadExt) -> Result<Self, ReadingError> {
         const MAX_HIDDEN: usize = 256;
+        let split_lines = seq.get_bool()?;
         let hide_tooltip = seq.get_bool()?;
         let len = read_count(seq, MAX_HIDDEN)?;
         let mut hidden_components = Vec::with_capacity(len.min(MAX_INITIAL_COLLECTION_SIZE));
@@ -1963,6 +1974,7 @@ impl DataComponentCodec<Self> for TooltipDisplayImpl {
             }
         }
         Ok(Self {
+            split_lines,
             hide_tooltip,
             hidden_components: Cow::Owned(hidden_components),
         })
@@ -3989,6 +4001,7 @@ mod tests {
         roundtrip(stew.get_data_component::<UseRemainderImpl>().unwrap());
 
         roundtrip(&TooltipDisplayImpl {
+            split_lines: true,
             hide_tooltip: false,
             hidden_components: Cow::Owned(vec![DataComponent::Trim, DataComponent::Enchantments]),
         });

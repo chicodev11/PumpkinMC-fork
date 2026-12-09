@@ -237,9 +237,15 @@ fn default_sign_color() -> String {
     "black".to_string()
 }
 
+const fn default_true() -> bool {
+    true
+}
+
 #[derive(Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 pub struct TooltipDisplayComponent {
+    #[serde(default = "default_true")]
+    pub split_lines: bool,
     #[serde(default)]
     pub hide_tooltip: bool,
     #[serde(default)]
@@ -568,7 +574,7 @@ impl ToTokens for ItemComponents {
             tokens.extend(quote! { (Consumable, &ConsumableImpl {
                 consume_seconds: #consume_seconds,
                 animation: ConsumeAnimation::#animation,
-                sound_event: IdOr::Id(Sound::#variant_name),
+                sound_event: Some(IdOr::Id(Sound::#variant_name)),
                 consume_particles: #consume_particles,
                 effects: Cow::Borrowed(&[#effect_tokens])
             }), });
@@ -1248,9 +1254,10 @@ impl ToTokens for ItemComponents {
             });
         }
         if let Some(td) = &self.tooltip_display {
-            if !td.hide_tooltip && td.hidden_components.is_empty() {
+            if td.split_lines && !td.hide_tooltip && td.hidden_components.is_empty() {
                 tokens.extend(quote! { (TooltipDisplay, &TooltipDisplayImpl::DEFAULT), });
             } else {
+                let split_lines = LitBool::new(td.split_lines, Span::call_site());
                 let hide_tooltip = LitBool::new(td.hide_tooltip, Span::call_site());
                 let hidden_comps: Vec<TokenStream> = td
                     .hidden_components
@@ -1268,6 +1275,7 @@ impl ToTokens for ItemComponents {
                     .collect();
                 tokens.extend(quote! {
                     (TooltipDisplay, &TooltipDisplayImpl {
+                        split_lines: #split_lines,
                         hide_tooltip: #hide_tooltip,
                         hidden_components: Cow::Borrowed(&[#(#hidden_comps),*]),
                     }),

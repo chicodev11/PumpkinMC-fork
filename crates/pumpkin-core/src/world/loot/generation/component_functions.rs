@@ -795,6 +795,7 @@ fn toggle_tooltips(stack: &mut ItemStack, function: &Value) {
         }
     }
     stack.set_data_component(TooltipDisplayImpl {
+        split_lines: current.split_lines,
         hide_tooltip: current.hide_tooltip,
         hidden_components: Cow::Owned(hidden),
     });

@@ -86,6 +86,27 @@ pub fn serialize_java_packet(
                 .unwrap();
             Some(buf.into())
         }
+        ClientboundPacket::LoginCApplyOptions(data) => {
+            let p = pumpkin_protocol::java::client::login::CApplyOptions {
+                options: data.options.try_into().unwrap(),
+            };
+            let mut buf = Vec::new();
+            pumpkin_core::net::java::JavaClient::write_packet_for_version(&p, version, &mut buf)
+                .unwrap();
+            Some(buf.into())
+        }
+        ClientboundPacket::LoginCKey(data) => {
+            let p = pumpkin_protocol::java::client::login::CKey {
+                salt: data.salt.try_into().unwrap(),
+                server_id: &data.server_id,
+                public_key: &data.public_key,
+                should_authenticate: data.should_authenticate.try_into().unwrap(),
+            };
+            let mut buf = Vec::new();
+            pumpkin_core::net::java::JavaClient::write_packet_for_version(&p, version, &mut buf)
+                .unwrap();
+            Some(buf.into())
+        }
         ClientboundPacket::LoginCLoginDisconnect(data) => {
             let p = pumpkin_protocol::java::client::login::CLoginDisconnect {
                 json_reason: data.json_reason.clone(),
@@ -129,6 +150,23 @@ pub fn serialize_java_packet(
                 pumpkin_util::text::TextComponent::text(data.action_bar.clone());
             let p = pumpkin_protocol::java::client::play::CActionBar {
                 action_bar: &component_action_bar,
+            };
+            let mut buf = Vec::new();
+            pumpkin_core::net::java::JavaClient::write_packet_for_version(&p, version, &mut buf)
+                .unwrap();
+            Some(buf.into())
+        }
+        ClientboundPacket::CAddEntityMotion(data) => {
+            let parsed_impulse: [f64; 3] = serde_json::from_str(&data.impulse).ok()?;
+            let p = pumpkin_protocol::java::client::play::CAddEntityMotion {
+                entity_id: VarInt(data.entity_id),
+                impulse: pumpkin_protocol::codec::lp_vector_3d::LpVector3d(
+                    pumpkin_util::math::vector3::Vector3::new(
+                        parsed_impulse[0],
+                        parsed_impulse[1],
+                        parsed_impulse[2],
+                    ),
+                ),
             };
             let mut buf = Vec::new();
             pumpkin_core::net::java::JavaClient::write_packet_for_version(&p, version, &mut buf)
@@ -1830,6 +1868,27 @@ impl ToWitClientboundJava for pumpkin_protocol::java::client::config::CTransfer<
     }
 }
 
+impl ToWitClientboundJava for pumpkin_protocol::java::client::login::CApplyOptions {
+    fn to_wit(&self) -> ClientboundPacket {
+        ClientboundPacket::LoginCApplyOptions(
+            crate::pumpkin::plugin::java_packets::LoginCApplyOptions {
+                options: self.options.try_into().unwrap(),
+            },
+        )
+    }
+}
+
+impl ToWitClientboundJava for pumpkin_protocol::java::client::login::CKey<'_> {
+    fn to_wit(&self) -> ClientboundPacket {
+        ClientboundPacket::LoginCKey(crate::pumpkin::plugin::java_packets::LoginCKey {
+            salt: self.salt.try_into().unwrap(),
+            server_id: self.server_id.to_string(),
+            public_key: self.public_key.iter().map(|v| *v as _).collect(),
+            should_authenticate: self.should_authenticate.try_into().unwrap(),
+        })
+    }
+}
+
 impl ToWitClientboundJava for pumpkin_protocol::java::client::login::CLoginDisconnect {
     fn to_wit(&self) -> ClientboundPacket {
         ClientboundPacket::LoginCLoginDisconnect(
@@ -1877,6 +1936,22 @@ impl ToWitClientboundJava for pumpkin_protocol::java::client::play::CActionBar<'
         ClientboundPacket::CActionBar(crate::pumpkin::plugin::java_packets::CActionBar {
             action_bar: serde_json::to_string(&self.action_bar).unwrap_or_default(),
         })
+    }
+}
+
+impl ToWitClientboundJava for pumpkin_protocol::java::client::play::CAddEntityMotion {
+    fn to_wit(&self) -> ClientboundPacket {
+        ClientboundPacket::CAddEntityMotion(
+            crate::pumpkin::plugin::java_packets::CAddEntityMotion {
+                entity_id: self.entity_id.0.try_into().unwrap(),
+                impulse: serde_json::to_string(&[
+                    self.impulse.0.x,
+                    self.impulse.0.y,
+                    self.impulse.0.z,
+                ])
+                .unwrap_or_default(),
+            },
+        )
     }
 }
 
@@ -2759,6 +2834,12 @@ pub fn clientbound_java_any_to_wit(any: &dyn Any) -> Option<ClientboundPacket> {
     if let Some(p) = any.downcast_ref::<pumpkin_protocol::java::client::config::CTransfer>() {
         return Some(p.to_wit());
     }
+    if let Some(p) = any.downcast_ref::<pumpkin_protocol::java::client::login::CApplyOptions>() {
+        return Some(p.to_wit());
+    }
+    if let Some(p) = any.downcast_ref::<pumpkin_protocol::java::client::login::CKey>() {
+        return Some(p.to_wit());
+    }
     if let Some(p) = any.downcast_ref::<pumpkin_protocol::java::client::login::CLoginDisconnect>() {
         return Some(p.to_wit());
     }
@@ -2776,6 +2857,9 @@ pub fn clientbound_java_any_to_wit(any: &dyn Any) -> Option<ClientboundPacket> {
         return Some(p.to_wit());
     }
     if let Some(p) = any.downcast_ref::<pumpkin_protocol::java::client::play::CActionBar>() {
+        return Some(p.to_wit());
+    }
+    if let Some(p) = any.downcast_ref::<pumpkin_protocol::java::client::play::CAddEntityMotion>() {
         return Some(p.to_wit());
     }
     if let Some(p) =

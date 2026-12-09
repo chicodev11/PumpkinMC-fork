@@ -90,6 +90,14 @@ interface java-packets {
     shared-secret: list<u8>,
     verify-token: list<u8>,
   }
+  /// Vanilla `ServerboundKeyPacket`: the client's X25519 public key and the
+  /// HMAC integrity digest of the exchange.
+  record login-s-key {
+    /// X.509 encoded X25519 public key.
+    client-key: list<u8>,
+    /// `fixedSizeByteArray(32)`
+    signature: list<u8>,
+  }
   record login-s-login-start {
     name: string,
     uuid: uuid,
@@ -332,6 +340,8 @@ interface java-packets {
     spear-jab,
     /// Sent since 26.3 when the player keeps mining but looks at another face of the block.
     change-destroy-direction,
+    /// Sent since 26.4 when the client stops using an item without releasing it.
+    cancel-use-item,
   }
   record s-player-command {
     entity-id: s32,
@@ -636,6 +646,11 @@ interface java-packets {
     /// WARNING: Could not fully translate type `& 'a [pumpkin_data :: tag :: RegistryKey]` to WIT
     tags: list<inexpressible-host-type>,
   }
+  /// Vanilla `ClientboundApplyOptionsPacket`: asks the client to switch on the
+  /// flagged connection options; it answers with `SOptionsApplied`.
+  record login-c-apply-options {
+    options: u8,
+  }
   /// Sent by the server to retrieve a previously stored cookie from the client.
   /// 
   /// This occurs during the login phase, allowing the server to identify
@@ -662,6 +677,16 @@ interface java-packets {
     /// Mojang authentication.
     should-authenticate: bool,
   }
+  /// Vanilla `ClientboundKeyPacket`: starts the 26.4 X25519 key exchange.
+  record login-c-key {
+    /// Mixed into the key derivation and the integrity digest.
+    salt: s64,
+    /// `stringUtf8(20)`, vanilla always sends "server".
+    server-id: string,
+    /// The server's X25519 public key, X.509 encoded.
+    public-key: list<u8>,
+    should-authenticate: bool,
+  }
   /// Sent by the server to reject a login attempt or kick a player during the login phase
   /// 
   /// This is used for reasons such as the server being full, the player being banned,
@@ -686,6 +711,8 @@ interface java-packets {
     strict-error-handling: bool,
     /// Added in 26.2
     session-id: uuid,
+    /// Added in 26.4: `ConnectionOptionsPacket` flags the client applies after acknowledging.
+    options: u8,
   }
   /// Sent by the server to initiate a custom plugin messaging exchange during login.
   /// 
@@ -732,6 +759,14 @@ interface java-packets {
   record c-action-bar {
     /// The text component to be displayed.
     action-bar: string,
+  }
+  /// Vanilla `ClientboundAddEntityMotionPacket` (26.4): adds an impulse to the entity's
+  /// motion. `ServerExplosion.hurtEntities` sends it to the player it pushes, replacing
+  /// the knockback of `ClientboundExplodePacket`.
+  record c-add-entity-motion {
+    entity-id: s32,
+    /// `Vec3.LP_STREAM_CODEC`
+    impulse: string,
   }
   record c-add-resource-pack {
     uuid: uuid,
@@ -1048,6 +1083,10 @@ interface java-packets {
   record argument-type-resource-key {
     identifier: string,
   }
+  /// Generated; extracted from variant arm. See `argument-type.resource-selector` for details.
+  record argument-type-resource-selector {
+    identifier: string,
+  }
   variant argument-type {
     %bool,
     float(argument-type-float),
@@ -1097,20 +1136,32 @@ interface java-packets {
     resource-or-tag-key(argument-type-resource-or-tag-key),
     %resource(argument-type-resource),
     resource-key(argument-type-resource-key),
-    resource-selector,
+    resource-selector(argument-type-resource-selector),
     template-mirror,
     template-rotation,
     heightmap,
-    loot-table,
+    loot-table(loot-context-set),
     loot-predicate,
     loot-modifier,
-    context-float-provider,
-    context-int-provider,
+    context-float-provider(loot-context-set),
+    context-int-provider(loot-context-set),
     slot-source,
     dialog,
     feature,
     swing-animation,
     uuid,
+  }
+  /// Ids in the `context_key_set` registry (`LootContextParamSets` registration order) used
+  /// by the 26.4 loot and context provider arguments.
+  enum loot-context-set {
+    chest,
+    command-predicate,
+    command-modifier,
+    command-slot-source,
+    command-compute-default,
+    command-compute-position,
+    command-compute-entity,
+    fishing,
   }
   enum string-proto-arg-behavior {
     single-word,
@@ -1293,6 +1344,8 @@ interface java-packets {
     yaw: f32,
     /// The absolute pitch (vertical rotation) in degrees.
     pitch: f32,
+    /// Head yaw, sent since 26.4.
+    head-yaw: f32,
     /// Whether the entity is currently touching the ground.
     on-ground: bool,
   }
@@ -2401,9 +2454,15 @@ interface java-packets {
     /// Response to a `CCookieRequest` (login) from the server.
     /// The Notchian server only accepts responses of up to 5 kiB in size.
     login-s-login-cookie-response(login-s-login-cookie-response),
+    /// Vanilla `ServerboundKeyPacket`: the client's X25519 public key and the
+    /// HMAC integrity digest of the exchange.
+    login-s-key(login-s-key),
     /// Acknowledgement to the `CLoginSuccess` packet sent by the server.
     login-s-login-acknowledged,
     login-s-login-start(login-s-login-start),
+    /// Vanilla `ServerboundOptionsAppliedPacket`: the client switched on the options
+    /// of `CApplyOptions`. Sent before the client's own cipher is in use.
+    login-s-options-applied,
     login-s-login-plugin-response(login-s-login-plugin-response),
     s-attack(s-attack),
     s-block-entity-tag-query(s-block-entity-tag-query),
@@ -2517,11 +2576,16 @@ interface java-packets {
     config-c-store-cookie(config-c-store-cookie),
     config-c-transfer(config-c-transfer),
     config-c-update-tags(config-c-update-tags),
+    /// Vanilla `ClientboundApplyOptionsPacket`: asks the client to switch on the
+    /// flagged connection options; it answers with `SOptionsApplied`.
+    login-c-apply-options(login-c-apply-options),
     /// Sent by the server to retrieve a previously stored cookie from the client.
     /// 
     /// This occurs during the login phase, allowing the server to identify
     /// returning players or retrieve session data stored during a previous visit.
     login-c-login-cookie-request(login-c-login-cookie-request),
+    /// Vanilla `ClientboundKeyPacket`: starts the 26.4 X25519 key exchange.
+    login-c-key(login-c-key),
     /// Sent by the server to reject a login attempt or kick a player during the login phase
     /// 
     /// This is used for reasons such as the server being full, the player being banned,
@@ -2548,6 +2612,10 @@ interface java-packets {
     /// non-critical status information like "Now entering: Wilderness" or
     /// mana/stamina counters.
     c-action-bar(c-action-bar),
+    /// Vanilla `ClientboundAddEntityMotionPacket` (26.4): adds an impulse to the entity's
+    /// motion. `ServerExplosion.hurtEntities` sends it to the player it pushes, replacing
+    /// the knockback of `ClientboundExplodePacket`.
+    c-add-entity-motion(c-add-entity-motion),
     c-add-resource-pack(c-add-resource-pack),
     c-award-stats(c-award-stats),
     /// Updates the visual "breaking" progress of a block for all clients.

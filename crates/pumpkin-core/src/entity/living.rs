@@ -6024,11 +6024,13 @@ impl LivingEntity {
         let pos = self.entity.pos.load();
         let category = caller.sound_source();
         // Vanilla `LivingEntity.playSound`; `Player.playSound` skips the player itself.
+        // 26.4 `Consumable.getConsumingSound`: the mob override, else the optional sound.
         if let Some(player) = caller.get_player() {
+            let Some(sound_event) = &consumable.sound_event else {
+                return;
+            };
             let packet = pumpkin_protocol::java::client::play::CSoundEffect::new(
-                pumpkin_protocol::codec::data_component::data_to_proto_sound(
-                    &consumable.sound_event,
-                ),
+                pumpkin_protocol::codec::data_component::data_to_proto_sound(sound_event),
                 category,
                 &pos,
                 volume,
@@ -6041,7 +6043,9 @@ impl LivingEntity {
         match caller.get_mob().and_then(|mob| mob.mob_consume_sound(item)) {
             Some(sound) => world.play_sound_fine(sound, category, &pos, volume, pitch),
             None => {
-                world.play_sound_event_fine(&consumable.sound_event, category, &pos, volume, pitch);
+                if let Some(sound_event) = &consumable.sound_event {
+                    world.play_sound_event_fine(sound_event, category, &pos, volume, pitch);
+                }
             }
         }
     }
@@ -6059,8 +6063,11 @@ impl LivingEntity {
         let pos = self.entity.pos.load();
         let mut rng = rand::rng();
         let pitch = 0.4f32.mul_add(rng.random::<f32>() - rng.random::<f32>(), 1.0);
+        let Some(sound_event) = &consumable.sound_event else {
+            return;
+        };
         world.play_sound_event_fine(
-            &consumable.sound_event,
+            sound_event,
             SoundCategory::Neutral,
             &pos,
             1.0,

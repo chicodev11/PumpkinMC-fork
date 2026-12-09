@@ -378,6 +378,8 @@ impl DataComponentImpl for CustomModelDataImpl {
 
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
 pub struct TooltipDisplayImpl {
+    /// Added in 26.4, `split_lines` (default true).
+    pub split_lines: bool,
     pub hide_tooltip: bool,
     pub hidden_components: Cow<'static, [crate::data_component::DataComponent]>,
 }
@@ -388,6 +390,7 @@ impl Default for TooltipDisplayImpl {
 }
 impl TooltipDisplayImpl {
     pub const DEFAULT: Self = Self {
+        split_lines: true,
         hide_tooltip: false,
         hidden_components: Cow::Borrowed(&[]),
     };
@@ -396,6 +399,7 @@ impl TooltipDisplayImpl {
         let Some(compound) = data.extract_compound() else {
             return Some(Self::DEFAULT);
         };
+        let split_lines = compound.get_bool("split_lines").unwrap_or(true);
         let hide_tooltip = compound.get_bool("hide_tooltip").unwrap_or(false);
         let hidden_components = compound
             .get_list("hidden_components")
@@ -409,6 +413,7 @@ impl TooltipDisplayImpl {
             })
             .map_or(Cow::Borrowed(&[][..]), Cow::Owned);
         Some(Self {
+            split_lines,
             hide_tooltip,
             hidden_components,
         })
@@ -417,6 +422,9 @@ impl TooltipDisplayImpl {
 impl DataComponentImpl for TooltipDisplayImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
+        if !self.split_lines {
+            compound.put_bool("split_lines", false);
+        }
         if self.hide_tooltip {
             compound.put_bool("hide_tooltip", true);
         }

@@ -1078,6 +1078,7 @@ mod tests {
         );
         assert_round_trip(
             TooltipDisplayImpl {
+                split_lines: false,
                 hide_tooltip: true,
                 hidden_components: Cow::Owned(vec![DataComponent::Enchantments]),
             },

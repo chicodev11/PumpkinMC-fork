@@ -173,6 +173,25 @@ pub fn particle_id_from_1_7_name(name: &str) -> i32 {
     }
 }
 
+/// 26.4 gave `current_down` (`WaterCurrentDownParticleOptions`, radius) and
+/// `bubble_column_up` (`BubbleColumnUpParticleOptions`, pop chance) options. Sent without
+/// data they get the vanilla defaults (`DEFAULT` radius 0.5, codec default pop chance 0).
+#[must_use]
+pub fn default_particle_options(
+    particle_id: i32,
+    data: std::borrow::Cow<'_, [u8]>,
+) -> std::borrow::Cow<'_, [u8]> {
+    use pumpkin_data::particle::Particle;
+    if !data.is_empty() {
+        return data;
+    }
+    match u16::try_from(particle_id).ok().and_then(Particle::from_id) {
+        Some(Particle::CurrentDown) => std::borrow::Cow::Owned(0.5f32.to_be_bytes().to_vec()),
+        Some(Particle::BubbleColumnUp) => std::borrow::Cow::Owned(0.0f32.to_be_bytes().to_vec()),
+        _ => data,
+    }
+}
+
 /// Applies [`crate::block_remap`] to the block state that block particles (`block`,
 /// `block_marker`, `falling_dust`, `dust_pillar`, `block_crumble`) carry first in their data.
 #[must_use]
@@ -223,6 +242,7 @@ impl ClientPacket for CParticle<'_> {
     ) -> Result<(), WritingError> {
         let mut write = write;
         let data = remapped_particle_data(self.particle_id.0, self.data);
+        let data = default_particle_options(self.particle_id.0, data);
         let data: &[u8] = &data;
 
         if *version <= JavaMinecraftVersion::V_1_7_6 {

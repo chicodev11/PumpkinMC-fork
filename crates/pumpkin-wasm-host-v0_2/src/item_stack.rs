@@ -1201,7 +1201,11 @@ fn set_tooltip_display(
     if !hide_tooltip && hidden_components.is_empty() {
         stack.remove_data_component(pumpkin_data::data_component::DataComponent::TooltipDisplay);
     } else {
+        let split_lines = stack
+            .get_data_component::<pumpkin_data::data_component_impl::TooltipDisplayImpl>()
+            .is_none_or(|current| current.split_lines);
         stack.set_data_component(pumpkin_data::data_component_impl::TooltipDisplayImpl {
+            split_lines,
             hide_tooltip,
             hidden_components,
         });
