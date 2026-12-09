@@ -970,6 +970,7 @@ impl ToFromWasmEvent for PlayerInteractEntityEvent {
                     action: from_wasm_entity_interaction_action(data.action),
                     target_position: None,
                     sneaking: data.sneaking,
+                    collider: None,
                     cancelled: data.cancelled,
                 }
             }

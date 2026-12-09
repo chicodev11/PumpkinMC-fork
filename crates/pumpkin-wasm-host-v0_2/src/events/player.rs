@@ -947,6 +947,7 @@ impl ToFromWasmEvent for PlayerInteractEntityEvent {
             entity_id: self.target.get_entity().entity_id,
             action: to_wasm_entity_interaction_action(self.action),
             sneaking: self.sneaking,
+            collider_id: self.collider,
             cancelled: self.cancelled,
         })
     }
@@ -965,6 +966,7 @@ impl ToFromWasmEvent for PlayerInteractEntityEvent {
                     action: from_wasm_entity_interaction_action(data.action),
                     target_position: None,
                     sneaking: data.sneaking,
+                    collider: data.collider_id,
                     cancelled: data.cancelled,
                 }
             }

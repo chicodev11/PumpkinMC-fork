@@ -1744,6 +1744,10 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         Ok(entities)
     }
 
+    fn remove_collider(&mut self, world: Resource<World>, id: u32) -> wasmtime::Result<bool> {
+        Ok(self.get(&world)?.colliders.remove(id))
+    }
+
     fn get_entity_by_id(
         &mut self,
         world: Resource<World>,
@@ -2248,6 +2252,27 @@ impl pumpkin::plugin::world::HostWorldWithStore<PluginHostState> for HasSelf<Plu
         let default_state_id = block.default_state.id.as_u16();
         set_block_state_with_store(accessor, world, pos, default_state_id, update_flags).await?;
         Ok(true)
+    }
+
+    async fn add_collider(
+        accessor: &Accessor<PluginHostState, Self>,
+        world: Resource<World>,
+        bounding_box: pumpkin::plugin::world::BoundingBox,
+    ) -> wasmtime::Result<Result<u32, String>> {
+        let world = accessor.with(|mut host| world_from_state(host.get(), &world))?;
+        let bounding_box = pumpkin_util::math::boundingbox::BoundingBox::new(
+            pumpkin_util::math::vector3::Vector3::new(
+                bounding_box.min.0,
+                bounding_box.min.1,
+                bounding_box.min.2,
+            ),
+            pumpkin_util::math::vector3::Vector3::new(
+                bounding_box.max.0,
+                bounding_box.max.1,
+                bounding_box.max.2,
+            ),
+        );
+        run_blocking(accessor, move || world.colliders.add(&world, bounding_box)).await
     }
 
     async fn set_block_state(

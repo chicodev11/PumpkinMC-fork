@@ -470,6 +470,8 @@ interface event {
         entity-id: s32,
         action: entity-interaction-action,
         sneaking: bool,
+        /// The collider (world.add-collider) the clicked entity belongs to, if any.
+        collider-id: option<u32>,
         cancelled: bool
     }
 

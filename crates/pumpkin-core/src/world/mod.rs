@@ -27,6 +27,7 @@ use tracing::{debug, error, info, trace, warn};
 mod active_chunks;
 pub mod brightness;
 pub mod chunker;
+pub mod collider;
 mod entity_index;
 pub mod exploration_map;
 pub mod structure_references;
@@ -287,6 +288,8 @@ pub struct World {
     unsent_block_changes: std::sync::Mutex<HashMap<BlockPos, BlockStateId>>,
     /// Persisted vanilla POI storage for portal and villager lookups.
     pub portal_poi: std::sync::Mutex<portal::PortalPoiStorage>,
+    /// Plugin colliders (furniture boxes), see [`collider::Colliders`].
+    pub colliders: collider::Colliders,
     poi_chunk_receiver: std::sync::Mutex<Receiver<(ChunkPos, Weak<ChunkData>)>>,
     /// Villager job sites and their current owners.
     pub patrol_spawner: village_spawners::PatrolSpawner,
@@ -596,6 +599,7 @@ impl World {
             synced_block_event_queue: std::sync::Mutex::new(Vec::new()),
             unsent_block_changes: std::sync::Mutex::new(HashMap::new()),
             portal_poi: std::sync::Mutex::new(portal_poi),
+            colliders: collider::Colliders::default(),
             poi_chunk_receiver: std::sync::Mutex::new(poi_chunk_receiver),
             patrol_spawner: village_spawners::PatrolSpawner::default(),
             structure_spawns: structure_spawns::StructureSpawnCache::default(),
@@ -2176,6 +2180,7 @@ impl World {
             self.post_process_generation(chunk);
         }
         self.fire_chunk_lifecycle_events(server);
+        self.colliders.respawn_unloaded(self);
         self.process_poi_chunks();
         self.tick_environment();
         let mut raids = {
@@ -3167,6 +3172,8 @@ impl World {
         }
 
         self.collisions_around(min, max, &bounding_box, &mut collisions, &mut positions);
+        // Plugin colliders (furniture) block like a block without a position.
+        self.colliders.boxes_in(&bounding_box, &mut collisions);
 
         (collisions, positions)
     }

@@ -54,6 +54,10 @@ impl JavaClient {
                 );
 
                 'after: {
+                    // A collider is only a box: the plugin handles the click.
+                    if event.collider.is_some() {
+                        return;
+                    }
                     match event.action {
                         ActionType::Attack => {
                             let config = &server.advanced_config.pvp;

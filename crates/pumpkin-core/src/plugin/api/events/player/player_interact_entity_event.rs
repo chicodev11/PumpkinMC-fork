@@ -30,6 +30,9 @@ pub struct PlayerInteractEntityEvent {
 
     /// Whether the player was sneaking during the interaction.
     pub sneaking: bool,
+
+    /// The plugin collider (`World::colliders`) the clicked entity belongs to, if any.
+    pub collider: Option<u32>,
 }
 
 impl PlayerInteractEntityEvent {
@@ -42,9 +45,13 @@ impl PlayerInteractEntityEvent {
     ) -> Self {
         Self {
             player: Arc::clone(player),
-            target,
             action,
             target_position,
+            collider: target
+                .cast_any()
+                .downcast_ref::<crate::world::collider::ColliderShulker>()
+                .map(|shulker| shulker.collider),
+            target,
             sneaking,
             cancelled: false,
         }

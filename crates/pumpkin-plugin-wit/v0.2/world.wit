@@ -1506,6 +1506,15 @@ interface %world {
         /// Finds an entity in this world by its runtime entity ID.
         get-entity-by-id: func(id: s32) -> option<entity>;
 
+        /// Adds a solid box (furniture) that entities collide with like a block, and returns
+        /// its id. Clients see invisible shulkers; clicks on it fire player-interact-entity-event
+        /// with this id in collider-id. Fails for an empty box or one needing over 256 shulkers
+        /// (the cubes are as large as the box's smallest side).
+        add-collider: async func(bounds: bounding-box) -> result<u32, string>;
+
+        /// Removes a collider; false for an unknown id.
+        remove-collider: func(id: u32) -> bool;
+
         /// Finds an entity in this world by its UUID.
         get-entity-by-uuid: func(id: uuid) -> option<entity>;
 
