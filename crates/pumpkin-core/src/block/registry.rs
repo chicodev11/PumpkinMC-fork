@@ -49,7 +49,7 @@ use crate::block::blocks::grass_block::GrassBlock;
 use crate::block::blocks::grindstone::GrindstoneBlock;
 use crate::block::blocks::hay::HayBlock;
 use crate::block::blocks::honey::HoneyBlock;
-use crate::block::blocks::ice::{FrostedIceBlock, IceBlock};
+use crate::block::blocks::ice::{BrittleIceBlock, FrostedIceBlock, IceBlock};
 use crate::block::blocks::infested::InfestedBlock;
 use crate::block::blocks::iron_bars::IronBarsBlock;
 use crate::block::blocks::jigsaw::JigsawBlock;
@@ -287,6 +287,7 @@ pub fn default_registry() -> Arc<BlockRegistry> {
     manager.register(GrindstoneBlock);
     manager.register(IceBlock);
     manager.register(FrostedIceBlock);
+    manager.register(BrittleIceBlock);
     manager.register(IronBarsBlock);
     manager.register(InfestedBlock);
     manager.register(JukeboxBlock);

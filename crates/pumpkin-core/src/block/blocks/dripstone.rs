@@ -15,7 +15,9 @@ use crate::{
 };
 use pumpkin_data::{
     Block, BlockDirection, BlockId, BlockState, BlockStateId,
-    block_properties::{PointedDripstoneLikeProperties, SpeleothemThickness, VerticalDirection},
+    block_properties::{
+        IcicleLikeProperties, PointedDripstoneLikeProperties, SpeleothemThickness, VerticalDirection,
+    },
     entity::EntityType,
     fluid::Fluid,
     game_event::GameEvent,
@@ -38,8 +40,65 @@ const GROWTH_PROBABILITY_PER_RANDOM_TICK: f32 = 0.011_377_778;
 const MAX_STALAGMITE_SEARCH_RANGE_WHEN_GROWING: i32 = 10;
 const POINTED_DRIPSTONE_MAX_GROWTH_LENGTH: i32 = 7;
 const SULFUR_SPIKE_MAX_GROWTH_LENGTH: i32 = 2;
+const ICICLE_MAX_GROWTH_LENGTH: i32 = 4;
+/// 26.4 `IcicleBlock.BREAKS_IF_ABOVE_LIGHT_LEVEL`.
+const ICICLE_BREAKS_IF_ABOVE_LIGHT_LEVEL: u8 = 4;
 const REQUIRED_SPACE_TO_DRIP_THROUGH_NON_SOLID_BLOCK: BoundingBox =
     BoundingBox::new_array([0.375, 0.0, 0.375], [0.625, 1.0, 0.625]);
+
+/// The `SpeleothemBlock` properties shared by every speleothem; 26.4 `IcicleBlock` adds
+/// `attached`, so its states use another generated property set.
+#[derive(Clone, Copy)]
+struct SpeleothemProps {
+    vertical_direction: VerticalDirection,
+    thickness: SpeleothemThickness,
+    waterlogged: bool,
+    attached: bool,
+}
+
+impl SpeleothemProps {
+    fn from_state_id(state_id: BlockStateId) -> Self {
+        if state_id.to_block() == &Block::ICICLE {
+            let props = IcicleLikeProperties::from_state_id(state_id);
+            Self {
+                vertical_direction: props.vertical_direction,
+                thickness: props.thickness,
+                waterlogged: props.waterlogged,
+                attached: props.attached,
+            }
+        } else {
+            let props = PointedDripstoneLikeProperties::from_state_id(state_id);
+            Self {
+                vertical_direction: props.vertical_direction,
+                thickness: props.thickness,
+                waterlogged: props.waterlogged,
+                attached: false,
+            }
+        }
+    }
+
+    fn default(block: &Block) -> Self {
+        Self::from_state_id(block.default_state.id)
+    }
+
+    fn to_state_id(self, block: &Block) -> BlockStateId {
+        if block == &Block::ICICLE {
+            IcicleLikeProperties {
+                attached: self.attached,
+                thickness: self.thickness,
+                vertical_direction: self.vertical_direction,
+                waterlogged: self.waterlogged,
+            }
+            .to_state_id(block)
+        } else {
+            let mut props = PointedDripstoneLikeProperties::default(block);
+            props.vertical_direction = self.vertical_direction;
+            props.thickness = self.thickness;
+            props.waterlogged = self.waterlogged;
+            props.to_state_id(block)
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum CauldronDripFluid {
@@ -62,7 +121,7 @@ impl BlockBehaviour for DripstoneBlock {
     }
 
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
-        let mut dripstone_props = PointedDripstoneLikeProperties::default(args.block);
+        let mut dripstone_props = SpeleothemProps::default(args.block);
         dripstone_props.waterlogged = args.replacing.water_source();
         let Some(support_block_ver_dir) = get_support_block_vertical_direction(
             args.world,
@@ -75,6 +134,14 @@ impl BlockBehaviour for DripstoneBlock {
         };
 
         dripstone_props.vertical_direction = flip_dir(support_block_ver_dir);
+        if args.block == &Block::ICICLE {
+            // 26.4 `IcicleBlock.getStateForPlacement`: attached when placed as a start position.
+            let behind = match dripstone_props.vertical_direction {
+                VerticalDirection::Down => args.position.up(),
+                VerticalDirection::Up => args.position.down(),
+            };
+            dripstone_props.attached = args.world.get_block(&behind) != args.block;
+        }
         dripstone_props.to_state_id(args.block)
     }
 
@@ -96,7 +163,7 @@ impl BlockBehaviour for DripstoneBlock {
     }
 
     fn broken(&self, args: BrokenArgs<'_>) {
-        let broken_dripstone_props = PointedDripstoneLikeProperties::from_state_id(args.state.id);
+        let broken_dripstone_props = SpeleothemProps::from_state_id(args.state.id);
         let new_tip_pos = match broken_dripstone_props.vertical_direction {
             VerticalDirection::Up => args.position.down(),
             VerticalDirection::Down => args.position.up(),
@@ -122,7 +189,7 @@ impl BlockBehaviour for DripstoneBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        let mut dripstone_props = PointedDripstoneLikeProperties::from_state_id(args.state_id);
+        let mut dripstone_props = SpeleothemProps::from_state_id(args.state_id);
         if dripstone_props.waterlogged {
             args.world.schedule_fluid_tick(
                 &Fluid::WATER,
@@ -175,8 +242,8 @@ impl BlockBehaviour for DripstoneBlock {
         let entity_pos = args.entity.get_entity().pos.load();
         let pos = BlockPos::floored(entity_pos.x, entity_pos.y, entity_pos.z);
         let (block, state_id) = args.world.get_block_and_state_id(&pos);
-        if block == &Block::POINTED_DRIPSTONE {
-            let props = PointedDripstoneLikeProperties::from_state_id(state_id);
+        if block == &Block::POINTED_DRIPSTONE || block == &Block::ICICLE {
+            let props = SpeleothemProps::from_state_id(state_id);
             if props.vertical_direction == VerticalDirection::Up
                 && props.thickness == SpeleothemThickness::Tip
             {
@@ -191,8 +258,8 @@ impl BlockBehaviour for DripstoneBlock {
         const TRIDENT_BREAK_MIN_SPEED: f64 = 0.6;
 
         let projectile_entity = args.projectile.get_entity();
-        if args.block == &Block::POINTED_DRIPSTONE
-            && projectile_entity.entity_type == &EntityType::TRIDENT
+        // `SpeleothemBlock.onProjectileHit` covers every speleothem.
+        if projectile_entity.entity_type == &EntityType::TRIDENT
             && projectile_entity.velocity.load().length() > TRIDENT_BREAK_MIN_SPEED
             && may_interact(args.projectile, args.world, args.position)
             && may_break(args.projectile, args.world)
@@ -205,18 +272,36 @@ impl BlockBehaviour for DripstoneBlock {
     fn random_tick(&self, args: RandomTickArgs<'_>) {
         let state_id = args.world.get_block_state_id(args.position);
         let mut rng = rand::rng();
+        if args.block == &Block::ICICLE
+            && !is_stalactite_start_pos(args.world, args.block, args.position, state_id)
+            && !is_stalagmite_start_pos(args.world, args.block, args.position, state_id)
+            && icicle_would_melt(args.world, args.position)
+        {
+            // 26.4 `IcicleBlock.randomTick`
+            let below_is_air = args.world.get_block_state(&args.position.down()).is_air();
+            if !is_stalagmite(args.block, state_id)
+                && (!is_tip(args.block, state_id, true) || below_is_air)
+            {
+                spawn_falling_stalactite(args.world, args.block, *args.position);
+            } else {
+                args.world.break_block(args.position, None, BlockFlags::NOTIFY_ALL);
+            }
+            return;
+        }
         if args.block == &Block::POINTED_DRIPSTONE {
             maybe_transfer_fluid(args.world, args.position, state_id, rng.random::<f32>());
         }
         if rng.random::<f32>() < GROWTH_PROBABILITY_PER_RANDOM_TICK
             && is_stalactite_start_pos(args.world, args.block, args.position, state_id)
         {
+            // `IcicleBlock.getNaturalGrowthDirections` only grows stalactites.
+            let grow_downward = args.block == &Block::ICICLE || rng.random::<bool>();
             grow_stalactite_or_stalagmite_if_possible(
                 args.world,
                 args.block,
                 args.position,
                 state_id,
-                rng.random::<bool>(),
+                grow_downward,
             );
         }
     }
@@ -231,7 +316,7 @@ impl BlockBehaviour for DripstoneBlock {
         if state.to_block() != args.block {
             return;
         }
-        let props = PointedDripstoneLikeProperties::from_state_id(state);
+        let props = SpeleothemProps::from_state_id(state);
         if props.vertical_direction == VerticalDirection::Up {
             if !can_place_at_pos(&**args.world, args.block, args.position, None, None) {
                 args.world
@@ -351,6 +436,8 @@ fn grow_stalactite_or_stalagmite_if_possible(
     }
     let max_growth_length = if speleothem == &Block::SULFUR_SPIKE {
         SULFUR_SPIKE_MAX_GROWTH_LENGTH
+    } else if speleothem == &Block::ICICLE {
+        ICICLE_MAX_GROWTH_LENGTH
     } else {
         POINTED_DRIPSTONE_MAX_GROWTH_LENGTH
     };
@@ -378,6 +465,18 @@ fn grow_stalactite_or_stalagmite_if_possible(
     }
 }
 
+/// 26.4 `IcicleBlock.wouldMelt`.
+fn icicle_would_melt(world: &World, pos: &BlockPos) -> bool {
+    world.water_evaporates(pos)
+        || world.get_block_light_level(pos).unwrap_or(0) > ICICLE_BREAKS_IF_ABOVE_LIGHT_LEVEL
+        || world
+            .get_block(&pos.down())
+            .has_tag(&tag::Block::MINECRAFT_MELTS_ICICLE_ABOVE)
+        || world
+            .get_block(&pos.down_height(2))
+            .has_tag(&tag::Block::MINECRAFT_MELTS_ICICLE_ABOVE)
+}
+
 fn is_still_fluid_source(world: &World, pos: &BlockPos, expected: &Fluid) -> bool {
     let (fluid, fluid_state) = world.get_fluid_and_fluid_state(pos);
     fluid_state.is_source && fluid.matches_type(expected)
@@ -386,6 +485,12 @@ fn is_still_fluid_source(world: &World, pos: &BlockPos, expected: &Fluid) -> boo
 fn can_speleothem_grow(world: &World, speleothem: &Block, start_pos: &BlockPos) -> bool {
     if speleothem == &Block::SULFUR_SPIKE {
         return world.get_block(&start_pos.up()) == &Block::SULFUR;
+    }
+    if speleothem == &Block::ICICLE {
+        // 26.4 `IcicleBlock.canGrow`: on packed ice, not melting, and still a stalactite.
+        return world.get_block(&start_pos.up()) == &Block::PACKED_ICE
+            && !icicle_would_melt(world, start_pos)
+            && is_stalactite(speleothem, world.get_block_state_id(start_pos));
     }
     if world.get_block(&start_pos.up()) != &Block::DRIPSTONE_BLOCK {
         return false;
@@ -417,12 +522,15 @@ fn grow_speleothem(
 ) {
     let target_pos = step_vertical(grow_from_pos, grow_to_dir);
     let (existing_block, existing_state) = world.get_block_and_state(&target_pos);
-    if is_unmerged_tip_with_direction(
-        existing_block,
-        existing_state.id,
-        speleothem,
-        flip_dir(grow_to_dir),
-    ) {
+    // 26.4 `IcicleBlock.shouldMergeTips` is false.
+    if speleothem != &Block::ICICLE
+        && is_unmerged_tip_with_direction(
+            existing_block,
+            existing_state.id,
+            speleothem,
+            flip_dir(grow_to_dir),
+        )
+    {
         let (stalactite_pos, stalagmite_pos) = if grow_to_dir == VerticalDirection::Down {
             (target_pos.up(), target_pos)
         } else {
@@ -460,7 +568,7 @@ fn place_grown_speleothem(
     direction: VerticalDirection,
     thickness: SpeleothemThickness,
 ) {
-    let mut props = PointedDripstoneLikeProperties::default(speleothem);
+    let mut props = SpeleothemProps::default(speleothem);
     props.vertical_direction = direction;
     props.thickness = thickness;
     props.waterlogged = is_still_fluid_source(world, pos, &Fluid::WATER);
@@ -554,7 +662,7 @@ fn find_root_block(
     state_id: BlockStateId,
     max_steps: i32,
 ) -> Option<BlockPos> {
-    let tip_dir = PointedDripstoneLikeProperties::from_state_id(state_id).vertical_direction;
+    let tip_dir = SpeleothemProps::from_state_id(state_id).vertical_direction;
     let step_dir = flip_dir(tip_dir);
     let mut current = *pos;
     for _ in 1..max_steps {
@@ -566,7 +674,7 @@ fn find_root_block(
         if block != speleothem {
             return Some(current);
         }
-        if PointedDripstoneLikeProperties::from_state_id(cur_state_id).vertical_direction != tip_dir
+        if SpeleothemProps::from_state_id(cur_state_id).vertical_direction != tip_dir
         {
             return None;
         }
@@ -585,7 +693,7 @@ fn find_tip(
     if is_tip(speleothem, state_id, include_merged) {
         return Some(*pos);
     }
-    let search_dir = PointedDripstoneLikeProperties::from_state_id(state_id).vertical_direction;
+    let search_dir = SpeleothemProps::from_state_id(state_id).vertical_direction;
     let mut current = *pos;
     for _ in 1..max_steps {
         current = step_vertical(&current, search_dir);
@@ -594,13 +702,13 @@ fn find_tip(
         }
         let (block, cur_state_id) = world.get_block_and_state_id(&current);
         if is_tip(block, cur_state_id, include_merged) && block == speleothem {
-            let props = PointedDripstoneLikeProperties::from_state_id(cur_state_id);
+            let props = SpeleothemProps::from_state_id(cur_state_id);
             if props.vertical_direction == search_dir {
                 return Some(current);
             }
         }
         if block != speleothem
-            || PointedDripstoneLikeProperties::from_state_id(cur_state_id).vertical_direction
+            || SpeleothemProps::from_state_id(cur_state_id).vertical_direction
                 != search_dir
         {
             return None;
@@ -684,9 +792,23 @@ fn is_stalactite_start_pos(
     is_stalactite(speleothem, state_id) && world.get_block(&pos.up()) != speleothem
 }
 
+fn is_stalagmite_start_pos(
+    world: &World,
+    speleothem: &Block,
+    pos: &BlockPos,
+    state_id: BlockStateId,
+) -> bool {
+    is_stalagmite(speleothem, state_id) && world.get_block(&pos.down()) != speleothem
+}
+
+fn is_stalagmite(block: &Block, state_id: BlockStateId) -> bool {
+    block.has_tag(&tag::Block::MINECRAFT_SPELEOTHEMS)
+        && SpeleothemProps::from_state_id(state_id).vertical_direction == VerticalDirection::Up
+}
+
 fn is_stalactite(block: &Block, state_id: BlockStateId) -> bool {
     block.has_tag(&tag::Block::MINECRAFT_SPELEOTHEMS)
-        && PointedDripstoneLikeProperties::from_state_id(state_id).vertical_direction
+        && SpeleothemProps::from_state_id(state_id).vertical_direction
             == VerticalDirection::Down
 }
 
@@ -694,7 +816,7 @@ fn is_free_hanging_stalactite(block: &Block, state_id: BlockStateId) -> bool {
     if !block.has_tag(&tag::Block::MINECRAFT_SPELEOTHEMS) {
         return false;
     }
-    let props = PointedDripstoneLikeProperties::from_state_id(state_id);
+    let props = SpeleothemProps::from_state_id(state_id);
     props.vertical_direction == VerticalDirection::Down
         && props.thickness == SpeleothemThickness::Tip
         && !props.waterlogged
@@ -704,7 +826,7 @@ fn is_tip(block: &Block, state_id: BlockStateId, include_merged: bool) -> bool {
     if !block.has_tag(&tag::Block::MINECRAFT_SPELEOTHEMS) {
         return false;
     }
-    let thickness = PointedDripstoneLikeProperties::from_state_id(state_id).thickness;
+    let thickness = SpeleothemProps::from_state_id(state_id).thickness;
     thickness == SpeleothemThickness::Tip
         || (include_merged && thickness == SpeleothemThickness::TipMerge)
 }
@@ -717,7 +839,7 @@ fn is_unmerged_tip_with_direction(
 ) -> bool {
     block == expected_block
         && is_tip(block, state_id, false)
-        && PointedDripstoneLikeProperties::from_state_id(state_id).vertical_direction == tip_dir
+        && SpeleothemProps::from_state_id(state_id).vertical_direction == tip_dir
 }
 
 fn step_vertical(pos: &BlockPos, dir: VerticalDirection) -> BlockPos {
@@ -907,7 +1029,7 @@ fn get_stalagmite_or_stalactite_len_and_dir_from_tip_pos(
     position: &BlockPos,
     block_state_id: BlockStateId,
 ) -> (u8, VerticalDirection) {
-    let props = PointedDripstoneLikeProperties::from_state_id(block_state_id);
+    let props = SpeleothemProps::from_state_id(block_state_id);
 
     let mut dripstone_len = 1;
     let mut next_dripstone_pos = offset_pos_by_vertical_dir(position, props.vertical_direction);
@@ -963,7 +1085,7 @@ fn get_support_block_vertical_direction(
         if block != speleothem {
             return None;
         }
-        let props = PointedDripstoneLikeProperties::from_state_id(state.id);
+        let props = SpeleothemProps::from_state_id(state.id);
         return Some(flip_dir(props.vertical_direction));
     };
     match block_direction_to_vertical_direction(placing_direction) {
@@ -1045,7 +1167,7 @@ fn can_support_dripstone(
 ) -> bool {
     let (support_block, support_state) = block_accessor.get_block_and_state(support_pos);
     if support_block == speleothem {
-        let props = PointedDripstoneLikeProperties::from_state_id(support_state.id);
+        let props = SpeleothemProps::from_state_id(support_state.id);
         return props.vertical_direction == flip_dir(support_dir);
     }
     let face = match support_dir {
@@ -1066,7 +1188,7 @@ fn modify_dripstone_thickness_to(
     if block != speleothem {
         return;
     }
-    let mut support_props = PointedDripstoneLikeProperties::from_state_id(support_block_state_id);
+    let mut support_props = SpeleothemProps::from_state_id(support_block_state_id);
     if support_props.thickness == new_thickness {
         return;
     }

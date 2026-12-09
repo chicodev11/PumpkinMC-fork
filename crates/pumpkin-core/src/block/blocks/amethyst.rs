@@ -29,6 +29,8 @@ impl BlockMetadata for AmethystBlock {
             BlockId::MEDIUM_AMETHYST_BUD,
             BlockId::LARGE_AMETHYST_BUD,
             BlockId::AMETHYST_CLUSTER,
+            // 26.4 `IceCrystalBlock` shares `AbstractCrystalClusterBlock`.
+            BlockId::ICE_CRYSTAL,
         ]
         .into()
     }

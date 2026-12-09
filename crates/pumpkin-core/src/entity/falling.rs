@@ -129,13 +129,20 @@ impl FallingEntity {
         let damage_distance = if block == &Block::POWDER_SNOW {
             // `PowderSnowBlock.fallOn` never calls `causeFallDamage`.
             return;
-        } else if block == &Block::POINTED_DRIPSTONE && {
+        } else if (block == &Block::POINTED_DRIPSTONE || block == &Block::ICICLE) && {
+            // `SpeleothemBlock.fallOnDamage`, used by pointed dripstone and 26.4 icicles.
             use pumpkin_data::block_properties::{
-                PointedDripstoneLikeProperties, SpeleothemThickness, VerticalDirection,
+                IcicleLikeProperties, PointedDripstoneLikeProperties, SpeleothemThickness,
+                VerticalDirection,
             };
-            let props = PointedDripstoneLikeProperties::from_state_id(state.id);
-            props.vertical_direction == VerticalDirection::Up
-                && props.thickness == SpeleothemThickness::Tip
+            let (direction, thickness) = if block == &Block::ICICLE {
+                let props = IcicleLikeProperties::from_state_id(state.id);
+                (props.vertical_direction, props.thickness)
+            } else {
+                let props = PointedDripstoneLikeProperties::from_state_id(state.id);
+                (props.vertical_direction, props.thickness)
+            };
+            direction == VerticalDirection::Up && thickness == SpeleothemThickness::Tip
         } {
             fall_distance + 2.5
         } else if block == &Block::HAY_BLOCK
@@ -396,6 +403,8 @@ impl FallingEntity {
             Some(pumpkin_data::world::WorldEvent::SoundPointedDripstoneLand)
         } else if block == &Block::SULFUR_SPIKE {
             Some(pumpkin_data::world::WorldEvent::SoundSulfurSpikeLand)
+        } else if block == &Block::ICICLE {
+            Some(pumpkin_data::world::WorldEvent::SoundIcicleLand)
         } else {
             None
         };
