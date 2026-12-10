@@ -31,6 +31,14 @@ pub const ERROR_EXPECTED_COMPONENT: CommandErrorType<0> = CommandErrorType::new(
     translation::java::ARGUMENTS_ITEM_COMPONENT_EXPECTED,
     translation::java::ARGUMENTS_ITEM_COMPONENT_EXPECTED,
 );
+pub const ERROR_STACK_TOO_BIG: CommandErrorType<2> = CommandErrorType::new(
+    translation::java::ARGUMENTS_ITEM_OVERSTACKED,
+    translation::java::ARGUMENTS_ITEM_OVERSTACKED,
+);
+pub const ERROR_MALFORMED_ITEM: CommandErrorType<1> = CommandErrorType::new(
+    translation::java::ARGUMENTS_ITEM_MALFORMED,
+    translation::java::ARGUMENTS_ITEM_MALFORMED,
+);
 pub const ERROR_REPEATED_COMPONENT: CommandErrorType<1> = CommandErrorType::new(
     translation::java::ARGUMENTS_ITEM_COMPONENT_REPEATED,
     translation::java::ARGUMENTS_ITEM_COMPONENT_REPEATED,
@@ -170,7 +178,28 @@ impl ItemStackArgumentType {
         context: &CommandContext<S>,
         name: &str,
     ) -> Result<ItemStack, CommandSyntaxError> {
-        context.get_argument::<ItemStack>(name).cloned()
+        Self::create(context, name, 1)
+    }
+
+    /// Vanilla `ItemInput.createItemStack`: fails for a stack that may not exist.
+    pub fn create<S: crate::source::CommandSource>(
+        context: &CommandContext<S>,
+        name: &str,
+        count: u8,
+    ) -> Result<ItemStack, CommandSyntaxError> {
+        let mut stack = context.get_argument::<ItemStack>(name)?.clone();
+        stack.item_count = count;
+        let max = stack.get_max_stack_size();
+        if count > max {
+            return Err(ERROR_STACK_TOO_BIG.create_without_context(
+                TextComponent::text(format!("minecraft:{}", stack.item.registry_key)),
+                TextComponent::text(max.to_string()),
+            ));
+        }
+        stack.validate_strict().map_err(|message| {
+            ERROR_MALFORMED_ITEM.create_without_context(TextComponent::text(message))
+        })?;
+        Ok(stack)
     }
 }
 

@@ -46,6 +46,9 @@ const MAX_PROVIDER_DEPTH: usize = 64;
 const ERROR_DIV_BY_ZERO: LiteralCommandErrorType = LiteralCommandErrorType::new("Division by zero");
 const ERROR_POW_ZERO_ZERO: LiteralCommandErrorType =
     LiteralCommandErrorType::new("0^0 is undefined");
+const ERROR_OVERFLOW: LiteralCommandErrorType = LiteralCommandErrorType::new("integer overflow");
+const ERROR_POW_NEGATIVE: LiteralCommandErrorType =
+    LiteralCommandErrorType::new("negative exponent");
 const ERROR_EVALUATION_FAILED: LiteralCommandErrorType =
     LiteralCommandErrorType::new("Failed to evaluate number provider");
 
@@ -375,7 +378,19 @@ fn resolve_int_provider_id(id: &str, ctx: &ComputeContext) -> Result<i64, Comman
     res
 }
 
+/// Vanilla `ContextIntProvider.getIntUnsafe`: every step has to fit an `int`.
 fn evaluate_tag_int(tag: &NbtTag, ctx: &ComputeContext) -> Result<i64, CommandSyntaxError> {
+    let value = evaluate_tag_int_unchecked(tag, ctx)?;
+    if i32::try_from(value).is_err() {
+        return Err(ERROR_OVERFLOW.create_without_context());
+    }
+    Ok(value)
+}
+
+fn evaluate_tag_int_unchecked(
+    tag: &NbtTag,
+    ctx: &ComputeContext,
+) -> Result<i64, CommandSyntaxError> {
     match tag {
         NbtTag::Byte(b) => Ok(i64::from(*b)),
         NbtTag::Short(s) => Ok(i64::from(*s)),
@@ -557,11 +572,10 @@ fn evaluate_compound_int(
             if base == 0 && exponent == 0 {
                 return Err(ERROR_POW_ZERO_ZERO.create_without_context());
             }
-            if exponent < 0 {
-                return Ok(0);
-            }
-            #[allow(clippy::cast_sign_loss)]
-            Ok(base.wrapping_pow(exponent as u32))
+            let exponent =
+                u32::try_from(exponent).map_err(|_| ERROR_POW_NEGATIVE.create_without_context())?;
+            base.checked_pow(exponent)
+                .ok_or_else(|| ERROR_OVERFLOW.create_without_context())
         }
         Some("abs") => {
             let input = evaluate_tag_int(

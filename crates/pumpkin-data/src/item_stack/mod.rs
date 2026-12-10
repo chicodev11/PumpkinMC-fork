@@ -434,6 +434,56 @@ impl ItemStack {
             && self.get_damage() >= self.get_max_damage().unwrap_or(0)
     }
 
+    /// Vanilla `ItemStack.validateStrict`: the message says why the stack may not exist.
+    pub fn validate_strict(&self) -> Result<(), String> {
+        use crate::data_component_impl::{
+            BundleContentsImpl, ChargedProjectilesImpl, ContainerImpl,
+        };
+
+        if self.get_max_damage().is_some() && self.get_max_stack_size() > 1 {
+            return Err("Item cannot be both damageable and stackable".to_owned());
+        }
+        let container = self
+            .get_data_component::<ContainerImpl>()
+            .into_iter()
+            .flat_map(|container| container.items.iter().map(|(_, item)| item));
+        let bundle = self.get_data_component::<BundleContentsImpl>();
+        let bundled = bundle.into_iter().flat_map(|bundle| bundle.items.iter());
+        let projectiles = self
+            .get_data_component::<ChargedProjectilesImpl>()
+            .into_iter()
+            .flat_map(|projectiles| projectiles.projectiles.iter())
+            .filter_map(Self::read_item_stack);
+        let items = container.chain(bundled).map(Cow::Borrowed);
+        for item in items.chain(projectiles.map(Cow::Owned)) {
+            let max = item.get_max_stack_size();
+            if item.item_count > max {
+                return Err(format!(
+                    "Item stack with count of {} was larger than maximum: {max}",
+                    item.item_count
+                ));
+            }
+        }
+        if bundle.is_some_and(|bundle| bundle.weight_to_one().is_none()) {
+            return Err("Excessive total bundle weight".to_owned());
+        }
+        if self.item_count > self.get_max_stack_size() {
+            return Err(format!(
+                "Item stack with stack size of {} was larger than maximum: {}",
+                self.item_count,
+                self.get_max_stack_size()
+            ));
+        }
+        if self.is_broken() {
+            return Err(format!(
+                "Item stack damage {} was equal to or greater than maximum: {}",
+                self.get_damage(),
+                self.get_max_damage().unwrap_or(0)
+            ));
+        }
+        Ok(())
+    }
+
     /// Vanilla `nextDamageWillBreak`
     #[must_use]
     pub fn next_damage_will_break(&self) -> bool {

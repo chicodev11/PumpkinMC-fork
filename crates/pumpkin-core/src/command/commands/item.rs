@@ -354,12 +354,12 @@ struct WithExecutor {
 
 impl CommandExecutor for WithExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        let mut stack = ItemStackArgumentType::get(context, "item")?;
-        stack.item_count = if self.has_count {
+        let count = if self.has_count {
             IntegerArgumentType::get(context, "count")? as u8
         } else {
             1
         };
+        let stack = ItemStackArgumentType::create(context, "item", count)?;
         set_items(
             context,
             self.target,
