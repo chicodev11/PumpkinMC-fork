@@ -48,178 +48,82 @@ impl OreFeature {
         let o = pos.0.y - 2 - i;
         let p = pos.0.z - g.ceil() as i32 - i;
         let q = 2 * (g.ceil() as i32 + i);
-        let r = 2 * (2 + i);
-
-        for xprobe in n..=(n + q) {
-            for zprobe in p..=(p + q) {
-                if o <= chunk.ocean_floor_wg_height_exclusive(xprobe, zprobe) {
-                    return self.generate_vein_part(chunk, random, d, e, h, j, l, m, n, o, p, q, r);
-                }
-            }
-        }
-        false
+        // Vanilla's `LevelReader.anyHeightMatches` with no upper height.
+        let reaches_ground = (n..n + q)
+            .any(|x| (p..p + q).any(|z| o <= chunk.ocean_floor_wg_height_exclusive(x, z)));
+        reaches_ground && self.do_place(chunk, random, [d, e], [l, m], [h, j], n, p, q)
     }
 
+    /// Vanilla's `OreFeature.doPlace`. The balls along the line are gathered into one height range
+    /// per column, which is then filled column by column.
     #[expect(clippy::too_many_arguments)]
-    #[expect(clippy::too_many_lines)]
-    fn generate_vein_part<T: GenerationCache>(
+    fn do_place<T: GenerationCache>(
         &self,
         chunk: &mut T,
         random: &mut RandomGenerator,
-        start_x: f64,
-        end_x: f64,
-        start_z: f64,
-        end_z: f64,
-        start_y: f64,
-        end_y: f64,
-        x_bound: i32,
-        y_bound: i32,
-        z_bound: i32,
-        horizontal_size: i32,
-        vertical_size: i32,
+        [x0, x1]: [f64; 2],
+        [y0, y1]: [f64; 2],
+        [z0, z1]: [f64; 2],
+        x_start: i32,
+        z_start: i32,
+        size_xz: i32,
     ) -> bool {
-        let mut placed_blocks_count = 0;
-        let bitset_size = (horizontal_size * vertical_size * horizontal_size) as usize;
-        let mut bit_set = vec![false; bitset_size];
-        let mut mutable_pos = BlockPos::ZERO;
-        let j = self.size;
-        let mut ds = vec![0.0; (j * 4) as usize];
-        for k in 0..j {
-            let f = k as f32 / j as f32;
-            let d = lerp(f as f64, start_x, end_x);
-            let e = lerp(f as f64, start_y, end_y);
-            let g = lerp(f as f64, start_z, end_z);
-            let h = random.next_f64() * j as f64 / 16.0;
-            let l = f64::midpoint(
-                (pumpkin_util::math::sin(f32::consts::PI * f) + 1.0) as f64 * h,
-                1.0,
-            );
-
-            ds[k as usize * 4] = d;
-            ds[k as usize * 4 + 1] = e;
-            ds[k as usize * 4 + 2] = g;
-            ds[k as usize * 4 + 3] = l;
-        }
-
-        for k in 0..(j - 1) {
-            if ds[k as usize * 4 + 3] <= 0.0 {
-                continue;
-            }
-            for m in (k + 1)..j {
-                if ds[m as usize * 4 + 3] <= 0.0 {
-                    continue;
+        let mut balls: Vec<Ball> = (0..self.size)
+            .map(|i| {
+                let step = i as f32 / self.size as f32;
+                let ss = random.next_f64() * f64::from(self.size) / 16.0;
+                let radius = f64::midpoint(
+                    f64::from(pumpkin_util::math::sin(f32::consts::PI * step) + 1.0) * ss,
+                    1.0,
+                );
+                Ball {
+                    x: lerp(f64::from(step), x0, x1),
+                    y: lerp(f64::from(step), y0, y1),
+                    z: lerp(f64::from(step), z0, z1),
+                    radius,
                 }
-                let h_val = ds[k as usize * 4 + 3] - ds[m as usize * 4 + 3];
-                let d_val = ds[k as usize * 4] - ds[m as usize * 4];
-                let e_val = ds[k as usize * 4 + 1] - ds[m as usize * 4 + 1];
-                let g_val = ds[k as usize * 4 + 2] - ds[m as usize * 4 + 2];
+            })
+            .collect();
+        let length = Vector3::new(x1 - x0, y1 - y0, z1 - z0).length();
+        remove_contained_balls(&mut balls, length / f64::from(self.size));
 
-                if h_val * h_val > d_val * d_val + e_val * e_val + g_val * g_val {
-                    if h_val > 0.0 {
-                        ds[m as usize * 4 + 3] = -1.0;
-                        continue;
-                    }
-                    ds[k as usize * 4 + 3] = -1.0;
-                }
-            }
-        }
+        let min_y = i32::from(chunk.bottom_y());
+        let max_y = min_y + i32::from(chunk.height()) - 1;
+        let columns = column_ranges(&balls, x_start, z_start, size_xz, min_y, max_y);
 
-        for m_idx in 0..j {
-            let d_val = ds[m_idx as usize * 4 + 3];
-            if d_val < 0.0 {
-                continue;
-            }
-            let e_val = ds[m_idx as usize * 4];
-            let g_val = ds[m_idx as usize * 4 + 1];
-            let h_val = ds[m_idx as usize * 4 + 2];
-
-            let n_bound = ((e_val - d_val).floor() as i32).max(x_bound);
-            let o_bound = ((g_val - d_val).floor() as i32).max(y_bound);
-            let p_bound = ((h_val - d_val).floor() as i32).max(z_bound);
-            let q_bound = ((e_val + d_val).floor() as i32).max(n_bound);
-            let r_bound = ((g_val + d_val).floor() as i32).max(o_bound);
-            let s_bound = ((h_val + d_val).floor() as i32).max(p_bound);
-
-            for t_val in n_bound..=q_bound {
-                let u_val = (t_val as f64 + 0.5 - e_val) / d_val;
-                if u_val * u_val >= 1.0 {
-                    continue;
-                }
-                for v_val in o_bound..=r_bound {
-                    let w_val = (v_val as f64 + 0.5 - g_val) / d_val;
-                    if u_val * u_val + w_val * w_val >= 1.0 {
-                        continue;
-                    }
-                    let base_idx = (t_val - x_bound) + (v_val - y_bound) * horizontal_size;
-
-                    for aa_val in p_bound..=s_bound {
-                        let ab_val = (aa_val as f64 + 0.5 - h_val) / d_val;
-                        if u_val * u_val + w_val * w_val + ab_val * ab_val >= 1.0 {
-                            continue;
-                        }
-                        if chunk.out_of_height(v_val as i16) {
-                            continue;
-                        }
-
-                        let ac = (base_idx + (aa_val - z_bound) * horizontal_size * vertical_size)
-                            as usize;
-
-                        if bit_set[ac] {
-                            continue;
-                        }
-                        bit_set[ac] = true;
-
-                        mutable_pos.0.x = t_val;
-                        mutable_pos.0.y = v_val;
-                        mutable_pos.0.z = aa_val;
-
-                        // if !world.is_valid_for_set_block(&mutable_pos) {
-                        //     continue;
-                        // }
-
-                        // let ad = t_val;
-                        // let ae = v_val;
-                        let pos_vec = Vector3::new(t_val, v_val, aa_val);
-                        let block_state = GenerationCache::get_block_state(chunk, &pos_vec);
-
-                        for target in &self.targets {
-                            if Self::should_place(
-                                self.discard_chance_on_air_exposure,
-                                chunk,
-                                block_state,
-                                random,
-                                target,
-                                &mutable_pos,
-                            ) {
-                                // Vanilla writes ore veins through `BulkSectionAccess`, which marks
-                                // nothing for post-processing.
-                                chunk.set_block_state_raw(&pos_vec, target.state);
-                                placed_blocks_count += 1;
-                                break; // Equivalent to 'continue block11;'
-                            }
-                        }
-                    }
+        let mut placed = false;
+        for (index, &(y_min, y_max)) in columns.iter().enumerate() {
+            let x = x_start + index as i32 / size_xz;
+            let z = z_start + index as i32 % size_xz;
+            for y in y_min..=y_max {
+                let pos = BlockPos::new(x, y, z);
+                let state = GenerationCache::get_block_state(chunk, &pos.0);
+                if let Some(target) = matching_target(&self.targets, state, &pos, random)
+                    && Self::check_air_exposure(
+                        self.discard_chance_on_air_exposure,
+                        chunk,
+                        random,
+                        &pos,
+                    )
+                {
+                    // Vanilla writes ore veins through `BulkSectionAccess`, which marks nothing for
+                    // post-processing.
+                    chunk.set_block_state_raw(&pos.0, target.state);
+                    placed = true;
                 }
             }
         }
-        placed_blocks_count > 0
+        placed
     }
 
-    pub fn should_place<T: GenerationCache>(
+    /// Vanilla's `AbstractOreFeature.checkAirExposure`.
+    pub fn check_air_exposure<T: GenerationCache>(
         discard_chance: f32,
         chunk: &T,
-        state: BlockStateId,
         random: &mut RandomGenerator,
-        target: &OreTarget,
         pos: &BlockPos,
     ) -> bool {
-        if !target.target.test(state, pos.0.y, random) {
-            return false;
-        }
-        if Self::should_not_discard(random, discard_chance) {
-            return true;
-        }
-        !Self::is_exposed_to_air(chunk, pos)
+        Self::should_not_discard(random, discard_chance) || !Self::is_exposed_to_air(chunk, pos)
     }
 
     pub fn should_not_discard(random: &mut RandomGenerator, chance: f32) -> bool {
@@ -243,4 +147,99 @@ impl OreFeature {
         }
         false
     }
+}
+
+/// One ball of the vein; a negative radius marks one that lies inside another.
+struct Ball {
+    x: f64,
+    y: f64,
+    z: f64,
+    radius: f64,
+}
+
+/// The first target whose rule accepts the state. Only this one can be placed, even if it then
+/// fails the air exposure check.
+pub fn matching_target<'a>(
+    targets: &'a [OreTarget],
+    state: BlockStateId,
+    pos: &BlockPos,
+    random: &mut RandomGenerator,
+) -> Option<&'a OreTarget> {
+    targets
+        .iter()
+        .find(|target| target.target.test(state, pos.0.y, random))
+}
+
+/// Drops the balls that lie inside another one, with the distance taken along the line.
+fn remove_contained_balls(balls: &mut [Ball], step_distance: f64) {
+    let max_radius = balls.iter().map(|ball| ball.radius).fold(0.0, f64::max);
+    for i in 0..balls.len() {
+        let radius = balls[i].radius;
+        if radius <= 0.0 {
+            continue;
+        }
+        for j in i + 1..balls.len() {
+            let other_radius = balls[j].radius;
+            if other_radius <= 0.0 {
+                continue;
+            }
+            let distance = (j - i) as f64 * step_distance;
+            let radius_difference = radius - other_radius;
+            if radius_difference * radius_difference > distance * distance {
+                if radius_difference > 0.0 {
+                    balls[j].radius = -1.0;
+                } else {
+                    balls[i].radius = -1.0;
+                    break;
+                }
+            }
+            if distance > max_radius {
+                break;
+            }
+        }
+    }
+}
+
+/// The lowest and highest block of the vein in each column by x, then z; an untouched column has
+/// an empty range.
+fn column_ranges(
+    balls: &[Ball],
+    x_start: i32,
+    z_start: i32,
+    size_xz: i32,
+    min_y: i32,
+    max_y: i32,
+) -> Vec<(i32, i32)> {
+    let mut columns = vec![(i32::MAX, i32::MIN); (size_xz * size_xz) as usize];
+    let (grid_max_x, grid_max_z) = (x_start + size_xz - 1, z_start + size_xz - 1);
+    for ball in balls.iter().filter(|ball| ball.radius >= 0.0) {
+        let radius_squared = ball.radius * ball.radius;
+        let x_min = ((ball.x - ball.radius).floor() as i32).max(x_start);
+        let z_min = ((ball.z - ball.radius).floor() as i32).max(z_start);
+        let x_max = ((ball.x + ball.radius).floor() as i32).min(grid_max_x);
+        let z_max = ((ball.z + ball.radius).floor() as i32).min(grid_max_z);
+        for x in x_min..=x_max {
+            let dx = f64::from(x) + 0.5 - ball.x;
+            let remaining_after_x = radius_squared - dx * dx;
+            if remaining_after_x <= 0.0 {
+                continue;
+            }
+            for z in z_min..=z_max {
+                let dz = f64::from(z) + 0.5 - ball.z;
+                let remaining = remaining_after_x - dz * dz;
+                if remaining <= 0.0 {
+                    continue;
+                }
+                let half_span = remaining.sqrt();
+                let y_low = ((ball.y - 0.5 - half_span).floor() as i32 + 1).max(min_y);
+                let y_high = ((ball.y - 0.5 + half_span).ceil() as i32 - 1).min(max_y);
+                if y_low <= y_high {
+                    let column = &mut columns[((x - x_start) * size_xz + z - z_start) as usize];
+                    column.0 = column.0.min(y_low);
+                    column.1 = column.1.max(y_high);
+                }
+            }
+        }
+    }
+    columns
 }

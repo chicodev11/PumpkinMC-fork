@@ -705,7 +705,8 @@ pub fn build() -> TokenStream {
             #[inline]
             #[must_use]
             pub const fn distance(&self, target: i64) -> i64 {
-                let above = target - self.max;
+                // The upper bound is exclusive.
+                let above = target - self.max + 1;
                 let below = self.min - target;
                 if above > 0 {
                     above

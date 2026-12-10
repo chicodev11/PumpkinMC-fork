@@ -10761,7 +10761,7 @@ impl Parameter {
     #[inline]
     #[must_use]
     pub const fn distance(&self, target: i64) -> i64 {
-        let above = target - self.max;
+        let above = target - self.max + 1;
         let below = self.min - target;
         if above > 0 {
             above

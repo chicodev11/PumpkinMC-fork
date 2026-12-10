@@ -30,13 +30,14 @@ struct FlatNode {
 impl FlatNode {
     #[inline]
     fn squared_distance(&self, p: &[i32; 7]) -> i64 {
-        let d0 = (p[0] - self.max[0]).max(self.min[0] - p[0]).max(0) as i64;
-        let d1 = (p[1] - self.max[1]).max(self.min[1] - p[1]).max(0) as i64;
-        let d2 = (p[2] - self.max[2]).max(self.min[2] - p[2]).max(0) as i64;
-        let d3 = (p[3] - self.max[3]).max(self.min[3] - p[3]).max(0) as i64;
-        let d4 = (p[4] - self.max[4]).max(self.min[4] - p[4]).max(0) as i64;
-        let d5 = (p[5] - self.max[5]).max(self.min[5] - p[5]).max(0) as i64;
-        let d6 = (p[6] - self.max[6]).max(self.min[6] - p[6]).max(0) as i64;
+        // `Parameter::distance`: the upper bound is exclusive.
+        let d0 = (p[0] - self.max[0] + 1).max(self.min[0] - p[0]).max(0) as i64;
+        let d1 = (p[1] - self.max[1] + 1).max(self.min[1] - p[1]).max(0) as i64;
+        let d2 = (p[2] - self.max[2] + 1).max(self.min[2] - p[2]).max(0) as i64;
+        let d3 = (p[3] - self.max[3] + 1).max(self.min[3] - p[3]).max(0) as i64;
+        let d4 = (p[4] - self.max[4] + 1).max(self.min[4] - p[4]).max(0) as i64;
+        let d5 = (p[5] - self.max[5] + 1).max(self.min[5] - p[5]).max(0) as i64;
+        let d6 = (p[6] - self.max[6] + 1).max(self.min[6] - p[6]).max(0) as i64;
         d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3 + d4 * d4 + d5 * d5 + d6 * d6
     }
 }

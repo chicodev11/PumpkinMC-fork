@@ -156,69 +156,50 @@ impl TreeFeature {
             )
         };
 
-        for pos in roots.iter().chain(decorations.iter()) {
+        for pos in logs.iter().chain(decorations).chain(roots) {
             if let Some(idx) = get_index(pos.0.x, pos.0.y, pos.0.z) {
                 shape[idx] = true;
             }
         }
 
-        let mut to_check: [JavaBlockPosHashSet; 7] = Default::default();
-
-        for pos in logs {
-            to_check[0].insert(*pos);
-        }
-
-        let mut smallest_distance = 0;
-
-        loop {
-            while smallest_distance >= 7 || !to_check[smallest_distance].is_empty() {
-                if smallest_distance >= 7 {
-                    Self::update_shape_at_edge(
-                        chunk, &shape, min_x, min_y, min_z, x_span, y_span, z_span,
-                    );
-                    return;
-                }
-
-                let Some(pos) = to_check[smallest_distance].pop_first() else {
-                    break;
-                };
-
-                if let Some(idx) = get_index(pos.0.x, pos.0.y, pos.0.z) {
-                    if smallest_distance != 0 {
-                        let (block, state) = chunk.get_block_and_state(&pos);
-                        if OakLeavesLikeProperties::handles_block_id(block.id) {
-                            let mut props = OakLeavesLikeProperties::from_state_id(state.id);
-                            props.distance = smallest_distance as u8;
-                            let new_state = &block.states[props.to_index() as usize];
-                            chunk.set_block_state(&pos.0, new_state);
-                        }
+        // Each round sets the leaves one block further from the logs. A leaf that is already
+        // closer to something else keeps its distance.
+        let mut to_check = logs.to_vec();
+        for neighbor_distance in 1..7u8 {
+            let mut next_to_check = Vec::new();
+            for pos in to_check {
+                for direction in pumpkin_data::BlockDirection::all() {
+                    let neighbor_pos = pos.offset(direction.to_offset());
+                    let Some(idx) = get_index(neighbor_pos.0.x, neighbor_pos.0.y, neighbor_pos.0.z)
+                        .filter(|&idx| !shape[idx])
+                    else {
+                        continue;
+                    };
+                    let (block, state) = chunk.get_block_and_state(&neighbor_pos);
+                    if leaf_distance_at(block, state)
+                        .is_none_or(|distance| distance < neighbor_distance)
+                    {
+                        continue;
                     }
-
+                    let mut props = OakLeavesLikeProperties::from_state_id(state.id);
+                    props.distance = neighbor_distance;
+                    chunk
+                        .set_block_state(&neighbor_pos.0, &block.states[props.to_index() as usize]);
                     shape[idx] = true;
-
-                    for direction in pumpkin_data::BlockDirection::all() {
-                        let offset = direction.to_offset();
-                        let neighbor_pos = pos.offset(offset);
-                        if let Some(n_idx) =
-                            get_index(neighbor_pos.0.x, neighbor_pos.0.y, neighbor_pos.0.z)
-                            && !shape[n_idx]
-                        {
-                            let (n_block, n_state) = chunk.get_block_and_state(&neighbor_pos);
-                            if let Some(dist) = leaf_distance_at(n_block, n_state) {
-                                let dist = usize::from(dist);
-                                let new_distance = dist.min(smallest_distance + 1);
-                                if new_distance < 7 {
-                                    to_check[new_distance].insert(neighbor_pos);
-                                    smallest_distance = smallest_distance.min(new_distance);
-                                }
-                            }
-                        }
-                    }
+                    next_to_check.push(neighbor_pos);
                 }
             }
-
-            smallest_distance += 1;
+            to_check = next_to_check;
         }
+
+        // Leaves no log reaches still update their neighbours.
+        for pos in foliage {
+            if let Some(idx) = get_index(pos.0.x, pos.0.y, pos.0.z) {
+                shape[idx] = true;
+            }
+        }
+
+        Self::update_shape_at_edge(chunk, &shape, min_x, min_y, min_z, x_span, y_span, z_span);
     }
 
     #[expect(clippy::too_many_arguments)]

@@ -322,7 +322,7 @@ impl RandomOffsetPlacementModifier {
 
 /// Vanilla's `CuboidPlacement`: every block of a box from the origin to the drawn sizes.
 ///
-/// The sizes are inclusive and drawn once per origin; blocks on two or more faces (edges) or on
+/// The sizes are drawn once per origin; blocks on two or more faces (edges) or on
 /// none (interior) can be left out.
 pub struct CuboidPlacementModifier {
     pub xz_size: IntProvider,
@@ -342,12 +342,12 @@ impl CuboidPlacementModifier {
         let width = self.xz_size.get(random);
         let length = self.xz_size.get(random);
         let mut positions = Vec::new();
-        for x in 0..=width {
-            for y in 0..=height {
-                for z in 0..=length {
-                    let faces = u8::from(x == 0 || x == width)
-                        + u8::from(y == 0 || y == height)
-                        + u8::from(z == 0 || z == length);
+        for x in 0..width {
+            for y in 0..height {
+                for z in 0..length {
+                    let faces = u8::from(x == 0 || x == width - 1)
+                        + u8::from(y == 0 || y == height - 1)
+                        + u8::from(z == 0 || z == length - 1);
                     if (self.include_edges || faces < 2) && (self.include_interior || faces > 0) {
                         positions.push(BlockPos::new(pos.0.x + x, pos.0.y + y, pos.0.z + z));
                     }

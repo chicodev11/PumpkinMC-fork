@@ -6,7 +6,7 @@ use pumpkin_util::{
 use crate::generation::proto_chunk::GenerationCache;
 use crate::world::WorldPortalExt;
 
-use super::ore::{OreFeature, OreTarget};
+use super::ore::{OreFeature, OreTarget, matching_target};
 
 pub struct ScatteredOreFeature {
     pub size: i32,
@@ -41,18 +41,15 @@ impl ScatteredOreFeature {
 
             let block_state = GenerationCache::get_block_state(chunk, &target_pos.0);
 
-            for target in &self.targets {
-                if OreFeature::should_place(
+            if let Some(target) = matching_target(&self.targets, block_state, &target_pos, random)
+                && OreFeature::check_air_exposure(
                     self.discard_chance_on_air_exposure,
                     chunk,
-                    block_state,
                     random,
-                    target,
                     &target_pos,
-                ) {
-                    chunk.set_block_state(&target_pos.0, target.state);
-                    break;
-                }
+                )
+            {
+                chunk.set_block_state(&target_pos.0, target.state);
             }
         }
 

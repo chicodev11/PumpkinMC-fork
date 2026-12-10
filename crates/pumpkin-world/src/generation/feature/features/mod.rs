@@ -134,16 +134,6 @@ impl JavaBlockPosHashSet {
         self.len
     }
 
-    pub fn pop_first(&mut self) -> Option<BlockPos> {
-        for bucket in &mut self.buckets {
-            if !bucket.is_empty() {
-                self.len -= 1;
-                return Some(bucket.remove(0).1);
-            }
-        }
-        None
-    }
-
     pub fn iter(&self) -> impl Iterator<Item = &BlockPos> {
         self.buckets
             .iter()
