@@ -6205,7 +6205,9 @@ impl LivingEntity {
                         } else {
                             (Sound::ItemChorusFruitTeleport, SoundCategory::Players)
                         };
-                        world.play_sound(sound, category, &destination);
+                        if !self.entity.is_silent() {
+                            world.play_sound(sound, category, &destination);
+                        }
                         if *directional_particles {
                             // Level event 2017 from the old block toward the new one,
                             // `BlockUtil.clampedPackDifferenceInPosition(from, to, 127, 127, 127)`.

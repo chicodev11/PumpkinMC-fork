@@ -438,6 +438,10 @@ fn try_place_liquid(
     }
 
     if bucket_evaporates(item, world, &place_pos) {
+        // 26.4: `level.isInValidBounds(pos)`, otherwise nothing is emptied.
+        if !world.is_in_build_limit(place_pos) {
+            return None;
+        }
         play_bucket_evaporation(world, place_pos, player);
         return Some(place_pos);
     }

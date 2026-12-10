@@ -2323,7 +2323,9 @@ impl Player {
             } else {
                 Sound::ItemMaceSmashAir
             };
-            world.play_sound(sound, SoundCategory::Players, &attacker.pos.load());
+            if !attacker.is_silent() {
+                world.play_sound(sound, SoundCategory::Players, &attacker.pos.load());
+            }
             mace_smash_knockback(world, self, victim.as_ref());
         }
         // Vanilla `ItemStack.hurtEnemy`: a weapon that hit a living target counts as used.
