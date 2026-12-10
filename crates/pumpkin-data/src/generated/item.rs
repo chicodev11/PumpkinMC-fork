@@ -8593,7 +8593,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:black_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -8605,7 +8605,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -9230,7 +9230,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:black_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -9239,7 +9239,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -10862,7 +10862,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:blue_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -10874,7 +10874,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -11578,7 +11578,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:blue_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -11587,7 +11587,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -14500,7 +14500,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:brown_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -14512,7 +14512,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -15216,7 +15216,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:brown_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -15225,7 +15225,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -18207,7 +18207,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGeneric),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGeneric)),
                     asset_id: None,
                     camera_overlay: Some(Cow::Borrowed("minecraft:misc/pumpkinblur")),
                     allowed_entities: None,
@@ -18216,7 +18216,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (
@@ -18622,7 +18622,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::FEET,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipChain),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipChain)),
                     asset_id: Some(Cow::Borrowed("minecraft:chainmail")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -18631,7 +18631,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 12 }),
@@ -18737,7 +18737,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::CHEST,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipChain),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipChain)),
                     asset_id: Some(Cow::Borrowed("minecraft:chainmail")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -18746,7 +18746,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 12 }),
@@ -18852,7 +18852,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipChain),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipChain)),
                     asset_id: Some(Cow::Borrowed("minecraft:chainmail")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -18861,7 +18861,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 12 }),
@@ -18967,7 +18967,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::LEGS,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipChain),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipChain)),
                     asset_id: Some(Cow::Borrowed("minecraft:chainmail")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -18976,7 +18976,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 12 }),
@@ -26294,7 +26294,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::FEET,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipCopper),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipCopper)),
                     asset_id: Some(Cow::Borrowed("minecraft:copper")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -26303,7 +26303,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 8 }),
@@ -26628,7 +26628,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::CHEST,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipCopper),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipCopper)),
                     asset_id: Some(Cow::Borrowed("minecraft:copper")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -26637,7 +26637,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 8 }),
@@ -27051,7 +27051,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipCopper),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipCopper)),
                     asset_id: Some(Cow::Borrowed("minecraft:copper")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -27060,7 +27060,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 8 }),
@@ -27296,7 +27296,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHorseArmor),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHorseArmor)),
                     asset_id: Some(Cow::Borrowed("minecraft:copper")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_horse_armor"))),
@@ -27305,7 +27305,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemHorseArmorUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemHorseArmorUnequip)),
                 },
             ),
             (
@@ -27556,7 +27556,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::LEGS,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipCopper),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipCopper)),
                     asset_id: Some(Cow::Borrowed("minecraft:copper")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -27565,7 +27565,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 8 }),
@@ -27669,7 +27669,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipNautilus),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipNautilus)),
                     asset_id: Some(Cow::Borrowed("minecraft:copper")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_nautilus_armor"))),
@@ -27678,7 +27678,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemArmorUnequipNautilus),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemArmorUnequipNautilus)),
                 },
             ),
             (
@@ -29517,7 +29517,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGeneric),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGeneric)),
                     asset_id: None,
                     camera_overlay: None,
                     allowed_entities: None,
@@ -29526,7 +29526,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (
@@ -31977,7 +31977,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:cyan_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -31989,7 +31989,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -32614,7 +32614,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:cyan_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -32623,7 +32623,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -38478,7 +38478,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::FEET,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipDiamond),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipDiamond)),
                     asset_id: Some(Cow::Borrowed("minecraft:diamond")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -38487,7 +38487,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 10 }),
@@ -38593,7 +38593,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::CHEST,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipDiamond),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipDiamond)),
                     asset_id: Some(Cow::Borrowed("minecraft:diamond")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -38602,7 +38602,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 10 }),
@@ -38708,7 +38708,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipDiamond),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipDiamond)),
                     asset_id: Some(Cow::Borrowed("minecraft:diamond")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -38717,7 +38717,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 10 }),
@@ -38953,7 +38953,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHorseArmor),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHorseArmor)),
                     asset_id: Some(Cow::Borrowed("minecraft:diamond")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_horse_armor"))),
@@ -38962,7 +38962,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemHorseArmorUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemHorseArmorUnequip)),
                 },
             ),
             (
@@ -39061,7 +39061,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::LEGS,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipDiamond),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipDiamond)),
                     asset_id: Some(Cow::Borrowed("minecraft:diamond")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -39070,7 +39070,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 10 }),
@@ -39174,7 +39174,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipNautilus),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipNautilus)),
                     asset_id: Some(Cow::Borrowed("minecraft:diamond")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_nautilus_armor"))),
@@ -39183,7 +39183,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemArmorUnequipNautilus),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemArmorUnequipNautilus)),
                 },
             ),
             (
@@ -40785,7 +40785,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGeneric),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGeneric)),
                     asset_id: None,
                     camera_overlay: None,
                     allowed_entities: None,
@@ -40794,7 +40794,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (
@@ -41658,7 +41658,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::CHEST,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipElytra),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipElytra)),
                     asset_id: Some(Cow::Borrowed("minecraft:elytra")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -41667,7 +41667,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (
@@ -48964,7 +48964,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::FEET,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGold),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGold)),
                     asset_id: Some(Cow::Borrowed("minecraft:gold")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -48973,7 +48973,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 25 }),
@@ -49170,7 +49170,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::CHEST,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGold),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGold)),
                     asset_id: Some(Cow::Borrowed("minecraft:gold")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -49179,7 +49179,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 25 }),
@@ -49358,7 +49358,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGold),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGold)),
                     asset_id: Some(Cow::Borrowed("minecraft:gold")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -49367,7 +49367,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 25 }),
@@ -49603,7 +49603,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHorseArmor),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHorseArmor)),
                     asset_id: Some(Cow::Borrowed("minecraft:gold")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_horse_armor"))),
@@ -49612,7 +49612,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemHorseArmorUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemHorseArmorUnequip)),
                 },
             ),
             (
@@ -49711,7 +49711,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::LEGS,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGold),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGold)),
                     asset_id: Some(Cow::Borrowed("minecraft:gold")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -49720,7 +49720,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 25 }),
@@ -49824,7 +49824,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipNautilus),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipNautilus)),
                     asset_id: Some(Cow::Borrowed("minecraft:gold")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_nautilus_armor"))),
@@ -49833,7 +49833,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemArmorUnequipNautilus),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemArmorUnequipNautilus)),
                 },
             ),
             (
@@ -51207,7 +51207,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:gray_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -51219,7 +51219,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -51844,7 +51844,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:gray_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -51853,7 +51853,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -52783,7 +52783,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:green_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -52795,7 +52795,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -53420,7 +53420,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:green_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -53429,7 +53429,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -57302,7 +57302,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::FEET,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipIron),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipIron)),
                     asset_id: Some(Cow::Borrowed("minecraft:iron")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -57311,7 +57311,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 9 }),
@@ -57490,7 +57490,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::CHEST,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipIron),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipIron)),
                     asset_id: Some(Cow::Borrowed("minecraft:iron")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -57499,7 +57499,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 9 }),
@@ -57758,7 +57758,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipIron),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipIron)),
                     asset_id: Some(Cow::Borrowed("minecraft:iron")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -57767,7 +57767,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 9 }),
@@ -58003,7 +58003,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHorseArmor),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHorseArmor)),
                     asset_id: Some(Cow::Borrowed("minecraft:iron")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_horse_armor"))),
@@ -58012,7 +58012,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemHorseArmorUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemHorseArmorUnequip)),
                 },
             ),
             (
@@ -58190,7 +58190,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::LEGS,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipIron),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipIron)),
                     asset_id: Some(Cow::Borrowed("minecraft:iron")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -58199,7 +58199,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 9 }),
@@ -58303,7 +58303,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipNautilus),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipNautilus)),
                     asset_id: Some(Cow::Borrowed("minecraft:iron")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_nautilus_armor"))),
@@ -58312,7 +58312,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemArmorUnequipNautilus),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemArmorUnequipNautilus)),
                 },
             ),
             (
@@ -62134,7 +62134,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::FEET,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipLeather),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipLeather)),
                     asset_id: Some(Cow::Borrowed("minecraft:leather")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -62143,7 +62143,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 15 }),
@@ -62249,7 +62249,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::CHEST,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipLeather),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipLeather)),
                     asset_id: Some(Cow::Borrowed("minecraft:leather")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -62258,7 +62258,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 15 }),
@@ -62364,7 +62364,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipLeather),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipLeather)),
                     asset_id: Some(Cow::Borrowed("minecraft:leather")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -62373,7 +62373,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 15 }),
@@ -62477,7 +62477,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHorseArmor),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHorseArmor)),
                     asset_id: Some(Cow::Borrowed("minecraft:leather")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_horse_armor"))),
@@ -62486,7 +62486,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemHorseArmorUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemHorseArmorUnequip)),
                 },
             ),
             (
@@ -62585,7 +62585,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::LEGS,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipLeather),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipLeather)),
                     asset_id: Some(Cow::Borrowed("minecraft:leather")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -62594,7 +62594,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 15 }),
@@ -63222,7 +63222,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:light_blue_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -63234,7 +63234,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -63859,7 +63859,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:light_blue_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -63868,7 +63868,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -64798,7 +64798,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:light_gray_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -64810,7 +64810,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -65435,7 +65435,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:light_gray_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -65444,7 +65444,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -66742,7 +66742,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:lime_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -66754,7 +66754,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -67379,7 +67379,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:lime_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -67388,7 +67388,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -68756,7 +68756,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:magenta_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -68768,7 +68768,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -69393,7 +69393,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:magenta_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -69402,7 +69402,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -77557,7 +77557,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::FEET,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipNetherite),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipNetherite)),
                     asset_id: Some(Cow::Borrowed("minecraft:netherite")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -77566,7 +77566,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 15 }),
@@ -77686,7 +77686,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::CHEST,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipNetherite),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipNetherite)),
                     asset_id: Some(Cow::Borrowed("minecraft:netherite")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -77695,7 +77695,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 15 }),
@@ -77815,7 +77815,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipNetherite),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipNetherite)),
                     asset_id: Some(Cow::Borrowed("minecraft:netherite")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -77824,7 +77824,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 15 }),
@@ -78080,7 +78080,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHorseArmor),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHorseArmor)),
                     asset_id: Some(Cow::Borrowed("minecraft:netherite")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_horse_armor"))),
@@ -78089,7 +78089,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemHorseArmorUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemHorseArmorUnequip)),
                 },
             ),
             (
@@ -78287,7 +78287,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::LEGS,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipNetherite),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipNetherite)),
                     asset_id: Some(Cow::Borrowed("minecraft:netherite")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -78296,7 +78296,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 15 }),
@@ -78414,7 +78414,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipNautilus),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipNautilus)),
                     asset_id: Some(Cow::Borrowed("minecraft:netherite")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_wear_nautilus_armor"))),
@@ -78423,7 +78423,7 @@ impl Item {
                     damage_on_hurt: false,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemArmorUnequipNautilus),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemArmorUnequipNautilus)),
                 },
             ),
             (
@@ -81880,7 +81880,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:orange_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -81892,7 +81892,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -82517,7 +82517,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:orange_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -82526,7 +82526,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -87716,7 +87716,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGeneric),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGeneric)),
                     asset_id: None,
                     camera_overlay: None,
                     allowed_entities: None,
@@ -87725,7 +87725,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (
@@ -88280,7 +88280,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:pink_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -88292,7 +88292,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -88917,7 +88917,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:pink_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -88926,7 +88926,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -90006,7 +90006,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGeneric),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGeneric)),
                     asset_id: None,
                     camera_overlay: None,
                     allowed_entities: None,
@@ -90015,7 +90015,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (
@@ -97426,7 +97426,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:purple_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -97438,7 +97438,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -98063,7 +98063,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:purple_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -98072,7 +98072,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -100892,7 +100892,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:red_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -100904,7 +100904,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -101529,7 +101529,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:red_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -101538,7 +101538,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -104691,7 +104691,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::SADDLE,
-                    equip_sound: IdOr::Id(Sound::EntityHorseSaddle),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHorseSaddle)),
                     asset_id: Some(Cow::Borrowed("minecraft:saddle")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_saddle"))),
@@ -104700,7 +104700,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemSaddleUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemSaddleUnequip)),
                 },
             ),
             (
@@ -106807,7 +106807,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::OFF_HAND,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGeneric),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGeneric)),
                     asset_id: None,
                     camera_overlay: None,
                     allowed_entities: None,
@@ -106816,7 +106816,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (BannerPatterns, &BannerPatternsImpl::EMPTY),
@@ -107603,7 +107603,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGeneric),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGeneric)),
                     asset_id: None,
                     camera_overlay: None,
                     allowed_entities: None,
@@ -107612,7 +107612,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (
@@ -121751,7 +121751,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipTurtle),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipTurtle)),
                     asset_id: Some(Cow::Borrowed("minecraft:turtle_scute")),
                     camera_overlay: None,
                     allowed_entities: None,
@@ -121760,7 +121760,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (Enchantable, &EnchantableImpl { value: 9 }),
@@ -130634,7 +130634,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:white_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -130646,7 +130646,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -131271,7 +131271,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:white_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -131280,7 +131280,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -132367,7 +132367,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGeneric),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGeneric)),
                     asset_id: None,
                     camera_overlay: None,
                     allowed_entities: None,
@@ -132376,7 +132376,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (
@@ -132635,7 +132635,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipWolf),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipWolf)),
                     asset_id: Some(Cow::Borrowed("minecraft:armadillo_scute")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -132646,7 +132646,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemArmorUnequipWolf),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemArmorUnequipWolf)),
                 },
             ),
             (
@@ -134231,7 +134231,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityLlamaSwag),
+                    equip_sound: Some(IdOr::Id(Sound::EntityLlamaSwag)),
                     asset_id: Some(Cow::Borrowed("minecraft:yellow_carpet")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::IDs(Cow::Borrowed(&[
@@ -134243,7 +134243,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::ItemLlamaCarpetUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemLlamaCarpetUnequip)),
                 },
             ),
             (
@@ -134868,7 +134868,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::BODY,
-                    equip_sound: IdOr::Id(Sound::EntityHappyGhastEquip),
+                    equip_sound: Some(IdOr::Id(Sound::EntityHappyGhastEquip)),
                     asset_id: Some(Cow::Borrowed("minecraft:yellow_harness")),
                     camera_overlay: None,
                     allowed_entities: Some(IDSet::Tag(Cow::Borrowed("can_equip_harness"))),
@@ -134877,7 +134877,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: true,
                     can_be_sheared: true,
-                    shearing_sound: IdOr::Id(Sound::EntityHappyGhastUnequip),
+                    shearing_sound: Some(IdOr::Id(Sound::EntityHappyGhastUnequip)),
                 },
             ),
             (
@@ -135663,7 +135663,7 @@ impl Item {
                 Equippable,
                 &EquippableImpl {
                     slot: &EquipmentSlot::HEAD,
-                    equip_sound: IdOr::Id(Sound::ItemArmorEquipGeneric),
+                    equip_sound: Some(IdOr::Id(Sound::ItemArmorEquipGeneric)),
                     asset_id: None,
                     camera_overlay: None,
                     allowed_entities: None,
@@ -135672,7 +135672,7 @@ impl Item {
                     damage_on_hurt: true,
                     equip_on_interact: false,
                     can_be_sheared: false,
-                    shearing_sound: IdOr::Id(Sound::ItemShearsSnip),
+                    shearing_sound: Some(IdOr::Id(Sound::ItemShearsSnip)),
                 },
             ),
             (

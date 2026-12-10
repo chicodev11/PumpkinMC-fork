@@ -2479,9 +2479,10 @@ impl Player {
         if !entity.is_silent()
             && let Some(equippable) = equippable
             && std::mem::discriminant(equippable.slot) == std::mem::discriminant(slot)
+            && let Some(equip_sound) = &equippable.equip_sound
         {
             self.world().play_sound_event(
-                &equippable.equip_sound,
+                equip_sound,
                 SoundCategory::Players,
                 &self.position(),
             );

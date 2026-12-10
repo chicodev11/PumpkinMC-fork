@@ -2132,7 +2132,11 @@ pub trait Mob: EntityBase + Send + Sync {
                 item_id,
             },
         );
-        world.play_sound_event(&shearing_sound, SoundCategory::Neutral, &entity.pos.load());
+        if let Some(sound) = &shearing_sound
+            && !entity.is_silent()
+        {
+            world.play_sound_event(sound, SoundCategory::Neutral, &entity.pos.load());
+        }
         Some(true)
     }
 

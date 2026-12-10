@@ -5182,8 +5182,12 @@ impl World {
         }
 
         let block_count = explosion.explode(self);
-        let particle = explosion.particle();
-        let sound = IdOr::<SoundEvent>::Id(explosion.sound() as u16);
+        let particle = explosion
+            .particle()
+            .map(|particle| VarInt(particle as i32));
+        let sound = explosion
+            .sound()
+            .map(|sound| IdOr::<SoundEvent>::Id(sound as u16));
         let block_particles: Vec<_> = explosion
             .block_particles()
             .into_iter()
@@ -5202,7 +5206,7 @@ impl World {
                     power,
                     block_count as i32,
                     knockback,
-                    VarInt(particle as i32),
+                    particle,
                     sound.clone(),
                 )
                 .with_block_particles(block_particles.clone()),

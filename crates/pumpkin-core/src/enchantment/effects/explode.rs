@@ -104,9 +104,9 @@ impl super::EnchantmentEntityEffectExt for ExplodeEffect {
         )
         .with_damage_calculator(calculator)
         .with_particles_and_sound(
-            self.small_particle.unwrap_or(Particle::Explosion),
-            self.large_particle.unwrap_or(Particle::ExplosionEmitter),
-            self.sound.unwrap_or(Sound::EntityGenericExplode),
+            self.small_particle,
+            self.large_particle,
+            self.sound,
         );
         if let Some(damage_type) = self.damage_type {
             explosion = explosion.with_damage_type(*damage_type);

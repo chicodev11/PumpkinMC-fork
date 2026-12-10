@@ -668,7 +668,8 @@ impl DataComponentImpl for EnchantableImpl {
 #[derive(Clone, Hash, PartialEq)]
 pub struct EquippableImpl {
     pub slot: &'static EquipmentSlot,
-    pub equip_sound: IdOr<SoundEvent>,
+    /// Optional since 26.4 (`Equippable.equipSound`); none plays no sound.
+    pub equip_sound: Option<IdOr<SoundEvent>>,
     pub asset_id: Option<Cow<'static, str>>,
     pub camera_overlay: Option<Cow<'static, str>>,
     pub allowed_entities: Option<IDSet<EntityType>>,
@@ -677,7 +678,8 @@ pub struct EquippableImpl {
     pub damage_on_hurt: bool,
     pub equip_on_interact: bool,
     pub can_be_sheared: bool,
-    pub shearing_sound: IdOr<SoundEvent>,
+    /// Optional since 26.4 (`Equippable.shearingSound`); none plays no sound.
+    pub shearing_sound: Option<IdOr<SoundEvent>>,
 }
 impl EquippableImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {
@@ -694,8 +696,12 @@ impl EquippableImpl {
         let damage_on_hurt = compound.get_bool("damage_on_hurt").unwrap_or(true);
         let equip_on_interact = compound.get_bool("equip_on_interact").unwrap_or(false);
         let can_be_sheared = compound.get_bool("can_be_sheared").unwrap_or(false);
-        let equip_sound = get_idor(compound, "equip_sound", Sound::ItemArmorEquipGeneric);
-        let shearing_sound = get_idor(compound, "shearing_sound", Sound::ItemShearsSnip);
+        let equip_sound = compound
+            .get("equip_sound")
+            .map(|_| get_idor(compound, "equip_sound", Sound::ItemArmorEquipGeneric));
+        let shearing_sound = compound
+            .get("shearing_sound")
+            .map(|_| get_idor(compound, "shearing_sound", Sound::ItemShearsSnip));
         let allowed_entities = if let Some(nbt) = compound.get("allowed_entities") {
             IDSet::<EntityType>::read(nbt)
         } else {
@@ -721,7 +727,10 @@ impl DataComponentImpl for EquippableImpl {
         let mut digest = Digest::new();
         digest.update(&[16u8]);
         digest.update(&get_i32_hash(self.slot.get_slot_index()).to_le_bytes());
-        digest.update(&get_idor_hash(&self.equip_sound).to_le_bytes());
+        if let Some(sound) = &self.equip_sound {
+            digest.update(&[4u8]);
+            digest.update(&get_idor_hash(sound).to_le_bytes());
+        }
         if let Some(asset) = &self.asset_id {
             digest.update(&[1u8]);
             digest.update(&get_str_hash(asset).to_le_bytes());
@@ -739,14 +748,21 @@ impl DataComponentImpl for EquippableImpl {
         digest.update(&[self.damage_on_hurt as u8]);
         digest.update(&[self.equip_on_interact as u8]);
         digest.update(&[self.can_be_sheared as u8]);
-        digest.update(&get_idor_hash(&self.shearing_sound).to_le_bytes());
+        if let Some(sound) = &self.shearing_sound {
+            digest.update(&[5u8]);
+            digest.update(&get_idor_hash(sound).to_le_bytes());
+        }
         digest.finalize() as i32
     }
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
         compound.put_string("slot", self.slot.to_name().to_string());
-        put_idor(&mut compound, "equip_sound", &self.equip_sound);
-        put_idor(&mut compound, "shearing_sound", &self.shearing_sound);
+        if let Some(sound) = &self.equip_sound {
+            put_idor(&mut compound, "equip_sound", sound);
+        }
+        if let Some(sound) = &self.shearing_sound {
+            put_idor(&mut compound, "shearing_sound", sound);
+        }
         if let Some(asset_id) = &self.asset_id {
             compound.put_string("asset_id", asset_id.to_string());
         }

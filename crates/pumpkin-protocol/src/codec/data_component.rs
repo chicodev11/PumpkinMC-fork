@@ -595,17 +595,32 @@ impl DataComponentCodec<Self> for ConsumableImpl {
     }
 }
 
+/// Vanilla `SoundEvent.STREAM_CODEC`.
+fn write_sound<W: NetworkWriteExt>(
+    seq: &mut W,
+    sound: &IdOr<SoundEvent>,
+) -> Result<(), WritingError> {
+    crate::IdOr::<crate::SoundEvent>::write(&data_to_proto_sound(sound), seq, |w, e| {
+        w.write_string(&e.sound_name)?;
+        w.write_option(&e.range, |w2, r| w2.write_f32(*r))
+    })
+}
+
+fn read_sound<R: NetworkReadExt>(seq: &mut R) -> Result<IdOr<SoundEvent>, ReadingError> {
+    let sound = crate::IdOr::<crate::SoundEvent>::read(seq, |r| {
+        let sound_name = r.get_str()?.into();
+        let range = r.get_option(NetworkReadExt::get_f32)?;
+        Ok(crate::SoundEvent { sound_name, range })
+    })?;
+    proto_to_data_sound(&sound)
+        .ok_or_else(|| ReadingError::Message("Invalid sound in EquippableImpl".into()))
+}
+
 impl DataComponentCodec<Self> for EquippableImpl {
     fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
         seq.write_var_int(&VarInt(self.slot.get_slot_index()))?;
-        crate::IdOr::<crate::SoundEvent>::write(
-            &data_to_proto_sound(&self.equip_sound),
-            seq,
-            |w, e| {
-                w.write_string(&e.sound_name)?;
-                w.write_option(&e.range, |w2, r| w2.write_f32(*r))
-            },
-        )?;
+        // 26.4: `SoundEvent.STREAM_CODEC.apply(ByteBufCodecs::optional)`
+        seq.write_option(&self.equip_sound, write_sound)?;
 
         seq.write_bool(self.asset_id.is_some())?;
         if let Some(asset) = &self.asset_id {
@@ -627,14 +642,7 @@ impl DataComponentCodec<Self> for EquippableImpl {
         seq.write_bool(self.damage_on_hurt)?;
         seq.write_bool(self.equip_on_interact)?;
         seq.write_bool(self.can_be_sheared)?;
-        crate::IdOr::<crate::SoundEvent>::write(
-            &data_to_proto_sound(&self.shearing_sound),
-            seq,
-            |w, e| {
-                w.write_string(&e.sound_name)?;
-                w.write_option(&e.range, |w2, r| w2.write_f32(*r))
-            },
-        )
+        seq.write_option(&self.shearing_sound, write_sound)
     }
 
     fn deserialize(seq: &mut impl NetworkReadExt) -> Result<Self, ReadingError> {
@@ -642,14 +650,7 @@ impl DataComponentCodec<Self> for EquippableImpl {
         let slot = EquipmentSlot::from_slot_index(slot_index).ok_or(ReadingError::Message(
             format!("Invalid equipment slot index {slot_index}"),
         ))?;
-        let equip_sound = proto_to_data_sound(&crate::IdOr::<crate::SoundEvent>::read(seq, |r| {
-            let sound_name = r.get_str()?.into();
-            let range = r.get_option(NetworkReadExt::get_f32)?;
-            Ok(crate::SoundEvent { sound_name, range })
-        })?)
-        .ok_or(ReadingError::Message(
-            "Invalid sound in EquippableImpl".into(),
-        ))?;
+        let equip_sound = seq.get_option(read_sound)?;
 
         let asset_id = if seq.get_bool()? {
             Some(Cow::Owned(seq.get_str()?.into()))
@@ -676,15 +677,7 @@ impl DataComponentCodec<Self> for EquippableImpl {
         let damage_on_hurt = seq.get_bool()?;
         let equip_on_interact = seq.get_bool()?;
         let can_be_sheared = seq.get_bool()?;
-        let shearing_sound =
-            proto_to_data_sound(&crate::IdOr::<crate::SoundEvent>::read(seq, |r| {
-                let sound_name = r.get_str()?.into();
-                let range = r.get_option(NetworkReadExt::get_f32)?;
-                Ok(crate::SoundEvent { sound_name, range })
-            })?)
-            .ok_or(ReadingError::Message(
-                "Invalid shearing sound in EquippableImpl".into(),
-            ))?;
+        let shearing_sound = seq.get_option(read_sound)?;
 
         Ok(Self {
             slot,

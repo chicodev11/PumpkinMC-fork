@@ -283,9 +283,9 @@ pub struct Explosion<'a> {
     fire: bool,
     source_entity_id: Option<i32>,
     damage_type: DamageType,
-    small_particle: Particle,
-    large_particle: Particle,
-    sound: Sound,
+    small_particle: Option<Particle>,
+    large_particle: Option<Particle>,
+    sound: Option<Sound>,
     from_wind_charge: bool,
     /// Vanilla `DEFAULT_EXPLOSION_BLOCK_PARTICLES`; gust explosions send none.
     block_particles: bool,
@@ -308,9 +308,9 @@ impl<'a> Explosion<'a> {
             fire: false,
             source_entity_id: None,
             damage_type: DamageType::EXPLOSION,
-            small_particle: Particle::Explosion,
-            large_particle: Particle::ExplosionEmitter,
-            sound: Sound::EntityGenericExplode,
+            small_particle: Some(Particle::Explosion),
+            large_particle: Some(Particle::ExplosionEmitter),
+            sound: Some(Sound::EntityGenericExplode),
             from_wind_charge: false,
             block_particles: true,
             hit_players: std::sync::Mutex::new(Vec::new()),
@@ -431,15 +431,15 @@ impl<'a> Explosion<'a> {
     }
 
     #[must_use]
-    pub const fn with_particles_and_sound(
+    pub fn with_particles_and_sound(
         mut self,
-        small_particle: Particle,
-        large_particle: Particle,
-        sound: Sound,
+        small_particle: impl Into<Option<Particle>>,
+        large_particle: impl Into<Option<Particle>>,
+        sound: impl Into<Option<Sound>>,
     ) -> Self {
-        self.small_particle = small_particle;
-        self.large_particle = large_particle;
-        self.sound = sound;
+        self.small_particle = small_particle.into();
+        self.large_particle = large_particle.into();
+        self.sound = sound.into();
         // Wind charges and wind bursts pass `WeightedList.of()`.
         self.block_particles = false;
         self
@@ -458,7 +458,7 @@ impl<'a> Explosion<'a> {
     }
 
     #[must_use]
-    pub const fn particle(&self) -> Particle {
+    pub const fn particle(&self) -> Option<Particle> {
         if self.is_small() {
             self.small_particle
         } else {
@@ -466,9 +466,11 @@ impl<'a> Explosion<'a> {
         }
     }
 
+    /// The sound of the explosion; a silent source plays none.
     #[must_use]
-    pub const fn sound(&self) -> Sound {
+    pub fn sound(&self) -> Option<Sound> {
         self.sound
+            .filter(|_| !self.source.is_some_and(|s| s.get_entity().is_silent()))
     }
 
     /// Vanilla `Level.DEFAULT_EXPLOSION_BLOCK_PARTICLES`: poof (scaling 0.5) and smoke, weight
@@ -1150,8 +1152,8 @@ mod tests {
             Sound::EntityWindChargeWindBurst,
         );
         assert!(!explosion.is_small());
-        assert_eq!(explosion.particle(), Particle::GustEmitterLarge);
-        assert_eq!(explosion.sound(), Sound::EntityWindChargeWindBurst);
+        assert_eq!(explosion.particle(), Some(Particle::GustEmitterLarge));
+        assert_eq!(explosion.sound(), Some(Sound::EntityWindChargeWindBurst));
 
         let calc = SimpleExplosionDamageCalculator::new(
             true,

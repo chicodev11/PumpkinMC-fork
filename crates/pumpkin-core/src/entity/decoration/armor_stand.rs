@@ -213,10 +213,11 @@ impl ArmorStandEntity {
             && let Some(equippable) =
                 stack.get_data_component::<pumpkin_data::data_component_impl::EquippableImpl>()
             && equippable.slot == slot
+            && let Some(equip_sound) = &equippable.equip_sound
         {
             let entity = &self.living_entity.entity;
             entity.world.load().play_sound_event(
-                &equippable.equip_sound,
+                equip_sound,
                 SoundCategory::Neutral,
                 &entity.pos.load(),
             );

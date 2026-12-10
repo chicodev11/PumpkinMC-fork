@@ -528,7 +528,7 @@ pub trait AbstractHorse: Animal + AgeableMob {
         stack.decrement_unless_creative(player.gamemode.load(), 1);
         let equip_sound = equipped
             .get_data_component::<EquippableImpl>()
-            .map(|equippable| equippable.equip_sound.clone());
+            .and_then(|equippable| equippable.equip_sound.clone());
         self.get_mob_entity()
             .set_item_slot_and_drop_when_killed(&EquipmentSlot::BODY, equipped);
         let entity = self.get_entity();

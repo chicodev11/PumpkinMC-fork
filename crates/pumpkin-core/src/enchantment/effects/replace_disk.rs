@@ -140,6 +140,11 @@ impl ReplaceDisk {
         entity: Option<&crate::entity::Entity>,
         position: Vector3<f64>,
     ) {
+        if entity.is_some_and(|entity| entity.entity_type.mob)
+            && !world.level_info.load().game_rules.mob_griefing
+        {
+            return;
+        }
         let mut changed = false;
         let former = entity.and_then(|entity| world.get_entity_by_id(entity.entity_id));
         for pos in self.iterate_blocks(enchantment_level, position) {

@@ -24,9 +24,11 @@ pub struct CExplosion {
     /// If None, no velocity change is applied.
     pub knockback: Option<Vector3<f64>>,
     /// The ID of the particle to use for the explosion (e.g., `minecraft:explosion_emitter`).
-    pub particle: VarInt,
+    /// Optional since 26.4.
+    pub particle: Option<VarInt>,
     /// The sound to play (e.g., `minecraft:entity.generic.explode`).
-    pub sound: IdOr<SoundEvent>,
+    /// Optional since 26.4.
+    pub sound: Option<IdOr<SoundEvent>>,
     /// Vanilla `blockParticles` (1.21.9+): the weighted debris particles the client picks
     /// from for every destroyed block, as `(particle id, scaling, speed, weight)`.
     /// Only particles without options are supported.
@@ -40,8 +42,8 @@ impl CExplosion {
         radius: f32,
         block_count: i32,
         knockback: Option<Vector3<f64>>,
-        particle: VarInt,
-        sound: IdOr<SoundEvent>,
+        particle: Option<VarInt>,
+        sound: Option<IdOr<SoundEvent>>,
     ) -> Self {
         Self {
             center,
@@ -71,6 +73,16 @@ impl ClientPacket for CExplosion {
         mut write: impl std::io::Write,
         version: &JavaMinecraftVersion,
     ) -> Result<(), crate::ser::WritingError> {
+        // 26.4 moved the knockback to `ClientboundAddEntityMotionPacket` and made the particle and
+        // sound optional.
+        let modern = *version >= JavaMinecraftVersion::V_26_4;
+        let particle = self.particle.or((!modern).then_some(VarInt(0)));
+        let no_sound = IdOr::Value(SoundEvent {
+            sound_name: "minecraft:intentionally_empty".into(),
+            range: None,
+        });
+        let sound = self.sound.as_ref().or((!modern).then_some(&no_sound));
+
         if *version >= JavaMinecraftVersion::V_1_19_3 {
             write.write_f64_be(self.center.x)?;
             write.write_f64_be(self.center.y)?;
@@ -87,9 +99,6 @@ impl ClientPacket for CExplosion {
                 write.write_i32_be(self.block_count)?;
             }
 
-            // 26.4 moved the knockback to `ClientboundAddEntityMotionPacket` and made the
-            // particle and sound optional.
-            let modern = *version >= JavaMinecraftVersion::V_26_4;
             if !modern {
                 write.write_option(&self.knockback, |w, k| {
                     w.write_f64_be(k.x)?;
@@ -100,17 +109,21 @@ impl ClientPacket for CExplosion {
             }
 
             if modern {
-                write.write_bool(true)?;
+                write.write_bool(particle.is_some())?;
             }
-            write.write_var_int(&self.particle)?;
+            if let Some(particle) = &particle {
+                write.write_var_int(particle)?;
+            }
 
             if modern {
-                write.write_bool(true)?;
+                write.write_bool(sound.is_some())?;
             }
-            crate::IdOr::<crate::SoundEvent>::write(&self.sound, &mut write, |w, e| {
-                w.write_string(&e.sound_name)?;
-                w.write_option(&e.range, |w2, r| w2.write_f32_be(*r))
-            })?;
+            if let Some(sound) = sound {
+                crate::IdOr::<crate::SoundEvent>::write(sound, &mut write, |w, e| {
+                    w.write_string(&e.sound_name)?;
+                    w.write_option(&e.range, |w2, r| w2.write_f32_be(*r))
+                })?;
+            }
 
             if *version >= JavaMinecraftVersion::V_1_21_9 {
                 write.write_var_int(&VarInt(self.block_particles.len() as i32))?;
@@ -152,15 +165,16 @@ impl ClientPacket for CExplosion {
                 let small_particle = VarInt(pumpkin_data::particle::Particle::Explosion as i32);
                 write.write_var_int(&small_particle)?;
 
-                write.write_var_int(&self.particle)?;
+                write.write_var_int(&particle.unwrap_or(VarInt(0)))?;
+                let sound = sound.unwrap_or(&no_sound);
 
                 if *version >= JavaMinecraftVersion::V_1_20_5 {
-                    crate::IdOr::<crate::SoundEvent>::write(&self.sound, &mut write, |w, e| {
+                    crate::IdOr::<crate::SoundEvent>::write(sound, &mut write, |w, e| {
                         w.write_string(&e.sound_name)?;
                         w.write_option(&e.range, |w2, r| w2.write_f32_be(*r))
                     })?;
                 } else {
-                    let (sound_name, range) = match &self.sound {
+                    let (sound_name, range) = match sound {
                         IdOr::Id(id) => {
                             let name = pumpkin_data::sound::Sound::NAMES
                                 .get(*id as usize)
@@ -200,8 +214,8 @@ mod tests {
             4.0,
             0,
             None,
-            VarInt(Particle::ExplosionEmitter as i32),
-            IdOr::Id(0),
+            Some(VarInt(Particle::ExplosionEmitter as i32)),
+            Some(IdOr::Id(0)),
         );
         let mut bytes = Vec::new();
         packet.write_packet_data(&mut bytes, &version).unwrap();

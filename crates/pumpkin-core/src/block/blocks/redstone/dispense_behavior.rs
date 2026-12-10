@@ -1674,15 +1674,17 @@ fn equip(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> bool {
             mob_entity
                 .persistence_required
                 .store(true, std::sync::atomic::Ordering::Relaxed);
-            match mob.get_equip_sound(slot) {
-                Some(sound) => ctx.world.play_sound(sound, SoundCategory::Neutral, &pos),
-                None => ctx
-                    .world
-                    .play_sound_event(&equip_sound, SoundCategory::Blocks, &pos),
+            match (mob.get_equip_sound(slot), &equip_sound) {
+                (_, None) => {}
+                (Some(sound), _) => ctx.world.play_sound(sound, SoundCategory::Neutral, &pos),
+                (None, Some(sound)) => {
+                    ctx.world
+                        .play_sound_event(sound, SoundCategory::Blocks, &pos);
+                }
             }
-        } else {
+        } else if let Some(sound) = &equip_sound {
             ctx.world
-                .play_sound_event(&equip_sound, SoundCategory::Blocks, &pos);
+                .play_sound_event(sound, SoundCategory::Blocks, &pos);
         }
 
         return true;

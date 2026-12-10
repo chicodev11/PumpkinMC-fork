@@ -696,9 +696,9 @@ impl ToTokens for ItemComponents {
                 .map(|s| {
                     let variant_name =
                         format_ident!("{}", s.strip_prefix("minecraft:").unwrap().to_pascal_case());
-                    quote! { IdOr::Id(Sound::#variant_name) }
+                    quote! { Some(IdOr::Id(Sound::#variant_name)) }
                 })
-                .unwrap_or(quote! { IdOr::Id(Sound::ItemArmorEquipGeneric) });
+                .unwrap_or(quote! { None });
             let asset_id = equippable
                 .asset_id
                 .as_ref()
@@ -733,9 +733,9 @@ impl ToTokens for ItemComponents {
                 .map(|s| {
                     let variant_name =
                         format_ident!("{}", s.strip_prefix("minecraft:").unwrap().to_pascal_case());
-                    quote! { IdOr::Id(Sound::#variant_name) }
+                    quote! { Some(IdOr::Id(Sound::#variant_name)) }
                 })
-                .unwrap_or(quote! { IdOr::Id(Sound::ItemShearsSnip) });
+                .unwrap_or(quote! { None });
 
             tokens.extend(quote! { (Equippable, &EquippableImpl {
                 slot: #slot,

@@ -796,7 +796,9 @@ pub fn equip_on_target(mob: &dyn Mob, player: &Player, stack: &mut ItemStack) ->
     let equipped = stack.split_unless_creative(player.gamemode.load(), 1);
     mob_entity.set_item_slot_and_drop_when_killed(slot, equipped);
     let entity = &living.entity;
-    if !entity.is_silent() {
+    if !entity.is_silent()
+        && let Some(equip_sound) = &equip_sound
+    {
         let world = entity.world.load();
         let pos = entity.pos.load();
         // 26.4 `LivingEntity.getEquipSound`: a `Saddleable` mob only swaps in its own saddle
@@ -812,7 +814,7 @@ pub fn equip_on_target(mob: &dyn Mob, player: &Player, stack: &mut ItemStack) ->
             .filter(|_| *slot != EquipmentSlot::SADDLE || default_saddle_sound)
         {
             Some(sound) => world.play_sound(sound, SoundCategory::Neutral, &pos),
-            None => world.play_sound_event(&equip_sound, SoundCategory::Neutral, &pos),
+            None => world.play_sound_event(equip_sound, SoundCategory::Neutral, &pos),
         }
     }
     entity
