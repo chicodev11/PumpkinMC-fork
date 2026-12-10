@@ -130,7 +130,13 @@ pub fn write_chunk_data(
                 }
             }
 
-            let biome_network = biome_palette.convert_network();
+            // 26.4 gave every block its own biome; older clients read one per 4x4x4 blocks and
+            // blend them themselves.
+            let biome_network = if version >= &JavaMinecraftVersion::V_26_4 {
+                biome_palette.convert_network()
+            } else {
+                biome_palette.to_noise_biomes().convert_network()
+            };
             blocks_and_biomes_buf.write_u8(biome_network.bits_per_entry)?;
 
             match biome_network.palette {

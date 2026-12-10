@@ -53,7 +53,7 @@ impl SurfaceBiomePalette {
                     for local_y in 0..height_quarts {
                         for local_z in 0..4 {
                             let index = height_quarts * 4 * local_x + 4 * local_y + local_z;
-                            biomes[index] = chunk.section.get_rough_biome_absolute_y(
+                            biomes[index] = chunk.section.get_biome_absolute_y(
                                 local_x << 2,
                                 biome_coords::to_block(bottom_quart_y + local_y as i32),
                                 local_z << 2,
@@ -92,9 +92,6 @@ pub(crate) struct SurfaceBiomeNeighborhood {
     center_x: i32,
     center_z: i32,
     palettes: [Option<SurfaceBiomePalette>; 9],
-    present_biomes: [u64; 4],
-    single_biome: Option<u8>,
-    has_multiple_biomes: bool,
 }
 
 impl SurfaceBiomeNeighborhood {
@@ -104,9 +101,6 @@ impl SurfaceBiomeNeighborhood {
             center_x,
             center_z,
             palettes: std::array::from_fn(|_| None),
-            present_biomes: [0; 4],
-            single_biome: None,
-            has_multiple_biomes: false,
         }
     }
 
@@ -123,37 +117,8 @@ impl SurfaceBiomeNeighborhood {
         if slot.is_some() {
             return false;
         }
-        for &b in &palette.biomes {
-            let word = (b >> 6) as usize;
-            let bit = 1u64 << (b & 63);
-            if (self.present_biomes[word] & bit) == 0 {
-                self.present_biomes[word] |= bit;
-                if !self.has_multiple_biomes {
-                    if let Some(existing) = self.single_biome {
-                        if existing != b {
-                            self.single_biome = None;
-                            self.has_multiple_biomes = true;
-                        }
-                    } else {
-                        self.single_biome = Some(b);
-                    }
-                }
-            }
-        }
         *slot = Some(palette);
         true
-    }
-
-    #[inline]
-    #[must_use]
-    pub(crate) const fn contains_biome(&self, id: u8) -> bool {
-        (self.present_biomes[(id >> 6) as usize] & (1u64 << (id & 63))) != 0
-    }
-
-    #[inline]
-    #[must_use]
-    pub(crate) const fn single_biome(&self) -> Option<u8> {
-        self.single_biome
     }
 
     #[must_use]
@@ -452,6 +417,24 @@ impl GenerationCache for Cache {
     }
 
     fn get_biome_for_terrain_gen(&self, x: i32, y: i32, z: i32) -> &'static Biome {
+        let (owner_x, owner_z) = ((x >> 4) - self.x, (z >> 4) - self.z);
+        if (0..self.size).contains(&owner_x) && (0..self.size).contains(&owner_z) {
+            match &self.chunks[(owner_x * self.size + owner_z) as usize] {
+                Chunk::Level(chunk) => {
+                    let id =
+                        chunk
+                            .section
+                            .get_biome_absolute_y((x & 15) as usize, y, (z & 15) as usize);
+                    return id.and_then(Biome::from_id).unwrap_or(&Biome::PLAINS);
+                }
+                Chunk::Proto(chunk) if chunk.has_block_biomes() => {
+                    return chunk.get_terrain_gen_biome(x, y, z);
+                }
+                Chunk::Proto(_) => {}
+            }
+        }
+
+        // Before the blocks have their biomes the noise biomes are zoomed for each question.
         let biome_pos = self.get_center_chunk().get_terrain_gen_biome_pos(x, y, z);
         let dx = (biome_pos.x >> 2) - self.x;
         let dz = (biome_pos.z >> 2) - self.z;
@@ -467,7 +450,7 @@ impl GenerationCache for Cache {
                 // Could this happen?
                 Biome::from_id(
                     data.section
-                        .get_rough_biome_absolute_y(
+                        .get_biome_absolute_y(
                             (biome_coords::to_block(biome_pos.x) & 15) as usize,
                             biome_coords::to_block(biome_pos.y),
                             (biome_coords::to_block(biome_pos.z) & 15) as usize,
@@ -628,6 +611,13 @@ impl Cache {
             Chunk::Level(_) => return,
             Chunk::Proto(chunk) if chunk.stage >= stage => return,
             Chunk::Proto(_) => {}
+        }
+        if stage == StagedChunkEnum::Surface
+            && let Some(noise_biomes) = &self.surface_biomes
+        {
+            self.chunks[mid]
+                .get_proto_chunk_mut()
+                .upscale_biomes(noise_biomes);
         }
         match stage {
             StagedChunkEnum::Empty => panic!("empty stage"),
@@ -795,7 +785,7 @@ mod tests {
     #[test]
     fn surface_biome_snapshot_copies_level_chunk_palettes() {
         let chunk = ChunkData::empty_sync(12, -4);
-        chunk.section.set_relative_biome(3, 0, 2, Biome::DESERT.id);
+        chunk.section.set_relative_biome(12, 0, 8, Biome::DESERT.id);
 
         let mut neighborhood = SurfaceBiomeNeighborhood::new(12, -4);
         assert!(neighborhood.push_chunk(&Chunk::Level(chunk)));

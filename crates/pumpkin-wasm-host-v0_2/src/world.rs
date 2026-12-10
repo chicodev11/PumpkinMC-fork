@@ -1687,9 +1687,9 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         if let Some(chunk) = world_ref.level.loaded_chunks.get(&chunk_pos) {
             let y_rel = pos.y - chunk.section.min_y;
             if y_rel >= 0 {
-                let rel_x = (pos.x.rem_euclid(16) as usize >> 2) & 3;
-                let rel_y = y_rel as usize >> 2;
-                let rel_z = (pos.z.rem_euclid(16) as usize >> 2) & 3;
+                let rel_x = pos.x.rem_euclid(16) as usize;
+                let rel_y = y_rel as usize;
+                let rel_z = pos.z.rem_euclid(16) as usize;
                 chunk
                     .section
                     .set_relative_biome(rel_x, rel_y, rel_z, internal_biome.id);
@@ -1719,9 +1719,9 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         if y_rel < 0 {
             return Ok(Err("below the world".to_string()));
         }
-        let rel_x = (pos.x.rem_euclid(16) as usize >> 2) & 3;
-        let rel_y = y_rel as usize >> 2;
-        let rel_z = (pos.z.rem_euclid(16) as usize >> 2) & 3;
+        let rel_x = pos.x.rem_euclid(16) as usize;
+        let rel_y = y_rel as usize;
+        let rel_z = pos.z.rem_euclid(16) as usize;
         chunk
             .section
             .set_relative_biome(rel_x, rel_y, rel_z, biome_id);
@@ -2809,7 +2809,7 @@ impl pumpkin::plugin::world::HostChunk for PluginHostState {
         let chunk_data = loaded_chunk_data(self, &chunk)?;
         let id = chunk_data
             .section
-            .get_rough_biome_absolute_y(pos.x as usize, pos.y, pos.z as usize)
+            .get_biome_absolute_y(pos.x as usize, pos.y, pos.z as usize)
             .unwrap_or(0);
         let biome = pumpkin_data::biome::Biome::from_id(id)
             .unwrap_or(&pumpkin_data::biome::Biome::THE_VOID);
@@ -2827,9 +2827,9 @@ impl pumpkin::plugin::world::HostChunk for PluginHostState {
         let internal_biome = from_wit_biome(biome)?;
         let y_rel = pos.y - chunk_data.section.min_y;
         if y_rel >= 0 && (0..16).contains(&pos.x) && (0..16).contains(&pos.z) {
-            let rel_x = (pos.x as usize >> 2) & 3;
-            let rel_y = y_rel as usize >> 2;
-            let rel_z = (pos.z as usize >> 2) & 3;
+            let rel_x = pos.x as usize;
+            let rel_y = y_rel as usize;
+            let rel_z = pos.z as usize;
             chunk_data
                 .section
                 .set_relative_biome(rel_x, rel_y, rel_z, internal_biome.id);
@@ -3331,15 +3331,8 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
         if x < 16 && z < 16 {
             let biome_id = biome as u8;
             let mut proto = CenterGuard::lock(res);
-            let biome_x = x as i32 / 4;
-            let biome_z = z as i32 / 4;
-            let biome_y = (y - proto.bottom_y() as i32) / 4;
-            if biome_y >= 0 && (biome_y as usize) < (proto.height() as usize / 4) {
-                let index = proto.local_biome_pos_to_biome_index(biome_x, biome_y, biome_z);
-                if index < proto.flat_biome_map.len() {
-                    proto.flat_biome_map[index] = biome_id;
-                }
-            }
+            let layer = (y - i32::from(proto.bottom_y())) >> 2;
+            proto.set_noise_biome(i32::from(x / 4), layer, i32::from(z / 4), biome_id);
         }
         Ok(())
     }
@@ -3352,7 +3345,7 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
         let res = self.get(&this)?;
         let biome_id = biome as u8;
         let mut proto = CenterGuard::lock(res);
-        proto.flat_biome_map.fill(biome_id);
+        proto.fill_biome(biome_id);
         Ok(())
     }
 
@@ -3371,14 +3364,8 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
         let res = self.get(&this)?;
         if x < 16 && z < 16 {
             let mut proto = CenterGuard::lock(res);
-            let biome_y = (y - proto.bottom_y() as i32) / 4;
-            if biome_y >= 0 && (biome_y as usize) < (proto.height() as usize / 4) {
-                let index =
-                    proto.local_biome_pos_to_biome_index(x as i32 / 4, biome_y, z as i32 / 4);
-                if index < proto.flat_biome_map.len() {
-                    proto.flat_biome_map[index] = biome_id;
-                }
-            }
+            let layer = (y - i32::from(proto.bottom_y())) >> 2;
+            proto.set_noise_biome(i32::from(x / 4), layer, i32::from(z / 4), biome_id);
         }
         Ok(Ok(()))
     }
@@ -3393,7 +3380,7 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
             Err(error) => return Ok(Err(error)),
         };
         let res = self.get(&this)?;
-        CenterGuard::lock(res).flat_biome_map.fill(biome_id);
+        CenterGuard::lock(res).fill_biome(biome_id);
         Ok(Ok(()))
     }
 
@@ -3405,19 +3392,13 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
         let res = self.get(&this)?;
         let mut proto = CenterGuard::lock(res);
         let bottom_cell = proto.bottom_y() as i32 >> 2;
-        let layers = proto.height() as i32 / 4;
         for cell in cells {
-            let layer = cell.y - bottom_cell;
-            if cell.x < 4 && cell.z < 4 && (0..layers).contains(&layer) {
-                let index = proto.local_biome_pos_to_biome_index(
-                    i32::from(cell.x),
-                    layer,
-                    i32::from(cell.z),
-                );
-                if let Some(slot) = proto.flat_biome_map.get_mut(index) {
-                    *slot = cell.biome as u8;
-                }
-            }
+            proto.set_noise_biome(
+                i32::from(cell.x),
+                cell.y - bottom_cell,
+                i32::from(cell.z),
+                cell.biome as u8,
+            );
         }
         Ok(())
     }
@@ -3435,10 +3416,7 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
         }
         for (i, biome) in biomes.into_iter().enumerate() {
             let (layer, z, x) = (i / 16, (i / 4) % 4, i % 4);
-            let index = proto.local_biome_pos_to_biome_index(x as i32, layer as i32, z as i32);
-            if let Some(slot) = proto.flat_biome_map.get_mut(index) {
-                *slot = biome as u8;
-            }
+            proto.set_noise_biome(x as i32, layer as i32, z as i32, biome as u8);
         }
         Ok(true)
     }

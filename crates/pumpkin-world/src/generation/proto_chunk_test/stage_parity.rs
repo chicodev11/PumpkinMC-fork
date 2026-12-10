@@ -486,6 +486,11 @@ impl crate::generation::proto_chunk::GenerationCache for TestGridCache {
         y: i32,
         z: i32,
     ) -> &'static pumpkin_data::biome::Biome {
+        if let Some(chunk) = self.chunks.get(&(x >> 4, z >> 4))
+            && chunk.has_block_biomes()
+        {
+            return chunk.get_terrain_gen_biome(x, y, z);
+        }
         let biome_pos = self.get_center_chunk().get_terrain_gen_biome_pos(x, y, z);
         let cx = biome_pos.x >> 2;
         let cz = biome_pos.z >> 2;

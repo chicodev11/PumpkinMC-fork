@@ -1682,7 +1682,7 @@ impl pumpkin::plugin::world::HostChunk for PluginHostState {
         };
         let id = chunk_data
             .section
-            .get_rough_biome_absolute_y(pos.x as usize, pos.y, pos.z as usize)
+            .get_biome_absolute_y(pos.x as usize, pos.y, pos.z as usize)
             .unwrap_or(0);
         let biome = pumpkin_data::biome::Biome::from_id(id)
             .unwrap_or(&pumpkin_data::biome::Biome::THE_VOID);
@@ -2289,15 +2289,8 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
                 .proto_chunk
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let biome_x = x as i32 / 4;
-            let biome_z = z as i32 / 4;
-            let biome_y = (y - proto.bottom_y() as i32) / 4;
-            if biome_y >= 0 && (biome_y as usize) < (proto.height() as usize / 4) {
-                let index = proto.local_biome_pos_to_biome_index(biome_x, biome_y, biome_z);
-                if index < proto.flat_biome_map.len() {
-                    proto.flat_biome_map[index] = biome_id;
-                }
-            }
+            let layer = (y - i32::from(proto.bottom_y())) >> 2;
+            proto.set_noise_biome(i32::from(x / 4), layer, i32::from(z / 4), biome_id);
         }
         Ok(())
     }
@@ -2313,7 +2306,7 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
             .proto_chunk
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        proto.flat_biome_map.fill(biome_id);
+        proto.fill_biome(biome_id);
         Ok(())
     }
 

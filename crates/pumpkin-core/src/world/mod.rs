@@ -7596,30 +7596,30 @@ impl World {
             .set_sky_light_level(&self.level, position, light_level);
     }
 
-    /// Vanilla `Level.getBiome`: the biome through the `BiomeManager` zoom, so that borders
-    /// fall where the client draws them; an unloaded cell gets the biome source's biome.
+    /// Vanilla `LevelReader.getBiome`: the biome the chunk stores for the block; in an unloaded
+    /// chunk the biome source's, through the `BiomeManager` zoom.
     pub fn get_biome(&self, position: &BlockPos) -> &'static Biome {
-        let cell = get_biome_blend(
-            i8::try_from(self.min_y).unwrap_or(i8::MIN),
-            u16::try_from(self.dimension.height).unwrap_or(u16::MAX),
-            pumpkin_world::biome::hash_seed(self.level.seed.0),
-            position.0.x,
-            position.0.y,
-            position.0.z,
-        );
-        let cell_pos = BlockPos::new(cell.x << 2, cell.y << 2, cell.z << 2);
         let loaded = self
             .level
-            .read_chunk_sync(&cell_pos.chunk_position(), |chunk| {
-                chunk.section.get_rough_biome_absolute_y(
-                    (cell_pos.0.x & 15) as usize,
-                    cell_pos.0.y,
-                    (cell_pos.0.z & 15) as usize,
+            .read_chunk_sync(&position.chunk_position(), |chunk| {
+                chunk.section.get_biome_absolute_y(
+                    (position.0.x & 15) as usize,
+                    position.0.y,
+                    (position.0.z & 15) as usize,
                 )
             })
             .flatten();
         loaded.map_or_else(
-            || self.level.uncached_noise_biome(cell),
+            || {
+                self.level.uncached_noise_biome(get_biome_blend(
+                    i8::try_from(self.min_y).unwrap_or(i8::MIN),
+                    u16::try_from(self.dimension.height).unwrap_or(u16::MAX),
+                    pumpkin_world::biome::hash_seed(self.level.seed.0),
+                    position.0.x,
+                    position.0.y,
+                    position.0.z,
+                ))
+            },
             |id| Biome::from_id(id).unwrap_or(&Biome::PLAINS),
         )
     }

@@ -28,7 +28,7 @@ pub const CHUNK_COUNT: usize = REGION_SIZE * REGION_SIZE;
 const SECTOR_BYTES: usize = 4096;
 
 // 26.3
-pub const WORLD_DATA_VERSION: i32 = 5023;
+pub const WORLD_DATA_VERSION: i32 = 5136;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]

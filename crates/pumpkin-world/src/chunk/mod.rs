@@ -1,6 +1,6 @@
 use crate::chunk::format::LightContainer;
 use crate::tick::scheduler::ChunkTickScheduler;
-use palette::{BiomePalette, BlockPalette, has_random_ticking_fluid};
+use palette::{BiomePalette, BlockPalette, NoiseBiomePalette, has_random_ticking_fluid};
 use pumpkin_data::block_properties::{blocks_movement, has_random_ticks, is_air};
 use pumpkin_data::chunk::ChunkStatus;
 use pumpkin_data::fluid::Fluid;
@@ -22,7 +22,6 @@ pub mod palette;
 // TODO
 pub const CHUNK_WIDTH: usize = BlockPalette::SIZE;
 pub const CHUNK_AREA: usize = CHUNK_WIDTH * CHUNK_WIDTH;
-pub const BIOME_VOLUME: usize = BiomePalette::VOLUME;
 pub const SUBCHUNK_VOLUME: usize = CHUNK_AREA * CHUNK_WIDTH;
 
 #[derive(Error, Debug)]
@@ -122,7 +121,14 @@ pub struct ChunkSections {
     pub block_sections: RwLock<Box<[BlockPalette]>>,
     pub random_tick_sections: RwLock<Option<Box<[RandomTickSectionCache]>>>,
     pub randomly_ticking_mask: std::sync::atomic::AtomicU32,
+    /// The biome of every block.
     pub biome_sections: RwLock<Box<[BiomePalette]>>,
+    /// Vanilla's `noise_biomes`: the 4x4x4 biomes of a chunk whose neighbours may still need
+    /// them to generate, or of a chunk from before 26.4 (see `biomes_need_upscale`).
+    pub noise_biome_sections: RwLock<Option<Box<[NoiseBiomePalette]>>>,
+    /// The chunk was saved before 26.4, with only 4x4x4 biomes: `biome_sections` is not filled
+    /// until [`Self::upscale_saved_biomes`] runs with the world's seed.
+    pub biomes_need_upscale: AtomicBool,
     pub min_y: i32,
 }
 
@@ -363,7 +369,65 @@ impl ChunkSections {
             random_tick_sections: RwLock::new(random_tick_sections),
             randomly_ticking_mask: std::sync::atomic::AtomicU32::new(randomly_ticking_mask),
             biome_sections: RwLock::new(biome_sections),
+            noise_biome_sections: RwLock::new(None),
+            biomes_need_upscale: AtomicBool::new(false),
             min_y,
+        }
+    }
+
+    /// Fills the block biomes of a chunk saved before 26.4, like vanilla's `biomes` status does
+    /// when it upgrades one. Vanilla generates the status again with the neighbours at hand;
+    /// here the cells next to the chunk border stand in for theirs.
+    ///
+    /// `keep_noise_biomes` for a chunk whose neighbours may still generate terrain.
+    pub fn upscale_saved_biomes(
+        &self,
+        chunk_x: i32,
+        chunk_z: i32,
+        biome_zoom_seed: i64,
+        keep_noise_biomes: bool,
+    ) {
+        if !self
+            .biomes_need_upscale
+            .swap(false, std::sync::atomic::Ordering::AcqRel)
+        {
+            return;
+        }
+        let mut stored_noise_biomes = self
+            .noise_biome_sections
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(noise_biomes) = stored_noise_biomes
+            .take()
+            .filter(|sections| !sections.is_empty())
+        else {
+            return;
+        };
+        let min_quart = (chunk_x << 2, self.min_y >> 2, chunk_z << 2);
+        let max_layer = noise_biomes.len() as i32 * 4 - 1;
+        let upscaler = crate::generation::biome::ChunkBiomeUpscaler::new(
+            chunk_x,
+            chunk_z,
+            self.min_y,
+            noise_biomes.len(),
+            biome_zoom_seed,
+            |x, y, z| {
+                let layer = (y - min_quart.1).clamp(0, max_layer) as usize;
+                noise_biomes[layer / 4].get(
+                    (x - min_quart.0).clamp(0, 3) as usize,
+                    layer % 4,
+                    (z - min_quart.2).clamp(0, 3) as usize,
+                )
+            },
+        );
+        *self
+            .biome_sections
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = (0..noise_biomes.len())
+            .map(|i| upscaler.section(i))
+            .collect();
+        if keep_noise_biomes {
+            *stored_noise_biomes = Some(noise_biomes);
         }
     }
 
@@ -371,6 +435,7 @@ impl ChunkSections {
     pub(crate) fn from_palettes(
         block_sections: Box<[BlockPalette]>,
         biome_sections: Box<[BiomePalette]>,
+        noise_biome_sections: Option<Box<[NoiseBiomePalette]>>,
         min_y: i32,
     ) -> Self {
         assert_eq!(
@@ -388,6 +453,8 @@ impl ChunkSections {
             random_tick_sections: RwLock::new(random_tick_sections),
             randomly_ticking_mask: std::sync::atomic::AtomicU32::new(randomly_ticking_mask),
             biome_sections: RwLock::new(biome_sections),
+            noise_biome_sections: RwLock::new(noise_biome_sections),
+            biomes_need_upscale: AtomicBool::new(false),
             min_y,
         }
     }
@@ -423,25 +490,15 @@ impl ChunkSections {
         self.set_block_no_heightmap_update(relative_x, relative_y, relative_z, block_state_id)
     }
 
+    /// Vanilla `ChunkAccess.getBiome`: the biome of a block, with y clamped into the chunk.
     #[must_use]
-    pub fn get_rough_biome_absolute_y(
-        &self,
-        relative_x: usize,
-        y: i32,
-        relative_z: usize,
-    ) -> Option<u8> {
-        let y = y - self.min_y;
-        if y < 0 {
-            None
-        } else {
-            let relative_y = y as usize;
-            self.get_noise_biome(
-                relative_y / BlockPalette::SIZE,
-                relative_x >> 2 & 3,
-                relative_y >> 2 & 3,
-                relative_z >> 2 & 3,
-            )
+    pub fn get_biome_absolute_y(&self, relative_x: usize, y: i32, relative_z: usize) -> Option<u8> {
+        let max_y = (self.count * BiomePalette::SIZE) as i32 - 1;
+        if max_y < 0 {
+            return None;
         }
+        let relative_y = (y - self.min_y).clamp(0, max_y) as usize;
+        self.get_relative_biome(relative_x, relative_y, relative_z)
     }
 
     /// Gets the given block in the chunk
@@ -584,6 +641,7 @@ impl ChunkSections {
         None
     }
 
+    /// Sets the biome of a block, with y counted from the bottom of the chunk.
     pub fn set_relative_biome(
         &self,
         relative_x: usize,
@@ -606,21 +664,21 @@ impl ChunkSections {
         }
     }
 
+    /// The biome of a block, with y counted from the bottom of the chunk.
     #[must_use]
-    pub fn get_noise_biome(
+    pub fn get_relative_biome(
         &self,
-        index: usize,
-        scale_x: usize,
-        scale_y: usize,
-        scale_z: usize,
+        relative_x: usize,
+        relative_y: usize,
+        relative_z: usize,
     ) -> Option<u8> {
-        debug_assert!(scale_x < BiomePalette::SIZE);
-        debug_assert!(scale_z < BiomePalette::SIZE);
+        debug_assert!(relative_x < BiomePalette::SIZE);
+        debug_assert!(relative_z < BiomePalette::SIZE);
         self.biome_sections
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get(index)
-            .map(|section| section.get(scale_x, scale_y, scale_z))
+            .get(relative_y / BiomePalette::SIZE)
+            .map(|section| section.get(relative_x, relative_y % BiomePalette::SIZE, relative_z))
     }
 
     #[must_use]

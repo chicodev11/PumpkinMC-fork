@@ -1174,18 +1174,6 @@ impl Level {
         }
     }
 
-    pub fn get_rough_biome(&self, position: &BlockPos) -> &'static Biome {
-        let (chunk_coordinate, relative) = position.chunk_and_chunk_relative_position();
-        let id = self.read_chunk_sync(&chunk_coordinate, |chunk| {
-            chunk.section.get_rough_biome_absolute_y(
-                relative.x as usize,
-                relative.y,
-                relative.z as usize,
-            )
-        });
-        Biome::from_id(id.flatten().unwrap_or(0)).unwrap_or(&Biome::THE_VOID)
-    }
-
     pub fn get_entity_chunk_sync(&self, pos: &Vector2<i32>) -> Option<SyncEntityChunk> {
         self.loaded_entity_chunks
             .get(pos)

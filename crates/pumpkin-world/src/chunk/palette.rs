@@ -623,6 +623,41 @@ impl<V: Default + Hash + Eq + Copy, const DIM: usize> Default for PalettedContai
 }
 
 impl BiomePalette {
+    /// The 4x4x4 biomes clients before 26.4 read; each cell gets the biome of its middle.
+    #[must_use]
+    pub fn to_noise_biomes(&self) -> NoiseBiomePalette {
+        match self {
+            Self::Homogeneous(id) => NoiseBiomePalette::Homogeneous(*id),
+            Self::Heterogeneous(data) => {
+                NoiseBiomePalette::from_fn(|x, y, z| data.get(x * 4 + 2, y * 4 + 2, z * 4 + 2))
+            }
+        }
+    }
+
+    /// The container 26.4 clients read; the ids of a biome fit the palette's 8 bits, so there is
+    /// always a palette.
+    #[must_use]
+    pub fn convert_network(&self) -> NetworkSerialization<u8> {
+        match self {
+            Self::Homogeneous(registry_id) => NetworkSerialization {
+                bits_per_entry: 0,
+                palette: NetworkPalette::Single(*registry_id),
+                packed_data: Box::new([]),
+            },
+            Self::Heterogeneous(_) => {
+                let bits_per_entry = self.bits_per_entry().max(BIOME_NETWORK_MIN_MAP_BITS);
+                let (palette, packed_data) = self.to_palette_and_packed_data(bits_per_entry);
+                NetworkSerialization {
+                    bits_per_entry,
+                    palette: NetworkPalette::Indirect(palette),
+                    packed_data,
+                }
+            }
+        }
+    }
+}
+
+impl NoiseBiomePalette {
     #[must_use]
     pub fn convert_network(&self) -> NetworkSerialization<u8> {
         match self {
@@ -673,7 +708,9 @@ impl BiomePalette {
             }
         }
     }
+}
 
+impl BiomePalette {
     #[must_use]
     pub fn convert_be_network(&self) -> BeNetworkSerialization<u8> {
         match self {
@@ -706,7 +743,7 @@ impl BiomePalette {
                 for x in 0..16 {
                     for y in 0..16 {
                         for z in 0..16 {
-                            let key = self.get(x / 4, z / 4, y / 4);
+                            let key = self.get(x, z, y);
                             let key_index = key_to_index_map.get(&key).unwrap_or(&0);
                             debug_assert!((1 << bits_per_entry) > *key_index);
 
@@ -745,7 +782,9 @@ impl BiomePalette {
             }
         }
     }
+}
 
+impl<const DIM: usize> PalettedContainer<u8, DIM> {
     #[must_use]
     pub fn from_disk_nbt(nbt: ChunkSectionBiomes) -> Self {
         let palette = nbt.palette;
@@ -1197,7 +1236,7 @@ impl BlockPalette {
     }
 }
 
-impl BiomePalette {
+impl<const DIM: usize> PalettedContainer<u8, DIM> {
     pub(crate) fn write_pump_binary(&self, out: &mut Vec<u8>) {
         use bytes::BufMut;
 
@@ -1208,6 +1247,7 @@ impl BiomePalette {
             }
             Self::Heterogeneous(data) => {
                 out.put_u8(1);
+                // 256 entries wrap to 0.
                 out.put_u8(data.palette.len() as u8);
                 for (&id, &count) in data.palette.iter().zip(&data.counts) {
                     out.put_u8(id);
@@ -1250,10 +1290,11 @@ impl BiomePalette {
                         "Unexpected EOF reading heterogeneous biome palette length".into(),
                     ));
                 }
-                let palette_len = buf.get_u8() as usize;
-                if !(1..=Self::VOLUME).contains(&palette_len)
-                    || buf.remaining() < palette_len * 3 + Self::VOLUME
-                {
+                let palette_len = match buf.get_u8() {
+                    0 => 256,
+                    len => usize::from(len),
+                };
+                if palette_len > Self::VOLUME || buf.remaining() < palette_len * 3 + Self::VOLUME {
                     return Err(super::ChunkParsingError::ErrorDeserializingChunk(
                         "Invalid heterogeneous biome palette length".into(),
                     ));
@@ -1267,7 +1308,7 @@ impl BiomePalette {
                     counts.push(c);
                     count_sum += u32::from(c);
                 }
-                let mut cube = Box::new([[[0u8; Self::SIZE]; Self::SIZE]; Self::SIZE]);
+                let mut cube = Box::new([[[0u8; DIM]; DIM]; DIM]);
                 cube.as_flattened_mut()
                     .as_flattened_mut()
                     .copy_from_slice(&buf[..Self::VOLUME]);
@@ -1337,7 +1378,10 @@ const BLOCK_NETWORK_MIN_MAP_BITS: u8 = 4;
 const BLOCK_NETWORK_MAX_MAP_BITS: u8 = 8;
 pub(crate) const BLOCK_NETWORK_MAX_BITS: u8 = 16;
 
-pub type BiomePalette = PalettedContainer<u8, 4>;
+/// The biome of every block of a section.
+pub type BiomePalette = PalettedContainer<u8, 16>;
+/// The biomes the noise picks, one per 4x4x4 blocks; only chunks in generation have them.
+pub type NoiseBiomePalette = PalettedContainer<u8, 4>;
 const BIOME_DISK_MIN_BITS: u8 = 0;
 const BIOME_NETWORK_MIN_MAP_BITS: u8 = 1;
 const BIOME_NETWORK_MAX_MAP_BITS: u8 = 3;

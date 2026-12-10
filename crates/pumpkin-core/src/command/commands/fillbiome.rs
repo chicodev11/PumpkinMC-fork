@@ -14,7 +14,7 @@ use pumpkin_util::PermissionLvl;
 use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
-use rustc_hash::FxHashMap;
+use pumpkin_world::chunk::io::Dirtiable;
 
 const DESCRIPTION: &str = "Changes biomes of an area.";
 const PERMISSION: &str = "minecraft:command.fillbiome";
@@ -24,6 +24,16 @@ const MAX_BIOME_BLOCKS: i64 = 32768;
 static ERROR_TOOBIG: CommandErrorType<2> = CommandErrorType::new(
     translation::java::COMMANDS_FILLBIOME_TOOBIG,
     translation::java::COMMANDS_FILLBIOME_TOOBIG,
+);
+
+static UNLOADED_ERROR_TYPE: CommandErrorType<0> = CommandErrorType::new(
+    translation::java::ARGUMENT_POS_UNLOADED,
+    translation::java::ARGUMENT_POS_UNLOADED,
+);
+
+static ERROR_NO_BIOMES_SET: CommandErrorType<0> = CommandErrorType::new(
+    translation::java::COMMANDS_FILLBIOME_NO_CHANGES,
+    translation::java::COMMANDS_FILLBIOME_NO_CHANGES,
 );
 
 struct FillBiomeExecutor {
@@ -47,16 +57,9 @@ impl CommandExecutor for FillBiomeExecutor {
         let min_z = from_pos.0.z.min(to_pos.0.z);
         let max_z = from_pos.0.z.max(to_pos.0.z);
 
-        let biome_min_x = min_x >> 2;
-        let biome_max_x = max_x >> 2;
-        let biome_min_y = min_y >> 2;
-        let biome_max_y = max_y >> 2;
-        let biome_min_z = min_z >> 2;
-        let biome_max_z = max_z >> 2;
-
-        let volume = (biome_max_x - biome_min_x + 1) as i64
-            * (biome_max_y - biome_min_y + 1) as i64
-            * (biome_max_z - biome_min_z + 1) as i64;
+        let volume = i64::from(max_x - min_x + 1)
+            * i64::from(max_y - min_y + 1)
+            * i64::from(max_z - min_z + 1);
 
         if volume > MAX_BIOME_BLOCKS {
             return Err(ERROR_TOOBIG.create_without_context_args_slice(&[
@@ -73,56 +76,58 @@ impl CommandExecutor for FillBiomeExecutor {
             None
         };
 
-        let mut chunk_modifications: FxHashMap<Vector2<i32>, Vec<(usize, usize, usize)>> =
-            FxHashMap::default();
-        for y in biome_min_y..=biome_max_y {
-            for z in biome_min_z..=biome_max_z {
-                for x in biome_min_x..=biome_max_x {
-                    let chunk_pos = Vector2::new(x >> 2, z >> 2);
-                    let rel_x = (x & 3) as usize;
-                    let rel_z = (z & 3) as usize;
-                    let rel_y = (y - (world.min_y >> 2)) as usize;
-                    chunk_modifications
-                        .entry(chunk_pos)
-                        .or_default()
-                        .push((rel_x, rel_y, rel_z));
-                }
-            }
+        let target_biome_id = target_biome.id;
+        let chunks = (min_z >> 4..=max_z >> 4)
+            .flat_map(|z| (min_x >> 4..=max_x >> 4).map(move |x| Vector2::new(x, z)));
+        // Vanilla touches nothing unless every chunk is loaded.
+        if chunks
+            .clone()
+            .any(|pos| world.level.read_chunk_sync(&pos, |_| ()).is_none())
+        {
+            return Err(UNLOADED_ERROR_TYPE.create_without_context());
         }
 
-        let target_biome_id = target_biome.id;
-        let world = context.world().clone();
-
         let mut changed_count = 0;
-        for (chunk_pos, mods) in chunk_modifications {
-            let result = world.level.read_chunk_sync(&chunk_pos, |chunk| {
-                let mut local_count = 0;
-                let mut modified = false;
-                for &(rel_x, rel_y, rel_z) in &mods {
-                    let section_index = rel_y / 4;
-                    let scale_y = rel_y % 4;
-                    if let Some(current_id) =
-                        chunk
-                            .section
-                            .get_noise_biome(section_index, rel_x, scale_y, rel_z)
-                        && replace_biomes
-                            .as_ref()
-                            .is_none_or(|replace| replace.contains(&current_id))
-                    {
-                        chunk
-                            .section
-                            .set_relative_biome(rel_x, rel_y, rel_z, target_biome_id);
-                        local_count += 1;
-                        modified = true;
+        for chunk_pos in chunks {
+            let start = (chunk_pos.x << 4, chunk_pos.y << 4);
+            let changed = world.level.read_chunk_sync(&chunk_pos, |chunk| {
+                let mut count = 0;
+                for y in min_y..=max_y {
+                    let rel_y = (y - chunk.section.min_y) as usize;
+                    for z in min_z.max(start.1)..=max_z.min(start.1 + 15) {
+                        for x in min_x.max(start.0)..=max_x.min(start.0 + 15) {
+                            let (rel_x, rel_z) = ((x & 15) as usize, (z & 15) as usize);
+                            let current = chunk.section.get_relative_biome(rel_x, rel_y, rel_z);
+                            if current.is_some_and(|current| {
+                                current != target_biome_id
+                                    && replace_biomes
+                                        .as_ref()
+                                        .is_none_or(|replace| replace.contains(&current))
+                            }) {
+                                chunk.section.set_relative_biome(
+                                    rel_x,
+                                    rel_y,
+                                    rel_z,
+                                    target_biome_id,
+                                );
+                                count += 1;
+                            }
+                        }
                     }
                 }
-                (local_count, modified.then(|| chunk.clone()))
+                (count > 0).then(|| {
+                    chunk.mark_dirty(true);
+                    (count, chunk.clone())
+                })
             });
 
-            if let Some((count, Some(chunk))) = result {
+            if let Some(Some((count, chunk))) = changed {
                 changed_count += count;
                 world.broadcast_to_chunk_except(chunk_pos, &[], &CChunkData(&chunk));
             }
+        }
+        if changed_count == 0 {
+            return Err(ERROR_NO_BIOMES_SET.create_without_context());
         }
 
         let msg = TextComponent::translate_cross(

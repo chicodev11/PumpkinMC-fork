@@ -61,6 +61,14 @@ fn load_proto_chunk(chunk: &crate::chunk::ChunkData, level: &Level) -> ProtoChun
 
 fn process_loaded_chunk(chunk: Arc<crate::chunk::ChunkData>, level: &Level) -> Chunk {
     let pos = ChunkPos::new(chunk.x, chunk.z);
+    if chunk.section.biomes_need_upscale.load(Relaxed) {
+        chunk.section.upscale_saved_biomes(
+            chunk.x,
+            chunk.z,
+            crate::biome::hash_seed(level.seed.0),
+            StagedChunkEnum::from(chunk.status) < StagedChunkEnum::Features,
+        );
+    }
     if chunk.status == ChunkStatus::Full {
         let needs_relight = needs_relighting(&chunk, level.lighting_config);
         if needs_relight {

@@ -1,6 +1,6 @@
 use crate::chunk::{
     ChunkData, ChunkHeightmapType, ChunkHeightmaps, ChunkLight, ChunkSections,
-    palette::{BiomePalette, BlockPalette},
+    palette::{BlockPalette, NoiseBiomePalette},
 };
 use crate::generation::biome_coords;
 use crate::tick::scheduler::ChunkTickScheduler;
@@ -69,11 +69,11 @@ impl From<ChunkStatus> for StagedChunkEnum {
         match status {
             ChunkStatus::Empty => Self::Empty,
             ChunkStatus::StructureStarts => Self::StructureStart,
-            // TODO(26.4 worldgen): own stage; noise biomes are not filled yet
-            ChunkStatus::StructureReferences | ChunkStatus::NoiseBiomes => {
+            // The surface stage makes the biome of every block (vanilla's `biomes` status), so a
+            // chunk that has them already makes them again.
+            ChunkStatus::StructureReferences | ChunkStatus::NoiseBiomes | ChunkStatus::Biomes => {
                 Self::StructureReferences
             }
-            ChunkStatus::Biomes => Self::Biomes,
             // Vanilla's `terrain` status is noise, surface and carvers in one step.
             ChunkStatus::Terrain => Self::Carvers,
             ChunkStatus::Features => Self::Features,
@@ -88,14 +88,15 @@ impl From<ChunkStatus> for StagedChunkEnum {
 impl From<StagedChunkEnum> for ChunkStatus {
     fn from(status: StagedChunkEnum) -> Self {
         match status {
-            StagedChunkEnum::Empty => Self::Empty,
+            // The noise biomes come before the structure starts here and after them in vanilla, so
+            // a chunk with nothing else is saved as empty and picks them again.
+            StagedChunkEnum::Empty | StagedChunkEnum::Biomes => Self::Empty,
             StagedChunkEnum::StructureStart => Self::StructureStarts,
-            StagedChunkEnum::Biomes => Self::Biomes,
             // A chunk part way through vanilla's single `terrain` step is saved before it, so it
             // generates its terrain again instead of running surface and carvers twice.
             StagedChunkEnum::StructureReferences
             | StagedChunkEnum::Noise
-            | StagedChunkEnum::Surface => Self::StructureReferences,
+            | StagedChunkEnum::Surface => Self::NoiseBiomes,
             StagedChunkEnum::Carvers => Self::Terrain,
             StagedChunkEnum::Features => Self::Features,
             StagedChunkEnum::Lighting => Self::Light,
@@ -232,17 +233,28 @@ impl Chunk {
             })
             .collect::<Vec<_>>()
             .into_boxed_slice();
-        let biome_sections = (0..total_sections)
-            .map(|section_index| {
-                BiomePalette::from_fn(|x, y, z| {
-                    let y = section_index * BiomePalette::SIZE + y;
-                    proto_chunk.get_biome_id(x as i32, biome_min_y + y as i32, z as i32)
+        let biome_sections = proto_chunk.block_biome_sections(total_sections);
+        // Vanilla drops the noise biomes when the features are placed: no neighbour needs them
+        // after that.
+        let has_noise_biomes = (StagedChunkEnum::StructureStart..StagedChunkEnum::Features)
+            .contains(&proto_chunk.stage);
+        let noise_biome_sections = has_noise_biomes.then(|| {
+            (0..total_sections)
+                .map(|section_index| {
+                    NoiseBiomePalette::from_fn(|x, y, z| {
+                        let y = section_index * NoiseBiomePalette::SIZE + y;
+                        proto_chunk.get_biome_id(x as i32, biome_min_y + y as i32, z as i32)
+                    })
                 })
-            })
-            .collect::<Vec<_>>()
-            .into_boxed_slice();
+                .collect()
+        });
 
-        ChunkSections::from_palettes(block_sections, biome_sections, dimension.min_y)
+        ChunkSections::from_palettes(
+            block_sections,
+            biome_sections,
+            noise_biome_sections,
+            dimension.min_y,
+        )
     }
 
     fn build_level_heightmaps(proto_chunk: &ProtoChunk, min_y: i32) -> ChunkHeightmaps {

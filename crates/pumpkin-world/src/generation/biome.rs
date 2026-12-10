@@ -3,6 +3,168 @@ use std::cell::RefCell;
 use pumpkin_util::math::{square_f64, vector3::Vector3};
 
 use super::biome_coords;
+use crate::chunk::palette::BiomePalette;
+
+/// The biomes a chunk holds.
+#[derive(Clone, Copy, Default)]
+pub struct BiomeSet([u64; 4]);
+
+impl BiomeSet {
+    pub const fn insert(&mut self, id: u8) {
+        self.0[(id >> 6) as usize] |= 1 << (id & 63);
+    }
+
+    pub const fn merge(&mut self, other: Self) {
+        let mut word = 0;
+        while word < self.0.len() {
+            self.0[word] |= other.0[word];
+            word += 1;
+        }
+    }
+
+    /// Adds every biome of a section.
+    pub fn insert_section(&mut self, section: &BiomePalette) {
+        let _ = section.contains_matching(|id| {
+            self.insert(id);
+            false
+        });
+    }
+
+    #[must_use]
+    pub const fn contains(&self, id: u8) -> bool {
+        self.0[(id >> 6) as usize] & (1 << (id & 63)) != 0
+    }
+
+    /// The only biome of the set, if it has just one.
+    #[must_use]
+    pub fn single(&self) -> Option<u8> {
+        let mut ids = self.iter();
+        let first = ids.next()?;
+        ids.next().is_none().then_some(first)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = u8> + '_ {
+        (0..=u8::MAX).filter(|&id| self.contains(id))
+    }
+}
+
+/// Vanilla's `CachedChunkBiomeResolver`: the noise biomes (4x4x4 cells) of a chunk and one cell
+/// around it, zoomed to the biome of every block.
+pub struct ChunkBiomeUpscaler {
+    noise_biomes: Vec<u8>,
+    /// The cell range each axis covers starts one cell before the chunk.
+    size_y: usize,
+    min_quart: Vector3<i32>,
+    seed: i64,
+}
+
+impl ChunkBiomeUpscaler {
+    const SIZE: usize = 6;
+
+    /// `noise_biome` is asked for cells up to one outside the chunk on every axis; it clamps y.
+    pub fn new(
+        chunk_x: i32,
+        chunk_z: i32,
+        bottom_y: i32,
+        section_count: usize,
+        seed: i64,
+        mut noise_biome: impl FnMut(i32, i32, i32) -> u8,
+    ) -> Self {
+        let min_quart = Vector3::new(
+            (chunk_x << 2) - 1,
+            biome_coords::from_block(bottom_y) - 1,
+            (chunk_z << 2) - 1,
+        );
+        let size_y = section_count * 4 + 2;
+        let mut noise_biomes = Vec::with_capacity(Self::SIZE * Self::SIZE * size_y);
+        for x in 0..Self::SIZE as i32 {
+            for z in 0..Self::SIZE as i32 {
+                for y in 0..size_y as i32 {
+                    noise_biomes.push(noise_biome(
+                        min_quart.x + x,
+                        min_quart.y + y,
+                        min_quart.z + z,
+                    ));
+                }
+            }
+        }
+        Self {
+            noise_biomes,
+            size_y,
+            min_quart,
+            seed,
+        }
+    }
+
+    fn noise_biome(&self, x: usize, y: usize, z: usize) -> u8 {
+        self.noise_biomes[(x * Self::SIZE + z) * self.size_y + y]
+    }
+
+    /// The biomes of every block in the section at `index` from the bottom.
+    #[must_use]
+    pub fn section(&self, index: usize) -> BiomePalette {
+        let min_quart_y = index * 4;
+        let first = self.noise_biome(0, min_quart_y, 0);
+        let uniform = (0..Self::SIZE).all(|x| {
+            (0..Self::SIZE)
+                .all(|z| (0..Self::SIZE).all(|y| self.noise_biome(x, min_quart_y + y, z) == first))
+        });
+        if uniform {
+            return BiomePalette::Homogeneous(first);
+        }
+
+        // Between eight equal cells the zoom cannot pick anything else, so only the others are
+        // looked up block by block.
+        let mut uniform_cells = [[[None; 5]; 5]; 5];
+        for (x, plane) in uniform_cells.iter_mut().enumerate() {
+            for (y, row) in plane.iter_mut().enumerate() {
+                for (z, cell) in row.iter_mut().enumerate() {
+                    let biome = self.noise_biome(x, min_quart_y + y, z);
+                    let same = (0..8).all(|corner| {
+                        self.noise_biome(
+                            x + (corner >> 2),
+                            min_quart_y + y + ((corner >> 1) & 1),
+                            z + (corner & 1),
+                        ) == biome
+                    });
+                    *cell = same.then_some(biome);
+                }
+            }
+        }
+        BiomePalette::from_fn(|x, y, z| {
+            uniform_cells[(x + 2) >> 2][(y + 2) >> 2][(z + 2) >> 2]
+                .unwrap_or_else(|| self.block_biome(min_quart_y, x, y, z))
+        })
+    }
+
+    fn block_biome(&self, min_quart_y: usize, x: usize, y: usize, z: usize) -> u8 {
+        let (abs_x, abs_y, abs_z) = (x + 2, y + 2, z + 2);
+        let (cell_x, cell_y, cell_z) = (abs_x >> 2, min_quart_y + (abs_y >> 2), abs_z >> 2);
+        let offsets = cell_offsets(
+            self.seed,
+            self.min_quart.x + cell_x as i32,
+            self.min_quart.y + cell_y as i32,
+            self.min_quart.z + cell_z as i32,
+        );
+        let fract = |abs: usize, far: usize| (abs & 3) as f64 / 4.0 - far as f64;
+        let mut best = 0;
+        let mut best_score = f64::INFINITY;
+        for (corner, offset) in offsets.iter().enumerate() {
+            let score = square_f64(fract(abs_x, corner >> 2) + offset[0])
+                + square_f64(fract(abs_y, (corner >> 1) & 1) + offset[1])
+                + square_f64(fract(abs_z, corner & 1) + offset[2]);
+            if best_score > score {
+                best_score = score;
+                best = corner;
+            }
+        }
+        self.noise_biome(
+            cell_x + (best >> 2),
+            cell_y + ((best >> 1) & 1),
+            cell_z + (best & 1),
+        )
+    }
+}
 
 // This blends biome boundaries, returning which biome to populate the surface on based on the seed
 #[must_use]
@@ -188,9 +350,37 @@ const fn salt_mix(seed: i64, salt: i64) -> i64 {
 mod test {
     use pumpkin_util::math::vector3::Vector3;
 
+    /// The whole-chunk upscale must give every block what the zoom gives it alone.
+    #[test]
+    fn upscale_matches_the_biome_zoom() {
+        let seed = hash_seed(42);
+        let (chunk_x, chunk_z) = (-3, 7);
+        let noise_biome =
+            |x: i32, y: i32, z: i32| ((x * 31 + y.clamp(-16, 79) * 17 + z * 7) >> 2) as u8 & 3;
+        let upscaler = ChunkBiomeUpscaler::new(chunk_x, chunk_z, -64, 24, seed, noise_biome);
+        for section in [0, 11, 23] {
+            let biomes = upscaler.section(section);
+            for (x, y, z) in (0..4096).map(|i| (i >> 8, (i >> 4) & 15, i & 15)) {
+                let cell = get_biome_blend(
+                    -64,
+                    384,
+                    seed,
+                    chunk_x * 16 + x as i32,
+                    section as i32 * 16 - 64 + y as i32,
+                    chunk_z * 16 + z as i32,
+                );
+                assert_eq!(
+                    biomes.get(x, y, z),
+                    noise_biome(cell.x, cell.y, cell.z),
+                    "section {section} at {x} {y} {z}"
+                );
+            }
+        }
+    }
+
     use crate::{
         biome::hash_seed,
-        generation::biome::{get_biome_blend, scale_mix, score_permutation},
+        generation::biome::{ChunkBiomeUpscaler, get_biome_blend, scale_mix, score_permutation},
     };
 
     use super::salt_mix;

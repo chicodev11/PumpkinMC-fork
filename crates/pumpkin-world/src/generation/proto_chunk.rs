@@ -36,9 +36,10 @@ use super::{
 };
 use crate::biome::BiomeSupplier;
 use crate::chunk::format::LightContainer;
-use crate::chunk::palette::BlockPalette;
+use crate::chunk::palette::{BiomePalette, BlockPalette};
 use crate::chunk::{ChunkData, ChunkHeightmapType, ChunkLight};
 use crate::chunk_system::{StagedChunkEnum, generation_cache::SurfaceBiomeNeighborhood};
+use crate::generation::biome::BiomeSet;
 use crate::generation::height_limit::HeightLimitView;
 use crate::generation::noise::aquifer_sampler::{FluidLevel, FluidLevelSamplerImpl};
 use crate::generation::noise::perlin::DoublePerlinNoiseSampler;
@@ -218,7 +219,11 @@ pub struct ProtoChunk {
     biome_mixer_seed: i64,
     seed: u64,
     pub(crate) flat_block_map: Vec<BlockStateId>,
+    /// Vanilla's noise biomes, one per 4x4x4 blocks.
     pub flat_biome_map: Box<[u8]>,
+    /// The biome of every block, one palette per section; made from the noise biomes of the
+    /// chunk and its neighbours before the surface is built.
+    block_biomes: Option<Box<[BiomePalette]>>,
     pub flat_surface_height_map: [i16; CHUNK_AREA],
     pub flat_ocean_floor_height_map: [i16; CHUNK_AREA],
     pub flat_surface_wg_height_map: [i16; CHUNK_AREA],
@@ -412,6 +417,7 @@ impl ProtoChunk {
                     * biome_coords::from_block(height as i32) as usize
             ]
             .into_boxed_slice(),
+            block_biomes: None,
             flat_surface_height_map: default_heightmap,
             flat_ocean_floor_height_map: default_heightmap,
             flat_surface_wg_height_map: unprimed_wg_heightmap,
@@ -512,6 +518,18 @@ impl ProtoChunk {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
+        let noise_biomes_guard = section_data
+            .noise_biome_sections
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if terrain_done {
+            proto_chunk.block_biomes = Some(
+                (0..proto_chunk.height() as usize / BiomePalette::SIZE)
+                    .map(|i| biome_sections_guard.get(i).cloned().unwrap_or_default())
+                    .collect(),
+            );
+        }
+
         let height = i32::from(proto_chunk.height());
         let y_offset = section_data.min_y - i32::from(proto_chunk.bottom_y());
         for (section_idx, block_palette) in block_sections_guard.iter().enumerate() {
@@ -546,10 +564,18 @@ impl ProtoChunk {
             }
 
             if let Some(biome_palette) = biome_sections_guard.get(section_idx) {
+                let noise_biomes = noise_biomes_guard
+                    .as_ref()
+                    .and_then(|sections| sections.get(section_idx));
                 for x in 0..4 {
                     for y in 0..4 {
                         for z in 0..4 {
-                            let biome_id = biome_palette.get(x, y, z);
+                            // Past the features a chunk has no noise biomes; vanilla then gives
+                            // a neighbour the biome of the cell's first block.
+                            let biome_id = noise_biomes.map_or_else(
+                                || biome_palette.get(x * 4, y * 4, z * 4),
+                                |noise_biomes| noise_biomes.get(x, y, z),
+                            );
                             let biome_y_idx = (section_idx * 4) + y;
                             let index = proto_chunk.local_biome_pos_to_biome_index(
                                 x as i32,
@@ -564,6 +590,8 @@ impl ProtoChunk {
         }
         drop(block_sections_guard);
         drop(biome_sections_guard);
+        let has_noise_biomes = noise_biomes_guard.is_some();
+        drop(noise_biomes_guard);
 
         let populated_height = (proto_chunk.flat_block_map.len() / CHUNK_AREA) as i32;
         let bottom_y = i32::from(proto_chunk.bottom_y());
@@ -611,7 +639,16 @@ impl ProtoChunk {
             }
         }
 
-        let saved_stage = StagedChunkEnum::from(chunk_data.status);
+        let saved_stage = match StagedChunkEnum::from(chunk_data.status) {
+            // Vanilla picks the noise biomes after the structures: such a chunk has none yet and
+            // starts over.
+            StagedChunkEnum::StructureStart | StagedChunkEnum::StructureReferences
+                if !has_noise_biomes =>
+            {
+                StagedChunkEnum::Empty
+            }
+            stage => stage,
+        };
         proto_chunk.stage = saved_stage;
         // Entities generation created wait for the spawn stage; a chunk saved at or after it
         // has spawned them already.
@@ -1116,6 +1153,100 @@ impl ProtoChunk {
             z & 3,
         );
         self.flat_biome_map[index]
+    }
+
+    /// Sets a noise biome by its cell in the chunk, and the biome of its blocks if they have
+    /// one already. Cells outside the chunk are ignored.
+    pub fn set_noise_biome(&mut self, cell_x: i32, layer: i32, cell_z: i32, id: u8) {
+        let layers = i32::from(self.height() >> 2);
+        if !(0..4).contains(&cell_x) || !(0..4).contains(&cell_z) || !(0..layers).contains(&layer) {
+            return;
+        }
+        let index = self.local_biome_pos_to_biome_index(cell_x, layer, cell_z);
+        self.flat_biome_map[index] = id;
+        if let Some(section) = self
+            .block_biomes
+            .as_mut()
+            .and_then(|sections| sections.get_mut(layer as usize / 4))
+        {
+            let (x, y, z) = (
+                cell_x as usize * 4,
+                layer as usize % 4 * 4,
+                cell_z as usize * 4,
+            );
+            for block in 0..64 {
+                section.set(
+                    x + (block >> 4),
+                    y + ((block >> 2) & 3),
+                    z + (block & 3),
+                    id,
+                );
+            }
+        }
+    }
+
+    /// Gives the whole chunk one biome.
+    pub fn fill_biome(&mut self, id: u8) {
+        self.flat_biome_map.fill(id);
+        if let Some(sections) = &mut self.block_biomes {
+            sections.fill(BiomePalette::Homogeneous(id));
+        }
+    }
+
+    /// Vanilla's `biomes` status: the biome of every block, zoomed from the noise biomes.
+    pub(crate) fn upscale_biomes(&mut self, noise_biomes: &SurfaceBiomeNeighborhood) {
+        if self.block_biomes.is_some() {
+            return;
+        }
+        let min_quart_y = biome_coords::from_block(i32::from(self.bottom_y()));
+        let max_quart_y = min_quart_y + i32::from(self.height() >> 2) - 1;
+        let section_count = self.height() as usize / BiomePalette::SIZE;
+        let upscaler = biome::ChunkBiomeUpscaler::new(
+            self.x,
+            self.z,
+            i32::from(self.bottom_y()),
+            section_count,
+            self.biome_mixer_seed,
+            |x, y, z| {
+                noise_biomes
+                    .get_biome_id(x, y.clamp(min_quart_y, max_quart_y), z)
+                    .unwrap_or(Biome::PLAINS.id)
+            },
+        );
+        self.block_biomes = Some((0..section_count).map(|i| upscaler.section(i)).collect());
+    }
+
+    /// The biomes of every block to save or send with the chunk.
+    pub(crate) fn block_biome_sections(&self, section_count: usize) -> Box<[BiomePalette]> {
+        let plains = BiomePalette::Homogeneous(Biome::PLAINS.id);
+        (0..section_count)
+            .map(|i| {
+                self.block_biomes
+                    .as_ref()
+                    .and_then(|sections| sections.get(i))
+                    .unwrap_or(&plains)
+                    .clone()
+            })
+            .collect()
+    }
+
+    /// The biomes the chunk's blocks have.
+    pub(crate) fn possible_biomes(&self) -> BiomeSet {
+        let mut biomes = BiomeSet::default();
+        if let Some(sections) = &self.block_biomes {
+            for section in sections {
+                biomes.insert_section(section);
+            }
+        } else {
+            for &id in &self.flat_biome_map {
+                biomes.insert(id);
+            }
+        }
+        biomes
+    }
+
+    pub(crate) const fn has_block_biomes(&self) -> bool {
+        self.block_biomes.is_some()
     }
 
     pub fn step_to_biomes(&mut self, generator: &super::generator::VanillaGenerator) {
@@ -1626,6 +1757,14 @@ impl ProtoChunk {
 
     #[must_use]
     pub fn get_terrain_gen_biome_id(&self, x: i32, y: i32, z: i32) -> u8 {
+        if let Some(sections) = &self.block_biomes {
+            let y = (y - i32::from(self.bottom_y())).clamp(0, i32::from(self.height()) - 1);
+            return sections[y as usize / BiomePalette::SIZE].get(
+                (x & 15) as usize,
+                y as usize % BiomePalette::SIZE,
+                (z & 15) as usize,
+            );
+        }
         let biome_pos = self.get_terrain_gen_biome_pos(x, y, z);
 
         self.get_biome_id(biome_pos.x, biome_pos.y, biome_pos.z)
@@ -1643,38 +1782,21 @@ impl ProtoChunk {
         )
     }
 
-    pub(crate) fn get_terrain_gen_biome_id_from_neighborhood(
-        &self,
-        surface_biomes: &SurfaceBiomeNeighborhood,
-        x: i32,
-        y: i32,
-        z: i32,
-    ) -> Option<u8> {
-        let biome_pos = self.get_terrain_gen_biome_pos(x, y, z);
-
-        if biome_pos.x >> 2 == self.x && biome_pos.z >> 2 == self.z {
-            return Some(self.get_biome_id(biome_pos.x, biome_pos.y, biome_pos.z));
-        }
-
-        surface_biomes.get_biome_id(biome_pos.x, biome_pos.y, biome_pos.z)
-    }
-
     #[must_use]
     pub fn get_terrain_gen_biome(&self, x: i32, y: i32, z: i32) -> &'static Biome {
         Biome::from_id(self.get_terrain_gen_biome_id(x, y, z)).unwrap_or(&Biome::PLAINS)
     }
 
     #[expect(clippy::too_many_lines)]
-    #[expect(
-        clippy::panic,
-        reason = "surface scheduling guarantees a complete 3x3 biome neighborhood"
-    )]
     pub(crate) fn build_surface<'a>(
         &mut self,
         generator: &'a super::generator::VanillaGenerator,
         surface_biomes: &SurfaceBiomeNeighborhood,
         surface_height_estimate_sampler: &mut SurfaceHeightEstimateSampler<'a>,
     ) {
+        self.upscale_biomes(surface_biomes);
+        let possible_biomes = self.possible_biomes();
+
         let start_x = chunk_pos::start_block_x(self.x);
         let start_z = chunk_pos::start_block_z(self.z);
         let min_y = self.bottom_y();
@@ -1695,7 +1817,7 @@ impl ProtoChunk {
             &terrain_cache.secondary_noise,
             settings.sea_level,
         );
-        context.surface_biomes = Some(surface_biomes);
+        context.possible_biomes = Some(possible_biomes);
         let mut vein_context = settings.ore_veins_enabled.then(|| {
             let chunk_min_y = i32::from(min_y);
             let chunk_max_y = chunk_min_y + i32::from(self.height());
@@ -1716,9 +1838,9 @@ impl ProtoChunk {
             }
         });
         context.vein_context = vein_context.as_mut();
-        let has_eroded_badlands = surface_biomes.contains_biome(Biome::ERODED_BADLANDS.id);
-        let has_frozen_ocean = surface_biomes.contains_biome(Biome::FROZEN_OCEAN.id)
-            || surface_biomes.contains_biome(Biome::DEEP_FROZEN_OCEAN.id);
+        let has_eroded_badlands = possible_biomes.contains(Biome::ERODED_BADLANDS.id);
+        let has_frozen_ocean = possible_biomes.contains(Biome::FROZEN_OCEAN.id)
+            || possible_biomes.contains(Biome::DEEP_FROZEN_OCEAN.id);
         let check_column_biome = has_eroded_badlands || has_frozen_ocean;
 
         let mask = super::carver::carving_mask(self.x, self.z, generator);
@@ -1741,14 +1863,7 @@ impl ProtoChunk {
                 let initial_height = self.top_block_height_exclusive(local_x, local_z);
 
                 let this_biome = check_column_biome.then(|| {
-                    let Some(id) = self.get_terrain_gen_biome_id_from_neighborhood(
-                        surface_biomes,
-                        x,
-                        initial_height,
-                        z,
-                    ) else {
-                        panic!("surface biome neighborhood must cover fuzzy biome lookup");
-                    };
+                    let id = self.get_terrain_gen_biome_id(x, initial_height, z);
                     if id == Biome::ERODED_BADLANDS {
                         terrain_cache.terrain_builder.place_badlands_pillar(
                             self,
@@ -1953,18 +2068,16 @@ impl ProtoChunk {
 
         // Vanilla gathers every biome stored in the 3x3 chunk neighborhood before selecting the
         // globally ordered feature set.
-        let mut possible_biomes = Vec::new();
+        let mut possible_biomes = BiomeSet::default();
         for chunk_x in center_x - 1..=center_x + 1 {
             for chunk_z in center_z - 1..=center_z + 1 {
                 if let Some(chunk) = cache.get_chunk(chunk_x, chunk_z) {
-                    for &biome_id in &chunk.flat_biome_map {
-                        if !possible_biomes.contains(&biome_id) {
-                            possible_biomes.push(biome_id);
-                        }
-                    }
+                    possible_biomes.merge(chunk.possible_biomes());
                 }
             }
         }
+
+        let possible_biomes: Vec<u8> = possible_biomes.iter().collect();
 
         let start_block_x = chunk_pos::start_block_x(center_x);
         let start_block_z = chunk_pos::start_block_z(center_z);
@@ -2736,8 +2849,7 @@ impl GenerationCache for ProtoChunk {
         is_air(GenerationCache::get_block_state(self, local_pos))
     }
     fn get_biome_for_terrain_gen(&self, x: i32, y: i32, z: i32) -> &'static Biome {
-        let biome_pos = self.get_terrain_gen_biome_pos(x, y, z);
-        Self::get_biome(self, biome_pos.x, biome_pos.y, biome_pos.z)
+        self.get_terrain_gen_biome(x, y, z)
     }
     fn get_blending_data(
         &self,

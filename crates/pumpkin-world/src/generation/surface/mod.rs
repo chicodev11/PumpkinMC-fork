@@ -28,6 +28,8 @@ use super::{
     },
 };
 
+use super::biome::BiomeSet;
+
 pub mod rule;
 pub mod terrain;
 
@@ -42,8 +44,8 @@ pub struct MaterialRuleContext<'a> {
     pub block_pos_y: i32,
     pub block_pos_z: i32,
     pub biome: Option<&'a Biome>,
-    pub(crate) surface_biomes:
-        Option<&'a crate::chunk_system::generation_cache::SurfaceBiomeNeighborhood>,
+    /// The biomes the chunk holds (vanilla `possibleBiomes`), once every block has its own.
+    pub(crate) possible_biomes: Option<BiomeSet>,
     pub run_depth: i32,
     pub secondary_depth: f32,
     packed_chunk_pos: i64,
@@ -161,7 +163,7 @@ impl<'a> MaterialRuleContext<'a> {
             block_pos_y: 0,
             block_pos_z: 0,
             biome: None,
-            surface_biomes: None,
+            possible_biomes: None,
             run_depth: 0,
             secondary_depth: 0.0,
             surface_noise,
@@ -255,31 +257,12 @@ impl<'a> MaterialRuleContext<'a> {
         self.biome = None;
     }
 
-    #[expect(
-        clippy::panic,
-        reason = "surface scheduling guarantees a complete 3x3 biome neighborhood"
-    )]
     pub fn get_biome(&mut self, chunk: &ProtoChunk) -> &'a Biome {
         if let Some(biome) = self.biome {
             return biome;
         }
-        let biome = if let Some(surface_biomes) = self.surface_biomes {
-            if let Some(single_id) = surface_biomes.single_biome() {
-                Biome::from_id(single_id).unwrap_or(&Biome::PLAINS)
-            } else {
-                let Some(biome_id) = chunk.get_terrain_gen_biome_id_from_neighborhood(
-                    surface_biomes,
-                    self.block_pos_x,
-                    self.block_pos_y,
-                    self.block_pos_z,
-                ) else {
-                    panic!("surface biome neighborhood must cover fuzzy biome lookup");
-                };
-                Biome::from_id(biome_id).unwrap_or(&Biome::PLAINS)
-            }
-        } else {
-            chunk.get_terrain_gen_biome(self.block_pos_x, self.block_pos_y, self.block_pos_z)
-        };
+        let biome =
+            chunk.get_terrain_gen_biome(self.block_pos_x, self.block_pos_y, self.block_pos_z);
         self.biome = Some(biome);
         biome
     }
@@ -463,8 +446,8 @@ impl BiomeMaterialCondition {
         context: &mut MaterialRuleContext,
     ) -> bool {
         if context.biome.is_none()
-            && let Some(surface_biomes) = context.surface_biomes
-            && !biome_is.iter().any(|b| surface_biomes.contains_biome(b.id))
+            && let Some(possible_biomes) = context.possible_biomes
+            && !biome_is.iter().any(|b| possible_biomes.contains(b.id))
         {
             return false;
         }

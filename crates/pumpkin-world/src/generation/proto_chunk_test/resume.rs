@@ -51,9 +51,10 @@ fn terrain_biome_lookup_crosses_chunk_boundary() {
             assert!(surface_biomes.push_chunk(&Chunk::Proto(Box::new(chunk))));
         }
     }
+    south.upscale_biomes(&surface_biomes);
     assert_eq!(
-        south.get_terrain_gen_biome_id_from_neighborhood(&surface_biomes, 1354, 68, 9600),
-        Some(Biome::DESERT.id)
+        south.get_terrain_gen_biome_id(1354, 68, 9600),
+        Biome::DESERT.id
     );
 }
 
@@ -239,7 +240,7 @@ fn heightmap_roundtrip_through_chunk_data_resume() {
     // it is saved before it and generates its terrain again.
     assert_eq!(
         chunk_data.status,
-        pumpkin_data::chunk::ChunkStatus::StructureReferences
+        pumpkin_data::chunk::ChunkStatus::NoiseBiomes
     );
 
     let mut resumed = ProtoChunk::from_chunk_data(&chunk_data, &world_gen);
