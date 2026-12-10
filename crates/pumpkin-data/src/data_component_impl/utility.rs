@@ -737,6 +737,13 @@ impl BundleContentsImpl {
         Some(total)
     }
 
+    /// How the total weight compares to a full bundle; `None` when it cannot be computed.
+    #[must_use]
+    pub fn weight_to_one(&self) -> Option<std::cmp::Ordering> {
+        self.content_weight()
+            .map(|weight| weight.num.cmp(&weight.den))
+    }
+
     #[must_use]
     pub fn max_amount_to_add(&self, stack: &crate::item_stack::ItemStack) -> u8 {
         if !Self::can_item_be_in_bundle(stack) {

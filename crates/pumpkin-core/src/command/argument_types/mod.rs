@@ -19,6 +19,7 @@ pub mod game_profile;
 pub mod objective;
 pub mod operation;
 pub mod resource_key;
+pub mod resource_or_id;
 pub mod score_holder;
 pub mod team;
 pub mod template;

@@ -2481,11 +2481,8 @@ impl Player {
             && std::mem::discriminant(equippable.slot) == std::mem::discriminant(slot)
             && let Some(equip_sound) = &equippable.equip_sound
         {
-            self.world().play_sound_event(
-                equip_sound,
-                SoundCategory::Players,
-                &self.position(),
-            );
+            self.world()
+                .play_sound_event(equip_sound, SoundCategory::Players, &self.position());
         }
         if slot.slot_type() == pumpkin_data::data_component_impl::EquipmentType::HumanoidArmor {
             let event = if equippable.is_some() {

@@ -149,7 +149,10 @@ mod tests {
         assert!(!accepts_connection(&ids, "localhost"));
         assert!(!accepts_connection(&ids, "localhost?_id=d"));
         assert!(accepts_connection(&ids, "localhost?_id=c"));
-        assert!(accepts_connection(&ids, "localhost?_o=x%3A1&_id=a+b\0FML3\0"));
+        assert!(accepts_connection(
+            &ids,
+            "localhost?_o=x%3A1&_id=a+b\0FML3\0"
+        ));
         assert!(accepts_connection(&ids, "localhost?_id=a%20b"));
     }
 }

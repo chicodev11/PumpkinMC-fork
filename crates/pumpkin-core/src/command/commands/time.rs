@@ -306,7 +306,9 @@ impl CommandExecutor for QueryExecutor {
             }
             QueryMode::TimelineRepetition => {
                 let timeline = get_timeline(context, clock)?;
-                let repetitions = timeline.period_ticks.map_or(0, |period| total_ticks / period);
+                let repetitions = timeline
+                    .period_ticks
+                    .map_or(0, |period| total_ticks / period);
                 (
                     pumpkin_macros::translate_cross!(
                         translation::java::COMMANDS_TIME_QUERY_TIMELINE_REPETITIONS,
@@ -500,12 +502,9 @@ macro_rules! add_clock_nodes {
                             .executes(action(Action::SetToMarker)),
                     ),
             )
-            .then(
-                literal("add").then(
-                    argument(ARG_TIME, TimeArgumentType::new(i32::MIN))
-                        .executes(action(Action::Add)),
-                ),
-            )
+            .then(literal("add").then(
+                argument(ARG_TIME, TimeArgumentType::new(i32::MIN)).executes(action(Action::Add)),
+            ))
             .then(literal("pause").executes(action(Action::Pause)))
             .then(literal("resume").executes(action(Action::Resume)))
             .then(
@@ -528,9 +527,7 @@ macro_rules! add_clock_nodes {
                             has_clock: $has_clock,
                         })
                         .executes(query(QueryMode::Timeline))
-                        .then(
-                            literal("repetition").executes(query(QueryMode::TimelineRepetition)),
-                        ),
+                        .then(literal("repetition").executes(query(QueryMode::TimelineRepetition))),
                     ),
             )
     }};

@@ -16,6 +16,7 @@ use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::random::RandomImpl;
 use serde_json::Value;
 
+use super::slots::{SlotAccess, entity_slot};
 use super::{EntityBase, LootContextParameters, LootEntityTarget, RandomGenerator, Taggable};
 
 pub(super) fn matches_entity(
@@ -139,12 +140,14 @@ fn entity_matches(
                 })
             }),
             "slots" => expected.as_object().is_some_and(|slots| {
-                slots.iter().all(|(slot_name, item_pred)| {
-                    let stack = get_entity_equipment_stack(
-                        entity,
-                        slot_name.strip_prefix("minecraft:").unwrap_or(slot_name),
-                    );
-                    item_matches(&stack, item_pred)
+                // Vanilla `SlotsPredicate`: any slot of the range may hold the item.
+                slots.iter().all(|(range, item_pred)| {
+                    pumpkin_data::slot_ranges::get_slot_range(range).is_some_and(|slots| {
+                        slots.iter().any(|&slot| {
+                            entity_slot(entity, slot)
+                                .is_some_and(|slot| item_matches(&slot.get(), item_pred))
+                        })
+                    })
                 })
             }),
             "location" => {

@@ -1,10 +1,6 @@
-use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::translation;
 use pumpkin_inventory::Inventory;
-use pumpkin_inventory::screen_handler::InventoryPlayer;
-use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
-use pumpkin_protocol::java::client::play::CSetContainerSlot;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -33,6 +29,7 @@ use crate::command::suggestion::provider::{SuggestionProvider, SuggestionProvide
 use crate::command::suggestion::suggestions::SuggestionsBuilder;
 use crate::entity::EntityBase;
 use crate::world::loot::LootContextParameters;
+use crate::world::loot::slots::{SlotAccess, entity_slot};
 use pumpkin_protocol::java::client::play::LootContextSet;
 
 const DESCRIPTION: &str =
@@ -164,7 +161,7 @@ fn get_hand_item(
     )
 }
 
-#[allow(clippy::too_many_lines)]
+/// Vanilla `LootCommand.setSlots`: slots without a drop are emptied.
 fn replace_entity_slots(
     entity: &dyn EntityBase,
     start_slot: usize,
@@ -172,114 +169,10 @@ fn replace_entity_slots(
     drops: &[ItemStack],
     used_items: &mut Vec<ItemStack>,
 ) {
-    if let Some(player) = entity.get_player() {
-        if let Some(player_arc) = player.world().get_player_by_uuid(player.gameprofile.id) {
-            for i in 0..count {
-                let mojang_slot = start_slot + i;
-                let item_stack = if i < drops.len() {
-                    drops[i].clone()
-                } else {
-                    ItemStack::EMPTY.clone()
-                };
-                if (200..=226).contains(&mojang_slot) {
-                    let ender_slot = mojang_slot - 200;
-                    if ender_slot < player.ender_chest_inventory.size() {
-                        player_arc
-                            .ender_chest_inventory
-                            .set_stack(ender_slot, item_stack.clone());
-                        used_items.push(item_stack);
-                    }
-                } else {
-                    let inventory = player.inventory();
-                    let mapped_slot = if mojang_slot == 98 {
-                        Some(inventory.get_selected_slot() as usize)
-                    } else if mojang_slot == 99 {
-                        Some(40)
-                    } else if mojang_slot == 100 {
-                        Some(36)
-                    } else if mojang_slot == 101 {
-                        Some(37)
-                    } else if mojang_slot == 102 {
-                        Some(38)
-                    } else if mojang_slot == 103 {
-                        Some(39)
-                    } else if mojang_slot <= 35 {
-                        Some(mojang_slot)
-                    } else {
-                        None
-                    };
-
-                    if let Some(slot) = mapped_slot
-                        && slot < inventory.size()
-                    {
-                        player_arc.inventory().set_stack(slot, item_stack.clone());
-                        let stack_serializer = ItemStackSerializer::from(item_stack.clone());
-                        let packet = CSetContainerSlot::new(0, 0, slot as i16, &stack_serializer);
-                        player_arc.enqueue_slot_packet(&packet, None, 0);
-
-                        let eq_slot = if slot == 36 {
-                            Some(EquipmentSlot::FEET)
-                        } else if slot == 37 {
-                            Some(EquipmentSlot::LEGS)
-                        } else if slot == 38 {
-                            Some(EquipmentSlot::CHEST)
-                        } else if slot == 39 {
-                            Some(EquipmentSlot::HEAD)
-                        } else if slot == 40 {
-                            Some(EquipmentSlot::OFF_HAND)
-                        } else if slot == inventory.get_selected_slot() as usize {
-                            Some(EquipmentSlot::MAIN_HAND)
-                        } else {
-                            None
-                        };
-
-                        if let Some(eq) = eq_slot {
-                            player
-                                .living_entity
-                                .send_equipment_changes(&[(eq, item_stack.clone())]);
-                        }
-                        used_items.push(item_stack);
-                    }
-                }
-            }
-        }
-    } else if let Some(living) = entity.get_living_entity() {
-        for i in 0..count {
-            let mojang_slot = start_slot + i;
-            let item_stack = if i < drops.len() {
-                drops[i].clone()
-            } else {
-                ItemStack::EMPTY.clone()
-            };
-            let mapped_eq = if mojang_slot == 98 {
-                Some(EquipmentSlot::MAIN_HAND)
-            } else if mojang_slot == 99 {
-                Some(EquipmentSlot::OFF_HAND)
-            } else if mojang_slot == 100 {
-                Some(EquipmentSlot::FEET)
-            } else if mojang_slot == 101 {
-                Some(EquipmentSlot::LEGS)
-            } else if mojang_slot == 102 {
-                Some(EquipmentSlot::CHEST)
-            } else if mojang_slot == 103 {
-                Some(EquipmentSlot::HEAD)
-            } else if mojang_slot == 105 {
-                Some(EquipmentSlot::BODY)
-            } else if mojang_slot == 106 {
-                Some(EquipmentSlot::SADDLE)
-            } else {
-                None
-            };
-
-            if let Some(eq) = mapped_eq {
-                living
-                    .entity_equipment
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .put(&eq, item_stack.clone());
-                living.send_equipment_changes(&[(eq, item_stack.clone())]);
-                used_items.push(item_stack);
-            }
+    for i in 0..count {
+        let stack = drops.get(i).unwrap_or(ItemStack::EMPTY).clone();
+        if entity_slot(entity, start_slot + i).is_some_and(|slot| slot.set(stack.clone())) {
+            used_items.push(stack);
         }
     }
 }

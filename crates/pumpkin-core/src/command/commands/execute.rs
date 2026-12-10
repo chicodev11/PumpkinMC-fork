@@ -31,6 +31,7 @@ use crate::command::argument_types::entity_anchor::{
 };
 use crate::command::argument_types::function::FunctionArgumentType;
 use crate::command::argument_types::identifier::IdentifierArgumentType;
+use crate::command::argument_types::item_predicate::ItemPredicateArgumentType;
 use crate::command::argument_types::nbt_path::{NbtPath, NbtPathArgumentType};
 use crate::command::argument_types::objective::ObjectiveArgumentType;
 use crate::command::argument_types::range::{FloatRangeArgumentType, IntRangeArgumentType};
@@ -38,6 +39,7 @@ use crate::command::argument_types::resource::{ENTITY_TYPE_ARGUMENT, ResourceArg
 use crate::command::argument_types::resource_key::{
     BIOME_REGISTRY, DIMENSION_REGISTRY, ResourceKeyArgument,
 };
+use crate::command::argument_types::resource_or_id::ResourceOrIdArgumentType;
 use crate::command::argument_types::resource_or_tag::{ResourceOrTag, ResourceOrTagArgument};
 use crate::command::argument_types::score_holder::ScoreHolderArgumentType;
 use crate::command::commands::bossbar::{BossbarIdArgumentType, ERROR_UNKNOWN_BOSSBAR};
@@ -46,6 +48,7 @@ use crate::command::commands::data::{
 };
 use crate::command::commands::data::{TargetKind, make_target_arg};
 use crate::command::commands::function;
+use crate::command::commands::item::{ArgSide, HolderKind};
 use crate::command::context::command_context::CommandContext;
 use crate::command::context::command_source::{ResultValueTaker, ReturnValue, ReturnValueCallable};
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
@@ -473,12 +476,15 @@ impl CommandExecutor for ConditionalExecutor {
 
 /// A terminal `if`/`unless` that reports how many things matched, like vanilla's numeric handler.
 /// The count is `None` when the test did not match.
-struct NumericConditionalExecutor {
+struct NumericConditionalExecutor<F> {
     expected: bool,
-    count: fn(&CommandContext) -> Result<Option<i32>, CommandSyntaxError>,
+    count: F,
 }
 
-impl CommandExecutor for NumericConditionalExecutor {
+impl<F> CommandExecutor for NumericConditionalExecutor<F>
+where
+    F: Fn(&CommandContext) -> Result<Option<i32>, CommandSyntaxError> + Send + Sync,
+{
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let count = (self.count)(context)?;
         match (self.expected, count) {
@@ -521,6 +527,71 @@ fn add_conditional(
             RedirectModifier::Custom(Arc::new(modifier)),
         )
         .executes(ConditionalExecutor(modifier))
+}
+
+/// The `if|unless items` and `if|unless slots` conditions.
+fn item_conditions(mut parent: LiteralArgumentBuilder, expected: bool) -> LiteralArgumentBuilder {
+    for kind in HolderKind::ALL {
+        let count_items = move |context: &CommandContext| {
+            let predicate = ItemPredicateArgumentType::get(context, "item_predicate")?;
+            kind.with_source_slots(context, "slots", |slots| {
+                slots
+                    .item_copies()
+                    .iter()
+                    .filter(|stack| predicate.test(stack))
+                    .map(|stack| i32::from(stack.item_count))
+                    .sum()
+            })
+        };
+        let count_slots = move |context: &CommandContext| {
+            kind.with_source_slots(context, "slots", |slots| slots.size() as i32)
+        };
+        parent = parent
+            .then(literal("items").then(kind.wrap(ArgSide::Source, |node| {
+                node.then(
+                    argument("slots", ResourceOrIdArgumentType::SlotSource).then(
+                        add_count_condition(
+                            argument("item_predicate", ItemPredicateArgumentType),
+                            expected,
+                            count_items,
+                        ),
+                    ),
+                )
+            })))
+            .then(literal("slots").then(kind.wrap(ArgSide::Source, |node| {
+                node.then(add_count_condition(
+                    argument("slots", ResourceOrIdArgumentType::SlotSource),
+                    expected,
+                    count_slots,
+                ))
+            })));
+    }
+    parent
+}
+
+/// Vanilla `createNumericConditionalHandler` with its fork: passes when `count` is above zero.
+fn add_count_condition(
+    builder: RequiredArgumentBuilder,
+    expected: bool,
+    count: impl Fn(&CommandContext) -> Result<i32, CommandSyntaxError> + Copy + Send + Sync + 'static,
+) -> RequiredArgumentBuilder {
+    builder
+        .fork(
+            Redirection::Root,
+            RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
+                Ok(if (count(context)? > 0) == expected {
+                    vec![context.source.clone()]
+                } else {
+                    vec![]
+                })
+            })),
+        )
+        .executes(NumericConditionalExecutor {
+            expected,
+            count: move |context: &CommandContext| {
+                Ok(Some(count(context)?).filter(|count| *count > 0))
+            },
+        })
 }
 
 fn execute_if_score_matches_modifier(
@@ -1578,7 +1649,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                 )),
         )
         .then(
-            literal("if")
+            item_conditions(literal("if"), true)
                 .then(function_condition(true))
                 .then(
                     literal("entity").then(
@@ -1652,7 +1723,9 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                                             )
                                             .executes(NumericConditionalExecutor {
                                                 expected: true,
-                                                count: |context| count_blocks_match(context, false),
+                                                count: |context: &CommandContext| {
+                                                    count_blocks_match(context, false)
+                                                },
                                             }),
                                     )
                                     .then(
@@ -1665,7 +1738,9 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                                             )
                                             .executes(NumericConditionalExecutor {
                                                 expected: true,
-                                                count: |context| count_blocks_match(context, true),
+                                                count: |context: &CommandContext| {
+                                                    count_blocks_match(context, true)
+                                                },
                                             }),
                                     ),
                             ),
@@ -1790,7 +1865,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                 ),
         )
         .then(
-            literal("unless")
+            item_conditions(literal("unless"), false)
                 .then(function_condition(false))
                 .then(
                     literal("entity").then(
@@ -1870,7 +1945,9 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                                             )
                                             .executes(NumericConditionalExecutor {
                                                 expected: false,
-                                                count: |context| count_blocks_match(context, false),
+                                                count: |context: &CommandContext| {
+                                                    count_blocks_match(context, false)
+                                                },
                                             }),
                                     )
                                     .then(
@@ -1883,7 +1960,9 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                                             )
                                             .executes(NumericConditionalExecutor {
                                                 expected: false,
-                                                count: |context| count_blocks_match(context, true),
+                                                count: |context: &CommandContext| {
+                                                    count_blocks_match(context, true)
+                                                },
                                             }),
                                     ),
                             ),

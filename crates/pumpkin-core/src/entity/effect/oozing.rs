@@ -31,7 +31,11 @@ impl MobEffect for OozingMobEffect {
                         && entity.entity_id != living.entity.entity_id
                 })
                 .count();
-            SLIMES.min(usize::try_from(cramming).unwrap_or(0).saturating_sub(nearby))
+            SLIMES.min(
+                usize::try_from(cramming)
+                    .unwrap_or(0)
+                    .saturating_sub(nearby),
+            )
         };
         let pos = living.entity.pos.load();
         let spawn_pos = Vector3::new(pos.x, pos.y + 0.5, pos.z);

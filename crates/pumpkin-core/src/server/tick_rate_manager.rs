@@ -198,7 +198,8 @@ impl ServerTickRateManager {
         self.remaining_sprint_ticks.store(0, Ordering::Relaxed);
         self.set_frozen(
             source.server(),
-            self.previous_is_frozen.load(Ordering::Relaxed));
+            self.previous_is_frozen.load(Ordering::Relaxed),
+        );
         // server.on_tick_rate_changed();
     }
 

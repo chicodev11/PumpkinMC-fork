@@ -263,7 +263,7 @@ pub(super) fn generate(
     result
 }
 
-mod component_functions;
+pub(super) mod component_functions;
 mod functions;
 
 struct Generator<'a, 'b> {
@@ -410,19 +410,10 @@ impl Generator<'_, '_> {
                     .iter()
                     .all(|child| self.expand(child, parents, output)),
                 Kind::Group(_) => {
-                    let mut children = children.iter();
-                    match (children.next(), children.next()) {
-                        (None, _) => true,
-                        (Some(first), None) => self.expand(first, parents, output),
-                        (Some(first), Some(second)) => {
-                            self.expand(first, parents, output);
-                            self.expand(second, parents, output);
-                            for child in children {
-                                self.expand(child, parents, output);
-                            }
-                            true
-                        }
+                    for child in children.iter() {
+                        self.expand(child, parents, output);
                     }
+                    true
                 }
                 _ => false,
             };

@@ -171,6 +171,18 @@ impl ItemEntity {
         &self.item_stack
     }
 
+    /// Vanilla `setItem`: replaces the stack and shows it to clients.
+    pub fn set_item_stack(&self, stack: ItemStack) {
+        *self
+            .item_stack
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = stack.clone();
+        self.entity.set_synced_data(
+            pumpkin_data::tracked_data::item::ITEM,
+            ItemStackSerializer::from(stack),
+        );
+    }
+
     pub fn set_thrower(&self, uuid: uuid::Uuid) {
         self.thrower.store(Some(uuid));
     }

@@ -17,6 +17,7 @@ use pumpkin_util::random::{RandomGenerator, RandomImpl, legacy_rand::LegacyRand}
 mod generation;
 pub use generation::{LootSession, with_session};
 mod predicates;
+pub mod slots;
 
 #[derive(Default, Clone)]
 pub struct LootContextParameters<'a> {

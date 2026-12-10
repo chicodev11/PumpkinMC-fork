@@ -5182,9 +5182,7 @@ impl World {
         }
 
         let block_count = explosion.explode(self);
-        let particle = explosion
-            .particle()
-            .map(|particle| VarInt(particle as i32));
+        let particle = explosion.particle().map(|particle| VarInt(particle as i32));
         let sound = explosion
             .sound()
             .map(|sound| IdOr::<SoundEvent>::Id(sound as u16));

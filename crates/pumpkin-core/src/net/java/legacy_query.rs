@@ -115,9 +115,9 @@ pub async fn handle(stream: &mut TcpStream, address: SocketAddr, server: &Arc<Se
     let (online, max) = (event.num_players, event.max_players);
     let body = match ping {
         LegacyPing::Version0 => format!("{motd}§{online}§{max}"),
-        LegacyPing::Version1 { .. } => format!(
-            "§1\0{FAKE_PROTOCOL_VERSION}\0{CURRENT_MC_VERSION}\0{motd}\0{online}\0{max}"
-        ),
+        LegacyPing::Version1 { .. } => {
+            format!("§1\0{FAKE_PROTOCOL_VERSION}\0{CURRENT_MC_VERSION}\0{motd}\0{online}\0{max}")
+        }
     };
     let _ = stream.write_all(&disconnect_packet(&body)).await;
     let _ = stream.shutdown().await;

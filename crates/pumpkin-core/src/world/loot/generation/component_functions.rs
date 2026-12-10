@@ -31,6 +31,83 @@ use crate::command::{
 use crate::entity::EntityBase;
 use crate::world::loot::predicates::json_to_nbt;
 
+/// Vanilla `ContainerComponentManipulator.setContents`: `items` replace the `component`
+/// (`container`, `bundle_contents` or `charged_projectiles`).
+pub(in crate::world::loot) fn set_container_component(
+    stack: &mut ItemStack,
+    component: &str,
+    items: Vec<ItemStack>,
+) {
+    match component.trim_start_matches("minecraft:") {
+        "container" => {
+            // `ItemContainerContents.fromItems`: slots in order, at most 256.
+            let items = items
+                .into_iter()
+                .take(256)
+                .enumerate()
+                .filter(|(_, item)| !item.is_empty())
+                .map(|(slot, item)| (slot as u8, item))
+                .collect();
+            stack.set_data_component(ContainerImpl { items });
+        }
+        "bundle_contents" => {
+            let items = items.into_iter().filter(|item| !item.is_empty()).collect();
+            stack.set_data_component(BundleContentsImpl {
+                items,
+                selected_item: -1,
+            });
+        }
+        "charged_projectiles" => {
+            let projectiles = items
+                .iter()
+                .filter(|item| !item.is_empty())
+                .filter_map(ItemStack::to_nbt)
+                .collect();
+            stack.set_data_component(ChargedProjectilesImpl { projectiles });
+        }
+        other => tracing::warn!("Unknown container component {other}"),
+    }
+}
+
+/// The items of a container `component` (`ContainerComponent.itemCopies`), with empty
+/// container slots kept in place; `None` when the stack has no such component.
+pub(in crate::world::loot) fn container_items(
+    stack: &ItemStack,
+    component: &str,
+) -> Option<Vec<ItemStack>> {
+    match component.trim_start_matches("minecraft:") {
+        "container" => {
+            let container = stack.get_data_component::<ContainerImpl>()?;
+            let size = container
+                .items
+                .iter()
+                .map(|(slot, _)| usize::from(*slot) + 1)
+                .max()
+                .unwrap_or(0);
+            let mut items = vec![ItemStack::EMPTY.clone(); size];
+            for (slot, item) in &container.items {
+                items[usize::from(*slot)] = item.clone();
+            }
+            Some(items)
+        }
+        "bundle_contents" => Some(
+            stack
+                .get_data_component::<BundleContentsImpl>()?
+                .items
+                .clone(),
+        ),
+        "charged_projectiles" => Some(
+            stack
+                .get_data_component::<ChargedProjectilesImpl>()?
+                .projectiles
+                .iter()
+                .filter_map(ItemStack::read_item_stack)
+                .collect(),
+        ),
+        _ => None,
+    }
+}
+
 /// Vanilla `ListOperation` (`mode`, `offset`, `size`) applied to `current` with
 /// `values`; an out-of-bounds offset or an overflow past `max` keeps `current`.
 fn list_operation<T: Clone>(op: &Value, current: &[T], values: Vec<T>, max: usize) -> Vec<T> {
@@ -177,76 +254,6 @@ impl Generator<'_, '_> {
         true
     }
 
-    /// Vanilla `ContainerComponentManipulator.setContents`: `items` replace the `component`
-    /// (`container`, `bundle_contents` or `charged_projectiles`).
-    fn set_container_component(stack: &mut ItemStack, component: &str, items: Vec<ItemStack>) {
-        match component.trim_start_matches("minecraft:") {
-            "container" => {
-                // `ItemContainerContents.fromItems`: slots in order, at most 256.
-                let items = items
-                    .into_iter()
-                    .take(256)
-                    .enumerate()
-                    .filter(|(_, item)| !item.is_empty())
-                    .map(|(slot, item)| (slot as u8, item))
-                    .collect();
-                stack.set_data_component(ContainerImpl { items });
-            }
-            "bundle_contents" => {
-                let items = items.into_iter().filter(|item| !item.is_empty()).collect();
-                stack.set_data_component(BundleContentsImpl {
-                    items,
-                    selected_item: -1,
-                });
-            }
-            "charged_projectiles" => {
-                let projectiles = items
-                    .iter()
-                    .filter(|item| !item.is_empty())
-                    .filter_map(ItemStack::to_nbt)
-                    .collect();
-                stack.set_data_component(ChargedProjectilesImpl { projectiles });
-            }
-            other => tracing::warn!("Unknown container component {other}"),
-        }
-    }
-
-    /// The items of a container `component` (`ContainerComponent.itemCopies`), with empty
-    /// container slots kept in place; `None` when the stack has no such component.
-    fn container_items(stack: &ItemStack, component: &str) -> Option<Vec<ItemStack>> {
-        match component.trim_start_matches("minecraft:") {
-            "container" => {
-                let container = stack.get_data_component::<ContainerImpl>()?;
-                let size = container
-                    .items
-                    .iter()
-                    .map(|(slot, _)| usize::from(*slot) + 1)
-                    .max()
-                    .unwrap_or(0);
-                let mut items = vec![ItemStack::EMPTY.clone(); size];
-                for (slot, item) in &container.items {
-                    items[usize::from(*slot)] = item.clone();
-                }
-                Some(items)
-            }
-            "bundle_contents" => Some(
-                stack
-                    .get_data_component::<BundleContentsImpl>()?
-                    .items
-                    .clone(),
-            ),
-            "charged_projectiles" => Some(
-                stack
-                    .get_data_component::<ChargedProjectilesImpl>()?
-                    .projectiles
-                    .iter()
-                    .filter_map(ItemStack::read_item_stack)
-                    .collect(),
-            ),
-            _ => None,
-        }
-    }
-
     /// Generated stacks as item stacks, split at their max stack size
     /// (`LootTable.createStackSplitter`).
     fn split_stacks(stacks: Vec<super::Stack>) -> Vec<ItemStack> {
@@ -304,7 +311,7 @@ impl Generator<'_, '_> {
                 }
             }
         }
-        Self::set_container_component(stack, component, Self::split_stacks(output));
+        set_container_component(stack, component, Self::split_stacks(output));
     }
 
     /// Vanilla `ModifyContainerContents.run`: `modifier` runs on every non-empty item of the
@@ -317,7 +324,7 @@ impl Generator<'_, '_> {
         ) else {
             return;
         };
-        let Some(items) = Self::container_items(stack, component) else {
+        let Some(items) = container_items(stack, component) else {
             return;
         };
         let resolved;
@@ -371,7 +378,7 @@ impl Generator<'_, '_> {
                 )
             })
             .collect();
-        Self::set_container_component(stack, component, items);
+        set_container_component(stack, component, items);
     }
 
     fn entity_target(&self, name: &str) -> Option<&dyn EntityBase> {

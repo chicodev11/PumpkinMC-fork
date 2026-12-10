@@ -20,8 +20,8 @@ use rustc_hash::FxHashSet;
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
 use crate::command::argument_types::resource_key::BIOME_REGISTRY;
 use crate::command::argument_types::resource_or_tag::{
-    ERROR_UNKNOWN_RESOURCE, ERROR_UNKNOWN_TAG, POI_REGISTRY, ResourceOrTag, ResourceOrTagArgument, ResourceOrTagKeyArgument,
-    STRUCTURE_REGISTRY,
+    ERROR_UNKNOWN_RESOURCE, ERROR_UNKNOWN_TAG, POI_REGISTRY, ResourceOrTag, ResourceOrTagArgument,
+    ResourceOrTagKeyArgument, STRUCTURE_REGISTRY,
 };
 use crate::command::context::command_context::CommandContext;
 use crate::command::errors::error_types::{CommandErrorType, LiteralCommandErrorType};
@@ -49,7 +49,6 @@ const BIOME_SEARCH_VERTICAL_STEP: i32 = 64;
 
 /// The POI search radius in blocks, matching vanilla's `LocateCommand`.
 const POI_SEARCH_RADIUS: i32 = 256;
-
 
 static STRUCTURE_NOT_FOUND_ERROR_TYPE: CommandErrorType<1> = CommandErrorType::new(
     translation::java::COMMANDS_LOCATE_STRUCTURE_NOT_FOUND,

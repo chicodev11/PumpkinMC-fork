@@ -37,9 +37,9 @@ use pumpkin_world::generation::structure::template::{
     BlockPlacer, StructurePlaceSettings, TemplatePlacement, place_template_with_options,
 };
 
-use pumpkin_util::PermissionLvl;
 use crate::command::argument_types::resource_or_tag::ERROR_UNKNOWN_RESOURCE;
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
+use pumpkin_util::PermissionLvl;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::random::RandomGenerator;
 use pumpkin_util::random::legacy_rand::LegacyRand;
@@ -319,8 +319,12 @@ impl CommandExecutor for PlaceStructureExecutor {
             let settings = NoiseSettings::from_dimension(world_gen.dimension());
 
             if structure.structure_type == StructureType::Jigsaw {
-                let pool = structure.start_pool.ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
-                let size = structure.size.ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
+                let pool = structure
+                    .start_pool
+                    .ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
+                let size = structure
+                    .size
+                    .ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
 
                 let mut random = RandomGenerator::Legacy(LegacyRand::from_seed(seed));
                 let pool_alias_lookup =
@@ -568,12 +572,17 @@ impl CommandExecutor for PlaceFeatureExecutor {
         let feature_id = context.get_argument::<Identifier>("feature")?;
         let feature_name = feature_id.to_string();
 
-        let key = PlacedFeatureKey::from_name(&feature_name).ok_or_else(|| unknown_feature(&feature_name))?;
+        let key = PlacedFeatureKey::from_name(&feature_name)
+            .ok_or_else(|| unknown_feature(&feature_name))?;
 
-        let placed = PLACED_FEATURES.get(&key).ok_or_else(|| unknown_feature(&feature_name))?;
+        let placed = PLACED_FEATURES
+            .get(&key)
+            .ok_or_else(|| unknown_feature(&feature_name))?;
 
         let configured = match &placed.feature {
-            Feature::Named(name) => CONFIGURED_FEATURES.get(name).ok_or_else(|| unknown_feature(&feature_name))?,
+            Feature::Named(name) => CONFIGURED_FEATURES
+                .get(name)
+                .ok_or_else(|| unknown_feature(&feature_name))?,
             Feature::Inlined(f) => f.as_ref(),
         };
 
