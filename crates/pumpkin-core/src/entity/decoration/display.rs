@@ -3,7 +3,7 @@ use std::sync::{
     atomic::{AtomicI8, AtomicI32, AtomicU8, Ordering},
 };
 
-use pumpkin_data::{damage::DamageType, item_stack::ItemStack};
+use pumpkin_data::{BlockStateId, damage::DamageType, item_stack::ItemStack};
 use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_protocol::{
     codec::{item_stack_seralizer::ItemStackSerializer, var_int::VarInt},
@@ -11,6 +11,7 @@ use pumpkin_protocol::{
     ser::{NetworkWriteExt, WritingError},
 };
 use pumpkin_util::{math::vector3::Vector3, text::TextComponent};
+use pumpkin_world::block::BlockStateCodec;
 
 use crate::{
     entity::{Entity, EntityBase, living::LivingEntity},
@@ -743,14 +744,20 @@ impl BlockDisplayEntity {
 impl EntityBase for BlockDisplayEntity {
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
         self.display.write_display_nbt(nbt);
-        nbt.put_int("block_state", self.block_state.load(Ordering::Relaxed));
+        let state = BlockStateId::new(self.block_state.load(Ordering::Relaxed) as u16)
+            .unwrap_or(BlockStateId::AIR);
+        nbt.put_compound("block_state", BlockStateCodec::state_to_nbt(state));
     }
 
     fn read_custom_nbt(&self, nbt: &NbtCompound) {
         self.display.read_display_nbt(nbt);
-        if let Some(state) = nbt.get_int("block_state") {
-            self.block_state.store(state, Ordering::Relaxed);
-        }
+        // Older Pumpkin worlds have the raw state id here.
+        let state = nbt.get_int("block_state").unwrap_or_else(|| {
+            nbt.get_compound("block_state")
+                .and_then(BlockStateCodec::state_from_nbt)
+                .map_or(0, |state| i32::from(state.as_u16()))
+        });
+        self.block_state.store(state, Ordering::Relaxed);
     }
 
     fn tick(&self, _caller: &dyn EntityBase, _server: &Server) {}

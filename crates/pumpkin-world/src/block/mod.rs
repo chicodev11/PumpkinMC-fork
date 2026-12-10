@@ -68,28 +68,33 @@ impl BlockStateCodec {
         block_properties.to_state_id(block)
     }
 
-    /// Writes `Name`, plus `Properties` when the state has any. Custom (plugin) and placeholder
+    /// Vanilla `BlockState.CODEC`: writes `id`, plus `properties` when the state has any. Custom (plugin) and placeholder
     /// states write their own name and string properties.
     #[must_use]
     pub fn state_to_nbt(state_id: BlockStateId) -> NbtCompound {
         let (name, properties) = pumpkin_data::custom_block::state_name_and_properties(state_id);
         let mut nbt = NbtCompound::new();
-        nbt.put_string("Name", name);
+        nbt.put_string("id", name);
         if !properties.is_empty() {
             let mut properties_nbt = NbtCompound::new();
             for (key, value) in properties {
                 properties_nbt.put_string(key, value.to_string());
             }
-            nbt.put_compound("Properties", properties_nbt);
+            nbt.put_compound("properties", properties_nbt);
         }
         nbt
     }
 
-    /// Reads a state written by [`Self::state_to_nbt`]. Unknown blocks give `None`.
+    /// Reads a state written by [`Self::state_to_nbt`], or one with the old `Name` and
+    /// `Properties` keys. Unknown blocks give `None`.
     #[must_use]
     pub fn state_from_nbt(nbt: &NbtCompound) -> Option<BlockStateId> {
-        let block = Block::from_name(nbt.get_string("Name")?)?;
-        let Some(properties) = nbt.get_compound("Properties") else {
+        let name = nbt.get_string("id").or_else(|| nbt.get_string("Name"))?;
+        let block = Block::from_name(name)?;
+        let properties = nbt
+            .get_compound("properties")
+            .or_else(|| nbt.get_compound("Properties"));
+        let Some(properties) = properties else {
             return Some(block.default_state.id);
         };
         if block.is_custom() {
@@ -116,7 +121,7 @@ fn is_vanilla_namespace(name: &str) -> bool {
         .is_none_or(|(namespace, _)| namespace == "minecraft")
 }
 
-/// Reads one chunk palette entry (`Name`/`Properties`, or 26.3 structure style `id`/`properties`).
+/// Reads one chunk palette entry (`id`/`properties`, or the older `Name`/`Properties`).
 ///
 /// Vanilla names resolve as before (unknown `minecraft:` names give `None`). A name in another
 /// namespace resolves to its custom block, or, when no plugin registered it, to a placeholder
@@ -173,16 +178,16 @@ mod test {
 
         let state = Block::GRASS_BLOCK.default_state.id;
         let nbt = BlockStateCodec::state_to_nbt(state);
-        assert_eq!(nbt.get_string("Name"), Some("minecraft:grass_block"));
+        assert_eq!(nbt.get_string("id"), Some("minecraft:grass_block"));
         assert_eq!(
-            nbt.get_compound("Properties")
+            nbt.get_compound("properties")
                 .and_then(|properties| properties.get_string("snowy")),
             Some("false")
         );
         assert_eq!(BlockStateCodec::state_from_nbt(&nbt), Some(state));
 
         let stone = BlockStateCodec::state_to_nbt(Block::STONE.default_state.id);
-        assert!(stone.get_compound("Properties").is_none());
+        assert!(stone.get_compound("properties").is_none());
     }
 
     /// Custom states save by name and properties and load back to the same state; without the
@@ -196,9 +201,9 @@ mod test {
         let block = custom_block::test_block().block;
         let lit = block.states[0].id;
         let nbt = BlockStateCodec::state_to_nbt(lit);
-        assert_eq!(nbt.get_string("Name"), Some("pumpkin_test:ruby_ore"));
+        assert_eq!(nbt.get_string("id"), Some("pumpkin_test:ruby_ore"));
         assert_eq!(
-            nbt.get_compound("Properties")
+            nbt.get_compound("properties")
                 .and_then(|p| p.get_string("lit")),
             Some("true")
         );
@@ -214,10 +219,10 @@ mod test {
         let placeholder = palette_entry_state(&missing).unwrap();
         assert!(placeholder.is_custom());
         let written = BlockStateCodec::state_to_nbt(placeholder);
-        assert_eq!(written.get_string("Name"), Some("removed_plugin:lamp"));
+        assert_eq!(written.get_string("id"), Some("removed_plugin:lamp"));
         assert_eq!(
             written
-                .get_compound("Properties")
+                .get_compound("properties")
                 .and_then(|p| p.get_string("power")),
             Some("3")
         );
