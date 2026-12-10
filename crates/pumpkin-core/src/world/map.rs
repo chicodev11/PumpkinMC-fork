@@ -34,7 +34,7 @@ use uuid::Uuid;
 use crate::{entity::player::Player, world::World};
 
 pub const MAP_SIZE: usize = 128;
-const DATA_VERSION: i32 = 5023;
+const DATA_VERSION: i32 = pumpkin_world::CURRENT_MC_DATA_VERSION;
 
 /// Vanilla `MapDecoration`.
 #[derive(Clone, Debug, PartialEq, Eq)]

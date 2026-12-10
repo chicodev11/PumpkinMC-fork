@@ -12,12 +12,12 @@ use pumpkin_world::{CURRENT_MC_DATA_VERSION, CURRENT_MC_VERSION as VERSION_ID};
 const DESCRIPTION: &str = "Displays the server's game version.";
 const PERMISSION: &str = "minecraft:command.version";
 
-/// The rest of the 26.3 `version.json` that `WorldVersion` reports.
+/// The rest of the 26.4 `version.json` that `WorldVersion` reports.
 const SERIES: &str = "main";
-const RESOURCE_PACK_FORMAT: &str = "97.1";
-const DATA_PACK_FORMAT: &str = "121.0";
-/// `Date.toString` of the build time (2026-09-15T11:20:48Z) on a JVM running in UTC.
-const BUILD_TIME: &str = "Tue Sep 15 11:20:48 UTC 2026";
+const RESOURCE_PACK_FORMAT: &str = "104.0";
+const DATA_PACK_FORMAT: &str = "129.0";
+/// `Date.toString` of the build time (2026-12-08T09:53:28Z) on a JVM running in UTC.
+const BUILD_TIME: &str = "Tue Dec 08 09:53:28 UTC 2026";
 const STABLE: bool = true;
 
 fn line(key: &'static str, args: Vec<TextComponent>) -> TextComponent {
