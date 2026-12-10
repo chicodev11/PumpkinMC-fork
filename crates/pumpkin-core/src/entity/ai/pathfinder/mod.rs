@@ -602,14 +602,19 @@ impl PathNavigation {
     /// Vanilla `moveTo(Path)`: an equivalent route keeps the installed path and its progress.
     /// Returns whether the path changed.
     fn install_path(&mut self, mut path: Path, entity: &LivingEntity) -> bool {
-        if path.same_as(self.path.as_ref()) {
-            return false;
-        }
         let world = entity.entity.world.load();
-        path.world_change = Some((
+        let world_change = Some((
             world.uuid,
             world.navigation_change_sequence.load(Ordering::Acquire),
         ));
+        if let Some(installed) = self.path.as_mut()
+            && path.same_as(Some(&*installed))
+        {
+            // The route was just computed again, so older block changes are already part of it.
+            installed.world_change = world_change;
+            return false;
+        }
+        path.world_change = world_change;
         self.target_pos = Some(path.get_target());
         self.path = Some(path);
         true

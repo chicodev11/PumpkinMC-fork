@@ -2918,7 +2918,14 @@ impl DataComponentCodec<Self> for JukeboxPlayableImpl {
             let _ = seq.get_var_int()?;
             return Ok(Self { song: "" });
         }
-        let song = Self::song_from_id((raw - 1) as u32).map_or("", Self::song_registry_key);
+        let id = (raw - 1) as u32;
+        let song = pumpkin_data::jukebox_song::JukeboxSong::from_id(id)
+            .map(|song| song.to_key())
+            .or_else(|| {
+                let name = pumpkin_data::dynamic_registry::entry_name("jukebox_song", id)?;
+                pumpkin_data::dynamic_registry::intern("jukebox_song", &name)
+            })
+            .unwrap_or("");
         Ok(Self { song })
     }
 }

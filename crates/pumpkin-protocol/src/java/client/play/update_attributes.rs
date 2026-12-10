@@ -463,12 +463,12 @@ mod tests {
     }
 
     #[test]
-    fn update_attributes_packet_id_for_26_3() {
+    fn update_attributes_packet_id_for_26_4() {
         assert_eq!(
-            CUpdateAttributes::to_id(JavaMinecraftVersion::V_26_3),
-            UPDATE_ATTRIBUTES.to_id(JavaMinecraftVersion::V_26_3)
+            CUpdateAttributes::to_id(JavaMinecraftVersion::V_26_4),
+            UPDATE_ATTRIBUTES.to_id(JavaMinecraftVersion::V_26_4)
         );
-        assert_eq!(CUpdateAttributes::to_id(JavaMinecraftVersion::V_26_3), 134);
+        assert_eq!(CUpdateAttributes::to_id(JavaMinecraftVersion::V_26_4), 135);
     }
 
     #[test]

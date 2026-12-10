@@ -74,6 +74,23 @@ pub fn build() -> TokenStream {
         })
         .collect::<TokenStream>();
 
+    let type_to_key = songs
+        .keys()
+        .map(|name| {
+            let variant_name = make_variant_ident(name);
+            let key = format!("minecraft:{name}");
+            quote! { Self::#variant_name => #key, }
+        })
+        .collect::<TokenStream>();
+
+    let type_from_id = songs
+        .iter()
+        .map(|(name, id)| {
+            let variant_name = make_variant_ident(name);
+            quote! { #id => Some(Self::#variant_name), }
+        })
+        .collect::<TokenStream>();
+
     let type_to_id = songs
         .iter()
         .map(|(name, id)| {
@@ -124,6 +141,23 @@ pub fn build() -> TokenStream {
             pub const fn to_name(&self) -> &'static str {
                 match self {
                     #type_to_name
+                }
+            }
+
+            #[doc = r" Returns the registry key of the song (e.g., 'minecraft:pigstep')."]
+            #[must_use]
+            pub const fn to_key(&self) -> &'static str {
+                match self {
+                    #type_to_key
+                }
+            }
+
+            #[doc = r" Returns the song with the given registry id."]
+            #[must_use]
+            pub const fn from_id(id: u32) -> Option<Self> {
+                match id {
+                    #type_from_id
+                    _ => None
                 }
             }
 

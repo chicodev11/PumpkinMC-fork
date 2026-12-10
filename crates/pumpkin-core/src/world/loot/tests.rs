@@ -359,21 +359,22 @@ fn unknown_conditions_and_invalid_entries_do_not_change_alternatives() {
 
 #[test]
 fn group_and_sequence_preserve_partial_expansion() {
+    // A group always counts as expanded, so its alternatives end there even without a drop.
     for (first, fallback_weight, expected) in [
         (
             r#"{"type":"minecraft:group","children":[{"type":"minecraft:item","name":"minecraft:stone","condition":{"type":"minecraft:random_chance","chance":0}}]}"#,
             1,
-            &Item::DIAMOND,
+            None,
         ),
         (
             r#"{"type":"minecraft:sequence","children":[{"type":"minecraft:item","name":"minecraft:stone"},{"type":"minecraft:empty","condition":{"type":"minecraft:random_chance","chance":0}},{"type":"minecraft:item","name":"minecraft:emerald"}]}"#,
             0,
-            &Item::STONE,
+            Some(&Item::STONE),
         ),
         (
             r#"{"type":"minecraft:group","children":[{"type":"minecraft:item","name":"minecraft:stone","condition":{"type":"minecraft:random_chance","chance":0}},{"type":"minecraft:item","name":"minecraft:emerald"}]}"#,
             1,
-            &Item::EMERALD,
+            Some(&Item::EMERALD),
         ),
     ] {
         let json = format!(
@@ -381,8 +382,7 @@ fn group_and_sequence_preserve_partial_expansion() {
         );
         let table = parse_loot_table(&json).unwrap();
         let drops = generate_dynamic_loot(&table, 0);
-        assert_eq!(drops.len(), 1);
-        assert_eq!(drops[0].item, expected);
+        assert!(drops.iter().map(|stack| stack.item).eq(expected));
     }
 }
 

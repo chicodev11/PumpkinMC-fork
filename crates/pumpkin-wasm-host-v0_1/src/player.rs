@@ -1538,9 +1538,7 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         pitch: f32,
     ) -> wasmtime::Result<()> {
         let player = self.get(&player)?;
-        let sound_name = format!("{sound:?}").to_lowercase().replace('_', ".");
-        let sound_data = pumpkin_data::sound::Sound::from_name(&sound_name)
-            .ok_or_else(|| wasmtime::Error::msg(format!("Unknown sound: {sound_name}")))?;
+        let sound_data = crate::wit_registry::from_wit_sound(sound)?;
         let internal_category = super::world::from_wit_sound_category(category);
         let pos = player.position();
         player.play_sound(
@@ -1564,9 +1562,7 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         pitch: f32,
     ) -> wasmtime::Result<()> {
         let player = self.get(&player)?;
-        let sound_name = format!("{sound:?}").to_lowercase().replace('_', ".");
-        let sound_data = pumpkin_data::sound::Sound::from_name(&sound_name)
-            .ok_or_else(|| wasmtime::Error::msg(format!("Unknown sound: {sound_name}")))?;
+        let sound_data = crate::wit_registry::from_wit_sound(sound)?;
         let internal_category = super::world::from_wit_sound_category(category);
         player.play_sound(
             sound_data as u16,
@@ -1586,10 +1582,10 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         category: Option<pumpkin::plugin::sounds::SoundCategory>,
     ) -> wasmtime::Result<()> {
         let player = self.get(&player)?;
-        let sound_rl = sound.and_then(|s| {
-            let sound_name = format!("{s:?}").to_lowercase().replace('_', ".");
-            pumpkin_data::sound::Sound::from_name(&sound_name).map(|s| s.to_name().into())
-        });
+        let sound_rl = sound
+            .map(crate::wit_registry::from_wit_sound)
+            .transpose()?
+            .map(|sound| sound.to_name().into());
         let cat = category.map(super::world::from_wit_sound_category);
         player.stop_sound(sound_rl, cat);
         Ok(())
@@ -1656,10 +1652,7 @@ impl pumpkin::plugin::player::HostPlayer for PluginHostState {
         max_speed: f32,
     ) -> wasmtime::Result<()> {
         let player = self.get(&player)?;
-        let particle_data =
-            pumpkin_data::particle::Particle::from_id(particle as u16).ok_or_else(|| {
-                wasmtime::Error::msg(format!("Unknown particle ID: {}", particle as u16))
-            })?;
+        let particle_data = crate::wit_registry::from_wit_particle(particle)?;
         player.spawn_particles(
             particle_data,
             pumpkin_util::math::vector3::Vector3::new(pos.0, pos.1, pos.2),

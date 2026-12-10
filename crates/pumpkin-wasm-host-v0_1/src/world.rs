@@ -322,7 +322,7 @@ impl WorldHostStateExt for PluginHostState {
     fn get_wit_biome(
         biome: &pumpkin_data::biome::Biome,
     ) -> wasmtime::Result<pumpkin::plugin::biomes::Biome> {
-        to_wit_biome(biome)
+        crate::wit_registry::to_wit_biome(biome)
     }
 
     #[expect(
@@ -837,9 +837,7 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         pitch: f32,
     ) -> wasmtime::Result<()> {
         let world_ref = self.get(&world)?;
-        let sound_name = format!("{sound:?}").to_lowercase().replace('_', ".");
-        let sound_data = pumpkin_data::sound::Sound::from_name(&sound_name)
-            .ok_or_else(|| wasmtime::Error::msg(format!("Unknown sound: {sound_name}")))?;
+        let sound_data = crate::wit_registry::from_wit_sound(sound)?;
 
         let internal_category = from_wit_sound_category(category);
 
@@ -884,10 +882,7 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         count: i32,
     ) -> wasmtime::Result<()> {
         let world_ref = self.get(&world)?;
-        let particle_data =
-            pumpkin_data::particle::Particle::from_id(particle as u16).ok_or_else(|| {
-                wasmtime::Error::msg(format!("Unknown particle ID: {}", particle as u16))
-            })?;
+        let particle_data = crate::wit_registry::from_wit_particle(particle)?;
 
         world_ref.spawn_particle(
             pumpkin_util::math::vector3::Vector3::new(pos.0, pos.1, pos.2),
@@ -1320,7 +1315,7 @@ impl pumpkin::plugin::world::HostWorldWithStore<PluginHostState> for HasSelf<Plu
     ) -> wasmtime::Result<Resource<pumpkin::plugin::world::Entity>> {
         let (world, plugin) = world_and_plugin(host.get(), &world)?;
 
-        let internal_type = super::entity::from_wit_entity_type(entity_type)?;
+        let internal_type = crate::wit_registry::from_wit_entity_type(entity_type)?;
         let pos = pumpkin_util::math::vector3::Vector3::new(pos.0, pos.1, pos.2);
         let entity = pumpkin_core::entity::r#type::from_type(
             internal_type,
@@ -2484,50 +2479,5 @@ pub const fn from_wit_sound_category(
         }
         pumpkin::plugin::sounds::SoundCategory::Voice => pumpkin_data::sound::SoundCategory::Voice,
         pumpkin::plugin::sounds::SoundCategory::Ui => pumpkin_data::sound::SoundCategory::Ui,
-    }
-}
-
-pub(crate) fn to_wit_biome(
-    biome: &pumpkin_data::biome::Biome,
-) -> wasmtime::Result<pumpkin::plugin::biomes::Biome> {
-    let name = biome
-        .registry_id
-        .strip_prefix("minecraft:")
-        .unwrap_or(biome.registry_id);
-    let index = pumpkin_data::biome::Biome::ALL
-        .binary_search_by_key(&name, |b| b.registry_id)
-        .map_err(|_| wasmtime::Error::msg(format!("Unknown biome: {}", biome.registry_id)))?;
-
-    // SAFETY: The WIT enum is generated with variants matching Biome::ALL in alphabetical order.
-    Ok(unsafe { std::mem::transmute::<u8, pumpkin::plugin::biomes::Biome>(index as u8) })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn wit_particle_ids_match_internal_particle_ids() {
-        let cases = [
-            (
-                pumpkin::plugin::particles::Particle::AngryVillager,
-                pumpkin_data::particle::Particle::AngryVillager,
-            ),
-            (
-                pumpkin::plugin::particles::Particle::HappyVillager,
-                pumpkin_data::particle::Particle::HappyVillager,
-            ),
-            (
-                pumpkin::plugin::particles::Particle::SulfurCubeGoo,
-                pumpkin_data::particle::Particle::SulfurCubeGoo,
-            ),
-        ];
-
-        for (wit, internal) in cases {
-            assert_eq!(
-                pumpkin_data::particle::Particle::from_id(wit as u16),
-                Some(internal)
-            );
-        }
     }
 }

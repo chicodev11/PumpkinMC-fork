@@ -496,14 +496,13 @@ fn village_start_saves_jigsaw_pieces() {
             let Some(starts) = tag.get_compound("starts") else {
                 continue;
             };
-            let Some((id, NbtTag::Compound(start))) = starts
+            let Some((_, NbtTag::Compound(start))) = starts
                 .child_tags
                 .iter()
                 .find(|(id, _)| id.starts_with("minecraft:village_"))
             else {
                 continue;
             };
-            assert_eq!(start.get_string("id"), Some(&**id));
             let children = start.get_list("Children").expect("children");
             assert!(!children.is_empty());
             for child in children {

@@ -491,8 +491,9 @@ pub(crate) mod flags {
     pub const IS_SOLID_RENDER: u16 = 1 << 10;
     pub const CAN_OCCLUDE: u16 = 1 << 11;
     pub const HAS_ANALOG_OUTPUT_SIGNAL: u16 = 1 << 12;
+    // 1 << 13: `useShapeForLightOcclusion`
     // codegen flag
-    pub const IS_WATERLOGGED: u16 = 1 << 13;
+    pub const IS_WATERLOGGED: u16 = 1 << 14;
 
     // side_flags
     pub const DOWN_SIDE_SOLID: u8 = 1 << 0;

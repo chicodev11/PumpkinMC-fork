@@ -362,7 +362,7 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
             }
         }
         "minecraft:spring_feature" => {
-            let state = value_to_block_state(&config["state"]);
+            let state = value_to_block_state(&fluid_legacy_block(&config["state"]));
             let req = config["requires_block_below"].as_bool().unwrap_or(true);
             let rock = config["rock_count"].as_i64().unwrap_or(4) as i32;
             let hole = config["hole_count"].as_i64().unwrap_or(1) as i32;
@@ -1469,6 +1469,18 @@ fn value_to_accepted_neighbors(v: &Value) -> TokenStream {
 ///
 /// # Returns
 /// A `TokenStream` for the appropriate `BlockStateProvider` variant; defaults to `BlockStateProvider::Simple` with air if the type is unrecognised.
+/// Vanilla `FlowingFluid.getLegacyLevel`: the block state of a fluid state.
+fn fluid_legacy_block(fluid: &Value) -> Value {
+    let property = |name: &str| fluid["properties"][name].as_str();
+    let level = if property("source") == Some("true") {
+        0
+    } else {
+        let amount = property("level").map_or(8, |level| level.parse().expect("fluid level"));
+        8 - amount.min(8) + if amount > 8 { 8 } else { 0 }
+    };
+    serde_json::json!({ "id": fluid["id"], "properties": { "level": level.to_string() } })
+}
+
 fn value_to_block_state_provider(v: &Value) -> TokenStream {
     if let Some(s) = v.as_str() {
         let name = s.strip_prefix("minecraft:").unwrap_or(s);

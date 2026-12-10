@@ -325,10 +325,10 @@ pub(crate) struct TestGridCache {
 
 impl crate::generation::height_limit::HeightLimitView for TestGridCache {
     fn height(&self) -> u16 {
-        384
+        self.chunks[&self.center_pos].height()
     }
     fn bottom_y(&self) -> i8 {
-        -64
+        self.chunks[&self.center_pos].bottom_y()
     }
 }
 
@@ -666,29 +666,17 @@ fn verify_stage_parity(seed: u64, stage_dumps: &[ChunkStageDump]) {
         // Prepare center chunk
         let center = chunks_3x3.get_mut(&(cx, cz)).unwrap();
 
-        // Stage 1: Noise
+        // Vanilla fills noise, surface and carvers in one terrain step.
         center.step_to_noise(generator);
-        if let Some(expected) = chunk_dump.stages.get("minecraft:noise") {
-            let (actual_hash, actual_sections) = compute_chunk_stage_hashes(center);
-            assert_stage_hashes("noise", cx, cz, &actual_hash, &actual_sections, expected);
-        }
-
-        // Stage 2: Surface
         let center_surface_biomes = surface_biomes(&world_gen, cx, cz);
         center.step_to_surface(generator, &center_surface_biomes);
-        if let Some(expected) = chunk_dump.stages.get("minecraft:surface") {
-            let (actual_hash, actual_sections) = compute_chunk_stage_hashes(center);
-            assert_stage_hashes("surface", cx, cz, &actual_hash, &actual_sections, expected);
-        }
-
-        // Stage 3: Carvers
         center.step_to_carvers();
-        if let Some(expected) = chunk_dump.stages.get("minecraft:carvers") {
+        if let Some(expected) = chunk_dump.stages.get("minecraft:terrain") {
             let (actual_hash, actual_sections) = compute_chunk_stage_hashes(center);
-            assert_stage_hashes("carvers", cx, cz, &actual_hash, &actual_sections, expected);
+            assert_stage_hashes("terrain", cx, cz, &actual_hash, &actual_sections, expected);
         }
 
-        // Stage 4: Features
+        // Features
         // Advance 3x3 neighbors to carvers for feature decoration context
         for (&(nx, nz), nchunk) in &mut chunks_3x3 {
             if (nx, nz) == (cx, cz) || (nx - cx).abs() > 1 || (nz - cz).abs() > 1 {

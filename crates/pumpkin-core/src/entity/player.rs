@@ -11401,8 +11401,9 @@ mod tests {
         let packet =
             tokio::time::timeout(Duration::from_secs(10), decoder.get_raw_packet()).await??;
         assert_eq!(packet.id, CTransfer::to_id(CURRENT_MC_VERSION));
-        // Java transfer payload: UTF-8 host preceded by its length, followed by VarInt port.
-        assert_eq!(packet.payload.as_ref(), b"\x09localhost\xde\xc7\x01");
+        // Java transfer payload: UTF-8 host preceded by its length, VarInt port and an empty
+        // properties map.
+        assert_eq!(packet.payload.as_ref(), b"\x09localhost\xde\xc7\x01\0");
         assert_eq!(player.transfer("closed.example", 25565), None);
         client.await_tasks().await;
         Ok(())

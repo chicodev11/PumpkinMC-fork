@@ -49,6 +49,7 @@ pub mod server;
 pub mod status_effect;
 pub mod text;
 pub mod uuid;
+mod wit_registry;
 pub mod world;
 
 pub use crate::bindings::{Plugin, pumpkin};

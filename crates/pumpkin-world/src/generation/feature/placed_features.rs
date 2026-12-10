@@ -394,7 +394,10 @@ impl CountOnEveryLayerPlacementModifier {
 
         loop {
             bl = false;
-            for _j in 0..self.count.get(random) {
+            // Vanilla draws the count again for every loop check.
+            let mut j = 0;
+            while j < self.count.get(random) {
+                j += 1;
                 let x = random.next_bounded_i32(16) + pos.0.x;
                 let z = random.next_bounded_i32(16) + pos.0.z;
                 let y = chunk.top_motion_blocking_block_height_exclusive(x, z);
@@ -682,8 +685,8 @@ mod tests {
     #[test]
     fn cuboid_counts_edges_and_interior() {
         let cuboid = |include_edges, include_interior| CuboidPlacementModifier {
-            xz_size: IntProvider::Constant(2),
-            y_size: IntProvider::Constant(2),
+            xz_size: IntProvider::Constant(3),
+            y_size: IntProvider::Constant(3),
             include_edges,
             include_interior,
         };

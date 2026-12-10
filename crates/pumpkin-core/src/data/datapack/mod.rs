@@ -2978,13 +2978,13 @@ mod tests {
         };
 
         let counts = super::load_pack_contents(&datapack_path, &mut acc);
-        assert_eq!(counts.recipes, 2042, "all vanilla recipes must load");
+        assert_eq!(counts.recipes, 2107, "all vanilla recipes must load");
         assert_eq!(
-            counts.loot_tables, 1447,
+            counts.loot_tables, 1473,
             "all vanilla loot tables must load"
         );
         assert_eq!(
-            counts.advancements, 1866,
+            counts.advancements, 1919,
             "all vanilla advancements must load"
         );
         assert_eq!(counts.structures, 1511, "all vanilla structures must load");

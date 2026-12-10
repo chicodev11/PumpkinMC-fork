@@ -62,6 +62,7 @@ const OVERWORLD_BIOMES: &[&Biome] = &[
     &Biome::LUSH_CAVES,
     &Biome::SULFUR_CAVES,
     &Biome::DEEP_DARK,
+    &Biome::ICE_CAVES,
 ];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -236,6 +237,21 @@ fn visit_feature(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pumpkin_data::tag::Taggable;
+
+    /// A biome the list lacks gets no features and shifts the indices of the others.
+    #[test]
+    fn every_overworld_biome_is_ordered() {
+        for biome in Biome::ALL {
+            if biome.has_tag(&pumpkin_data::tag::WorldgenBiome::MINECRAFT_IS_OVERWORLD) {
+                assert!(
+                    OVERWORLD_BIOME_IDS.contains(&biome.id),
+                    "{} is missing",
+                    biome.registry_id
+                );
+            }
+        }
+    }
 
     #[test]
     fn dry_grass_uses_vanilla_global_feature_index() {

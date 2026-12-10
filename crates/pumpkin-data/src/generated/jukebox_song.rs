@@ -86,6 +86,65 @@ impl JukeboxSong {
             Self::Ward => "ward",
         }
     }
+    #[doc = r" Returns the registry key of the song (e.g., 'minecraft:pigstep')."]
+    #[must_use]
+    pub const fn to_key(&self) -> &'static str {
+        match self {
+            Self::Id11 => "minecraft:11",
+            Self::Id13 => "minecraft:13",
+            Self::Id5 => "minecraft:5",
+            Self::Blocks => "minecraft:blocks",
+            Self::Bounce => "minecraft:bounce",
+            Self::Cat => "minecraft:cat",
+            Self::Chirp => "minecraft:chirp",
+            Self::Creator => "minecraft:creator",
+            Self::CreatorMusicBox => "minecraft:creator_music_box",
+            Self::Far => "minecraft:far",
+            Self::Flurry => "minecraft:flurry",
+            Self::LavaChicken => "minecraft:lava_chicken",
+            Self::Mall => "minecraft:mall",
+            Self::Mellohi => "minecraft:mellohi",
+            Self::Otherside => "minecraft:otherside",
+            Self::Pigstep => "minecraft:pigstep",
+            Self::Precipice => "minecraft:precipice",
+            Self::Relic => "minecraft:relic",
+            Self::Stal => "minecraft:stal",
+            Self::Strad => "minecraft:strad",
+            Self::Tears => "minecraft:tears",
+            Self::Wait => "minecraft:wait",
+            Self::Ward => "minecraft:ward",
+        }
+    }
+    #[doc = r" Returns the song with the given registry id."]
+    #[must_use]
+    pub const fn from_id(id: u32) -> Option<Self> {
+        match id {
+            0u32 => Some(Self::Id11),
+            1u32 => Some(Self::Id13),
+            2u32 => Some(Self::Id5),
+            3u32 => Some(Self::Blocks),
+            4u32 => Some(Self::Bounce),
+            5u32 => Some(Self::Cat),
+            6u32 => Some(Self::Chirp),
+            7u32 => Some(Self::Creator),
+            8u32 => Some(Self::CreatorMusicBox),
+            9u32 => Some(Self::Far),
+            10u32 => Some(Self::Flurry),
+            11u32 => Some(Self::LavaChicken),
+            12u32 => Some(Self::Mall),
+            13u32 => Some(Self::Mellohi),
+            14u32 => Some(Self::Otherside),
+            15u32 => Some(Self::Pigstep),
+            16u32 => Some(Self::Precipice),
+            17u32 => Some(Self::Relic),
+            18u32 => Some(Self::Stal),
+            19u32 => Some(Self::Strad),
+            20u32 => Some(Self::Tears),
+            21u32 => Some(Self::Wait),
+            22u32 => Some(Self::Ward),
+            _ => None,
+        }
+    }
     #[doc = r" Returns the numeric ID associated with the song."]
     #[must_use]
     pub const fn get_id(&self) -> u32 {

@@ -142,9 +142,7 @@ impl PumpkinConfig {
                 net.java.status_contact_details = value.to_string();
                 Some(())
             }
-            "enable-legacy-status" => {
-                parse_bool(value).map(|b| net.java.enable_legacy_status = b)
-            }
+            "enable-legacy-status" => parse_bool(value).map(|b| net.java.enable_legacy_status = b),
             "allowed-connection-ids" => {
                 net.java.allowed_connection_ids = value
                     .split(',')

@@ -4334,8 +4334,7 @@ fn build_configured_features()
         ConfiguredFeature::SpringFeature(SpringFeatureFeature {
             state: {
                 let mut props = std::collections::HashMap::new();
-                props.insert("level".to_string(), "8".to_string());
-                props.insert("source".to_string(), "true".to_string());
+                props.insert("level".to_string(), "0".to_string());
                 BlockStateCodec {
                     name: &pumpkin_data::Block::LAVA,
                     properties: Some(props),
@@ -4357,8 +4356,7 @@ fn build_configured_features()
         ConfiguredFeature::SpringFeature(SpringFeatureFeature {
             state: {
                 let mut props = std::collections::HashMap::new();
-                props.insert("level".to_string(), "8".to_string());
-                props.insert("source".to_string(), "true".to_string());
+                props.insert("level".to_string(), "0".to_string());
                 BlockStateCodec {
                     name: &pumpkin_data::Block::LAVA,
                     properties: Some(props),
@@ -4382,8 +4380,7 @@ fn build_configured_features()
         ConfiguredFeature::SpringFeature(SpringFeatureFeature {
             state: {
                 let mut props = std::collections::HashMap::new();
-                props.insert("level".to_string(), "8".to_string());
-                props.insert("source".to_string(), "true".to_string());
+                props.insert("level".to_string(), "0".to_string());
                 BlockStateCodec {
                     name: &pumpkin_data::Block::LAVA,
                     properties: Some(props),
@@ -4410,8 +4407,7 @@ fn build_configured_features()
         ConfiguredFeature::SpringFeature(SpringFeatureFeature {
             state: {
                 let mut props = std::collections::HashMap::new();
-                props.insert("level".to_string(), "8".to_string());
-                props.insert("source".to_string(), "true".to_string());
+                props.insert("level".to_string(), "0".to_string());
                 BlockStateCodec {
                     name: &pumpkin_data::Block::LAVA,
                     properties: Some(props),
@@ -4429,8 +4425,7 @@ fn build_configured_features()
         ConfiguredFeature::SpringFeature(SpringFeatureFeature {
             state: {
                 let mut props = std::collections::HashMap::new();
-                props.insert("level".to_string(), "8".to_string());
-                props.insert("source".to_string(), "true".to_string());
+                props.insert("level".to_string(), "0".to_string());
                 BlockStateCodec {
                     name: &pumpkin_data::Block::LAVA,
                     properties: Some(props),
@@ -4448,8 +4443,7 @@ fn build_configured_features()
         ConfiguredFeature::SpringFeature(SpringFeatureFeature {
             state: {
                 let mut props = std::collections::HashMap::new();
-                props.insert("level".to_string(), "8".to_string());
-                props.insert("source".to_string(), "true".to_string());
+                props.insert("level".to_string(), "0".to_string());
                 BlockStateCodec {
                     name: &pumpkin_data::Block::WATER,
                     properties: Some(props),

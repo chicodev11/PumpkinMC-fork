@@ -48,7 +48,7 @@ fn overworld_density_fingerprint_is_stable() {
 
     let hash = fnv1a_hash_f32(results.into_iter());
     assert_eq!(
-        hash, 5_613_412_631_650_999_873,
+        hash, 2_394_732_274_407_580_563,
         "Overworld density fingerprint changed"
     );
 }
