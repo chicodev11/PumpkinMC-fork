@@ -20,7 +20,7 @@ use rustc_hash::FxHashSet;
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
 use crate::command::argument_types::resource_key::BIOME_REGISTRY;
 use crate::command::argument_types::resource_or_tag::{
-    POI_REGISTRY, ResourceOrTag, ResourceOrTagArgument, ResourceOrTagKeyArgument,
+    ERROR_UNKNOWN_RESOURCE, ERROR_UNKNOWN_TAG, POI_REGISTRY, ResourceOrTag, ResourceOrTagArgument, ResourceOrTagKeyArgument,
     STRUCTURE_REGISTRY,
 };
 use crate::command::context::command_context::CommandContext;
@@ -50,10 +50,6 @@ const BIOME_SEARCH_VERTICAL_STEP: i32 = 64;
 /// The POI search radius in blocks, matching vanilla's `LocateCommand`.
 const POI_SEARCH_RADIUS: i32 = 256;
 
-static STRUCTURE_INVALID_ERROR_TYPE: CommandErrorType<1> = CommandErrorType::new(
-    translation::java::COMMANDS_LOCATE_STRUCTURE_INVALID,
-    translation::java::COMMANDS_LOCATE_STRUCTURE_INVALID,
-);
 
 static STRUCTURE_NOT_FOUND_ERROR_TYPE: CommandErrorType<1> = CommandErrorType::new(
     translation::java::COMMANDS_LOCATE_STRUCTURE_NOT_FOUND,
@@ -396,8 +392,14 @@ impl CommandExecutor for LocateStructureExecutor {
         let searched = context.get_argument::<ResourceOrTag>(ARG_STRUCTURE)?;
 
         let Some(wanted) = wanted_structures(searched) else {
-            return Err(STRUCTURE_INVALID_ERROR_TYPE
-                .create_without_context(TextComponent::text(searched.printable())));
+            let (error, id) = match searched {
+                ResourceOrTag::Resource(id) => (&ERROR_UNKNOWN_RESOURCE, id),
+                ResourceOrTag::Tag(id) => (&ERROR_UNKNOWN_TAG, id),
+            };
+            return Err(error.create_without_context(
+                TextComponent::text(id.to_string()),
+                TextComponent::text("minecraft:worldgen/structure"),
+            ));
         };
 
         let world = context.source.world();

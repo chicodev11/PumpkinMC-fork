@@ -38,6 +38,8 @@ use pumpkin_world::generation::structure::template::{
 };
 
 use pumpkin_util::PermissionLvl;
+use crate::command::argument_types::resource_or_tag::ERROR_UNKNOWN_RESOURCE;
+use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::random::RandomGenerator;
 use pumpkin_util::random::legacy_rand::LegacyRand;
@@ -49,18 +51,28 @@ static TEMPLATE_NOT_FOUND: CommandErrorType<1> = CommandErrorType::new(
     translation::java::COMMANDS_PLACE_TEMPLATE_INVALID,
     "commands.place.template.invalid",
 );
-static JIGSAW_FAILED: CommandErrorType<1> = CommandErrorType::new(
+static JIGSAW_FAILED: CommandErrorType<0> = CommandErrorType::new(
     translation::java::COMMANDS_PLACE_JIGSAW_FAILED,
     "commands.place.jigsaw.failed",
 );
-static STRUCTURE_INVALID: CommandErrorType<1> = CommandErrorType::new(
-    translation::java::COMMANDS_PLACE_STRUCTURE_INVALID,
-    "commands.place.structure.invalid",
+static STRUCTURE_FAILED: CommandErrorType<0> = CommandErrorType::new(
+    translation::java::COMMANDS_PLACE_STRUCTURE_FAILED,
+    "commands.place.structure.failed",
 );
-static FEATURE_INVALID: CommandErrorType<1> = CommandErrorType::new(
-    translation::java::COMMANDS_PLACE_FEATURE_INVALID,
-    "commands.place.feature.invalid",
-);
+
+fn unknown_structure(name: &str) -> CommandSyntaxError {
+    ERROR_UNKNOWN_RESOURCE.create_without_context(
+        TextComponent::text(name.to_string()),
+        TextComponent::text("minecraft:worldgen/structure"),
+    )
+}
+
+fn unknown_feature(name: &str) -> CommandSyntaxError {
+    ERROR_UNKNOWN_RESOURCE.create_without_context(
+        TextComponent::text(name.to_string()),
+        TextComponent::text("minecraft:worldgen/feature"),
+    )
+}
 
 const CHUNK_DIM: i32 = 16;
 
@@ -235,9 +247,7 @@ impl CommandExecutor for PlaceJigsawExecutor {
                 LiquidSettings::ApplyWaterlog,
                 &PoolAliasLookup::default(),
             )
-            .ok_or_else(|| {
-                JIGSAW_FAILED.create_without_context(TextComponent::text(pool.clone()))
-            })?;
+            .ok_or_else(|| JIGSAW_FAILED.create_without_context())?;
 
             let collector = position
                 .collector
@@ -292,9 +302,8 @@ impl CommandExecutor for PlaceStructureExecutor {
         let structure_id = context.get_argument::<Identifier>("structure")?;
         let structure_name = structure_id.to_string();
 
-        let key = StructureKeys::from_name(&structure_name).ok_or_else(|| {
-            STRUCTURE_INVALID.create_without_context(TextComponent::text(structure_name.clone()))
-        })?;
+        let key = StructureKeys::from_name(&structure_name)
+            .ok_or_else(|| unknown_structure(&structure_name))?;
 
         let structure = Structure::get(&key);
 
@@ -310,14 +319,8 @@ impl CommandExecutor for PlaceStructureExecutor {
             let settings = NoiseSettings::from_dimension(world_gen.dimension());
 
             if structure.structure_type == StructureType::Jigsaw {
-                let pool = structure.start_pool.ok_or_else(|| {
-                    STRUCTURE_INVALID
-                        .create_without_context(TextComponent::text(structure_name.clone()))
-                })?;
-                let size = structure.size.ok_or_else(|| {
-                    STRUCTURE_INVALID
-                        .create_without_context(TextComponent::text(structure_name.clone()))
-                })?;
+                let pool = structure.start_pool.ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
+                let size = structure.size.ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
 
                 let mut random = RandomGenerator::Legacy(LegacyRand::from_seed(seed));
                 let pool_alias_lookup =
@@ -350,10 +353,7 @@ impl CommandExecutor for PlaceStructureExecutor {
                     LiquidSettings::ApplyWaterlog,
                     &pool_alias_lookup,
                 )
-                .ok_or_else(|| {
-                    JIGSAW_FAILED
-                        .create_without_context(TextComponent::text(structure_name.clone()))
-                })?;
+                .ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
 
                 let collector = position
                     .collector
@@ -399,10 +399,7 @@ impl CommandExecutor for PlaceStructureExecutor {
                         biome_at: None,
                     },
                 )
-                .ok_or_else(|| {
-                    STRUCTURE_INVALID
-                        .create_without_context(TextComponent::text(structure_name.clone()))
-                })?;
+                .ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
 
                 let mut collector = position
                     .collector
@@ -571,18 +568,12 @@ impl CommandExecutor for PlaceFeatureExecutor {
         let feature_id = context.get_argument::<Identifier>("feature")?;
         let feature_name = feature_id.to_string();
 
-        let key = PlacedFeatureKey::from_name(&feature_name).ok_or_else(|| {
-            FEATURE_INVALID.create_without_context(TextComponent::text(feature_name.clone()))
-        })?;
+        let key = PlacedFeatureKey::from_name(&feature_name).ok_or_else(|| unknown_feature(&feature_name))?;
 
-        let placed = PLACED_FEATURES.get(&key).ok_or_else(|| {
-            FEATURE_INVALID.create_without_context(TextComponent::text(feature_name.clone()))
-        })?;
+        let placed = PLACED_FEATURES.get(&key).ok_or_else(|| unknown_feature(&feature_name))?;
 
         let configured = match &placed.feature {
-            Feature::Named(name) => CONFIGURED_FEATURES.get(name).ok_or_else(|| {
-                FEATURE_INVALID.create_without_context(TextComponent::text(feature_name.clone()))
-            })?,
+            Feature::Named(name) => CONFIGURED_FEATURES.get(name).ok_or_else(|| unknown_feature(&feature_name))?,
             Feature::Inlined(f) => f.as_ref(),
         };
 

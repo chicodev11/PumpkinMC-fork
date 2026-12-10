@@ -6,6 +6,7 @@ use pumpkin_util::text::TextComponent;
 
 use crate::argument_types::FromStringReader;
 use crate::argument_types::argument_type::{ArgumentType, JavaClientArgumentType};
+use crate::argument_types::resource::MOB_EFFECT_ARGUMENT;
 use crate::context::command_context::CommandContext;
 use crate::errors::command_syntax_error::CommandSyntaxError;
 use crate::errors::error_types::CommandErrorType;
@@ -15,6 +16,8 @@ use crate::suggestion::suggestions::{Suggestions, SuggestionsBuilder};
 pub static BIOME_REGISTRY: Identifier = Identifier::vanilla_static("worldgen/biome");
 pub static STRUCTURE_REGISTRY: Identifier = Identifier::vanilla_static("worldgen/structure");
 pub static POI_REGISTRY: Identifier = Identifier::vanilla_static("point_of_interest_type");
+
+pub static MOB_EFFECT_REGISTRY: Identifier = Identifier::vanilla_static("mob_effect");
 
 pub static ERROR_UNKNOWN_RESOURCE: CommandErrorType<2> = CommandErrorType::new(
     translation::java::ARGUMENT_RESOURCE_NOT_FOUND,
@@ -180,6 +183,16 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for ResourceOrTagArgument 
         let value = ResourceOrTag::from_string_reader(reader)?;
 
         match &value {
+            // Vanilla has no mob effect tags; the command looks them up in the datapacks.
+            ResourceOrTag::Resource(id) if self.0 == MOB_EFFECT_REGISTRY => {
+                if (MOB_EFFECT_ARGUMENT.1)(id.clone()).is_none() {
+                    return Err(ERROR_UNKNOWN_RESOURCE.create(
+                        reader,
+                        TextComponent::text(id.to_string()),
+                        TextComponent::text(self.0.to_string()),
+                    ));
+                }
+            }
             ResourceOrTag::Resource(id) => {
                 if self.0 == BIOME_REGISTRY
                     && !(id.is_vanilla()
@@ -216,9 +229,12 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for ResourceOrTagArgument 
 
     fn list_suggestions(
         &self,
-        _context: &CommandContext<S>,
+        context: &CommandContext<S>,
         builder: SuggestionsBuilder,
     ) -> Suggestions {
+        if self.0 == MOB_EFFECT_REGISTRY {
+            return MOB_EFFECT_ARGUMENT.list_suggestions(context, builder);
+        }
         suggest_for_registry(&self.0, builder)
     }
 

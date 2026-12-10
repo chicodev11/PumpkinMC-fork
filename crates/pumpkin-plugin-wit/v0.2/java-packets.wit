@@ -1413,11 +1413,13 @@ interface java-packets {
     /// If None, no velocity change is applied.
     knockback: option<tuple<f64, f64, f64>>,
     /// The ID of the particle to use for the explosion (e.g., `minecraft:explosion_emitter`).
-    particle: s32,
+    /// Optional since 26.4.
+    particle: option<s32>,
     /// The sound to play (e.g., `minecraft:entity.generic.explode`).
+    /// Optional since 26.4.
     /// 
-    /// WARNING: Could not fully translate type `IdOr < SoundEvent >` to WIT
-    sound: inexpressible-host-type,
+    /// WARNING: Could not fully translate type `Option < IdOr < SoundEvent > >` to WIT
+    sound: option<inexpressible-host-type>,
     /// Vanilla `blockParticles` (1.21.9+): the weighted debris particles the client picks
     /// from for every destroyed block, as `(particle id, scaling, speed, weight)`.
     /// Only particles without options are supported.

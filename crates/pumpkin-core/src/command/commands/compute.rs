@@ -1242,15 +1242,15 @@ impl CommandExecutor for ComputeIntegerExecutor {
         let msg = name.map_or_else(
             || {
                 TextComponent::translate_cross(
-                    translation::java::COMMAND_COMPUTE_RESULT_UNNAMED_EXACT,
-                    translation::java::COMMAND_COMPUTE_RESULT_UNNAMED_EXACT,
+                    translation::java::COMMANDS_COMPUTE_RESULT_UNNAMED_EXACT,
+                    translation::java::COMMANDS_COMPUTE_RESULT_UNNAMED_EXACT,
                     [TextComponent::text(result.to_string())],
                 )
             },
             |name| {
                 TextComponent::translate_cross(
-                    translation::java::COMMAND_COMPUTE_RESULT_NAMED_EXACT,
-                    translation::java::COMMAND_COMPUTE_RESULT_NAMED_EXACT,
+                    translation::java::COMMANDS_COMPUTE_RESULT_NAMED_EXACT,
+                    translation::java::COMMANDS_COMPUTE_RESULT_NAMED_EXACT,
                     [
                         TextComponent::text(name),
                         TextComponent::text(result.to_string()),
@@ -1285,15 +1285,15 @@ impl CommandExecutor for ComputeFloatExecutor {
             let msg = name.as_deref().map_or_else(
                 || {
                     TextComponent::translate_cross(
-                        translation::java::COMMAND_COMPUTE_RESULT_UNNAMED_INVALID,
-                        translation::java::COMMAND_COMPUTE_RESULT_UNNAMED_INVALID,
+                        translation::java::COMMANDS_COMPUTE_RESULT_UNNAMED_INVALID,
+                        translation::java::COMMANDS_COMPUTE_RESULT_UNNAMED_INVALID,
                         [TextComponent::text(raw_value.to_string())],
                     )
                 },
                 |name| {
                     TextComponent::translate_cross(
-                        translation::java::COMMAND_COMPUTE_RESULT_NAMED_INVALID,
-                        translation::java::COMMAND_COMPUTE_RESULT_NAMED_INVALID,
+                        translation::java::COMMANDS_COMPUTE_RESULT_NAMED_INVALID,
+                        translation::java::COMMANDS_COMPUTE_RESULT_NAMED_INVALID,
                         [
                             TextComponent::text(name.to_string()),
                             TextComponent::text(raw_value.to_string()),
@@ -1312,16 +1312,16 @@ impl CommandExecutor for ComputeFloatExecutor {
 
         let msg = match (name, is_exact) {
             (Some(name), true) => TextComponent::translate_cross(
-                translation::java::COMMAND_COMPUTE_RESULT_NAMED_EXACT,
-                translation::java::COMMAND_COMPUTE_RESULT_NAMED_EXACT,
+                translation::java::COMMANDS_COMPUTE_RESULT_NAMED_EXACT,
+                translation::java::COMMANDS_COMPUTE_RESULT_NAMED_EXACT,
                 [
                     TextComponent::text(name),
                     TextComponent::text(scaled.to_string()),
                 ],
             ),
             (Some(name), false) => TextComponent::translate_cross(
-                translation::java::COMMAND_COMPUTE_RESULT_NAMED_ROUNDED,
-                translation::java::COMMAND_COMPUTE_RESULT_NAMED_ROUNDED,
+                translation::java::COMMANDS_COMPUTE_RESULT_NAMED_ROUNDED,
+                translation::java::COMMANDS_COMPUTE_RESULT_NAMED_ROUNDED,
                 [
                     TextComponent::text(name),
                     TextComponent::text(scaled.to_string()),
@@ -1329,13 +1329,13 @@ impl CommandExecutor for ComputeFloatExecutor {
                 ],
             ),
             (None, true) => TextComponent::translate_cross(
-                translation::java::COMMAND_COMPUTE_RESULT_UNNAMED_EXACT,
-                translation::java::COMMAND_COMPUTE_RESULT_UNNAMED_EXACT,
+                translation::java::COMMANDS_COMPUTE_RESULT_UNNAMED_EXACT,
+                translation::java::COMMANDS_COMPUTE_RESULT_UNNAMED_EXACT,
                 [TextComponent::text(scaled.to_string())],
             ),
             (None, false) => TextComponent::translate_cross(
-                translation::java::COMMAND_COMPUTE_RESULT_UNNAMED_ROUNDED,
-                translation::java::COMMAND_COMPUTE_RESULT_UNNAMED_ROUNDED,
+                translation::java::COMMANDS_COMPUTE_RESULT_UNNAMED_ROUNDED,
+                translation::java::COMMANDS_COMPUTE_RESULT_UNNAMED_ROUNDED,
                 [
                     TextComponent::text(scaled.to_string()),
                     TextComponent::text(rounded.to_string()),

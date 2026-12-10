@@ -1,6 +1,7 @@
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
 use crate::command::argument_types::entity::EntityArgumentType;
 use crate::command::argument_types::registry_id::RegistryIdArgumentType;
+use crate::command::argument_types::resource_or_tag::ERROR_UNKNOWN_RESOURCE;
 use crate::command::context::command_context::CommandContext;
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
@@ -20,8 +21,6 @@ use std::sync::Arc;
 const DESCRIPTION: &str = "Gives or takes player recipes.";
 const PERMISSION: &str = "minecraft:command.recipe";
 
-static ERROR_RECIPE_NOT_FOUND: CommandErrorType<1> =
-    CommandErrorType::new(translation::java::RECIPE_NOTFOUND, "Unknown recipe: %s");
 static ERROR_GIVE_FAILED: CommandErrorType<0> = CommandErrorType::new(
     translation::java::COMMANDS_RECIPE_GIVE_FAILED,
     "No new recipes were learned",
@@ -59,8 +58,10 @@ fn target_recipes(context: &CommandContext, all: bool) -> Result<Vec<String>, Co
         Some(context.get_argument::<Identifier>("recipe")?.to_string())
     };
     let not_found = || {
-        ERROR_RECIPE_NOT_FOUND
-            .create_without_context(TextComponent::text(recipe.clone().unwrap_or_default()))
+        ERROR_UNKNOWN_RESOURCE.create_without_context(
+            TextComponent::text(recipe.clone().unwrap_or_default()),
+            TextComponent::text("minecraft:recipe"),
+        )
     };
     let server = context.source.server.as_ref().ok_or_else(not_found)?;
     let index = server.recipe_manager.book_index();

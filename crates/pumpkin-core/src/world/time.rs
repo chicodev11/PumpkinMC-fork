@@ -74,6 +74,13 @@ impl ClockInstance {
     }
 }
 
+/// The `world_clock` registry id of the world's clock: the End has its own, the other
+/// dimensions show the overworld's.
+#[must_use]
+pub fn clock_id(world: &World) -> i32 {
+    i32::from(world.dimension.minecraft_name == "minecraft:the_end")
+}
+
 #[derive(Clone, Debug)]
 pub struct LevelTime {
     pub time_of_day: i64,
@@ -127,7 +134,13 @@ impl LevelTime {
         let (total_ticks, partial_tick, rate) = self.pack_network_state(advance_time);
 
         world.broadcast_editioned(
-            &CUpdateTime::new_clock(self.world_age, 0, total_ticks, partial_tick, rate),
+            &CUpdateTime::new_clock(
+                self.world_age,
+                clock_id(world),
+                total_ticks,
+                partial_tick,
+                rate,
+            ),
             &CSetTime::new(self.time_of_day as _),
         );
     }

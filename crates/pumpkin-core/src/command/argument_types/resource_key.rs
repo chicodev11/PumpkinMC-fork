@@ -1,6 +1,7 @@
 use crate::command::CommandSource;
 use crate::command::argument_types::FromStringReader;
 use crate::command::argument_types::argument_type::{ArgumentType, JavaClientArgumentType};
+use crate::command::argument_types::resource_or_tag::ERROR_UNKNOWN_RESOURCE;
 use crate::command::context::command_context::CommandContext;
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
@@ -16,13 +17,13 @@ pub static ADVANCEMENT_REGISTRY: &Identifier = &Identifier::vanilla_static("adva
 pub static DIMENSION_REGISTRY: &Identifier = &Identifier::vanilla_static("dimension");
 pub static BIOME_REGISTRY: &Identifier = &Identifier::vanilla_static("worldgen/biome");
 
-pub const ERROR_INVALID_ADVANCEMENT: CommandErrorType<1> = CommandErrorType::new(
-    translation::java::ADVANCEMENT_ADVANCEMENTNOTFOUND,
-    translation::java::ADVANCEMENT_ADVANCEMENTNOTFOUND,
-);
-
-pub const ERROR_INVALID_BIOME: CommandErrorType<1> =
-    CommandErrorType::new("commands.fillbiome.invalid", "commands.fillbiome.invalid");
+/// `ResourceArgument.ERROR_UNKNOWN_RESOURCE` for this key.
+fn unknown_resource(key: &ResourceKey, registry: &Identifier) -> CommandSyntaxError {
+    ERROR_UNKNOWN_RESOURCE.create_without_context(
+        TextComponent::text(key.identifier.to_string()),
+        TextComponent::text(registry.to_string()),
+    )
+}
 
 pub const ERROR_NOT_SUMMONABLE_ENTITY: CommandErrorType<1> = CommandErrorType::new(
     translation::java::ENTITY_NOT_SUMMONABLE,
@@ -104,18 +105,9 @@ impl ResourceKeyArgument {
         context: &CommandContext,
         name: &str,
     ) -> Result<&'static Advancement, CommandSyntaxError> {
-        let resource_key: &ResourceKey = Self::get_registry_key(
-            context,
-            name,
-            ADVANCEMENT_REGISTRY,
-            &ERROR_INVALID_ADVANCEMENT,
-        )?;
+        let resource_key = context.get_argument::<ResourceKey>(name)?;
         pumpkin_data::advancement_data::find_advancement(&resource_key.identifier.to_string())
-            .ok_or_else(|| {
-                ERROR_INVALID_ADVANCEMENT.create_without_context(TextComponent::text(
-                    resource_key.identifier.path().to_string(),
-                ))
-            })
+            .ok_or_else(|| unknown_resource(resource_key, ADVANCEMENT_REGISTRY))
     }
 
     /// Returns a [`CommandContext`]'s parsed resource key argument as a [`Biome`](pumpkin_data::biome::Biome).
@@ -123,13 +115,10 @@ impl ResourceKeyArgument {
         context: &CommandContext,
         name: &str,
     ) -> Result<&'static pumpkin_data::biome::Biome, CommandSyntaxError> {
-        let resource_key: &ResourceKey =
-            Self::get_registry_key(context, name, BIOME_REGISTRY, &ERROR_INVALID_BIOME)?;
+        let resource_key = context.get_argument::<ResourceKey>(name)?;
         let path = resource_key.identifier.path();
-        pumpkin_data::biome::Biome::from_name(path).ok_or_else(|| {
-            ERROR_INVALID_BIOME
-                .create_without_context(TextComponent::text(resource_key.identifier.to_string()))
-        })
+        pumpkin_data::biome::Biome::from_name(path)
+            .ok_or_else(|| unknown_resource(resource_key, BIOME_REGISTRY))
     }
 
     /// Returns a [`CommandContext`]'s parsed resource key argument in the form of a [`ResourceKey`].
