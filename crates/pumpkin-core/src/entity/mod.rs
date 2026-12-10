@@ -138,7 +138,7 @@ const MAX_VERTICAL_POSITION: f64 = 2.0E7;
 /// Fluid current speeds of `updateFluidHeightAndDoFluidPushing`.
 const WATER_PUSH_SPEED: f64 = 0.014;
 const FAST_LAVA_PUSH_SPEED: f64 = 0.007;
-const LAVA_PUSH_SPEED: f64 = 0.002_333_333;
+const LAVA_PUSH_SPEED: f64 = 0.002_333_333_333_333_333_5;
 
 /// Speed range of `moveTowardsClosestSpace`.
 const PUSH_OUT_MIN_SPEED: f64 = 0.1;
@@ -683,8 +683,12 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     }
 
     /// Vanilla `Entity.checkFallDamage` of a non-living entity, from `move`.
-    fn check_fall_damage(&self, caller: &dyn EntityBase, moved_y: f64, on_ground: bool) {
-        default_check_fall_damage(caller, moved_y, on_ground);
+    fn check_fall_damage(&self, caller: &dyn EntityBase, on_ground: bool) {
+        if let Some(living) = caller.get_living_entity() {
+            living.check_fall_damage(caller, on_ground);
+        } else {
+            default_check_fall_damage(caller, on_ground);
+        }
     }
 
     /// Vanilla `Entity.causeFallDamage` of a non-living entity: only its passengers take it.
@@ -805,6 +809,18 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     }
 
     /// Vanilla `getSoundSource`.
+    /// Vanilla `Entity.getWeaponItem`: what this entity hits with, if it hits with an item.
+    fn weapon_item(&self) -> Option<ItemStack> {
+        let living = self.get_living_entity()?;
+        Some(
+            living
+                .entity_equipment
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get(&EquipmentSlot::MAIN_HAND),
+        )
+    }
+
     fn sound_source(&self) -> SoundCategory {
         self.get_entity().entity_type.sound_source
     }
@@ -1521,6 +1537,27 @@ pub fn position_riders(vehicle: &dyn EntityBase) {
     }
 }
 
+/// Whether the segment passes a shape: vanilla `VoxelShape.clip`, which also hits from inside.
+fn center_passes_through(shape: &BoundingBox, from: Vector3<f64>, to: Vector3<f64>) -> bool {
+    let delta = to - from;
+    delta.length_squared() >= 1.0e-7
+        && (shape.contains(from + delta * 0.001)
+            || pumpkin_util::math::block_traversal::clip(shape, from, to).is_some())
+}
+
+/// Vanilla `ServerPlayer.isFallDamageResettingPortal`.
+fn is_fall_damage_resetting_portal(world: &World, block: &Block) -> bool {
+    block == &Block::END_PORTAL
+        || block == &Block::END_GATEWAY
+        || (block == &Block::NETHER_PORTAL
+            && world
+                .level_info
+                .load()
+                .game_rules
+                .players_nether_portal_default_delay
+                == 0)
+}
+
 /// Vanilla `Entity.fallDistance` of any entity: the living one, a falling block's own, else 0.
 #[must_use]
 pub fn fall_distance(entity: &dyn EntityBase) -> f64 {
@@ -1572,19 +1609,16 @@ pub fn propagate_fall_to_passengers(vehicle: &Entity, fall_distance: f32, damage
     }
 }
 
-/// Vanilla `Entity.checkFallDamage`: the tick's drop adds up outside water, and landing hands
-/// it to the block's `fallOn` and sends `HIT_GROUND`.
-pub fn default_check_fall_damage(caller: &dyn EntityBase, moved_y: f64, on_ground: bool) {
+/// Vanilla `Entity.checkFallDamage`: landing hands the fall to the block's `fallOn` and sends
+/// `HIT_GROUND`.
+pub fn default_check_fall_damage(caller: &dyn EntityBase, on_ground: bool) {
     let Some(stored) = caller.own_fall_distance() else {
         return;
     };
-    let entity = caller.get_entity();
-    if !entity.is_in_water() && moved_y < 0.0 {
-        stored.store(stored.load() - f64::from(moved_y as f32));
-    }
     if !on_ground {
         return;
     }
+    let entity = caller.get_entity();
     let fall_distance = stored.load();
     if fall_distance > 0.0 {
         let world = entity.world.load_full();
@@ -1868,6 +1902,10 @@ pub struct Entity {
     /// Vanilla `Entity.fallDistance` of an entity without a fall distance of its own (items,
     /// boats, minecarts, ...); living entities and falling blocks keep theirs.
     pub fall_distance: AtomicCell<f64>,
+    /// Vanilla `EntityFluidInteraction.Tracker.touchedWhileMoving` of water.
+    pub touched_water_while_moving: AtomicBool,
+    /// When the next fire extinguished sound may play. Vanilla `extinguishSoundCooldown`.
+    pub next_extinguish_sound_tick: AtomicI32,
 }
 
 /// Entity bounds that keep the world's spatial queries current when written.
@@ -2078,6 +2116,8 @@ impl Entity {
             entity_dimension: AtomicCell::new(bounding_box_size),
             default_dimensions: AtomicCell::new(None),
             fall_distance: AtomicCell::new(0.0),
+            touched_water_while_moving: AtomicBool::new(false),
+            next_extinguish_sound_tick: AtomicI32::new(0),
             scale: AtomicCell::new(1.0),
             invulnerable: AtomicBool::new(false),
             damage_immunities: std::sync::Mutex::new(Vec::new()),
@@ -3082,6 +3122,17 @@ impl Entity {
     }
 
     pub fn tick_block_collisions(&self, caller: &dyn EntityBase) -> bool {
+        self.tick_block_collisions_from(caller, self.last_pos.load(), true)
+    }
+
+    /// [`Self::tick_block_collisions`] for the movement from `from` to here; the fall only
+    /// counts with `accumulate_fall_distance`.
+    pub fn tick_block_collisions_from(
+        &self,
+        caller: &dyn EntityBase,
+        from: Vector3<f64>,
+        accumulate_fall_distance: bool,
+    ) -> bool {
         if !self.is_affected_by_blocks() {
             return false;
         }
@@ -3128,7 +3179,13 @@ impl Entity {
             );
         }
 
-        self.apply_effects_from_blocks(caller, &world, &bounding_box);
+        self.apply_effects_from_blocks(
+            caller,
+            &world,
+            &bounding_box,
+            from,
+            accumulate_fall_distance,
+        );
         suffocating
     }
 
@@ -3139,7 +3196,10 @@ impl Entity {
         caller: &dyn EntityBase,
         world: &Arc<World>,
         bounding_box: &BoundingBox,
+        mut from: Vector3<f64>,
+        accumulate_fall_distance: bool,
     ) {
+        let was_on_fire = self.fire_ticks.load(Ordering::Relaxed) > 0;
         // Vanilla `applyEffectsFromBlocks` starts with `stepOn` (living entities do this in
         // their own tick, with the player's client supporting block).
         if caller.get_living_entity().is_none() && self.on_ground.load(Ordering::Relaxed) {
@@ -3149,7 +3209,6 @@ impl Entity {
                 .on_entity_step(block, world, caller, &pos, state, false);
         }
         let to = self.pos.load();
-        let mut from = self.last_pos.load();
         // A teleport is not a movement (vanilla resets the old position on teleporting)
         if (to - from).length_squared() > 16.0 * 16.0 {
             from = to;
@@ -3192,6 +3251,7 @@ impl Entity {
                         delta,
                         std::iter::once(collision_shape.at_pos(pos)),
                     );
+                self.visit_water_while_moving(world, &pos, &start_box, delta);
                 if !collides || !visited.insert(pos) {
                     return true;
                 }
@@ -3220,6 +3280,13 @@ impl Entity {
                     .block_registry
                     .on_entity_collision(block, world, caller, &pos, state, &server);
                 // Vanilla `Entity.onInsideBlock` (`ServerPlayer`: `ENTER_BLOCK`).
+                if (block.has_tag(&tag::Block::MINECRAFT_FALL_DAMAGE_RESETTING)
+                    && center_passes_through(&collision_shape.at_pos(pos), from, to))
+                    || (caller.get_player().is_some()
+                        && is_fall_damage_resetting_portal(world, block))
+                {
+                    reset_fall_distance(caller);
+                }
                 if let Some(player) = caller.get_player() {
                     player.trigger_advancement(
                         crate::entity::player::advancement::trigger::AdvancementTrigger::EnterBlock {
@@ -3230,6 +3297,28 @@ impl Entity {
                 true
             },
         );
+        if self.is_removed() {
+            return;
+        }
+        // `isLocalInstanceAuthoritative`: a client checks the falls of what it moves itself
+        if accumulate_fall_distance
+            && caller.get_player().is_none()
+            && caller
+                .get_controlling_passenger()
+                .is_none_or(|rider| rider.get_player().is_none())
+        {
+            self.update_fall_distance_and_check_fall_damage(
+                caller,
+                to.y - from.y,
+                self.on_ground.load(Ordering::SeqCst),
+            );
+        }
+        if self.fire_ticks.load(Ordering::Relaxed) > 0 && self.is_in_rain() {
+            self.extinguish();
+        }
+        if was_on_fire && self.fire_ticks.load(Ordering::Relaxed) <= 0 {
+            self.play_on_fire_extinguished_sound(caller);
+        }
     }
 
     pub fn update_last_pos(&self) -> Vector3<f64> {
@@ -3272,10 +3361,14 @@ impl Entity {
 
     pub(crate) fn update_fluid_state(&self, caller: &dyn EntityBase) {
         let world = self.world.load();
+        let was_on_fire = self.fire_ticks.load(Ordering::Relaxed) > 0;
         for fluid in self.update_fluid_interaction(caller) {
             world
                 .block_registry
                 .on_entity_collision_fluid(fluid, caller);
+        }
+        if was_on_fire && self.fire_ticks.load(Ordering::Relaxed) <= 0 {
+            self.play_on_fire_extinguished_sound(caller);
         }
     }
 
@@ -3283,6 +3376,8 @@ impl Entity {
     /// fluid's `entityInside` effects. Returns the fluids the entity is in.
     fn update_fluid_interaction(&self, caller: &dyn EntityBase) -> Vec<&'static Fluid> {
         let is_pushed = caller.is_pushed_by_fluids();
+        self.touched_water_while_moving
+            .store(false, Ordering::Relaxed);
         let mut fluids = BTreeMap::new();
 
         let water_push = Vector3::default();
@@ -3356,22 +3451,20 @@ impl Entity {
 
         let lava_speed = lava_push_speed(world.dimension.fast_lava);
 
-        self.push_by_fluid(WATER_PUSH_SPEED, fluid_push[0], fluid_n[0]);
-
-        self.push_by_fluid(lava_speed, fluid_push[1], fluid_n[1]);
+        self.push_by_fluids([
+            (WATER_PUSH_SPEED, fluid_push[0], fluid_n[0]),
+            (lava_speed, fluid_push[1], fluid_n[1]),
+        ]);
 
         let water_height = fluid_height[0];
 
         let in_water = in_fluid[0];
 
-        if in_water {
-            reset_fall_distance(caller);
-
-            if !self.touching_water.load(Ordering::SeqCst)
-                && !self.first_tick.load(Ordering::Relaxed)
-            {
-                caller.do_water_splash_effect(caller);
-            }
+        if in_water
+            && !self.touching_water.load(Ordering::SeqCst)
+            && !self.first_tick.load(Ordering::Relaxed)
+        {
+            caller.do_water_splash_effect(caller);
         }
 
         self.water_height.store(water_height);
@@ -3382,14 +3475,6 @@ impl Entity {
 
         let in_lava = in_fluid[1];
 
-        if in_lava {
-            let halved_fall = fall_distance(caller) / 2.0;
-
-            if halved_fall != 0.0 {
-                set_fall_distance(caller, halved_fall);
-            }
-        }
-
         self.lava_height.store(lava_height);
 
         self.touching_lava.store(in_lava, Ordering::SeqCst);
@@ -3398,22 +3483,33 @@ impl Entity {
         fluids.into_values().collect()
     }
 
-    /// Vanilla `EntityFluidInteraction.CurrentAccumulator.applyTo`.
-    fn push_by_fluid(&self, speed: f64, push: Vector3<f64>, n: usize) {
-        if n == 0 || push.length_squared() < f64::from(1.0e-5f32) {
-            return;
+    /// 26.4 `EntityFluidInteraction.applyCurrentsTo`: the currents of all fluids add up to one
+    /// push, each given as its speed, summed flow and number of blocks.
+    fn push_by_fluids(&self, currents: [(f64, Vector3<f64>, usize); 2]) {
+        let mut impulse = Vector3::default();
+        for (speed, flow, blocks) in currents {
+            // `CurrentAccumulator.getImpulse`
+            if blocks == 0 || flow.length_squared() < f64::from(1.0e-5f32) {
+                continue;
+            }
+            let flow = if self.entity_type == &EntityType::PLAYER {
+                flow * (1.0 / (blocks as f64))
+            } else {
+                flow.normalize()
+            };
+            impulse += flow * speed;
         }
-        let mut push = if self.entity_type == &EntityType::PLAYER {
-            push * (1.0 / (n as f64))
-        } else {
-            push.normalize()
-        } * speed;
-        let velo = self.velocity.load();
-        // A slow entity gets at least the minimum push, tested on the push itself.
-        if velo.x.abs() < 0.003 && velo.z.abs() < 0.003 && push.length() < 0.0045 {
-            push = push.normalize() * 0.0045;
+        let velocity = self.velocity.load();
+        let after = velocity + impulse;
+        let length = impulse.length();
+        // A push that would leave the entity almost still gets the minimum strength.
+        if after.x.mul_add(after.x, after.z * after.z) < 9.0e-6
+            && length > f64::from(1.0e-5f32)
+            && length < 0.0045
+        {
+            impulse = impulse.normalize() * 0.0045;
         }
-        self.velocity.store(velo + push);
+        self.velocity.store(velocity + impulse);
     }
 
     fn get_pos_with_y_offset(
@@ -3591,24 +3687,9 @@ impl Entity {
 
         let final_move = self.adjust_movement_for_collisions(motion, caller);
 
-        if final_move.length_squared() > 1.0e-7
-            || motion.length_squared() - final_move.length_squared() < 1.0e-7
-        {
-            self.reset_fall_distance_through_move(caller, self.pos.load(), final_move);
-        }
         self.move_pos(final_move);
 
-        let on_ground = self.on_ground.load(Ordering::SeqCst);
-        if let Some(living) = caller.get_living_entity() {
-            living.fall(caller, final_move.y, on_ground);
-        } else {
-            caller.check_fall_damage(caller, final_move.y, on_ground);
-        }
-
         let (effect_pos, effect_block, effect_state) = self.get_block_with_y_offset(0.2);
-        if self.is_removed() {
-            return;
-        }
         self.restitute_movement_after_collisions(caller, effect_block, motion, final_move);
         // Vanilla `Entity.move`: the speed factor only slows X/Z.
         let speed_factor = f64::from(caller.get_block_speed_factor());
@@ -3706,42 +3787,118 @@ impl Entity {
         self.velocity.store(result);
     }
 
-    /// Vanilla `Entity.move`: a fall of a block or more per tick casts a ray along the move
-    /// (up to 8 blocks) and a fall damage resetting block (ladders, cobwebs, water ...) on the
-    /// way resets the fall distance, even when the entity only passes it.
-    pub fn reset_fall_distance_through_move(
+    /// 26.4 `Entity.updateFallDistanceAndCheckFallDamage`: a drop adds up, then the fluids the
+    /// entity is in (or went through) scale it, then it may land.
+    pub fn update_fall_distance_and_check_fall_damage(
         &self,
         caller: &dyn EntityBase,
-        from: Vector3<f64>,
-        movement: Vector3<f64>,
+        moved_y: f64,
+        on_ground: bool,
     ) {
-        let length_squared = movement.length_squared();
-        if fall_distance(caller) == 0.0 || length_squared < 1.0 {
-            return;
+        let old = fall_distance(caller);
+        let mut distance = old;
+        if moved_y < 0.0 {
+            distance -= moved_y;
         }
-        let length = length_squared.sqrt().min(8.0);
-        let to = from + movement.normalize() * length;
-        let world = self.world.load();
-        let block = if caller.get_player().is_some() {
-            pumpkin_world::clip::ClipBlock::FallDamageResettingPlayer {
-                instant_nether_portal: world
-                    .level_info
-                    .load()
-                    .game_rules
-                    .players_nether_portal_default_delay
-                    == 0,
-            }
+        distance *= self.fall_distance_multiplier();
+        if distance != old {
+            set_fall_distance(caller, distance);
+        }
+        caller.check_fall_damage(caller, on_ground);
+    }
+
+    /// Vanilla `EntityFluidInteraction.getFallDistanceMultiplier`: water stops a fall, even when
+    /// the entity only passed it, and lava halves it.
+    fn fall_distance_multiplier(&self) -> f64 {
+        if self.touching_water.load(Ordering::Relaxed)
+            || self.touched_water_while_moving.load(Ordering::Relaxed)
+        {
+            0.0
+        } else if self.touching_lava.load(Ordering::Relaxed) {
+            0.5
         } else {
-            pumpkin_world::clip::ClipBlock::FallDamageResetting
-        };
-        let hit = world.clip(&pumpkin_world::clip::ClipContext::new(
+            1.0
+        }
+    }
+
+    /// Vanilla `ServerPlayer.fallDamageResettingHack`: the blocks of a client move that stop a
+    /// fall do so before its landing is checked.
+    pub fn fall_damage_resetting_hack(&self, player: &Player, from: Vector3<f64>) {
+        let to = self.pos.load();
+        let world = self.world.load();
+        let bounding_box = self.bounding_box.load();
+        let start_box = bounding_box.shift(from - to);
+        pumpkin_util::math::block_traversal::for_each_block_intersected_between(
             from,
             to,
-            block,
-            pumpkin_world::clip::ClipFluid::Water,
-        ));
-        if !hit.is_miss {
-            reset_fall_distance(caller);
+            &bounding_box,
+            |pos, _step| {
+                let (block, state) = world.get_block_and_state(&pos);
+                if state.is_air() {
+                    return true;
+                }
+                if is_fall_damage_resetting_portal(&world, block)
+                    || (block.has_tag(&tag::Block::MINECRAFT_FALL_DAMAGE_RESETTING)
+                        && center_passes_through(
+                            &world
+                                .block_registry
+                                .get_inside_collision_shape(block, &world, state, &pos)
+                                .at_pos(pos),
+                            from,
+                            to,
+                        ))
+                {
+                    reset_fall_distance(player);
+                }
+                self.visit_water_while_moving(&world, &pos, &start_box, to - from);
+                true
+            },
+        );
+    }
+
+    /// Vanilla `EntityFluidInteraction.visitedFluidDuringMovement`, which only matters for water.
+    fn visit_water_while_moving(
+        &self,
+        world: &World,
+        pos: &BlockPos,
+        start_box: &BoundingBox,
+        delta: Vector3<f64>,
+    ) {
+        if self.touched_water_while_moving.load(Ordering::Relaxed) {
+            return;
+        }
+        let (fluid, state) = world.get_fluid_and_fluid_state(pos);
+        if !fluid.has_tag(&tag::Fluid::MINECRAFT_WATER) {
+            return;
+        }
+        let mut surface = BoundingBox::full_block().at_pos(*pos);
+        surface.max.y = f64::from(pos.0.y) + f64::from(world.get_fluid_height(pos, fluid, &state));
+        if pumpkin_util::math::block_traversal::collided_along_vector(
+            start_box,
+            delta,
+            std::iter::once(surface),
+        ) {
+            self.touched_water_while_moving
+                .store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// Vanilla `playEntityOnFireExtinguishedSound`, at most once a second.
+    pub fn play_on_fire_extinguished_sound(&self, caller: &dyn EntityBase) {
+        let tick = self.tick_count.load(Ordering::Relaxed);
+        if tick < self.next_extinguish_sound_tick.load(Ordering::Relaxed) {
+            return;
+        }
+        self.next_extinguish_sound_tick
+            .store(tick + 20, Ordering::Relaxed);
+        if !self.is_silent() {
+            self.world.load().play_sound_fine(
+                Sound::EntityGenericExtinguishFire,
+                caller.sound_source(),
+                &self.pos.load(),
+                0.7,
+                (rand::random::<f32>() - rand::random::<f32>()).mul_add(0.4, 1.6),
+            );
         }
     }
 
@@ -3835,12 +3992,6 @@ impl Entity {
             self.record_predicted_movement(collided);
         }
 
-        if let Some(living) = caller.get_living_entity() {
-            living.fall(caller, collided.y, self.on_ground.load(Ordering::SeqCst));
-        }
-        if self.is_removed() {
-            return;
-        }
         let (_, block, _) = self.get_block_with_y_offset(0.2);
         self.restitute_movement_after_collisions(caller, block, movement, collided);
         let factor = f64::from(caller.get_block_speed_factor());
@@ -4448,8 +4599,6 @@ impl Entity {
             .has_tag(&tag::EntityType::MINECRAFT_IMMUNE_TO_FREEZING)
     }
 
-    /// Mirrors vanilla `LivingEntity#canFreeze`: spectators and entities wearing
-    /// freeze-immune wearables (e.g. leather armor) cannot freeze.
     /// Vanilla `Entity.freezeForTicks`.
     pub fn freeze_for_ticks(&self, caller: &dyn EntityBase, ticks: i32) {
         if self.can_freeze(caller) && !self.freeze_locked.load(Ordering::Relaxed) {
@@ -4458,12 +4607,18 @@ impl Entity {
         }
     }
 
+    /// Mirrors vanilla `LivingEntity#canFreeze`: spectators, burning entities and entities
+    /// wearing freeze-immune wearables (e.g. leather armor) cannot freeze.
     fn can_freeze(&self, caller: &dyn EntityBase) -> bool {
         if caller.get_mob().is_some_and(|mob| !mob.mob_can_freeze()) {
             return false;
         }
 
         if caller.is_spectator() || self.is_freeze_immune() {
+            return false;
+        }
+        // `isOnFire`
+        if self.fire_ticks.load(Ordering::Relaxed) > 0 && !self.is_fire_immune() {
             return false;
         }
 

@@ -110,17 +110,10 @@ impl FallingEntity {
     }
 
     /// Vanilla `causeFallDamage`: crush whatever the block lands on.
-    /// Vanilla `Entity.checkFallDamage` inside `move`: the drop adds up outside water and the
-    /// landing hands it to the block's `fallOn`, which calls `causeFallDamage`.
-    fn check_own_fall_damage(&self, caller: &dyn EntityBase, moved_y: f64) {
+    /// Vanilla `Entity.checkFallDamage` on the ground: the landing hands the fall to the block's
+    /// `fallOn`, which calls `causeFallDamage`.
+    fn check_own_fall_damage(&self, caller: &dyn EntityBase) {
         let entity = &self.entity;
-        if !entity.is_in_water() && moved_y < 0.0 {
-            self.fall_distance
-                .store(self.fall_distance.load() - moved_y);
-        }
-        if !entity.on_ground.load(Ordering::Relaxed) {
-            return;
-        }
         let fall_distance = self.fall_distance.swap(0.0);
         if fall_distance <= 0.0 {
             return;
@@ -588,8 +581,10 @@ impl EntityBase for FallingEntity {
         Some(&self.fall_distance)
     }
 
-    fn check_fall_damage(&self, caller: &dyn EntityBase, moved_y: f64, _on_ground: bool) {
-        self.check_own_fall_damage(caller, moved_y);
+    fn check_fall_damage(&self, caller: &dyn EntityBase, on_ground: bool) {
+        if on_ground {
+            self.check_own_fall_damage(caller);
+        }
     }
 
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {

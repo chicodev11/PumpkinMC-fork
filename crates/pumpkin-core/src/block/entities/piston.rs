@@ -296,11 +296,11 @@ impl PistonBlockEntity {
     /// Vanilla `moveEntityByPiston`.
     fn move_entity_by_piston(dir: BlockDirection, entity: &dyn EntityBase, amount: f64) {
         NOCLIP.set(Some(dir));
-        entity
-            .get_entity()
-            .move_by_piston(entity, Self::dir_vec(dir, amount));
+        let base = entity.get_entity();
+        let previous_pos = base.pos.load();
+        base.move_by_piston(entity, Self::dir_vec(dir, amount));
         // `applyEffectsFromBlocks`: what the entity was pushed into acts on it now
-        entity.get_entity().tick_block_collisions(entity);
+        base.tick_block_collisions_from(entity, previous_pos, true);
         NOCLIP.set(None);
     }
 

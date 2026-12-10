@@ -4548,7 +4548,11 @@ impl Player {
                 .store(false, Ordering::Relaxed);
         }
         // Fall damage comes with the move packet, the glide wall damage with the tick after it
-        self.living_entity.fall(self, movement.y, on_ground);
+        let entity = &self.living_entity.entity;
+        if movement.y < 0.0 {
+            entity.fall_damage_resetting_hack(self, entity.pos.load() - movement);
+        }
+        entity.update_fall_distance_and_check_fall_damage(self, movement.y, on_ground);
         // Vanilla `handlePlayerPositionChange`: landing, water, climbing or flying ends an impulse.
         let entity = &self.living_entity.entity;
         if on_ground
@@ -6516,7 +6520,14 @@ impl Player {
             cause,
             self.world().level_info.load().difficulty,
         );
-        if amount == 0.0 {
+        // 26.4: a snowball or an ice ball still knocks a player back without hurting.
+        if amount == 0.0 && !source.is_some_and(|source| {
+            source.weapon_item().is_some_and(|weapon| {
+                weapon.get_item().has_tag(
+                    &pumpkin_data::tag::Item::MINECRAFT_KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE,
+                )
+            })
+        }) {
             return false;
         }
         self.living_entity

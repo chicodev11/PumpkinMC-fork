@@ -663,7 +663,7 @@ impl Mob for HappyGhastEntity {
             reason = "vanilla reads the attribute as a float"
         )]
         let speed = living.get_attribute_value(&Attributes::FLYING_SPEED) as f32 * 5.0 / 3.0;
-        living.travel_flying_with_speeds(caller, speed, speed, speed);
+        living.travel_flying_with_speeds(caller, speed, speed);
         true
     }
 

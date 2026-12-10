@@ -291,8 +291,21 @@ impl MinecartEntity {
     /// Vanilla `AbstractMinecart.move` for the old movement: move, then block effects.
     fn move_cart(&self, caller: &dyn EntityBase, motion: Vector3<f64>) {
         let entity = &self.vehicle.entity;
+        let old_y = entity.pos.load().y;
         entity.move_entity(caller, motion);
-        entity.tick_block_collisions(caller);
+        self.apply_effects_here(caller);
+        entity.update_fall_distance_and_check_fall_damage(
+            caller,
+            entity.pos.load().y - old_y,
+            entity.on_ground.load(Ordering::Relaxed),
+        );
+    }
+
+    /// Vanilla `AbstractMinecart.applyEffectsFromBlocks` for the old movement: only the blocks
+    /// the cart is in, not those it passed.
+    fn apply_effects_here(&self, caller: &dyn EntityBase) {
+        let entity = &self.vehicle.entity;
+        entity.tick_block_collisions_from(caller, entity.pos.load(), true);
     }
 
     /// Vanilla `OldMinecartBehavior.tick` on the server.
@@ -320,8 +333,7 @@ impl MinecartEntity {
         if entity.is_removed() {
             return;
         }
-        // `applyEffectsFromBlocks`
-        entity.tick_block_collisions(caller);
+        self.apply_effects_here(caller);
         if entity.is_removed() {
             return;
         }

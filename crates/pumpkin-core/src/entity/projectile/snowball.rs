@@ -48,6 +48,14 @@ impl EntityBase for SnowballEntity {
     fn get_living_entity(&self) -> Option<&crate::entity::living::LivingEntity> {
         None
     }
+    /// Vanilla `ThrowableBallProjectile.getWeaponItem`.
+    fn weapon_item(&self) -> Option<pumpkin_data::item_stack::ItemStack> {
+        Some(pumpkin_data::item_stack::ItemStack::new(
+            1,
+            &pumpkin_data::item::Item::SNOWBALL,
+        ))
+    }
+
     fn cast_any(&self) -> &dyn std::any::Any {
         self
     }

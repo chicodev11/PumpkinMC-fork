@@ -333,11 +333,6 @@ impl Player {
             );
         }
 
-        // Vanilla runs `player.move` with the client's delta first, which casts the fall
-        // resetting ray along it.
-        if pos_changed {
-            entity.reset_fall_distance_through_move(self, last_pos, delta);
-        }
         self.do_check_fall_damage(delta, requested.on_ground, requested.horizontal_collision);
         if delta.y > 0.0 {
             crate::entity::reset_fall_distance(self);

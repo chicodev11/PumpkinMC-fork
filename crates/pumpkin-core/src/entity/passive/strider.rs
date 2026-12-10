@@ -421,7 +421,7 @@ impl Mob for StriderEntity {
             .mob_controlling_passenger()
             .is_some_and(|rider| rider.get_player().is_some())
         {
-            self.steering.tick_boost();
+            self.steering.tick_boost(self.get_entity());
         }
     }
 
@@ -435,10 +435,12 @@ impl Mob for StriderEntity {
 
     fn mob_write_nbt(&self, nbt: &mut NbtCompound) {
         self.write_ageable_nbt(nbt);
+        self.steering.save(nbt);
     }
 
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
         self.read_ageable_nbt(nbt);
+        self.steering.load(self.get_entity(), nbt);
         self.mob_entity
             .read_legacy_saddle(nbt.get_bool("Saddle") == Some(true));
     }

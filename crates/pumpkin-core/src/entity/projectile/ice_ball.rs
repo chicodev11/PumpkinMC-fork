@@ -60,6 +60,14 @@ impl EntityBase for IceBallEntity {
         None
     }
 
+    /// Vanilla `ThrowableBallProjectile.getWeaponItem`.
+    fn weapon_item(&self) -> Option<pumpkin_data::item_stack::ItemStack> {
+        Some(pumpkin_data::item_stack::ItemStack::new(
+            1,
+            &pumpkin_data::item::Item::ICE_BALL,
+        ))
+    }
+
     fn cast_any(&self) -> &dyn std::any::Any {
         self
     }

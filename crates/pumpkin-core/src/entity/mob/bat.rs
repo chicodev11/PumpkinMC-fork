@@ -392,7 +392,7 @@ mod tests {
         );
         bat.mob_entity
             .living_entity
-            .fall(bat.as_ref(), -10.0, false);
+            .check_fall_damage(bat.as_ref(), true);
         let fall_distance = bat.mob_entity.living_entity.fall_distance.load();
         world.level.shutdown().await;
         assert_eq!(normal, 0);

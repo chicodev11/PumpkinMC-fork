@@ -2106,15 +2106,6 @@ impl LivingEntity {
             .cloned()
     }
 
-    pub fn is_in_fall_damage_resetting(&self) -> (bool, &Block) {
-        let block_pos = self.entity.block_pos.load();
-        let block = self.entity.world.load().get_block(&block_pos);
-        (
-            block.has_tag(&tag::Block::MINECRAFT_FALL_DAMAGE_RESETTING),
-            block,
-        )
-    }
-
     // Check if the entity is in water
     pub fn is_in_water(&self) -> bool {
         self.entity.touching_water.load(Ordering::Relaxed)
@@ -2123,33 +2114,6 @@ impl LivingEntity {
     // Check if the entity is in powder snow
     pub fn is_in_powder_snow(&self) -> bool {
         self.entity.is_in_powder_snow.load(Ordering::Relaxed)
-    }
-
-    pub fn should_prevent_fall_damage(&self) -> bool {
-        let (prevents, block) = self.is_in_fall_damage_resetting();
-
-        if block == &Block::SCAFFOLDING && !self.entity.is_sneaking() {
-            return false;
-        }
-
-        if block == &Block::WATER {
-            return true;
-        }
-
-        if self.entity.entity_type == &EntityType::PLAYER {
-            if block == &Block::END_GATEWAY || block == &Block::END_PORTAL {
-                return true;
-            }
-
-            if block == &Block::NETHER_PORTAL {
-                let world = self.entity.world.load();
-                let level_info = world.level_info.load();
-
-                return level_info.game_rules.players_nether_portal_default_delay == 0;
-            }
-        }
-
-        prevents
     }
 
     pub fn is_immune_to_fall_damage(&self) -> bool {
@@ -2417,21 +2381,21 @@ impl LivingEntity {
         }
 
         if self.jumping.load(SeqCst) && should_swim_in_fluids {
-            let in_lava = self.entity.touching_lava.load(SeqCst);
-
-            let in_water = self.entity.touching_water.load(SeqCst);
-
-            let fluid_height = if in_lava {
-                self.entity.lava_height.load()
+            let on_ground = self.entity.on_ground.load(SeqCst);
+            // Vanilla `getFluidsToJumpIn`: on the ground only a fluid deeper than the jump
+            // threshold is swum in.
+            let threshold = if on_ground {
+                self.get_swim_height()
             } else {
-                self.entity.water_height.load()
+                0.0
+            };
+            let in_fluid = |touching: &std::sync::atomic::AtomicBool, height: &AtomicCell<f64>| {
+                touching.load(SeqCst) && height.load() > threshold
             };
 
-            let swim_height = self.get_swim_height();
-
-            let on_ground = self.entity.on_ground.load(SeqCst);
-
-            if (in_water || in_lava) && (!on_ground || fluid_height > swim_height) {
+            if in_fluid(&self.entity.touching_water, &self.entity.water_height)
+                || in_fluid(&self.entity.touching_lava, &self.entity.lava_height)
+            {
                 // Swim upward
 
                 let mut velo = self.entity.velocity.load();
@@ -2441,9 +2405,7 @@ impl LivingEntity {
                     .map_or(0.04, crate::entity::mob::Mob::fluid_jump_velocity);
 
                 self.entity.velocity.store(velo);
-            } else if (on_ground || in_water && fluid_height <= swim_height)
-                && self.jumping_cooldown.load(SeqCst) == 0
-            {
+            } else if on_ground && self.jumping_cooldown.load(SeqCst) == 0 {
                 self.jump(caller);
 
                 self.jumping_cooldown.store(10, SeqCst);
@@ -2849,26 +2811,26 @@ impl LivingEntity {
     }
 
     pub(crate) fn travel_flying(&self, caller: &dyn EntityBase) {
-        self.travel_flying_with_speeds(caller, 0.02, 0.02, self.get_speed());
+        self.travel_flying_with_speeds(caller, 0.02, self.get_speed());
     }
 
     /// Flies with `air_speed` out of fluids, slowing down in water and lava.
     pub(crate) fn travel_flying_with_speed(&self, caller: &dyn EntityBase, air_speed: f32) {
-        self.travel_flying_with_speeds(caller, 0.02, 0.02, air_speed);
+        self.travel_flying_with_speeds(caller, 0.02, air_speed);
     }
 
-    /// Vanilla `LivingEntity.travelFlying(input, inWaterSpeed, inLavaSpeed, speed)`.
+    /// Vanilla `LivingEntity.travelFlying(input, fluidSpeed, airSpeed)`: in several fluids the
+    /// strongest drag wins.
     pub(crate) fn travel_flying_with_speeds(
         &self,
         caller: &dyn EntityBase,
-        in_water_speed: f32,
-        in_lava_speed: f32,
+        fluid_speed: f32,
         speed: f32,
     ) {
-        let (speed, drag) = if self.entity.is_in_water() {
-            (f64::from(in_water_speed), f64::from(0.8f32))
-        } else if self.entity.touching_lava.load(Relaxed) {
-            (f64::from(in_lava_speed), 0.5)
+        let (speed, drag) = if self.entity.touching_lava.load(Relaxed) {
+            (f64::from(fluid_speed), 0.5)
+        } else if self.entity.is_in_water() {
+            (f64::from(fluid_speed), f64::from(0.8f32))
         } else {
             (f64::from(speed), f64::from(0.91f32))
         };
@@ -2933,7 +2895,7 @@ impl LivingEntity {
 
         self.apply_fluid_moving_speed(&mut velo.y, gravity, falling);
         self.entity.velocity.store(velo);
-        self.jump_out_of_fluid(old_y);
+        self.jump_out_of_fluid(caller, old_y);
         friction
     }
 
@@ -2975,16 +2937,21 @@ impl LivingEntity {
         }
 
         self.entity.velocity.store(velo);
-        self.jump_out_of_fluid(old_y);
+        self.jump_out_of_fluid(caller, old_y);
         if let Some(mob) = caller.get_mob() {
             mob.mob_travel_in_fluid(caller);
         }
         0.5
     }
 
-    fn jump_out_of_fluid(&self, old_y: f64) {
+    /// Vanilla `jumpOutOfFluid`: only what wants to leave the fluid climbs its shore.
+    fn jump_out_of_fluid(&self, caller: &dyn EntityBase, old_y: f64) {
         let mut velo = self.entity.velocity.load();
-        if !self.entity.horizontal_collision.load(SeqCst) {
+        if !self.entity.horizontal_collision.load(SeqCst)
+            || !(self.jumping.load(Relaxed)
+                || self.entity.is_swimming()
+                || caller.get_controlling_passenger().is_some())
+        {
             return;
         }
         let lift = velo.y + f64::from(0.6f32) - self.entity.pos.load().y + old_y;
@@ -3208,40 +3175,57 @@ impl LivingEntity {
             .map_or(0.0, |effect| 0.1 * (f32::from(effect.amplifier) + 1.0))
     }
 
-    pub fn fall(&self, caller: &dyn EntityBase, height_difference: f64, ground: bool) {
-        if caller
-            .get_mob()
-            .is_some_and(|mob| !mob.should_check_fall_damage())
+    /// Vanilla `LivingEntity.checkFallDamage`: what a landing does, then the fall is over.
+    pub fn check_fall_damage(&self, caller: &dyn EntityBase, on_ground: bool) {
+        if !on_ground
+            || caller
+                .get_mob()
+                .is_some_and(|mob| !mob.should_check_fall_damage())
         {
             return;
         }
-        // Vanilla `LivingEntity.checkFallDamage` reads the distance before this tick's drop.
-        if ground && self.fall_distance.load() > 0.0 {
+        let fall_distance = self.fall_distance.load();
+        if fall_distance > 0.0 {
             self.on_changed_block(caller, self.entity.block_pos.load());
-        }
-        // Vanilla `Entity.checkFallDamage`: the tick's downward movement counts first, also on
-        // the landing tick, and never in water.
-        if height_difference < 0.0 && !self.entity.is_in_water() {
-            let new_fall_distance = if self.should_prevent_fall_damage() {
-                0f32
-            } else {
-                self.fall_distance.load() - (height_difference as f32)
-            };
-            self.fall_distance.store(new_fall_distance);
-        }
-        if ground {
-            let fall_distance = self.fall_distance.swap(0.0);
+            self.spawn_landing_particles(fall_distance);
             // Vanilla `fallOn` runs for creative players and fall immune mobs too (farmland,
             // turtle eggs); `cause_fall_damage` filters the damage itself
-            if fall_distance > 0.0 && !self.should_prevent_fall_damage() {
-                self.land_on_block(caller, fall_distance);
-            }
-            // Vanilla ends `checkFallDamage` on the ground with `resetFallDistance` (a player's
-            // `FALL_FROM_HEIGHT`, after the landing damage).
-            if let Some(player) = caller.get_player() {
-                player.on_reset_fall_distance();
-            }
+            self.land_on_block(caller, fall_distance);
         }
+        crate::entity::reset_fall_distance(caller);
+    }
+
+    /// The block dust of a landing above the safe fall distance.
+    fn spawn_landing_particles(&self, fall_distance: f32) {
+        let power = (f64::from(fall_distance) + 1.0E-6
+            - self.get_attribute_value(&Attributes::SAFE_FALL_DISTANCE))
+        .floor()
+        .max(0.0);
+        let world = self.entity.world.load();
+        let on = self.entity.get_pos_with_y_offset(0.2).0;
+        let state = world.get_block_state(&on);
+        if power <= 0.0 || state.is_air() {
+            return;
+        }
+        let mut pos = self.entity.pos.load();
+        let entity_block = self.entity.block_pos.load();
+        if on.0.x != entity_block.0.x || on.0.z != entity_block.0.z {
+            // Standing on the edge of a neighbour: the dust comes from that block's side.
+            let center_x = f64::from(on.0.x) + 0.5;
+            let center_z = f64::from(on.0.z) + 0.5;
+            let (dx, dz) = (pos.x - center_x, pos.z - center_z);
+            let max = dx.abs().max(dz.abs());
+            pos.x = center_x + dx / max * 0.5;
+            pos.z = center_z + dz / max * 0.5;
+        }
+        let scale = (f64::from(0.2f32) + power / 15.0).min(2.5);
+        world.spawn_block_particle(
+            pos,
+            Vector3::new(0.0, 0.0, 0.0),
+            0.15,
+            (150.0 * scale) as i32,
+            state.id.as_u16(),
+        );
     }
 
     /// Vanilla `Entity.checkFallDamage` landing: the block's `fallOn`, then `HIT_GROUND`.
@@ -4376,7 +4360,7 @@ impl LivingEntity {
 
     /// Vanilla `playSecondaryHurtSound`: thorns damage also plays the thorns hit.
     fn play_secondary_hurt_sound(&self, entity: &dyn EntityBase, damage_type: DamageType) {
-        if damage_type == DamageType::THORNS {
+        if damage_type == DamageType::THORNS && !self.entity.is_silent() {
             let category = if entity.get_player().is_some() {
                 SoundCategory::Players
             } else {
@@ -4925,8 +4909,9 @@ impl LivingEntity {
             .clone();
         let blocked_damage =
             self.apply_item_blocking(caller, &world, amount, damage_type, position, source, cause);
+        let blocked = blocked_damage.is_some();
+        let blocked_damage = blocked_damage.unwrap_or(0.0);
         amount -= blocked_damage;
-        let blocked = blocked_damage > 0.0;
 
         // Vanilla parity: entities in FREEZE_HURTS_EXTRA_TYPES take 5x freezing damage.
         if damage_type == DamageType::FREEZE
@@ -5273,7 +5258,9 @@ impl LivingEntity {
 
     /// Vanilla `LivingEntity.dealDefaultKnockback`.
     // Callers pass the hit point as `position` for projectiles, so the source entity goes first.
-    /// Vanilla `applyItemBlocking`: how much of `damage` the raised blocking item takes.
+    /// Vanilla `applyItemBlocking`: how much of `damage` the raised blocking item takes, `None`
+    /// when it doesn't block. A hit without damage can still be blocked (its knockback) when it
+    /// comes from a weapon that knocks players back anyway.
     #[expect(clippy::too_many_arguments)]
     fn apply_item_blocking(
         &self,
@@ -5284,22 +5271,15 @@ impl LivingEntity {
         position: Option<Vector3<f64>>,
         source: Option<&dyn EntityBase>,
         cause: Option<&dyn EntityBase>,
-    ) -> f32 {
-        if damage <= 0.0 {
-            return 0.0;
-        }
-        let Some(stack) = self.item_blocking_with() else {
-            return 0.0;
-        };
-        let Some(blocks_attacks) = stack.get_data_component::<BlocksAttacksImpl>() else {
-            return 0.0;
-        };
+    ) -> Option<f32> {
+        let stack = self.item_blocking_with()?;
+        let blocks_attacks = stack.get_data_component::<BlocksAttacksImpl>()?;
         if blocks_attacks
             .bypassed_by
             .as_ref()
             .is_some_and(|set| set.contains(&damage_type))
         {
-            return 0.0;
+            return None;
         }
         if source
             .and_then(|s| {
@@ -5308,7 +5288,7 @@ impl LivingEntity {
             })
             .is_some_and(|arrow| arrow.pierce_level.load(Relaxed) > 0)
         {
-            return 0.0;
+            return None;
         }
 
         // `getSourcePosition`: the explicit position, else the direct entity's
@@ -5319,6 +5299,17 @@ impl LivingEntity {
             let to_source = Vector3::new(to_source.x, 0.0, to_source.z).normalize();
             to_source.dot(&view).acos()
         });
+        if damage <= 0.0 {
+            return (source
+                .and_then(EntityBase::weapon_item)
+                .is_some_and(|weapon| {
+                    weapon
+                        .get_item()
+                        .has_tag(&tag::Item::MINECRAFT_KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE)
+                })
+                && blocks_attacks.resolve_blocked_damage(&damage_type, 1.0, angle) > 0.0)
+                .then_some(0.0);
+        }
         let damage_blocked = blocks_attacks.resolve_blocked_damage(&damage_type, damage, angle);
 
         // `hurtBlockingItem`: only players wear their shield down
@@ -5360,7 +5351,7 @@ impl LivingEntity {
                 blocks_attacks,
             );
         }
-        damage_blocked
+        (damage_blocked > 0.0).then_some(damage_blocked)
     }
 
     /// Vanilla `blockUsingItem`: the attacker reacts, then a player's shield may be disabled.

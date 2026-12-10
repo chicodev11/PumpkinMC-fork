@@ -2,6 +2,7 @@ use std::any::Any;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 use pumpkin_data::tracked_data::TrackedData;
+use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::codec::var_int::VarInt;
 use rand::RngExt;
 
@@ -41,19 +42,46 @@ impl ItemBasedSteering {
             return false;
         }
         self.boost_time.store(0, Ordering::Relaxed);
-        // The roll is MIN + MAX + 1 wide, not MAX - MIN + 1.
-        let random_time = random.random_range(0..=(Self::MIN_BOOST_TIME + Self::MAX_BOOST_TIME))
-            + Self::MIN_BOOST_TIME;
-        self.boost_time_total.store(random_time, Ordering::Relaxed);
-        entity.set_synced_data(self.boost_time_data, VarInt(random_time));
+        self.set_boost_time_total(
+            entity,
+            random.random_range(Self::MIN_BOOST_TIME..=Self::MAX_BOOST_TIME),
+        );
         true
     }
 
-    pub fn tick_boost(&self) {
+    fn set_boost_time_total(&self, entity: &Entity, total: i32) {
+        if self.boost_time_total.swap(total, Ordering::Relaxed) != total {
+            entity.set_synced_data(self.boost_time_data, VarInt(total));
+        }
+    }
+
+    pub fn save(&self, nbt: &mut NbtCompound) {
+        let mut data = NbtCompound::new();
+        data.put_bool("boosting", self.boosting.load(Ordering::Relaxed));
+        data.put_int("boost_time", self.boost_time.load(Ordering::Relaxed));
+        data.put_int(
+            "boost_time_total",
+            self.boost_time_total.load(Ordering::Relaxed),
+        );
+        nbt.put_compound("item_based_steering", data);
+    }
+
+    pub fn load(&self, entity: &Entity, nbt: &NbtCompound) {
+        let data = nbt.get_compound("item_based_steering");
+        let int = |name| data.and_then(|data| data.get_int(name)).unwrap_or(0);
+        let boosting = data.and_then(|data| data.get_bool("boosting")) == Some(true);
+        self.boosting.store(boosting, Ordering::Relaxed);
+        self.boost_time.store(int("boost_time"), Ordering::Relaxed);
+        let total = if boosting { int("boost_time_total") } else { 0 };
+        self.set_boost_time_total(entity, total);
+    }
+
+    pub fn tick_boost(&self, entity: &Entity) {
         if self.boosting.load(Ordering::Relaxed) {
             let prev = self.boost_time.fetch_add(1, Ordering::Relaxed);
             if prev > self.boost_time_total.load(Ordering::Relaxed) {
                 self.boosting.store(false, Ordering::Relaxed);
+                self.set_boost_time_total(entity, 0);
             }
         }
     }

@@ -281,7 +281,7 @@ impl Mob for PigEntity {
             .mob_controlling_passenger()
             .is_some_and(|rider| rider.get_player().is_some())
         {
-            self.steering.tick_boost();
+            self.steering.tick_boost(self.get_entity());
         }
     }
 
@@ -338,9 +338,11 @@ impl Mob for PigEntity {
             "sound_variant",
             format!("minecraft:{}", self.sound_variant().to_name()),
         );
+        self.steering.save(nbt);
     }
 
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
+        self.steering.load(self.get_entity(), nbt);
         self.mob_entity
             .read_legacy_saddle(nbt.get_bool("Saddle") == Some(true));
         if let Some(variant_str) = nbt.get_string("variant")
