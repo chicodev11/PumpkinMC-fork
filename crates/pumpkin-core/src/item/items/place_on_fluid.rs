@@ -4,29 +4,28 @@ use crate::block::registry::BlockActionResult;
 use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use crate::server::Server;
-use crate::world::BlockFlags;
-use pumpkin_data::fluid::Fluid;
-use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::sound::SoundCategory;
 use pumpkin_data::statistic::StatisticCategory;
-use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::{Block, BlockDirection};
 use pumpkin_inventory::player::player_inventory::PlayerInventory;
+use pumpkin_protocol::codec::var_int::VarInt;
+use pumpkin_protocol::java::server::play::SUseItemOn;
 use pumpkin_util::Hand;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 
-pub struct PlaceOnWaterBlockItem;
+/// Vanilla 26.4 `PlaceOnFluidBlockItem`: lily pads and frogspawn, placed on top of the fluid the
+/// player looks at.
+pub struct PlaceOnFluidBlockItem;
 
-impl ItemMetadata for PlaceOnWaterBlockItem {
+impl ItemMetadata for PlaceOnFluidBlockItem {
     fn ids() -> Box<[u16]> {
         [Item::LILY_PAD.id, Item::FROGSPAWN.id].into()
     }
 }
 
-impl ItemBehaviour for PlaceOnWaterBlockItem {
+impl ItemBehaviour for PlaceOnFluidBlockItem {
     fn use_on_block(
         &self,
         _item: &mut ItemStack,
@@ -37,8 +36,8 @@ impl ItemBehaviour for PlaceOnWaterBlockItem {
         _block: &Block,
         _server: &Server,
     ) -> BlockActionResult {
-        // Vanilla PlaceOnWaterBlockItem.useOn returns PASS without calling BlockItem.useOn,
-        // and instead places via use() after raycasting Fluid.SOURCE_ONLY.
+        // Vanilla `useOn` passes without calling `BlockItem.useOn`; `use` places the block after
+        // a raycast that stops at fluid sources.
         BlockActionResult::Fail
     }
 
@@ -59,55 +58,42 @@ impl ItemBehaviour for PlaceOnWaterBlockItem {
         if hit.is_miss {
             return;
         }
-
-        let hit_pos = hit.block_pos;
-        let above_pos = hit_pos.up();
-        if !world.is_in_build_limit(above_pos) {
+        let (Some(server), Some(player), Some(block)) = (
+            world.server.upgrade(),
+            world.get_player_by_uuid(player.gameprofile.id),
+            Block::from_item_id(item.id),
+        ) else {
             return;
-        }
-        let above_state = world.get_block_state(&above_pos);
-        if !above_state.is_air() || *world.get_fluid(&above_pos) != Fluid::EMPTY {
-            return;
-        }
-
-        let hit_block = world.get_block(&hit_pos);
-        let hit_fluid = world.get_fluid(&hit_pos);
-        // LilyPadBlock / FrogspawnBlock.mayPlaceOn
-        let can_support = if item.id == Item::LILY_PAD.id {
-            hit_fluid.has_tag(&tag::Fluid::MINECRAFT_SUPPORTS_LILY_PAD)
-                || hit_block.has_tag(&tag::Block::MINECRAFT_SUPPORTS_LILY_PAD)
-        } else {
-            hit_fluid.has_tag(&tag::Fluid::MINECRAFT_SUPPORTS_FROGSPAWN)
-                || hit_block.has_tag(&tag::Block::MINECRAFT_SUPPORTS_FROGSPAWN)
-        };
-        if !can_support {
-            return;
-        }
-
-        let placed_block = if item.id == Item::LILY_PAD.id {
-            &Block::LILY_PAD
-        } else {
-            &Block::FROGSPAWN
         };
 
-        world.set_block_state(
-            &above_pos,
-            placed_block.default_state.id,
-            BlockFlags::NOTIFY_ALL,
-        );
-        // Vanilla BlockItem.place: playSound(player, ..) with the block SoundType place sound.
-        let sound_type = placed_block.default_state.get_sound_type();
-        if let Some(place_sound) = sound_type.place_sound {
-            world.play_sound_raw_expect(
-                player,
-                place_sound as u16,
-                SoundCategory::Blocks,
-                &above_pos.to_centered_f64(),
-                f32::midpoint(sound_type.volume, 1.0),
-                sound_type.pitch * 0.8,
-            );
+        // `BlockItem.useOn` with the hit moved one block up.
+        let place_at = hit.block_pos.up();
+        let cursor_pos = hit.location.sub(&place_at.to_f64()).to_f32_lossy();
+        let use_item_on = SUseItemOn {
+            hand: VarInt(match hand {
+                Hand::Right => 0,
+                Hand::Left => 1,
+            }),
+            position: place_at,
+            face: VarInt(hit.direction as i32),
+            cursor_pos,
+            inside_block: hit.is_inside,
+            is_against_world_border: false,
+            sequence: VarInt(0),
+        };
+        if !matches!(
+            server.block_registry.place_block(
+                &player,
+                block,
+                &server,
+                &use_item_on,
+                place_at,
+                hit.direction,
+            ),
+            Ok(Some(_))
+        ) {
+            return;
         }
-        world.emit_game_event(GameEvent::BlockPlace.name(), above_pos.to_f64());
 
         let mut stack = player.inventory.get_stack_in_hand(hand);
         if !stack.is_empty() && stack.item.id == item.id {

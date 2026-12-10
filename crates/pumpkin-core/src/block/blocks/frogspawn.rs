@@ -35,14 +35,18 @@ pub struct FrogspawnBlock;
 impl FrogspawnBlock {
     #[must_use]
     pub fn may_place_on_world(world: &World, pos: &BlockPos) -> bool {
-        let below_pos = pos.down();
-        let (below_fluid, below_fluid_state) = world.get_fluid_and_fluid_state(&below_pos);
-        let below_block = world.get_block(&below_pos);
-        let above_fluid = world.get_fluid(pos);
-        ((below_fluid.has_tag(&tag::Fluid::MINECRAFT_SUPPORTS_FROGSPAWN)
-            && below_fluid_state.is_source)
-            || below_block.has_tag(&tag::Block::MINECRAFT_SUPPORTS_FROGSPAWN))
-            && *above_fluid == Fluid::EMPTY
+        Self::supports_frogspawn(world, &pos.down()) && *world.get_fluid(pos) == Fluid::EMPTY
+    }
+
+    /// Vanilla `FrogspawnBlock.supportsFrogSpawn`: a source of a supporting fluid, or a
+    /// supporting block.
+    #[must_use]
+    pub fn supports_frogspawn(world: &World, pos: &BlockPos) -> bool {
+        let (fluid, fluid_state) = world.get_fluid_and_fluid_state(pos);
+        (fluid_state.is_source && fluid.has_tag(&tag::Fluid::MINECRAFT_SUPPORTS_FROGSPAWN))
+            || world
+                .get_block(pos)
+                .has_tag(&tag::Block::MINECRAFT_SUPPORTS_FROGSPAWN)
     }
 
     #[must_use]

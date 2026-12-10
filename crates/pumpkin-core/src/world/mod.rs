@@ -7043,11 +7043,7 @@ impl World {
         if let Some(player) = cause
             && self.is_in_spawn_protection(player, position)
         {
-            player.send_system_message(&TextComponent::translate_cross(
-                pumpkin_data::translation::java::BUILD_SPAWN_PROTECTION,
-                pumpkin_data::translation::java::BUILD_SPAWN_PROTECTION,
-                [TextComponent::text(player.gameprofile.name.clone())],
-            ));
+            player.send_spawn_protection_message(position);
             return None;
         }
 

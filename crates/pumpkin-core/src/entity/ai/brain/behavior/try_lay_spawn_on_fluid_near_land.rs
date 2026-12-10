@@ -1,10 +1,10 @@
 use pumpkin_data::sound::{Sound, SoundCategory};
-use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::{Block, BlockDirection, HorizontalFacingExt};
 use pumpkin_world::world::BlockFlags;
 
 use super::super::memory::{MemoryStatus, types};
 use super::OneShot;
+use crate::block::blocks::frogspawn::FrogspawnBlock;
 use crate::entity::EntityBase;
 use crate::world::game_event::GameEventContext;
 
@@ -27,16 +27,11 @@ pub fn create(spawn_block: &'static Block) -> OneShot {
             let below = entity.block_pos.load().down();
             for facing in BlockDirection::horizontal_worldgen() {
                 let side = below.offset(facing.to_block_direction().to_offset());
-                let (side_block, side_state) = tick.world.get_block_and_state(&side);
+                let side_state = tick.world.get_block_state(&side);
                 let top_face_empty = !side_state
                     .get_block_collision_shapes()
                     .any(|shape| shape.max.y >= 1.0);
-                if top_face_empty
-                    && (tick
-                        .world
-                        .fluid_state_has_tag(&side, &tag::Fluid::MINECRAFT_SUPPORTS_FROGSPAWN)
-                        || side_block.has_tag(&tag::Block::MINECRAFT_SUPPORTS_FROGSPAWN))
-                {
+                if top_face_empty && FrogspawnBlock::supports_frogspawn(tick.world, &side) {
                     let spawn_pos = side.up();
                     if tick.world.get_block_state(&spawn_pos).is_air() {
                         tick.world.set_block_state(

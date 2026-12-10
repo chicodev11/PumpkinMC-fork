@@ -7573,6 +7573,42 @@ impl Player {
         self.send_system_message_raw(text, false);
     }
 
+    /// Vanilla `ServerPlayer.sendBuildLimitMessage`.
+    pub fn send_build_limit_message(&self, too_high: bool, limit: i32) {
+        use pumpkin_data::translation::{bedrock, java};
+        let (java_key, bedrock_key) = if too_high {
+            (java::BUILD_TOOHIGH, bedrock::BUILD_TOOHIGH)
+        } else {
+            (java::BUILD_TOOLOW, bedrock::BUILD_TOOLOW)
+        };
+        self.send_system_message_raw(
+            &TextComponent::translate_cross(
+                java_key,
+                bedrock_key,
+                [TextComponent::text(limit.to_string())],
+            )
+            .color_named(pumpkin_util::text::color::NamedColor::Red),
+            true,
+        );
+    }
+
+    /// Vanilla `ServerPlayer.sendSpawnProtectionMessage`.
+    pub fn send_spawn_protection_message(&self, pos: &BlockPos) {
+        use pumpkin_data::translation::java::BUILD_SPAWN_PROTECTION;
+        self.send_system_message_raw(
+            &TextComponent::translate_cross(
+                BUILD_SPAWN_PROTECTION,
+                BUILD_SPAWN_PROTECTION,
+                [TextComponent::text(format!(
+                    "{}, {}, {}",
+                    pos.0.x, pos.0.y, pos.0.z
+                ))],
+            )
+            .color_named(pumpkin_util::text::color::NamedColor::Red),
+            true,
+        );
+    }
+
     pub fn send_system_message_raw(&self, text: &TextComponent, overlay: bool) {
         let je_packet = CSystemChatMessage::new(text, overlay);
         let locale = Locale::from_str(&self.config.load().locale).unwrap_or(Locale::EnUs);
