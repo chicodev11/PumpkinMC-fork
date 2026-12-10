@@ -41,7 +41,7 @@ The first start writes `pumpkin.toml` with every setting. The defaults are 1000 
 distance 16 and simulation distance 10. A `pumpkin.toml` written earlier keeps its own values (new
 settings are added to it), so change them there.
 
-Clients join with Minecraft Java 26.3 (Bedrock clients work too, with gaps).
+Clients join with Minecraft Java 26.4 (Bedrock clients work too, with gaps).
 
 ## Safety nets
 
