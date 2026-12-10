@@ -29,7 +29,7 @@ const ERROR_NO_SUCH_ELEMENT: CommandErrorType<2> = CommandErrorType::new(
 );
 
 /// A parsed element: its JSON (an id stays a string) and the name messages use for it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ResourceOrInline {
     pub name: Option<String>,
     pub value: Value,

@@ -31,8 +31,10 @@ fn read_legacy_string(bytes: &mut &[u8]) -> Option<String> {
     let (text, rest) = rest.split_at_checked(usize::from(u16::from_be_bytes(*length)) * 2)?;
     *bytes = rest;
     let units: Vec<u16> = text
-        .chunks_exact(2)
-        .map(|unit| u16::from_be_bytes([unit[0], unit[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|unit| u16::from_be_bytes(*unit))
         .collect();
     Some(String::from_utf16_lossy(&units))
 }

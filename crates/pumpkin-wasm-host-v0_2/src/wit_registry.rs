@@ -15,7 +15,7 @@ static SOUNDS: LazyLock<Vec<Option<Sound>>> = LazyLock::new(|| {
     .entries(Sound::slice().iter().copied(), |sound| sound.to_name())
 });
 
-pub(crate) fn from_wit_sound(sound: pumpkin::plugin::sounds::Sound) -> wasmtime::Result<Sound> {
+pub fn from_wit_sound(sound: pumpkin::plugin::sounds::Sound) -> wasmtime::Result<Sound> {
     SOUNDS[sound as usize]
         .ok_or_else(|| wasmtime::Error::msg(format!("{sound:?} is not in this game version")))
 }

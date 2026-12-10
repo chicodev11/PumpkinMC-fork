@@ -3207,6 +3207,7 @@ impl Entity {
 
     /// Vanilla `checkInsideBlocks` for this tick's movement (`oldPosition` to `position`): every
     /// block the box passed through acts on the entity once, not only those it ends in.
+    #[expect(clippy::too_many_lines)]
     fn apply_effects_from_blocks(
         &self,
         caller: &dyn EntityBase,

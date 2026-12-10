@@ -90,13 +90,13 @@ pub fn compute_wall_state(
         }
     }
 
-    wall_props.up = should_raise_post(&wall_props, block_above, block_above_state, &above);
+    wall_props.up = should_raise_post(wall_props, block_above, block_above_state, &above);
     wall_props.to_state_id(block)
 }
 
 /// Vanilla `shouldRaisePost`.
 fn should_raise_post(
-    wall_props: &WallProperties,
+    wall_props: WallProperties,
     block_above: &Block,
     block_above_state: &BlockState,
     above: &[Area],

@@ -99,17 +99,15 @@ impl ClientPacket for CExplosion {
                 write.write_i32_be(self.block_count)?;
             }
 
-            if !modern {
+            if modern {
+                write.write_bool(particle.is_some())?;
+            } else {
                 write.write_option(&self.knockback, |w, k| {
                     w.write_f64_be(k.x)?;
                     w.write_f64_be(k.y)?;
                     w.write_f64_be(k.z)?;
                     Ok(())
                 })?;
-            }
-
-            if modern {
-                write.write_bool(particle.is_some())?;
             }
             if let Some(particle) = &particle {
                 write.write_var_int(particle)?;

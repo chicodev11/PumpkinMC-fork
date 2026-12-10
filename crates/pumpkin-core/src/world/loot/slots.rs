@@ -431,7 +431,7 @@ impl ItemProvider {
         self.position = 0;
     }
 
-    fn has_next(&self) -> bool {
+    const fn has_next(&self) -> bool {
         match self.end {
             ItemProviderEnd::Stop => self.position < self.items.len(),
             ItemProviderEnd::Cycle => !self.items.is_empty(),
@@ -1001,10 +1001,10 @@ mod tests {
         let mut fill = ItemProvider::new(items.clone(), ItemProviderEnd::Cycle);
         // Slots past the container's size do not exist.
         assert_eq!(range.replace_items(&mut fill, &mut |_| true), 27);
-        assert!(chest.get_stack(5).item == &Item::SAND);
+        assert_eq!(chest.get_stack(5).item, &Item::SAND);
         let mut replace = ItemProvider::new(items, ItemProviderEnd::Empty);
         assert_eq!(range.replace_items(&mut replace, &mut |_| true), 27);
-        assert!(chest.get_stack(1).item == &Item::SAND);
+        assert_eq!(chest.get_stack(1).item, &Item::SAND);
         assert!(chest.get_stack(2).is_empty());
     }
 

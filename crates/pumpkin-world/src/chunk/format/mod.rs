@@ -160,7 +160,7 @@ enum SavedBiomes {
 impl SavedBiomes {
     /// What vanilla's `MoveNoiseBiomesFix` makes of the 4x4x4 biomes of a chunk from before
     /// 26.4. The structure statuses came before the biomes, so theirs mean nothing.
-    fn from_before_26_4(status: ChunkStatus) -> Self {
+    const fn from_before_26_4(status: ChunkStatus) -> Self {
         match status {
             ChunkStatus::Empty
             | ChunkStatus::StructureStarts

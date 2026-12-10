@@ -128,6 +128,7 @@ fn default_clock(world: &World) -> Option<&'static str> {
     }
 }
 
+#[expect(clippy::needless_pass_by_value)]
 fn text(value: impl ToString) -> TextComponent {
     TextComponent::text(value.to_string())
 }

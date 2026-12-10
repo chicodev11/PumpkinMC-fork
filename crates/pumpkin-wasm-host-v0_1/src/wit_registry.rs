@@ -62,24 +62,24 @@ static SOUNDS: LazyLock<Vec<Option<Sound>>> = LazyLock::new(|| {
     .entries(Sound::slice().iter().copied(), |sound| sound.to_name())
 });
 
-pub(crate) fn from_wit_sound(sound: pumpkin::plugin::sounds::Sound) -> wasmtime::Result<Sound> {
+pub fn from_wit_sound(sound: pumpkin::plugin::sounds::Sound) -> wasmtime::Result<Sound> {
     SOUNDS[sound as usize]
         .ok_or_else(|| wasmtime::Error::msg(format!("{sound:?} is not in this game version")))
 }
 
 /// `None` for a component v0.1 does not know.
-pub(crate) fn to_wit_data_component(id: DataComponent) -> Option<WitDataComponent> {
+pub fn to_wit_data_component(id: DataComponent) -> Option<WitDataComponent> {
     let index = DATA_COMPONENT_CASES.index_of(id.to_name())?;
     // SAFETY: the index is the discriminant of a case of this enum.
     Some(unsafe { std::mem::transmute::<u8, WitDataComponent>(index as u8) })
 }
 
-pub(crate) fn from_wit_data_component(id: WitDataComponent) -> wasmtime::Result<DataComponent> {
+pub fn from_wit_data_component(id: WitDataComponent) -> wasmtime::Result<DataComponent> {
     DATA_COMPONENTS[id as usize]
         .ok_or_else(|| wasmtime::Error::msg(format!("{id:?} is not in this game version")))
 }
 
-pub(crate) fn to_wit_biome(biome: &Biome) -> wasmtime::Result<WitBiome> {
+pub fn to_wit_biome(biome: &Biome) -> wasmtime::Result<WitBiome> {
     let index = BIOME_CASES.index_of(biome.registry_id).ok_or_else(|| {
         wasmtime::Error::msg(format!(
             "Plugin API v0.1 has no biome {}",
@@ -90,7 +90,7 @@ pub(crate) fn to_wit_biome(biome: &Biome) -> wasmtime::Result<WitBiome> {
     Ok(unsafe { std::mem::transmute::<u8, WitBiome>(index as u8) })
 }
 
-pub(crate) fn to_wit_entity_type(name: &str) -> wasmtime::Result<WitEntityType> {
+pub fn to_wit_entity_type(name: &str) -> wasmtime::Result<WitEntityType> {
     let index = ENTITY_TYPE_CASES.index_of(name).ok_or_else(|| {
         wasmtime::Error::msg(format!("Plugin API v0.1 has no entity type {name}"))
     })?;
@@ -98,14 +98,12 @@ pub(crate) fn to_wit_entity_type(name: &str) -> wasmtime::Result<WitEntityType> 
     Ok(unsafe { std::mem::transmute::<u8, WitEntityType>(index as u8) })
 }
 
-pub(crate) fn from_wit_entity_type(
-    entity_type: WitEntityType,
-) -> wasmtime::Result<&'static EntityType> {
+pub fn from_wit_entity_type(entity_type: WitEntityType) -> wasmtime::Result<&'static EntityType> {
     ENTITY_TYPES[entity_type as usize]
         .ok_or_else(|| wasmtime::Error::msg(format!("{entity_type:?} is not in this game version")))
 }
 
-pub(crate) fn from_wit_particle(particle: WitParticle) -> wasmtime::Result<Particle> {
+pub fn from_wit_particle(particle: WitParticle) -> wasmtime::Result<Particle> {
     PARTICLES[particle as usize]
         .ok_or_else(|| wasmtime::Error::msg(format!("{particle:?} is not in this game version")))
 }

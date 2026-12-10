@@ -173,9 +173,10 @@ pub fn particle_id_from_1_7_name(name: &str) -> i32 {
     }
 }
 
+/// The options of a particle sent without data.
+///
 /// 26.4 gave `current_down` (`WaterCurrentDownParticleOptions`, radius) and
-/// `bubble_column_up` (`BubbleColumnUpParticleOptions`, pop chance) options. Sent without
-/// data they get the vanilla defaults (`DEFAULT` radius 0.5, codec default pop chance 0).
+/// `bubble_column_up` (`BubbleColumnUpParticleOptions`, pop chance) options. They get the vanilla defaults (`DEFAULT` radius 0.5, codec default pop chance 0).
 #[must_use]
 pub fn default_particle_options(
     particle_id: i32,

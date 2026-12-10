@@ -379,6 +379,8 @@ struct FromExecutor {
 
 impl CommandExecutor for FromExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
+        // A method path is not general enough over the lifetime of `SlotCollection`.
+        #[expect(clippy::redundant_closure_for_method_calls)]
         let mut items = self
             .source
             .with_source_slots(context, "sourceSlots", |slots| slots.item_copies())?;

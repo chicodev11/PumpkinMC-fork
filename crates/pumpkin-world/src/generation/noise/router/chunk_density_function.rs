@@ -448,6 +448,7 @@ impl MutableChunkNoiseFunctionComponentImpl for Upscale {
             volume.min_block_y,
             volume.min_block_z,
         );
+        #[expect(clippy::expect_used)]
         let plans = self
             .plan(&block_volume)
             .expect("a block-step volume always divides the cell");

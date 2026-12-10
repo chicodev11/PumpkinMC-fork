@@ -54,15 +54,14 @@ pub struct FrostbiteEntity {
 impl FrostbiteEntity {
     pub fn new(entity: Entity) -> Arc<Self> {
         let entity = ZombieEntityBase::with_behaviour_goals(entity, |_| {});
-        {
-            let mut navigator = entity
-                .mob_entity
-                .navigator
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            navigator.set_pathfinding_malus(PathType::PowderSnow, 0.0);
-            navigator.set_pathfinding_malus(PathType::DangerPowderSnow, 0.0);
-        }
+        let mut navigator = entity
+            .mob_entity
+            .navigator
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        navigator.set_pathfinding_malus(PathType::PowderSnow, 0.0);
+        navigator.set_pathfinding_malus(PathType::DangerPowderSnow, 0.0);
+        drop(navigator);
         let frostbite = Arc::new(Self {
             entity,
             is_ranged: AtomicBool::new(false),

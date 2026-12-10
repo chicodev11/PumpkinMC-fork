@@ -17,9 +17,9 @@ const DIGEST_SEPARATOR: u8 = 43;
 const SALT: [u8; 24] = {
     let mut out = [0u8; 24];
     let parts = [
-        3_195_254_534_265_565_831_i64.to_be_bytes(),
-        8_302_438_179_253_405_948_i64.to_be_bytes(),
-        6_794_457_759_077_931_664_i64.to_be_bytes(),
+        3_195_254_534_265_565_831i64.to_be_bytes(),
+        8_302_438_179_253_405_948i64.to_be_bytes(),
+        6_794_457_759_077_931_664i64.to_be_bytes(),
     ];
     let mut i = 0;
     while i < 24 {
@@ -53,7 +53,10 @@ fn x509_decode(encoded: &[u8]) -> Option<PublicKey> {
 type HmacSha256 = Hmac<Sha256>;
 
 fn hmac(key: &[u8; 32]) -> HmacSha256 {
-    <HmacSha256 as KeyInit>::new_from_slice(key).expect("HMAC takes keys of any length")
+    // HMAC pads a short key with zeros to the block size.
+    let mut block = [0u8; 64];
+    block[..32].copy_from_slice(key);
+    <HmacSha256 as KeyInit>::new(&block.into())
 }
 
 /// `SessionCommonInfo`

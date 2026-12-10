@@ -70,10 +70,7 @@ impl SculkShriekerBlock {
     /// Vanilla `getLastDamagingEntity`: the id of the entity that destroyed an armor stand or
     /// hanging entity (`None` when nothing living did), or of the entity itself.
     pub fn last_damaging_entity(entity: &Entity) -> Option<i32> {
-        match entity.destroyed_by.load() {
-            None => Some(entity.entity_id),
-            Some(id) => id,
-        }
+        entity.destroyed_by.load().unwrap_or(Some(entity.entity_id))
     }
 
     fn with_shrieker<R>(

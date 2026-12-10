@@ -1,5 +1,7 @@
 //! Vanilla 26.4 `core/dispenser`: the data-driven behaviours a dispenser or dropper runs for the
-//! item it picked. Each item names a `dispense_behavior` list in its component; the behaviours
+//! item it picked.
+//!
+//! Each item names a `dispense_behavior` list in its component; the behaviours
 //! are tried in order until one succeeds or stops the list.
 
 use std::sync::Arc;
@@ -419,8 +421,9 @@ pub fn spawn_dispensed_item(
     )));
 }
 
-/// Vanilla `ProjectileItem.asProjectile` followed by `Projectile.spawnProjectileUsingShoot`:
-/// one projectile made from `item`, shot from `pos` towards `direction`. `None` when the item
+/// Vanilla `ProjectileItem.asProjectile` followed by `Projectile.spawnProjectileUsingShoot`.
+///
+/// Makes one projectile made from `item`, shot from `pos` towards `direction`. `None` when the item
 /// is not a `ProjectileItem`. `item` itself is left alone.
 pub fn shoot_projectile(
     world: &Arc<World>,
@@ -562,7 +565,7 @@ impl DispenseContext<'_> {
         BoundingBox::from_block(&self.target())
     }
 
-    fn game_event(&self, event: &GameEvent, pos: &BlockPos) {
+    fn game_event(&self, event: GameEvent, pos: &BlockPos) {
         self.world
             .emit_game_event(event.name(), pos.to_centered_f64());
     }
@@ -928,7 +931,7 @@ fn charge_respawn_anchor(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> Dis
     props.charges += 1;
     ctx.world
         .set_block_state(&target, props.to_state_id(block), BlockFlags::NOTIFY_ALL);
-    ctx.game_event(&GameEvent::BlockChange, &target);
+    ctx.game_event(GameEvent::BlockChange, &target);
     ctx.world.play_block_sound(
         Sound::BlockRespawnAnchorCharge,
         SoundCategory::Blocks,
@@ -965,7 +968,7 @@ fn convert_to_mud(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseRe
     }
     ctx.world
         .play_block_sound(Sound::ItemBottleEmpty, SoundCategory::Blocks, *ctx.position);
-    ctx.game_event(&GameEvent::FluidPlace, ctx.position);
+    ctx.game_event(GameEvent::FluidPlace, ctx.position);
     ctx.world
         .set_block_state(&target, Block::MUD.default_state.id, BlockFlags::NOTIFY_ALL);
     ctx.consume_with_remainder(item, ItemStack::new(1, &Item::GLASS_BOTTLE))
@@ -999,7 +1002,7 @@ fn fill_bucket(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResul
     };
     ctx.world
         .play_block_sound(get_fill_sound(filled), SoundCategory::Blocks, target);
-    ctx.game_event(&GameEvent::FluidPickup, &target);
+    ctx.game_event(GameEvent::FluidPickup, &target);
     ctx.consume_with_remainder(item, ItemStack::new(1, filled))
 }
 
@@ -1044,7 +1047,7 @@ fn fill_bottle(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResul
     } else {
         return DispenseResult::Failure;
     };
-    ctx.game_event(&GameEvent::FluidPickup, ctx.position);
+    ctx.game_event(GameEvent::FluidPickup, ctx.position);
     ctx.consume_with_remainder(item, filled)
 }
 
@@ -1124,14 +1127,14 @@ fn try_ignite(ctx: &DispenseContext<'_>) -> bool {
         let state_id = FireBlock.get_state_for_position(ctx.world, &fire, &target);
         ctx.world
             .set_block_state(&target, state_id, BlockFlags::NOTIFY_ALL);
-        ctx.game_event(&GameEvent::BlockPlace, &target);
+        ctx.game_event(GameEvent::BlockPlace, &target);
         return true;
     }
     let (block, state_id) = ctx.world.get_block_and_state_id(&target);
     if let Some(lit) = can_be_lit(block, state_id) {
         ctx.world
             .set_block_state(&target, lit, BlockFlags::NOTIFY_ALL);
-        ctx.game_event(&GameEvent::BlockChange, &target);
+        ctx.game_event(GameEvent::BlockChange, &target);
         return true;
     }
     block == &Block::TNT && TNTBlock::prime(ctx.world, &target, None)
@@ -1347,7 +1350,7 @@ fn place_block(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> bool {
             sounds.pitch * 0.8,
         );
     }
-    ctx.game_event(&GameEvent::BlockPlace, &target);
+    ctx.game_event(GameEvent::BlockPlace, &target);
     item.decrement(1);
     true
 }
@@ -1381,7 +1384,7 @@ fn shear_beehive(ctx: &DispenseContext<'_>, tool: &ItemStack) -> bool {
         }
     }
     release_bees_and_reset_honey_level(ctx, state_id);
-    ctx.game_event(&GameEvent::Shear, &target);
+    ctx.game_event(GameEvent::Shear, &target);
     true
 }
 
@@ -1425,7 +1428,7 @@ fn shear_entity(ctx: &DispenseContext<'_>, tool: &ItemStack) -> bool {
         if !shearable.shear(SoundCategory::Blocks, tool) {
             continue;
         }
-        ctx.game_event(&GameEvent::Shear, &target);
+        ctx.game_event(GameEvent::Shear, &target);
         return true;
     }
     false
@@ -1444,7 +1447,7 @@ fn spawn_golem_from_carved_pumpkin(
         Block::CARVED_PUMPKIN.default_state.id,
         BlockFlags::NOTIFY_ALL,
     );
-    ctx.game_event(&GameEvent::BlockPlace, &target);
+    ctx.game_event(GameEvent::BlockPlace, &target);
     item.decrement(1);
     DispenseResult::Success
 }
@@ -1467,7 +1470,7 @@ fn spawn_wither_from_wither_skeleton_skull(
         props.to_state_id(&Block::WITHER_SKELETON_SKULL),
         BlockFlags::NOTIFY_ALL,
     );
-    ctx.game_event(&GameEvent::BlockPlace, &target);
+    ctx.game_event(GameEvent::BlockPlace, &target);
     item.decrement(1);
     DispenseResult::Success
 }
@@ -1505,7 +1508,7 @@ fn spawn_mob(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResult 
         mob.play_ambient_sound();
     }
     item.decrement(1);
-    ctx.game_event(&GameEvent::EntityPlace, ctx.position);
+    ctx.game_event(GameEvent::EntityPlace, ctx.position);
     DispenseResult::Success
 }
 
@@ -1519,7 +1522,7 @@ fn spawn_tnt(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResult 
     ctx.world.spawn_entity(tnt);
     ctx.world
         .play_sound(Sound::EntityTntPrimed, SoundCategory::Blocks, &position);
-    ctx.game_event(&GameEvent::EntityPlace, &target);
+    ctx.game_event(GameEvent::EntityPlace, &target);
     item.decrement(1);
     DispenseResult::Success
 }
@@ -1589,7 +1592,7 @@ fn transform_block(
     if let Some(particle) = result.entry.particle {
         ctx.world.sync_world_event(particle, target, 0);
     }
-    ctx.game_event(&GameEvent::BlockChange, &target);
+    ctx.game_event(GameEvent::BlockChange, &target);
     DispenseResult::Success
 }
 

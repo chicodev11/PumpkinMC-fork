@@ -395,6 +395,7 @@ impl HurtingProjectile {
     /// Moves the projectile one tick and handles what it hits. `should_burn` keeps it on fire,
     /// `can_hit` narrows down the entities it can hit. `kill_from_height` runs before it is
     /// removed far above the world.
+    #[expect(clippy::too_many_arguments)]
     pub fn process_tick(
         &self,
         caller: &dyn EntityBase,

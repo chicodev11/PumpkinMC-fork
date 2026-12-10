@@ -39,12 +39,12 @@ fn connection_property(server_address: &str, key: &str) -> Option<String> {
     properties
         .split('&')
         .map(|property| property.split_once('=').unwrap_or((property, "")))
-        .filter(|(name, _)| unescape(name) == key)
-        .last()
+        .rfind(|(name, _)| unescape(name) == key)
         .map(|(_, value)| unescape(value))
 }
 
 /// Vanilla `DedicatedServer.acceptsConnection`.
+#[must_use]
 pub fn accepts_connection(allowed_ids: &[String], server_address: &str) -> bool {
     allowed_ids.is_empty()
         || connection_property(server_address, "_id").is_some_and(|id| allowed_ids.contains(&id))
