@@ -252,7 +252,11 @@ pub struct StatusResponse {
     /// The icon displayed. (Optional)
     pub favicon: Option<String>,
     /// Whether players are forced to use secure chat.
+    #[serde(rename = "enforcesSecureChat")]
     pub enforce_secure_chat: bool,
+    /// Contact details of the server owner (since 26.4).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contact: Option<String>,
 }
 #[derive(Clone, serde::Serialize)]
 pub struct Version {

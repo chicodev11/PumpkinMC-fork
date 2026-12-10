@@ -44,17 +44,17 @@ fn spawn_radius(world: &World, suggestion: BlockPos) -> i32 {
 /// Vanilla `PlayerSpawnFinder.findSpawn`.
 ///
 /// A random free spot in the `respawn_radius` square around the world spawn, else the
-/// suggestion moved to the nearest free height. Adventure worlds spawn at the suggestion itself.
+/// suggestion moved to the nearest free height. Adventure worlds spawn at the suggestion itself,
+/// spectator worlds even inside a block.
 pub async fn find_player_spawn(world: &World, suggestion: BlockPos) -> Vector3<f64> {
-    let adventure = world.server.upgrade().is_some_and(|server| {
-        server
-            .defaultgamemode
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .gamemode
-            == GameMode::Adventure
-    });
-    if adventure {
+    let gamemode = world
+        .server
+        .upgrade()
+        .map(|server| server.default_gamemode());
+    if gamemode == Some(GameMode::Spectator) {
+        return bottom_center(suggestion);
+    }
+    if gamemode == Some(GameMode::Adventure) {
         load_chunk(world, suggestion.0.x, suggestion.0.z).await;
         return fixup_spawn_height(world, suggestion);
     }

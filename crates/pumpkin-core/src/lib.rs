@@ -703,7 +703,7 @@ impl PumpkinServer {
             // Branch for TCP connections (Java Edition)
             tcp_result = resolve_some(self.tcp_listener.as_ref(), tokio::net::TcpListener::accept) => {
                 match tcp_result {
-                    Ok((connection, client_addr)) => {
+                    Ok((mut connection, client_addr)) => {
                         if let Err(e) = connection.set_nodelay(true) {
                             warn!("Failed to set TCP_NODELAY: {e}");
                         }
@@ -722,6 +722,15 @@ impl PumpkinServer {
                         tasks.spawn(async move {
                             if crate::net::java::pack_host::is_http_request(&connection).await {
                                 crate::net::java::pack_host::serve(connection).await;
+                                return;
+                            }
+                            if crate::net::java::legacy_query::handle(
+                                &mut connection,
+                                client_addr,
+                                &server_clone,
+                            )
+                            .await
+                            {
                                 return;
                             }
                             let packet_limiter = PacketRateLimiter::from_config(

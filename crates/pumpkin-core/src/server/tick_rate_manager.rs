@@ -3,9 +3,10 @@ use std::time::Instant;
 
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::translation;
-use pumpkin_protocol::java::client::play::{CSystemChatMessage, CTickingState, CTickingStep};
-use pumpkin_util::text::{TextComponent, color::NamedColor};
+use pumpkin_protocol::java::client::play::{CTickingState, CTickingStep};
+use pumpkin_util::text::TextComponent;
 
+use crate::command::context::command_source::CommandSource;
 use crate::entity::player::Player;
 use crate::server::Server;
 const NANOSECONDS_PER_SECOND: i64 = 1_000_000_000;
@@ -141,9 +142,9 @@ impl ServerTickRateManager {
         was_sprinting
     }
 
-    pub fn stop_sprinting(&self, server: &Server) -> bool {
+    pub fn stop_sprinting(&self, source: &CommandSource) -> bool {
         if self.is_sprinting() {
-            self.finish_tick_sprint(server);
+            self.finish_tick_sprint(source);
             true
         } else {
             false
@@ -166,49 +167,38 @@ impl ServerTickRateManager {
         self.remaining_sprint_ticks.fetch_sub(1, Ordering::Relaxed) == 1
     }
 
-    pub fn finish_tick_sprint(&self, server: &Server) {
-        let total_sprinted_ticks = self.scheduled_current_sprint_ticks.load(Ordering::Relaxed)
+    /// Ends the sprint and reports it to `source`: whoever stopped it, else the console.
+    pub fn finish_tick_sprint(&self, source: &CommandSource) {
+        let completed_ticks = self.scheduled_current_sprint_ticks.load(Ordering::Relaxed)
             - self.remaining_sprint_ticks.load(Ordering::Relaxed);
-        let time_spent_nanos = self.sprint_time_spend.load(Ordering::Relaxed);
-
-        let inner_message = if total_sprinted_ticks > 0 && time_spent_nanos > 0 {
-            let time_spent_ms = time_spent_nanos as f64 / 1_000_000.0;
-            let tps = (total_sprinted_ticks as f64 * 1000.0) / time_spent_ms;
-            let mspt = time_spent_ms / total_sprinted_ticks as f64;
-
+        let time_spent_ms =
+            self.sprint_time_spend.load(Ordering::Relaxed).max(1) as f64 / 1_000_000.0;
+        let ticks_per_second = (completed_ticks as f64 * 1000.0 / time_spent_ms) as i32;
+        let ms_per_tick = if completed_ticks == 0 {
+            self.nanoseconds_per_tick() as f64 / 1_000_000.0
+        } else {
+            time_spent_ms / completed_ticks as f64
+        };
+        source.send_feedback(
             TextComponent::translate_cross(
                 translation::java::COMMANDS_TICK_SPRINT_REPORT,
                 translation::java::COMMANDS_TICK_SPRINT_REPORT,
                 [
-                    TextComponent::text(format!("{tps:.2}")),
-                    TextComponent::text(format!("{mspt:.2}")),
+                    TextComponent::text(ticks_per_second.to_string()),
+                    TextComponent::text(format!("{ms_per_tick:.2}")),
                 ],
-            )
-        } else {
-            // This is the message for `/tick sprint stop` or a zero-tick sprint.
-            TextComponent::translate_cross(
-                translation::java::COMMANDS_TICK_SPRINT_STOP_SUCCESS,
-                translation::java::COMMANDS_TICK_SPRINT_STOP_SUCCESS,
-                [],
-            )
-        };
-
-        // Construct the final component with the [Server: ...] wrapper
-        let final_report = TextComponent::text("[Server: ")
-            .add_child(inner_message)
-            .add_child(TextComponent::text("]"))
-            .italic()
-            .color_named(NamedColor::Gray);
-
-        // Send as a system chat message, which does not add a sender prefix.
-        server.broadcast_packet_all(&CSystemChatMessage::new(&final_report, false));
+            ),
+            true,
+        );
 
         // Reset state after sending the report
         self.scheduled_current_sprint_ticks
             .store(0, Ordering::Relaxed);
         self.sprint_time_spend.store(0, Ordering::Relaxed);
         self.remaining_sprint_ticks.store(0, Ordering::Relaxed);
-        self.set_frozen(server, self.previous_is_frozen.load(Ordering::Relaxed));
+        self.set_frozen(
+            source.server(),
+            self.previous_is_frozen.load(Ordering::Relaxed));
         // server.on_tick_rate_changed();
     }
 

@@ -106,7 +106,9 @@ impl Ticker {
                 server.tick();
 
                 if manager.end_sprint_tick_work() {
-                    manager.finish_tick_sprint(server);
+                    manager.finish_tick_sprint(
+                        &crate::command::CommandSender::Console.into_source(server),
+                    );
                 }
             } else {
                 server.tick();

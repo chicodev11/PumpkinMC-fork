@@ -59,6 +59,7 @@ pub type JavaWriteHalf = Box<dyn AsyncWrite + Send + Sync + Unpin>;
 
 pub mod chunk_data;
 pub mod handshake;
+pub mod legacy_query;
 pub mod login;
 mod outgoing;
 pub mod pack_host;

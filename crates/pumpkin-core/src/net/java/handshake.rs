@@ -9,6 +9,47 @@ use tracing::debug;
 use crate::{net::java::pending::PendingConnection, server::Server};
 use std::sync::Arc;
 
+/// Vanilla `QueryProperties.unescape` (`URLDecoder`): `+` is a space, `%XX` a byte.
+fn unescape(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex = text
+            .get(i + 1..i + 3)
+            .filter(|_| bytes[i] == b'%')
+            .and_then(|hex| u8::from_str_radix(hex, 16).ok());
+        if let Some(byte) = hex {
+            out.push(byte);
+            i += 3;
+        } else {
+            out.push(if bytes[i] == b'+' { b' ' } else { bytes[i] });
+            i += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// The value of `key` in the properties a 26.4 client appends to the server address
+/// (`host?key=value&key2=value2`, vanilla `ServerConnectionDetails.fromIntentPacket`).
+fn connection_property(server_address: &str, key: &str) -> Option<String> {
+    // Forge and proxies append data after a NUL.
+    let address = server_address.split('\0').next()?;
+    let (_, properties) = address.split_once('?')?;
+    properties
+        .split('&')
+        .map(|property| property.split_once('=').unwrap_or((property, "")))
+        .filter(|(name, _)| unescape(name) == key)
+        .last()
+        .map(|(_, value)| unescape(value))
+}
+
+/// Vanilla `DedicatedServer.acceptsConnection`.
+pub fn accepts_connection(allowed_ids: &[String], server_address: &str) -> bool {
+    allowed_ids.is_empty()
+        || connection_property(server_address, "_id").is_some_and(|id| allowed_ids.contains(&id))
+}
+
 impl PendingConnection {
     pub async fn handle_handshake(&mut self, server: &Arc<Server>, handshake: SHandShake) {
         let version = handshake.protocol_version.0 as u32;
@@ -19,6 +60,22 @@ impl PendingConnection {
 
         debug!("Handshake: next state is {:?}", &handshake.next_state);
         self.connection_state.store(handshake.next_state);
+        if !accepts_connection(
+            &server
+                .advanced_config
+                .networking
+                .java
+                .allowed_connection_ids,
+            &self.server_address,
+        ) {
+            self.kick(TextComponent::translate_cross(
+                translation::java::MULTIPLAYER_DISCONNECT_REJECTED,
+                translation::java::MULTIPLAYER_DISCONNECT_REJECTED,
+                [],
+            ))
+            .await;
+            return;
+        }
         // Paper `PlayerHandshakeEvent`: a plugin handling the handshake (it stays cancelled
         // otherwise) may rewrite the server address (for example to read proxy data) or refuse it
         if handshake.next_state != ConnectionState::Status {
@@ -78,5 +135,21 @@ impl PendingConnection {
                 .await;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::accepts_connection;
+
+    #[test]
+    fn connection_ids() {
+        let ids = ["a b".to_string(), "c".to_string()];
+        assert!(accepts_connection(&[], "localhost"));
+        assert!(!accepts_connection(&ids, "localhost"));
+        assert!(!accepts_connection(&ids, "localhost?_id=d"));
+        assert!(accepts_connection(&ids, "localhost?_id=c"));
+        assert!(accepts_connection(&ids, "localhost?_o=x%3A1&_id=a+b\0FML3\0"));
+        assert!(accepts_connection(&ids, "localhost?_id=a%20b"));
     }
 }

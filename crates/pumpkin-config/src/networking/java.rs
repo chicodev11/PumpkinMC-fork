@@ -32,6 +32,16 @@ pub struct JavaConfig {
     pub compression: CompressionConfig,
     /// Message of the Day; the server's description displayed on the status screen.
     pub motd: String,
+    /// Contact details of the server owner, sent with the server status. Empty sends none.
+    #[serde(alias = "status-contact-details")]
+    pub status_contact_details: String,
+    /// Whether server list pings of clients older than 1.7 are answered.
+    #[serde(alias = "enable-legacy-status")]
+    pub enable_legacy_status: bool,
+    /// The ids a client has to send with the server address (`host?_id=<id>`) to be let in.
+    /// Empty lets everyone in.
+    #[serde(alias = "allowed-connection-ids")]
+    pub allowed_connection_ids: Vec<String>,
     /// Authentication settings for client connections.
     pub authentication: AuthenticationConfig,
     /// Packet rate limiting settings.
@@ -56,6 +66,9 @@ impl Default for JavaConfig {
             keep_alive_time: 15,
             compression: CompressionConfig::default(),
             motd: "A Minecraft Server".to_string(),
+            status_contact_details: String::new(),
+            enable_legacy_status: true,
+            allowed_connection_ids: Vec::new(),
             authentication: AuthenticationConfig::default(),
             packet_limiter: PacketLimiterConfig::default(),
         }

@@ -30,6 +30,12 @@ impl PendingConnection {
         if let Some(players) = &mut status_response.players {
             players.max = server.max_players();
         }
+        let contact = &server
+            .advanced_config
+            .networking
+            .java
+            .status_contact_details;
+        status_response.contact = (!contact.is_empty()).then(|| contact.clone());
         // Show translated versions as compatible in the server list.
         let client_protocol = client_version.protocol_version();
         if client_protocol >= 0

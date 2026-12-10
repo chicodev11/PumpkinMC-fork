@@ -1,7 +1,17 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use crate::item::ItemMetadata;
+use crate::item::items::bucket::FilledBucketItem;
 use crate::item::registry::should_try_block_placement;
 use pumpkin_data::block_properties::BlockProperties;
+
+/// The items other than blocks that vanilla `wasBlockPlacementAttempt` counts as placing one.
+fn places_without_block_item(stack: &ItemStack) -> bool {
+    let id = stack.item.id;
+    id == Item::FLINT_AND_STEEL.id
+        || id == Item::FIRE_CHARGE.id
+        || FilledBucketItem::ids().contains(&id)
+}
 
 impl JavaClient {
     pub fn handle_use_item_on(
@@ -209,6 +219,18 @@ impl JavaClient {
             // Decrease block count
             if player.gamemode.load() != GameMode::Creative {
                 item.decrement(1);
+            }
+        }
+
+        // Vanilla `wasBlockPlacementAttempt`; `place_block` sends the message for blocks.
+        if !item_result.consumes_action()
+            && !should_try_decrement
+            && places_without_block_item(&before)
+        {
+            if face == BlockDirection::Up && position.0.y >= world.get_top_y() {
+                player.send_build_limit_message(true, world.get_top_y());
+            } else if face == BlockDirection::Down && position.0.y <= world.get_bottom_y() {
+                player.send_build_limit_message(false, world.get_bottom_y());
             }
         }
 

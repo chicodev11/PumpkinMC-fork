@@ -197,6 +197,10 @@ impl CommandExecutor for TickExecutor {
                 Ok(Self::handle_set_tick_rate(source, manager, rate))
             }
             SubCommand::Freeze(freeze) => {
+                if freeze {
+                    manager.stop_sprinting(source);
+                    manager.stop_stepping(server);
+                }
                 manager.set_frozen(server, freeze);
                 let message_key = if freeze {
                     "commands.tick.status.frozen"
@@ -278,12 +282,21 @@ impl CommandExecutor for TickExecutor {
             }
             SubCommand::SprintTimed => {
                 let ticks = TimeArgumentType::get(context, "time")?;
-                manager.request_game_to_sprint(server, ticks as i64);
+                if manager.request_game_to_sprint(server, ticks as i64) {
+                    source.send_feedback(
+                        TextComponent::translate_cross(
+                            translation::java::COMMANDS_TICK_SPRINT_STOP_SUCCESS,
+                            translation::java::COMMANDS_TICK_SPRINT_STOP_SUCCESS,
+                            [],
+                        ),
+                        true,
+                    );
+                }
                 Self::send_sprint_started(source);
                 Ok(1)
             }
             SubCommand::SprintStop => {
-                if manager.stop_sprinting(server) {
+                if manager.stop_sprinting(source) {
                     source.send_feedback(
                         TextComponent::translate_cross(
                             translation::java::COMMANDS_TICK_SPRINT_STOP_SUCCESS,

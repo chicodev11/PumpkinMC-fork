@@ -138,6 +138,21 @@ impl PumpkinConfig {
                 net.java.motd = value.to_string();
                 Some(())
             }
+            "status-contact-details" => {
+                net.java.status_contact_details = value.to_string();
+                Some(())
+            }
+            "enable-legacy-status" => {
+                parse_bool(value).map(|b| net.java.enable_legacy_status = b)
+            }
+            "allowed-connection-ids" => {
+                net.java.allowed_connection_ids = value
+                    .split(',')
+                    .filter(|id| !id.is_empty())
+                    .map(str::to_string)
+                    .collect();
+                Some(())
+            }
             "max-players" => value.trim().parse().ok().map(|n| net.java.max_players = n),
             "online-mode" => parse_bool(value).map(|b| {
                 net.java.online_mode = b;
