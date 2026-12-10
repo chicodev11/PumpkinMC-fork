@@ -1435,25 +1435,27 @@ macro_rules! abstract_horse_mob_hooks {
     };
 }
 
-pub(crate) fn try_equip_dispenser_chest(entity: &dyn EntityBase) -> bool {
-    fn equip_if_eligible<H: AbstractHorse>(horse: &H) -> bool {
+/// Gives a tamed, chestless horse kin a chest; returns the sound to play when it took one.
+pub(crate) fn try_equip_dispenser_chest(entity: &dyn EntityBase) -> Option<Sound> {
+    fn equip_if_eligible<H: AbstractHorse>(horse: &H) -> Option<Sound> {
         if !horse.get_entity().is_alive()
             || !horse.is_tamed()
             || !horse.can_carry_chest()
             || horse.has_chest()
         {
-            return false;
+            return None;
         }
         horse.set_chest(true);
         horse.create_inventory();
-        true
+        Some(horse.get_chest_equip_sound())
     }
 
     let any = entity.cast_any();
     any.downcast_ref::<crate::entity::passive::donkey::DonkeyEntity>()
-        .is_some_and(equip_if_eligible)
-        || any
-            .downcast_ref::<crate::entity::passive::mule::MuleEntity>()
-            .is_some_and(equip_if_eligible)
-        || crate::entity::passive::llama::as_llama(entity).is_some_and(equip_if_eligible)
+        .and_then(equip_if_eligible)
+        .or_else(|| {
+            any.downcast_ref::<crate::entity::passive::mule::MuleEntity>()
+                .and_then(equip_if_eligible)
+        })
+        .or_else(|| crate::entity::passive::llama::as_llama(entity).and_then(equip_if_eligible))
 }

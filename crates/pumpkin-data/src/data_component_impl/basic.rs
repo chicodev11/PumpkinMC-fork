@@ -179,25 +179,35 @@ impl DataComponentImpl for ItemModelImpl {
     default_impl!(ItemModel);
 }
 
-/// 26.4 `DataComponents.DISPENSE_BEHAVIOR`: a `dispense_behavior` registry key.
-/// TODO(26.4): inline behaviour lists.
-#[derive(Clone, Debug, Hash, PartialEq, Eq)]
-pub struct DispenseBehaviorImpl {
-    pub id: Cow<'static, str>,
+/// 26.4 `DataComponents.DISPENSE_BEHAVIOR`: a `Holder<List<DispenseBehavior>>`.
+#[derive(Clone, Debug, PartialEq)]
+pub enum DispenseBehaviorImpl {
+    /// A `dispense_behavior` registry key.
+    Reference(Cow<'static, str>),
+    /// An inline behaviour list, kept as its NBT.
+    Direct(NbtTag),
 }
 impl DispenseBehaviorImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {
-        data.extract_string().map(|id| Self {
-            id: Cow::Owned(id.to_string()),
-        })
+        match data {
+            NbtTag::String(id) => Some(Self::Reference(Cow::Owned(id.to_string()))),
+            NbtTag::List(_) => Some(Self::Direct(data.clone())),
+            _ => None,
+        }
     }
 }
 impl DataComponentImpl for DispenseBehaviorImpl {
     fn write_data(&self) -> NbtTag {
-        NbtTag::String(self.id.clone().into_owned().into())
+        match self {
+            Self::Reference(id) => NbtTag::String(id.as_ref().into()),
+            Self::Direct(list) => list.clone(),
+        }
     }
     fn get_hash(&self) -> i32 {
-        get_str_hash(self.id.as_ref()) as i32
+        match self {
+            Self::Reference(id) => get_str_hash(id.as_ref()) as i32,
+            Self::Direct(_) => 0,
+        }
     }
     default_impl!(DispenseBehavior);
 }

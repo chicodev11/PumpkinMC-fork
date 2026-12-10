@@ -38,7 +38,6 @@ pub struct ItemComponents {
     /// 26.4 dispenser behaviour key, e.g. `minecraft:boat`.
     /// TODO(26.4): drive dispenser behaviour from this instead of item ids.
     #[serde(rename = "minecraft:dispense_behavior")]
-    #[allow(dead_code)]
     pub dispense_behavior: Option<String>,
     /// Maximum number of items per stack.
     #[serde(rename = "minecraft:max_stack_size")]
@@ -821,6 +820,12 @@ impl ToTokens for ItemComponents {
         }
         if self.bucket_entity_data.is_some() {
             tokens.extend(quote! { (BucketEntityData, &BucketEntityDataImpl), });
+        }
+        if let Some(dispense_behavior) = &self.dispense_behavior {
+            let key = LitStr::new(dispense_behavior, Span::call_site());
+            tokens.extend(quote! {
+                (DispenseBehavior, &DispenseBehaviorImpl::Reference(Cow::Borrowed(#key))),
+            });
         }
         if self.bundle_contents.is_some() {
             tokens.extend(quote! { (BundleContents, &BundleContentsImpl::EMPTY), });

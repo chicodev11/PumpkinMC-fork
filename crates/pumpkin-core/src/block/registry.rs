@@ -612,7 +612,7 @@ impl BlockRegistry {
             || resource_name.ends_with("_raft")
     }
 
-    fn has_blocking_entity_in_box(world: &World, placed_box: &BoundingBox) -> bool {
+    pub(crate) fn has_blocking_entity_in_box(world: &World, placed_box: &BoundingBox) -> bool {
         let players = world.players.load();
         if players.iter().any(|player| {
             Self::entity_blocks_block_placement(player.as_ref())

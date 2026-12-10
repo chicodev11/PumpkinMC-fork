@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::sync::Mutex;
 
 use crate::block::blocks::redstone::block_receives_redstone_power;
+use crate::block::blocks::redstone::dispense_behavior::{DispenseBehavior, DispenseContext};
 use crate::block::registry::BlockActionResult;
 use crate::block::{
     BlockBehaviour, GetComparatorOutputArgs, GetScreenHandlerFactoryArgs, NormalUseArgs,
@@ -11,9 +12,9 @@ use crate::entity::EntityBase;
 
 use crate::block::entities::dropper::DropperBlockEntity;
 use pumpkin_data::BlockStateId;
-use pumpkin_data::block_properties::Facing;
+use pumpkin_data::game_event::GameEvent;
+use pumpkin_data::translation;
 use pumpkin_data::world::WorldEvent;
-use pumpkin_data::{FacingExt, translation};
 use pumpkin_inventory::Inventory;
 use pumpkin_inventory::generic_container_screen_handler::create_generic_3x3;
 use pumpkin_inventory::player::player_inventory::PlayerInventory;
@@ -21,7 +22,6 @@ use pumpkin_inventory::screen_handler::{
     InventoryPlayer, ScreenHandlerFactory, SharedScreenHandler,
 };
 use pumpkin_macros::pumpkin_block;
-use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::text::TextComponent;
 use pumpkin_world::tick::TickPriority;
 use pumpkin_world::world::BlockFlags;
@@ -53,28 +53,6 @@ impl ScreenHandlerFactory for DropperScreenFactory {
 pub struct DropperBlock;
 
 type DispenserLikeProperties = pumpkin_data::block_properties::DispenserLikeProperties;
-
-const fn to_normal(facing: Facing) -> Vector3<f64> {
-    match facing {
-        Facing::North => Vector3::new(0., 0., -1.),
-        Facing::East => Vector3::new(1., 0., 0.),
-        Facing::South => Vector3::new(0., 0., 1.),
-        Facing::West => Vector3::new(-1., 0., 0.),
-        Facing::Up => Vector3::new(0., 1., 0.),
-        Facing::Down => Vector3::new(0., -1., 0.),
-    }
-}
-
-const fn to_data3d(facing: Facing) -> i32 {
-    match facing {
-        Facing::North => 2,
-        Facing::East => 5,
-        Facing::South => 3,
-        Facing::West => 4,
-        Facing::Up => 1,
-        Facing::Down => 0,
-    }
-}
 
 impl BlockBehaviour for DropperBlock {
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
@@ -167,51 +145,24 @@ impl BlockBehaviour for DropperBlock {
             );
             if let Some((slot_index, mut item)) = dropper.get_random_slot() {
                 let props = DispenserLikeProperties::from_state_id(state.id);
-                let direction = props.facing.to_block_direction();
-                let target_pos = args.position.offset(direction.to_offset());
-
-                // Vanilla `DropperBlock.dispenseFrom`: into the container in front (blocks,
-                // composters, double chests or container minecarts) through the facing side.
-                if let Some(container) = crate::block::entities::hopper::get_container_at(
-                    args.world,
-                    &target_pos,
-                    target_pos.to_centered_f64(),
-                ) {
-                    let mut one_item = item.clone();
-                    one_item.item_count = 1;
-                    let remainder = crate::block::entities::hopper::add_item(
-                        Some(dropper),
-                        container.as_ref(),
-                        one_item,
-                        Some(direction.opposite()),
-                    );
-                    if remainder.is_empty() {
-                        item.decrement(1);
-                        dropper.set_stack(slot_index, item);
-                    }
-                    return;
-                }
-
-                // No container found, dispense item into the world
-                let drop_item = item.split(1);
+                let ctx = DispenseContext {
+                    world: args.world,
+                    position: args.position,
+                    facing: props.facing,
+                    inventory: dropper,
+                    slot: slot_index,
+                };
+                // Vanilla `DropperBlock.getDispenseMethods`: the same list for every item.
+                let behaviors = DispenseBehavior::from_registry(args.world, "minecraft:dropper");
+                DispenseBehavior::dispense(&behaviors, &ctx, &mut item);
                 dropper.set_stack(slot_index, item);
-                let facing = to_normal(props.facing);
-                let pos = args.position.to_centered_f64().add(&(facing * 0.7));
-                crate::block::blocks::redstone::dispenser::spawn_dispensed_item(
-                    args.world, drop_item, 6, direction, pos,
-                );
-
-                args.world
-                    .sync_world_event(WorldEvent::SoundDispenserDispense, *args.position, 0);
-
-                args.world.sync_world_event(
-                    WorldEvent::ParticlesShootSmoke,
-                    *args.position,
-                    to_data3d(props.facing),
-                );
             } else {
                 args.world
                     .sync_world_event(WorldEvent::SoundDispenserFail, *args.position, 0);
+                args.world.emit_game_event(
+                    GameEvent::BlockActivate.name(),
+                    args.position.to_centered_f64(),
+                );
             }
         }
     }

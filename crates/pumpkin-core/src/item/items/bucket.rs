@@ -95,7 +95,7 @@ const fn get_empty_sound(item: &Item) -> Sound {
     }
 }
 
-const fn get_fill_sound(item: &Item) -> Sound {
+pub(crate) const fn get_fill_sound(item: &Item) -> Sound {
     if item.id == Item::LAVA_BUCKET.id {
         Sound::ItemBucketFillLava
     } else if item.id == Item::POWDER_SNOW_BUCKET.id {

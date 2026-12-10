@@ -224,6 +224,45 @@ fn apply_variant(item: &ItemStack, mob: &dyn EntityBase) {
     }
 }
 
+/// Vanilla `EntityType.getYOffset`: how far above the bottom of `pos` a mob dropped from one
+/// block higher comes to rest. `moved_up` also looks into the block below.
+pub(crate) fn spawn_y_offset(
+    world: &World,
+    pos: &BlockPos,
+    entity_type: &EntityType,
+    moved_up: bool,
+) -> f64 {
+    let half_width = f64::from(entity_type.dimension[0]) / 2.0;
+    let base = pos.to_f64();
+    let (x, z) = (base.x + 0.5, base.z + 0.5);
+    let start = base.y + 1.0;
+    let lowest = if moved_up { -2.0 } else { -1.0 };
+    let mut movement: f64 = lowest;
+    let search_bottom = if moved_up { base.y - 1.0 } else { base.y };
+    for block_pos in [*pos, pos.down(), pos.down().down()] {
+        for shape in world
+            .get_block_state(&block_pos)
+            .get_block_collision_shapes_at(&block_pos)
+        {
+            let shape = shape.at_pos(block_pos);
+            let in_search = shape.max.y > search_bottom
+                && shape.min.y < start
+                && shape.max.x > base.x
+                && shape.min.x < base.x + 1.0
+                && shape.max.z > base.z
+                && shape.min.z < base.z + 1.0;
+            let under_mob = shape.max.x > x - half_width
+                && shape.min.x < x + half_width
+                && shape.max.z > z - half_width
+                && shape.min.z < z + half_width;
+            if in_search && under_mob && shape.max.y <= start + 1.0e-7 {
+                movement = movement.max((shape.max.y - start).min(0.0));
+            }
+        }
+    }
+    1.0 + movement
+}
+
 /// Finalizes a mob spawned by a spawn egg, then applies the egg's components (vanilla order).
 pub(crate) fn prepare_egg_mob(
     item: &ItemStack,
@@ -352,9 +391,12 @@ impl ItemBehaviour for SpawnEggItem {
             } else {
                 BlockPos(location.0 + face.to_offset())
             };
+            // Vanilla `EntityType.spawn(.., tryMoveDown, movedUp)`.
+            let moved_up = spawn_block_pos != location && face == BlockDirection::Up;
             let pos = Vector3::new(
                 f64::from(spawn_block_pos.0.x) + 0.5,
-                f64::from(spawn_block_pos.0.y),
+                f64::from(spawn_block_pos.0.y)
+                    + spawn_y_offset(&world, &spawn_block_pos, entity_type, moved_up),
                 f64::from(spawn_block_pos.0.z) + 0.5,
             );
             let yaw = wrap_degrees(rand::random::<f32>() * 360.0) % 360.0;

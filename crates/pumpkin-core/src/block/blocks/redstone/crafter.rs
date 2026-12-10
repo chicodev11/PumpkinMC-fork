@@ -265,7 +265,7 @@ impl CrafterBlock {
             let drop_stack = stack.split(stack.item_count);
             let facing_normal = to_normal_direction(direction);
             let spawn_pos = pos.to_centered_f64().add(&(facing_normal * 0.7));
-            crate::block::blocks::redstone::dispenser::spawn_dispensed_item(
+            crate::block::blocks::redstone::dispense_behavior::spawn_dispensed_item(
                 world, drop_stack, 6, direction, spawn_pos,
             );
 

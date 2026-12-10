@@ -30,6 +30,7 @@ pub mod tripwire_hook;
 
 // abstract
 pub mod abstract_redstone_gate;
+pub mod dispense_behavior;
 pub mod dispenser;
 
 /// Strongest redstone signal (`Redstone.SIGNAL_MAX`).

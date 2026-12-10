@@ -53,6 +53,17 @@ const IGNORED_BEE_TAGS: &[&str] = &[
     "UUID",
 ];
 
+/// Which occupants leave the hive, and how (vanilla `BeeReleaseStatus`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BeeRelease {
+    /// The hive tick: only bees that stayed long enough, and those with nectar add honey.
+    Ready,
+    /// `BEE_RELEASED` for every occupant, unless the entrance is blocked or bees stay in.
+    All,
+    /// `EMERGENCY`: every occupant, whatever is outside.
+    Emergency,
+}
+
 pub struct BeehiveBlockEntity {
     pub position: BlockPos,
     pub bees: Mutex<Option<Vec<NbtTag>>>,
@@ -143,7 +154,12 @@ impl BlockEntity for BeehiveBlockEntity {
         if !block.has_tag(&tag::Block::MINECRAFT_BEEHIVES) {
             return;
         }
-        let has_bees = self.release_occupants(world, state, emergency, None);
+        let release = if emergency {
+            BeeRelease::Emergency
+        } else {
+            BeeRelease::Ready
+        };
+        let has_bees = self.release_occupants(world, state, release, None);
         if has_bees && rand::random::<f64>() < 0.005 {
             let mut center = self.position.to_centered_f64();
             center.y -= 0.5;
@@ -186,7 +202,7 @@ impl BlockEntity for BeehiveBlockEntity {
         tool: &pumpkin_data::item_stack::ItemStack,
     ) {
         if !tool.has_enchantment_tag(&tag::Enchantment::MINECRAFT_PREVENTS_BEE_SPAWNS_WHEN_MINING) {
-            self.release_occupants(world, state, true, Some(player));
+            self.release_occupants(world, state, BeeRelease::Emergency, Some(player));
             crate::block::blocks::beehive::BeehiveBlock::anger_nearby_bees(world, &self.position);
         }
         // Vanilla `BeehiveBlock.playerDestroy`: `BEE_NEST_DESTROYED` with the bees still inside
@@ -310,16 +326,17 @@ impl BeehiveBlockEntity {
         &self,
         world: &Arc<World>,
         state: BlockStateId,
-        emergency: bool,
+        release: BeeRelease,
         player: Option<&Arc<crate::entity::player::Player>>,
     ) -> bool {
+        let emergency = release == BeeRelease::Emergency;
         let block = Block::from_state_id(state);
         let mut props = BeeNestLikeProperties::from_state_id(state);
         let facing = props.facing.to_offset();
         let entrance = self.position.offset(facing);
         let front_blocked = !world.get_block_state(&entrance).collision_shapes.is_empty();
         let can_release = emergency || !front_blocked && !world.bees_stay_in_hive(&self.position);
-        let Some(candidates) = self.take_ready_occupants(can_release, emergency) else {
+        let Some(candidates) = self.take_ready_occupants(can_release, release) else {
             return false;
         };
         let flower = *self
@@ -349,7 +366,7 @@ impl BeehiveBlockEntity {
                 f64::from(facing.z) * exit_distance,
             );
             entity.set_pos(pos);
-            if !emergency && bee.has_nectar() {
+            if release == BeeRelease::Ready && bee.has_nectar() {
                 bee.drop_off_nectar();
                 // Every bee reads the hive state from before this tick, so the last one sets the level.
                 if honey_before < MAX_HONEY_LEVEL {
@@ -406,7 +423,7 @@ impl BeehiveBlockEntity {
         !bees.is_empty()
     }
 
-    fn take_ready_occupants(&self, can_release: bool, emergency: bool) -> Option<Vec<NbtTag>> {
+    fn take_ready_occupants(&self, can_release: bool, release: BeeRelease) -> Option<Vec<NbtTag>> {
         let mut bees = self
             .bees
             .lock()
@@ -425,10 +442,10 @@ impl BeehiveBlockEntity {
                     .get_int("min_ticks_in_hive")
                     .or_else(|| occupant.get_int("MinOccupationTicks"))
                     .unwrap_or(MIN_TICKS_IN_HIVE);
-                if !emergency {
+                if release == BeeRelease::Ready {
                     occupant.put_int("ticks_in_hive", old_ticks.saturating_add(1));
                 }
-                can_release && (emergency || old_ticks > minimum)
+                can_release && (release != BeeRelease::Ready || old_ticks > minimum)
             })
             .collect(),
         )

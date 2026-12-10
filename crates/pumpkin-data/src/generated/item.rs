@@ -113,6 +113,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -186,6 +190,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -275,6 +283,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -353,6 +365,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -442,6 +458,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -520,6 +540,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -602,6 +626,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -680,6 +708,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -789,6 +821,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -858,6 +894,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -940,6 +980,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -1020,6 +1064,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -1098,6 +1146,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -1180,6 +1232,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -1260,6 +1316,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -1370,6 +1430,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -1448,6 +1512,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -1530,6 +1598,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -1608,6 +1680,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -1690,6 +1766,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -1759,6 +1839,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -1826,6 +1910,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -1903,6 +1991,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -1974,6 +2066,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -2043,6 +2139,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -2110,6 +2210,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -2193,6 +2297,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -2260,6 +2368,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -2331,6 +2443,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -2398,6 +2514,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -2469,6 +2589,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -2536,6 +2660,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -2611,6 +2739,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -2699,6 +2831,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -2768,6 +2904,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -2845,6 +2985,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -2912,6 +3056,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -2990,6 +3138,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:armor_stand")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -3057,6 +3209,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -3134,6 +3290,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default_projectile")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -3204,6 +3364,10 @@ impl Item {
             ),
             (BucketEntityData, &BucketEntityDataImpl),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -3271,6 +3435,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -3347,6 +3515,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -3429,6 +3601,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -3498,6 +3674,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -3587,6 +3767,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
                 Enchantments,
@@ -3656,6 +3840,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -3738,6 +3926,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -3818,6 +4010,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -3896,6 +4092,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -3985,6 +4185,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -4063,6 +4267,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -4145,6 +4353,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -4223,6 +4435,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -4333,6 +4549,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -4411,6 +4631,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -4493,6 +4717,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -4571,6 +4799,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -4653,6 +4885,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -4731,6 +4967,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -4819,6 +5059,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -4899,6 +5143,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -5009,6 +5257,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -5087,6 +5339,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -5169,6 +5425,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -5247,6 +5507,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -5330,6 +5594,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -5399,6 +5667,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -5466,6 +5738,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -5544,6 +5820,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -5611,6 +5891,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -5692,6 +5976,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -5759,6 +6047,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -5855,6 +6147,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -5932,6 +6228,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -6020,6 +6320,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -6090,6 +6394,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -6180,6 +6488,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -6258,6 +6570,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -6325,6 +6641,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -6395,6 +6715,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -6484,6 +6808,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -6562,6 +6890,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -6651,6 +6983,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -6729,6 +7065,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -6811,6 +7151,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -6889,6 +7233,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -6998,6 +7346,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -7067,6 +7419,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -7149,6 +7505,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -7229,6 +7589,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -7307,6 +7671,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -7389,6 +7757,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -7469,6 +7841,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -7579,6 +7955,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -7657,6 +8037,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -7739,6 +8123,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -7817,6 +8205,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -7900,6 +8292,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -7980,6 +8376,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -8047,6 +8447,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -8117,6 +8521,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -8207,6 +8615,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -8287,6 +8699,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -8354,6 +8770,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -8425,6 +8845,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -8494,6 +8918,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -8561,6 +8989,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -8649,6 +9081,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Black,
@@ -8722,6 +9158,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -8809,6 +9249,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -8876,6 +9320,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -8948,6 +9396,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -9015,6 +9467,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -9086,6 +9542,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -9153,6 +9613,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -9235,6 +9699,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -9313,6 +9781,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -9395,6 +9867,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -9462,6 +9938,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -9533,6 +10013,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -9602,6 +10086,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -9669,6 +10157,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -9745,6 +10237,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 Enchantments,
@@ -9814,6 +10310,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 BrewingFuel,
@@ -9896,6 +10396,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -9976,6 +10480,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -10051,6 +10559,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -10133,6 +10645,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -10200,6 +10716,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -10270,6 +10790,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -10360,6 +10884,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -10440,6 +10968,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -10507,6 +11039,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -10578,6 +11114,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -10647,6 +11187,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -10714,6 +11258,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -10802,6 +11350,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Blue,
@@ -10877,6 +11429,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default_projectile")),
+            ),
+            (
                 ChickenVariant,
                 &ChickenVariantImpl {
                     value: Cow::Borrowed("minecraft:cold"),
@@ -10950,6 +11506,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -11037,6 +11597,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -11104,6 +11668,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -11174,6 +11742,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -11243,6 +11815,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -11315,6 +11891,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -11382,6 +11962,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -11453,6 +12037,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -11520,6 +12108,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -11602,6 +12194,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -11680,6 +12276,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -11762,6 +12362,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -11838,6 +12442,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -11905,6 +12513,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -11976,6 +12588,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -12043,6 +12659,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:bone_meal")),
             ),
             (
                 Enchantments,
@@ -12115,6 +12735,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -12182,6 +12806,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -12264,6 +12892,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -12340,6 +12972,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -12422,6 +13058,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -12502,6 +13142,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -12571,6 +13215,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -12638,6 +13286,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -12726,6 +13378,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
                 Enchantments,
@@ -12798,6 +13454,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -12865,6 +13525,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -12943,6 +13607,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -13017,6 +13685,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 Enchantments,
@@ -13088,6 +13760,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -13155,6 +13831,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -13226,6 +13906,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -13293,6 +13977,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -13364,6 +14052,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -13431,6 +14123,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -13501,6 +14197,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -13583,6 +14283,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -13650,6 +14354,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -13720,6 +14428,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -13810,6 +14522,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -13890,6 +14606,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -13957,6 +14677,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -14028,6 +14752,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -14097,6 +14825,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -14164,6 +14896,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -14252,6 +14988,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Brown,
@@ -14327,6 +15067,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default_projectile")),
+            ),
+            (
                 ChickenVariant,
                 &ChickenVariantImpl {
                     value: Cow::Borrowed("minecraft:warm"),
@@ -14400,6 +15144,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -14487,6 +15235,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -14554,6 +15306,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -14625,6 +15381,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
                 Enchantments,
@@ -14694,6 +15454,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -14766,6 +15530,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -14833,6 +15601,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -14904,6 +15676,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -14971,6 +15747,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -15053,6 +15833,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -15131,6 +15915,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -15215,6 +16003,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:brush")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -15282,6 +16074,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -15353,6 +16149,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -15420,6 +16220,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -15491,6 +16295,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:empty_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -15558,6 +16366,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -15628,6 +16440,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
                 Enchantments,
@@ -15697,6 +16513,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -15774,6 +16594,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -15847,6 +16671,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -15924,6 +16752,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -15997,6 +16829,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -16073,6 +16909,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -16142,6 +16982,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
@@ -16213,6 +17057,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -16282,6 +17130,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 1.0f32 }),
             (
@@ -16354,6 +17206,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -16421,6 +17277,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -16492,6 +17352,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -16559,6 +17423,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -16630,6 +17498,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -16699,6 +17571,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -16766,6 +17642,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -16844,6 +17724,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -16919,6 +17803,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 Enchantments,
@@ -16988,6 +17876,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -17076,6 +17968,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -17150,6 +18046,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -17217,6 +18117,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -17321,6 +18225,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:carved_pumpkin")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -17390,6 +18298,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -17468,6 +18380,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -17535,6 +18451,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -17611,6 +18531,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -17716,6 +18640,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -17829,6 +18757,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -17938,6 +18870,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -18051,6 +18987,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -18124,6 +19064,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -18204,6 +19148,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -18293,6 +19241,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -18371,6 +19323,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -18460,6 +19416,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -18538,6 +19498,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -18620,6 +19584,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -18698,6 +19666,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -18807,6 +19779,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -18876,6 +19852,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -18958,6 +19938,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -19038,6 +20022,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -19116,6 +20104,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -19198,6 +20190,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -19278,6 +20274,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -19388,6 +20388,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -19466,6 +20470,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -19548,6 +20556,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -19626,6 +20638,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -19707,6 +20723,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:chest")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -19787,6 +20807,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:minecart")),
             ),
             (
                 Enchantments,
@@ -19893,6 +20917,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -19960,6 +20988,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -20038,6 +21070,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -20105,6 +21141,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -20188,6 +21228,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -20255,6 +21299,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -20326,6 +21374,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -20393,6 +21445,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -20464,6 +21520,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -20531,6 +21591,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -20602,6 +21666,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -20669,6 +21737,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -20740,6 +21812,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -20807,6 +21883,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -20878,6 +21958,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -20945,6 +22029,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -21016,6 +22104,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -21083,6 +22175,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -21154,6 +22250,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -21221,6 +22321,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -21317,6 +22421,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -21384,6 +22492,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -21455,6 +22567,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -21522,6 +22638,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -21593,6 +22713,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -21660,6 +22784,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -21731,6 +22859,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -21798,6 +22930,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -21869,6 +23005,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -21936,6 +23076,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -22007,6 +23151,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -22074,6 +23222,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -22145,6 +23297,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -22212,6 +23368,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -22282,6 +23442,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -22364,6 +23528,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -22444,6 +23612,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -22511,6 +23683,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -22582,6 +23758,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -22649,6 +23829,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -22720,6 +23904,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -22787,6 +23975,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -22858,6 +24050,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -22925,6 +24121,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -22996,6 +24196,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -23063,6 +24267,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -23134,6 +24342,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -23203,6 +24415,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -23270,6 +24486,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -23360,6 +24580,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -23438,6 +24662,10 @@ impl Item {
             ),
             (BucketEntityData, &BucketEntityDataImpl),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -23505,6 +24733,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -23583,6 +24815,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -23650,6 +24886,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:minecart")),
             ),
             (
                 Enchantments,
@@ -23728,6 +24968,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -23797,6 +25041,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -23864,6 +25112,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -23944,6 +25196,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -24033,6 +25289,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -24118,6 +25378,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -24207,6 +25471,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -24292,6 +25560,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -24381,6 +25653,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -24466,6 +25742,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -24555,6 +25835,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -24640,6 +25924,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
@@ -24765,6 +26053,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -24840,6 +26132,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -24907,6 +26203,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -25014,6 +26314,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -25089,6 +26393,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -25158,6 +26466,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -25225,6 +26537,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -25332,6 +26648,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -25407,6 +26727,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -25474,6 +26798,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -25561,6 +26889,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -25628,6 +26960,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -25733,6 +27069,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -25863,6 +27203,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -25971,6 +27315,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -26038,6 +27386,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -26113,6 +27465,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -26218,6 +27574,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -26328,6 +27688,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -26397,6 +27761,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -26464,6 +27832,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -26580,6 +27952,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -26710,6 +28086,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -26821,6 +28201,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 DamageType,
@@ -26995,6 +28379,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -27070,6 +28458,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -27137,6 +28529,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -27207,6 +28603,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -27276,6 +28676,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -27354,6 +28758,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -27421,6 +28829,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -27492,6 +28904,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -27559,6 +28975,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -27630,6 +29050,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -27697,6 +29121,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -27767,6 +29195,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -27849,6 +29281,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -27916,6 +29352,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -27992,6 +29432,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -28092,6 +29536,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -28170,6 +29618,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -28246,6 +29698,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -28313,6 +29769,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -28384,6 +29844,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -28451,6 +29915,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -28521,6 +29989,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -28590,6 +30062,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -28689,6 +30165,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -28756,6 +30236,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -28827,6 +30311,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -28896,6 +30384,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -28963,6 +30455,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -29034,6 +30530,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 Enchantments,
@@ -29103,6 +30603,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -29202,6 +30706,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -29269,6 +30777,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -29340,6 +30852,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -29407,6 +30923,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -29479,6 +30999,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 ChargedProjectiles,
@@ -29567,6 +31091,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -29634,6 +31162,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -29705,6 +31237,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -29772,6 +31308,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -29843,6 +31383,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -29910,6 +31454,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -29981,6 +31529,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -30048,6 +31600,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -30118,6 +31674,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -30200,6 +31760,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -30267,6 +31831,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -30337,6 +31905,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -30427,6 +31999,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -30507,6 +32083,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -30574,6 +32154,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -30645,6 +32229,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -30714,6 +32302,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -30781,6 +32373,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -30869,6 +32465,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Cyan,
@@ -30942,6 +32542,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -31029,6 +32633,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -31096,6 +32704,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -31168,6 +32780,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -31235,6 +32851,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -31306,6 +32926,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -31373,6 +32997,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -31455,6 +33083,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -31533,6 +33165,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -31615,6 +33251,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -31682,6 +33322,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -31752,6 +33396,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -31827,6 +33475,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -31916,6 +33568,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -31994,6 +33650,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -32083,6 +33743,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -32161,6 +33825,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -32243,6 +33911,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -32321,6 +33993,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -32430,6 +34106,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -32499,6 +34179,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -32581,6 +34265,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -32661,6 +34349,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -32739,6 +34431,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -32821,6 +34517,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -32901,6 +34601,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -33011,6 +34715,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -33089,6 +34797,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -33171,6 +34883,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -33249,6 +34965,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -33331,6 +35051,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -33398,6 +35122,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -33469,6 +35197,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -33536,6 +35268,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -33618,6 +35354,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -33685,6 +35425,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -33756,6 +35500,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -33823,6 +35571,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -33894,6 +35646,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -33963,6 +35719,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -34030,6 +35790,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -34112,6 +35876,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -34179,6 +35947,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -34250,6 +36022,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -34317,6 +36093,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -34388,6 +36168,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -34455,6 +36239,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -34526,6 +36314,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -34593,6 +36385,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -34664,6 +36460,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -34731,6 +36531,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (DebugStickState, &DebugStickStateImpl),
             (
@@ -34805,6 +36609,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -34898,6 +36706,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -34965,6 +36777,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -35036,6 +36852,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -35103,6 +36923,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -35174,6 +36998,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -35241,6 +37069,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -35312,6 +37144,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -35379,6 +37215,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -35450,6 +37290,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -35517,6 +37361,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -35588,6 +37436,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -35655,6 +37507,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -35726,6 +37582,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -35793,6 +37653,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -35864,6 +37728,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -35931,6 +37799,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -36002,6 +37874,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -36069,6 +37945,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -36146,6 +38026,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -36221,6 +38105,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -36288,6 +38176,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -36418,6 +38310,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -36491,6 +38387,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -36596,6 +38496,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -36709,6 +38613,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -36818,6 +38726,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -36948,6 +38860,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -37056,6 +38972,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -37159,6 +39079,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -37269,6 +39193,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -37336,6 +39264,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -37452,6 +39384,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -37582,6 +39518,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -37693,6 +39633,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 DamageType,
@@ -37867,6 +39811,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -37942,6 +39890,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -38009,6 +39961,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -38080,6 +40036,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -38147,6 +40107,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -38218,6 +40182,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -38285,6 +40253,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -38356,6 +40328,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -38423,6 +40399,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -38493,6 +40473,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -38571,6 +40555,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -38647,6 +40635,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -38714,6 +40706,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -38808,6 +40804,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -38875,6 +40875,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -38963,6 +40967,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -39032,6 +41040,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
@@ -39115,6 +41127,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -39182,6 +41198,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -39252,6 +41272,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -39330,6 +41354,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -39399,6 +41427,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -39466,6 +41498,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default_projectile")),
             ),
             (
                 ChickenVariant,
@@ -39541,6 +41577,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -39637,6 +41677,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -39711,6 +41755,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -39788,6 +41836,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -39857,6 +41909,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -39924,6 +41980,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 EnchantmentGlintOverride,
@@ -40059,6 +42119,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 EnchantmentGlintOverride,
                 &EnchantmentGlintOverrideImpl { glint: true },
             ),
@@ -40132,6 +42196,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -40199,6 +42267,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 EnchantmentGlintOverride,
@@ -40274,6 +42346,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -40341,6 +42417,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -40412,6 +42492,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -40479,6 +42563,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -40550,6 +42638,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -40617,6 +42709,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -40688,6 +42784,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -40757,6 +42857,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -40824,6 +42928,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -40902,6 +43010,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -40978,6 +43090,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -41045,6 +43161,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -41123,6 +43243,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -41197,6 +43321,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -41275,6 +43403,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:thrown_potion")),
+            ),
+            (
                 EnchantmentGlintOverride,
                 &EnchantmentGlintOverrideImpl { glint: true },
             ),
@@ -41346,6 +43478,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -41423,6 +43559,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -41490,6 +43630,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -41561,6 +43705,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -41628,6 +43776,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -41699,6 +43851,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -41768,6 +43924,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -41835,6 +43995,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -41915,6 +44079,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -41982,6 +44150,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -42053,6 +44225,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -42120,6 +44296,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -42191,6 +44371,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -42258,6 +44442,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -42329,6 +44517,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -42396,6 +44588,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -42467,6 +44663,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -42534,6 +44734,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -42605,6 +44809,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -42672,6 +44880,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -42742,6 +44954,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -42811,6 +45027,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -42888,6 +45108,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -42963,6 +45187,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:fire_charge")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -43030,6 +45258,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -43101,6 +45333,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -43168,6 +45404,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -43238,6 +45478,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -43307,6 +45551,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:firework_rocket")),
             ),
             (
                 Enchantments,
@@ -43385,6 +45633,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -43455,6 +45707,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -43537,6 +45793,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -43617,6 +45877,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -43688,6 +45952,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:flint_and_steel")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -43757,6 +46025,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -43824,6 +46096,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -43901,6 +46177,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -43974,6 +46254,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -44051,6 +46335,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -44118,6 +46406,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
@@ -44200,6 +46492,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
                 Enchantments,
@@ -44269,6 +46565,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -44347,6 +46647,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -44420,6 +46724,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -44498,6 +46806,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -44565,6 +46877,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -44642,6 +46958,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 Enchantments,
@@ -44711,6 +47031,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:minecart")),
             ),
             (
                 Enchantments,
@@ -44789,6 +47113,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -44865,6 +47193,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -44932,6 +47264,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -45003,6 +47339,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -45070,6 +47410,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:glass_bottle")),
             ),
             (
                 Enchantments,
@@ -45141,6 +47485,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -45210,6 +47558,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -45277,6 +47629,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -45371,6 +47727,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -45442,6 +47802,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -45509,6 +47873,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -45579,6 +47947,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
                 Enchantments,
@@ -45648,6 +48020,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -45726,6 +48102,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:glowstone")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -45795,6 +48175,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -45862,6 +48246,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -45937,6 +48325,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -46015,6 +48407,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -46082,6 +48478,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -46159,6 +48559,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -46226,6 +48630,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -46333,6 +48741,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -46457,6 +48869,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -46568,6 +48984,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -46659,6 +49079,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -46766,6 +49190,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -46839,6 +49267,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -46944,6 +49376,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -47074,6 +49510,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -47182,6 +49622,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -47285,6 +49729,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -47393,6 +49841,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -47509,6 +49961,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -47639,6 +50095,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -47750,6 +50210,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 DamageType,
@@ -47924,6 +50388,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -47999,6 +50467,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -48066,6 +50538,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -48137,6 +50613,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -48204,6 +50684,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -48275,6 +50759,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -48342,6 +50830,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -48412,6 +50904,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -48494,6 +50990,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -48561,6 +51061,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -48631,6 +51135,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -48721,6 +51229,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -48801,6 +51313,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -48868,6 +51384,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -48939,6 +51459,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -49008,6 +51532,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -49075,6 +51603,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -49163,6 +51695,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Gray,
@@ -49236,6 +51772,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -49323,6 +51863,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -49390,6 +51934,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -49462,6 +52010,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -49529,6 +52081,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -49600,6 +52156,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -49667,6 +52227,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -49749,6 +52313,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -49827,6 +52395,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -49910,6 +52482,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -49990,6 +52566,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -50057,6 +52637,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -50127,6 +52711,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -50217,6 +52805,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -50297,6 +52889,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -50364,6 +52960,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -50435,6 +53035,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -50504,6 +53108,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -50571,6 +53179,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -50659,6 +53271,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Green,
@@ -50732,6 +53348,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -50819,6 +53439,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -50886,6 +53510,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -50958,6 +53586,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -51025,6 +53657,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -51096,6 +53732,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -51163,6 +53803,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -51245,6 +53889,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -51323,6 +53971,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -51405,6 +54057,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -51472,6 +54128,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -51550,6 +54210,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -51617,6 +54281,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -51694,6 +54362,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -51768,6 +54440,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -51837,6 +54513,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -51914,6 +54594,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
                 Enchantments,
@@ -51985,6 +54669,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -52052,6 +54740,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -52129,6 +54821,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -52204,6 +54900,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -52273,6 +54973,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -52340,6 +55044,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -52416,6 +55124,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -52507,6 +55219,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -52585,6 +55301,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:honeycomb")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -52652,6 +55372,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -52722,6 +55446,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 Enchantments,
@@ -52791,6 +55519,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:minecart")),
             ),
             (
                 Enchantments,
@@ -52869,6 +55601,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -52936,6 +55672,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -53007,6 +55747,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -53074,6 +55818,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -53152,6 +55900,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -53219,6 +55971,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -53294,6 +56050,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -53372,6 +56132,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -53439,6 +56203,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default_projectile")),
             ),
             (
                 Enchantments,
@@ -53510,6 +56278,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -53577,6 +56349,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -53648,6 +56424,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -53715,6 +56495,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -53786,6 +56570,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -53853,6 +56641,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -53924,6 +56716,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -53991,6 +56787,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -54062,6 +56862,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -54129,6 +56933,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -54253,6 +57061,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -54328,6 +57140,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -54395,6 +57211,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -54502,6 +57322,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -54575,6 +57399,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -54682,6 +57510,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -54757,6 +57589,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -54824,6 +57660,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -54936,6 +57776,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -55066,6 +57910,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -55174,6 +58022,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -55241,6 +58093,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -55354,6 +58210,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -55462,6 +58322,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -55531,6 +58395,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -55598,6 +58466,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -55714,6 +58586,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -55844,6 +58720,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -55955,6 +58835,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 DamageType,
@@ -56129,6 +59013,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -56204,6 +59092,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -56271,6 +59163,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -56342,6 +59238,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -56411,6 +59311,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -56478,6 +59382,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -56558,6 +59466,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -56647,6 +59559,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -56725,6 +59641,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -56814,6 +59734,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -56892,6 +59816,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -56974,6 +59902,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -57052,6 +59984,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -57161,6 +60097,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -57230,6 +60170,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -57312,6 +60256,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -57390,6 +60338,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -57472,6 +60424,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -57545,6 +60501,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -57627,6 +60587,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -57707,6 +60671,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -57817,6 +60785,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -57895,6 +60867,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -57977,6 +60953,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -58055,6 +61035,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -58136,6 +61120,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -58205,6 +61193,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -58280,6 +61272,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -58362,6 +61358,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -58431,6 +61431,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -58498,6 +61502,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -58575,6 +61583,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -58642,6 +61654,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -58712,6 +61728,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -58781,6 +61801,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
             ),
             (
                 CookingFuel,
@@ -58863,6 +61887,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -58930,6 +61958,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -59011,6 +62043,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -59116,6 +62152,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -59229,6 +62269,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -59340,6 +62384,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -59448,6 +62496,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -59553,6 +62605,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -59626,6 +62682,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -59708,6 +62768,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -59783,6 +62847,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -59851,6 +62919,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -59933,6 +63005,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -60000,6 +63076,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -60070,6 +63150,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -60160,6 +63244,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -60240,6 +63328,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -60307,6 +63399,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -60378,6 +63474,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -60447,6 +63547,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -60514,6 +63618,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -60602,6 +63710,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::LightBlue,
@@ -60675,6 +63787,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -60762,6 +63878,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -60829,6 +63949,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -60901,6 +64025,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -60968,6 +64096,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -61039,6 +64171,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -61106,6 +64242,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -61188,6 +64328,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -61266,6 +64410,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -61349,6 +64497,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -61429,6 +64581,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -61496,6 +64652,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -61566,6 +64726,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -61656,6 +64820,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -61736,6 +64904,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -61803,6 +64975,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -61874,6 +65050,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -61943,6 +65123,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -62010,6 +65194,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -62098,6 +65286,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::LightGray,
@@ -62171,6 +65363,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -62258,6 +65454,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -62325,6 +65525,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -62397,6 +65601,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -62464,6 +65672,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -62535,6 +65747,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -62602,6 +65818,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -62684,6 +65904,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -62762,6 +65986,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -62844,6 +66072,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -62913,6 +66145,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -62980,6 +66216,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -63051,6 +66291,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -63120,6 +66364,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -63191,6 +66439,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -63273,6 +66525,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -63340,6 +66596,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -63410,6 +66670,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -63500,6 +66764,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -63580,6 +66848,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -63647,6 +66919,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -63718,6 +66994,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -63787,6 +67067,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -63854,6 +67138,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -63942,6 +67230,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Lime,
@@ -64015,6 +67307,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -64102,6 +67398,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -64169,6 +67469,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -64241,6 +67545,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -64308,6 +67616,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -64379,6 +67691,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -64446,6 +67762,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -64528,6 +67848,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -64608,6 +67932,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -64686,6 +68014,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:thrown_potion")),
             ),
             (
                 Enchantments,
@@ -64770,6 +68102,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -64846,6 +68182,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -64913,6 +68253,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -65031,6 +68375,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -65105,6 +68453,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -65187,6 +68539,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -65254,6 +68610,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -65324,6 +68684,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -65414,6 +68778,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -65494,6 +68862,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -65561,6 +68933,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -65632,6 +69008,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -65701,6 +69081,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -65768,6 +69152,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -65856,6 +69244,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Magenta,
@@ -65929,6 +69321,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -66016,6 +69412,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -66083,6 +69483,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -66155,6 +69559,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -66222,6 +69630,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -66293,6 +69705,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -66360,6 +69776,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -66442,6 +69862,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -66520,6 +69944,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -66602,6 +70030,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -66671,6 +70103,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -66738,6 +70174,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -66814,6 +70254,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -66903,6 +70347,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -66981,6 +70429,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -67070,6 +70522,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -67148,6 +70604,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -67230,6 +70690,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -67308,6 +70772,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -67417,6 +70885,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -67486,6 +70958,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -67568,6 +71044,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -67648,6 +71128,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -67726,6 +71210,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -67808,6 +71296,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 CookingFuel,
@@ -67889,6 +71381,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -67969,6 +71465,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -68079,6 +71579,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -68157,6 +71661,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -68239,6 +71747,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -68317,6 +71829,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -68399,6 +71915,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -68466,6 +71986,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -68536,6 +72060,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -68605,6 +72133,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -68694,6 +72226,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
                 Enchantments,
@@ -68775,6 +72311,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -68853,6 +72393,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:minecart")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -68927,6 +72471,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -69004,6 +72552,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -69077,6 +72629,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -69154,6 +72710,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -69223,6 +72783,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -69295,6 +72859,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -69362,6 +72930,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -69433,6 +73005,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -69500,6 +73076,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -69571,6 +73151,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -69638,6 +73222,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -69709,6 +73297,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -69778,6 +73370,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -69845,6 +73441,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -69922,6 +73522,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -69989,6 +73593,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -70060,6 +73668,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -70127,6 +73739,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -70198,6 +73814,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -70267,6 +73887,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -70334,6 +73958,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -70410,6 +74038,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -70500,6 +74132,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -70584,6 +74220,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -70657,6 +74297,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -70734,6 +74378,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -70807,6 +74455,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -70884,6 +74536,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -70957,6 +74613,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -71034,6 +74694,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -71107,6 +74771,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -71184,6 +74852,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -71257,6 +74929,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -71334,6 +75010,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -71407,6 +75087,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -71484,6 +75168,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -71557,6 +75245,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -71634,6 +75326,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -71707,6 +75403,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -71784,6 +75484,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -71857,6 +75561,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -71934,6 +75642,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -72007,6 +75719,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -72084,6 +75800,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -72159,6 +75879,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -72232,6 +75956,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -72321,6 +76049,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -72388,6 +76120,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -72459,6 +76195,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -72528,6 +76268,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -72595,6 +76339,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -72673,6 +76421,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -72740,6 +76492,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -72811,6 +76567,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -72878,6 +76638,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -72949,6 +76713,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -73016,6 +76784,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -73087,6 +76859,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -73156,6 +76932,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -73223,6 +77003,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
@@ -73301,6 +77085,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 EnchantmentGlintOverride,
                 &EnchantmentGlintOverrideImpl { glint: true },
             ),
@@ -73373,6 +77161,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -73442,6 +77234,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
@@ -73573,6 +77369,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -73652,6 +77452,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -73771,6 +77575,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -73898,6 +77706,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -74021,6 +77833,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -74157,6 +77973,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -74279,6 +78099,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -74352,6 +78176,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -74479,6 +78307,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -74599,6 +78431,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -74723,6 +78559,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -74802,6 +78642,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -74932,6 +78776,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -75049,6 +78897,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 DamageType,
@@ -75229,6 +79081,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -75304,6 +79160,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -75373,6 +79233,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -75440,6 +79304,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -75520,6 +79388,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -75609,6 +79481,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -75687,6 +79563,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -75776,6 +79656,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -75854,6 +79738,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -75936,6 +79824,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -76014,6 +79906,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -76123,6 +80019,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -76192,6 +80092,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -76274,6 +80178,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -76354,6 +80262,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -76432,6 +80344,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -76514,6 +80430,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -76594,6 +80514,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -76704,6 +80628,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -76782,6 +80710,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -76864,6 +80796,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -76942,6 +80878,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -77024,6 +80964,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -77093,6 +81037,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -77160,6 +81108,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -77237,6 +81189,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -77311,6 +81267,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -77394,6 +81354,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -77467,6 +81431,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -77534,6 +81502,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -77605,6 +81577,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -77687,6 +81663,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -77754,6 +81734,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -77824,6 +81808,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -77914,6 +81902,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -77994,6 +81986,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -78061,6 +82057,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -78132,6 +82132,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -78201,6 +82205,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -78268,6 +82276,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -78356,6 +82368,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Orange,
@@ -78429,6 +82445,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -78516,6 +82536,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -78583,6 +82607,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -78653,6 +82681,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -78725,6 +82757,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -78792,6 +82828,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -78863,6 +82903,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -78930,6 +82974,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -79000,6 +83048,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -79082,6 +83134,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -79160,6 +83216,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -79241,6 +83301,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -79312,6 +83376,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -79379,6 +83447,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -79450,6 +83522,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -79517,6 +83593,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -79588,6 +83668,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -79657,6 +83741,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -79724,6 +83812,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -79804,6 +83896,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -79871,6 +83967,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -79942,6 +84042,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -80009,6 +84113,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -80080,6 +84188,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -80147,6 +84259,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -80218,6 +84334,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -80285,6 +84405,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -80356,6 +84480,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -80423,6 +84551,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -80494,6 +84626,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -80561,6 +84697,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -80632,6 +84772,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -80699,6 +84843,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -80770,6 +84918,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -80837,6 +84989,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -80908,6 +85064,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -80978,6 +85138,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -81047,6 +85211,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -81136,6 +85304,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -81214,6 +85386,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -81303,6 +85479,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -81381,6 +85561,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -81463,6 +85647,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -81541,6 +85729,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -81650,6 +85842,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -81719,6 +85915,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -81801,6 +86001,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -81881,6 +86085,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -81959,6 +86167,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -82041,6 +86253,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -82121,6 +86337,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -82231,6 +86451,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -82309,6 +86533,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -82391,6 +86619,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -82469,6 +86701,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -82551,6 +86787,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -82627,6 +86867,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -82694,6 +86938,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -82772,6 +87020,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -82848,6 +87100,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -82915,6 +87171,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -82987,6 +87247,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -83056,6 +87320,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -83123,6 +87391,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -83201,6 +87473,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -83277,6 +87553,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -83350,6 +87630,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -83451,6 +87735,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -83530,6 +87818,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -83604,6 +87896,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -83681,6 +87977,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -83763,6 +88063,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -83830,6 +88134,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -83900,6 +88208,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -83990,6 +88302,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -84070,6 +88386,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -84137,6 +88457,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -84208,6 +88532,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -84277,6 +88605,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -84344,6 +88676,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -84432,6 +88768,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Pink,
@@ -84505,6 +88845,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -84592,6 +88936,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -84659,6 +89007,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -84729,6 +89081,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -84801,6 +89157,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -84868,6 +89228,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -84939,6 +89303,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -85006,6 +89374,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -85076,6 +89448,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -85158,6 +89534,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -85236,6 +89616,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -85318,6 +89702,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -85385,6 +89773,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
@@ -85456,6 +89848,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -85525,6 +89921,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -85625,6 +90025,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -85692,6 +90096,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -85769,6 +90177,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -85836,6 +90248,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -85935,6 +90351,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -86002,6 +90422,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -86080,6 +90504,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -86147,6 +90575,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -86218,6 +90650,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -86285,6 +90721,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -86356,6 +90796,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -86423,6 +90867,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -86494,6 +90942,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -86561,6 +91013,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -86632,6 +91088,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -86699,6 +91159,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -86770,6 +91234,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -86837,6 +91305,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -86908,6 +91380,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -86975,6 +91451,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -87046,6 +91526,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -87113,6 +91597,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -87184,6 +91672,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -87251,6 +91743,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -87322,6 +91818,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -87389,6 +91889,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -87460,6 +91964,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -87527,6 +92035,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -87598,6 +92110,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -87665,6 +92181,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -87736,6 +92256,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -87803,6 +92327,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -87874,6 +92402,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -87941,6 +92473,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -88012,6 +92548,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -88079,6 +92619,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -88150,6 +92694,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -88217,6 +92765,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -88288,6 +92840,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -88355,6 +92911,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -88426,6 +92986,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -88493,6 +93057,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -88564,6 +93132,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -88631,6 +93203,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -88702,6 +93278,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -88769,6 +93349,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -88840,6 +93424,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -88907,6 +93495,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -88978,6 +93570,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -89047,6 +93643,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -89114,6 +93714,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -89203,6 +93807,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -89281,6 +93889,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -89370,6 +93982,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -89448,6 +94064,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -89530,6 +94150,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -89608,6 +94232,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -89718,6 +94346,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -89796,6 +94428,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -89878,6 +94514,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -89956,6 +94596,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -90038,6 +94682,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -90118,6 +94766,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -90228,6 +94880,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -90306,6 +94962,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -90388,6 +95048,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -90466,6 +95130,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -90548,6 +95216,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -90615,6 +95287,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -90705,6 +95381,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -90791,6 +95471,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -90861,6 +95545,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -90940,6 +95628,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:potion")),
             ),
             (
                 Enchantments,
@@ -91029,6 +95721,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -91096,6 +95792,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -91167,6 +95867,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -91234,6 +95938,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -91305,6 +96013,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -91372,6 +96084,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -91443,6 +96159,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -91510,6 +96230,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -91581,6 +96305,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -91648,6 +96376,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -91719,6 +96451,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -91786,6 +96522,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -91909,6 +96649,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -91987,6 +96731,10 @@ impl Item {
             ),
             (BucketEntityData, &BucketEntityDataImpl),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -92054,6 +96802,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -92130,6 +96882,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -92219,6 +96975,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 1.0f32 }),
             (
                 Enchantments,
@@ -92288,6 +97048,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -92359,6 +97123,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -92441,6 +97209,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -92508,6 +97280,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -92578,6 +97354,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -92668,6 +97448,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -92748,6 +97532,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -92815,6 +97603,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -92886,6 +97678,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -92955,6 +97751,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -93022,6 +97822,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -93110,6 +97914,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Purple,
@@ -93183,6 +97991,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -93270,6 +98082,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -93337,6 +98153,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -93409,6 +98229,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -93476,6 +98300,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -93547,6 +98375,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -93614,6 +98446,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -93696,6 +98532,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -93774,6 +98614,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -93856,6 +98700,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -93923,6 +98771,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -93994,6 +98846,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -94063,6 +98919,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -94130,6 +98990,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -94207,6 +99071,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -94274,6 +99142,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -94345,6 +99217,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -94414,6 +99290,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -94481,6 +99361,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -94570,6 +99454,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -94637,6 +99525,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -94708,6 +99600,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -94775,6 +99671,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -94871,6 +99771,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -94949,6 +99853,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -95018,6 +99926,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -95085,6 +99997,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -95163,6 +100079,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -95230,6 +100150,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -95301,6 +100225,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -95368,6 +100296,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -95439,6 +100371,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -95506,6 +100442,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -95577,6 +100517,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -95645,6 +100589,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -95727,6 +100675,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -95794,6 +100746,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -95864,6 +100820,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -95954,6 +100914,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -96034,6 +100998,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -96101,6 +101069,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -96172,6 +101144,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -96241,6 +101217,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -96308,6 +101288,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -96396,6 +101380,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Red,
@@ -96469,6 +101457,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -96556,6 +101548,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -96623,6 +101619,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -96693,6 +101693,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
@@ -96765,6 +101769,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -96832,6 +101840,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -96903,6 +101915,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -96972,6 +101988,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -97039,6 +102059,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -97111,6 +102135,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -97178,6 +102206,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -97249,6 +102281,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -97316,6 +102352,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -97387,6 +102427,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -97454,6 +102498,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -97524,6 +102572,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -97596,6 +102648,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -97663,6 +102719,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -97734,6 +102794,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -97801,6 +102865,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -97871,6 +102939,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -97953,6 +103025,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -98031,6 +103107,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -98113,6 +103193,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -98188,6 +103272,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -98255,6 +103343,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -98326,6 +103418,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -98393,6 +103489,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -98464,6 +103564,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -98531,6 +103635,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -98602,6 +103710,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -98671,6 +103783,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -98738,6 +103854,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -98815,6 +103935,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -98882,6 +104006,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -98953,6 +104081,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -99020,6 +104152,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -99091,6 +104227,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -99158,6 +104298,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -99229,6 +104373,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -99298,6 +104446,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -99365,6 +104517,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -99465,6 +104621,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -99548,6 +104708,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
             ),
             (
                 Enchantments,
@@ -99637,6 +104801,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -99715,6 +104883,10 @@ impl Item {
             ),
             (BucketEntityData, &BucketEntityDataImpl),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -99782,6 +104954,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -99860,6 +105036,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -99927,6 +105107,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -99998,6 +105182,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -100065,6 +105253,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -100136,6 +105328,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -100203,6 +105399,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -100278,6 +105478,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -100360,6 +105564,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -100435,6 +105643,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -100502,6 +105714,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -100573,6 +105789,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -100640,6 +105860,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -100711,6 +105935,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -100778,6 +106006,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -100848,6 +106080,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -100917,6 +106153,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -100989,6 +106229,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -101058,6 +106302,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -101125,6 +106373,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -101234,6 +106486,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shears")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -101301,6 +106557,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -101378,6 +106638,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -101447,6 +106711,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -101559,6 +106827,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -101632,6 +106904,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -101714,6 +106990,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -101784,6 +107064,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
                 Enchantments,
@@ -101853,6 +107137,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -101925,6 +107213,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -101992,6 +107284,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -102070,6 +107366,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -102137,6 +107437,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -102213,6 +107517,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -102314,6 +107622,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -102392,6 +107704,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -102466,6 +107782,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -102543,6 +107863,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -102618,6 +107942,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -102687,6 +108015,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -102754,6 +108086,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -102832,6 +108168,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -102899,6 +108239,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -102969,6 +108313,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -103050,6 +108398,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 Enchantments,
@@ -103121,6 +108473,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -103188,6 +108544,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -103259,6 +108619,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -103326,6 +108690,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -103397,6 +108765,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -103464,6 +108836,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -103535,6 +108911,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -103602,6 +108982,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -103673,6 +109057,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -103740,6 +109128,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -103811,6 +109203,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -103878,6 +109274,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -103949,6 +109349,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -104016,6 +109420,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -104094,6 +109502,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -104169,6 +109581,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -104236,6 +109652,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -104307,6 +109727,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -104374,6 +109798,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -104445,6 +109873,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -104512,6 +109944,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -104583,6 +110019,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -104650,6 +110090,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -104728,6 +110172,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default_projectile")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -104795,6 +110243,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -104871,6 +110323,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 Enchantments,
@@ -104942,6 +110398,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -105009,6 +110469,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -105080,6 +110544,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -105147,6 +110615,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -105218,6 +110690,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -105285,6 +110761,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default_projectile")),
             ),
             (
                 Enchantments,
@@ -105384,6 +110864,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -105451,6 +110935,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -105529,6 +111017,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -105596,6 +111088,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:thrown_potion")),
             ),
             (
                 Enchantments,
@@ -105676,6 +111172,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -105743,6 +111243,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -105813,6 +111317,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -105902,6 +111410,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -105980,6 +111492,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:boat")),
             ),
             (
                 CookingFuel,
@@ -106069,6 +111585,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -106147,6 +111667,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -106229,6 +111753,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -106307,6 +111835,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -106416,6 +111948,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -106485,6 +112021,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -106567,6 +112107,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -106647,6 +112191,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -106725,6 +112273,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -106807,6 +112359,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 CookingFuel,
@@ -106887,6 +112443,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -106997,6 +112557,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -107075,6 +112639,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -107157,6 +112725,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -107235,6 +112807,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -107317,6 +112893,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -107384,6 +112964,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -107460,6 +113044,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -107542,6 +113130,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -107609,6 +113201,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -107733,6 +113329,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -107808,6 +113408,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -107875,6 +113479,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -107946,6 +113554,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -108015,6 +113627,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -108082,6 +113698,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -108206,6 +113826,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -108328,6 +113952,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -108401,6 +114029,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -108525,6 +114157,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -108598,6 +114234,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -108705,6 +114345,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 DamageType,
@@ -108825,6 +114469,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -108948,6 +114596,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -109023,6 +114675,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -109090,6 +114746,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
@@ -109160,6 +114820,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -109238,6 +114902,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -109314,6 +114982,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -109381,6 +115053,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -109463,6 +115139,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -109541,6 +115221,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -109623,6 +115307,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -109701,6 +115389,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -109783,6 +115475,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -109861,6 +115557,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -109943,6 +115643,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -110012,6 +115716,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -110079,6 +115787,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -110161,6 +115873,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -110239,6 +115955,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -110321,6 +116041,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -110399,6 +116123,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -110481,6 +116209,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -110559,6 +116291,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -110641,6 +116377,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -110719,6 +116459,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -110801,6 +116545,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -110879,6 +116627,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -110961,6 +116713,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -111039,6 +116795,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -111121,6 +116881,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -111201,6 +116965,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -111268,6 +117036,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -111339,6 +117111,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -111406,6 +117182,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -111477,6 +117257,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -111544,6 +117328,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
@@ -111616,6 +117404,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -111683,6 +117475,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -111754,6 +117550,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -111823,6 +117623,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -111890,6 +117694,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -111962,6 +117770,10 @@ impl Item {
             ),
             (BucketEntityData, &BucketEntityDataImpl),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -112029,6 +117841,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -112107,6 +117923,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -112174,6 +117994,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -112245,6 +118069,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -112314,6 +118142,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -112381,6 +118213,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -112453,6 +118289,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -112520,6 +118360,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -112609,6 +118453,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -112686,6 +118534,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -112780,6 +118632,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -112852,6 +118708,10 @@ impl Item {
             ),
             (BucketEntityData, &BucketEntityDataImpl),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -112919,6 +118779,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -112997,6 +118861,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -113070,6 +118938,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -113152,6 +119024,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
                 Enchantments,
@@ -113223,6 +119099,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -113290,6 +119170,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -113367,6 +119251,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -113434,6 +119322,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -113505,6 +119397,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -113574,6 +119470,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -113641,6 +119541,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default_projectile")),
             ),
             (
                 Enchantments,
@@ -113725,6 +119629,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:tnt")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -113792,6 +119700,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:minecart")),
             ),
             (
                 Enchantments,
@@ -113870,6 +119782,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -113937,6 +119853,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
@@ -114007,6 +119927,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -114116,6 +120040,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -114183,6 +120111,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -114259,6 +120191,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -114342,6 +120278,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -114409,6 +120349,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -114516,6 +120460,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -114583,6 +120531,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -114672,6 +120624,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -114750,6 +120706,10 @@ impl Item {
             ),
             (BucketEntityData, &BucketEntityDataImpl),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -114817,6 +120777,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -114895,6 +120859,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -114962,6 +120930,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -115033,6 +121005,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -115100,6 +121076,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -115171,6 +121151,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -115238,6 +121222,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -115309,6 +121297,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -115376,6 +121368,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -115447,6 +121443,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -115514,6 +121514,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -115585,6 +121589,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -115652,6 +121660,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -115759,6 +121771,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -115834,6 +121850,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -115901,6 +121921,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -115978,6 +122002,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
                 Enchantments,
@@ -116049,6 +122077,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -116116,6 +122148,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -116187,6 +122223,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -116254,6 +122294,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -116332,6 +122376,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -116406,6 +122454,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -116483,6 +122535,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
                 Enchantments,
@@ -116552,6 +122608,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -116630,6 +122690,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -116697,6 +122761,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -116775,6 +122843,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -116850,6 +122922,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -116917,6 +122993,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -116988,6 +123068,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -117057,6 +123141,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -117124,6 +123212,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -117198,6 +123290,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -117265,6 +123361,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -117364,6 +123464,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -117431,6 +123535,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -117502,6 +123610,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -117571,6 +123683,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -117638,6 +123754,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -117709,6 +123829,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
                 Enchantments,
@@ -117778,6 +123902,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -117877,6 +124005,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -117944,6 +124076,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -118015,6 +124151,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -118084,6 +124224,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -118151,6 +124295,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.85f32 }),
             (
@@ -118223,6 +124371,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:filled_bucket")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -118290,6 +124442,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -118361,6 +124517,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -118428,6 +124588,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -118499,6 +124663,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -118566,6 +124734,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -118637,6 +124809,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -118704,6 +124880,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -118784,6 +124964,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -118851,6 +125035,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -118922,6 +125110,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -118989,6 +125181,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -119060,6 +125256,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -119127,6 +125327,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -119198,6 +125402,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -119265,6 +125473,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -119336,6 +125548,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -119403,6 +125619,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -119474,6 +125694,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -119541,6 +125765,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -119612,6 +125840,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -119679,6 +125911,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -119759,6 +125995,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -119826,6 +126066,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -119897,6 +126141,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -119964,6 +126212,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -120035,6 +126287,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -120102,6 +126358,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -120173,6 +126433,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -120240,6 +126504,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -120311,6 +126579,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -120378,6 +126650,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -120449,6 +126725,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -120516,6 +126796,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -120587,6 +126871,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -120654,6 +126942,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -120725,6 +127017,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -120792,6 +127088,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -120872,6 +127172,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -120939,6 +127243,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -121010,6 +127318,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -121077,6 +127389,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -121148,6 +127464,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -121215,6 +127535,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -121286,6 +127610,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -121353,6 +127681,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -121424,6 +127756,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -121491,6 +127827,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -121562,6 +127902,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -121629,6 +127973,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -121700,6 +128048,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -121769,6 +128121,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -121836,6 +128192,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -121916,6 +128276,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -121983,6 +128347,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -122054,6 +128422,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -122121,6 +128493,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -122192,6 +128568,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -122259,6 +128639,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -122330,6 +128714,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -122397,6 +128785,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -122468,6 +128860,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -122535,6 +128931,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -122606,6 +129006,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -122673,6 +129077,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -122744,6 +129152,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -122811,6 +129223,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -122882,6 +129298,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -122949,6 +129369,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -123029,6 +129453,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -123096,6 +129524,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -123167,6 +129599,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -123234,6 +129670,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -123305,6 +129745,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -123372,6 +129816,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -123443,6 +129891,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -123512,6 +129964,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -123579,6 +130035,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.5f32 }),
             (
@@ -123651,6 +130111,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -123718,6 +130182,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -123789,6 +130257,10 @@ impl Item {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
             ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
                 Enchantments,
@@ -123859,6 +130331,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -123941,6 +130417,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -124008,6 +130488,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -124078,6 +130562,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -124168,6 +130656,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -124248,6 +130740,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -124315,6 +130811,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -124386,6 +130886,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -124455,6 +130959,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -124522,6 +131030,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -124610,6 +131122,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::White,
@@ -124683,6 +131199,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -124770,6 +131290,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -124837,6 +131361,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -124909,6 +131437,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -124976,6 +131508,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -125047,6 +131583,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -125114,6 +131654,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -125184,6 +131728,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -125266,6 +131814,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -125344,6 +131896,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -125426,6 +131982,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -125493,6 +132053,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -125572,6 +132136,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:wind_charge")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -125639,6 +132207,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -125715,6 +132287,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.65f32 }),
             (
@@ -125810,6 +132386,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:wither_skeleton_skull")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -125877,6 +132457,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -125953,6 +132537,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -126068,6 +132656,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -126141,6 +132733,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -126270,6 +132866,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -126411,6 +133011,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -126542,6 +133146,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -126683,6 +133291,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -126805,6 +133417,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 DamageType,
@@ -126990,6 +133606,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -127076,6 +133696,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -127151,6 +133775,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -127222,6 +133850,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 EnchantmentGlintOverride,
@@ -127296,6 +133928,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -127378,6 +134014,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -127445,6 +134085,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (BundleContents, &BundleContentsImpl::EMPTY),
             (
@@ -127515,6 +134159,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -127605,6 +134253,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -127685,6 +134337,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -127752,6 +134408,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -127823,6 +134483,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -127892,6 +134556,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -127959,6 +134627,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CushionColor,
@@ -128047,6 +134719,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Dye,
                 &DyeImpl {
                     color: crate::dye_color::DyeColor::Yellow,
@@ -128120,6 +134796,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -128207,6 +134887,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -128274,6 +134958,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (Compostable, &CompostableImpl { chance: 0.3f32 }),
             (
@@ -128344,6 +135032,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:shulker_box")),
             ),
             (Container, &ContainerImpl { items: Vec::new() }),
             (
@@ -128416,6 +135108,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -128483,6 +135179,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 Enchantments,
@@ -128554,6 +135254,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -128621,6 +135325,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
             ),
             (
                 CookingFuel,
@@ -128703,6 +135411,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -128783,6 +135495,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:default")),
+            ),
+            (
                 CookingFuel,
                 &CookingFuelImpl {
                     burn_time: crate::data_component_impl::IntProvider::Id(
@@ -128861,6 +135577,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -128962,6 +135682,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:equipment")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -129040,6 +135764,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -129114,6 +135842,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,
@@ -129192,6 +135924,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -129268,6 +136004,10 @@ impl Item {
                 },
             ),
             (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
+            ),
+            (
                 Enchantments,
                 &EnchantmentsImpl {
                     enchantment: Cow::Borrowed(&[]),
@@ -129342,6 +136082,10 @@ impl Item {
                 &BreakSoundImpl {
                     sound: IdOr::Id(Sound::EntityItemBreak),
                 },
+            ),
+            (
+                DispenseBehavior,
+                &DispenseBehaviorImpl::Reference(Cow::Borrowed("minecraft:spawn_egg")),
             ),
             (
                 Enchantments,

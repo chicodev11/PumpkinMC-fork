@@ -227,7 +227,12 @@ impl BlockBehaviour for BeehiveBlock {
             && !hive.is_empty()
         {
             Self::anger_nearby_bees(args.world, args.position);
-            hive.release_occupants(args.world, state_id, true, Some(args.player));
+            hive.release_occupants(
+                args.world,
+                state_id,
+                crate::block::entities::beehive::BeeRelease::Emergency,
+                Some(args.player),
+            );
         }
 
         props.honey_level = 0;

@@ -40,7 +40,7 @@ impl Ignition {
     }
 }
 
-fn can_be_lit(block: &Block, state_id: BlockStateId) -> Option<BlockStateId> {
+pub(crate) fn can_be_lit(block: &Block, state_id: BlockStateId) -> Option<BlockStateId> {
     // Vanilla only lights the clicked block itself for campfires, candles and candle cakes.
     // See `CampfireBlock::canLight`, `CandleBlock::canLight` and `CandleCakeBlock::canLight`.
     // Everything else that merely carries a `lit` property (furnaces, redstone lamps, copper

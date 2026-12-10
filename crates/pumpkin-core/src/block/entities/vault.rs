@@ -714,7 +714,7 @@ impl VaultBlockEntity {
             f64::from(self.position.0.y) + 1.2,
             f64::from(self.position.0.z) + 0.5,
         );
-        crate::block::blocks::redstone::dispenser::spawn_dispensed_item(
+        crate::block::blocks::redstone::dispense_behavior::spawn_dispensed_item(
             world,
             item,
             2,

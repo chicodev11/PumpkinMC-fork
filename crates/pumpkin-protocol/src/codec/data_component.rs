@@ -341,17 +341,22 @@ impl DataComponentCodec<Self> for ItemModelImpl {
     }
 }
 
-/// Not network synchronized in vanilla; sent as its registry key.
+/// No `networkSynchronized` codec in vanilla, so the persistent codec goes out as NBT
+/// (`DataComponentType.Builder.build`).
 impl DataComponentCodec<Self> for DispenseBehaviorImpl {
     fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
-        seq.write_string(&self.id)
+        let mut bytes = Vec::new();
+        self.write_data()
+            .serialize(&mut NbtWriteHelperJava::new(&mut bytes))
+            .map_err(|e| WritingError::Message(e.to_string()))?;
+        seq.write_slice(&bytes)
     }
 
     fn deserialize(seq: &mut impl NetworkReadExt) -> Result<Self, ReadingError> {
-        let id = seq.get_str()?;
-        Ok(Self {
-            id: Cow::Owned(id.into()),
-        })
+        seq.get_nbt_with_version(&pumpkin_util::version::JavaMinecraftVersion::V_26_2)?
+            .as_ref()
+            .and_then(Self::read_data)
+            .ok_or_else(|| ReadingError::Message("Invalid dispense_behavior".to_string()))
     }
 }
 
