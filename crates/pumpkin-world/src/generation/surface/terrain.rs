@@ -137,6 +137,8 @@ impl SurfaceTerrainBuilder {
         }
     }
 
+    /// Vanilla's `SurfaceExtensions.extendErodedBadlands`, on a column that still holds only
+    /// what the noise placed.
     pub fn place_badlands_pillar(
         &self,
         chunk: &mut ProtoChunk,
@@ -144,31 +146,34 @@ impl SurfaceTerrainBuilder {
         global_z: i32,
         surface_y: i32,
     ) {
-        let surface_noise =
-            (self
-                .badlands_surface_noise
-                .sample(global_x as f64, 0.0, global_z as f64)
-                * 8.25)
-                .abs();
-        let pillar_noise =
+        let surface_noise = (f64::from(self.badlands_surface_noise.sample(
+            global_x as f64,
+            0.0,
+            global_z as f64,
+        )) * 8.25)
+            .abs();
+        let pillar_noise = f64::from(
             self.badlands_pillar_noise
                 .sample(global_x as f64 * 0.2, 0.0, global_z as f64 * 0.2)
-                * 15.0;
+                * 15.0,
+        );
 
         let threshold = surface_noise.min(pillar_noise);
 
         if threshold > 0.0 {
-            let pillar_roof_noise = (self.badlands_pillar_roof_noise.sample(
+            let pillar_roof_noise = (f64::from(self.badlands_pillar_roof_noise.sample(
                 global_x as f64 * 0.75,
                 0.0,
                 global_z as f64 * 0.75,
-            ) * 1.5)
+            )) * 1.5)
                 .abs();
 
             let scaled_threshold = threshold * threshold * 2.5;
             let transformed_roof = (pillar_roof_noise * 50.0).ceil() + 24.0;
             let elevation = 64.0 + scaled_threshold.min(transformed_roof);
-            let elevation_y = elevation.floor() as i32;
+            let max_y =
+                i32::from(chunk.generation_bottom_y()) + i32::from(chunk.generation_height()) - 1;
+            let elevation_y = (elevation.floor() as i32).min(max_y);
             if surface_y <= elevation_y {
                 for y in (chunk.bottom_y() as i32..=elevation_y).rev() {
                     let pos = Vector3::new(global_x, y, global_z);
@@ -199,6 +204,8 @@ impl SurfaceTerrainBuilder {
     const SNOW_BLOCK: Block = Block::SNOW_BLOCK;
     const PACKED_ICE: Block = Block::PACKED_ICE;
 
+    /// Vanilla's `SurfaceExtensions.extendFrozenOcean`; `is_carved` tells which blocks of the
+    /// column a carver took out, those stay as they are.
     #[expect(clippy::too_many_arguments)]
     pub fn place_iceberg(
         &self,
@@ -207,70 +214,69 @@ impl SurfaceTerrainBuilder {
         x: i32,
         z: i32,
         estimated_surface_y: i32,
-        current_top_y: i32,
+        initial_height: i32,
         sea_level: i32,
         random_deriver: &XoroshiroSplitter,
+        is_carved: impl Fn(i32) -> bool,
     ) {
-        let iceburg_surface_noise =
-            (self.iceberg_surface_noise.sample(x as f64, 0.0, z as f64) * 8.25).abs();
-
-        let iceburg_pillar_noise =
+        let (block_x, block_z) = (f64::from(x), f64::from(z));
+        let surface_noise =
+            (f64::from(self.iceberg_surface_noise.sample(block_x, 0.0, block_z)) * 8.25).abs();
+        let pillar_noise = f64::from(
             self.iceberg_pillar_noise
-                .sample(x as f64 * 1.28, 0.0, z as f64 * 1.28)
-                * 15.0;
+                .sample(block_x * 1.28, 0.0, block_z * 1.28)
+                * 15.0,
+        );
+        let iceberg = surface_noise.min(pillar_noise);
+        if iceberg <= 1.8 {
+            return;
+        }
 
-        let threshold = iceburg_surface_noise.min(iceburg_pillar_noise);
-        if threshold > 1.8 {
-            let iceburg_pillar_roof_noise =
-                (self
-                    .iceberg_pillar_roof_noise
-                    .sample(x as f64 * 1.17, 0.0, z as f64 * 1.17)
-                    * 1.5)
-                    .abs();
+        let roof_noise = (f64::from(self.iceberg_pillar_roof_noise.sample(
+            block_x * 1.17,
+            0.0,
+            block_z * 1.17,
+        )) * 1.5)
+            .abs();
+        let mut top = (iceberg * iceberg * 1.2).min((roof_noise * 40.0).ceil() + 14.0);
+        // Vanilla's `Biome.shouldMeltFrozenOceanIcebergSlightly`.
+        let temperature = biome
+            .weather
+            .compute_temperature(block_x, sea_level, block_z, sea_level);
+        if temperature > 0.1f32 {
+            top -= 2.0;
+        }
+        if top <= 2.0 {
+            return;
+        }
 
-            let scaled_threshold = threshold * threshold * 1.2;
-            let scaled_roof_noise = (iceburg_pillar_roof_noise * 40.0).ceil() + 14.0;
+        let extension_bottom = (f64::from(sea_level) - top - 7.0) as i32;
+        let extension_top = (top + f64::from(sea_level)) as i32;
 
-            let mut block_threshold = scaled_threshold.min(scaled_roof_noise);
+        let mut random = random_deriver.split_pos(x, 0, z);
+        let max_snow_depth = 2 + random.next_bounded_i32(4);
+        let min_snow_height = sea_level + 18 + random.next_bounded_i32(10);
+        let mut snow_depth = 0;
 
-            // TODO: Cache this
-            let temperature = biome
-                .weather
-                .compute_temperature(x as f64, sea_level, z as f64, sea_level);
-            if temperature > 0.1f32 {
-                block_threshold -= 2.0;
-            }
-
-            let (top_block, bottom_block) = if block_threshold > 2.0 {
-                let value = sea_level as f32 - block_threshold - 7.0;
-                (block_threshold as i32 + sea_level, value as i32)
-            } else {
-                (0, 0)
-            };
-
-            let mut rand = random_deriver.split_pos(x, 0, z);
-            let snow_block_count = 2 + rand.next_bounded_i32(4);
-            let snow_bottom = sea_level + 18 + rand.next_bounded_i32(10);
-            let mut snow_blocks = 0;
-
-            let top_y = current_top_y.max(top_block + 1);
-
-            for y in (estimated_surface_y..=top_y).rev() {
-                let pos = Vector3::new(x, y, z);
-                let block_state = chunk.get_block_state(&pos);
-                if (block_state.to_state().is_air() && y < top_block && rand.next_f64() > 0.01)
-                    || (block_state.to_block_id() == WATER_BLOCK
-                        && y > bottom_block
-                        && y < sea_level
-                        && bottom_block != 0
-                        && rand.next_f64() > 0.15)
-                {
-                    if snow_blocks <= snow_block_count && y > snow_bottom {
-                        chunk.set_block_state(x, y, z, Self::SNOW_BLOCK.default_state);
-                        snow_blocks += 1;
-                    } else {
-                        chunk.set_block_state(x, y, z, Self::PACKED_ICE.default_state);
-                    }
+        let generation_bottom_y = i32::from(chunk.generation_bottom_y());
+        let generation_range =
+            generation_bottom_y..generation_bottom_y + i32::from(chunk.generation_height());
+        for y in (estimated_surface_y..=initial_height.max(extension_top + 1)).rev() {
+            let block_state = chunk.get_block_state(&Vector3::new(x, y, z));
+            if (block_state.to_state().is_air() && y < extension_top && random.next_f64() > 0.01)
+                || (block_state.to_block_id() == WATER_BLOCK
+                    && y > extension_bottom
+                    && y < sea_level
+                    && random.next_f64() > 0.15)
+            {
+                let state = if snow_depth <= max_snow_depth && y > min_snow_height {
+                    snow_depth += 1;
+                    Self::SNOW_BLOCK.default_state
+                } else {
+                    Self::PACKED_ICE.default_state
+                };
+                if generation_range.contains(&y) && !is_carved(y) {
+                    chunk.set_block_state(x, y, z, state);
                 }
             }
         }

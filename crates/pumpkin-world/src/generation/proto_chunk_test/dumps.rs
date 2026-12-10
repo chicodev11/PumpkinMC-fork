@@ -193,7 +193,7 @@ fn verify_chunk_carvers(
     chunk.step_to_noise(generator);
     let surface_biomes = surface_biomes(&world_gen, chunk_x, chunk_z);
     chunk.step_to_surface(generator, &surface_biomes);
-    chunk.step_to_carvers(generator);
+    chunk.step_to_carvers();
 
     let mismatches = count_dump_mismatches(&chunk, expected_data, test_name);
     assert_air_above_dumped_window(&chunk, expected_data, test_name);

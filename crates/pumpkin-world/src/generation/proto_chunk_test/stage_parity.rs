@@ -677,7 +677,7 @@ fn verify_stage_parity(seed: u64, stage_dumps: &[ChunkStageDump]) {
         }
 
         // Stage 3: Carvers
-        center.step_to_carvers(generator);
+        center.step_to_carvers();
         if let Some(expected) = chunk_dump.stages.get("minecraft:carvers") {
             let (actual_hash, actual_sections) = compute_chunk_stage_hashes(center);
             assert_stage_hashes("carvers", cx, cz, &actual_hash, &actual_sections, expected);
@@ -692,7 +692,7 @@ fn verify_stage_parity(seed: u64, stage_dumps: &[ChunkStageDump]) {
             nchunk.step_to_noise(generator);
             let n_surface_biomes = surface_biomes(&world_gen, nx, nz);
             nchunk.step_to_surface(generator, &n_surface_biomes);
-            nchunk.step_to_carvers(generator);
+            nchunk.step_to_carvers();
         }
 
         let mut grid_cache = TestGridCache {
@@ -780,7 +780,7 @@ pub(super) fn decorate_chunk(
     after_stage("surface", center);
 
     // Stage 3: Carvers
-    center.step_to_carvers(generator);
+    center.step_to_carvers();
     after_stage("carvers", center);
 
     // Stage 4: Features
@@ -792,7 +792,7 @@ pub(super) fn decorate_chunk(
         nchunk.step_to_noise(generator);
         let n_surface_biomes = surface_biomes(&world_gen, nx, nz);
         nchunk.step_to_surface(generator, &n_surface_biomes);
-        nchunk.step_to_carvers(generator);
+        nchunk.step_to_carvers();
     }
 
     let mut grid_cache = TestGridCache {

@@ -47,7 +47,7 @@ use crate::generation::noise::router::{
     density_volume::{DensityBuffer, DensityVolume},
     surface_height_sampler::SurfaceHeightSamplerBuilderOptions,
 };
-use crate::generation::noise::{CHUNK_DIM, ChunkNoiseGenerator, LAVA_BLOCK, WATER_BLOCK};
+use crate::generation::noise::{CHUNK_DIM, ChunkNoiseGenerator};
 use crate::generation::section_coords::section_to_block;
 use crate::generation::structure::lazily_generate_structure;
 use crate::generation::structure::placement::should_generate_structure;
@@ -158,7 +158,8 @@ pub trait GenerationCache: HeightLimitView + BlockAccessor {
     }
 }
 
-const AIR_BLOCK: Block = Block::AIR;
+/// Vanilla's `DimensionType.WAY_BELOW_MIN_Y`.
+const WAY_BELOW_MIN_Y: i32 = -2032 << 4;
 
 /// Vanilla's `BlockBehaviour.getPostProcessPos`: a mushroom checks it can stay where it was put,
 /// magma and soul sand mark the block above, where a bubble column may start.
@@ -1335,10 +1336,20 @@ impl ProtoChunk {
         self.stage = StagedChunkEnum::Surface;
     }
 
-    pub fn step_to_carvers(&mut self, generator: &super::generator::VanillaGenerator) {
+    pub fn step_to_carvers(&mut self) {
         debug_assert_eq!(self.stage, StagedChunkEnum::Surface);
-        super::carver::carve(self, generator);
+        self.finish_terrain();
+    }
 
+    /// Runs the vanilla carvers on blocks a plugin generator placed.
+    pub fn carve_placed_terrain(&mut self, generator: &super::generator::VanillaGenerator) {
+        super::carver::carve(self, generator);
+        self.finish_terrain();
+    }
+
+    fn finish_terrain(&mut self) {
+        self.surface_height_cache = FxHashMap::default();
+        self.aquifer_sampler = None;
         self.prime_heightmaps();
         self.snapshot_wg_heightmaps();
         self.stage = StagedChunkEnum::Carvers;
@@ -1658,11 +1669,11 @@ impl ProtoChunk {
         clippy::panic,
         reason = "surface scheduling guarantees a complete 3x3 biome neighborhood"
     )]
-    pub(crate) fn build_surface(
+    pub(crate) fn build_surface<'a>(
         &mut self,
-        generator: &super::generator::VanillaGenerator,
+        generator: &'a super::generator::VanillaGenerator,
         surface_biomes: &SurfaceBiomeNeighborhood,
-        surface_height_estimate_sampler: &mut SurfaceHeightEstimateSampler,
+        surface_height_estimate_sampler: &mut SurfaceHeightEstimateSampler<'a>,
     ) {
         let start_x = chunk_pos::start_block_x(self.x);
         let start_z = chunk_pos::start_block_z(self.z);
@@ -1710,107 +1721,61 @@ impl ProtoChunk {
             || surface_biomes.contains_biome(Biome::DEEP_FROZEN_OCEAN.id);
         let check_column_biome = has_eroded_badlands || has_frozen_ocean;
 
+        let mask = super::carver::carving_mask(self.x, self.z, generator);
+        let mut aquifer = mask
+            .is_some()
+            .then(|| super::carver::carver_aquifer(self, generator))
+            .flatten();
+        // The tops of the noise columns; what the surface does to one column does not change the
+        // gradient of the next.
+        let column_max_ys = self.flat_surface_height_map;
+        let column_max_y = |x: i32, z: i32| {
+            i32::from(column_max_ys[Self::local_position_to_height_map_index(x, z)])
+        };
+
         for local_x in 0..16 {
             for local_z in 0..16 {
                 let x = start_x + local_x;
                 let z = start_z + local_z;
 
-                let top_block = self.top_block_height_exclusive(local_x, local_z);
-
-                let biome_y = if settings.legacy_random_source {
-                    0
-                } else {
-                    top_block
-                };
+                let initial_height = self.top_block_height_exclusive(local_x, local_z);
 
                 let this_biome = check_column_biome.then(|| {
                     let Some(id) = self.get_terrain_gen_biome_id_from_neighborhood(
                         surface_biomes,
                         x,
-                        biome_y,
+                        initial_height,
                         z,
                     ) else {
                         panic!("surface biome neighborhood must cover fuzzy biome lookup");
                     };
                     if id == Biome::ERODED_BADLANDS {
-                        terrain_cache
-                            .terrain_builder
-                            .place_badlands_pillar(self, x, z, top_block);
+                        terrain_cache.terrain_builder.place_badlands_pillar(
+                            self,
+                            x,
+                            z,
+                            initial_height,
+                        );
                     }
                     id
                 });
 
-                let top_block = self.top_block_height_exclusive(local_x, local_z);
-
+                let gradient_x = column_max_y((local_x + 1).min(15), local_z)
+                    - column_max_y((local_x - 1).max(0), local_z);
+                let gradient_z = column_max_y(local_x, (local_z + 1).min(15))
+                    - column_max_y(local_x, (local_z - 1).max(0));
                 context.init_horizontal(x, z);
+                context.set_steep_material_condition(gradient_x <= -4 || gradient_z >= 4);
 
-                let mut stone_depth_above = 0;
-                let mut min = i32::MAX;
-                let mut fluid_height = i32::MIN;
-                for y in (min_y as i32..=top_block).rev() {
-                    let pos = Vector3::new(x, y, z);
-                    let state_id = self.get_block_state(&pos);
-                    if state_id == BlockStateId::AIR {
-                        stone_depth_above = 0;
-                        fluid_height = i32::MIN;
-                        continue;
-                    }
-                    let state = state_id.to_state();
-                    if state.is_air() {
-                        stone_depth_above = 0;
-                        fluid_height = i32::MIN;
-                        continue;
-                    }
-                    if state.is_liquid() {
-                        if fluid_height == i32::MIN {
-                            fluid_height = y + 1;
-                        }
-                        continue;
-                    }
-                    if min >= y {
-                        let shift = min_y << 4;
-                        min = shift as i32;
-
-                        for search_y in ((min_y as i32 - 1)..y).rev() {
-                            if search_y < min_y as i32 {
-                                min = search_y + 1;
-                                break;
-                            }
-
-                            let block_id = self
-                                .get_block_state(&Vector3::new(local_x, search_y, local_z))
-                                .to_block_id();
-
-                            if !(block_id != AIR_BLOCK
-                                && block_id != WATER_BLOCK
-                                && block_id != LAVA_BLOCK)
-                            {
-                                min = search_y + 1;
-                                break;
-                            }
-                        }
-                    }
-
-                    stone_depth_above += 1;
-                    let stone_depth_below = y - min + 1;
-                    context.init_vertical(stone_depth_above, stone_depth_below, y, fluid_height);
-
-                    let new_state = try_apply_material_rule(
-                        generator.surface_rule,
-                        self,
-                        &mut context,
-                        surface_height_estimate_sampler,
-                    );
-
-                    if let Some(state) = new_state {
-                        self.set_block_state(x, y, z, state);
-                        // Vanilla's surface column marks a fluid it places (swamp puddles, holes
-                        // in frozen oceans, Nether lava) for post-processing.
-                        if state.is_liquid() {
-                            self.mark_pos_for_post_processing(x, y, z);
-                        }
-                    }
-                }
+                self.fill_column(
+                    generator,
+                    &mut context,
+                    surface_height_estimate_sampler,
+                    mask.as_ref(),
+                    aquifer.as_mut(),
+                    x,
+                    z,
+                );
                 if let Some(this_biome) = this_biome
                     && (this_biome == Biome::FROZEN_OCEAN || this_biome == Biome::DEEP_FROZEN_OCEAN)
                 {
@@ -1823,11 +1788,131 @@ impl ProtoChunk {
                         x,
                         z,
                         surface_estimate,
-                        top_block,
+                        initial_height,
                         settings.sea_level,
                         &random_config.base_random_deriver,
+                        |y| {
+                            mask.as_ref()
+                                .is_some_and(|mask| mask.get(local_x as usize, y, local_z as usize))
+                        },
                     );
                 }
+            }
+        }
+    }
+
+    /// Vanilla's `ChunkTerrainBuilder.fillColumn`: turns a column of noise blocks (solid, fluid
+    /// or air) into terrain. The material rule picks the block of every solid one, and a carved
+    /// one gets what the aquifer has there unless its block is `uncarvable`.
+    #[expect(clippy::too_many_arguments)]
+    fn fill_column<'a>(
+        &mut self,
+        generator: &super::generator::VanillaGenerator,
+        context: &mut MaterialRuleContext,
+        surface_height_estimate_sampler: &mut SurfaceHeightEstimateSampler<'a>,
+        mask: Option<&super::carver::mask::CarvingMask>,
+        mut aquifer: Option<&mut super::noise::aquifer_sampler::CarverAquiferSampler<'a>>,
+        x: i32,
+        z: i32,
+    ) {
+        let min_y = i32::from(self.generation_bottom_y());
+        let (local_x, local_z) = (x & 15, z & 15);
+        let top_y = self.top_block_height_exclusive(local_x, local_z) - 1;
+
+        let mut solid_above_depth = 0;
+        let mut fluid_height = i32::MIN;
+        let mut next_ceiling_y = i32::MAX;
+        let mut carved_top_block = false;
+        for y in (min_y..=top_y).rev() {
+            let carved = mask.is_some_and(|mask| mask.get(local_x as usize, y, local_z as usize));
+            let noise_block = self.get_block_state(&Vector3::new(x, y, z)).to_state();
+            if noise_block.is_air() {
+                solid_above_depth = 0;
+                fluid_height = i32::MIN;
+                carved_top_block &= carved;
+                continue;
+            }
+            if noise_block.is_liquid() {
+                if fluid_height == i32::MIN {
+                    fluid_height = y + 1;
+                }
+                carved_top_block &= carved;
+                continue;
+            }
+
+            if y <= next_ceiling_y {
+                // Vanilla's `NoiseColumn.getCeilingBelowIndex`.
+                next_ceiling_y = (min_y..y)
+                    .rev()
+                    .find(|&below| {
+                        let below = self.get_block_state(&Vector3::new(x, below, z)).to_state();
+                        below.is_air() || below.is_liquid()
+                    })
+                    .map_or(WAY_BELOW_MIN_Y, |below| below + 1);
+            }
+            solid_above_depth += 1;
+            let solid_below_depth = y - next_ceiling_y + 1;
+            context.init_vertical(solid_above_depth, solid_below_depth, y, fluid_height);
+            let mut block = try_apply_material_rule(
+                generator.surface_rule,
+                self,
+                context,
+                surface_height_estimate_sampler,
+            );
+
+            if carved
+                && block.is_none_or(|block| {
+                    !block
+                        .id
+                        .to_block_id()
+                        .has_tag(tag::Block::MINECRAFT_UNCARVABLE)
+                })
+            {
+                let (aquifer_block, schedule_update) = aquifer.as_mut().map_or_else(
+                    || {
+                        (
+                            Some(super::carver::disabled_aquifer_block(generator, y)),
+                            false,
+                        )
+                    },
+                    |aquifer| {
+                        let result = aquifer.compute_with_estimator(
+                            &Vector3::new(x, y, z),
+                            0.0,
+                            surface_height_estimate_sampler,
+                        );
+                        (result.state, result.should_schedule_fluid_update)
+                    },
+                );
+                if let Some(state) = aquifer_block {
+                    carved_top_block |= solid_above_depth == 1;
+                    self.set_block_state(x, y, z, state);
+                    if schedule_update && state.is_liquid() {
+                        self.mark_pos_for_post_processing(x, y, z);
+                    }
+                    continue;
+                }
+            }
+
+            if carved_top_block {
+                if block.is_some_and(|block| block.id.to_block_id() == BlockId::DIRT) {
+                    context.init_vertical(1, solid_below_depth, y, fluid_height);
+                    block = try_apply_material_rule(
+                        generator.surface_rule,
+                        self,
+                        context,
+                        surface_height_estimate_sampler,
+                    );
+                }
+                carved_top_block = false;
+            }
+
+            // The noise stage holds a stand-in where vanilla's column only says "solid".
+            let block = block.unwrap_or(Block::AIR.default_state);
+            self.set_block_state(x, y, z, block);
+            // A fluid may be inside a block here, so read the fluid state like vanilla does.
+            if !Fluid::fluid_state_of(block.id).1.is_empty {
+                self.mark_pos_for_post_processing(x, y, z);
             }
         }
     }

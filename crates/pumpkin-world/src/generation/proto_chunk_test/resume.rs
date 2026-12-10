@@ -314,7 +314,7 @@ fn terrain_resumes_after_carvers_with_its_ticks() {
     proto.set_structure_references(generator);
     proto.step_to_noise(generator);
     proto.step_to_surface(generator, &surface_biomes(&world_gen, cx, cz));
-    proto.step_to_carvers(generator);
+    proto.step_to_carvers();
     let (x, y, z) = (cx * 16 + 3, 40, cz * 16 + 5);
     proto.schedule_fluid_tick(x, y, z, &pumpkin_data::fluid::Fluid::WATER, 0);
     proto.schedule_block_tick(x, y + 1, z, &pumpkin_data::Block::OAK_LEAVES, 1);

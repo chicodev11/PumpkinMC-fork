@@ -718,10 +718,8 @@ impl Cache {
                 }
             },
             StagedChunkEnum::Carvers => match generator {
-                generator::WorldGenerator::Noise(noise_gen) => {
-                    self.chunks[mid]
-                        .get_proto_chunk_mut()
-                        .step_to_carvers(noise_gen);
+                generator::WorldGenerator::Noise(_) => {
+                    self.chunks[mid].get_proto_chunk_mut().step_to_carvers();
                 }
                 generator::WorldGenerator::Flat(flat_gen) => {
                     flat_gen.step_to_carvers(self.chunks[mid].get_proto_chunk_mut());

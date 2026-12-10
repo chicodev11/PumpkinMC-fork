@@ -25,7 +25,7 @@ fn terrain_chunk(world_gen: &WorldGenerator, x: i32, z: i32) -> ProtoChunk {
     chunk.set_structure_references(generator);
     chunk.step_to_noise(generator);
     chunk.step_to_surface(generator, &surface_biomes(world_gen, cx, cz));
-    chunk.step_to_carvers(generator);
+    chunk.step_to_carvers();
     chunk
 }
 

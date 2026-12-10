@@ -200,21 +200,22 @@ pub trait Carver {
     );
 }
 
-#[allow(clippy::too_many_lines)]
-pub fn carve(chunk: &mut ProtoChunk, generator: &VanillaGenerator) {
-    let existing_height_cache = std::mem::take(&mut chunk.surface_height_cache);
-    let existing_aquifer = chunk.aquifer_sampler.take();
-
+/// The blocks the carvers reaching into the chunk take out, vanilla's
+/// `ChunkGenerator.applyCarvers`; `None` when there are none.
+#[must_use]
+pub fn carving_mask(
+    chunk_x: i32,
+    chunk_z: i32,
+    generator: &VanillaGenerator,
+) -> Option<mask::CarvingMask> {
     if let Some(uniform_carvers) = generator.uniform_carvers
         && uniform_carvers.is_empty()
     {
-        return;
+        return None;
     }
 
     // Vanilla applyCarvers uses a range of 8 chunks (17x17 area)
     let radius = 8;
-    let chunk_x = chunk.x;
-    let chunk_z = chunk.z;
     let chunk_pos = Vector2::new(chunk_x, chunk_z);
 
     let supplier: &dyn BiomeSupplier = &generator.biome_supplier;
@@ -294,7 +295,50 @@ pub fn carve(chunk: &mut ProtoChunk, generator: &VanillaGenerator) {
         }
     }
 
-    if !mask.is_empty() {
+    (!mask.is_empty()).then_some(mask)
+}
+
+/// The chunk's aquifer for carved blocks, continuing the noise stage's one; `None` where the
+/// noise settings have no aquifers.
+#[must_use]
+pub fn carver_aquifer<'a>(
+    chunk: &mut ProtoChunk,
+    generator: &'a VanillaGenerator,
+) -> Option<CarverAquiferSampler<'a>> {
+    let existing_aquifer = chunk.aquifer_sampler.take();
+    generator.settings.aquifers_enabled.then(|| {
+        CarverAquiferSampler::new_for_carving(
+            chunk.x,
+            chunk.z,
+            &generator.base_router,
+            &generator.random_config,
+            generator.settings,
+            existing_aquifer,
+        )
+    })
+}
+
+/// Vanilla's `Aquifer.createDisabled`: below -54 and the sea level lava, up to the sea level the
+/// default fluid, then air.
+#[must_use]
+pub fn disabled_aquifer_block(generator: &VanillaGenerator, y: i32) -> &'static BlockState {
+    let sea_level = generator.settings.sea_level;
+    if y < sea_level.min(-54) {
+        pumpkin_data::Block::LAVA.default_state
+    } else if y < sea_level {
+        generator.settings.default_fluid
+    } else {
+        pumpkin_data::Block::AIR.default_state
+    }
+}
+
+/// Carves blocks that are already placed, for plugin generators that keep the vanilla carvers.
+/// Vanilla's own terrain is carved while `ProtoChunk::build_surface` fills it.
+pub fn carve(chunk: &mut ProtoChunk, generator: &VanillaGenerator) {
+    let existing_height_cache = std::mem::take(&mut chunk.surface_height_cache);
+    let generation_shape = &generator.settings.shape;
+
+    if let Some(mask) = carving_mask(chunk.x, chunk.z, generator) {
         let surface_config = SurfaceHeightSamplerBuilderOptions::new(
             generation_shape.min_y as i32,
             generation_shape.max_y() as i32,
@@ -305,16 +349,7 @@ pub fn carve(chunk: &mut ProtoChunk, generator: &VanillaGenerator) {
             &surface_config,
             existing_height_cache,
         );
-        let carver_aquifer = generator.settings.aquifers_enabled.then(|| {
-            CarverAquiferSampler::new_for_carving(
-                chunk_x,
-                chunk_z,
-                &generator.base_router,
-                &generator.random_config,
-                generator.settings,
-                existing_aquifer,
-            )
-        });
+        let carver_aquifer = carver_aquifer(chunk, generator);
 
         let mut context = CarvingContext {
             min_y: generator.dimension.min_y as i8,
@@ -345,7 +380,6 @@ fn apply_carving_mask(run: &mut CarveRun, mask: &mask::CarvingMask) {
     let chunk_x = run.chunk.x;
     let chunk_z = run.chunk.z;
     let overworld = run.ctx.carver_aquifer.is_some();
-    let bedrock_id = pumpkin_data::Block::BEDROCK.default_state.id;
     let grass_block_id = pumpkin_data::Block::GRASS_BLOCK.default_state.id;
     let mycelium_id = pumpkin_data::Block::MYCELIUM.default_state.id;
 
@@ -357,7 +391,10 @@ fn apply_carving_mask(run: &mut CarveRun, mask: &mask::CarvingMask) {
             let current_state_id = run
                 .chunk
                 .get_block_state(&Vector3::new(world_x, world_y, world_z));
-            if current_state_id == bedrock_id {
+            if current_state_id
+                .to_block_id()
+                .has_tag(pumpkin_data::tag::Block::MINECRAFT_UNCARVABLE)
+            {
                 continue;
             }
             if current_state_id == grass_block_id || current_state_id == mycelium_id {

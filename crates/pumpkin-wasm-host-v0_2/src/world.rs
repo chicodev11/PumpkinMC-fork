@@ -3988,7 +3988,7 @@ impl pumpkin_world::generation::generator::CustomChunkGenerator for WasmChunkGen
     fn step_to_carvers(&self, chunk: &mut pumpkin_world::ProtoChunk) {
         match self.kept() {
             // Vanilla carvers also prime the heightmaps from the plugin's blocks.
-            Some((parts, vanilla)) if parts.carvers => chunk.step_to_carvers(vanilla),
+            Some((parts, vanilla)) if parts.carvers => chunk.carve_placed_terrain(vanilla),
             _ => {
                 // Heightmaps from the plugin's blocks, as vanilla has them before features.
                 chunk.prime_heightmaps();
