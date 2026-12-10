@@ -985,9 +985,8 @@ impl StructurePiecesCollector {
 
     /// Vanilla `StructureStart.createTag` for a start in the chunk at `chunk_x`, `chunk_z`.
     #[must_use]
-    pub fn start_tag(&self, id: &str, chunk_x: i32, chunk_z: i32) -> NbtCompound {
+    pub fn start_tag(&self, chunk_x: i32, chunk_z: i32) -> NbtCompound {
         let mut nbt = NbtCompound::new();
-        nbt.put_string("id", id.to_string());
         nbt.put_int("ChunkX", chunk_x);
         nbt.put_int("ChunkZ", chunk_z);
         nbt.put_int("references", 0);

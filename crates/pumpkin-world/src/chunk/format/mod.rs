@@ -771,10 +771,18 @@ impl ChunkData {
             .or_else(|| root_tag.get_compound("BukkitValues"))
             .cloned()
             .unwrap_or_default();
-        let structures = root_tag
+        let mut structures = root_tag
             .get_compound("structures")
             .cloned()
             .unwrap_or_default();
+        // Before 26.4 a start without pieces was saved as `INVALID`; now only real ones are.
+        if let Some(pumpkin_nbt::tag::NbtTag::Compound(starts)) =
+            structures.child_tags.get_mut("starts")
+        {
+            starts.child_tags.retain(|_, start| {
+                !matches!(start, pumpkin_nbt::tag::NbtTag::Compound(start) if start.get_string("id") == Some("INVALID"))
+            });
+        }
 
         Ok(Self {
             section,

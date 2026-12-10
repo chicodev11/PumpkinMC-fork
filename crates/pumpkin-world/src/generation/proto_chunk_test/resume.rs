@@ -415,7 +415,6 @@ fn structures_tag_matches_vanilla_layout() {
         .get_compound("starts")
         .and_then(|starts| starts.get_compound("minecraft:monument"))
         .expect("monument start");
-    assert_eq!(monument.get_string("id"), Some("minecraft:monument"));
     assert_eq!(monument.get_int("ChunkX"), Some(-553));
     assert_eq!(monument.get_int("ChunkZ"), Some(173));
     assert_eq!(monument.get_int("references"), Some(0));

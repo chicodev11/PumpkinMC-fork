@@ -2483,7 +2483,7 @@ impl ProtoChunk {
                     continue;
                 }
                 let id = format!("minecraft:{}", key.to_name());
-                let start = collector.start_tag(&id, self.x, self.z);
+                let start = collector.start_tag(self.x, self.z);
                 starts.put_compound(&id, start);
             }
         }
