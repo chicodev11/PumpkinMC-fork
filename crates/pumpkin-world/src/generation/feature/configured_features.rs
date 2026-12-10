@@ -18,11 +18,12 @@ use super::features::{
         coral_claw::CoralClawFeature, coral_mushroom::CoralMushroomFeature,
         coral_tree::CoralTreeFeature,
     },
+    crevasse::CrevasseFeature,
     delta_feature::DeltaFeatureFeature,
     desert_well::DesertWellFeature,
     disk::DiskFeature,
     drip_stone::{
-        cluster::SpeleothemClusterFeature, large::LargeDripstoneFeature, small::SpeleothemFeature,
+        cluster::SpeleothemClusterFeature, large::LargeSpeleothemFeature, small::SpeleothemFeature,
     },
     end_gateway::EndGatewayFeature,
     end_island::EndIslandFeature,
@@ -162,7 +163,8 @@ pub enum ConfiguredFeature {
     RandomBooleanSelector(RandomBooleanFeature),
     Geode(Box<GeodeFeature>),
     SpeleothemCluster(SpeleothemClusterFeature),
-    LargeDripstone(LargeDripstoneFeature),
+    LargeSpeleothem(LargeSpeleothemFeature),
+    Crevasse(CrevasseFeature),
     Speleothem(SpeleothemFeature),
     SculkPatch(SculkPatchFeature),
     Overlay(OverlayFeature),
@@ -465,7 +467,8 @@ impl ConfiguredFeature {
                 pos,
             ),
             Self::SpeleothemCluster(feature) => feature.generate(chunk, random, pos),
-            Self::LargeDripstone(feature) => feature.generate(chunk, random, pos),
+            Self::LargeSpeleothem(feature) => feature.generate(chunk, random, pos),
+            Self::Crevasse(feature) => feature.generate(chunk, block_registry, random, pos),
             Self::EndGateway(feature) => feature.generate(chunk, pos),
             Self::FillLayer(feature) => {
                 feature.generate(chunk, min_y, height, feature_name, random, pos)

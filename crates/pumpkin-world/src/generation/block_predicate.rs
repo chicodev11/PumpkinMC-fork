@@ -1,6 +1,7 @@
 use pumpkin_data::fluid::{Fluid, FluidState};
 use pumpkin_data::tag::{self};
 use pumpkin_data::{Block, BlockDirection, BlockState, BlockStateId};
+use pumpkin_util::HeightMap;
 use pumpkin_util::math::{position::BlockPos, vector3::Vector3};
 use pumpkin_util::y_offset::YOffset;
 
@@ -18,6 +19,8 @@ pub enum BlockPredicate {
     WouldSurvive(WouldSurviveBlockPredicate),
     InsideWorldBounds(InsideWorldBoundsBlockPredicate),
     HeightRange(HeightRangeBlockPredicate),
+    /// Below the first free block of the heightmap.
+    BelowHeightmap(HeightMap),
     AnyOf(AnyOfBlockPredicate),
     AllOf(AllOfBlockPredicate),
     Not(NotBlockPredicate),
@@ -43,6 +46,9 @@ impl BlockPredicate {
             Self::WouldSurvive(predicate) => predicate.test(block_registry, chunk, pos),
             Self::InsideWorldBounds(predicate) => predicate.test(chunk, pos),
             Self::HeightRange(predicate) => predicate.test(chunk, pos),
+            Self::BelowHeightmap(heightmap) => {
+                pos.0.y < chunk.get_top_y(heightmap, pos.0.x, pos.0.z)
+            }
             Self::AnyOf(predicate) => predicate.test(block_registry, chunk, pos),
             Self::AllOf(predicate) => predicate.test(block_registry, chunk, pos),
             Self::Not(predicate) => predicate.test(block_registry, chunk, pos),
@@ -68,6 +74,9 @@ impl BlockPredicate {
             Self::WouldSurvive(predicate) => predicate.test_world(block_registry, world, pos),
             Self::InsideWorldBounds(predicate) => predicate.test_world(world, pos),
             Self::HeightRange(predicate) => predicate.test_world(world, pos),
+            // A block accessor has no heightmaps; only placements ask for them, and those go
+            // through a `GenerationCache`.
+            Self::BelowHeightmap(_) => false,
             Self::AnyOf(predicate) => predicate.test_world(block_registry, world, pos),
             Self::AllOf(predicate) => predicate.test_world(block_registry, world, pos),
             Self::Not(predicate) => predicate.test_world(block_registry, world, pos),
@@ -161,11 +170,16 @@ impl HeightRangeBlockPredicate {
 pub struct MatchingFluidsBlockPredicate {
     pub offset: OffsetBlocksBlockPredicate,
     pub fluids: MatchingBlocksWrapper,
+    /// The `source` the `state` properties ask for, if any.
+    pub source: Option<bool>,
 }
 
 impl MatchingFluidsBlockPredicate {
     pub fn test<T: GenerationCache>(&self, chunk: &T, pos: &BlockPos) -> bool {
-        let (fluid, _) = self.offset.get_fluid_and_fluid_state(chunk, pos);
+        let (fluid, state) = self.offset.get_fluid_and_fluid_state(chunk, pos);
+        if self.source.is_some_and(|source| source != state.is_source) {
+            return false;
+        }
         match &self.fluids {
             MatchingBlocksWrapper::Single(single_block) => {
                 single_block
@@ -180,12 +194,11 @@ impl MatchingFluidsBlockPredicate {
     }
 
     pub fn test_world(&self, world: &dyn BlockAccessor, pos: &BlockPos) -> bool {
-        let block = self.offset.get_block_world(world, pos);
-        let fluid_name = match block.name {
-            "water" | "flowing_water" => "water",
-            "lava" | "flowing_lava" => "lava",
-            _ => "empty",
-        };
+        let (fluid, state) = Fluid::fluid_state_of(self.offset.get_id_world(world, pos));
+        if self.source.is_some_and(|source| source != state.is_source) {
+            return false;
+        }
+        let fluid_name = fluid.name;
         match &self.fluids {
             MatchingBlocksWrapper::Single(single_block) => {
                 single_block

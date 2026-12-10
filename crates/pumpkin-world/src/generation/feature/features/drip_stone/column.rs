@@ -42,6 +42,14 @@ impl Column {
         Some(Self { floor, ceiling })
     }
 
+    /// Vanilla's `Column.create` of only the wanted ends.
+    pub const fn filtered(self, keep_floor: bool, keep_ceiling: bool) -> Self {
+        Self {
+            floor: if keep_floor { self.floor } else { None },
+            ceiling: if keep_ceiling { self.ceiling } else { None },
+        }
+    }
+
     /// Vanilla's `Column.getHeight`: the number of blocks between the floor and the ceiling.
     pub fn height(self) -> Option<i32> {
         Some(self.ceiling? - self.floor? - 1)

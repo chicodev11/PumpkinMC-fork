@@ -1,6 +1,6 @@
 use std::f32::consts::PI;
 
-use pumpkin_data::{Block, BlockId, tag};
+use pumpkin_data::{BlockId, BlockState, tag};
 use pumpkin_util::{
     HeightMap,
     math::{
@@ -14,11 +14,12 @@ use super::{
     at_y, column::Column, get_speleothem_height, is_base_or_lava,
     is_circle_mostly_embedded_in_stone, is_empty_or_water, is_empty_or_water_or_lava,
 };
-use crate::generation::proto_chunk::GenerationCache;
+use crate::{block::BlockStateCodec, generation::proto_chunk::GenerationCache};
 
-/// Vanilla's `LargeDripstoneFeature`: a stalactite and a stalagmite of dripstone blocks between a
+/// Vanilla's `LargeSpeleothemFeature`: a stalactite and a stalagmite of the base block between a
 /// cave's ceiling and floor, both bent by the same wind when they are wide and blunt enough.
-pub struct LargeDripstoneFeature {
+pub struct LargeSpeleothemFeature {
+    pub base_block: BlockStateCodec,
     pub replaceable_blocks: &'static [u16],
     pub floor_to_ceiling_search_range: i32,
     pub column_radius: IntProvider,
@@ -31,7 +32,7 @@ pub struct LargeDripstoneFeature {
     pub min_bluntness_for_wind: f32,
 }
 
-impl LargeDripstoneFeature {
+impl LargeSpeleothemFeature {
     pub fn generate<T: GenerationCache>(
         &self,
         chunk: &mut T,
@@ -46,7 +47,7 @@ impl LargeDripstoneFeature {
             origin,
             self.floor_to_ceiling_search_range,
             is_empty_or_water,
-            |state| is_base_or_lava(state, &Block::DRIPSTONE_BLOCK, self.replaceable_blocks),
+            |state| is_base_or_lava(state, self.base_block.get_block(), self.replaceable_blocks),
         ) else {
             return false;
         };
@@ -66,7 +67,7 @@ impl LargeDripstoneFeature {
             .max(min_radius)
             .min(self.column_radius.get_max());
         let radius = random.next_inbetween_i32(min_radius, max_column_radius);
-        let mut stalactite = LargeDripstone::new(
+        let mut stalactite = LargeSpeleothem::new(
             at_y(origin, ceiling - 1),
             false,
             random,
@@ -74,7 +75,7 @@ impl LargeDripstoneFeature {
             &self.stalactite_bluntness,
             &self.height_scale,
         );
-        let mut stalagmite = LargeDripstone::new(
+        let mut stalagmite = LargeSpeleothem::new(
             at_y(origin, floor + 1),
             true,
             random,
@@ -96,17 +97,18 @@ impl LargeDripstoneFeature {
             .move_back_until_base_is_inside_stone_and_shrink_radius_if_necessary(chunk, &wind);
         let stalagmite_base_embedded_in_stone = stalagmite
             .move_back_until_base_is_inside_stone_and_shrink_radius_if_necessary(chunk, &wind);
+        let base_block = self.base_block.get_block().default_state;
         if stalactite_base_embedded_in_stone {
-            stalactite.place_blocks(chunk, random, &wind);
+            stalactite.place_blocks(chunk, random, &wind, base_block);
         }
         if stalagmite_base_embedded_in_stone {
-            stalagmite.place_blocks(chunk, random, &wind);
+            stalagmite.place_blocks(chunk, random, &wind, base_block);
         }
         true
     }
 }
 
-struct LargeDripstone {
+struct LargeSpeleothem {
     root: BlockPos,
     pointing_up: bool,
     radius: i32,
@@ -114,8 +116,8 @@ struct LargeDripstone {
     scale: f64,
 }
 
-impl LargeDripstone {
-    /// Vanilla's `makeDripstone`, which samples the bluntness before the scale.
+impl LargeSpeleothem {
+    /// Vanilla's `makeSpeleothem`, which samples the bluntness before the scale.
     fn new(
         root: BlockPos,
         pointing_up: bool,
@@ -182,6 +184,7 @@ impl LargeDripstone {
         chunk: &mut T,
         random: &mut RandomGenerator,
         wind: &WindOffsetter,
+        base_block: &BlockState,
     ) {
         for dx in -self.radius..=self.radius {
             for dz in -self.radius..=self.radius {
@@ -212,10 +215,7 @@ impl LargeDripstone {
                     let state = GenerationCache::get_block_state(chunk, &wind_adjusted_pos.0);
                     if is_empty_or_water_or_lava(state) {
                         has_been_out_of_stone = true;
-                        chunk.set_block_state(
-                            &wind_adjusted_pos.0,
-                            Block::DRIPSTONE_BLOCK.default_state,
-                        );
+                        chunk.set_block_state(&wind_adjusted_pos.0, base_block);
                     } else if has_been_out_of_stone
                         && state
                             .to_block_id()
@@ -292,7 +292,7 @@ impl WindOffsetter {
 mod tests {
     use pumpkin_util::math::position::BlockPos;
 
-    use super::LargeDripstone;
+    use super::LargeSpeleothem;
 
     #[test]
     fn heights_match_vanilla() {
@@ -302,7 +302,7 @@ mod tests {
             24, 18, 14, 12, 11, 10, 9, 8, 7, 7, 6, 5, 5, 5, 4, 4, 4, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1,
             1, 1, 1, 0, 0, 0, 0, 0, 0, 0,
         ];
-        let dripstone = LargeDripstone {
+        let speleothem = LargeSpeleothem {
             root: BlockPos::new(0, 0, 0),
             pointing_up: true,
             radius: 6,
@@ -311,7 +311,7 @@ mod tests {
         };
         let heights: Vec<i32> = (0..=36u16)
             .map(|distance_squared| {
-                dripstone.get_height_at_radius(f32::from(distance_squared).sqrt())
+                speleothem.get_height_at_radius(f32::from(distance_squared).sqrt())
             })
             .collect();
         assert_eq!(heights, VANILLA);

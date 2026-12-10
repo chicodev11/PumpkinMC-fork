@@ -4,7 +4,9 @@ use pumpkin_util::{
     random::{RandomGenerator, RandomImpl},
 };
 
-use super::{grow_speleothem, is_base, is_empty_or_water, place_base_block_if_possible};
+use super::{
+    BaseBlockTransformer, grow_speleothem, is_base, is_empty_or_water, place_base_block_if_possible,
+};
 use crate::{block::BlockStateCodec, generation::proto_chunk::GenerationCache};
 
 /// Vanilla's `SpeleothemFeature`: a single pointed dripstone or sulfur spike of one or two
@@ -48,6 +50,7 @@ impl SpeleothemFeature {
             self.base_block.get_block(),
             self.pointed_block.get_block(),
             self.replaceable_blocks,
+            BaseBlockTransformer::None,
         );
         true
     }

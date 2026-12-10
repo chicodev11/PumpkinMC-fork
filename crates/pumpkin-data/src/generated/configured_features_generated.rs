@@ -27,7 +27,7 @@ fn build_configured_features()
         bamboo::BambooFeature,
         block_column::{BlockColumnFeature, Layer},
         drip_stone::{
-            cluster::SpeleothemClusterFeature, large::LargeDripstoneFeature,
+            cluster::SpeleothemClusterFeature, large::LargeSpeleothemFeature,
             small::SpeleothemFeature,
         },
         end_spike::{EndSpikeFeature, Spike},
@@ -1082,6 +1082,7 @@ fn build_configured_features()
                                     fluids: MatchingBlocksWrapper::Single(
                                         "minecraft:water".to_string(),
                                     ),
+                                    source: Some(true),
                                 }),
                             ],
                         })),
@@ -1568,46 +1569,7 @@ fn build_configured_features()
             ],
         }),
     );
-    map.insert(
-        pumpkin_data::configured_feature::ConfiguredFeature::DripstoneCluster,
-        ConfiguredFeature::SpeleothemCluster(SpeleothemClusterFeature {
-            base_block: BlockStateCodec {
-                name: &pumpkin_data::Block::DRIPSTONE_BLOCK,
-                properties: None,
-            },
-            pointed_block: BlockStateCodec {
-                name: &pumpkin_data::Block::POINTED_DRIPSTONE,
-                properties: None,
-            },
-            replaceable_blocks: &pumpkin_data::tag::Block::MINECRAFT_DRIPSTONE_REPLACEABLE_BLOCKS.1,
-            floor_to_ceiling_search_range: 12i32,
-            height: IntProvider::Object(NormalIntProvider::Uniform(UniformIntProvider {
-                min_inclusive: 3i32,
-                max_inclusive: 6i32,
-            })),
-            radius: IntProvider::Object(NormalIntProvider::Uniform(UniformIntProvider {
-                min_inclusive: 2i32,
-                max_inclusive: 8i32,
-            })),
-            max_stalagmite_stalactite_height_diff: 1i32,
-            height_deviation: 3i32,
-            speleothem_block_layer_thickness: IntProvider::Object(NormalIntProvider::Uniform(
-                UniformIntProvider {
-                    min_inclusive: 2i32,
-                    max_inclusive: 4i32,
-                },
-            )),
-            density: FloatProvider::Object(NormalFloatProvider::Uniform(
-                UniformFloatProvider::new(0.3f32, 0.7f32),
-            )),
-            wetness: FloatProvider::Object(NormalFloatProvider::ClampedNormal(
-                ClampedNormalFloatProvider::new(0.1f32, 0.3f32, 0.1f32, 0.9f32),
-            )),
-            chance_of_speleothem_at_max_distance_from_center: 0.1f32,
-            max_distance_from_edge_affecting_chance_of_speleothem: 3i32,
-            max_distance_from_center_affecting_height_bias: 8i32,
-        }),
-    );
+    map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: DripstoneCluster , ConfiguredFeature :: SpeleothemCluster (SpeleothemClusterFeature { base_block : BlockStateCodec { name : & pumpkin_data :: Block :: DRIPSTONE_BLOCK , properties : None , } , pointed_block : BlockStateCodec { name : & pumpkin_data :: Block :: POINTED_DRIPSTONE , properties : None , } , replaceable_blocks : & pumpkin_data :: tag :: Block :: MINECRAFT_DRIPSTONE_REPLACEABLE_BLOCKS . 1 , floor_to_ceiling_search_range : 12i32 , height : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 3i32 , max_inclusive : 6i32 })) , radius : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 2i32 , max_inclusive : 8i32 })) , max_stalagmite_stalactite_height_diff : 1i32 , height_deviation : 3i32 , speleothem_block_layer_thickness : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 2i32 , max_inclusive : 4i32 })) , density : FloatProvider :: Object (NormalFloatProvider :: Uniform (UniformFloatProvider :: new (0.3f32 , 0.7f32))) , wetness : FloatProvider :: Object (NormalFloatProvider :: ClampedNormal (ClampedNormalFloatProvider :: new (0.1f32 , 0.3f32 , 0.1f32 , 0.9f32))) , chance_of_speleothem_at_max_distance_from_center : 0.1f32 , max_distance_from_edge_affecting_chance_of_speleothem : 3i32 , max_distance_from_center_affecting_height_bias : 8i32 , placement_options : crate :: generation :: feature :: features :: drip_stone :: cluster :: PlacementOptions :: DEFAULT , })) ;
     map.insert(
         pumpkin_data::configured_feature::ConfiguredFeature::DryGrass,
         ConfiguredFeature::SimpleBlock(SimpleBlockFeature {
@@ -2680,7 +2642,56 @@ fn build_configured_features()
     map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: IceCaveOreRedstone , ConfiguredFeature :: Sequence (crate :: generation :: feature :: features :: sequence :: SequenceFeature { features : vec ! [PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Ore (OreFeature { size : 20i32 , discard_chance_on_air_exposure : 0f32 , targets : vec ! [OreTarget { target : RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_STONE_ORE_REPLACEABLES }) , state : pumpkin_data :: Block :: STONE . default_state } , OreTarget { target : RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_DEEPSLATE_ORE_REPLACEABLES }) , state : pumpkin_data :: Block :: DEEPSLATE . default_state } , OreTarget { target : RuleTest :: AllOf (vec ! [RuleTest :: HeightMatch { min_inclusive : 4i32 , max_inclusive : 2031i32 } , RuleTest :: AnyOf (vec ! [RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_HEIGHT_SPECIFIC_ORE_REPLACEABLES }) , RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_ICE_CAVE_ORE_REPLACEABLES })])]) , state : pumpkin_data :: Block :: STONE . default_state } , OreTarget { target : RuleTest :: AnyOf (vec ! [RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_HEIGHT_SPECIFIC_ORE_REPLACEABLES }) , RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_ICE_CAVE_ORE_REPLACEABLES })]) , state : pumpkin_data :: Block :: DEEPSLATE . default_state }] , }))) , placement : vec ! [] , }) , PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Ore (OreFeature { size : 8i32 , discard_chance_on_air_exposure : 0f32 , targets : vec ! [OreTarget { target : RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_STONE_ORE_REPLACEABLES }) , state : pumpkin_data :: Block :: REDSTONE_ORE . default_state } , OreTarget { target : RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_DEEPSLATE_ORE_REPLACEABLES }) , state : pumpkin_data :: Block :: DEEPSLATE_REDSTONE_ORE . default_state } , OreTarget { target : RuleTest :: AllOf (vec ! [RuleTest :: HeightMatch { min_inclusive : 4i32 , max_inclusive : 2031i32 } , RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_HEIGHT_SPECIFIC_ORE_REPLACEABLES })]) , state : pumpkin_data :: Block :: REDSTONE_ORE . default_state } , OreTarget { target : RuleTest :: TagMatch (TagMatchRuleTest { tag : pumpkin_data :: tag :: Block :: MINECRAFT_HEIGHT_SPECIFIC_ORE_REPLACEABLES }) , state : pumpkin_data :: Block :: DEEPSLATE_REDSTONE_ORE . default_state }] , }))) , placement : vec ! [] , })] , })) ;
     map.insert(
         pumpkin_data::configured_feature::ConfiguredFeature::IceCrevasse,
-        ConfiguredFeature::NoOp,
+        ConfiguredFeature::Crevasse(
+            crate::generation::feature::features::crevasse::CrevasseFeature {
+                max_width: 4,
+                max_length: 16,
+                min_footprint: 10,
+                cursor_surface_search_range: 8,
+                column_surface_search_range: 8,
+                twistiness: 4f32,
+                tapering: 0.6f32,
+                turn_factor: 0.05f32,
+                carve_depth: IntProvider::Object(NormalIntProvider::Uniform(UniformIntProvider {
+                    min_inclusive: 6i32,
+                    max_inclusive: 10i32,
+                })),
+                fill_depth: IntProvider::Object(NormalIntProvider::Uniform(UniformIntProvider {
+                    min_inclusive: 4i32,
+                    max_inclusive: 6i32,
+                })),
+                surface_block: BlockStateProvider::Simple(SimpleStateProvider {
+                    state: {
+                        let mut props = std::collections::HashMap::new();
+                        props.insert("age".to_string(), "0".to_string());
+                        BlockStateCodec {
+                            name: &pumpkin_data::Block::BRITTLE_ICE,
+                            properties: Some(props),
+                        }
+                        .get_state()
+                    },
+                }),
+                fill_block: BlockStateProvider::Simple(SimpleStateProvider {
+                    state: {
+                        let mut props = std::collections::HashMap::new();
+                        props.insert("level".to_string(), "0".to_string());
+                        BlockStateCodec {
+                            name: &pumpkin_data::Block::WATER,
+                            properties: Some(props),
+                        }
+                        .get_state()
+                    },
+                }),
+                carvable_blocks: BlockPredicate::MatchingBlockTag(MatchingBlockTagPredicate {
+                    offset: OffsetBlocksBlockPredicate { offset: None },
+                    tag: pumpkin_data::tag::Block::MINECRAFT_ICE_CREVASSE_REPLACEABLES,
+                }),
+                acceptable_barrier: BlockPredicate::MatchingBlockTag(MatchingBlockTagPredicate {
+                    offset: OffsetBlocksBlockPredicate { offset: None },
+                    tag: pumpkin_data::tag::Block::MINECRAFT_BLOCKS_FLUID_FLOW,
+                }),
+            },
+        ),
     );
     map.insert(
         pumpkin_data::configured_feature::ConfiguredFeature::IceCrystal,
@@ -2763,41 +2774,7 @@ fn build_configured_features()
             },
         ),
     );
-    map.insert(
-        pumpkin_data::configured_feature::ConfiguredFeature::IcicleCluster,
-        ConfiguredFeature::SpeleothemCluster(SpeleothemClusterFeature {
-            base_block: BlockStateCodec {
-                name: &pumpkin_data::Block::PACKED_ICE,
-                properties: None,
-            },
-            pointed_block: BlockStateCodec {
-                name: &pumpkin_data::Block::ICICLE,
-                properties: None,
-            },
-            replaceable_blocks: &[],
-            floor_to_ceiling_search_range: 32i32,
-            height: IntProvider::Object(NormalIntProvider::Uniform(UniformIntProvider {
-                min_inclusive: 3i32,
-                max_inclusive: 5i32,
-            })),
-            radius: IntProvider::Constant(6i32),
-            max_stalagmite_stalactite_height_diff: 1i32,
-            height_deviation: 3i32,
-            speleothem_block_layer_thickness: IntProvider::Object(NormalIntProvider::Uniform(
-                UniformIntProvider {
-                    min_inclusive: 2i32,
-                    max_inclusive: 3i32,
-                },
-            )),
-            density: FloatProvider::Object(NormalFloatProvider::Uniform(
-                UniformFloatProvider::new(0.3f32, 0.7f32),
-            )),
-            wetness: FloatProvider::Constant(0f32),
-            chance_of_speleothem_at_max_distance_from_center: 0.1f32,
-            max_distance_from_edge_affecting_chance_of_speleothem: 3i32,
-            max_distance_from_center_affecting_height_bias: 8i32,
-        }),
-    );
+    map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: IcicleCluster , ConfiguredFeature :: SpeleothemCluster (SpeleothemClusterFeature { base_block : BlockStateCodec { name : & pumpkin_data :: Block :: PACKED_ICE , properties : None , } , pointed_block : BlockStateCodec { name : & pumpkin_data :: Block :: ICICLE , properties : None , } , replaceable_blocks : & [] , floor_to_ceiling_search_range : 32i32 , height : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 3i32 , max_inclusive : 5i32 })) , radius : IntProvider :: Constant (6i32) , max_stalagmite_stalactite_height_diff : 1i32 , height_deviation : 3i32 , speleothem_block_layer_thickness : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 2i32 , max_inclusive : 3i32 })) , density : FloatProvider :: Object (NormalFloatProvider :: Uniform (UniformFloatProvider :: new (0.3f32 , 0.7f32))) , wetness : FloatProvider :: Constant (0f32) , chance_of_speleothem_at_max_distance_from_center : 0.1f32 , max_distance_from_edge_affecting_chance_of_speleothem : 3i32 , max_distance_from_center_affecting_height_bias : 8i32 , placement_options : crate :: generation :: feature :: features :: drip_stone :: cluster :: PlacementOptions { placement_mode : crate :: generation :: feature :: features :: drip_stone :: cluster :: PlacementMode :: CeilingOnly , base_block_transformer : crate :: generation :: feature :: features :: drip_stone :: BaseBlockTransformer :: SetAttached , allow_water_placement : false , } , })) ;
     map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: JungleBush , ConfiguredFeature :: Tree (Box :: new (TreeFeature { trunk_provider : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("axis" . to_string () , "y" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: JUNGLE_LOG , properties : Some (props) , } . get_state () } }) , trunk_placer : TrunkPlacer { base_height : 1u8 , height_rand_a : 0u8 , height_rand_b : 0u8 , r#type : TrunkType :: Straight (StraightTrunkPlacer) , } , foliage_provider : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("distance" . to_string () , "7" . to_string ()) ; props . insert ("persistent" . to_string () , "false" . to_string ()) ; props . insert ("waterlogged" . to_string () , "false" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: OAK_LEAVES , properties : Some (props) , } . get_state () } }) , foliage_placer : FoliagePlacer { radius : IntProvider :: Constant (2i32) , offset : IntProvider :: Constant (1i32) , r#type : FoliageType :: Bush (BushFoliagePlacer { height : 2i32 }) } , minimum_size : FeatureSize { min_clipped_height : None , r#type : FeatureSizeType :: TwoLayersFeatureSize (TwoLayersFeatureSize { limit : 0u8 , lower_size : 0u8 , upper_size : 0u8 , }) } , ignore_vines : false , below_trunk_provider : BlockStateProvider :: Rule (RuleBasedBlockStateProvider { fallback : None , rules : vec ! [BlockStateRule { if_true : BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : pumpkin_data :: tag :: Block :: MINECRAFT_CANNOT_REPLACE_BELOW_TREE_TRUNK , })) , }) , then : BlockStateProvider :: Simple (SimpleStateProvider { state : pumpkin_data :: Block :: DIRT . default_state }) }] , }) , decorators : vec ! [] , root_placer : None , }))) ;
     map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: JungleTree , ConfiguredFeature :: Tree (Box :: new (TreeFeature { trunk_provider : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("axis" . to_string () , "y" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: JUNGLE_LOG , properties : Some (props) , } . get_state () } }) , trunk_placer : TrunkPlacer { base_height : 4u8 , height_rand_a : 8u8 , height_rand_b : 0u8 , r#type : TrunkType :: Straight (StraightTrunkPlacer) , } , foliage_provider : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("distance" . to_string () , "7" . to_string ()) ; props . insert ("persistent" . to_string () , "false" . to_string ()) ; props . insert ("waterlogged" . to_string () , "false" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: JUNGLE_LEAVES , properties : Some (props) , } . get_state () } }) , foliage_placer : FoliagePlacer { radius : IntProvider :: Constant (2i32) , offset : IntProvider :: Constant (0i32) , r#type : FoliageType :: Blob (BlobFoliagePlacer { height : 3i32 }) } , minimum_size : FeatureSize { min_clipped_height : None , r#type : FeatureSizeType :: TwoLayersFeatureSize (TwoLayersFeatureSize { limit : 1u8 , lower_size : 0u8 , upper_size : 1u8 , }) } , ignore_vines : true , below_trunk_provider : BlockStateProvider :: Rule (RuleBasedBlockStateProvider { fallback : None , rules : vec ! [BlockStateRule { if_true : BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : pumpkin_data :: tag :: Block :: MINECRAFT_CANNOT_REPLACE_BELOW_TREE_TRUNK , })) , }) , then : BlockStateProvider :: Simple (SimpleStateProvider { state : pumpkin_data :: Block :: DIRT . default_state }) }] , }) , decorators : vec ! [TreeDecorator :: Cocoa (CocoaTreeDecorator { probability : 0.2f32 }) , TreeDecorator :: TrunkVine (TrunkVineTreeDecorator) , TreeDecorator :: LeaveVine (LeavesVineTreeDecorator { probability : 0.25f32 })] , root_placer : None , }))) ;
     map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: JungleTreeNoVine , ConfiguredFeature :: Tree (Box :: new (TreeFeature { trunk_provider : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("axis" . to_string () , "y" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: JUNGLE_LOG , properties : Some (props) , } . get_state () } }) , trunk_placer : TrunkPlacer { base_height : 4u8 , height_rand_a : 8u8 , height_rand_b : 0u8 , r#type : TrunkType :: Straight (StraightTrunkPlacer) , } , foliage_provider : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("distance" . to_string () , "7" . to_string ()) ; props . insert ("persistent" . to_string () , "false" . to_string ()) ; props . insert ("waterlogged" . to_string () , "false" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: JUNGLE_LEAVES , properties : Some (props) , } . get_state () } }) , foliage_placer : FoliagePlacer { radius : IntProvider :: Constant (2i32) , offset : IntProvider :: Constant (0i32) , r#type : FoliageType :: Blob (BlobFoliagePlacer { height : 3i32 }) } , minimum_size : FeatureSize { min_clipped_height : None , r#type : FeatureSizeType :: TwoLayersFeatureSize (TwoLayersFeatureSize { limit : 1u8 , lower_size : 0u8 , upper_size : 1u8 , }) } , ignore_vines : true , below_trunk_provider : BlockStateProvider :: Rule (RuleBasedBlockStateProvider { fallback : None , rules : vec ! [BlockStateRule { if_true : BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : pumpkin_data :: tag :: Block :: MINECRAFT_CANNOT_REPLACE_BELOW_TREE_TRUNK , })) , }) , then : BlockStateProvider :: Simple (SimpleStateProvider { state : pumpkin_data :: Block :: DIRT . default_state }) }] , }) , decorators : vec ! [] , root_placer : None , }))) ;
@@ -2895,7 +2872,39 @@ fn build_configured_features()
     map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: LargeBasaltColumns , ConfiguredFeature :: WeightedRandomSelector (WeightedRandomFeature { features : vec ! [WeightedRandomFeatureEntry { feature : PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: SteppedColumnCluster (crate :: generation :: feature :: features :: stepped_column_cluster :: SteppedColumnClusterFeature { block : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("axis" . to_string () , "y" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: BASALT , properties : Some (props) , } . get_state () } }) , continue_through : BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , blocks : MatchingBlocksWrapper :: Single ("minecraft:basalt" . to_string ()) , }) , can_replace : BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , blocks : MatchingBlocksWrapper :: Single ("minecraft:lava" . to_string ()) , }) , BlockPredicate :: HeightRange (HeightRangeBlockPredicate { min_inclusive : YOffset :: AboveBottom (AboveBottom { above_bottom : 0i8 }) , max_inclusive : YOffset :: RelativeToSeaLevel (RelativeToSeaLevel { relative_to_sea_level : 0i16 }) , })] , })] , }) , cannot_place_on : pumpkin_data :: tag :: Block :: MINECRAFT_CANNOT_PLACE_BASALT_PILLAR_ON , cluster_reach : IntProvider :: Constant (5i32) , column_count : IntProvider :: Constant (50i32) , column_reach : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 2i32 , max_inclusive : 3i32 })) , height : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 5i32 , max_inclusive : 10i32 })) , }))) , placement : vec ! [] , }) , weight : 9i32 } , WeightedRandomFeatureEntry { feature : PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: SteppedColumnCluster (crate :: generation :: feature :: features :: stepped_column_cluster :: SteppedColumnClusterFeature { block : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("axis" . to_string () , "y" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: BASALT , properties : Some (props) , } . get_state () } }) , continue_through : BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , blocks : MatchingBlocksWrapper :: Single ("minecraft:basalt" . to_string ()) , }) , can_replace : BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , blocks : MatchingBlocksWrapper :: Single ("minecraft:lava" . to_string ()) , }) , BlockPredicate :: HeightRange (HeightRangeBlockPredicate { min_inclusive : YOffset :: AboveBottom (AboveBottom { above_bottom : 0i8 }) , max_inclusive : YOffset :: RelativeToSeaLevel (RelativeToSeaLevel { relative_to_sea_level : 0i16 }) , })] , })] , }) , cannot_place_on : pumpkin_data :: tag :: Block :: MINECRAFT_CANNOT_PLACE_BASALT_PILLAR_ON , cluster_reach : IntProvider :: Constant (8i32) , column_count : IntProvider :: Constant (15i32) , column_reach : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 2i32 , max_inclusive : 3i32 })) , height : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 5i32 , max_inclusive : 10i32 })) , }))) , placement : vec ! [] , }) , weight : 1i32 }] , total_weight : 10i32 , })) ;
     map.insert(
         pumpkin_data::configured_feature::ConfiguredFeature::LargeDripstone,
-        ConfiguredFeature::NoOp,
+        ConfiguredFeature::LargeSpeleothem(LargeSpeleothemFeature {
+            base_block: BlockStateCodec {
+                name: &pumpkin_data::Block::DRIPSTONE_BLOCK,
+                properties: None,
+            },
+            replaceable_blocks: &pumpkin_data::tag::Block::MINECRAFT_DRIPSTONE_REPLACEABLE_BLOCKS.1,
+            floor_to_ceiling_search_range: 30i32,
+            column_radius: IntProvider::Object(NormalIntProvider::Clamped(ClampedIntProvider {
+                source: Box::new(IntProvider::Object(NormalIntProvider::Uniform(
+                    UniformIntProvider {
+                        min_inclusive: 3i32,
+                        max_inclusive: 19i32,
+                    },
+                ))),
+                min_inclusive: 3i32,
+                max_inclusive: 16i32,
+            })),
+            height_scale: FloatProvider::Object(NormalFloatProvider::Uniform(
+                UniformFloatProvider::new(0.4f32, 2f32),
+            )),
+            max_column_radius_to_cave_height_ratio: 0.33f32,
+            stalactite_bluntness: FloatProvider::Object(NormalFloatProvider::Uniform(
+                UniformFloatProvider::new(0.3f32, 0.9f32),
+            )),
+            stalagmite_bluntness: FloatProvider::Object(NormalFloatProvider::Uniform(
+                UniformFloatProvider::new(0.4f32, 1f32),
+            )),
+            wind_speed: FloatProvider::Object(NormalFloatProvider::Uniform(
+                UniformFloatProvider::new(0f32, 0.3f32),
+            )),
+            min_radius_for_wind: 4i32,
+            min_bluntness_for_wind: 0.6f32,
+        }),
     );
     map.insert(
         pumpkin_data::configured_feature::ConfiguredFeature::LargeFern,
@@ -2916,7 +2925,39 @@ fn build_configured_features()
     );
     map.insert(
         pumpkin_data::configured_feature::ConfiguredFeature::LargeIcicle,
-        ConfiguredFeature::NoOp,
+        ConfiguredFeature::LargeSpeleothem(LargeSpeleothemFeature {
+            base_block: BlockStateCodec {
+                name: &pumpkin_data::Block::PACKED_ICE,
+                properties: None,
+            },
+            replaceable_blocks: &pumpkin_data::tag::Block::MINECRAFT_LARGE_ICICLE_REPLACEABLE.1,
+            floor_to_ceiling_search_range: 30i32,
+            column_radius: IntProvider::Object(NormalIntProvider::Clamped(ClampedIntProvider {
+                source: Box::new(IntProvider::Object(NormalIntProvider::Uniform(
+                    UniformIntProvider {
+                        min_inclusive: 3i32,
+                        max_inclusive: 19i32,
+                    },
+                ))),
+                min_inclusive: 3i32,
+                max_inclusive: 16i32,
+            })),
+            height_scale: FloatProvider::Object(NormalFloatProvider::Uniform(
+                UniformFloatProvider::new(0.4f32, 2f32),
+            )),
+            max_column_radius_to_cave_height_ratio: 0.33f32,
+            stalactite_bluntness: FloatProvider::Object(NormalFloatProvider::Uniform(
+                UniformFloatProvider::new(0.3f32, 0.9f32),
+            )),
+            stalagmite_bluntness: FloatProvider::Object(NormalFloatProvider::Uniform(
+                UniformFloatProvider::new(0.4f32, 1f32),
+            )),
+            wind_speed: FloatProvider::Object(NormalFloatProvider::Uniform(
+                UniformFloatProvider::new(0f32, 0.3f32),
+            )),
+            min_radius_for_wind: 4i32,
+            min_bluntness_for_wind: 0.6f32,
+        }),
     );
     map.insert(
         pumpkin_data::configured_feature::ConfiguredFeature::LeafLitter,
@@ -4464,7 +4505,7 @@ fn build_configured_features()
             prioritize_tip: false,
         }),
     );
-    map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: SulfurPool , ConfiguredFeature :: Sequence (crate :: generation :: feature :: features :: sequence :: SequenceFeature { features : vec ! [PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Lake (crate :: generation :: feature :: features :: lake :: LakeFeature { fluid : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("level" . to_string () , "0" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: WATER , properties : Some (props) , } . get_state () } }) , barrier : BlockStateProvider :: Simple (SimpleStateProvider { state : pumpkin_data :: Block :: SULFUR . default_state }) , can_place_feature : BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , blocks : MatchingBlocksWrapper :: Single ("minecraft:sulfur_spike" . to_string ()) , })) , }) , can_replace_with_air_or_fluid : BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : pumpkin_data :: tag :: Block :: MINECRAFT_FEATURES_CANNOT_REPLACE , })) , }) , can_replace_with_barrier : BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : pumpkin_data :: tag :: Block :: MINECRAFT_LAVA_POOL_STONE_CANNOT_REPLACE , })) , }) , }))) , placement : vec ! [] , }) , PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: SimpleBlock (SimpleBlockFeature { to_place : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("potent_sulfur_state" . to_string () , "wet" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: POTENT_SULFUR , properties : Some (props) , } . get_state () } }) , schedule_tick : None , }))) , placement : vec ! [PlacementModifier :: EnvironmentScan (EnvironmentScanPlacementModifier { direction_of_search : BlockDirection :: Down , target_condition : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) , BlockPredicate :: MatchingFluids (MatchingFluidsBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , 1i32 , 0i32)) } , fluids : MatchingBlocksWrapper :: Single ("minecraft:water" . to_string ()) , })] , }) , allowed_search_condition : None , max_steps : 4i32 })] , })] , })) ;
+    map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: SulfurPool , ConfiguredFeature :: Sequence (crate :: generation :: feature :: features :: sequence :: SequenceFeature { features : vec ! [PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Lake (crate :: generation :: feature :: features :: lake :: LakeFeature { fluid : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("level" . to_string () , "0" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: WATER , properties : Some (props) , } . get_state () } }) , barrier : BlockStateProvider :: Simple (SimpleStateProvider { state : pumpkin_data :: Block :: SULFUR . default_state }) , can_place_feature : BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , blocks : MatchingBlocksWrapper :: Single ("minecraft:sulfur_spike" . to_string ()) , })) , }) , can_replace_with_air_or_fluid : BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : pumpkin_data :: tag :: Block :: MINECRAFT_FEATURES_CANNOT_REPLACE , })) , }) , can_replace_with_barrier : BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : pumpkin_data :: tag :: Block :: MINECRAFT_LAVA_POOL_STONE_CANNOT_REPLACE , })) , }) , }))) , placement : vec ! [] , }) , PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: SimpleBlock (SimpleBlockFeature { to_place : BlockStateProvider :: Simple (SimpleStateProvider { state : { let mut props = std :: collections :: HashMap :: new () ; props . insert ("potent_sulfur_state" . to_string () , "wet" . to_string ()) ; BlockStateCodec { name : & pumpkin_data :: Block :: POTENT_SULFUR , properties : Some (props) , } . get_state () } }) , schedule_tick : None , }))) , placement : vec ! [PlacementModifier :: EnvironmentScan (EnvironmentScanPlacementModifier { direction_of_search : BlockDirection :: Down , target_condition : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) , BlockPredicate :: MatchingFluids (MatchingFluidsBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , 1i32 , 0i32)) } , fluids : MatchingBlocksWrapper :: Single ("minecraft:water" . to_string ()) , source : Some (true) , })] , }) , allowed_search_condition : None , max_steps : 4i32 })] , })] , })) ;
     map.insert(
         pumpkin_data::configured_feature::ConfiguredFeature::SulfurSpike,
         ConfiguredFeature::SimpleRandomSelector(SimpleRandomFeature {
@@ -4582,45 +4623,7 @@ fn build_configured_features()
             ],
         }),
     );
-    map.insert(
-        pumpkin_data::configured_feature::ConfiguredFeature::SulfurSpikeCluster,
-        ConfiguredFeature::SpeleothemCluster(SpeleothemClusterFeature {
-            base_block: BlockStateCodec {
-                name: &pumpkin_data::Block::SULFUR,
-                properties: None,
-            },
-            pointed_block: BlockStateCodec {
-                name: &pumpkin_data::Block::SULFUR_SPIKE,
-                properties: None,
-            },
-            replaceable_blocks:
-                &pumpkin_data::tag::Block::MINECRAFT_SULFUR_SPIKE_REPLACEABLE_BLOCKS.1,
-            floor_to_ceiling_search_range: 12i32,
-            height: IntProvider::Object(NormalIntProvider::Uniform(UniformIntProvider {
-                min_inclusive: 1i32,
-                max_inclusive: 4i32,
-            })),
-            radius: IntProvider::Object(NormalIntProvider::Uniform(UniformIntProvider {
-                min_inclusive: 2i32,
-                max_inclusive: 8i32,
-            })),
-            max_stalagmite_stalactite_height_diff: 1i32,
-            height_deviation: 3i32,
-            speleothem_block_layer_thickness: IntProvider::Object(NormalIntProvider::Uniform(
-                UniformIntProvider {
-                    min_inclusive: 2i32,
-                    max_inclusive: 4i32,
-                },
-            )),
-            density: FloatProvider::Object(NormalFloatProvider::Uniform(
-                UniformFloatProvider::new(0.3f32, 0.7f32),
-            )),
-            wetness: FloatProvider::Constant(0f32),
-            chance_of_speleothem_at_max_distance_from_center: 0.1f32,
-            max_distance_from_edge_affecting_chance_of_speleothem: 3i32,
-            max_distance_from_center_affecting_height_bias: 8i32,
-        }),
-    );
+    map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: SulfurSpikeCluster , ConfiguredFeature :: SpeleothemCluster (SpeleothemClusterFeature { base_block : BlockStateCodec { name : & pumpkin_data :: Block :: SULFUR , properties : None , } , pointed_block : BlockStateCodec { name : & pumpkin_data :: Block :: SULFUR_SPIKE , properties : None , } , replaceable_blocks : & pumpkin_data :: tag :: Block :: MINECRAFT_SULFUR_SPIKE_REPLACEABLE_BLOCKS . 1 , floor_to_ceiling_search_range : 12i32 , height : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 1i32 , max_inclusive : 4i32 })) , radius : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 2i32 , max_inclusive : 8i32 })) , max_stalagmite_stalactite_height_diff : 1i32 , height_deviation : 3i32 , speleothem_block_layer_thickness : IntProvider :: Object (NormalIntProvider :: Uniform (UniformIntProvider { min_inclusive : 2i32 , max_inclusive : 4i32 })) , density : FloatProvider :: Object (NormalFloatProvider :: Uniform (UniformFloatProvider :: new (0.3f32 , 0.7f32))) , wetness : FloatProvider :: Constant (0f32) , chance_of_speleothem_at_max_distance_from_center : 0.1f32 , max_distance_from_edge_affecting_chance_of_speleothem : 3i32 , max_distance_from_center_affecting_height_bias : 8i32 , placement_options : crate :: generation :: feature :: features :: drip_stone :: cluster :: PlacementOptions :: DEFAULT , })) ;
     map . insert (pumpkin_data :: configured_feature :: ConfiguredFeature :: SulfurSpring , ConfiguredFeature :: WeightedRandomSelector (WeightedRandomFeature { features : vec ! [WeightedRandomFeatureEntry { feature : PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Sequence (crate :: generation :: feature :: features :: sequence :: SequenceFeature { features : vec ! [PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: SimpleBlock (SimpleBlockFeature { to_place : BlockStateProvider :: Simple (SimpleStateProvider { state : pumpkin_data :: Block :: TUFF . default_state }) , schedule_tick : None , }))) , placement : vec ! [PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (64i32) }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) }) , PlacementModifier :: EnvironmentScan (EnvironmentScanPlacementModifier { direction_of_search : BlockDirection :: Down , target_condition : BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) , allowed_search_condition : None , max_steps : 4i32 }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) })] , }) , PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Template (crate :: generation :: feature :: features :: template :: TemplateFeature { templates : vec ! [Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_small_1" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , } , Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_small_2" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , } , Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_small_3" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , } , Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_small_4" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , }] , processors : std :: sync :: Arc :: from ([]) , }))) , placement : vec ! [PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Constant (0i32) , y : IntProvider :: Constant (- 7i32) , z : IntProvider :: Constant (0i32) })] , })] , }))) , placement : vec ! [] , }) , weight : 200i32 } , WeightedRandomFeatureEntry { feature : PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Sequence (crate :: generation :: feature :: features :: sequence :: SequenceFeature { features : vec ! [PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: SimpleBlock (SimpleBlockFeature { to_place : BlockStateProvider :: Simple (SimpleStateProvider { state : pumpkin_data :: Block :: TUFF . default_state }) , schedule_tick : None , }))) , placement : vec ! [PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (80i32) }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 8i32 , max_inclusive : 8i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 8i32 , max_inclusive : 8i32 , plateau : 0i32 })) }) , PlacementModifier :: EnvironmentScan (EnvironmentScanPlacementModifier { direction_of_search : BlockDirection :: Down , target_condition : BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) , allowed_search_condition : None , max_steps : 4i32 }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) })] , }) , PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Template (crate :: generation :: feature :: features :: template :: TemplateFeature { templates : vec ! [Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_medium_1" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , } , Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_medium_2" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , } , Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_medium_3" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , }] , processors : std :: sync :: Arc :: from ([]) , }))) , placement : vec ! [PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Constant (0i32) , y : IntProvider :: Constant (- 7i32) , z : IntProvider :: Constant (0i32) })] , })] , }))) , placement : vec ! [] , }) , weight : 90i32 } , WeightedRandomFeatureEntry { feature : PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Sequence (crate :: generation :: feature :: features :: sequence :: SequenceFeature { features : vec ! [PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: SimpleBlock (SimpleBlockFeature { to_place : BlockStateProvider :: Simple (SimpleStateProvider { state : pumpkin_data :: Block :: TUFF . default_state }) , schedule_tick : None , }))) , placement : vec ! [PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 9i32 , max_inclusive : 9i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 9i32 , max_inclusive : 9i32 , plateau : 0i32 })) }) , PlacementModifier :: EnvironmentScan (EnvironmentScanPlacementModifier { direction_of_search : BlockDirection :: Down , target_condition : BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) , allowed_search_condition : None , max_steps : 4i32 }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) })] , }) , PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Template (crate :: generation :: feature :: features :: template :: TemplateFeature { templates : vec ! [Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_large_1" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , } , Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_large_2" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , }] , processors : std :: sync :: Arc :: from ([]) , }))) , placement : vec ! [PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Constant (0i32) , y : IntProvider :: Constant (- 7i32) , z : IntProvider :: Constant (0i32) })] , })] , }))) , placement : vec ! [] , }) , weight : 20i32 } , WeightedRandomFeatureEntry { feature : PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Sequence (crate :: generation :: feature :: features :: sequence :: SequenceFeature { features : vec ! [PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: SimpleBlock (SimpleBlockFeature { to_place : BlockStateProvider :: Simple (SimpleStateProvider { state : pumpkin_data :: Block :: TUFF . default_state }) , schedule_tick : None , }))) , placement : vec ! [PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (128i32) }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 10i32 , max_inclusive : 10i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 10i32 , max_inclusive : 10i32 , plateau : 0i32 })) }) , PlacementModifier :: EnvironmentScan (EnvironmentScanPlacementModifier { direction_of_search : BlockDirection :: Down , target_condition : BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) , allowed_search_condition : None , max_steps : 4i32 }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: Solid (SolidBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } }) })] , }) , PlacedFeatureWrapper :: Direct (PlacedFeature { feature : Feature :: Inlined (Box :: new (ConfiguredFeature :: Template (crate :: generation :: feature :: features :: template :: TemplateFeature { templates : vec ! [Weighted { data : crate :: generation :: feature :: features :: template :: TemplateEntry { template : "minecraft:spring/sulfur_spring_extra_large_1" , rotations : & [pumpkin_data :: Rotation :: None , pumpkin_data :: Rotation :: Clockwise90 , pumpkin_data :: Rotation :: Rotate180 , pumpkin_data :: Rotation :: CounterClockwise90] , } , weight : 1i32 , }] , processors : std :: sync :: Arc :: from ([]) , }))) , placement : vec ! [PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Constant (0i32) , y : IntProvider :: Constant (- 7i32) , z : IntProvider :: Constant (0i32) })] , })] , }))) , placement : vec ! [] , }) , weight : 5i32 }] , total_weight : 315i32 , })) ;
     map.insert(
         pumpkin_data::configured_feature::ConfiguredFeature::Sunflower,

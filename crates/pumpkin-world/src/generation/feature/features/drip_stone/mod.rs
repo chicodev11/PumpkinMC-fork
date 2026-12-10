@@ -2,7 +2,10 @@ use std::f32::consts::TAU;
 
 use pumpkin_data::{
     Block, BlockDirection, BlockId, BlockStateId,
-    block_properties::{PointedDripstoneLikeProperties, SpeleothemThickness, VerticalDirection},
+    block_properties::{
+        IcicleLikeProperties, PointedDripstoneLikeProperties, SpeleothemThickness,
+        VerticalDirection,
+    },
     tag::{self, Taggable},
 };
 use pumpkin_util::math::{cos, position::BlockPos, sin};
@@ -133,6 +136,14 @@ fn build_base_to_tip_column(
     })
 }
 
+/// Vanilla's `SpeleothemUtils.BaseBlockTransformer`: what happens to the first pointed block.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum BaseBlockTransformer {
+    None,
+    /// Sets `attached` where the block has it.
+    SetAttached,
+}
+
 /// Vanilla's `SpeleothemUtils.growSpeleothem`: `height` pointed blocks from `start_pos` towards
 /// `tip_direction`, when the block behind `start_pos` is a base.
 #[expect(clippy::too_many_arguments)]
@@ -145,6 +156,7 @@ fn grow_speleothem<T: GenerationCache>(
     base_block: &Block,
     pointed_block: &Block,
     replaceable_blocks: &[u16],
+    base_block_transformer: BaseBlockTransformer,
 ) {
     let behind_start = start_pos.offset(tip_direction.opposite().to_offset());
     if !is_base(
@@ -160,13 +172,24 @@ fn grow_speleothem<T: GenerationCache>(
         VerticalDirection::Down
     };
     let mut pos = start_pos;
-    for thickness in build_base_to_tip_column(height, merged_tip) {
-        let state = PointedDripstoneLikeProperties {
-            thickness,
-            vertical_direction,
-            waterlogged: is_water_at(chunk, pos),
-        }
-        .to_state_id(pointed_block);
+    for (i, thickness) in build_base_to_tip_column(height, merged_tip).enumerate() {
+        let waterlogged = is_water_at(chunk, pos);
+        let state = if pointed_block.id == BlockId::ICICLE {
+            IcicleLikeProperties {
+                attached: i == 0 && base_block_transformer == BaseBlockTransformer::SetAttached,
+                thickness,
+                vertical_direction,
+                waterlogged,
+            }
+            .to_state_id(pointed_block)
+        } else {
+            PointedDripstoneLikeProperties {
+                thickness,
+                vertical_direction,
+                waterlogged,
+            }
+            .to_state_id(pointed_block)
+        };
         chunk.set_block_state(&pos.0, state.to_state());
         pos = pos.offset(tip_direction.to_offset());
     }

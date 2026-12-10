@@ -165,7 +165,7 @@ pub fn build() -> TokenStream {
                 bamboo::BambooFeature,
                 block_column::{BlockColumnFeature, Layer},
                 drip_stone::{
-                    cluster::SpeleothemClusterFeature, large::LargeDripstoneFeature,
+                    cluster::SpeleothemClusterFeature, large::LargeSpeleothemFeature,
                     small::SpeleothemFeature,
                 },
                 end_spike::{EndSpikeFeature, Spike},
@@ -1091,6 +1091,7 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
                 config["max_distance_from_center_affecting_height_bias"]
                     .as_i64()
                     .unwrap() as i32;
+            let placement_options = value_to_placement_options(config.get("placement_options"));
             quote! {
                 ConfiguredFeature::SpeleothemCluster(SpeleothemClusterFeature {
                     base_block: #base_block,
@@ -1107,6 +1108,7 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
                     chance_of_speleothem_at_max_distance_from_center: #chance_of_speleothem_at_max_distance_from_center,
                     max_distance_from_edge_affecting_chance_of_speleothem: #max_distance_from_edge_affecting_chance_of_speleothem,
                     max_distance_from_center_affecting_height_bias: #max_distance_from_center_affecting_height_bias,
+                    placement_options: #placement_options,
                 })
             }
         }
@@ -1154,9 +1156,10 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
                 )
             }
         }
-        "minecraft:large_dripstone" => {
+        "minecraft:large_speleothem" => {
+            let base_block = value_to_block_state_codec(&config["base_block"]);
             let replaceable_blocks = value_to_block_list(&config["replaceable_blocks"]);
-            // Vanilla's default of the optional range (LargeDripstoneFeature.CODEC).
+            // Vanilla's default of the optional range (LargeSpeleothemFeature.CODEC).
             let floor_to_ceiling_search_range = config["floor_to_ceiling_search_range"]
                 .as_i64()
                 .unwrap_or(30) as i32;
@@ -1172,7 +1175,8 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
             let min_radius_for_wind = config["min_radius_for_wind"].as_i64().unwrap() as i32;
             let min_bluntness_for_wind = config["min_bluntness_for_wind"].as_f64().unwrap() as f32;
             quote! {
-                ConfiguredFeature::LargeDripstone(LargeDripstoneFeature {
+                ConfiguredFeature::LargeSpeleothem(LargeSpeleothemFeature {
+                    base_block: #base_block,
                     replaceable_blocks: #replaceable_blocks,
                     floor_to_ceiling_search_range: #floor_to_ceiling_search_range,
                     column_radius: #column_radius,
@@ -1374,8 +1378,51 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
                 })
             }
         }
-        // TODO(26.4 worldgen): port CrevasseFeature and LargeSpeleothemFeature.
-        "minecraft:crevasse" | "minecraft:large_speleothem" => quote! { ConfiguredFeature::NoOp },
+        "minecraft:crevasse" => {
+            let int = |key: &str| {
+                let value = config[key]
+                    .as_i64()
+                    .expect("crevasse sizes must be integers");
+                proc_macro2::Literal::i64_unsuffixed(value)
+            };
+            let float = |key: &str| {
+                config[key]
+                    .as_f64()
+                    .expect("crevasse factors must be numbers") as f32
+            };
+            let max_width = int("max_width");
+            let max_length = int("max_length");
+            let min_footprint = int("min_footprint");
+            let cursor_surface_search_range = int("cursor_surface_search_range");
+            let column_surface_search_range = int("column_surface_search_range");
+            let twistiness = float("twistiness");
+            let tapering = float("tapering");
+            let turn_factor = float("turn_factor");
+            let carve_depth = value_to_int_provider(&config["carve_depth"]);
+            let fill_depth = value_to_int_provider(&config["fill_depth"]);
+            let surface_block = value_to_block_state_provider(&config["surface_block"]);
+            let fill_block = value_to_block_state_provider(&config["fill_block"]);
+            let carvable_blocks = value_to_block_predicate(&config["carvable_blocks"]);
+            let acceptable_barrier = value_to_block_predicate(&config["acceptable_barrier"]);
+            quote! {
+                ConfiguredFeature::Crevasse(crate::generation::feature::features::crevasse::CrevasseFeature {
+                    max_width: #max_width,
+                    max_length: #max_length,
+                    min_footprint: #min_footprint,
+                    cursor_surface_search_range: #cursor_surface_search_range,
+                    column_surface_search_range: #column_surface_search_range,
+                    twistiness: #twistiness,
+                    tapering: #tapering,
+                    turn_factor: #turn_factor,
+                    carve_depth: #carve_depth,
+                    fill_depth: #fill_depth,
+                    surface_block: #surface_block,
+                    fill_block: #fill_block,
+                    carvable_blocks: #carvable_blocks,
+                    acceptable_barrier: #acceptable_barrier,
+                })
+            }
+        }
         other => {
             let msg = format!("unknown configured feature type: {other}");
             quote! { compile_error!(#msg) }
@@ -1636,6 +1683,35 @@ fn value_to_dpnp(v: &Value) -> TokenStream {
         DoublePerlinNoiseParametersCodec {
             first_octave: #first_octave,
             amplitudes: vec![#(#amplitudes),*],
+        }
+    }
+}
+
+/// The `PlacementOptions` of a speleothem cluster, vanilla's default when it has none.
+fn value_to_placement_options(v: Option<&Value>) -> TokenStream {
+    let path = quote! { crate::generation::feature::features::drip_stone };
+    let Some(v) = v else {
+        return quote! { #path::cluster::PlacementOptions::DEFAULT };
+    };
+    let placement_mode = match v["placement_mode"].as_str() {
+        Some("floor_and_ceiling") => quote! { FloorAndCeiling },
+        Some("floor_only") => quote! { FloorOnly },
+        Some("ceiling_only") => quote! { CeilingOnly },
+        other => panic!("unknown speleothem placement mode: {other:?}"),
+    };
+    let base_block_transformer = match v["base_block_transformer"].as_str() {
+        Some("none") => quote! { None },
+        Some("set_attached") => quote! { SetAttached },
+        other => panic!("unknown base block transformer: {other:?}"),
+    };
+    let allow_water_placement = v["allow_water_placement"]
+        .as_bool()
+        .expect("allow_water_placement must be a boolean");
+    quote! {
+        #path::cluster::PlacementOptions {
+            placement_mode: #path::cluster::PlacementMode::#placement_mode,
+            base_block_transformer: #path::BaseBlockTransformer::#base_block_transformer,
+            allow_water_placement: #allow_water_placement,
         }
     }
 }

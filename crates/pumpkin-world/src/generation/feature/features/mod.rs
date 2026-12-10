@@ -7,6 +7,7 @@ pub mod blue_ice;
 pub mod bonus_chest;
 pub mod chorus_plant;
 pub mod coral;
+pub mod crevasse;
 pub mod delta_feature;
 pub mod desert_well;
 pub mod disk;

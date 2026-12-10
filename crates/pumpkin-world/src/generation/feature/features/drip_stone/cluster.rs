@@ -1,4 +1,4 @@
-use pumpkin_data::{Block, BlockDirection, BlockId, tag};
+use pumpkin_data::{Block, BlockDirection, BlockId, BlockStateId, tag};
 use pumpkin_util::{
     math::{
         clamped_map,
@@ -10,10 +10,33 @@ use pumpkin_util::{
 };
 
 use super::{
-    at_y, column::Column, grow_speleothem, is_empty_or_water, is_neither_empty_nor_water,
-    is_water_at, place_base_block_if_possible,
+    BaseBlockTransformer, at_y, column::Column, grow_speleothem, is_empty_or_water,
+    is_neither_empty_nor_water, is_water_at, place_base_block_if_possible,
 };
 use crate::{block::BlockStateCodec, generation::proto_chunk::GenerationCache};
+
+/// Vanilla's `SpeleothemClusterFeature.PlacementMode`.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum PlacementMode {
+    FloorAndCeiling,
+    FloorOnly,
+    CeilingOnly,
+}
+
+/// Vanilla's `SpeleothemClusterFeature.PlacementOptions`.
+pub struct PlacementOptions {
+    pub placement_mode: PlacementMode,
+    pub base_block_transformer: BaseBlockTransformer,
+    pub allow_water_placement: bool,
+}
+
+impl PlacementOptions {
+    pub const DEFAULT: Self = Self {
+        placement_mode: PlacementMode::FloorAndCeiling,
+        base_block_transformer: BaseBlockTransformer::None,
+        allow_water_placement: true,
+    };
+}
 
 /// Vanilla's `SpeleothemClusterFeature`: stalactites and stalagmites over an area, rooted in
 /// layers of their base block, with water pools on the floor where it is wet.
@@ -32,6 +55,7 @@ pub struct SpeleothemClusterFeature {
     pub chance_of_speleothem_at_max_distance_from_center: f32,
     pub max_distance_from_edge_affecting_chance_of_speleothem: i32,
     pub max_distance_from_center_affecting_height_bias: i32,
+    pub placement_options: PlacementOptions,
 }
 
 impl SpeleothemClusterFeature {
@@ -83,15 +107,32 @@ impl SpeleothemClusterFeature {
         cluster_height: i32,
         density: f32,
     ) {
-        let Some(base_column) = Column::scan(
+        let options = &self.placement_options;
+        let can_place = |state: BlockStateId| {
+            if options.allow_water_placement {
+                is_empty_or_water(state)
+            } else {
+                state.to_state().is_air()
+            }
+        };
+        let Some(scanned_column) = Column::scan(
             chunk,
             pos,
             self.floor_to_ceiling_search_range,
-            is_empty_or_water,
+            can_place,
             is_neither_empty_nor_water,
         ) else {
             return;
         };
+        let base_column = scanned_column.filtered(
+            options.placement_mode != PlacementMode::CeilingOnly,
+            options.placement_mode != PlacementMode::FloorOnly,
+        );
+        // Vanilla's `getMaxHeightForThisColumn`.
+        let max_height_of_one_sided_column = scanned_column
+            .height()
+            .filter(|_| options.placement_mode != PlacementMode::FloorAndCeiling)
+            .map_or(cluster_height, |height| cluster_height.min(height));
         let ceiling = base_column.ceiling;
         let base_floor = base_column.floor;
         if ceiling.is_none() && base_floor.is_none() {
@@ -123,9 +164,11 @@ impl SpeleothemClusterFeature {
                     ceiling_thickness,
                     BlockDirection::Up,
                 );
-                let max_height_for_this_column = floor.map_or(cluster_height, |floor_y| {
-                    cluster_height.min(ceiling_y - floor_y)
-                });
+                let max_height_for_this_column = floor
+                    .filter(|_| options.placement_mode == PlacementMode::FloorAndCeiling)
+                    .map_or(max_height_of_one_sided_column, |floor_y| {
+                        cluster_height.min(ceiling_y - floor_y)
+                    });
                 self.get_speleothem_height(random, dx, dz, density, max_height_for_this_column)
             }
             _ => 0,
@@ -145,13 +188,19 @@ impl SpeleothemClusterFeature {
                     let max_diff = self.max_stalagmite_stalactite_height_diff;
                     (stalactite_height + random.next_inbetween_i32(-max_diff, max_diff)).max(0)
                 } else {
-                    self.get_speleothem_height(random, dx, dz, density, cluster_height)
+                    self.get_speleothem_height(
+                        random,
+                        dx,
+                        dz,
+                        density,
+                        max_height_of_one_sided_column,
+                    )
                 }
             }
             _ => 0,
         };
 
-        let (actual_stalactite_height, actual_stalagmite_height) = match (ceiling, floor) {
+        let (mut actual_stalactite_height, mut actual_stalagmite_height) = match (ceiling, floor) {
             (Some(ceiling_y), Some(floor_y))
                 if ceiling_y - stalactite_height <= floor_y + stalagmite_height =>
             {
@@ -168,6 +217,25 @@ impl SpeleothemClusterFeature {
             _ => (stalactite_height, stalagmite_height),
         };
 
+        if let Some(ceiling_y) = ceiling {
+            actual_stalactite_height = get_available_speleothem_height(
+                chunk,
+                at_y(pos, ceiling_y - 1),
+                BlockDirection::Down,
+                actual_stalactite_height,
+                can_place,
+            );
+        }
+        if let Some(floor_y) = floor {
+            actual_stalagmite_height = get_available_speleothem_height(
+                chunk,
+                at_y(pos, floor_y + 1),
+                BlockDirection::Up,
+                actual_stalagmite_height,
+                can_place,
+            );
+        }
+
         let merge_tips = random.next_bool()
             && actual_stalactite_height > 0
             && actual_stalagmite_height > 0
@@ -182,6 +250,7 @@ impl SpeleothemClusterFeature {
                 self.base_block.get_block(),
                 self.pointed_block.get_block(),
                 self.replaceable_blocks,
+                options.base_block_transformer,
             );
         }
         if let Some(floor_y) = floor {
@@ -194,6 +263,7 @@ impl SpeleothemClusterFeature {
                 self.base_block.get_block(),
                 self.pointed_block.get_block(),
                 self.replaceable_blocks,
+                options.base_block_transformer,
             );
         }
     }
@@ -282,6 +352,25 @@ impl SpeleothemClusterFeature {
             1.0,
         ))
     }
+}
+
+/// Vanilla's `getAvailableSpeleothemHeight`: how much of `desired_height` is free.
+fn get_available_speleothem_height<T: GenerationCache>(
+    chunk: &T,
+    base_pos: BlockPos,
+    direction: BlockDirection,
+    desired_height: i32,
+    can_place: impl Fn(BlockStateId) -> bool,
+) -> i32 {
+    let mut pos = base_pos;
+    let mut available_height = 0;
+    while available_height < desired_height
+        && can_place(GenerationCache::get_block_state(chunk, &pos.0))
+    {
+        available_height += 1;
+        pos = pos.offset(direction.to_offset());
+    }
+    available_height
 }
 
 fn is_lava<T: GenerationCache>(chunk: &T, pos: BlockPos) -> bool {

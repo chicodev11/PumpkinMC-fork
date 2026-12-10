@@ -454,10 +454,26 @@ pub fn value_to_block_predicate(v: &Value) -> TokenStream {
         "minecraft:matching_fluids" => {
             let offset = value_to_offset_predicate(&v["offset"]);
             let fluids = value_to_matching_blocks_wrapper(&v["fluids"]);
+            let source = v.get("state").map_or_else(
+                || quote! { None },
+                |state| {
+                    let properties = state.as_object().expect("fluid state must be an object");
+                    assert!(
+                        properties.keys().all(|key| key == "source"),
+                        "unknown fluid properties in {state}"
+                    );
+                    match properties.get("source").and_then(Value::as_str) {
+                        Some("true") => quote! { Some(true) },
+                        Some("false") => quote! { Some(false) },
+                        _ => quote! { None },
+                    }
+                },
+            );
             quote! {
                 BlockPredicate::MatchingFluids(MatchingFluidsBlockPredicate {
                     offset: #offset,
                     fluids: #fluids,
+                    source: #source,
                 })
             }
         }
@@ -549,12 +565,14 @@ pub fn value_to_block_predicate(v: &Value) -> TokenStream {
                 })
             }
         }
-        // TODO(26.4 worldgen): port BelowHeightmapPredicate; never matches until then.
-        "minecraft:below_heightmap" => quote! {
-            BlockPredicate::Not(NotBlockPredicate {
-                predicate: Box::new(BlockPredicate::AlwaysTrue),
-            })
-        },
+        "minecraft:below_heightmap" => {
+            let heightmap = value_to_height_map(
+                v["heightmap"]
+                    .as_str()
+                    .expect("below_heightmap needs a heightmap"),
+            );
+            quote! { BlockPredicate::BelowHeightmap(#heightmap) }
+        }
         other => {
             let msg = format!("unknown block predicate: {other}");
             quote! { compile_error!(#msg) }
