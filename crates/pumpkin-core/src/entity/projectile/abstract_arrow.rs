@@ -187,7 +187,7 @@ pub fn can_hit_entity<A: AbstractArrow + ?Sized>(arrow: &A, other: &dyn EntityBa
         return false;
     }
     other.can_be_hit_by_projectile()
-        && arrow.owner().can_hit(&world, other.get_entity())
+        && arrow.owner().can_hit(&world, other)
         && !arrow.flight().has_pierced(other.get_entity())
 }
 

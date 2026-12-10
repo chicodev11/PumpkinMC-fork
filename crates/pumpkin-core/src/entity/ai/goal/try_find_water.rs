@@ -59,7 +59,7 @@ impl Goal for TryFindWaterGoal {
 
         let world = entity.world.load();
         let block_pos = entity.block_pos.load();
-        !world.get_fluid(&block_pos).has_tag(self.fluid_tag)
+        !world.is_fluid_source_of(&block_pos, self.fluid_tag)
     }
 
     fn start(&mut self, mob: &dyn Mob) {
@@ -74,7 +74,7 @@ impl Goal for TryFindWaterGoal {
             for y in min_pos.0.y..=max_pos.0.y {
                 for x in min_pos.0.x..=max_pos.0.x {
                     let pos = BlockPos::new(x, y, z);
-                    if world.get_fluid(&pos).has_tag(self.fluid_tag) {
+                    if world.is_fluid_source_of(&pos, self.fluid_tag) {
                         water_pos = Some(pos);
                         break 'outer;
                     }

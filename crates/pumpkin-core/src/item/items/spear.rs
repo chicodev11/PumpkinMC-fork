@@ -792,6 +792,6 @@ impl SpearItem {
                 return false;
             }
         }
-        user.get_entity().root_vehicle_id() != entity.root_vehicle_id()
+        !user.is_part_of_same_entity_graph(target)
     }
 }

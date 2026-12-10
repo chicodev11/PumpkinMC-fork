@@ -153,6 +153,8 @@ pub struct MobEntity {
     pending_navigation_updates: crossbeam::queue::SegQueue<(BlockPos, Uuid, u64)>,
     pub target: std::sync::Mutex<Option<Weak<dyn EntityBase>>>,
     pub look_control: std::sync::Mutex<Box<dyn LookControlTrait>>,
+    /// Vanilla `overrideLookControl`: a command turned the mob, so nothing else does this tick.
+    override_look_control: AtomicBool,
     pub sensing: std::sync::Mutex<Sensing>,
     pub move_control: std::sync::Mutex<Box<dyn MoveControlTrait>>,
     pub jump_control: std::sync::Mutex<JumpControl>,
@@ -311,6 +313,7 @@ impl MobEntity {
             pending_navigation_updates: crossbeam::queue::SegQueue::new(),
             target: std::sync::Mutex::new(None),
             look_control: std::sync::Mutex::new(Box::new(LookControl::default())),
+            override_look_control: AtomicBool::new(false),
             sensing: std::sync::Mutex::new(Sensing::default()),
             move_control: std::sync::Mutex::new(Box::new(MoveControl::default())),
             jump_control: std::sync::Mutex::new(JumpControl::default()),
@@ -487,6 +490,16 @@ impl MobEntity {
         }
     }
 
+    /// Vanilla `Mob.disableLookControlThisTick`.
+    pub fn disable_look_control_this_tick(&self) {
+        self.override_look_control.store(true, Relaxed);
+    }
+
+    /// Vanilla `Mob.isLookControlActive`.
+    pub fn is_look_control_active(&self) -> bool {
+        !self.override_look_control.load(Relaxed)
+    }
+
     /// Vanilla `Mob.serverAiStep`: sensing, goals, navigation and controls.
     pub fn server_ai_step(&self, mob: &dyn Mob, caller: &dyn EntityBase) {
         self.living_entity.no_action_time.fetch_add(1, Relaxed);
@@ -544,7 +557,9 @@ impl MobEntity {
             move_control.tick(mob);
         };
 
-        if mob.ticks_look_control() {
+        let look_control_active = self.is_look_control_active();
+        self.override_look_control.store(false, Relaxed);
+        if look_control_active && mob.ticks_look_control() {
             let mut look_control = self
                 .look_control
                 .lock()
@@ -2072,7 +2087,7 @@ pub trait Mob: EntityBase + Send + Sync {
                 let stack = equipment.equipment.get(&slot)?;
                 let shearing_sound = stack
                     .get_data_component::<EquippableImpl>()
-                    .filter(|equippable| equippable.can_be_sheared)?
+                    .filter(|equippable| equippable.can_be_sheared && *equippable.slot == slot)?
                     .shearing_sound
                     .clone();
                 (creative || !prevents_armor_change(stack))

@@ -77,7 +77,7 @@ impl FrogEntity {
         let mut mob_entity = MobEntity::new(entity);
         let mut navigator = Navigator::frog();
         navigator.set_pathfinding_malus(PathType::Water, 4.0);
-        navigator.set_pathfinding_malus(PathType::Trapdoor, -1.0);
+        navigator.set_pathfinding_malus(PathType::DropDown, -1.0);
         *mob_entity
             .navigator
             .get_mut()

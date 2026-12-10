@@ -376,10 +376,10 @@ impl FallingEntity {
         // entity's center.
         if block == &Block::SUSPICIOUS_SAND || block == &Block::SUSPICIOUS_GRAVEL {
             let center = self.entity.bounding_box.load().get_center();
-            world.sync_world_event(
-                pumpkin_data::world::WorldEvent::ParticlesAndSoundDestroyBlock,
+            world.play_destroy_block_effects(
+                &self.entity,
                 BlockPos::floored_v(center),
-                i32::from(self.block_state_id.load().as_u16()),
+                self.block_state_id.load(),
             );
             world.emit_game_event_with_context(
                 pumpkin_data::game_event::GameEvent::BlockDestroy.name(),

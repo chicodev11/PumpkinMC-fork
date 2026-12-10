@@ -72,7 +72,7 @@ impl EntityBase for SnowballEntity {
             let is_blaze = entity.get_entity().entity_type.id == EntityType::BLAZE.id;
             let damage = if is_blaze { 3.0 } else { 0.0 };
             let owner = self.thrown.owner.get(&world);
-            entity.damage_with_context(
+            let hurt = entity.damage_with_context(
                 entity.as_ref(),
                 damage,
                 DamageType::THROWN,
@@ -80,6 +80,20 @@ impl EntityBase for SnowballEntity {
                 Some(self),
                 owner.as_deref(),
             );
+            if hurt
+                && damage > 0.0
+                && entity.get_living_entity().is_some()
+                && let Some(weapon) = self.weapon_item()
+            {
+                crate::enchantment::EnchantmentHelper::on_projectile_post_attack(
+                    &world,
+                    self.get_entity(),
+                    owner.as_deref(),
+                    entity.as_ref(),
+                    &weapon,
+                    DamageType::THROWN,
+                );
+            }
         }
         world.send_entity_status(self.get_entity(), EntityStatus::Death, ActorEventID::Death);
     }

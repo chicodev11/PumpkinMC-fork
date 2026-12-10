@@ -120,6 +120,7 @@ impl EntityBase for WitherSkullEntity {
             HurtingProjectile::LIQUID_INERTIA,
             false,
             |_| true,
+            || {},
         );
     }
 

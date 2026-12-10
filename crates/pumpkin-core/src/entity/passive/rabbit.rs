@@ -14,7 +14,6 @@ use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::tag::{self, Taggable, WorldgenBiome};
-use pumpkin_data::world::WorldEvent;
 use pumpkin_data::{Block, translation};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
@@ -753,11 +752,7 @@ impl RaidGardenGoal {
                         source_entity: Some(rabbit),
                     },
                 );
-                world.sync_world_event(
-                    WorldEvent::ParticlesAndSoundDestroyBlock,
-                    crops_pos,
-                    i32::from(state_id.as_u16()),
-                );
+                world.play_destroy_block_effects(rabbit.get_entity(), crops_pos, state_id);
             }
 
             rabbit

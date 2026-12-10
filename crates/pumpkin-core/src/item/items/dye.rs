@@ -6,12 +6,8 @@ use pumpkin_data::tag;
 
 use crate::{
     block::{UseWithItemArgs, registry::BlockActionResult},
-    entity::player::Player,
     item::{ItemBehaviour, ItemMetadata},
 };
-
-use crate::entity::EntityBase;
-use pumpkin_data::item_stack::ItemStack;
 
 pub struct DyeItem;
 
@@ -22,39 +18,6 @@ impl ItemMetadata for DyeItem {
 }
 
 impl ItemBehaviour for DyeItem {
-    fn use_on_entity(&self, item: &mut ItemStack, player: &Player, entity: Arc<dyn EntityBase>) {
-        let Some(color) = item.get_data_component::<DyeImpl>().map(|d| d.color.id()) else {
-            return;
-        };
-        if let Some(sheep) = entity
-            .cast_any()
-            .downcast_ref::<crate::entity::passive::sheep::SheepEntity>()
-            && entity.get_entity().is_alive()
-            && !sheep.is_sheared()
-            && color != sheep.get_color()
-        {
-            let ent = entity.get_entity();
-            let mut event = crate::plugin::api::events::entity::sheep_dye_wool::SheepDyeWoolEvent {
-                entity_id: ent.entity_id,
-                dye_color: color,
-                player_id: Some(player.entity_id()),
-                cancelled: false,
-            };
-            if ent.world.load().fire_plugin_event(&mut event) {
-                return;
-            }
-            let color = event.dye_color;
-            ent.world.load().play_sound_expect(
-                player,
-                pumpkin_data::sound::Sound::ItemDyeUse,
-                pumpkin_data::sound::SoundCategory::Players,
-                &ent.pos.load(),
-            );
-            sheep.set_color(color);
-            item.decrement_unless_creative(player.gamemode.load(), 1);
-        }
-    }
-
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }

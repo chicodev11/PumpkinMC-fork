@@ -164,7 +164,7 @@ impl WalkNodeEvaluator {
                 && jump_size > 0
                 && (path_type != PathType::Fence || self.base.can_walk_over_fences)
                 && path_type != PathType::UnpassableRail
-                && path_type != PathType::Trapdoor
+                && path_type != PathType::DropDown
                 && path_type != PathType::PowderSnow
             {
                 best = self.try_jump_on(
@@ -515,7 +515,7 @@ impl NodeEvaluator for WalkNodeEvaluator {
         let block_path_type_current = self.get_cached_path_type(current.pos.0);
 
         let jump_size = if self.get_mob_penalty(block_path_type_above) >= 0.0
-            && block_path_type_current != PathType::StickyHoney
+            && block_path_type_current != PathType::Sticky
         {
             self.get_mob_jump_height().floor() as i32
         } else {

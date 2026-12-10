@@ -76,6 +76,36 @@ pub struct SheepEntity {
 }
 
 impl SheepEntity {
+    /// Colours the wool with a dye that isn't its colour yet.
+    fn dye_wool(&self, player: &Arc<Player>, item_stack: &mut ItemStack) {
+        let Some(color) = item_stack
+            .get_data_component::<pumpkin_data::data_component_impl::DyeImpl>()
+            .map(|dye| dye.color.id())
+            .filter(|color| *color != self.get_color())
+        else {
+            return;
+        };
+        let entity = self.get_entity();
+        let world = entity.world.load();
+        let mut event = crate::plugin::api::events::entity::sheep_dye_wool::SheepDyeWoolEvent {
+            entity_id: entity.entity_id,
+            dye_color: color,
+            player_id: Some(player.entity_id()),
+            cancelled: false,
+        };
+        if world.fire_plugin_event(&mut event) {
+            return;
+        }
+        world.play_sound_expect(
+            player,
+            Sound::ItemDyeUse,
+            SoundCategory::Players,
+            &entity.pos.load(),
+        );
+        self.set_color(event.dye_color);
+        item_stack.decrement_unless_creative(player.gamemode.load(), 1);
+    }
+
     pub fn new(entity: Entity) -> Arc<Self> {
         let mob_entity = MobEntity::new(entity);
         let sheep = Self {
@@ -376,6 +406,13 @@ impl Mob for SheepEntity {
                 return true;
             }
             return shear_by_player(self, player, item_stack);
+        }
+        if item.has_tag(&tag::Item::MINECRAFT_SHEEP_WOOL_DYES)
+            && self.get_entity().is_alive()
+            && !self.is_sheared()
+        {
+            self.dye_wool(player, item_stack);
+            return true;
         }
 
         self.animal_interact(player, item_stack)

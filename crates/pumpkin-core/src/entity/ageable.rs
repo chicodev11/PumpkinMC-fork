@@ -126,15 +126,17 @@ pub fn set_age_locked(
             .persistence_required
             .store(true, Relaxed);
     }
-    entity.world.load().play_sound(
-        if age_locked {
-            Sound::ItemGoldenDandelionUse
-        } else {
-            Sound::ItemGoldenDandelionUnuse
-        },
-        SoundCategory::Players,
-        &entity.block_pos.load().0.to_f64().add_raw(0.5, 0.5, 0.5),
-    );
+    if !entity.is_silent() {
+        entity.world.load().play_sound(
+            if age_locked {
+                Sound::ItemGoldenDandelionUse
+            } else {
+                Sound::ItemGoldenDandelionUnuse
+            },
+            SoundCategory::Players,
+            &entity.block_pos.load().0.to_f64().add_raw(0.5, 0.5, 0.5),
+        );
+    }
 }
 
 pub trait AgeableMob: Mob {

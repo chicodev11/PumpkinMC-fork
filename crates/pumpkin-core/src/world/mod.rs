@@ -3352,7 +3352,23 @@ impl World {
             && self.no_border_collision(source, bounding_box)
     }
 
+    /// Whether a block, an entity or the world border is in the way at `x`, `z`, for no entity
+    /// in particular.
+    pub fn no_collision_at(&self, x: f64, z: f64, bounding_box: BoundingBox) -> bool {
+        self.is_space_empty(bounding_box)
+            && self.no_entity_collision_from(None, bounding_box)
+            && self.no_border_collision_at(x, z, bounding_box)
+    }
+
     pub fn no_entity_collision(&self, source: &dyn EntityBase, bounding_box: BoundingBox) -> bool {
+        self.no_entity_collision_from(Some(source), bounding_box)
+    }
+
+    fn no_entity_collision_from(
+        &self,
+        source: Option<&dyn EntityBase>,
+        bounding_box: BoundingBox,
+    ) -> bool {
         let average_size = ((bounding_box.max.x - bounding_box.min.x)
             + (bounding_box.max.y - bounding_box.min.y)
             + (bounding_box.max.z - bounding_box.min.z))
@@ -3368,16 +3384,22 @@ impl World {
                 && (other.entity_type == &EntityType::SHULKER
                     || other.entity_type == &EntityType::HAPPY_GHAST
                     || other.entity_type.has_tag(&tag::EntityType::C_BOATS))
-                && !source.get_entity().is_passenger_of_same_vehicle(other)
+                && !source
+                    .is_some_and(|source| source.get_entity().is_passenger_of_same_vehicle(other))
         })
     }
 
     pub fn no_border_collision(&self, source: &dyn EntityBase, bounding_box: BoundingBox) -> bool {
+        let pos = source.get_entity().pos.load();
+        self.no_border_collision_at(pos.x, pos.z, bounding_box)
+    }
+
+    fn no_border_collision_at(&self, x: f64, z: f64, bounding_box: BoundingBox) -> bool {
         let border = self
             .worldborder
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        !border.is_inside_close_to_border(source.get_entity(), &bounding_box)
+        !border.is_inside_close_to_border(x, z, &bounding_box)
             || border.collision_shape_contains(&bounding_box)
     }
 
@@ -8031,6 +8053,28 @@ impl World {
 
     pub fn get_fluid_and_fluid_state(&self, position: &BlockPos) -> (&'static Fluid, FluidState) {
         Fluid::fluid_state_of(self.get_block_state_id(position))
+    }
+
+    /// Vanilla `FluidState.isSourceOfType` for a tag.
+    pub fn is_fluid_source_of(
+        &self,
+        position: &BlockPos,
+        tag: &'static pumpkin_data::tag::Tag,
+    ) -> bool {
+        use pumpkin_data::tag::Taggable;
+        let (fluid, state) = self.get_fluid_and_fluid_state(position);
+        state.is_source && fluid.has_tag(tag)
+    }
+
+    /// Vanilla `LevelEvent.playParticlesAndSoundDestroyBlock`: a silent entity breaks the block
+    /// without the sound.
+    pub fn play_destroy_block_effects(&self, entity: &Entity, pos: BlockPos, state: BlockStateId) {
+        let event = if entity.is_silent() {
+            WorldEvent::ParticlesDestroyBlock
+        } else {
+            WorldEvent::ParticlesAndSoundDestroyBlock
+        };
+        self.sync_world_event(event, pos, i32::from(state.as_u16()));
     }
 
     /// Whether the fluid at `position` is in `tag`, with a source counting as the still fluid.

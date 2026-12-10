@@ -63,7 +63,7 @@ impl BreezeEntity {
                 .get_mut()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             // Vanilla `ON_TOP_OF_TRAPDOOR` and `FIRE`.
-            navigator.set_pathfinding_malus(PathType::DangerTrapdoor, -1.0);
+            navigator.set_pathfinding_malus(PathType::OnTopOfDropDown, -1.0);
             navigator.set_pathfinding_malus(PathType::DamageFire, -1.0);
         };
         Arc::new(Self { mob_entity })

@@ -143,6 +143,9 @@ impl CommandExecutor for EntitiesToEntityExecutor {
 
         for target in &targets {
             target.teleport(pos, Some(yaw), Some(pitch), world.clone());
+            if let Some(mob) = target.get_mob() {
+                mob.get_mob_entity().disable_look_control_this_tick();
+            }
         }
 
         let (key, target_arg) = success_key_and_arg(
@@ -179,6 +182,9 @@ impl CommandExecutor for EntitiesToPosExecutor {
             let yaw = target.get_entity().yaw.load();
             let pitch = target.get_entity().pitch.load();
             target.teleport(pos, Some(yaw), Some(pitch), world.clone());
+            if let Some(mob) = target.get_mob() {
+                mob.get_mob_entity().disable_look_control_this_tick();
+            }
         }
 
         let (key, target_arg) = success_key_and_arg(
@@ -222,6 +228,9 @@ impl CommandExecutor for EntitiesToPosWithRotationExecutor {
 
         for target in &targets {
             target.teleport(pos, Some(yaw), Some(pitch), world.clone());
+            if let Some(mob) = target.get_mob() {
+                mob.get_mob_entity().disable_look_control_this_tick();
+            }
         }
 
         let (key, target_arg) = success_key_and_arg(
@@ -270,6 +279,9 @@ impl CommandExecutor for EntitiesToPosFacingPosExecutor {
             let looking_from = Vector3::new(pos.x, pos.y + eye_offset, pos.z);
             let (yaw, pitch) = yaw_pitch_facing_position(&looking_from, &facing_pos);
             target.teleport(pos, Some(yaw), Some(pitch), world.clone());
+            if let Some(mob) = target.get_mob() {
+                mob.get_mob_entity().disable_look_control_this_tick();
+            }
         }
 
         let (key, target_arg) = success_key_and_arg(
@@ -326,6 +338,9 @@ impl CommandExecutor for EntitiesToPosFacingEntityExecutor {
             let looking_from = Vector3::new(pos.x, pos.y + eye_offset, pos.z);
             let (yaw, pitch) = yaw_pitch_facing_position(&looking_from, &facing_pos);
             target.teleport(pos, Some(yaw), Some(pitch), world.clone());
+            if let Some(mob) = target.get_mob() {
+                mob.get_mob_entity().disable_look_control_this_tick();
+            }
         }
 
         let (key, target_arg) = success_key_and_arg(

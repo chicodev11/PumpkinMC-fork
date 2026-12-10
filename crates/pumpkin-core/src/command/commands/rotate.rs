@@ -42,6 +42,9 @@ fn rotate_entity(target: &Arc<dyn EntityBase>, yaw: f32, pitch: f32) {
     let world = entity.world.load_full();
     let clamped_pitch = pitch.clamp(-90.0, 90.0);
     target.teleport(pos, Some(yaw), Some(clamped_pitch), world);
+    if let Some(mob) = target.get_mob() {
+        mob.get_mob_entity().disable_look_control_this_tick();
+    }
 }
 
 fn send_success_message(context: &CommandContext, target: &dyn EntityBase) {

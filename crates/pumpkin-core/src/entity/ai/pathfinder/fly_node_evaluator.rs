@@ -497,8 +497,8 @@ impl NodeEvaluator for FlyNodeEvaluator {
                 block_path_type = PathType::DamageFire;
             } else if below_type == PathType::DamageOther {
                 block_path_type = PathType::DamageOther;
-            } else if below_type == PathType::Cocoa {
-                block_path_type = PathType::Cocoa;
+            } else if below_type == PathType::AvoidInAir {
+                block_path_type = PathType::AvoidInAir;
             } else if below_type == PathType::Fence {
                 if below_pos != context.mob_position() {
                     block_path_type = PathType::Fence;

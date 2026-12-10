@@ -6,7 +6,6 @@ use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::world_info::data_files::WorldBorderData;
 
-use crate::entity::Entity;
 use crate::net::java::JavaClient;
 
 use super::World;
@@ -304,14 +303,12 @@ impl Worldborder {
     }
 
     #[must_use]
-    pub fn is_inside_close_to_border(&self, entity: &Entity, bounding_box: &BoundingBox) -> bool {
+    pub fn is_inside_close_to_border(&self, x: f64, z: f64, bounding_box: &BoundingBox) -> bool {
         let size = (bounding_box.max.x - bounding_box.min.x)
             .abs()
             .max((bounding_box.max.z - bounding_box.min.z).abs())
             .max(1.0);
-        let pos = entity.pos.load();
-        self.get_distance_to_border(pos.x, pos.z) < size * 2.0
-            && self.is_within_bounds(pos.x, pos.z, size)
+        self.get_distance_to_border(x, z) < size * 2.0 && self.is_within_bounds(x, z, size)
     }
 
     #[must_use]

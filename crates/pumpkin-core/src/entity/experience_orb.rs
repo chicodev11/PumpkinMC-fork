@@ -11,6 +11,7 @@ use pumpkin_util::math::{
     boundingbox::BoundingBox,
     vector3::{Axis, Vector3},
 };
+use pumpkin_util::random::{RandomImpl, legacy_rand::LegacyRand};
 
 use crate::{
     block::blocks::bubble_column::SURFACE_UPWARD_ACCELERATION,
@@ -296,7 +297,8 @@ impl ExperienceOrbEntity {
         let entity = &self.entity;
         let pos = entity.pos.load();
         let lost = self.following_player.get().is_none_or(|player| {
-            player.is_spectator()
+            player.get_entity().is_removed()
+                || player.is_spectator()
                 || player.get_entity().pos.load().squared_distance_to_vec(&pos) > 64.0
         });
         if lost {
@@ -492,10 +494,14 @@ impl EntityBase for ExperienceOrbEntity {
             .get_fluid(&entity.block_pos.load())
             .has_tag(&pumpkin_data::tag::Fluid::MINECRAFT_LAVA)
         {
-            let nudge = || f64::from((rand::random::<f32>() - rand::random::<f32>()) * 0.2);
-            entity
-                .velocity
-                .store(Vector3::new(nudge(), f64::from(0.2f32), nudge()));
+            // Vanilla `setSynchronizedRandomSeed`: the client rolls the same numbers.
+            let seed = entity.entity_uuid.as_u64_pair().1 ^ world.get_world_age() as u64;
+            let mut random = LegacyRand::from_seed(seed);
+            let mut nudge = || f64::from((random.next_f32() - random.next_f32()) * 0.2);
+            let x = nudge();
+            let z = nudge();
+            entity.velocity.store(Vector3::new(x, f64::from(0.2f32), z));
+            entity.velocity_dirty.store(true, Ordering::SeqCst);
         }
 
         if entity.tick_count.load(Ordering::Relaxed) % Self::ENTITY_SCAN_PERIOD == 1 {

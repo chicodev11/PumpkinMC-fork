@@ -14,7 +14,6 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::tag;
 use pumpkin_data::tag::Taggable;
-use pumpkin_data::world::WorldEvent;
 use pumpkin_data::{Block, BlockState};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::position::BlockPos;
@@ -378,11 +377,7 @@ impl Mob for TurtleEntity {
             let pos = entity.block_pos.load();
             if TurtleEggBlock::on_sand(world.as_ref(), &pos) {
                 let below = world.get_block_state_id(&pos.down());
-                world.sync_world_event(
-                    WorldEvent::ParticlesAndSoundDestroyBlock,
-                    pos,
-                    i32::from(below.as_u16()),
-                );
+                world.play_destroy_block_effects(entity, pos, below);
                 entity.emit_own_game_event(self, GameEvent::EntityAction);
             }
         }
@@ -677,13 +672,15 @@ impl TurtleLayEggGoal {
         let world = entity.world.load();
         let turtle_pos = entity.block_pos.load();
         let pitch = rand::random::<f32>().mul_add(0.2, 0.9);
-        world.play_sound_raw(
-            Sound::EntityTurtleLayEgg as u16,
-            SoundCategory::Blocks,
-            &turtle_pos.to_centered_f64(),
-            LAY_EGG_SOUND_VOLUME,
-            pitch,
-        );
+        if !entity.is_silent() {
+            world.play_sound_raw(
+                Sound::EntityTurtleLayEgg as u16,
+                SoundCategory::Blocks,
+                &turtle_pos.to_centered_f64(),
+                LAY_EGG_SOUND_VOLUME,
+                pitch,
+            );
+        }
         let egg_pos = self.move_to_target_pos_goal.target_pos.up();
         let mut properties = TurtleEggLikeProperties::default(&Block::TURTLE_EGG);
         properties.eggs = turtle

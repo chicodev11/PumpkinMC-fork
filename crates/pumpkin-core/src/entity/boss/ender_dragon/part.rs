@@ -107,4 +107,9 @@ impl EntityBase for EnderDragonPart {
     fn can_hit(&self) -> bool {
         true
     }
+
+    fn graph_root_id(&self) -> i32 {
+        self.dragon()
+            .map_or(self.entity.entity_id, |dragon| dragon.graph_root_id())
+    }
 }

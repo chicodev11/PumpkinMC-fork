@@ -375,7 +375,7 @@ pub enum PathType {
     Open = 1,
     Walkable = 2,
     WalkableDoor = 3,
-    Trapdoor = 4,
+    DropDown = 4,
     PowderSnow = 5,
     DangerPowderSnow = 6,
     Fence = 7,
@@ -393,10 +393,10 @@ pub enum PathType {
     DoorIronClosed = 19,
     Breach = 20,
     Leaves = 21,
-    StickyHoney = 22,
-    Cocoa = 23,
+    Sticky = 22,
+    AvoidInAir = 23,
     DamageCautious = 24,
-    DangerTrapdoor = 25,
+    OnTopOfDropDown = 25,
     BigMobsCloseToDanger = 26,
 }
 
@@ -418,19 +418,19 @@ impl PathType {
             Self::Open
             | Self::Walkable
             | Self::WalkableDoor
-            | Self::Trapdoor
+            | Self::DropDown
             | Self::DangerPowderSnow
             | Self::Rail
             | Self::DoorOpen
-            | Self::Cocoa
+            | Self::AvoidInAir
             | Self::DamageCautious
-            | Self::DangerTrapdoor => 0.0,
+            | Self::OnTopOfDropDown => 0.0,
             Self::Breach | Self::BigMobsCloseToDanger => 4.0,
             Self::Water
             | Self::WaterBorder
             | Self::DangerFire
             | Self::DangerOther
-            | Self::StickyHoney => 8.0,
+            | Self::Sticky => 8.0,
             Self::DamageFire => 16.0,
         }
     }
@@ -460,7 +460,7 @@ impl PathType {
                 | Self::DangerOther
                 | Self::DamageOther
                 | Self::DangerPowderSnow
-                | Self::DangerTrapdoor
+                | Self::OnTopOfDropDown
         )
     }
 

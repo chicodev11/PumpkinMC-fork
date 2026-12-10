@@ -40,7 +40,7 @@ pub const fn from_wit_path_node_type(
         WitPathNodeType::Open => PathType::Open,
         WitPathNodeType::Walkable => PathType::Walkable,
         WitPathNodeType::WalkableDoor => PathType::WalkableDoor,
-        WitPathNodeType::Trapdoor => PathType::Trapdoor,
+        WitPathNodeType::Trapdoor => PathType::DropDown,
         WitPathNodeType::PowderSnow => PathType::PowderSnow,
         WitPathNodeType::DangerPowderSnow => PathType::DangerPowderSnow,
         WitPathNodeType::Fence => PathType::Fence,
@@ -58,10 +58,10 @@ pub const fn from_wit_path_node_type(
         WitPathNodeType::DoorIronClosed => PathType::DoorIronClosed,
         WitPathNodeType::Breach => PathType::Breach,
         WitPathNodeType::Leaves => PathType::Leaves,
-        WitPathNodeType::StickyHoney => PathType::StickyHoney,
-        WitPathNodeType::Cocoa => PathType::Cocoa,
+        WitPathNodeType::StickyHoney => PathType::Sticky,
+        WitPathNodeType::Cocoa => PathType::AvoidInAir,
         WitPathNodeType::DamageCautious => PathType::DamageCautious,
-        WitPathNodeType::DangerTrapdoor => PathType::DangerTrapdoor,
+        WitPathNodeType::DangerTrapdoor => PathType::OnTopOfDropDown,
     }
 }
 

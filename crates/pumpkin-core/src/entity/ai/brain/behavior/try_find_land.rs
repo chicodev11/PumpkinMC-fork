@@ -86,7 +86,7 @@ pub fn create_near_liquid(
     let mut next_ok_start_time = 0;
     OneShot::new("TryFindLandNearLiquid", conditions(), move |tick| {
         let body_pos = tick.mob.get_entity().block_pos.load();
-        if tick.world.fluid_state_has_tag(&body_pos, fluid_tag) {
+        if tick.world.is_fluid_source_of(&body_pos, fluid_tag) {
             return false;
         }
         if tick.time < next_ok_start_time {
@@ -99,7 +99,7 @@ pub fn create_near_liquid(
                 && BlockDirection::horizontal_worldgen().iter().any(|facing| {
                     let side = pos.offset(facing.to_block_direction().to_offset());
                     tick.world.get_block_state(&side).is_air()
-                        && tick.world.fluid_state_has_tag(&side.down(), fluid_tag)
+                        && tick.world.is_fluid_source_of(&side.down(), fluid_tag)
                 })
         });
         if let Some(pos) = found {

@@ -92,10 +92,12 @@ impl MoveControlTrait for MoveControl {
                 return;
             }
 
-            let y_rot_d = (zd.atan2(xd).to_degrees() as f32) - 90.0;
-            entity
-                .yaw
-                .store(Self::rotlerp(entity.yaw.load(), y_rot_d, Self::MAX_TURN));
+            if mob_entity.is_look_control_active() {
+                let y_rot_d = (zd.atan2(xd).to_degrees() as f32) - 90.0;
+                entity
+                    .yaw
+                    .store(Self::rotlerp(entity.yaw.load(), y_rot_d, Self::MAX_TURN));
+            }
 
             let movement_speed = living_entity.get_attribute_value(&Attributes::MOVEMENT_SPEED);
             let speed = self.speed_modifier * movement_speed;

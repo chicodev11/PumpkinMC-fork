@@ -553,7 +553,6 @@ impl Mob for WolfEntity {
             }
 
             let owned = self.is_owned_by(&player.gameprofile.id);
-            // Vanilla `Wolf.mobInteract`: a collar dye in the owner's hand never toggles sitting.
             if owned
                 && item_stack
                     .item
@@ -563,11 +562,17 @@ impl Mob for WolfEntity {
                     item_stack.get_data_component::<pumpkin_data::data_component_impl::DyeImpl>()
                     && dye.color.id() != self.get_collar_color()
                 {
+                    let entity = self.get_entity();
+                    entity.world.load().play_sound_expect(
+                        player,
+                        Sound::ItemDyeUse,
+                        pumpkin_data::sound::SoundCategory::Players,
+                        &entity.pos.load(),
+                    );
                     self.set_collar_color(dye.color.id());
                     item_stack.decrement_unless_creative(player.gamemode.load(), 1);
                     return true;
                 }
-                return self.animal_interact(player, item_stack);
             }
 
             if self.is_equippable_in_slot(item_stack, &EquipmentSlot::BODY)

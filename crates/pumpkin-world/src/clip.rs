@@ -1,6 +1,5 @@
 use pumpkin_data::fluid::Fluid;
-use pumpkin_data::tag::Taggable;
-use pumpkin_data::{Block, BlockDirection, BlockState};
+use pumpkin_data::{BlockDirection, BlockState};
 use pumpkin_util::math::{boundingbox::BoundingBox, position::BlockPos, vector3::Vector3};
 
 use crate::world::BlockAccessor;
@@ -14,11 +13,6 @@ pub enum ClipBlock {
     Outline,
     /// Tests visual occlusion shapes (`BlockState::visual_shapes`) for line-of-sight.
     Visual,
-    /// Tests full block shape for blocks in `#minecraft:fall_damage_resetting`.
-    FallDamageResetting,
-    /// [`Self::FallDamageResetting`] for a player: end gateways and end portals count too, and
-    /// nether portals when `instant_nether_portal` (`playersNetherPortalDefaultDelay` is 0).
-    FallDamageResettingPlayer { instant_nether_portal: bool },
 }
 
 /// Fluid selection mode for [`ClipContext`], matching vanilla `ClipContext.Fluid`.
@@ -302,27 +296,6 @@ fn check_block(
             from,
             to,
         ),
-        ClipBlock::FallDamageResetting | ClipBlock::FallDamageResettingPlayer { .. } => {
-            let block = Block::from_state_id(state.id);
-            let resets = block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_FALL_DAMAGE_RESETTING)
-                || match context.block {
-                    ClipBlock::FallDamageResettingPlayer {
-                        instant_nether_portal,
-                    } => {
-                        block == &Block::END_GATEWAY
-                            || block == &Block::END_PORTAL
-                            || (instant_nether_portal && block == &Block::NETHER_PORTAL)
-                    }
-                    _ => false,
-                };
-            if resets {
-                let world_min = block_pos.0.to_f64();
-                let world_max = world_min.add_raw(1.0, 1.0, 1.0);
-                intersects_aabb_with_hit(from, to, world_min, world_max)
-            } else {
-                None
-            }
-        }
     };
 
     let fluid_hit = clip_fluid(state, block_pos, from, to, context.fluid);
@@ -459,7 +432,7 @@ pub fn traverse_blocks<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pumpkin_data::BlockStateId;
+    use pumpkin_data::{Block, BlockStateId};
     use rustc_hash::FxHashMap;
 
     struct TestWorld {

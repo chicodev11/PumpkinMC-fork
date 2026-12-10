@@ -76,6 +76,10 @@ impl FollowOwnerGoal {
     fn should_try_teleport_to_owner(mob: &dyn Mob, owner: &Player) -> bool {
         let dist_sq = Self::distance_to_owner_sq(mob, owner);
         dist_sq >= TELEPORT_DISTANCE_SQ
+            && std::sync::Arc::ptr_eq(
+                &mob.get_entity().world.load(),
+                &owner.living_entity.entity.world.load(),
+            )
     }
 
     fn try_teleport_to_owner(mob: &dyn Mob, owner: &Player) {

@@ -4,7 +4,6 @@ use crate::entity::mob::Mob;
 use pumpkin_data::Block;
 use pumpkin_data::entity::EntityStatus;
 use pumpkin_data::tag::{self, Taggable};
-use pumpkin_data::world::WorldEvent;
 use pumpkin_protocol::bedrock::server::ActorEventID;
 use pumpkin_world::world::BlockFlags;
 use rand::RngExt;
@@ -105,10 +104,10 @@ impl Goal for EatGrassGoal {
                 let block_below = world.get_block(&below_pos);
                 if block_below.id == Block::GRASS_BLOCK.id {
                     if mob_griefing {
-                        world.sync_world_event(
-                            WorldEvent::ParticlesAndSoundDestroyBlock,
+                        world.play_destroy_block_effects(
+                            mob.get_entity(),
                             below_pos,
-                            i32::from(Block::GRASS_BLOCK.default_state.id.as_u16()),
+                            Block::GRASS_BLOCK.default_state.id,
                         );
                         world.set_block_state(
                             &below_pos,

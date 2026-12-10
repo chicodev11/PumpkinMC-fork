@@ -68,6 +68,7 @@ impl EntityBase for SmallFireballEntity {
             HurtingProjectile::LIQUID_INERTIA,
             true,
             |_| true,
+            || {},
         );
     }
 

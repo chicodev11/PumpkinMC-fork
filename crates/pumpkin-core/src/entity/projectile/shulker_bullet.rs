@@ -436,7 +436,7 @@ impl EntityBase for ShulkerBulletEntity {
             caller,
             |other| {
                 other.can_be_hit_by_projectile()
-                    && self.owner.can_hit(&world, other.get_entity())
+                    && self.owner.can_hit(&world, other)
                     && !other.get_entity().no_physics.load(Ordering::Relaxed)
             },
             ClipBlock::Collider,

@@ -172,11 +172,20 @@ impl Behavior for RamTarget {
             }
             let speed_force = (living.get_speed() * RAM_SPEED_FORCE_FACTOR).clamp(0.2, 3.0)
                 + movement_effect_knockback_bonus(living);
-            // Vanilla `applyItemBlocking` halves the push of a blocked ram; shields do not block
-            // damage here yet, so only a raised shield counts.
-            let blocked = target
-                .get_living_entity()
-                .is_some_and(crate::entity::living::LivingEntity::is_blocking);
+            // Vanilla asks for the blocking again, after the hit itself.
+            let blocked = target.get_living_entity().is_some_and(|living| {
+                living
+                    .apply_item_blocking(
+                        target.as_ref(),
+                        tick.world,
+                        damage,
+                        DamageType::MOB_ATTACK_NO_AGGRO,
+                        None,
+                        Some(entity),
+                        Some(entity),
+                    )
+                    .is_some()
+            });
             let blocked_factor = if blocked { 0.5 } else { 1.0 };
             knockback(
                 target.as_ref(),

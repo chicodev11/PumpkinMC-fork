@@ -94,7 +94,7 @@ impl NodeEvaluator for AmphibiousNodeEvaluator {
         let block_path_type_current = self.walk.get_cached_path_type(current.pos.0);
 
         let jump_size = if self.walk.get_mob_penalty(block_path_type_above) >= 0.0
-            && block_path_type_current != PathType::StickyHoney
+            && block_path_type_current != PathType::Sticky
         {
             self.walk.get_mob_jump_height().floor() as i32
         } else {
@@ -128,7 +128,7 @@ impl NodeEvaluator for AmphibiousNodeEvaluator {
         }
 
         if Self::is_vertical_neighbor_valid(down_node.as_ref(), current)
-            && block_path_type_current != PathType::Trapdoor
+            && block_path_type_current != PathType::DropDown
             && let Some(n) = down_node
         {
             out.push(n);

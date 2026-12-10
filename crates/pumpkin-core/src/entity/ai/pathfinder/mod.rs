@@ -484,6 +484,8 @@ pub struct PathNavigation {
     pub tick_count: u32,
     pub last_stuck_check: u32,
     pub last_stuck_check_pos: Vector3<f64>,
+    /// The path changed since the last check, so the next one starts over.
+    stuck_check_outdated: bool,
     pub timeout_cached_node: Vector3<i32>,
     pub timeout_timer: u64,
     pub last_timeout_check: u64,
@@ -543,6 +545,7 @@ impl PathNavigation {
             tick_count: 0,
             last_stuck_check: 0,
             last_stuck_check_pos: Vector3::new(0.0, 0.0, 0.0),
+            stuck_check_outdated: false,
             timeout_cached_node: Vector3::new(0, 0, 0),
             timeout_timer: 0,
             last_timeout_check: 0,
@@ -577,8 +580,6 @@ impl PathNavigation {
     pub fn set_progress(&mut self, goal: NavigatorGoal) {
         self.is_idle.store(false, Ordering::Relaxed);
         self.speed_modifier = goal.speed;
-        self.last_stuck_check = self.tick_count;
-        self.last_stuck_check_pos = goal.current_progress;
         self.has_pending_path = true;
         self.current_goal = Some(goal);
         self.reset_stuck_timeout();
@@ -598,7 +599,12 @@ impl PathNavigation {
         self.path = None;
     }
 
-    fn install_path(&mut self, mut path: Path, entity: &LivingEntity) {
+    /// Vanilla `moveTo(Path)`: an equivalent route keeps the installed path and its progress.
+    /// Returns whether the path changed.
+    fn install_path(&mut self, mut path: Path, entity: &LivingEntity) -> bool {
+        if path.same_as(self.path.as_ref()) {
+            return false;
+        }
         let world = entity.entity.world.load();
         path.world_change = Some((
             world.uuid,
@@ -606,6 +612,7 @@ impl PathNavigation {
         ));
         self.target_pos = Some(path.get_target());
         self.path = Some(path);
+        true
     }
 
     fn ground_target(&self, entity: &LivingEntity) -> Option<NavigationTarget> {
@@ -908,7 +915,10 @@ impl PathNavigation {
                 // Vanilla moveTo(Path): an equivalent route keeps the installed path and its progress.
                 match self.create_path(entity, goal.destination, 1) {
                     Some(path) if path.same_as(self.path.as_ref()) => {}
-                    path => self.path = path,
+                    path => {
+                        self.path = path;
+                        self.stuck_check_outdated = true;
+                    }
                 }
                 if self.path.as_ref().is_some_and(|path| !path.is_done()) {
                     self.trim_path(entity);
@@ -997,6 +1007,13 @@ impl PathNavigation {
         }
     }
 
+    /// Vanilla `resetStuckCheck`: a new path or a reached node counts as progress.
+    const fn reset_stuck_check(&mut self, mob_pos: Vector3<f64>) {
+        self.last_stuck_check = self.tick_count;
+        self.last_stuck_check_pos = mob_pos;
+        self.stuck_check_outdated = false;
+    }
+
     pub const fn reset_stuck_timeout(&mut self) {
         self.timeout_cached_node = Vector3::new(0, 0, 0);
         self.timeout_timer = 0;
@@ -1006,6 +1023,9 @@ impl PathNavigation {
 
     pub fn do_stuck_detection(&mut self, mob_pos: Vector3<f64>, entity: &LivingEntity) {
         let world_age = entity.entity.world.load().get_world_age() as u64;
+        if self.stuck_check_outdated {
+            self.reset_stuck_check(mob_pos);
+        }
         if self.tick_count.saturating_sub(self.last_stuck_check) > 100 {
             let speed = entity.get_speed();
             let effective_speed = if speed >= 1.0 { speed } else { speed * speed };
@@ -1197,6 +1217,7 @@ impl PathNavigation {
 
                 if !on_ground && x_distance < reach && z_distance < reach && dy < -0.5 {
                     path.advance();
+                    self.reset_stuck_check(mob_pos);
                     return self.ground_target(entity);
                 }
 
@@ -1212,6 +1233,7 @@ impl PathNavigation {
 
                 if close_enough || corner_cut {
                     path.advance();
+                    self.reset_stuck_check(mob_pos);
                     return self.ground_target(entity);
                 }
             } else {
@@ -1356,7 +1378,7 @@ impl PathNavigationTrait for GroundPathNavigation {
         self.inner.has_pending_path = false;
         self.inner.current_goal = None;
         if let Some(new_path) = path {
-            self.inner.install_path(new_path, entity);
+            let path_changed = self.inner.install_path(new_path, entity);
             if self.is_done() {
                 return false;
             }
@@ -1376,8 +1398,9 @@ impl PathNavigationTrait for GroundPathNavigation {
                 self.inner.get_surface_y(entity),
                 entity.entity.pos.load().z,
             );
-            self.inner.last_stuck_check = self.inner.tick_count;
-            self.inner.last_stuck_check_pos = mob_pos;
+            if path_changed {
+                self.inner.reset_stuck_check(mob_pos);
+            }
             self.inner.reset_stuck_timeout();
             self.inner.is_idle.store(false, Ordering::Relaxed);
             true
@@ -1620,6 +1643,7 @@ impl PathNavigationTrait for FlyingPathNavigation {
             };
             if reached {
                 path.advance();
+                self.inner.reset_stuck_check(mob_pos);
             }
             if can_update {
                 self.inner.do_stuck_detection(mob_pos, entity);
@@ -1664,14 +1688,15 @@ impl PathNavigationTrait for FlyingPathNavigation {
         self.inner.has_pending_path = false;
         self.inner.current_goal = None;
         if let Some(new_path) = path {
-            self.inner.install_path(new_path, entity);
+            let path_changed = self.inner.install_path(new_path, entity);
             if self.is_done() {
                 return false;
             }
             self.inner.speed_modifier = speed;
             let mob_pos = entity.entity.pos.load();
-            self.inner.last_stuck_check = self.inner.tick_count;
-            self.inner.last_stuck_check_pos = mob_pos;
+            if path_changed {
+                self.inner.reset_stuck_check(mob_pos);
+            }
             self.inner.reset_stuck_timeout();
             self.inner.is_idle.store(false, Ordering::Relaxed);
             true
@@ -1931,6 +1956,7 @@ impl PathNavigationTrait for WaterBoundPathNavigation {
             };
             if reached {
                 path.advance();
+                self.inner.reset_stuck_check(mob_pos);
             }
         }
         if can_update {
@@ -1974,7 +2000,7 @@ impl PathNavigationTrait for WaterBoundPathNavigation {
         self.inner.has_pending_path = false;
         self.inner.current_goal = None;
         if let Some(new_path) = path {
-            self.inner.install_path(new_path, entity);
+            let path_changed = self.inner.install_path(new_path, entity);
             if self.is_done() {
                 return false;
             }
@@ -1984,8 +2010,9 @@ impl PathNavigationTrait for WaterBoundPathNavigation {
                 entity.entity.pos.load().y + f64::from(entity.entity.height()) * 0.5,
                 entity.entity.pos.load().z,
             );
-            self.inner.last_stuck_check = self.inner.tick_count;
-            self.inner.last_stuck_check_pos = mob_pos;
+            if path_changed {
+                self.inner.reset_stuck_check(mob_pos);
+            }
             self.inner.reset_stuck_timeout();
             self.inner.is_idle.store(false, Ordering::Relaxed);
             true
@@ -2526,6 +2553,7 @@ impl PathNavigationTrait for AmphibiousPathNavigation {
                     );
                 if close_enough || corner_cut {
                     path.advance();
+                    self.inner.reset_stuck_check(mob_pos);
                 }
             }
         } else {
@@ -2569,7 +2597,7 @@ impl PathNavigationTrait for AmphibiousPathNavigation {
         self.inner.has_pending_path = false;
         self.inner.current_goal = None;
         if let Some(new_path) = path {
-            self.inner.install_path(new_path, entity);
+            let path_changed = self.inner.install_path(new_path, entity);
             if self.is_done() {
                 return false;
             }
@@ -2579,8 +2607,9 @@ impl PathNavigationTrait for AmphibiousPathNavigation {
                 entity.entity.pos.load().y + f64::from(entity.entity.height()) * 0.5,
                 entity.entity.pos.load().z,
             );
-            self.inner.last_stuck_check = self.inner.tick_count;
-            self.inner.last_stuck_check_pos = mob_pos;
+            if path_changed {
+                self.inner.reset_stuck_check(mob_pos);
+            }
             self.inner.reset_stuck_timeout();
             self.inner.is_idle.store(false, Ordering::Relaxed);
             true

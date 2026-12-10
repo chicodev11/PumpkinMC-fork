@@ -124,7 +124,7 @@ impl BeeEntity {
         navigator.set_pathfinding_malus(PathType::DamageFire, -1.0);
         navigator.set_pathfinding_malus(PathType::Water, -1.0);
         navigator.set_pathfinding_malus(PathType::WaterBorder, 16.0);
-        navigator.set_pathfinding_malus(PathType::Cocoa, -1.0);
+        navigator.set_pathfinding_malus(PathType::AvoidInAir, -1.0);
         navigator.set_pathfinding_malus(PathType::Fence, -1.0);
         let flower_cooldown =
             rand::random_range(MIN_FIND_FLOWER_RETRY_COOLDOWN..=MAX_FIND_FLOWER_RETRY_COOLDOWN);

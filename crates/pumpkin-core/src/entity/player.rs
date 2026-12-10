@@ -6521,13 +6521,15 @@ impl Player {
             self.world().level_info.load().difficulty,
         );
         // 26.4: a snowball or an ice ball still knocks a player back without hurting.
-        if amount == 0.0 && !source.is_some_and(|source| {
-            source.weapon_item().is_some_and(|weapon| {
-                weapon.get_item().has_tag(
+        if amount == 0.0
+            && !source.is_some_and(|source| {
+                source.weapon_item().is_some_and(|weapon| {
+                    weapon.get_item().has_tag(
                     &pumpkin_data::tag::Item::MINECRAFT_KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE,
                 )
+                })
             })
-        }) {
+        {
             return false;
         }
         self.living_entity

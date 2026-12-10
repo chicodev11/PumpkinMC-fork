@@ -588,7 +588,9 @@ impl Mob for CopperGolemEntity {
         if *previous != Some(uuid) {
             *previous = Some(uuid);
             let weather = self.get_weather_state();
-            if weather != WeatherState::Unaffected {
+            // 26.4: lightning leaves a waxed golem's oxidation alone
+            let waxed = self.next_weathering_tick.load(Ordering::Relaxed) == IGNORE_WEATHERING_TICK;
+            if weather != WeatherState::Unaffected && !waxed {
                 self.next_weathering_tick
                     .store(UNSET_WEATHERING_TICK, Ordering::Relaxed);
                 self.set_weather_state(weather.previous());

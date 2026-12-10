@@ -10,7 +10,6 @@ use pumpkin_data::entity::EntityType;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::tag::{self, Taggable};
-use pumpkin_data::world::WorldEvent;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_protocol::codec::var_int::VarInt;
@@ -368,11 +367,7 @@ impl FoxEntity {
             if self.is_faceplanted() && rand::random::<f32>() < 0.2 {
                 let pos = entity.block_pos.load();
                 let state = world.get_block_state_id(&pos);
-                world.sync_world_event(
-                    WorldEvent::ParticlesAndSoundDestroyBlock,
-                    pos,
-                    i32::from(state.as_u16()),
-                );
+                world.play_destroy_block_effects(entity, pos, state);
             }
         }
         let crouch = if self.is_crouching() {

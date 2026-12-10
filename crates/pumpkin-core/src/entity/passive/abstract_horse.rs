@@ -28,6 +28,7 @@ use pumpkin_protocol::bedrock::client::set_actor_data::{
 };
 use pumpkin_protocol::bedrock::client::update_equip::HORSE_CONTAINER_TYPE;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
+use pumpkin_protocol::java::server::play::SPlayerInput;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 use rand::RngExt;
@@ -402,6 +403,15 @@ pub trait AbstractHorse: Animal + AgeableMob {
     /// Closes the mouth and ends rearing once their counters run out.
     fn tick_horse_counters(&self) {
         let data = self.horse_data();
+        // Vanilla `tickRidden`: the gallop starts over once the rider stops going forward.
+        if let Some(rider) = self.get_controlling_passenger()
+            && let Some(player) = rider.get_player()
+        {
+            let input = player.last_input.load(Relaxed);
+            if input & SPlayerInput::FORWARD == 0 || input & SPlayerInput::BACKWARD != 0 {
+                data.gallop_sound_counter.store(0, Relaxed);
+            }
+        }
         let mouth = data.mouth_counter.load(Relaxed);
         if mouth > 0 {
             if mouth + 1 > MOUTH_OPEN_TICKS {
@@ -1061,8 +1071,6 @@ pub fn play_horse_step_sound(horse: &dyn AbstractHorse, pos: &BlockPos, state: &
     };
     let volume = sound_type.volume * STEP_VOLUME_SCALE;
     if entity.has_passengers() && horse.can_gallop() {
-        // Only the rider's client resets this counter, so the server keeps galloping once
-        // the first steps are past.
         match horse.next_ridden_step() {
             RiddenStep::Walk => {
                 horse.play_entity_sound(Sound::EntityHorseStepWood, volume, sound_type.pitch);

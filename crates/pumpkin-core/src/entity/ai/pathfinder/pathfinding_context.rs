@@ -87,35 +87,36 @@ impl PathfindingContext {
         let block = Block::from_state_id(state_id);
         let state = BlockState::from_id(state_id);
 
-        if state.is_air() {
-            return PathType::Open;
-        }
-
-        if block.has_tag(&tag::Block::MINECRAFT_TRAPDOORS)
-            || block.id == Block::LILY_PAD.id
-            || block.id == Block::BIG_DRIPLEAF.id
-        {
-            return PathType::Trapdoor;
-        }
-
-        if block.id == Block::POWDER_SNOW.id {
-            return PathType::PowderSnow;
-        }
-
-        if block.id == Block::CACTUS.id || block.id == Block::SWEET_BERRY_BUSH.id {
-            return PathType::DamageOther;
-        }
-
-        if block.id == Block::HONEY_BLOCK.id {
-            return PathType::StickyHoney;
-        }
-
-        if block.id == Block::COCOA.id {
-            return PathType::Cocoa;
-        }
-
-        if block.id == Block::WITHER_ROSE.id || block.id == Block::POINTED_DRIPSTONE.id {
-            return PathType::DamageCautious;
+        // Vanilla `PathType.isForState`, in the order of the enum
+        for (tag, path_type) in [
+            (&tag::Block::MINECRAFT_PATHFINDING_OPEN, PathType::Open),
+            (
+                &tag::Block::MINECRAFT_PATHFINDING_DROP_DOWN,
+                PathType::DropDown,
+            ),
+            (
+                &tag::Block::MINECRAFT_PATHFINDING_POWDER_SNOW,
+                PathType::PowderSnow,
+            ),
+            (&tag::Block::MINECRAFT_PATHFINDING_RAILS, PathType::Rail),
+            (
+                &tag::Block::MINECRAFT_PATHFINDING_DAMAGING,
+                PathType::DamageOther,
+            ),
+            (&tag::Block::MINECRAFT_PATHFINDING_LEAVES, PathType::Leaves),
+            (&tag::Block::MINECRAFT_PATHFINDING_STICKY, PathType::Sticky),
+            (
+                &tag::Block::MINECRAFT_PATHFINDING_AVOID_IN_AIR,
+                PathType::AvoidInAir,
+            ),
+            (
+                &tag::Block::MINECRAFT_PATHFINDING_DAMAGE_CAUTIOUS,
+                PathType::DamageCautious,
+            ),
+        ] {
+            if block.has_tag(tag) {
+                return path_type;
+            }
         }
 
         let fluid = Fluid::from_state_id(state_id);
@@ -143,14 +144,6 @@ impl PathfindingContext {
             } else {
                 PathType::DoorWoodClosed
             };
-        }
-
-        if block.has_tag(&tag::Block::MINECRAFT_RAILS) {
-            return PathType::Rail;
-        }
-
-        if block.has_tag(&tag::Block::MINECRAFT_LEAVES) {
-            return PathType::Leaves;
         }
 
         if block.has_tag(&tag::Block::MINECRAFT_FENCES)
@@ -193,10 +186,10 @@ impl PathfindingContext {
                 }
                 PathType::DamageFire => PathType::DamageFire,
                 PathType::DamageOther => PathType::DamageOther,
-                PathType::StickyHoney => PathType::StickyHoney,
+                PathType::Sticky => PathType::Sticky,
                 PathType::PowderSnow => PathType::DangerPowderSnow,
                 PathType::DamageCautious => PathType::DamageCautious,
-                PathType::Trapdoor => PathType::DangerTrapdoor,
+                PathType::DropDown => PathType::OnTopOfDropDown,
                 _ => self.get_node_type_from_neighbors(pos, PathType::Walkable),
             };
         }

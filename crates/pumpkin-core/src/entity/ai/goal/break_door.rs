@@ -169,18 +169,16 @@ impl Goal for BreakDoorGoal {
                 }
             }
             world.set_block_state(&door_pos, BlockStateId::AIR, BlockFlags::NOTIFY_ALL);
-            world.sync_world_event(
-                WorldEvent::SoundZombieDoorCrash,
-                self.door_interact_goal.door_pos,
-                0,
-            );
+            if !mob.get_entity().is_silent() {
+                world.sync_world_event(
+                    WorldEvent::SoundZombieDoorCrash,
+                    self.door_interact_goal.door_pos,
+                    0,
+                );
+            }
             // Vanilla reads the state after `removeBlock`: air, so no break particles.
             let (_, block_state_id) = world.get_block_and_state_id(&door_pos);
-            world.sync_world_event(
-                WorldEvent::ParticlesAndSoundDestroyBlock,
-                door_pos,
-                i32::from(block_state_id.as_u16()),
-            );
+            world.play_destroy_block_effects(mob.get_entity(), door_pos, block_state_id);
         }
     }
 

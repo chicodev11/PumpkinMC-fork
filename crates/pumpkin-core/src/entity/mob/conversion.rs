@@ -183,6 +183,10 @@ fn convert_common(from: &dyn Mob, to: &dyn Mob, params: ConversionParams) {
             .store(from_data.forced_age_timer.load(Relaxed), Relaxed);
     }
 
+    if let (Some(from), Some(to)) = (from.as_bucketable(), to.as_bucketable()) {
+        to.set_from_bucket(from.is_from_bucket());
+    }
+
     if params.preserve_can_pick_up_loot {
         to_mob.set_can_pick_up_loot(from_mob.can_pick_up_loot());
     }

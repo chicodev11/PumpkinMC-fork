@@ -401,7 +401,7 @@ impl FishingBobberEntity {
         let hit = get_hit_result_on_move_vector(
             caller,
             |other| {
-                (other.can_be_hit_by_projectile() && self.owner.can_hit(&world, other.get_entity()))
+                (other.can_be_hit_by_projectile() && self.owner.can_hit(&world, other))
                     || (other.get_entity().is_alive()
                         && other.get_entity().entity_type == &EntityType::ITEM)
             },
@@ -511,7 +511,10 @@ impl FishingBobberEntity {
                 let x = pos.x + f64::from(sin * hooked_in as f32 * 0.1);
                 let y = f64::from(pos.y.floor() as f32 + 1.0);
                 let z = pos.z + f64::from(cos * hooked_in as f32 * 0.1);
-                if world.get_block(&BlockPos::floored(x, y - 1.0, z)) == &Block::WATER {
+                if world.is_fluid_source_of(
+                    &BlockPos::floored(x, y - 1.0, z),
+                    &tag::Fluid::MINECRAFT_WATER,
+                ) {
                     if rng.random::<f32>() < 0.15 {
                         world.spawn_particle(
                             Vector3::new(x, y - 0.1, z),
@@ -577,7 +580,10 @@ impl FishingBobberEntity {
                 let x = pos.x + f64::from(radians.sin() * distance) * 0.1;
                 let y = f64::from(pos.y.floor() as f32 + 1.0);
                 let z = pos.z + f64::from(radians.cos() * distance) * 0.1;
-                if world.get_block(&BlockPos::floored(x, y - 1.0, z)) == &Block::WATER {
+                if world.is_fluid_source_of(
+                    &BlockPos::floored(x, y - 1.0, z),
+                    &tag::Fluid::MINECRAFT_WATER,
+                ) {
                     world.spawn_particle(
                         Vector3::new(x, y, z),
                         Vector3::new(0.1, 0.0, 0.1),

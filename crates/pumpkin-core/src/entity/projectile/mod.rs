@@ -183,7 +183,7 @@ impl ThrownItemEntity {
     }
 
     fn can_hit_entity(&self, world: &World, other: &dyn EntityBase) -> bool {
-        other.can_be_hit_by_projectile() && self.owner.can_hit(world, other.get_entity())
+        other.can_be_hit_by_projectile() && self.owner.can_hit(world, other)
     }
 
     const fn get_entity(&self) -> &Entity {
@@ -345,6 +345,8 @@ impl HurtingProjectile {
     /// Inertia of fireballs and wither skulls that aren't dangerous.
     pub const INERTIA: f64 = 0.95;
     pub const LIQUID_INERTIA: f64 = 0.8;
+    /// How far above the top of the world it lives.
+    const MAX_HEIGHT_ABOVE_WORLD: i32 = 30;
 
     #[must_use]
     pub const fn new(projectile: ThrownItemEntity, acceleration_power: f64) -> Self {
@@ -391,7 +393,8 @@ impl HurtingProjectile {
     }
 
     /// Moves the projectile one tick and handles what it hits. `should_burn` keeps it on fire,
-    /// `can_hit` narrows down the entities it can hit.
+    /// `can_hit` narrows down the entities it can hit. `kill_from_height` runs before it is
+    /// removed far above the world.
     pub fn process_tick(
         &self,
         caller: &dyn EntityBase,
@@ -400,6 +403,7 @@ impl HurtingProjectile {
         liquid_inertia: f64,
         should_burn: bool,
         can_hit: impl Fn(&dyn EntityBase) -> bool,
+        kill_from_height: impl FnOnce(),
     ) {
         let entity = self.get_entity();
         entity.tick(caller, server);
@@ -419,6 +423,12 @@ impl HurtingProjectile {
 
         let world = entity.world.load();
         if !world.is_loaded(&entity.block_pos.load()) {
+            entity.remove();
+            return;
+        }
+        // Vanilla `killIfTooHigh`
+        if entity.block_pos.load().0.y > world.get_top_y() + Self::MAX_HEIGHT_ABOVE_WORLD {
+            kill_from_height();
             entity.remove();
             return;
         }
@@ -538,7 +548,7 @@ pub fn may_break(projectile: &dyn EntityBase, world: &World) -> bool {
         .and_then(|owner| owner.get(world));
     let adventure = match owner.as_ref().map(|owner| owner.get_player()) {
         Some(Some(player)) => player.gamemode.load() == GameMode::Adventure,
-        Some(None) => false,
+        Some(None) => return world.level_info.load().game_rules.mob_griefing,
         None => world.server.upgrade().is_some_and(|server| {
             server
                 .defaultgamemode

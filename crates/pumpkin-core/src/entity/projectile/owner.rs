@@ -197,9 +197,7 @@ impl ProjectileOwner {
             .expand_all(1.0);
         let root = owner.get_entity().get_root_vehicle();
         !Self::any_self_or_passenger(root.as_deref().unwrap_or(owner), &|entity| {
-            !entity.is_spectator()
-                && entity.can_hit()
-                && entity.get_entity().bounding_box.load().intersects(&area)
+            entity.get_entity().bounding_box.load().intersects(&area)
         })
     }
 
@@ -219,12 +217,12 @@ impl ProjectileOwner {
 
     /// Vanilla `canHitEntity` owner rule: the owner's vehicle group only once it has left.
     #[must_use]
-    pub fn can_hit(&self, world: &World, entity: &Entity) -> bool {
+    pub fn can_hit(&self, world: &World, entity: &dyn EntityBase) -> bool {
         self.left_owner.load(Relaxed)
             || self
                 .owner
                 .get(world)
-                .is_none_or(|owner| !owner.get_entity().is_passenger_of_same_vehicle(entity))
+                .is_none_or(|owner| !owner.is_part_of_same_entity_graph(entity))
     }
 
     pub fn write_nbt(&self, nbt: &mut NbtCompound) {

@@ -145,6 +145,7 @@ impl EntityBase for FireballEntity {
             HurtingProjectile::LIQUID_INERTIA,
             true,
             |_| true,
+            || {},
         );
     }
 

@@ -12,7 +12,7 @@ use pumpkin_data::entity::EntityType;
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::sound::{Sound, SoundCategory};
+use pumpkin_data::sound::Sound;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::boundingbox::{BoundingBox, EntityDimensions};
@@ -121,13 +121,7 @@ impl CamelEntity {
             if cooldown == 1
                 && let Some(sound) = entity.entity_type.dash_ready_sound
             {
-                entity.world.load().play_sound_fine(
-                    sound,
-                    SoundCategory::Neutral,
-                    &entity.block_pos.load().to_centered_f64(),
-                    1.0,
-                    1.0,
-                );
+                self.play_entity_sound(sound, 1.0, 1.0);
             }
         }
     }

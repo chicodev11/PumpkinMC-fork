@@ -1164,6 +1164,16 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         current_id
     }
 
+    /// Vanilla `Entity.getGraphRoot`: the root vehicle, for a dragon part that of its dragon.
+    fn graph_root_id(&self) -> i32 {
+        self.root_vehicle_id()
+    }
+
+    /// Vanilla `Entity.isPartOfSameEntityGraph`.
+    fn is_part_of_same_entity_graph(&self, other: &dyn EntityBase) -> bool {
+        self.graph_root_id() == other.graph_root_id()
+    }
+
     /// Vanilla `Entity.isPassengerOfSameVehicle`.
     fn is_passenger_of_same_vehicle(&self, other: &dyn EntityBase) -> bool {
         self.root_vehicle_id() == other.root_vehicle_id()
@@ -6341,7 +6351,7 @@ impl Entity {
     }
 
     pub fn spawn_at_location_with_offset(&self, stack: ItemStack, offset: Vector3<f64>) {
-        if stack.is_empty() {
+        if stack.is_empty() || stack.is_broken() {
             return;
         }
         if let Some(captured) = self

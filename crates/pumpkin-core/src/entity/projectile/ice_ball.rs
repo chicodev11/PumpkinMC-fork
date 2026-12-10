@@ -87,14 +87,29 @@ impl EntityBase for IceBallEntity {
         } = hit
         {
             let owner = self.thrown.owner.get(&world);
-            entity.damage_with_context(
+            let damage = self.damage();
+            let hurt = entity.damage_with_context(
                 entity.as_ref(),
-                self.damage(),
+                damage,
                 DamageType::THROWN,
                 Some(hit_pos),
                 Some(self),
                 owner.as_deref(),
             );
+            if hurt
+                && damage > 0.0
+                && entity.get_living_entity().is_some()
+                && let Some(weapon) = self.weapon_item()
+            {
+                crate::enchantment::EnchantmentHelper::on_projectile_post_attack(
+                    &world,
+                    self.get_entity(),
+                    owner.as_deref(),
+                    entity.as_ref(),
+                    &weapon,
+                    DamageType::THROWN,
+                );
+            }
         }
         world.send_entity_status(self.get_entity(), EntityStatus::Death, ActorEventID::Death);
         if !self.get_entity().is_silent() {

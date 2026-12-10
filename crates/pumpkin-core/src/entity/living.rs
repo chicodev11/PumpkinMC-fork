@@ -5262,7 +5262,7 @@ impl LivingEntity {
     /// when it doesn't block. A hit without damage can still be blocked (its knockback) when it
     /// comes from a weapon that knocks players back anyway.
     #[expect(clippy::too_many_arguments)]
-    fn apply_item_blocking(
+    pub(crate) fn apply_item_blocking(
         &self,
         caller: &dyn EntityBase,
         world: &crate::world::World,
@@ -6278,8 +6278,7 @@ impl LivingEntity {
             return false;
         }
         let bounding_box = BoundingBox::new_from_pos(x, y, z, &entity.entity_dimension.load());
-        if !world.is_space_empty(bounding_box)
-            || !world.no_entity_collision(caller, bounding_box)
+        if !world.no_collision_at(x, z, bounding_box)
             || world.contains_any_liquid(bounding_box)
             || BlockPos::iterate(bounding_box.min_block_pos(), bounding_box.max_block_pos())
                 .any(|pos| is_invalid(world.get_block(&pos)))

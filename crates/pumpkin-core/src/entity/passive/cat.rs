@@ -586,6 +586,12 @@ impl Mob for CatEntity {
                     if let Some(dye) = item_stack.get_data_component::<DyeImpl>()
                         && dye.color.id() != self.get_collar_color()
                     {
+                        let entity = self.get_entity();
+                        entity.world.load().play_sound(
+                            Sound::ItemDyeUse,
+                            SoundCategory::Players,
+                            &entity.pos.load(),
+                        );
                         self.set_collar_color(dye.color.id());
                         item_stack.decrement_unless_creative(player.gamemode.load(), 1);
                         self.mob_entity.set_persistence_required();

@@ -407,8 +407,8 @@ pub fn lands_on_trapdoor(mob: &dyn Mob, target_pos: BlockPos) -> bool {
     let world = entity.world.load_full();
     let target_is_air = world.get_block_state(&target_pos).is_air();
     let mut context = PathfindingContext::new(entity.block_pos.load().0, world);
-    context.get_land_node_type(target_pos.0) == PathType::Trapdoor
-        || (target_is_air && context.get_land_node_type(target_pos.down().0) == PathType::Trapdoor)
+    context.get_land_node_type(target_pos.0) == PathType::DropDown
+        || (target_is_air && context.get_land_node_type(target_pos.down().0) == PathType::DropDown)
 }
 
 /// Launch velocity reaching `target` at `angle` degrees, if one exists below the cap.

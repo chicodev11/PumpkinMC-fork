@@ -1,12 +1,10 @@
 use pumpkin_data::Block;
-use pumpkin_data::fluid::Fluid;
-use pumpkin_data::tag::{Tag, Taggable};
+use pumpkin_data::tag::Tag;
 use pumpkin_util::math::position::BlockPos;
 
 use super::super::BrainTick;
 use super::super::memory::{MemoryStatus, types};
 use super::{OneShot, utils};
-use crate::world::World;
 
 /// Ticks until the next search after one that ran (vanilla `nextOkStartTime = timestamp + 40`).
 const SEARCH_INTERVAL: i64 = 40;
@@ -17,12 +15,6 @@ const RETRY_DELAY: i64 = 20 + 2;
 /// `closerToCenterThan(position, 1.5)`).
 const TOO_CLOSE_DISTANCE: f64 = 1.5;
 const CLOSE_ENOUGH_DISTANCE: i32 = 0;
-
-/// Vanilla `getFluidState(pos).getType()`.
-fn fluid_type_at(world: &World, pos: &BlockPos) -> &'static Fluid {
-    // 26.4: one fluid per family
-    world.get_fluid(pos)
-}
 
 /// The first liquid block of `fluid_tag` around the mob, nearest by manhattan distance, on the
 /// way to which vanilla `TryFindLiquid` prefers one with air above it (the surface) over one
@@ -41,7 +33,7 @@ fn find_liquid(
         let is_liquid_block = block == &Block::WATER || block == &Block::LAVA;
         if (pos.0.x == origin.0.x && pos.0.z == origin.0.z)
             || !is_liquid_block
-            || !fluid_type_at(world, &pos).has_tag(fluid_tag)
+            || !world.is_fluid_source_of(&pos, fluid_tag)
         {
             continue;
         }
@@ -75,7 +67,7 @@ pub fn create(range: i32, speed_modifier: f32, fluid_tag: &'static Tag) -> OneSh
         ],
         move |tick| {
             let origin = tick.mob.get_entity().block_pos.load();
-            if fluid_type_at(tick.world, &origin).has_tag(fluid_tag) {
+            if tick.world.is_fluid_source_of(&origin, fluid_tag) {
                 return false;
             }
             if tick.time < next_ok_start_time {
@@ -113,6 +105,7 @@ mod tests {
     use crate::entity::ai::brain::activity::ActivityData;
     use crate::entity::ai::test_support::world;
     use crate::entity::passive::cow::CowEntity;
+    use crate::world::World;
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 
