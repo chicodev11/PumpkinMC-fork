@@ -1298,10 +1298,7 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         } else {
             // Vanilla `Entity.kill`: `remove(KILLED)` and an `entity_die` game event.
             let entity = self.get_entity();
-            entity.world.load().emit_game_event(
-                pumpkin_data::game_event::GameEvent::EntityDie.name(),
-                entity.pos.load(),
-            );
+            entity.emit_die_event(caller);
             entity.remove();
         }
     }
@@ -1830,6 +1827,9 @@ pub struct Entity {
     pub age: AtomicI32,
     /// Vanilla `tickCount`: ticks since the entity was created.
     pub tick_count: AtomicI32,
+    /// Vanilla `lastDamageSource` of a killed armor stand or `BlockAttachedEntity`: the id of
+    /// the attacker, if the damage had one.
+    pub destroyed_by: AtomicCell<Option<Option<i32>>>,
 
     pub current_biome: ArcSwap<&'static Biome>,
     pub last_biome_update_pos: AtomicCell<BlockPos>,
@@ -2167,6 +2167,7 @@ impl Entity {
             blocks_building: false,
             silent: AtomicBool::new(false),
             air_supply: AtomicI32::new(breath::MAX_AIR),
+            destroyed_by: AtomicCell::new(None),
             has_no_gravity: AtomicBool::new(false),
             scoreboard_tags: std::sync::Mutex::new(HashSet::new()),
             no_physics: AtomicBool::new(false),
@@ -4730,6 +4731,28 @@ impl Entity {
     /// Removes the `Entity` from their current `World`
     pub fn remove(&self) {
         self.world.load().remove_entity(self);
+    }
+
+    /// The `entity_die` game event of vanilla `Entity.kill`, sent while `caller` can still be
+    /// found in the world.
+    pub fn emit_die_event(&self, caller: &dyn EntityBase) {
+        self.world.load().emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::EntityDie.name(),
+            self.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(caller),
+            },
+        );
+    }
+
+    /// Vanilla `kill(ServerLevel, DamageSource)`: remembers who did it for the sculk listeners,
+    /// then dies.
+    pub fn kill_by(&self, caller: &dyn EntityBase, attacker: Option<&dyn EntityBase>) {
+        self.destroyed_by.store(Some(
+            attacker.map(|attacker| attacker.get_entity().entity_id),
+        ));
+        self.emit_die_event(caller);
+        self.remove();
     }
 
     /// Vanilla `ClientboundAddEntityPacket(entity, serverEntity)`: tracker, not live.

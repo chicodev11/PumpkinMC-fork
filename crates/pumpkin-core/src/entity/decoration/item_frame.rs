@@ -593,10 +593,13 @@ impl EntityBase for ItemFrameEntity {
                 return false;
             }
             self.drop_item(attacker, true);
-            self.entity.remove();
+            self.entity.kill_by(self, attacker);
             return true;
         }
 
+        if self.entity.is_invulnerable_to(&damage_type, attacker) {
+            return false;
+        }
         let has_item = !self.get_item().is_empty();
         let is_explosion =
             damage_type == DamageType::EXPLOSION || damage_type == DamageType::PLAYER_EXPLOSION;
@@ -605,12 +608,14 @@ impl EntityBase for ItemFrameEntity {
             self.drop_item(attacker, false);
             self.entity.play_sound(self.get_remove_item_sound());
         } else {
-            if super::fire_hanging_break(&self.entity, source) {
+            if super::is_mob_griefing_denied(&self.entity, attacker)
+                || super::fire_hanging_break(&self.entity, source)
+            {
                 return false;
             }
             self.drop_item(attacker, true);
             self.entity.play_sound(self.get_break_sound());
-            self.entity.remove();
+            self.entity.kill_by(self, attacker);
         }
         true
     }

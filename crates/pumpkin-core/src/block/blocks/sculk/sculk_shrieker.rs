@@ -6,11 +6,11 @@ use crate::block::{
     BlockBehaviour, BlockMetadata, GetStateForNeighborUpdateArgs, OnEntityStepArgs, OnPlaceArgs,
     OnScheduledTickArgs, PlacedArgs,
 };
-use crate::entity::Entity;
 use crate::entity::mob::warden::WardenEntity;
 use crate::entity::mob::warden_spawn_tracker::{MAX_WARNING_LEVEL, WardenSpawnTracker};
 use crate::entity::player::Player;
 use crate::entity::spawn_util::{SpawnStrategy, try_spawn_mob};
+use crate::entity::{Entity, EntityBase};
 use crate::world::World;
 use pumpkin_data::{
     Block, BlockId, BlockStateId,
@@ -43,17 +43,37 @@ impl BlockMetadata for SculkShriekerBlock {
 }
 
 impl SculkShriekerBlock {
-    /// Vanilla `tryGetPlayer`: the player, or the player riding the entity.
-    pub fn try_get_player(world: &World, entity: &Entity) -> Option<Arc<Player>> {
+    /// Vanilla `tryGetPlayer`: the player, the player riding the entity, the owner of a
+    /// projectile or thrown item, or whoever broke an armor stand or hanging entity.
+    pub fn try_get_player(world: &World, source: &dyn EntityBase) -> Option<Arc<Player>> {
+        let entity = source.get_entity();
         if let Some(player) = world.get_player_by_id(entity.entity_id) {
             return Some(player);
         }
-        let passengers = entity
+        let rider = entity
             .passengers
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let rider = passengers.first()?;
-        world.get_player_by_id(rider.get_entity().entity_id)
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .first()
+            .map(|rider| rider.get_entity().entity_id);
+        if let Some(player) = rider.and_then(|rider| world.get_player_by_id(rider)) {
+            return Some(player);
+        }
+        if let Some(owner) = source.get_owner_entity()
+            && owner.get_player().is_some()
+        {
+            return world.get_player_by_id(owner.get_entity().entity_id);
+        }
+        world.get_player_by_id(Self::last_damaging_entity(entity)?)
+    }
+
+    /// Vanilla `getLastDamagingEntity`: the id of the entity that destroyed an armor stand or
+    /// hanging entity (`None` when nothing living did), or of the entity itself.
+    pub fn last_damaging_entity(entity: &Entity) -> Option<i32> {
+        match entity.destroyed_by.load() {
+            None => Some(entity.entity_id),
+            Some(id) => id,
+        }
     }
 
     fn with_shrieker<R>(
@@ -226,7 +246,7 @@ impl BlockBehaviour for SculkShriekerBlock {
     }
 
     fn on_entity_step(&self, args: OnEntityStepArgs<'_>) {
-        if let Some(player) = Self::try_get_player(args.world, args.entity.get_entity()) {
+        if let Some(player) = Self::try_get_player(args.world, args.entity) {
             Self::try_shriek(args.world, args.position, &player);
         }
     }

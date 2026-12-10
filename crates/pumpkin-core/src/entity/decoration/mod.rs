@@ -53,6 +53,21 @@ pub fn hanging_survives(
     })
 }
 
+/// Vanilla `BlockAttachedEntity.hurtServer`: mobs can't break it without `mobGriefing`.
+pub fn is_mob_griefing_denied(
+    entity: &crate::entity::Entity,
+    attacker: Option<&dyn crate::entity::EntityBase>,
+) -> bool {
+    attacker.is_some_and(|attacker| attacker.get_mob().is_some())
+        && !entity
+            .world
+            .load()
+            .level_info
+            .load()
+            .game_rules
+            .mob_griefing
+}
+
 /// Bukkit `HangingBreakByEntityEvent` (when something broke it) and `HangingBreakEvent`.
 /// Returns `true` when a plugin cancelled the break, so the entity stays.
 pub fn fire_hanging_break(

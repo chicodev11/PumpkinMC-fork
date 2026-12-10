@@ -277,7 +277,7 @@ impl CushionEntity {
             return false;
         }
         if !entity.is_removed() {
-            self.kill(caller);
+            entity.kill_by(caller, attacker);
             entity.mark_hurt();
             self.drop_item(attacker);
         }

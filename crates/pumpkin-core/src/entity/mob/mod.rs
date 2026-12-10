@@ -2053,6 +2053,9 @@ pub trait Mob: EntityBase + Send + Sync {
         None
     }
 
+    /// Vanilla `LivingEntity.onChangedBlock` overrides, after the enchantments.
+    fn on_changed_block(&self, _world: &Arc<World>) {}
+
     fn can_shear_equipment(&self, _player: &Player) -> bool {
         !self.get_entity().has_passengers()
     }

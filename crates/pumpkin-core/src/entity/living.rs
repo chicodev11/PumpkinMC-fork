@@ -698,6 +698,9 @@ impl LivingEntity {
     /// equipped item (Frost Walker, Soul Speed).
     pub fn on_changed_block(&self, caller: &dyn EntityBase, _pos: BlockPos) {
         crate::enchantment::EnchantmentHelper::run_location_changed_effects(caller, self);
+        if let Some(mob) = caller.get_mob() {
+            mob.on_changed_block(&self.entity.world.load_full());
+        }
     }
 
     /// Vanilla `EntityEquipment.tick` from `LivingEntity.aiStep`: `Item.inventoryTick` for

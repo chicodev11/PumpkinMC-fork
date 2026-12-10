@@ -229,7 +229,8 @@ impl PaintingEntity {
         )
     }
 
-    fn drop_and_remove(&self, caused_by: Option<&dyn EntityBase>) {
+    /// `killed` is this painting when damage breaks it, and `None` when it merely pops off.
+    fn drop_and_remove(&self, killed: Option<&dyn EntityBase>, caused_by: Option<&dyn EntityBase>) {
         let entity = &self.entity;
         if super::fire_hanging_break(entity, caused_by) {
             return;
@@ -251,7 +252,11 @@ impl PaintingEntity {
             world.drop_stack(&entity.block_pos.load(), ItemStack::new(1, &Item::PAINTING));
         }
 
-        entity.remove();
+        if let Some(this) = killed {
+            entity.kill_by(this, caused_by);
+        } else {
+            entity.remove();
+        }
     }
 }
 
@@ -266,7 +271,7 @@ impl EntityBase for PaintingEntity {
         if ticks >= super::SURVIVAL_CHECK_INTERVAL {
             self.ticks_since_last_check.store(0, Ordering::Relaxed);
             if !entity.is_removed() && !self.survives() {
-                self.drop_and_remove(None);
+                self.drop_and_remove(None, None);
             }
         }
     }
@@ -346,13 +351,20 @@ impl EntityBase for PaintingEntity {
         &self,
         _caller: &dyn EntityBase,
         _amount: f32,
-        _damage_type: DamageType,
+        damage_type: DamageType,
         _position: Option<Vector3<f64>>,
         source: Option<&dyn EntityBase>,
-        _cause: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
     ) -> bool {
+        // Vanilla `BlockAttachedEntity.hurtServer`
+        let attacker = cause.or(source);
+        if self.entity.is_invulnerable_to(&damage_type, attacker)
+            || super::is_mob_griefing_denied(&self.entity, attacker)
+        {
+            return false;
+        }
         // Vanilla `Painting.dropItem`: no drop only when a creative player broke it.
-        self.drop_and_remove(source);
+        self.drop_and_remove(Some(self), attacker);
         true
     }
 

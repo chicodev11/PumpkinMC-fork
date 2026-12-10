@@ -1580,9 +1580,13 @@ impl Mob for VillagerEntity {
         self.villager_mob_tick();
     }
 
-    fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
-        if item_stack.item == &Item::VILLAGER_SPAWN_EGG
-            || self.mob_entity.living_entity.is_dead_or_dying()
+    /// Vanilla `AbstractVillager.canShearEquipment`.
+    fn can_shear_equipment(&self, _player: &Player) -> bool {
+        false
+    }
+
+    fn mob_interact(&self, player: &Arc<Player>, _item_stack: &mut ItemStack) -> bool {
+        if self.mob_entity.living_entity.is_dead_or_dying()
             || self.is_trading.load(Ordering::Relaxed)
             || self.is_sleeping()
         {

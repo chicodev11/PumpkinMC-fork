@@ -17,6 +17,8 @@ struct SulfurCubeArchetypeJson {
     explosion: Option<ExplosionJson>,
     contact_damage: Option<ContactDamageJson>,
     knockback_modifiers: KnockbackModifiersJson,
+    #[serde(default)]
+    location_based_effects: serde_json::Value,
     sound_settings: SoundSettingsJson,
 }
 
@@ -81,6 +83,7 @@ pub fn build() -> TokenStream {
         archetypes.insert(stem, json);
     }
 
+    let mut generator = crate::loot_table::Generator::default();
     let mut const_defs = Vec::new();
     let mut all_archetypes = Vec::new();
 
@@ -176,6 +179,10 @@ pub fn build() -> TokenStream {
         let push_sound_cooldown = sound_settings.push_sound_cooldown;
 
         let buoyant = json.buoyant;
+        let location_based_effects = crate::enchantments::parse_conditional_entity_effects(
+            Some(&json.location_based_effects),
+            &mut generator,
+        );
 
         const_defs.push(quote! {
             pub const #const_ident: Self = Self {
@@ -185,6 +192,7 @@ pub fn build() -> TokenStream {
                 buoyant: #buoyant,
                 explosion: #explosion,
                 contact_damage: #contact_damage,
+                location_based_effects: #location_based_effects,
                 knockback_modifiers: SulfurCubeKnockbackModifiers {
                     horizontal_power: #horizontal_power,
                     vertical_power: #vertical_power,
@@ -199,15 +207,23 @@ pub fn build() -> TokenStream {
         });
     }
 
+    let predicates = generator.predicates;
+
     quote! {
         /* This file is generated. Do not edit manually. */
 
         use crate::attributes::Attributes;
         use crate::damage::DamageType;
         use crate::data_component_impl::Operation;
+        use crate::enchantment::{
+            ConditionalEffect, EnchantmentEntityEffect, LevelBasedValue, ReplaceDiskPredicate,
+        };
         use crate::sound::Sound;
         use crate::tag::Tag;
+        use pumpkin_util::loot_table::{LootCondition, LootEntityTarget, LootPredicateValue};
         use pumpkin_util::math::float_provider::FloatProvider;
+
+        #predicates
 
         pub struct SulfurCubeAttributeModifier {
             pub attribute: &'static Attributes,
@@ -249,6 +265,7 @@ pub fn build() -> TokenStream {
             pub buoyant: bool,
             pub explosion: Option<SulfurCubeExplosion>,
             pub contact_damage: Option<SulfurCubeContactDamage>,
+            pub location_based_effects: &'static [ConditionalEffect<EnchantmentEntityEffect>],
             pub knockback_modifiers: SulfurCubeKnockbackModifiers,
             pub sound_settings: SulfurCubeSoundSettings,
         }

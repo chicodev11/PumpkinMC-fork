@@ -31,6 +31,9 @@ pub(crate) struct VibrationInfo {
     pub(crate) pos: Vector3<f64>,
     pub(crate) source: Option<Uuid>,
     pub(crate) projectile_owner: Option<Uuid>,
+    /// Vanilla `VibrationInfo.entity`: the source itself, found even when it left the world
+    /// before the vibration arrives. Not saved.
+    pub(crate) source_entity: Option<Arc<dyn EntityBase>>,
 }
 
 impl VibrationInfo {
@@ -55,6 +58,7 @@ impl VibrationInfo {
             pos,
             source: nbt.get_uuid("source"),
             projectile_owner: nbt.get_uuid("projectile_owner"),
+            source_entity: None,
         })
     }
 
@@ -326,6 +330,8 @@ fn schedule_vibration<U: VibrationUser + ?Sized>(
                 projectile_owner: source
                     .and_then(EntityBase::get_projectile_owner)
                     .and_then(|owner| owner.owner().uuid()),
+                source_entity: source
+                    .and_then(|source| world.get_entity_by_uuid(source.get_entity().entity_uuid)),
             },
             time,
         ));
@@ -435,7 +441,7 @@ pub fn tick<U: VibrationUser + ?Sized>(user: &U) {
                 &world,
                 BlockPos::floored_v(event.pos),
                 event.event,
-                find(event.source),
+                event.source_entity.or_else(|| find(event.source)),
                 find(event.projectile_owner),
                 event.distance,
             );

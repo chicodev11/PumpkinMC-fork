@@ -10,9 +10,9 @@ use std::{collections::BTreeMap, fs};
 pub enum BlockStateCodecStruct {
     Name(String),
     Structured {
-        #[serde(rename = "Name")]
+        #[serde(rename = "Name", alias = "id")]
         name: String,
-        #[serde(rename = "Properties")]
+        #[serde(rename = "Properties", alias = "properties")]
         #[allow(dead_code)]
         properties: Option<BTreeMap<String, String>>,
     },

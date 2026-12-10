@@ -2,9 +2,37 @@
 use crate::attributes::Attributes;
 use crate::damage::DamageType;
 use crate::data_component_impl::Operation;
+use crate::enchantment::{
+    ConditionalEffect, EnchantmentEntityEffect, LevelBasedValue, ReplaceDiskPredicate,
+};
 use crate::sound::Sound;
 use crate::tag::Tag;
+use pumpkin_util::loot_table::{LootCondition, LootEntityTarget, LootPredicateValue};
 use pumpkin_util::math::float_provider::FloatProvider;
+static LOOT_PREDICATE_0: std::sync::LazyLock<LootPredicateValue> = std::sync::LazyLock::new(|| {
+    LootPredicateValue::Object(
+        [(
+            "minecraft:flags".to_owned(),
+            LootPredicateValue::Object(
+                [("is_on_ground".to_owned(), LootPredicateValue::Bool(true))]
+                    .into_iter()
+                    .collect(),
+            ),
+        )]
+        .into_iter()
+        .collect(),
+    )
+});
+static LOOT_PREDICATE_1: std::sync::LazyLock<LootPredicateValue> = std::sync::LazyLock::new(|| {
+    LootPredicateValue::Object(
+        [(
+            "minecraft:vehicle".to_owned(),
+            LootPredicateValue::Object([].into_iter().collect()),
+        )]
+        .into_iter()
+        .collect(),
+    )
+});
 pub struct SulfurCubeAttributeModifier {
     pub attribute: &'static Attributes,
     pub id: &'static str,
@@ -40,6 +68,7 @@ pub struct SulfurCubeArchetype {
     pub buoyant: bool,
     pub explosion: Option<SulfurCubeExplosion>,
     pub contact_damage: Option<SulfurCubeContactDamage>,
+    pub location_based_effects: &'static [ConditionalEffect<EnchantmentEntityEffect>],
     pub knockback_modifiers: SulfurCubeKnockbackModifiers,
     pub sound_settings: SulfurCubeSoundSettings,
 }
@@ -82,6 +111,7 @@ impl SulfurCubeArchetype {
         buoyant: true,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.105f32,
@@ -131,6 +161,43 @@ impl SulfurCubeArchetype {
         buoyant: false,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[ConditionalEffect {
+            effect: EnchantmentEntityEffect::ReplaceDisk {
+                radius: LevelBasedValue::Constant(3f32),
+                height: LevelBasedValue::Constant(1f32),
+                offset_x: 0i32,
+                offset_y: -1i32,
+                offset_z: 0i32,
+                predicate: Some(ReplaceDiskPredicate::AllOf(&[
+                    ReplaceDiskPredicate::MatchingBlockTag {
+                        offset: pumpkin_util::math::vector3::Vector3::new(0i32, 1i32, 0i32),
+                        tag: &crate::tag::Block::MINECRAFT_AIR,
+                    },
+                    ReplaceDiskPredicate::MatchingBlocks {
+                        offset: pumpkin_util::math::vector3::Vector3::new(0i32, 0i32, 0i32),
+                        blocks: &["minecraft:water"],
+                    },
+                    ReplaceDiskPredicate::MatchingFluids {
+                        offset: pumpkin_util::math::vector3::Vector3::new(0i32, 0i32, 0i32),
+                        fluids: &["minecraft:water"],
+                        source: Some(true),
+                    },
+                    ReplaceDiskPredicate::Unobstructed,
+                ])),
+                block_state: crate::Block::FROSTED_ICE.default_state,
+                trigger_game_event: Some(crate::game_event::GameEvent::BlockPlace),
+            },
+            requirements: Some(LootCondition::AllOf(&[
+                LootCondition::EntityProperties {
+                    target: LootEntityTarget::This,
+                    predicate: &LOOT_PREDICATE_0,
+                },
+                LootCondition::Inverted(&LootCondition::EntityProperties {
+                    target: LootEntityTarget::This,
+                    predicate: &LOOT_PREDICATE_1,
+                }),
+            ])),
+        }],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.6625f32,
             vertical_power: 0.09f32,
@@ -184,6 +251,7 @@ impl SulfurCubeArchetype {
             fuse: 120i32,
         }),
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.09f32,
@@ -233,6 +301,7 @@ impl SulfurCubeArchetype {
         buoyant: false,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.9125f32,
             vertical_power: 0.09f32,
@@ -282,6 +351,7 @@ impl SulfurCubeArchetype {
         buoyant: false,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.6625f32,
             vertical_power: 0.09f32,
@@ -331,6 +401,7 @@ impl SulfurCubeArchetype {
         buoyant: false,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.09f32,
@@ -384,6 +455,7 @@ impl SulfurCubeArchetype {
             amount: FloatProvider::Constant(1f32),
             attribute_to_source: false,
         }),
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.09f32,
@@ -433,6 +505,7 @@ impl SulfurCubeArchetype {
         buoyant: true,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.18f32,
@@ -482,6 +555,7 @@ impl SulfurCubeArchetype {
         buoyant: true,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.09f32,
@@ -531,6 +605,7 @@ impl SulfurCubeArchetype {
         buoyant: false,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.24f32,
@@ -580,6 +655,7 @@ impl SulfurCubeArchetype {
         buoyant: false,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.105f32,
@@ -629,6 +705,7 @@ impl SulfurCubeArchetype {
         buoyant: false,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.09f32,
@@ -678,6 +755,7 @@ impl SulfurCubeArchetype {
         buoyant: false,
         explosion: None,
         contact_damage: None,
+        location_based_effects: &[],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.4125f32,
             vertical_power: 0.09f32,

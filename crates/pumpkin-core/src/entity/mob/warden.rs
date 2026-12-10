@@ -18,6 +18,7 @@ use pumpkin_util::{GameMode, math::vector3::Vector3};
 
 use super::warden_ai;
 use super::warden_anger::{AngerLevel, AngerManagement};
+use crate::block::blocks::sculk::sculk_shrieker::SculkShriekerBlock;
 use crate::entity::{
     Entity, EntityBase,
     ai::brain::{Brain, BrainState, memory::PackedMemories, memory::types},
@@ -344,6 +345,7 @@ impl VibrationUser for WardenEntity {
             let pitch = self.mob_entity.living_entity.get_pitch();
             self.play_entity_sound(Sound::EntityWardenTendrilClicks, 5.0, pitch);
             let mut disturbance = pos;
+            let mut responsible = source.clone();
             if let Some(owner) = &projectile_owner {
                 let owner_pos = owner.get_entity().pos.load();
                 if entity.pos.load().squared_distance_to_vec(&owner_pos)
@@ -364,14 +366,26 @@ impl VibrationUser for WardenEntity {
                     Self::RECENT_PROJECTILE_TICK_THRESHOLD,
                 );
             } else if let Some(source) = &source {
-                self.increase_anger_at_default(brain, source.as_ref());
+                // A broken armor stand or hanging entity angers it at whoever broke it.
+                let last_damaging = SculkShriekerBlock::last_damaging_entity(source.get_entity())
+                    .filter(|id| *id != source.get_entity().entity_id)
+                    .and_then(|id| {
+                        world.get_entity_by_id(id).or_else(|| {
+                            world
+                                .get_player_by_id(id)
+                                .map(|player| player as Arc<dyn EntityBase>)
+                        })
+                    });
+                let angered_at = last_damaging.unwrap_or_else(|| source.clone());
+                self.increase_anger_at_default(brain, angered_at.as_ref());
+                responsible = Some(angered_at);
             }
             if !self.anger_level_in(brain).is_angry() {
                 let active = self
                     .anger()
                     .get_active_entity(|entity| self.can_target_entity(entity));
                 let source_is_active = |active: &Arc<dyn EntityBase>| {
-                    source.as_ref().is_some_and(|source| {
+                    responsible.as_ref().is_some_and(|source| {
                         active.get_entity().entity_id == source.get_entity().entity_id
                     })
                 };

@@ -754,7 +754,7 @@ fn parse_value_effect(val: &serde_json::Value) -> TokenStream {
     }
 }
 
-fn parse_conditional_entity_effects(
+pub fn parse_conditional_entity_effects(
     val: Option<&serde_json::Value>,
     generator: &mut LootConditionGenerator,
 ) -> TokenStream {
@@ -902,9 +902,9 @@ fn parse_block_state(v: &serde_json::Value) -> TokenStream {
         v
     };
     let name = state_val
-        .get("Name")
+        .get("id")
         .and_then(|n| n.as_str())
-        .unwrap_or("minecraft:air");
+        .expect("block state without an id");
     let name_stripped = name.strip_prefix("minecraft:").unwrap_or(name);
     let block_ident = format_ident!("{}", name_stripped.to_shouty_snake_case());
     quote! {
@@ -1003,10 +1003,22 @@ fn parse_single_replace_disk_predicate(v: &serde_json::Value) -> TokenStream {
                 }
                 _ => quote! { &[] },
             };
+            let source = v
+                .get("state")
+                .and_then(|state| state.get("source"))
+                .and_then(|source| source.as_str())
+                .map_or_else(
+                    || quote! { None },
+                    |source| {
+                        let source = source == "true";
+                        quote! { Some(#source) }
+                    },
+                );
             quote! {
                 ReplaceDiskPredicate::MatchingFluids {
                     offset: pumpkin_util::math::vector3::Vector3::new(#offset_x, #offset_y, #offset_z),
                     fluids: #fluids_token,
+                    source: #source,
                 }
             }
         }
@@ -1462,6 +1474,7 @@ pub fn build() -> TokenStream {
             MatchingFluids {
                 offset: pumpkin_util::math::vector3::Vector3<i32>,
                 fluids: &'static [&'static str],
+                source: Option<bool>,
             },
             Unobstructed,
             AllOf(&'static [ReplaceDiskPredicate]),

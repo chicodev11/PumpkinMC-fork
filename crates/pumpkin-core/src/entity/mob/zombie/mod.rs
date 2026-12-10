@@ -650,23 +650,39 @@ impl ZombieEntityBase {
     pub fn write_nbt(&self, nbt: &mut NbtCompound) {
         nbt.put_bool("IsBaby", self.is_baby());
         nbt.put_bool("CanBreakDoors", self.can_break_doors());
-        self.drowning.write_nbt(
-            nbt,
-            self.mob_entity.living_entity.entity.is_submerged_in_water(),
-        );
-        self.freezing.write_nbt(
-            nbt,
-            self.mob_entity.living_entity.entity.is_in_powder_snow(),
-        );
+        let entity = &self.mob_entity.living_entity.entity;
+        if Self::converts_in_water(entity.entity_type) {
+            self.drowning.write_nbt(nbt, entity.is_submerged_in_water());
+        }
+        if Self::converts_when_freezing(entity.entity_type) {
+            self.freezing.write_nbt(nbt, entity.is_in_powder_snow());
+        }
+    }
+
+    /// Vanilla `Zombie.convertsInWater` and its overrides.
+    fn converts_in_water(entity_type: &EntityType) -> bool {
+        entity_type == &EntityType::ZOMBIE
+            || entity_type == &EntityType::HUSK
+            || entity_type == &EntityType::FROSTBITE
+    }
+
+    /// Vanilla `Zombie.convertsWhenFreezing` and its overrides.
+    fn converts_when_freezing(entity_type: &EntityType) -> bool {
+        entity_type == &EntityType::ZOMBIE
+            || entity_type == &EntityType::HUSK
+            || entity_type == &EntityType::DROWNED
     }
 
     pub fn read_nbt(&self, mob: &dyn Mob, nbt: &NbtCompound) {
         self.set_baby(nbt.get_bool("IsBaby").unwrap_or(false));
         self.set_can_break_doors(nbt.get_bool("CanBreakDoors").unwrap_or(false), mob);
-        self.drowning
-            .read_nbt(&self.mob_entity.living_entity.entity, nbt);
-        self.freezing
-            .read_nbt(&self.mob_entity.living_entity.entity, nbt);
+        let entity = &self.mob_entity.living_entity.entity;
+        if Self::converts_in_water(entity.entity_type) {
+            self.drowning.read_nbt(entity, nbt);
+        }
+        if Self::converts_when_freezing(entity.entity_type) {
+            self.freezing.read_nbt(entity, nbt);
+        }
     }
 }
 

@@ -858,7 +858,7 @@ impl EnchantmentHelper {
     /// Vanilla `EnchantmentLocationBasedEffect.onChangedBlock`: attributes only go on when the
     /// effect becomes active; entity effects run every time.
     #[allow(clippy::too_many_arguments)]
-    fn location_effect_changed(
+    pub(crate) fn location_effect_changed(
         world: &Arc<World>,
         level: i32,
         effect: &EnchantmentEntityEffect,
@@ -913,7 +913,7 @@ impl EnchantmentHelper {
     }
 
     /// Vanilla `EnchantmentLocationBasedEffect.onDeactivated`: only attributes undo anything.
-    fn location_effect_deactivated(
+    pub(crate) fn location_effect_deactivated(
         effect: &EnchantmentEntityEffect,
         living: &LivingEntity,
         slot: &EquipmentSlot,

@@ -3319,6 +3319,20 @@ impl World {
         true
     }
 
+    /// Vanilla `UnobstructedPredicate`: no building-blocking entity inside the block at `pos`.
+    pub fn is_block_space_unobstructed(&self, pos: &BlockPos) -> bool {
+        let bounds = BoundingBox::from_block(pos);
+        let blocks = |other: &Entity| !other.is_removed() && other.blocks_building;
+        !self
+            .get_entities_at_box(&bounds)
+            .iter()
+            .any(|other| blocks(other.get_entity()))
+            && !self
+                .get_players_at_box(&bounds)
+                .iter()
+                .any(|player| blocks(player.get_entity()))
+    }
+
     /// No other entity that blocks building overlaps `entity`, ignoring its own vehicle group.
     pub fn is_unobstructed(&self, entity: &Entity) -> bool {
         let bounds = entity.bounding_box.load();

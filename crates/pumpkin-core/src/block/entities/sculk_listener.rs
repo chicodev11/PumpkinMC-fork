@@ -178,7 +178,7 @@ impl VibrationUser for SculkListener {
                 self.block(world).id == BlockId::SCULK_SHRIEKER
                     && !SculkShriekerLikeProperties::from_state_id(state.id).shrieking
                     && context.source_entity.is_some_and(|source| {
-                        SculkShriekerBlock::try_get_player(world, source.get_entity()).is_some()
+                        SculkShriekerBlock::try_get_player(world, source).is_some()
                     })
             }
             SculkListenerKind::Sensor | SculkListenerKind::CalibratedSensor => {
@@ -226,9 +226,9 @@ impl VibrationUser for SculkListener {
         }
         match self.kind {
             SculkListenerKind::Shrieker => {
-                if let Some(player) = source.and_then(|source| {
-                    SculkShriekerBlock::try_get_player(world, source.get_entity())
-                }) {
+                if let Some(player) = source
+                    .and_then(|source| SculkShriekerBlock::try_get_player(world, source.as_ref()))
+                {
                     SculkShriekerBlock::try_shriek(world, &self.pos, &player);
                 }
             }

@@ -32,6 +32,7 @@ use pumpkin_util::text::TextComponent;
 use rand::RngExt;
 
 use crate::block::blocks::redstone::block_receives_redstone_power;
+use crate::enchantment::EnchantmentHelper;
 use crate::entity::ageable::{AgeableData, AgeableMob, get_speed_up_seconds_when_feeding};
 use crate::entity::ai::control::look_control::LookControl;
 use crate::entity::ai::control::{Control, LookControlTrait, MoveControlTrait};
@@ -55,6 +56,7 @@ use crate::entity::{Entity, EntityBase};
 use crate::plugin::api::events::player::player_shear_entity::PlayerShearEntityEvent;
 use crate::world::ExplosionInteraction;
 use crate::world::World;
+use crate::world::loot::{LootContextParameters, test_loot_condition};
 
 const PASSENGER_SINK_PER_SIZE: f64 = 0.015_625;
 const PICKUP_TIMER_DURATION: i32 = 100;
@@ -218,6 +220,8 @@ pub struct SulfurCubeEntity {
     from_bucket: AtomicBool,
     fuse: AtomicI32,
     archetype: Mutex<ArchetypeState>,
+    /// Vanilla `activeLocationDependentEffects`: the archetype and the index of its effect.
+    active_location_effects: Mutex<Vec<(&'static SulfurCubeArchetype, usize)>>,
     last_body_item: Mutex<ItemStack>,
     this: Weak<Self>,
 }
@@ -234,6 +238,7 @@ impl SulfurCubeEntity {
             from_bucket: AtomicBool::new(false),
             fuse: AtomicI32::new(-1),
             archetype: Mutex::new(ArchetypeState::default()),
+            active_location_effects: Mutex::new(Vec::new()),
             last_body_item: Mutex::new(ItemStack::EMPTY.clone()),
             this: this.clone(),
         });
@@ -394,6 +399,91 @@ impl SulfurCubeEntity {
         self.on_body_item_changed(&previous, &current);
     }
 
+    /// Runs every location-based effect of `archetypes` whose requirements hold, and turns the
+    /// others off.
+    fn run_location_effects(
+        &self,
+        world: &Arc<World>,
+        archetypes: &[&'static SulfurCubeArchetype],
+    ) {
+        let living = &self.mob_entity.living_entity;
+        let position = living.entity.pos.load();
+        for archetype in archetypes {
+            for (index, effect) in archetype.location_based_effects.iter().enumerate() {
+                let is_this = |(active, i): &(&'static SulfurCubeArchetype, usize)| {
+                    active.name == archetype.name && *i == index
+                };
+                let was_active = self
+                    .active_location_effects
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .iter()
+                    .any(is_this);
+                let params = LootContextParameters {
+                    world: Some(world),
+                    this_entity: Some(self),
+                    position: Some(position),
+                    enchantment_level: Some(1),
+                    enchantment_active: Some(was_active),
+                    ..Default::default()
+                };
+                let matches = effect
+                    .requirements
+                    .is_none_or(|requirements| test_loot_condition(requirements, &params));
+                if matches {
+                    EnchantmentHelper::location_effect_changed(
+                        world,
+                        1,
+                        &effect.effect,
+                        self,
+                        living,
+                        &EquipmentSlot::BODY,
+                        position,
+                        !was_active,
+                    );
+                }
+                if matches != was_active {
+                    let mut active = self
+                        .active_location_effects
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    if matches {
+                        active.push((archetype, index));
+                    } else {
+                        active.retain(|entry| !is_this(entry));
+                        drop(active);
+                        EnchantmentHelper::location_effect_deactivated(
+                            &effect.effect,
+                            living,
+                            &EquipmentSlot::BODY,
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// The location effects of the old body item stop and those only the new one has start.
+    fn change_location_effects(&self, previous: &ItemStack, current: &ItemStack) {
+        let stopped = std::mem::take(
+            &mut *self
+                .active_location_effects
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
+        for (archetype, index) in stopped {
+            EnchantmentHelper::location_effect_deactivated(
+                &archetype.location_based_effects[index].effect,
+                &self.mob_entity.living_entity,
+                &EquipmentSlot::BODY,
+            );
+        }
+        let started: Vec<_> = matching_archetypes(current)
+            .filter(|new| matching_archetypes(previous).all(|old| old.name != new.name))
+            .collect();
+        self.run_location_effects(&self.get_entity().world.load_full(), &started);
+    }
+
     fn on_body_item_changed(&self, previous: &ItemStack, current: &ItemStack) {
         if current.is_empty() {
             self.register_goals();
@@ -466,6 +556,8 @@ impl SulfurCubeEntity {
                 touched,
             );
         }
+
+        self.change_location_effects(previous, current);
     }
 
     pub(crate) fn can_explode(&self) -> bool {
@@ -581,7 +673,7 @@ impl SulfurCubeEntity {
     }
 
     pub(crate) fn equip_item(&self, held_item: &ItemStack) -> bool {
-        if AgeableMob::is_baby(self) {
+        if AgeableMob::is_baby(self) || self.is_primed() {
             return false;
         }
         if self.has_body_item() {
@@ -807,11 +899,16 @@ impl Shearable for SulfurCubeEntity {
     }
 
     fn ready_for_shearing(&self) -> bool {
-        self.has_body_item()
+        self.has_body_item() && !self.is_primed()
     }
 }
 
 impl Mob for SulfurCubeEntity {
+    fn on_changed_block(&self, world: &Arc<World>) {
+        let archetypes: Vec<_> = matching_archetypes(&self.body_item()).collect();
+        self.run_location_effects(world, &archetypes);
+    }
+
     fn as_shearable(&self) -> Option<&dyn Shearable> {
         Some(self)
     }
@@ -1198,9 +1295,27 @@ impl Mob for SulfurCubeEntity {
         }
 
         self.prime_time(false);
+        let sound_pos = self.get_entity().block_pos.load().to_centered_f64();
+        let mut rng = rand::rng();
         if item.id == Item::FLINT_AND_STEEL.id {
+            let pitch = rng.random::<f32>().mul_add(0.4, 0.8);
+            world.play_sound_fine(
+                Sound::ItemFlintandsteelUse,
+                SoundCategory::Players,
+                &sound_pos,
+                1.0,
+                pitch,
+            );
             let _ = player.damage_item_stack(item_stack, 1);
         } else {
+            let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
+            world.play_sound_fine(
+                Sound::ItemFirechargeUse,
+                SoundCategory::Blocks,
+                &sound_pos,
+                1.0,
+                pitch,
+            );
             item_stack.decrement_unless_creative(player.gamemode.load(), 1);
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);

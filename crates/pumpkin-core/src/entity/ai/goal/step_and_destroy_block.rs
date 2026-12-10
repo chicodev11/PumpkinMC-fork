@@ -76,6 +76,7 @@ impl<S: Stepping, M: MoveToTargetPos> StepAndDestroyBlockGoal<S, M> {
     }
 }
 
+/// Vanilla `RemoveBlockGoal` hooks, both only for sounds, so a silent mob skips them.
 pub trait Stepping: Send + Sync {
     fn tick_stepping(&self, _world: Arc<World>, _block_pos: BlockPos) {}
 
@@ -153,7 +154,7 @@ impl<S: Stepping + Send + Sync, M: MoveToTargetPos + Send + Sync> Goal
                 .living_entity
                 .entity
                 .set_velocity(Vector3::new(velocity.x, -0.3, velocity.z));
-            if counter % 6 == 0 {
+            if counter % 6 == 0 && !mob_entity.living_entity.entity.is_silent() {
                 if let Some(stepping) = self.stepping.get() {
                     stepping.tick_stepping(world.clone(), self.move_to_target_pos_goal.target_pos);
                 } else {
@@ -172,7 +173,8 @@ impl<S: Stepping + Send + Sync, M: MoveToTargetPos + Send + Sync> Goal
                 20,
                 Particle::Poof,
             );
-            if let Some(stepping) = self.stepping.get() {
+            if mob_entity.living_entity.entity.is_silent() {
+            } else if let Some(stepping) = self.stepping.get() {
                 stepping.on_destroy_block(world, tweak_pos);
             } else {
                 self.on_destroy_block(world, tweak_pos);

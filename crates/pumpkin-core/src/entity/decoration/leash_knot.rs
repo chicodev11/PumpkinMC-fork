@@ -179,8 +179,8 @@ impl EntityBase for LeashKnotEntity {
             return false;
         }
         if !self.entity.is_removed() {
-            self.entity.remove();
-            world.emit_game_event(GameEvent::EntityDie.name(), self.entity.pos.load());
+            self.entity.kill_by(self, cause);
+            self.entity.mark_hurt();
             self.drop_item();
         }
         true

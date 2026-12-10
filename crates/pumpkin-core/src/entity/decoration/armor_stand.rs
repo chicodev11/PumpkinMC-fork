@@ -401,29 +401,26 @@ impl ArmorStandEntity {
         }
     }
 
-    /// Vanilla `kill`: removed with the `entity_die` game event.
-    fn kill_stand(&self) {
+    fn emit_damage_event(&self, attacker: Option<&dyn EntityBase>) {
         let entity = self.get_entity();
-        entity.remove();
-        entity.world.load().emit_game_event(
-            pumpkin_data::game_event::GameEvent::EntityDie.name(),
+        entity.world.load().emit_game_event_with_context(
+            pumpkin_data::game_event::GameEvent::EntityDamage.name(),
             entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: attacker,
+            },
         );
     }
 
     /// Vanilla `causeDamage`: breaks at half a heart or less.
-    fn cause_damage(&self, amount: f32) {
+    fn cause_damage(&self, attacker: Option<&dyn EntityBase>, amount: f32) {
         let health = self.living_entity.health.load() - amount;
-        let entity = self.get_entity();
         if health <= 0.5 {
             self.broken_by_anything();
-            self.kill_stand();
+            self.get_entity().kill_by(self, attacker);
         } else {
             self.living_entity.health.store(health);
-            entity.world.load().emit_game_event(
-                pumpkin_data::game_event::GameEvent::EntityDamage.name(),
-                entity.pos.load(),
-            );
+            self.emit_damage_event(attacker);
         }
     }
 
@@ -527,8 +524,10 @@ impl EntityBase for ArmorStandEntity {
         Some(&self.living_entity)
     }
 
-    fn kill(&self, _caller: &dyn EntityBase) {
-        self.kill_stand();
+    fn kill(&self, caller: &dyn EntityBase) {
+        let entity = self.get_entity();
+        entity.emit_die_event(caller);
+        entity.remove();
     }
 
     fn interact_at_location(
@@ -562,13 +561,14 @@ impl EntityBase for ArmorStandEntity {
             game_rules.mob_griefing
         };
 
+        let attacker = cause.or(source);
         // Vanilla: only mob attackers are stopped by `mobGriefing`.
         if !mob_griefing_gamerule && cause.is_some_and(|cause| cause.get_mob().is_some()) {
             return false;
         }
 
         if damage_type.has_tag(&tag::DamageType::MINECRAFT_BYPASSES_INVULNERABILITY) {
-            self.kill_stand();
+            entity.kill_by(self, attacker);
             return false;
         }
 
@@ -579,13 +579,13 @@ impl EntityBase for ArmorStandEntity {
 
         if damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_EXPLOSION) {
             self.broken_by_anything();
-            self.kill_stand();
+            entity.kill_by(self, attacker);
             return false;
         }
 
         if damage_type.has_tag(&tag::DamageType::MINECRAFT_IGNITES_ARMOR_STANDS) {
             if entity.is_on_fire() {
-                self.cause_damage(0.15);
+                self.cause_damage(attacker, 0.15);
             } else {
                 self.set_on_fire_for(5.0);
             }
@@ -594,7 +594,7 @@ impl EntityBase for ArmorStandEntity {
 
         if damage_type.has_tag(&tag::DamageType::MINECRAFT_BURNS_ARMOR_STANDS) {
             if self.living_entity.health.load() > 0.5 {
-                self.cause_damage(4.0);
+                self.cause_damage(attacker, 4.0);
             }
             return false;
         }
@@ -607,7 +607,6 @@ impl EntityBase for ArmorStandEntity {
             return false;
         }
 
-        let attacker = cause.or(source);
         if let Some(attacker) = attacker
             && let Some(player) = attacker.get_player()
         {
@@ -618,8 +617,13 @@ impl EntityBase for ArmorStandEntity {
             {
                 return false;
             } else if player.is_creative() {
+                world.play_sound(
+                    Sound::EntityArmorStandBreak,
+                    SoundCategory::Neutral,
+                    &entity.pos.load(),
+                );
                 Self::spawn_break_particles(entity);
-                entity.remove();
+                entity.kill_by(self, Some(attacker));
                 return true;
             }
         }
@@ -631,22 +635,14 @@ impl EntityBase for ArmorStandEntity {
             .query_gametime();
 
         if time - self.last_hit_time.load(Ordering::Relaxed) > 5 && !always_kills {
+            // The client plays the hit sound with the wobble.
             world.send_entity_status(entity, EntityStatus::ArmorstandWobble, ActorEventID::None);
-            world.play_sound(
-                Sound::EntityArmorStandHit,
-                SoundCategory::Neutral,
-                &entity.block_pos.load().to_f64(),
-            );
+            self.emit_damage_event(attacker);
             self.last_hit_time.store(time, Ordering::Relaxed);
         } else {
-            Self::spawn_break_particles(entity);
-            world.play_sound(
-                Sound::EntityArmorStandBreak,
-                SoundCategory::Neutral,
-                &entity.block_pos.load().to_f64(),
-            );
             self.break_and_drop_items();
-            entity.remove();
+            Self::spawn_break_particles(entity);
+            entity.kill_by(self, attacker);
         }
 
         true

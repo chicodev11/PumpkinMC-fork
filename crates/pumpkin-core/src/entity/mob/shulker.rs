@@ -2,10 +2,10 @@ use std::sync::atomic::{AtomicI32, AtomicU8, Ordering};
 use std::sync::{Arc, Weak};
 
 use crossbeam::atomic::AtomicCell;
-use pumpkin_data::BlockDirection;
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::sound::{Sound, SoundCategory};
+use pumpkin_data::{Block, BlockDirection};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_protocol::java::client::play::CEntityPositionSync;
@@ -466,6 +466,17 @@ impl Mob for ShulkerEntity {
         let face = self.get_attach_face();
         if !self.can_stay_at(&pos, face) {
             self.find_new_attachment();
+        }
+        // A shulker never counts as stepping, so it cracks the ice below by hand.
+        if self.get_attach_face() == BlockDirection::Down {
+            let world = entity.world.load_full();
+            let below = entity.block_pos.load().down();
+            let (block, state) = world.get_block_and_state(&below);
+            if block == &Block::BRITTLE_ICE {
+                world
+                    .block_registry
+                    .on_entity_step(block, &world, self, &below, state, false);
+            }
         }
     }
 
