@@ -11,7 +11,7 @@ use pumpkin_util::math::{
     boundingbox::BoundingBox,
     vector3::{Axis, Vector3},
 };
-use pumpkin_util::random::{RandomImpl, legacy_rand::LegacyRand};
+use pumpkin_util::random::RandomImpl;
 
 use crate::{
     block::blocks::bubble_column::SURFACE_UPWARD_ACCELERATION,
@@ -494,9 +494,7 @@ impl EntityBase for ExperienceOrbEntity {
             .get_fluid(&entity.block_pos.load())
             .has_tag(&pumpkin_data::tag::Fluid::MINECRAFT_LAVA)
         {
-            // Vanilla `setSynchronizedRandomSeed`: the client rolls the same numbers.
-            let seed = entity.entity_uuid.as_u64_pair().1 ^ world.get_world_age() as u64;
-            let mut random = LegacyRand::from_seed(seed);
+            let mut random = entity.synchronized_random();
             let mut nudge = || f64::from((random.next_f32() - random.next_f32()) * 0.2);
             let x = nudge();
             let z = nudge();

@@ -94,7 +94,7 @@ impl ItemBehaviour for HangingEntityItem {
             }
             world.play_sound(
                 Sound::EntityPaintingPlace,
-                SoundCategory::Blocks,
+                SoundCategory::Neutral,
                 &spawn_pos,
             );
             world.emit_game_event(GameEvent::EntityPlace.name(), spawn_pos);
@@ -126,12 +126,15 @@ impl ItemBehaviour for HangingEntityItem {
             let frame = ItemFrameEntity::new(entity);
             crate::item::items::spawn_egg::apply_entity_variant(item, &frame, Some(player));
             frame.set_facing(face);
+            if !frame.can_be_placed() {
+                return BlockActionResult::Consume;
+            }
             let sound = frame.get_place_sound();
             let frame_arc = Arc::new(frame);
             if fire_hanging_place(&world, frame_arc.clone(), player, location, face) {
                 return BlockActionResult::Fail;
             }
-            world.play_sound(sound, SoundCategory::Blocks, &frame_pos);
+            world.play_sound(sound, SoundCategory::Neutral, &frame_pos);
             world.emit_game_event(GameEvent::EntityPlace.name(), frame_pos);
             world.spawn_entity(frame_arc);
         }

@@ -19,6 +19,17 @@ use pumpkin_world::world::{BlockAccessor, BlockFlags};
 pub struct SmallDripleafBlock;
 
 impl SmallDripleafBlock {
+    fn has_other_half(world: &World, pos: &BlockPos, state_id: BlockStateId) -> bool {
+        let half = SmallDripleafLikeProperties::from_state_id(state_id).half;
+        let other_pos = match half {
+            DoubleBlockHalf::Lower => pos.up(),
+            DoubleBlockHalf::Upper => pos.down(),
+        };
+        let (other_block, other_state_id) = world.get_block_and_state_id(&other_pos);
+        other_block == &Block::SMALL_DRIPLEAF
+            && SmallDripleafLikeProperties::from_state_id(other_state_id).half != half
+    }
+
     fn can_survive(
         &self,
         block_accessor: &dyn BlockAccessor,
@@ -176,8 +187,8 @@ impl BlockBehaviour for SmallDripleafBlock {
         }
     }
 
-    fn is_valid_bonemeal_target(&self, _args: BonemealArgs<'_>) -> bool {
-        true
+    fn is_valid_bonemeal_target(&self, args: BonemealArgs<'_>) -> bool {
+        Self::has_other_half(args.world, args.position, args.state_id)
     }
 
     fn is_bonemeal_success(&self, _args: BonemealArgs<'_>) -> bool {
@@ -185,6 +196,9 @@ impl BlockBehaviour for SmallDripleafBlock {
     }
 
     fn perform_bonemeal(&self, args: BonemealArgs<'_>) {
+        if !Self::has_other_half(args.world, args.position, args.state_id) {
+            return;
+        }
         let props = SmallDripleafLikeProperties::from_state_id(args.state_id);
         if props.half == DoubleBlockHalf::Lower {
             let above = args.position.up();

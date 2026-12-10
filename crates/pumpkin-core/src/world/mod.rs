@@ -3408,7 +3408,7 @@ impl World {
         self.no_border_collision_at(pos.x, pos.z, bounding_box)
     }
 
-    fn no_border_collision_at(&self, x: f64, z: f64, bounding_box: BoundingBox) -> bool {
+    pub(crate) fn no_border_collision_at(&self, x: f64, z: f64, bounding_box: BoundingBox) -> bool {
         let border = self
             .worldborder
             .lock()
@@ -5196,16 +5196,6 @@ impl World {
                 continue;
             }
             let knockback = explosion.hit_player_knockback(player.entity_id());
-            // 26.4 `ServerExplosion.hurtEntities`: the pushed player gets its knockback as
-            // `ClientboundAddEntityMotionPacket`.
-            if let Some(knockback) = knockback {
-                player.try_send_client_packet(
-                    &pumpkin_protocol::java::client::play::CAddEntityMotion::new(
-                        player.entity_id().into(),
-                        knockback,
-                    ),
-                );
-            }
             player.try_send_client_packet(
                 &CExplosion::new(
                     position,
@@ -7194,11 +7184,7 @@ impl World {
         cause: Option<&Arc<Player>>,
     ) {
         let broken_block = Block::from_state_id(broken_state_id);
-        if !broken_block.is_air()
-            && broken_state_id != new_state_id
-            && broken_block != &Block::FIRE
-            && broken_block != &Block::SOUL_FIRE
-        {
+        if !broken_block.is_air() && broken_state_id != new_state_id {
             let je_packet = CWorldEvent::new(
                 WorldEvent::ParticlesAndSoundDestroyBlock as i32,
                 *position,
@@ -7309,12 +7295,7 @@ impl World {
 
         let broken_state_id = self.set_block_state(position, new_state_id, flags);
         let broken_block = Block::from_state_id(broken_state_id);
-        if trigger_effect
-            && !broken_block.is_air()
-            && broken_state_id != new_state_id
-            && broken_block != &Block::FIRE
-            && broken_block != &Block::SOUL_FIRE
-        {
+        if trigger_effect && !broken_block.is_air() && broken_state_id != new_state_id {
             let je_packet = CWorldEvent::new(
                 WorldEvent::ParticlesAndSoundDestroyBlock as i32,
                 *position,

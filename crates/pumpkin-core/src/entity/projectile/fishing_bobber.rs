@@ -25,6 +25,7 @@ use pumpkin_data::tag::{self, Taggable};
 use pumpkin_protocol::bedrock::server::ActorEventID;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
+use pumpkin_util::random::{RandomImpl, legacy_rand::LegacyRand};
 use pumpkin_world::clip::ClipBlock;
 use rand::RngExt;
 
@@ -63,6 +64,8 @@ pub struct FishingBobberEntity {
     fish_angle: AtomicCell<f32>,
     /// Vanilla synced `DATA_BITING`.
     biting: AtomicBool,
+    /// Vanilla `synchronizedRandom`: the client pulls its hook down by the same amounts.
+    synchronized_random: std::sync::Mutex<LegacyRand>,
     /// Vanilla `outOfWaterTime` (0..=10).
     out_of_water_time: AtomicI32,
     /// Vanilla `openWater`, read by the `fishing_hook` loot predicate (treasure).
@@ -95,6 +98,7 @@ impl FishingBobberEntity {
             bite_countdown: AtomicI32::new(0),
             fish_angle: AtomicCell::new(0.0),
             biting: AtomicBool::new(false),
+            synchronized_random: std::sync::Mutex::new(LegacyRand::from_seed(0)),
             out_of_water_time: AtomicI32::new(0),
             open_water: AtomicBool::new(true),
         }
@@ -359,8 +363,12 @@ impl FishingBobberEntity {
                     self.out_of_water_time
                         .store((out - 1).max(0), Ordering::Relaxed);
                     if self.biting.load(Ordering::Relaxed) {
-                        let sink =
-                            -0.1 * f64::from(rng.random::<f32>()) * f64::from(rng.random::<f32>());
+                        let mut rng = self
+                            .synchronized_random
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        *rng = entity.synchronized_random();
+                        let sink = -0.1 * f64::from(rng.next_f32()) * f64::from(rng.next_f32());
                         entity
                             .velocity
                             .store(entity.velocity.load().add_raw(0.0, sink, 0.0));
@@ -469,6 +477,16 @@ impl FishingBobberEntity {
         if self.biting.swap(biting, Ordering::Relaxed) != biting {
             self.entity
                 .set_synced_data(pumpkin_data::tracked_data::fishing_bobber::BITING, biting);
+            if biting {
+                let roll = self
+                    .synchronized_random
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .next_f32();
+                let mut velocity = self.entity.velocity.load();
+                velocity.y = f64::from(-0.4 * roll.mul_add(0.4, 0.6));
+                self.entity.velocity.store(velocity);
+            }
         }
     }
 

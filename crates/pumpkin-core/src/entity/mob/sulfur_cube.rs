@@ -53,6 +53,7 @@ use crate::entity::projectile::arrow::ArrowEntity;
 use crate::entity::shearable::Shearable;
 use crate::entity::tnt::TNTEntity;
 use crate::entity::{Entity, EntityBase};
+use crate::item::items::ignite::{fire_charge::FireChargeItem, flint_and_steel::FlintAndSteelItem};
 use crate::plugin::api::events::player::player_shear_entity::PlayerShearEntityEvent;
 use crate::world::ExplosionInteraction;
 use crate::world::World;
@@ -1295,27 +1296,12 @@ impl Mob for SulfurCubeEntity {
         }
 
         self.prime_time(false);
-        let sound_pos = self.get_entity().block_pos.load().to_centered_f64();
-        let mut rng = rand::rng();
+        let sound_pos = self.get_entity().block_pos.load();
         if item.id == Item::FLINT_AND_STEEL.id {
-            let pitch = rng.random::<f32>().mul_add(0.4, 0.8);
-            world.play_sound_fine(
-                Sound::ItemFlintandsteelUse,
-                SoundCategory::Players,
-                &sound_pos,
-                1.0,
-                pitch,
-            );
+            FlintAndSteelItem::play_sound(&world, &sound_pos, SoundCategory::Players);
             let _ = player.damage_item_stack(item_stack, 1);
         } else {
-            let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
-            world.play_sound_fine(
-                Sound::ItemFirechargeUse,
-                SoundCategory::Blocks,
-                &sound_pos,
-                1.0,
-                pitch,
-            );
+            FireChargeItem::play_sound(&world, &sound_pos);
             item_stack.decrement_unless_creative(player.gamemode.load(), 1);
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);

@@ -192,6 +192,9 @@ impl AreaEffectCloudEntity {
 }
 
 impl EntityBase for AreaEffectCloudEntity {
+    /// Vanilla `AreaEffectCloud.doWaterSplashEffect` does nothing.
+    fn do_water_splash_effect(&self, _caller: &dyn EntityBase) {}
+
     fn init_data_tracker(&self) {
         // Send initial radius and particle (color) so clients render correctly
         let radius = *self

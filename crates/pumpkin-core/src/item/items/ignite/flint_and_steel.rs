@@ -8,6 +8,7 @@ use pumpkin_data::BlockDirection;
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::{Block, BlockStateId};
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -23,6 +24,20 @@ pub struct FlintAndSteelItem;
 impl ItemMetadata for FlintAndSteelItem {
     fn ids() -> Box<[u16]> {
         [Item::FLINT_AND_STEEL.id].into()
+    }
+}
+
+impl FlintAndSteelItem {
+    /// Vanilla `FlintAndSteelItem.playSound`; the client no longer predicts it.
+    pub fn play_sound(world: &World, pos: &BlockPos, category: SoundCategory) {
+        let pitch = rand::random::<f32>().mul_add(0.4, 0.8);
+        world.play_sound_fine(
+            Sound::ItemFlintandsteelUse,
+            category,
+            &pos.to_centered_f64(),
+            1.0,
+            pitch,
+        );
     }
 }
 
@@ -60,15 +75,7 @@ impl ItemBehaviour for FlintAndSteelItem {
 
         let ignited = Ignition::ignite_block(
             |world: Arc<World>, pos: BlockPos, new_state_id: BlockStateId| {
-                let pitch = rand::RngExt::random::<f32>(&mut rand::rng()).mul_add(0.4, 0.8);
-                world.play_sound_raw_expect(
-                    player,
-                    pumpkin_data::sound::Sound::ItemFlintandsteelUse as u16,
-                    pumpkin_data::sound::SoundCategory::Blocks,
-                    &pos.to_centered_f64(),
-                    1.0,
-                    pitch,
-                );
+                Self::play_sound(&world, &pos, SoundCategory::Players);
                 world.set_block_state(&pos, new_state_id, BlockFlags::NOTIFY_ALL);
                 let event = if pos == location {
                     GameEvent::BlockChange

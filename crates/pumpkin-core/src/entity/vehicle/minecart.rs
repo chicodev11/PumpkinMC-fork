@@ -754,6 +754,11 @@ impl EntityBase for MinecartEntity {
                 return;
             }
         }
+        if entity.touching_lava.load(Ordering::SeqCst) {
+            entity
+                .fall_distance
+                .store(entity.fall_distance.load() * 0.5);
+        }
         entity.first_tick.store(false, Ordering::Relaxed);
 
         match &self.kind {

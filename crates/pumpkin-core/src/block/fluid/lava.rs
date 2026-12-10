@@ -287,14 +287,8 @@ impl FlowingFluid for FlowingLava {
         self.spread_to_default(world, from, pos, state_id, direction, new);
     }
 
-    /// `LavaFluid.beforeDestroyingBlock`: only the fizz, no drops.
-    fn before_destroying_block(
-        &self,
-        world: &Arc<World>,
-        _from: &BlockPos,
-        pos: &BlockPos,
-        _state_id: BlockStateId,
-    ) {
+    /// `LavaFluid.beforeDestroyingBlock`
+    fn before_destroying_block(&self, world: &Arc<World>, pos: &BlockPos) {
         fizz(world, pos);
     }
 }

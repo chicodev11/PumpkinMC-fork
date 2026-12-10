@@ -1426,6 +1426,17 @@ impl Player {
         0.0
     }
 
+    /// Vanilla `ItemCooldowns.isOnCooldown(ItemStack)`: by the `use_cooldown` group, else the item.
+    pub fn is_stack_on_cooldown(&self, stack: &ItemStack) -> bool {
+        match stack
+            .get_use_cooldown()
+            .and_then(|c| c.cooldown_group.clone())
+        {
+            Some(group) => self.is_on_cooldown(&group),
+            None => self.is_on_cooldown(stack.item.registry_key),
+        }
+    }
+
     pub fn is_on_cooldown(&self, group: &str) -> bool {
         let mut cooldowns = self
             .item_cooldowns

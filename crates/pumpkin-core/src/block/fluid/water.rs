@@ -4,10 +4,11 @@ use crate::{
     entity::EntityBase,
     world::World,
 };
-use pumpkin_data::BlockStateId;
 use pumpkin_data::fluid::Fluid;
+use pumpkin_data::{Block, BlockDirection, BlockStateId};
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::tick::TickPriority;
+use pumpkin_world::world::BlockFlags;
 use std::sync::Arc;
 
 pub struct FlowingWater;
@@ -15,6 +16,35 @@ pub struct FlowingWater;
 impl FluidMetadata for FlowingWater {
     fn ids() -> Box<[u16]> {
         [Fluid::WATER.id].into()
+    }
+}
+
+impl FlowingWater {
+    /// Vanilla `LiquidBlock.shouldSpreadLiquid`: water beside blue ice freezes to brittle ice.
+    fn should_spread_liquid(world: &Arc<World>, block_pos: &BlockPos) -> bool {
+        if world.get_block(block_pos) != &Block::WATER
+            || !BlockDirection::horizontal()
+                .into_iter()
+                .any(|dir| world.get_block(&block_pos.offset(dir.to_offset())) == &Block::BLUE_ICE)
+        {
+            return true;
+        }
+        if let Some(server) = world.server.upgrade() {
+            let mut event = crate::plugin::api::events::block::block_form::BlockFormEvent::new(
+                *block_pos,
+                &Block::BRITTLE_ICE,
+            );
+            server.plugin_manager.fire_blocking(&server, &mut event);
+            if event.cancelled {
+                return true;
+            }
+        }
+        world.set_block_state(
+            block_pos,
+            Block::BRITTLE_ICE.default_state.id,
+            BlockFlags::NOTIFY_ALL,
+        );
+        false
     }
 }
 
@@ -28,7 +58,7 @@ impl FluidBehaviour for FlowingWater {
         old_state_id: BlockStateId,
         _notify: bool,
     ) {
-        if old_state_id != state_id {
+        if old_state_id != state_id && Self::should_spread_liquid(world, block_pos) {
             world.schedule_fluid_tick(
                 fluid,
                 *block_pos,
@@ -49,6 +79,9 @@ impl FluidBehaviour for FlowingWater {
         block_pos: &BlockPos,
         _notify: bool,
     ) {
+        if !Self::should_spread_liquid(world, block_pos) {
+            return;
+        }
         // Avoid rescheduling a fluid tick if one is already queued.
         if !world.is_fluid_tick_scheduled(block_pos, fluid) {
             world.schedule_fluid_tick(

@@ -11,7 +11,9 @@ use pumpkin_data::{
     sound::Sound,
     tag::{self, Tag, Taggable},
 };
+use pumpkin_protocol::java::client::play::CAddEntityMotion;
 use pumpkin_util::math::{boundingbox::BoundingBox, position::BlockPos, vector3::Vector3};
+use pumpkin_util::version::JavaMinecraftVersion;
 use pumpkin_world::chunk::ChunkData;
 use rand::seq::SliceRandom;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -287,7 +289,7 @@ pub struct Explosion<'a> {
     from_wind_charge: bool,
     /// Vanilla `DEFAULT_EXPLOSION_BLOCK_PARTICLES`; gust explosions send none.
     block_particles: bool,
-    /// Vanilla `hitPlayers`: Java players' knockback, sent in their explode packet.
+    /// Java players' knockback, which the explode packet has before 26.4.
     hit_players: std::sync::Mutex<Vec<(i32, Vector3<f64>)>>,
 }
 
@@ -687,6 +689,11 @@ impl<'a> Explosion<'a> {
                 );
             }
 
+            // Vanilla `isPushedByExplosions`: no passengers, no creative flyers.
+            let is_pushed = !entity.has_vehicle()
+                && !entity_base
+                    .get_player()
+                    .is_some_and(|player| player.is_creative() && player.is_flying());
             // Calculate and apply knockback
             let dir_pos = if entity.entity_type == &EntityType::TNT {
                 entity.pos.load()
@@ -705,27 +712,15 @@ impl<'a> Explosion<'a> {
                 (1.0 - distance) * exposure * knockback_multiplier * (1.0 - resistance);
             let knockback = direction * knockback_power;
             // A living entity's goes through `EntityKnockbackEvent`
-            let knockback = if entity_base.get_living_entity().is_some() {
+            let knockback = if !is_pushed {
+                None
+            } else if entity_base.get_living_entity().is_some() {
                 entity.fire_knockback_events(knockback_power, knockback, None)
             } else {
                 Some(knockback)
             };
-            let player = entity_base.get_player();
             if let Some(knockback) = knockback {
-                if let Some(player) = player.filter(|player| player.client.java().is_some()) {
-                    // Vanilla `pushFromExplosion` only moves the server copy of a player; the
-                    // client adds `hitPlayers` knockback from the explode packet to its own
-                    // motion. Creative flyers get none.
-                    entity.velocity.store(entity.velocity.load() + knockback);
-                    if !(player.is_creative() && player.is_flying()) {
-                        self.hit_players
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner)
-                            .push((entity.entity_id, knockback));
-                    }
-                } else if !player.is_some_and(|player| player.is_creative() && player.is_flying()) {
-                    entity.add_velocity(knockback);
-                }
+                self.push_entity(entity_base.as_ref(), knockback);
             }
             // Vanilla `REDIRECTABLE_PROJECTILE`s now belong to the explosion's attacker.
             if entity
@@ -748,6 +743,34 @@ impl<'a> Explosion<'a> {
                 };
                 player.on_explosion_hit(source_type);
             }
+        }
+    }
+
+    /// The client of a Java player, or of the one controlling the entity, adds the push to its
+    /// own motion.
+    fn push_entity(&self, pushed: &dyn EntityBase, knockback: Vector3<f64>) {
+        let entity = pushed.get_entity();
+        let rider = pushed.get_controlling_passenger();
+        let controller = rider.as_deref().unwrap_or(pushed).get_player();
+        let Some((player, client)) =
+            controller.and_then(|player| player.client.java().map(|client| (player, client)))
+        else {
+            entity.add_velocity(knockback);
+            return;
+        };
+        if client.version.load() < JavaMinecraftVersion::V_26_4 && rider.is_some() {
+            // Older clients only know the push of the player itself, from the explode packet.
+            entity.add_velocity(knockback);
+            return;
+        }
+        player.try_send_client_packet(&CAddEntityMotion::new(entity.entity_id.into(), knockback));
+        // `canSimulateMovement`: the server only moves its copy of the player itself.
+        if rider.is_none() {
+            entity.velocity.store(entity.velocity.load() + knockback);
+            self.hit_players
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push((entity.entity_id, knockback));
         }
     }
 

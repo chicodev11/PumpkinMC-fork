@@ -21,6 +21,7 @@ use crate::block::{
 use crate::entity::projectile::may_interact;
 use crate::entity::tnt::TNTEntity;
 use crate::entity::{Entity, EntityBase};
+use crate::item::items::ignite::{fire_charge::FireChargeItem, flint_and_steel::FlintAndSteelItem};
 use crate::world::World;
 
 #[pumpkin_block("minecraft:tnt")]
@@ -141,6 +142,11 @@ impl BlockBehaviour for TNTBlock {
             args.position,
             Some(args.player.as_ref() as &dyn EntityBase),
         ) {
+            if item_id == Item::FLINT_AND_STEEL.id {
+                FlintAndSteelItem::play_sound(args.world, args.position, SoundCategory::Players);
+            } else {
+                FireChargeItem::play_sound(args.world, args.position);
+            }
             if args.player.gamemode.load() != GameMode::Creative {
                 if item_id == Item::FLINT_AND_STEEL.id {
                     let _ = args.item_stack.damage_item(1);

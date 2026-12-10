@@ -135,6 +135,8 @@ impl ClientPacket for CMoveEntityPosRotSteps {
 pub struct CEntityPositionSyncSteps {
     pub entity_id: VarInt,
     pub steps: Vec<PositionStep>,
+    /// 26.4: the client starts on the path at once instead of finishing its current one.
+    pub start_immediately: bool,
     pub yaw: f32,
     pub pitch: f32,
     pub head_yaw: f32,
@@ -182,6 +184,9 @@ impl ClientPacket for CEntityPositionSyncSteps {
             write.write_f64_be(step.position.y)?;
             write.write_f64_be(step.position.z)?;
             write.write_var_int(&VarInt(step.ticks))?;
+        }
+        if *version >= JavaMinecraftVersion::V_26_4 {
+            write.write_bool(self.start_immediately)?;
         }
         write.write_f32_be(self.yaw)?;
         write.write_f32_be(self.pitch)?;

@@ -57,14 +57,15 @@ fn encode_pos(value: f64) -> i64 {
 #[derive(Clone)]
 enum PositionPath {
     Linear(Vector3<f64>),
-    Stepped(Vec<PositionStep>),
+    /// The steps and `startImmediately`.
+    Stepped(Vec<PositionStep>, bool),
 }
 
 impl PositionPath {
     fn end(&self) -> Vector3<f64> {
         match self {
             Self::Linear(end) => *end,
-            Self::Stepped(steps) => steps
+            Self::Stepped(steps, _) => steps
                 .last()
                 .map_or_else(|| Vector3::new(0.0, 0.0, 0.0), |step| step.position),
         }
@@ -109,7 +110,7 @@ fn encode_delta(base: Vector3<f64>, pos: Vector3<f64>) -> Option<Vector3<i16>> {
 fn try_encode(base: Vector3<f64>, path: &PositionPath) -> Option<PathDelta> {
     match path {
         PositionPath::Linear(end) => encode_delta(base, *end).map(PathDelta::Linear),
-        PositionPath::Stepped(steps) => {
+        PositionPath::Stepped(steps, _) => {
             let mut from = base;
             let mut out = Vec::with_capacity(steps.len());
             for step in steps {
@@ -292,7 +293,7 @@ impl TrackedEntity {
                 self.was_riding.store(true, Relaxed);
             } else {
                 self.teleport_delay.fetch_add(1, Relaxed);
-                let path = self.get_position_path(pos);
+                let path = self.get_position_path(pos, needs_sync);
                 self.clear_tracking();
                 let is_arrow = [
                     &EntityType::ARROW,
@@ -314,6 +315,12 @@ impl TrackedEntity {
                 if let Some(sync) = sync {
                     let (sends_position, sends_rotation) =
                         (sync.sends_position(), sync.sends_rotation());
+                    if matches!(sync, MoveSync::Absolute(_)) {
+                        // The position sync has the head rotation too.
+                        entity
+                            .last_sent_head_yaw
+                            .store(pack_degrees(entity.head_yaw.load()), Relaxed);
+                    }
                     self.send_move(entity, sync, yaw, pitch, world);
                     entity.send_dirty_entity_data();
                     if sends_position {
@@ -387,7 +394,7 @@ impl TrackedEntity {
     }
 
     /// Vanilla `InterpolationTracker.getPositionPath`: linear unless steps were recorded.
-    fn get_position_path(&self, pos: Vector3<f64>) -> PositionPath {
+    fn get_position_path(&self, pos: Vector3<f64>, needs_sync: bool) -> PositionPath {
         if !self.stepped {
             return PositionPath::Linear(pos);
         }
@@ -399,7 +406,7 @@ impl TrackedEntity {
         if steps.is_empty() {
             PositionPath::Linear(pos)
         } else {
-            PositionPath::Stepped(steps.clone())
+            PositionPath::Stepped(steps.clone(), needs_sync)
         }
     }
 
@@ -535,17 +542,19 @@ impl TrackedEntity {
                 ),
                 world,
             ),
-            MoveSync::Absolute(PositionPath::Stepped(steps)) => self.send_to_tracking_players(
-                &CEntityPositionSyncSteps {
-                    entity_id: id,
-                    steps,
-                    yaw: entity.yaw.load(),
-                    pitch: entity.pitch.load(),
-                    head_yaw: entity.head_yaw.load(),
-                    on_ground,
-                },
-                world,
-            ),
+            MoveSync::Absolute(PositionPath::Stepped(steps, start_immediately)) => self
+                .send_to_tracking_players(
+                    &CEntityPositionSyncSteps {
+                        entity_id: id,
+                        steps,
+                        start_immediately,
+                        yaw: entity.yaw.load(),
+                        pitch: entity.pitch.load(),
+                        head_yaw: entity.head_yaw.load(),
+                        on_ground,
+                    },
+                    world,
+                ),
         }
     }
 
@@ -1608,16 +1617,19 @@ mod tests {
     #[test]
     fn stepped_paths_encode_each_step_from_the_previous_one() {
         let base = Vector3::new(0.0, 64.0, 0.0);
-        let path = PositionPath::Stepped(vec![
-            PositionStep {
-                position: Vector3::new(0.5, 64.0, 0.0),
-                ticks: 1,
-            },
-            PositionStep {
-                position: Vector3::new(0.5, 65.0, 0.25),
-                ticks: 3,
-            },
-        ]);
+        let path = PositionPath::Stepped(
+            vec![
+                PositionStep {
+                    position: Vector3::new(0.5, 64.0, 0.0),
+                    ticks: 1,
+                },
+                PositionStep {
+                    position: Vector3::new(0.5, 65.0, 0.25),
+                    ticks: 3,
+                },
+            ],
+            false,
+        );
         let Some(PathDelta::Stepped(steps)) = try_encode(base, &path) else {
             panic!("expected a stepped delta");
         };

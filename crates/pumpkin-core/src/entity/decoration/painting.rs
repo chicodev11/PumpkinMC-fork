@@ -139,6 +139,25 @@ impl PaintingEntity {
         let k = -((width as i32 - 1) / 2);
         let l = -((height as i32 - 1) / 2);
 
+        // Vanilla `HangingEntity.canBePlaced`
+        let center = Self::calculate_center_pos(location, face, width, height);
+        let depth = |axis_step: i32| {
+            if axis_step == 0 {
+                f64::from(width)
+            } else {
+                0.0625
+            }
+        };
+        let pop_box = BoundingBox::of_size(
+            center,
+            depth(face_offset.x),
+            f64::from(height),
+            depth(face_offset.z),
+        );
+        if !world.no_border_collision_at(center.x, center.z, pop_box) {
+            return false;
+        }
+
         for x_idx in 0..width {
             for y_idx in 0..height {
                 let wall_pos = BlockPos(Vector3::new(
@@ -236,11 +255,14 @@ impl PaintingEntity {
             return;
         }
         let world = entity.world.load();
-        world.play_sound(
-            Sound::EntityPaintingBreak,
-            SoundCategory::Blocks,
-            &entity.pos.load(),
-        );
+        let entity_drops = world.level_info.load().game_rules.entity_drops;
+        if entity_drops {
+            world.play_sound(
+                Sound::EntityPaintingBreak,
+                SoundCategory::Neutral,
+                &entity.pos.load(),
+            );
+        }
 
         let is_creative = caused_by.is_some_and(|c| {
             c.cast_any()
@@ -248,8 +270,13 @@ impl PaintingEntity {
                 .is_some_and(Player::is_creative)
         });
 
-        if !is_creative {
-            world.drop_stack(&entity.block_pos.load(), ItemStack::new(1, &Item::PAINTING));
+        if entity_drops && !is_creative {
+            let mut stack = ItemStack::new(1, &Item::PAINTING);
+            if let Some(name) = entity.custom_name.load().as_ref().clone() {
+                stack
+                    .set_data_component(pumpkin_data::data_component_impl::CustomNameImpl { name });
+            }
+            entity.spawn_at_location(stack);
         }
 
         if let Some(this) = killed {

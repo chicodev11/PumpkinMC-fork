@@ -27,6 +27,20 @@ impl ItemMetadata for FireChargeItem {
     }
 }
 
+impl FireChargeItem {
+    /// Vanilla `FireChargeItem.playSound`.
+    pub fn play_sound(world: &World, pos: &BlockPos) {
+        let pitch = (rng().random::<f32>() - rng().random::<f32>()).mul_add(0.2, 1.0);
+        world.play_sound_fine(
+            Sound::ItemFirechargeUse,
+            SoundCategory::Blocks,
+            &pos.to_centered_f64(),
+            1.0,
+            pitch,
+        );
+    }
+}
+
 impl ItemBehaviour for FireChargeItem {
     fn use_on_block(
         &self,
@@ -61,16 +75,8 @@ impl ItemBehaviour for FireChargeItem {
 
         let ignited = Ignition::ignite_block(
             |world: Arc<World>, pos: BlockPos, new_state_id: BlockStateId| {
+                Self::play_sound(&world, &pos);
                 world.set_block_state(&pos, new_state_id, BlockFlags::NOTIFY_ALL);
-
-                let pitch = (rng().random::<f32>() - rng().random::<f32>()).mul_add(0.2, 1.0);
-                world.play_sound_fine(
-                    Sound::ItemFirechargeUse,
-                    SoundCategory::Blocks,
-                    &pos.to_centered_f64(),
-                    1.0,
-                    pitch,
-                );
                 let event = if pos == location {
                     GameEvent::BlockChange
                 } else {

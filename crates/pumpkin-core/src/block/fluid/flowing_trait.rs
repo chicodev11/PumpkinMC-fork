@@ -388,22 +388,14 @@ pub trait FlowingFluid: Send + Sync {
             return;
         }
         if !state_id.to_state().is_air() {
-            self.before_destroying_block(world, from, pos, state_id);
+            self.before_destroying_block(world, pos);
+            destroy_block(world, from, pos, state_id);
         }
         world.set_block_state(pos, self.legacy_block(new), BlockFlags::NOTIFY_ALL);
     }
 
-    /// Vanilla `beforeDestroyingBlock`: water drops the block's resources (no break effects);
-    /// lava only fizzes.
-    fn before_destroying_block(
-        &self,
-        world: &Arc<World>,
-        from: &BlockPos,
-        pos: &BlockPos,
-        state_id: BlockStateId,
-    ) {
-        drop_resources(world, from, pos, state_id);
-    }
+    /// Vanilla `beforeDestroyingBlock`: lava fizzes.
+    fn before_destroying_block(&self, _world: &Arc<World>, _pos: &BlockPos) {}
 
     /// `FluidState.canBeReplacedWith` for the fluid at `pos` and this family's `new` state.
     fn can_be_replaced_with(
@@ -592,8 +584,26 @@ fn fire_from_to(world: &Arc<World>, from: &BlockPos, to: &BlockPos, block: &'sta
     !event.cancelled
 }
 
-/// Vanilla `Block.dropResources(state, level, pos, blockEntity)` from `WaterFluid`: the loot
-/// and `spawnAfterBreak`, without the break particles and sound. Paper `BlockBreakBlockEvent`
+/// Vanilla `Level.destroyBlock(pos, true)` for a block a fluid flows into.
+fn destroy_block(world: &Arc<World>, from: &BlockPos, pos: &BlockPos, state_id: BlockStateId) {
+    world.sync_world_event(
+        WorldEvent::ParticlesAndSoundDestroyBlock,
+        *pos,
+        i32::from(state_id.as_u16()),
+    );
+    drop_resources(world, from, pos, state_id);
+    let left = Fluid::fluid_state_of(state_id).1.block_state_id;
+    if left != state_id {
+        world.set_block_state(pos, left, BlockFlags::NOTIFY_ALL);
+        world.emit_game_event(
+            pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+            pos.to_centered_f64(),
+        );
+    }
+}
+
+/// Vanilla `Block.dropResources(state, level, pos, blockEntity)`: the loot
+/// and `spawnAfterBreak`. Paper `BlockBreakBlockEvent`
 /// lets plugins change the drops.
 fn drop_resources(world: &Arc<World>, from: &BlockPos, pos: &BlockPos, state_id: BlockStateId) {
     let block = Block::from_state_id(state_id);

@@ -5202,7 +5202,9 @@ impl LivingEntity {
             if let Some(mob) = caller.get_mob() {
                 mob.reset_ambient_sound_time();
             }
-            self.make_voice_sound(caller, self.hurt_sound(caller, &damage_type));
+            if !damage_type.has_tag(&tag::DamageType::MINECRAFT_NO_HURT_SOUND) {
+                self.make_voice_sound(caller, self.hurt_sound(caller, &damage_type));
+            }
             self.play_secondary_hurt_sound(caller, damage_type);
         }
 

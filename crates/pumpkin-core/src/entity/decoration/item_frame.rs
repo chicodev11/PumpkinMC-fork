@@ -254,8 +254,12 @@ impl ItemFrameEntity {
             return;
         }
 
+        let world = self.entity.world.load();
         let item_stack = self.get_item();
-        self.remove_framed_map(&item_stack);
+        let entity_drops = world.level_info.load().game_rules.entity_drops;
+        if entity_drops || caused_by.is_none() {
+            self.remove_framed_map(&item_stack);
+        }
         *self
             .item_stack
             .lock()
@@ -272,21 +276,28 @@ impl ItemFrameEntity {
                 .is_some_and(Player::is_creative)
         });
 
-        if is_creative_player {
+        if is_creative_player || !entity_drops {
             return;
         }
 
-        let world = self.entity.world.load();
-        let pos = self.entity.block_pos.load();
+        // A frame on a ceiling drops its items clear of the block above.
+        let offset_y = if self.get_facing() == BlockDirection::Down {
+            -0.25
+        } else {
+            0.0
+        };
+        let offset = Vector3::new(0.0, offset_y, 0.0);
 
         if with_frame {
-            world.drop_stack(&pos, self.get_frame_item_stack_with_data());
+            self.entity
+                .spawn_at_location_with_offset(self.get_frame_item_stack_with_data(), offset);
         }
 
         if !item_stack.is_empty() {
             let drop_chance = self.item_drop_chance.load();
             if rand::random::<f32>() < drop_chance {
-                world.drop_stack(&pos, item_stack);
+                self.entity
+                    .spawn_at_location_with_offset(item_stack, offset);
             }
         }
     }
@@ -297,20 +308,36 @@ impl ItemFrameEntity {
     /// (`getPopBox`, always the non-map size) must be clear and the block behind solid, or a
     /// repeater/comparator for a frame on a wall.
     fn survives(&self) -> bool {
-        if self.is_fixed() {
-            return true;
-        }
-        let entity = &self.entity;
-        let facing = self.get_facing();
-        let pos = entity.block_pos.load();
-        let step = facing.to_offset();
+        self.is_fixed() || self.fits()
+    }
+
+    /// Vanilla `HangingEntity.canBePlaced`: inside the border too, which only placing checks.
+    pub fn can_be_placed(&self) -> bool {
+        self.entity
+            .world
+            .load()
+            .no_border_collision(self, self.pop_box())
+            && self.survives()
+    }
+
+    /// Vanilla `HangingEntity.getPopBox`: always the size without a map.
+    fn pop_box(&self) -> BoundingBox {
+        let step = self.get_facing().to_offset();
+        let pos = self.entity.block_pos.load();
         let center = Vector3::new(
             f64::from(pos.0.x) + 0.5 - f64::from(step.x) * 0.46875,
             f64::from(pos.0.y) + 0.5 - f64::from(step.y) * 0.46875,
             f64::from(pos.0.z) + 0.5 - f64::from(step.z) * 0.46875,
         );
         let size = |axis_step: i32| if axis_step == 0 { 0.75 } else { 0.0625 };
-        let pop_box = BoundingBox::of_size(center, size(step.x), size(step.y), size(step.z));
+        BoundingBox::of_size(center, size(step.x), size(step.y), size(step.z))
+    }
+
+    fn fits(&self) -> bool {
+        let entity = &self.entity;
+        let facing = self.get_facing();
+        let pos = entity.block_pos.load();
+        let pop_box = self.pop_box();
         let horizontal = facing.is_horizontal();
         super::hanging_survives(
             entity,

@@ -476,6 +476,10 @@ impl BedrockClient {
                 match event.action {
                     ActionType::Interact | ActionType::InteractAt => {
                         let mut stack = player.inventory().held_item();
+                        // Vanilla `Player.interactOn`
+                        if player.is_stack_on_cooldown(&stack) {
+                            return;
+                        }
                         let item_id = stack.item.id;
                         let before = stack.clone();
                         let native_interaction = event.target.interact_with_hand(

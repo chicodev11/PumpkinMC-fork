@@ -111,6 +111,10 @@ impl JavaClient {
                                 return;
                             };
                             let mut stack = player.inventory().get_stack_in_hand(hand);
+                            // Vanilla `Player.interactOn`
+                            if player.is_stack_on_cooldown(&stack) {
+                                return;
+                            }
                             let before = stack.clone();
                             let native_interaction = interact
                                 .target_position

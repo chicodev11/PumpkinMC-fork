@@ -63,6 +63,7 @@ use pumpkin_util::math::{
     vector3::Vector3,
     wrap_degrees,
 };
+use pumpkin_util::random::legacy_rand::LegacyRand;
 use pumpkin_util::text::TextComponent;
 use pumpkin_util::text::hover::HoverEvent;
 use pumpkin_util::version::JavaMinecraftVersion;
@@ -4731,6 +4732,12 @@ impl Entity {
     /// Removes the `Entity` from their current `World`
     pub fn remove(&self) {
         self.world.load().remove_entity(self);
+    }
+
+    /// Vanilla `setSynchronizedRandomSeed`: the client rolls the same numbers this tick.
+    pub fn synchronized_random(&self) -> LegacyRand {
+        let seed = self.entity_uuid.as_u64_pair().1 ^ self.world.load().get_world_age() as u64;
+        LegacyRand::from_seed(seed)
     }
 
     /// The `entity_die` game event of vanilla `Entity.kill`, sent while `caller` can still be

@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use pumpkin_data::dimension::Dimension;
 use pumpkin_data::tag::Taggable;
-use pumpkin_data::world::WorldEvent;
 use pumpkin_data::{Block, BlockDirection, tag};
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::random::RandomGenerator;
@@ -85,7 +84,7 @@ impl FireBlockBase {
 
     pub fn can_place_at(world: &Arc<World>, block_pos: &BlockPos) -> bool {
         let block_state = world.get_block_state(block_pos);
-        if !block_state.is_air() {
+        if !block_state.is_air() || !world.is_in_build_limit(*block_pos) {
             return false;
         }
         if Self::is_soul_fire(world, block_pos) {
@@ -185,9 +184,5 @@ impl FireBlockBase {
                 base_entity.damage(args.entity, 1.0, DamageType::IN_FIRE);
             }
         }
-    }
-
-    fn broken(world: &World, block_pos: BlockPos) {
-        world.sync_world_event(WorldEvent::SoundExtinguishFire, block_pos, 0);
     }
 }
