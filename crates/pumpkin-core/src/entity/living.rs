@@ -1863,7 +1863,10 @@ impl LivingEntity {
         }
 
         self.send_effect_update(effect);
-        if is_new && let Some(sound) = effect.effect_type.apply_sound {
+        if is_new
+            && !self.entity.is_silent()
+            && let Some(sound) = effect.effect_type.apply_sound
+        {
             let category = self.entity.entity_type.sound_source;
             self.entity.world.load().play_sound_fine(
                 sound,
@@ -6050,38 +6053,51 @@ impl LivingEntity {
                 0.2f32.mul_add(rng.random::<f32>() - rng.random::<f32>(), 1.0),
             )
         };
-        let world = self.entity.world.load();
-        let pos = self.entity.pos.load();
-        let category = caller.sound_source();
-        // Vanilla `LivingEntity.playSound`; `Player.playSound` skips the player itself.
         // 26.4 `Consumable.getConsumingSound`: the mob override, else the optional sound.
-        if let Some(player) = caller.get_player() {
-            let Some(sound_event) = &consumable.sound_event else {
-                return;
-            };
-            let packet = pumpkin_protocol::java::client::play::CSoundEffect::new(
-                pumpkin_protocol::codec::data_component::data_to_proto_sound(sound_event),
-                category,
-                &pos,
-                volume,
-                pitch,
-                rng.random::<i64>(),
-            );
-            world.broadcast_packet_except(&[player.gameprofile.id], &packet);
-            return;
-        }
         match caller.get_mob().and_then(|mob| mob.mob_consume_sound(item)) {
-            Some(sound) => world.play_sound_fine(sound, category, &pos, volume, pitch),
+            Some(sound) => caller.play_entity_sound(sound, volume, pitch),
             None => {
                 if let Some(sound_event) = &consumable.sound_event {
-                    world.play_sound_event_fine(sound_event, category, &pos, volume, pitch);
+                    self.play_entity_sound_event(caller, sound_event, volume, pitch);
                 }
             }
         }
     }
 
-    /// Vanilla `FoodProperties.onConsume`: the consume sound again (`Level.playSound(null, ..)`,
-    /// Neutral, pitch `triangle(1.0, 0.4)`) and, for players, the burp, both heard by everyone.
+    /// Vanilla `Entity.playSound`; `Player.playSound` skips the player itself, whose client plays
+    /// the sound already.
+    fn play_entity_sound_event(
+        &self,
+        caller: &dyn EntityBase,
+        sound: &pumpkin_data::data_component_impl::IdOr<
+            pumpkin_data::data_component_impl::SoundEvent,
+        >,
+        volume: f32,
+        pitch: f32,
+    ) {
+        if self.entity.is_silent() {
+            return;
+        }
+        let world = self.entity.world.load();
+        let pos = self.entity.pos.load();
+        let category = caller.sound_source();
+        if let Some(player) = caller.get_player() {
+            let packet = pumpkin_protocol::java::client::play::CSoundEffect::new(
+                pumpkin_protocol::codec::data_component::data_to_proto_sound(sound),
+                category,
+                &pos,
+                volume,
+                pitch,
+                rand::rng().random::<i64>(),
+            );
+            world.broadcast_packet_except(&[player.gameprofile.id], &packet);
+        } else {
+            world.play_sound_event_fine(sound, category, &pos, volume, pitch);
+        }
+    }
+
+    /// Vanilla `FoodProperties.onConsume`: the consume sound again (pitch
+    /// `triangle(1.0, 0.4)`) and, for players, the burp.
     fn play_food_consume_sounds(&self, caller: &dyn EntityBase, item: &ItemStack) {
         let Some(consumable) = item.get_data_component::<ConsumableImpl>() else {
             return;
@@ -6089,23 +6105,14 @@ impl LivingEntity {
         if item.get_data_component::<FoodImpl>().is_none() {
             return;
         }
-        let world = self.entity.world.load();
-        let pos = self.entity.pos.load();
         let mut rng = rand::rng();
-        let pitch = 0.4f32.mul_add(rng.random::<f32>() - rng.random::<f32>(), 1.0);
-        let Some(sound_event) = &consumable.sound_event else {
-            return;
-        };
-        world.play_sound_event_fine(sound_event, SoundCategory::Neutral, &pos, 1.0, pitch);
+        if let Some(sound_event) = &consumable.sound_event {
+            let pitch = 0.4f32.mul_add(rng.random::<f32>() - rng.random::<f32>(), 1.0);
+            self.play_entity_sound_event(caller, sound_event, 1.0, pitch);
+        }
         if caller.get_player().is_some() {
-            let burp_pitch = 0.9 + rng.random::<f32>() * 0.1;
-            world.play_sound_fine(
-                Sound::EntityPlayerBurp,
-                SoundCategory::Players,
-                &pos,
-                0.5,
-                burp_pitch,
-            );
+            let pitch = 0.9 + rng.random::<f32>() * 0.1;
+            caller.play_entity_sound(Sound::EntityPlayerBurp, 0.5, pitch);
         }
     }
 

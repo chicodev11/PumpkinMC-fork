@@ -50,7 +50,8 @@ impl SpawnStrategy {
                     || block == &Block::SEA_LANTERN
                     || block == &Block::FROSTED_ICE
                     || block == &Block::TINTED_GLASS
-                    || block == &Block::GLASS;
+                    || block == &Block::GLASS
+                    || block == &Block::BRITTLE_ICE;
                 !forbidden
                     && (above_state.is_air() || above_state.is_liquid())
                     && (state.is_solid() || block == &Block::POWDER_SNOW)

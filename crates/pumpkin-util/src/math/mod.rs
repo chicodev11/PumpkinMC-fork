@@ -20,17 +20,26 @@ pub mod vertical_surface_type;
 const SIN_SCALE: f64 = 10430.378350470453;
 const SIN_MASK: i64 = 65535;
 
-static SIN: LazyLock<[f32; 65536]> =
-    LazyLock::new(|| std::array::from_fn(|i| (f64::from(i as u32) / SIN_SCALE).sin() as f32));
+static SIN: LazyLock<[f32; 65536]> = LazyLock::new(|| {
+    std::array::from_fn(|i| match i {
+        0 | 0x8000 => 0.0,
+        0x4000 => 1.0,
+        0xC000 => -1.0,
+        _ => (f64::from(i as u32) / SIN_SCALE).sin() as f32,
+    })
+});
 
+/// Vanilla `Mth.sin`: since 26.4 the nearest table entry, and exactly odd.
 #[must_use]
 pub fn sin(value: f32) -> f32 {
-    SIN[((value as f64 * SIN_SCALE) as i64 & SIN_MASK) as usize]
+    let entry = SIN[((f64::from(value.abs()) * SIN_SCALE + 0.5) as i64 & SIN_MASK) as usize];
+    if value >= 0.0 { entry } else { -entry }
 }
 
+/// Vanilla `Mth.cos`: since 26.4 the nearest table entry, and exactly even.
 #[must_use]
 pub fn cos(value: f32) -> f32 {
-    SIN[(((value as f64 * SIN_SCALE) + 16384.0) as i64 & SIN_MASK) as usize]
+    SIN[((f64::from(value.abs()) * SIN_SCALE + 16384.0 + 0.5) as i64 & SIN_MASK) as usize]
 }
 
 /// Returns the sign of a number while preserving signed zero, like Java's `Math.signum`.
