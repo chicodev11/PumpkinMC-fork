@@ -27,7 +27,7 @@ async fn run_all_suites(server: &Arc<Server>, addr: SocketAddr) -> Result<Vec<St
 )]
 #[tokio::main]
 async fn main() -> ExitCode {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     let _ = rayon::ThreadPoolBuilder::new()
         .thread_name(|i| format!("Rayon-Tester-{i}"))
         .build_global();
