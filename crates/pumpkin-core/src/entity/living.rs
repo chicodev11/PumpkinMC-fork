@@ -1711,16 +1711,34 @@ impl LivingEntity {
             return false;
         }
         let immunities = [
-            (&StatusEffect::INFESTED, &tag::EntityType::MINECRAFT_IMMUNE_TO_INFESTED),
-            (&StatusEffect::FREEZING, &tag::EntityType::MINECRAFT_IMMUNE_TO_FREEZING),
-            (&StatusEffect::OOZING, &tag::EntityType::MINECRAFT_IMMUNE_TO_OOZING),
+            (
+                &StatusEffect::INFESTED,
+                &tag::EntityType::MINECRAFT_IMMUNE_TO_INFESTED,
+            ),
+            (
+                &StatusEffect::FREEZING,
+                &tag::EntityType::MINECRAFT_IMMUNE_TO_FREEZING,
+            ),
+            (
+                &StatusEffect::OOZING,
+                &tag::EntityType::MINECRAFT_IMMUNE_TO_OOZING,
+            ),
             (
                 &StatusEffect::REGENERATION,
                 &tag::EntityType::MINECRAFT_IMMUNE_TO_REGENERATION,
             ),
-            (&StatusEffect::POISON, &tag::EntityType::MINECRAFT_IMMUNE_TO_POISON),
-            (&StatusEffect::WITHER, &tag::EntityType::MINECRAFT_IMMUNE_TO_WITHER),
-            (&StatusEffect::WEAKNESS, &tag::EntityType::MINECRAFT_IMMUNE_TO_WEAKNESS),
+            (
+                &StatusEffect::POISON,
+                &tag::EntityType::MINECRAFT_IMMUNE_TO_POISON,
+            ),
+            (
+                &StatusEffect::WITHER,
+                &tag::EntityType::MINECRAFT_IMMUNE_TO_WITHER,
+            ),
+            (
+                &StatusEffect::WEAKNESS,
+                &tag::EntityType::MINECRAFT_IMMUNE_TO_WEAKNESS,
+            ),
         ];
         !immunities
             .iter()
@@ -6082,13 +6100,7 @@ impl LivingEntity {
         let Some(sound_event) = &consumable.sound_event else {
             return;
         };
-        world.play_sound_event_fine(
-            sound_event,
-            SoundCategory::Neutral,
-            &pos,
-            1.0,
-            pitch,
-        );
+        world.play_sound_event_fine(sound_event, SoundCategory::Neutral, &pos, 1.0, pitch);
         if caller.get_player().is_some() {
             let burp_pitch = 0.9 + rng.random::<f32>() * 0.1;
             world.play_sound_fine(

@@ -16,7 +16,6 @@ use crate::command::argument_builder::{
     ArgumentBuilder, LiteralArgumentBuilder, argument, command, literal,
 };
 use crate::command::argument_types::argument_type::JavaClientArgumentType;
-use pumpkin_protocol::java::client::play::LootContextSet;
 use crate::command::argument_types::client_parsed::{ClientParsed, IdStringArgumentType};
 use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
 use crate::command::argument_types::coordinates::vec3::Vec3ArgumentType;
@@ -34,6 +33,7 @@ use crate::command::suggestion::provider::{SuggestionProvider, SuggestionProvide
 use crate::command::suggestion::suggestions::SuggestionsBuilder;
 use crate::entity::EntityBase;
 use crate::world::loot::LootContextParameters;
+use pumpkin_protocol::java::client::play::LootContextSet;
 
 const DESCRIPTION: &str =
     "Drops the given loot table into the specified inventory or into the world.";

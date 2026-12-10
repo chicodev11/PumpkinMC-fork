@@ -803,7 +803,9 @@ pub fn equip_on_target(mob: &dyn Mob, player: &Player, stack: &mut ItemStack) ->
         // sound for the default horse one, so a custom saddle keeps its equip sound.
         let default_saddle_sound = matches!(
             equip_sound,
-            pumpkin_data::data_component_impl::IdOr::Id(pumpkin_data::sound::Sound::EntityHorseSaddle)
+            pumpkin_data::data_component_impl::IdOr::Id(
+                pumpkin_data::sound::Sound::EntityHorseSaddle
+            )
         );
         match mob
             .get_equip_sound(slot)

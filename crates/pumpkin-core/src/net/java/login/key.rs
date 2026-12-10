@@ -34,7 +34,8 @@ impl PendingConnection {
     ) -> Option<PacketHandlerResult> {
         debug!("Handling key");
         let Some(exchange) = self.key_exchange.take() else {
-            self.kick(TextComponent::text("Unexpected key packet")).await;
+            self.kick(TextComponent::text("Unexpected key packet"))
+                .await;
             return Some(PacketHandlerResult::Stop);
         };
         let Some(client_name) = self.gameprofile.as_ref().map(|p| p.name.clone()) else {

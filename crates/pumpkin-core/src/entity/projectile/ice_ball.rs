@@ -68,7 +68,9 @@ impl EntityBase for IceBallEntity {
     fn on_hit(&self, hit: ProjectileHit) {
         let world = self.get_entity().world.load();
         let hit_location = match &hit {
-            ProjectileHit::Block { hit_pos, .. } | ProjectileHit::Entity { hit_pos, .. } => *hit_pos,
+            ProjectileHit::Block { hit_pos, .. } | ProjectileHit::Entity { hit_pos, .. } => {
+                *hit_pos
+            }
         };
         if let ProjectileHit::Entity {
             ref entity,

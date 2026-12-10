@@ -159,13 +159,9 @@ impl<'a> SurfaceHeightEstimateSampler<'a> {
                                 max_value,
                             )),
                         ),
-                        WrapperType::Interpolated { .. } => {
-                            ChunkNoiseFunctionComponent::PassThrough(PassThrough::new(
-                                wrapper.input_index,
-                                min_value,
-                                max_value,
-                            ))
-                        }
+                        WrapperType::Upscale { .. } => ChunkNoiseFunctionComponent::PassThrough(
+                            PassThrough::new(wrapper.input_index, min_value, max_value),
+                        ),
                     }
                 }
             };

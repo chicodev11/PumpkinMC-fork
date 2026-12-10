@@ -65,7 +65,9 @@ impl ScreenHandlerFactory for ChestScreenFactory {
                 player_inventory,
                 self.inventory.clone(),
                 player,
-                Arc::new(crate::block::entities::jukebox::JukeboxPlaylistData(jukebox.clone())),
+                Arc::new(crate::block::entities::jukebox::JukeboxPlaylistData(
+                    jukebox.clone(),
+                )),
             );
             return Some(Arc::new(Mutex::new(handler)) as SharedScreenHandler);
         }

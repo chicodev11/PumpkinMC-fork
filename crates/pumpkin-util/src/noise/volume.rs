@@ -90,17 +90,17 @@ impl DensityVolume {
 
     #[must_use]
     pub const fn max_block_x(&self) -> i32 {
-        self.min_block_x + self.size_x as i32 * self.step_block_x - 1
+        self.block_x(self.size_x - 1)
     }
 
     #[must_use]
     pub const fn max_block_y(&self) -> i32 {
-        self.min_block_y + self.size_y as i32 * self.step_block_y - 1
+        self.block_y(self.size_y - 1)
     }
 
     #[must_use]
     pub const fn max_block_z(&self) -> i32 {
-        self.min_block_z + self.size_z as i32 * self.step_block_z - 1
+        self.block_z(self.size_z - 1)
     }
 
     #[inline]

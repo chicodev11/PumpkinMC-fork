@@ -5,7 +5,8 @@ use crate::block::entities::jukebox::JukeboxBlockEntity;
 use crate::block::registry::BlockActionResult;
 use crate::block::{
     BlockBehaviour, EmitsRedstonePowerArgs, GetComparatorOutputArgs, GetRedstonePowerArgs,
-    GetStateForNeighborUpdateArgs, NormalUseArgs, OnNeighborUpdateArgs, OnPlaceArgs, OnStateReplacedArgs, PlacedArgs, PlayerPlacedArgs, UseWithItemArgs,
+    GetStateForNeighborUpdateArgs, NormalUseArgs, OnNeighborUpdateArgs, OnPlaceArgs,
+    OnStateReplacedArgs, PlacedArgs, PlayerPlacedArgs, UseWithItemArgs,
 };
 use crate::entity::Entity;
 use crate::entity::item::ItemEntity;
@@ -32,7 +33,8 @@ impl JukeboxBlock {
 
     fn set_record_state(has_record: bool, block: &Block, position: &BlockPos, world: &Arc<World>) {
         // 26.4: keep PLAYLIST_MODE
-        let mut new_state = JukeboxLikeProperties::from_state_id(world.get_block_state_id(position));
+        let mut new_state =
+            JukeboxLikeProperties::from_state_id(world.get_block_state_id(position));
         new_state.has_record = has_record;
         world.set_block_state(
             position,
@@ -75,7 +77,11 @@ impl JukeboxBlock {
 
 impl JukeboxBlock {
     /// 26.4 `JukeboxBlock.withUpdatedPlaylistMode`.
-    fn with_updated_playlist_mode(world: &World, position: &BlockPos, state: BlockStateId) -> BlockStateId {
+    fn with_updated_playlist_mode(
+        world: &World,
+        position: &BlockPos,
+        state: BlockStateId,
+    ) -> BlockStateId {
         let mut props = JukeboxLikeProperties::from_state_id(state);
         props.playlist_mode = JukeboxBlockEntity::is_in_playlist_mode(world, position);
         props.to_state_id(&Block::JUKEBOX)
@@ -89,7 +95,10 @@ impl BlockBehaviour for JukeboxBlock {
     }
 
     /// 26.4 `JukeboxBlock.updateShape`.
-    fn get_state_for_neighbor_update(&self, args: GetStateForNeighborUpdateArgs<'_>) -> BlockStateId {
+    fn get_state_for_neighbor_update(
+        &self,
+        args: GetStateForNeighborUpdateArgs<'_>,
+    ) -> BlockStateId {
         Self::with_updated_playlist_mode(args.world, args.position, args.state_id)
     }
 

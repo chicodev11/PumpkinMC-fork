@@ -123,11 +123,11 @@ use crate::entity::projectile::experience_bottle::ExperienceBottleEntity;
 use crate::entity::projectile::eye_of_ender::EyeOfEnder;
 use crate::entity::projectile::fireball::FireballEntity;
 use crate::entity::projectile::firework_rocket::FireworkRocketEntity;
+use crate::entity::projectile::ice_ball::IceBallEntity;
 use crate::entity::projectile::lingering_potion::LingeringPotionEntity;
 use crate::entity::projectile::llama_spit::LlamaSpitEntity;
 use crate::entity::projectile::shulker_bullet::ShulkerBulletEntity;
 use crate::entity::projectile::small_fireball::SmallFireballEntity;
-use crate::entity::projectile::ice_ball::IceBallEntity;
 use crate::entity::projectile::snowball::SnowballEntity;
 use crate::entity::projectile::splash_potion::SplashPotionEntity;
 use crate::entity::projectile::trident::TridentEntity;
@@ -530,9 +530,10 @@ pub fn check_spawn_rules(
         ) {
             return false;
         }
-        if world.get_biome(pos).has_tag(
-            &pumpkin_data::tag::WorldgenBiome::MINECRAFT_SPAWNS_COLD_VARIANTS_UNDERGROUND,
-        ) {
+        if world
+            .get_biome(pos)
+            .has_tag(&pumpkin_data::tag::WorldgenBiome::MINECRAFT_SPAWNS_COLD_VARIANTS_UNDERGROUND)
+        {
             return true;
         }
         let mut check_sky_pos = pos.up();

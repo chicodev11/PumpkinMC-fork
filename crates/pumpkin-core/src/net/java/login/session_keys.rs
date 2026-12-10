@@ -115,10 +115,7 @@ impl ServerKeyExchange {
 
         // A = server, B = client
         let auth_params = format!("a={SERVER_NAME};b={client_name}");
-        let connection_params = format!(
-            "{auth_params};protocol={}",
-            self.common.protocol_version
-        );
+        let connection_params = format!("{auth_params};protocol={}", self.common.protocol_version);
 
         let mut salt = Vec::with_capacity(8 + SALT.len());
         salt.extend_from_slice(&self.common.salt.to_be_bytes());
@@ -129,10 +126,16 @@ impl ServerKeyExchange {
         let mut b_to_a = [0u8; 16];
         let mut auth = [0u8; 32];
         let mut integrity = [0u8; 32];
-        kdf.expand(format!("a_to_b;{connection_params}").as_bytes(), &mut a_to_b)
-            .ok()?;
-        kdf.expand(format!("b_to_a;{connection_params}").as_bytes(), &mut b_to_a)
-            .ok()?;
+        kdf.expand(
+            format!("a_to_b;{connection_params}").as_bytes(),
+            &mut a_to_b,
+        )
+        .ok()?;
+        kdf.expand(
+            format!("b_to_a;{connection_params}").as_bytes(),
+            &mut b_to_a,
+        )
+        .ok()?;
         kdf.expand(format!("authenticate;{auth_params}").as_bytes(), &mut auth)
             .ok()?;
         kdf.expand(format!("verify;{auth_params}").as_bytes(), &mut integrity)
@@ -185,7 +188,11 @@ impl SessionKeys {
         mac.update(&[DIGEST_SEPARATOR]);
         mac.update(&self.common.salt.to_be_bytes());
         mac.update(&[DIGEST_SEPARATOR]);
-        mac.update(&[if self.common.authentication_requested { 1 } else { 2 }]);
+        mac.update(&[if self.common.authentication_requested {
+            1
+        } else {
+            2
+        }]);
         mac.update(&[DIGEST_SEPARATOR]);
         // PublicPeerInfo.addToDigest for A, then B
         mac.update(SERVER_NAME.as_bytes());
@@ -257,9 +264,9 @@ impl IvPair {
     /// `Arrays.hashCode(seed)`.
     #[must_use]
     pub fn from_seed(seed: &[u8]) -> Self {
-        let hash = seed
-            .iter()
-            .fold(1i32, |h, b| h.wrapping_mul(31).wrapping_add(i32::from(*b as i8)));
+        let hash = seed.iter().fold(1i32, |h, b| {
+            h.wrapping_mul(31).wrapping_add(i32::from(*b as i8))
+        });
         let mut random = JavaRandom::new(i64::from(hash));
         let mut server_to_client = [0u8; 16];
         let mut client_to_server = [0u8; 16];

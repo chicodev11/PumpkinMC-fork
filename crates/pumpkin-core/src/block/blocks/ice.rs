@@ -108,7 +108,12 @@ fn propagate_melting(world: &Arc<World>, pos: &BlockPos, block: &Block, delay: i
         if neighbor_block == block {
             let neighbor_props = NetherWartLikeProperties::from_state_id(neighbor_state_id);
             if !slightly_melt(world, &neighbor_pos, neighbor_block, neighbor_props.r#age) {
-                world.schedule_block_tick(neighbor_block, neighbor_pos, delay(), TickPriority::Normal);
+                world.schedule_block_tick(
+                    neighbor_block,
+                    neighbor_pos,
+                    delay(),
+                    TickPriority::Normal,
+                );
             }
         }
     }
@@ -231,7 +236,11 @@ impl BrittleIceBlock {
     const TICK_DELAY: u8 = 24;
 
     /// Vanilla `shouldEntityIncreaseCracking`.
-    fn should_entity_increase_cracking(world: &World, entity: &dyn EntityBase, pos: &BlockPos) -> bool {
+    fn should_entity_increase_cracking(
+        world: &World,
+        entity: &dyn EntityBase,
+        pos: &BlockPos,
+    ) -> bool {
         let entity_type = entity.get_entity().entity_type;
         if entity.get_living_entity().is_none()
             || entity_type.has_tag(&tag::EntityType::MINECRAFT_DOES_NOT_BREAK_BRITTLE_ICE)
@@ -254,7 +263,9 @@ impl BlockMetadata for BrittleIceBlock {
 impl BlockBehaviour for BrittleIceBlock {
     fn on_entity_step(&self, args: OnEntityStepArgs<'_>) {
         if !Self::should_entity_increase_cracking(args.world, args.entity, args.position)
-            || args.world.is_block_tick_scheduled(args.position, args.block)
+            || args
+                .world
+                .is_block_tick_scheduled(args.position, args.block)
         {
             return;
         }

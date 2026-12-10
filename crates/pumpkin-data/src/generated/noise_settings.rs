@@ -10,7 +10,6 @@ pub struct NoiseSettings {
     pub sea_level: i32,
     pub default_fluid: &'static BlockState,
     pub shape: GenerationShapeConfig,
-    pub default_block: &'static BlockState,
     pub spawn_target: &'static [ParameterPoint],
 }
 pub type GenerationSettings = NoiseSettings;
@@ -75,7 +74,6 @@ impl NoiseSettings {
             size_horizontal: 1u8,
             size_vertical: 2u8,
         },
-        default_block: crate::Block::STONE.default_state,
         spawn_target: &[
             crate::biome::ParameterPoint {
                 temperature: crate::biome::Parameter::new(-10000i64, 10000i64),
@@ -109,7 +107,6 @@ impl NoiseSettings {
             size_horizontal: 1u8,
             size_vertical: 2u8,
         },
-        default_block: crate::Block::STONE.default_state,
         spawn_target: &[],
     };
     pub const END: NoiseSettings = NoiseSettings {
@@ -124,7 +121,6 @@ impl NoiseSettings {
             size_horizontal: 2u8,
             size_vertical: 1u8,
         },
-        default_block: crate::Block::END_STONE.default_state,
         spawn_target: &[],
     };
     pub const FLOATING_ISLANDS: NoiseSettings = NoiseSettings {
@@ -139,7 +135,6 @@ impl NoiseSettings {
             size_horizontal: 2u8,
             size_vertical: 1u8,
         },
-        default_block: crate::Block::STONE.default_state,
         spawn_target: &[],
     };
     pub const LARGE_BIOMES: NoiseSettings = NoiseSettings {
@@ -154,7 +149,6 @@ impl NoiseSettings {
             size_horizontal: 1u8,
             size_vertical: 2u8,
         },
-        default_block: crate::Block::STONE.default_state,
         spawn_target: &[
             crate::biome::ParameterPoint {
                 temperature: crate::biome::Parameter::new(-10000i64, 10000i64),
@@ -188,7 +182,6 @@ impl NoiseSettings {
             size_horizontal: 1u8,
             size_vertical: 2u8,
         },
-        default_block: crate::Block::NETHERRACK.default_state,
         spawn_target: &[],
     };
     pub const OVERWORLD: NoiseSettings = NoiseSettings {
@@ -203,7 +196,6 @@ impl NoiseSettings {
             size_horizontal: 1u8,
             size_vertical: 2u8,
         },
-        default_block: crate::Block::STONE.default_state,
         spawn_target: &[
             crate::biome::ParameterPoint {
                 temperature: crate::biome::Parameter::new(-10000i64, 10000i64),

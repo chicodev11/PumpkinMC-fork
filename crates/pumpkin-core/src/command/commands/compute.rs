@@ -14,7 +14,6 @@ use rand::RngExt;
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
 use crate::command::argument_types::FromStringReader;
 use crate::command::argument_types::argument_type::{ArgumentType, JavaClientArgumentType};
-use pumpkin_protocol::java::client::play::LootContextSet;
 use crate::command::argument_types::client_parsed::ClientParsed;
 use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
 use crate::command::argument_types::core::double::DoubleArgumentType;
@@ -31,6 +30,7 @@ use crate::command::suggestion::provider::{SuggestionProvider, SuggestionProvide
 use crate::command::suggestion::suggestions::SuggestionsBuilder;
 use crate::data::datapack::DatapackManager;
 use crate::entity::EntityBase;
+use pumpkin_protocol::java::client::play::LootContextSet;
 
 const DESCRIPTION: &str = "Evaluates number providers.";
 const PERMISSION: &str = "minecraft:command.compute";

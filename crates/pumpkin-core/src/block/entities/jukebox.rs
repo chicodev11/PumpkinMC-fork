@@ -3,8 +3,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use pumpkin_data::data_component_impl::JukeboxPlayableImpl;
-use pumpkin_data::tag::Taggable;
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_data::tag::Taggable;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::math::position::BlockPos;
@@ -113,7 +113,8 @@ impl BlockEntity for JukeboxBlockEntity {
             if block != &pumpkin_data::Block::JUKEBOX {
                 return;
             }
-            let props = pumpkin_data::block_properties::JukeboxLikeProperties::from_state_id(state.id);
+            let props =
+                pumpkin_data::block_properties::JukeboxLikeProperties::from_state_id(state.id);
             if props.has_record {
                 if self.should_loop(world) {
                     self.try_to_advance_playlist(world, true);

@@ -375,7 +375,8 @@ impl VanillaGenerator {
             .unwrap_or_else(|| BaseNoiseRouters::from_dimension(&dimension));
         let terrain_cache = TerrainCache::from_random(&random_config);
 
-        let default_block = settings.default_block;
+        // 26.4 noise only says "solid" (`NoiseColumn.SOLID`); the material rule picks the block.
+        let default_block = pumpkin_data::Block::STONE.default_state;
         let base_router = ProtoNoiseRouters::generate(base, &random_config);
         let biome_mixer_seed = crate::biome::hash_seed(seed.0);
 

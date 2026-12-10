@@ -1,4 +1,4 @@
-use pumpkin_util::math::{block_box::BlockBox, lerp, vector3::Vector3};
+use pumpkin_util::math::{block_box::BlockBox, vector3::Vector3};
 
 use super::{
     chunk_noise_router::{ChunkNoiseFunctionComponent, MutableChunkNoiseFunctionComponentImpl},
@@ -113,158 +113,269 @@ impl MutableChunkNoiseFunctionComponentImpl for Cache {
     }
 }
 
-pub struct Interpolated {
+/// Vanilla `Upscaler.AxisPlan` for one axis of a linear upscale.
+struct AxisPlan {
+    /// Every output position lies on a cell vertex, so the samples are the output.
+    exactly_aligned: bool,
+    sample_count: usize,
+    sample_min_block: i32,
+    sample_step: i32,
+    /// Output index of the first cell's lower vertex (zero or negative).
+    min_cell_output: i32,
+    /// Cell size in output steps.
+    cell_size: i32,
+}
+
+impl AxisPlan {
+    /// Vanilla `UpscaleFunction.Axis.planUpsample` for `interpolate_linear`. `None` asks for
+    /// the block-step fallback.
+    const fn linear(cell_size: i32, min_block: i32, size: usize, step: i32) -> Option<Self> {
+        let step = if size == 1 { cell_size } else { step };
+        let max_block = min_block + (size as i32 - 1) * step;
+        let min_aligned = min_block.rem_euclid(cell_size) == 0;
+        if step % cell_size == 0 && min_aligned {
+            return Some(Self {
+                exactly_aligned: true,
+                sample_count: size,
+                sample_min_block: min_block,
+                sample_step: step,
+                min_cell_output: 0,
+                cell_size: 1,
+            });
+        }
+        if cell_size % step != 0 {
+            return None;
+        }
+        let min_cell = min_block.div_euclid(cell_size);
+        let max_cell = max_block.div_euclid(cell_size);
+        let max_sample_cell = if max_block.rem_euclid(cell_size) == 0 {
+            max_cell
+        } else {
+            max_cell + 1
+        };
+        let min_cell_relative = min_cell * cell_size - min_block;
+        let (min_cell_output, output_cell_size) = if step != 1 && size != 1 {
+            if min_cell_relative % step != 0 {
+                return None;
+            }
+            (min_cell_relative / step, cell_size / step)
+        } else {
+            (min_cell_relative, cell_size)
+        };
+        Some(Self {
+            exactly_aligned: false,
+            sample_count: (max_sample_cell - min_cell + 1) as usize,
+            sample_min_block: min_cell * cell_size,
+            sample_step: cell_size,
+            min_cell_output,
+            cell_size: output_cell_size,
+        })
+    }
+
+    /// The cell that holds an output position and the position inside it.
+    const fn locate(&self, output: usize) -> (usize, i32) {
+        let relative = output as i32 - self.min_cell_output;
+        (
+            (relative / self.cell_size) as usize,
+            relative % self.cell_size,
+        )
+    }
+}
+
+/// Vanilla `Upscaler.Coefficients.interpolateLinear`.
+#[inline]
+fn linear_coefficients(in_cell: i32, cell_size: i32) -> [f32; 2] {
+    let alpha = in_cell as f32 / cell_size as f32;
+    [1.0 - alpha, alpha]
+}
+
+/// Vanilla `UpscaleFunction` with `interpolate_linear` on every axis, the only mode the
+/// vanilla data uses (the code generator rejects the others).
+pub struct Upscale {
     pub(crate) input_index: usize,
-    cell_size_xz: i32,
+    cell_size_x: i32,
     cell_size_y: i32,
-    cell_size_xz_inv: f32,
-    cell_size_y_inv: f32,
+    cell_size_z: i32,
     min_value: f32,
     max_value: f32,
 }
 
-impl Interpolated {
+impl Upscale {
     #[must_use]
     pub const fn new(
         input_index: usize,
-        cell_size_xz: i32,
-        cell_size_y: i32,
+        [cell_size_x, cell_size_y, cell_size_z]: [i32; 3],
         min_value: f32,
         max_value: f32,
     ) -> Self {
         Self {
             input_index,
-            cell_size_xz,
+            cell_size_x,
             cell_size_y,
-            cell_size_xz_inv: 1.0 / cell_size_xz as f32,
-            cell_size_y_inv: 1.0 / cell_size_y as f32,
+            cell_size_z,
             min_value,
             max_value,
         }
     }
 
-    const fn is_cell_aligned(&self, volume: &DensityVolume) -> bool {
-        (volume.step_block_x == self.cell_size_xz || volume.size_x == 1)
-            && (volume.step_block_y == self.cell_size_y || volume.size_y == 1)
-            && (volume.step_block_z == self.cell_size_xz || volume.size_z == 1)
-            && volume.min_block_x.rem_euclid(self.cell_size_xz) == 0
-            && volume.min_block_y.rem_euclid(self.cell_size_y) == 0
-            && volume.min_block_z.rem_euclid(self.cell_size_xz) == 0
+    const fn plan(&self, volume: &DensityVolume) -> Option<[AxisPlan; 3]> {
+        let x = AxisPlan::linear(
+            self.cell_size_x,
+            volume.min_block_x,
+            volume.size_x,
+            volume.step_block_x,
+        );
+        let y = AxisPlan::linear(
+            self.cell_size_y,
+            volume.min_block_y,
+            volume.size_y,
+            volume.step_block_y,
+        );
+        let z = AxisPlan::linear(
+            self.cell_size_z,
+            volume.min_block_z,
+            volume.size_z,
+            volume.step_block_z,
+        );
+        match (x, y, z) {
+            (Some(x), Some(y), Some(z)) => Some([x, y, z]),
+            _ => None,
+        }
     }
 
-    fn sample_with_block_step(
+    /// Vanilla `UpscaleFunction.Sampler.sampleAndUpscale`.
+    fn sample_and_upscale(
         &self,
         component_stack: &mut [ChunkNoiseFunctionComponent],
         buffer: &mut [f32],
         volume: &DensityVolume,
+        [x, y, z]: &[AxisPlan; 3],
     ) {
-        let min_cell_x = volume.min_block_x.div_euclid(self.cell_size_xz);
-        let min_cell_y = volume.min_block_y.div_euclid(self.cell_size_y);
-        let min_cell_z = volume.min_block_z.div_euclid(self.cell_size_xz);
-        let max_block_x = volume.max_block_x();
-        let max_block_y = volume.max_block_y();
-        let max_block_z = volume.max_block_z();
-        let cell_count_x = (max_block_x.div_euclid(self.cell_size_xz) - min_cell_x + 1) as usize;
-        let cell_count_y = (max_block_y.div_euclid(self.cell_size_y) - min_cell_y + 1) as usize;
-        let cell_count_z = (max_block_z.div_euclid(self.cell_size_xz) - min_cell_z + 1) as usize;
-        let corner_count = |count: usize, max_block: i32, cell_size: i32| {
-            if max_block.rem_euclid(cell_size) == 0 {
-                count
-            } else {
-                count + 1
-            }
-        };
+        if x.exactly_aligned && y.exactly_aligned && z.exactly_aligned {
+            ChunkNoiseFunctionComponent::sample_volume_from_stack(
+                &mut component_stack[..=self.input_index],
+                buffer,
+                volume,
+            );
+            return;
+        }
         let cell_volume = DensityVolume::new(
-            corner_count(cell_count_x, max_block_x, self.cell_size_xz),
-            corner_count(cell_count_y, max_block_y, self.cell_size_y),
-            corner_count(cell_count_z, max_block_z, self.cell_size_xz),
-            min_cell_x * self.cell_size_xz,
-            min_cell_y * self.cell_size_y,
-            min_cell_z * self.cell_size_xz,
-            self.cell_size_xz,
-            self.cell_size_y,
-            self.cell_size_xz,
+            x.sample_count,
+            y.sample_count,
+            z.sample_count,
+            x.sample_min_block,
+            y.sample_min_block,
+            z.sample_min_block,
+            x.sample_step,
+            y.sample_step,
+            z.sample_step,
         );
-        let mut corners = DensityBuffer::acquire(&cell_volume);
+        let mut cells = DensityBuffer::acquire(&cell_volume);
         ChunkNoiseFunctionComponent::sample_volume_from_stack(
             &mut component_stack[..=self.input_index],
-            &mut corners,
+            &mut cells,
             &cell_volume,
         );
+        Self::upscale(buffer, volume, &cells, &cell_volume, [x, y, z]);
+    }
 
-        for cell_z in 0..cell_count_z {
-            let next_z = (cell_z + 1).min(cell_volume.size_z - 1);
-            for cell_x in 0..cell_count_x {
-                let next_x = (cell_x + 1).min(cell_volume.size_x - 1);
-                for cell_y in 0..cell_count_y {
-                    let next_y = (cell_y + 1).min(cell_volume.size_y - 1);
-                    let corner = |x: usize, y: usize, z: usize| {
-                        corners[cell_volume.index_unchecked(x, y, z)]
-                    };
-                    self.fill_cell(
-                        buffer,
-                        volume,
-                        &cell_volume,
-                        [cell_x, cell_y, cell_z],
-                        [
-                            corner(cell_x, cell_y, cell_z),
-                            corner(next_x, cell_y, cell_z),
-                            corner(cell_x, next_y, cell_z),
-                            corner(next_x, next_y, cell_z),
-                            corner(cell_x, cell_y, next_z),
-                            corner(next_x, cell_y, next_z),
-                            corner(cell_x, next_y, next_z),
-                            corner(next_x, next_y, next_z),
-                        ],
-                    );
+    /// Vanilla `PolymorphicUpscaler.doUpscale`: along x, then z, then y. Each pass finishes
+    /// before the next instead of running cell by cell; the arithmetic per value is the same.
+    fn upscale(
+        buffer: &mut [f32],
+        volume: &DensityVolume,
+        cells: &[f32],
+        cell_volume: &DensityVolume,
+        [plan_x, plan_y, plan_z]: [&AxisPlan; 3],
+    ) {
+        let rows = cell_volume.size_y;
+
+        // Output x positions, but still at the cell vertices in y and z.
+        let slice_volume = DensityVolume::with_block_step(
+            volume.size_x,
+            cell_volume.size_y,
+            cell_volume.size_z,
+            0,
+            0,
+            0,
+        );
+        let mut slices = DensityBuffer::acquire(&slice_volume);
+        for sample_z in 0..cell_volume.size_z {
+            for x in 0..volume.size_x {
+                let out = slice_volume.index_unchecked(x, 0, sample_z);
+                let out = &mut slices[out..out + rows];
+                let (cell_x, x_in_cell) = plan_x.locate(x);
+                let first = cell_volume.index_unchecked(cell_x, 0, sample_z);
+                if plan_x.exactly_aligned {
+                    out.copy_from_slice(&cells[first..first + rows]);
+                    continue;
                 }
+                let next_x = (cell_x + 1).min(cell_volume.size_x - 1);
+                let second = cell_volume.index_unchecked(next_x, 0, sample_z);
+                let [c1, c2] = linear_coefficients(x_in_cell, plan_x.cell_size);
+                for ((slot, v0), v1) in out
+                    .iter_mut()
+                    .zip(&cells[first..first + rows])
+                    .zip(&cells[second..second + rows])
+                {
+                    *slot = c1 * v0 + c2 * v1;
+                }
+            }
+        }
+
+        let column_volume = DensityVolume::with_block_step(1, rows, 1, 0, 0, 0);
+        let mut column = DensityBuffer::acquire(&column_volume);
+        let cell_size_z_inv = 1.0 / plan_z.cell_size as f32;
+        for z in 0..volume.size_z {
+            let (cell_z, z_in_cell) = plan_z.locate(z);
+            let next_z = (cell_z + 1).min(cell_volume.size_z - 1);
+            let [c1, c2] = linear_coefficients(z_in_cell, plan_z.cell_size);
+            for x in 0..volume.size_x {
+                let first = slice_volume.index_unchecked(x, 0, cell_z);
+                let first = &slices[first..first + rows];
+                if plan_z.exactly_aligned {
+                    column.copy_from_slice(first);
+                } else {
+                    let second = slice_volume.index_unchecked(x, 0, next_z);
+                    let second = &slices[second..second + rows];
+                    for ((slot, v0), v1) in column.iter_mut().zip(first).zip(second) {
+                        // `fillCellZy` steps along z when y needs no interpolation.
+                        *slot = if plan_y.exactly_aligned {
+                            v0 + (v1 - v0) * cell_size_z_inv * z_in_cell as f32
+                        } else {
+                            c1 * v0 + c2 * v1
+                        };
+                    }
+                }
+                let out = volume.index_unchecked(x, 0, z);
+                Self::fill_column(&mut buffer[out..out + volume.size_y], &column, plan_y);
             }
         }
     }
 
-    fn fill_cell(
-        &self,
-        buffer: &mut [f32],
-        volume: &DensityVolume,
-        cell_volume: &DensityVolume,
-        cell: [usize; 3],
-        [v000, v100, v010, v110, v001, v101, v011, v111]: [f32; 8],
-    ) {
-        let cell_out_x = cell_volume.block_x(cell[0]) - volume.min_block_x;
-        let cell_out_y = cell_volume.block_y(cell[1]) - volume.min_block_y;
-        let cell_out_z = cell_volume.block_z(cell[2]) - volume.min_block_z;
-        let x0 = 0.max(-cell_out_x);
-        let y0 = 0.max(-cell_out_y);
-        let z0 = 0.max(-cell_out_z);
-        let x1 = self.cell_size_xz.min(volume.size_x as i32 - cell_out_x) - 1;
-        let y1 = self.cell_size_y.min(volume.size_y as i32 - cell_out_y) - 1;
-        let z1 = self.cell_size_xz.min(volume.size_z as i32 - cell_out_z) - 1;
-
-        for z in z0..=z1 {
-            let alpha_z = z as f32 * self.cell_size_xz_inv;
-            let out_z = (cell_out_z + z) as usize;
-            let v00 = lerp(alpha_z, v000, v001);
-            let v01 = lerp(alpha_z, v010, v011);
-            let v10 = lerp(alpha_z, v100, v101);
-            let v11 = lerp(alpha_z, v110, v111);
-            for x in x0..=x1 {
-                let alpha_x = x as f32 * self.cell_size_xz_inv;
-                let out_x = (cell_out_x + x) as usize;
-                let v_0 = lerp(alpha_x, v00, v10);
-                let v_1 = lerp(alpha_x, v01, v11);
-                let value_step = (v_1 - v_0) * self.cell_size_y_inv;
-                let mut value = v_0 + value_step * y0 as f32;
-                let start = volume.index_unchecked(out_x, (cell_out_y + y0) as usize, out_z);
-                for slot in &mut buffer[start..start + (y1 - y0 + 1) as usize] {
-                    *slot = value;
-                    value += value_step;
-                }
+    /// Vanilla `PolymorphicUpscaler.fillCellY` for every cell of a column.
+    fn fill_column(out: &mut [f32], samples: &[f32], plan: &AxisPlan) {
+        if plan.exactly_aligned {
+            out.copy_from_slice(samples);
+            return;
+        }
+        let cell_size_inv = 1.0 / plan.cell_size as f32;
+        let mut y = 0;
+        while y < out.len() {
+            let (cell, in_cell) = plan.locate(y);
+            let v0 = samples[cell];
+            let v1 = samples[(cell + 1).min(samples.len() - 1)];
+            let step = (v1 - v0) * cell_size_inv;
+            let run = ((plan.cell_size - in_cell) as usize).min(out.len() - y);
+            for (offset, slot) in out[y..y + run].iter_mut().enumerate() {
+                *slot = v0 + step * (in_cell + offset as i32) as f32;
             }
+            y += run;
         }
     }
 }
 
-impl NoiseFunctionComponentRange for Interpolated {
+impl NoiseFunctionComponentRange for Upscale {
     #[inline]
     fn min(&self) -> f32 {
         self.min_value
@@ -276,15 +387,15 @@ impl NoiseFunctionComponentRange for Interpolated {
     }
 }
 
-impl MutableChunkNoiseFunctionComponentImpl for Interpolated {
+impl MutableChunkNoiseFunctionComponentImpl for Upscale {
     fn sample(
         &mut self,
         component_stack: &mut [ChunkNoiseFunctionComponent],
         pos: &Vector3<i32>,
     ) -> f32 {
-        let x_in_cell = pos.x.rem_euclid(self.cell_size_xz);
+        let x_in_cell = pos.x.rem_euclid(self.cell_size_x);
         let y_in_cell = pos.y.rem_euclid(self.cell_size_y);
-        let z_in_cell = pos.z.rem_euclid(self.cell_size_xz);
+        let z_in_cell = pos.z.rem_euclid(self.cell_size_z);
         if x_in_cell == 0 && y_in_cell == 0 && z_in_cell == 0 {
             return ChunkNoiseFunctionComponent::sample_from_stack(
                 &mut component_stack[..=self.input_index],
@@ -298,33 +409,23 @@ impl MutableChunkNoiseFunctionComponentImpl for Interpolated {
             pos.x - x_in_cell,
             pos.y - y_in_cell,
             pos.z - z_in_cell,
-            self.cell_size_xz,
+            self.cell_size_x,
             self.cell_size_y,
-            self.cell_size_xz,
+            self.cell_size_z,
         );
-        let mut corners = DensityBuffer::acquire(&cell_volume);
+        let mut cells = DensityBuffer::acquire(&cell_volume);
         ChunkNoiseFunctionComponent::sample_volume_from_stack(
             &mut component_stack[..=self.input_index],
-            &mut corners,
+            &mut cells,
             &cell_volume,
         );
-        let corner = |x: usize, y: usize, z: usize| corners[cell_volume.index_unchecked(x, y, z)];
-        let delta_x = x_in_cell as f32 / self.cell_size_xz as f32;
-        let delta_y = y_in_cell as f32 / self.cell_size_y as f32;
-        let delta_z = z_in_cell as f32 / self.cell_size_xz as f32;
-        lerp(
-            delta_z,
-            lerp(
-                delta_y,
-                lerp(delta_x, corner(0, 0, 0), corner(1, 0, 0)),
-                lerp(delta_x, corner(0, 1, 0), corner(1, 1, 0)),
-            ),
-            lerp(
-                delta_y,
-                lerp(delta_x, corner(0, 0, 1), corner(1, 0, 1)),
-                lerp(delta_x, corner(0, 1, 1), corner(1, 1, 1)),
-            ),
-        )
+        let cell = |x: usize, y: usize, z: usize| cells[cell_volume.index_unchecked(x, y, z)];
+        let [x1, x2] = linear_coefficients(x_in_cell, self.cell_size_x);
+        let [y1, y2] = linear_coefficients(y_in_cell, self.cell_size_y);
+        let [z1, z2] = linear_coefficients(z_in_cell, self.cell_size_z);
+        let along_x = |y: usize, z: usize| x1 * cell(0, y, z) + x2 * cell(1, y, z);
+        let along_z = |y: usize| z1 * along_x(y, 0) + z2 * along_x(y, 1);
+        y1 * along_z(0) + y2 * along_z(1)
     }
 
     fn sample_volume(
@@ -333,35 +434,33 @@ impl MutableChunkNoiseFunctionComponentImpl for Interpolated {
         buffer: &mut [f32],
         volume: &DensityVolume,
     ) {
-        if self.is_cell_aligned(volume) {
-            ChunkNoiseFunctionComponent::sample_volume_from_stack(
-                &mut component_stack[..=self.input_index],
-                buffer,
-                volume,
-            );
-        } else if volume.is_block_step() {
-            self.sample_with_block_step(component_stack, buffer, volume);
-        } else {
-            let block_volume = DensityVolume::with_block_step(
-                volume.size_x * volume.step_block_x as usize,
-                volume.size_y * volume.step_block_y as usize,
-                volume.size_z * volume.step_block_z as usize,
-                volume.min_block_x,
-                volume.min_block_y,
-                volume.min_block_z,
-            );
-            let mut blocks = DensityBuffer::acquire(&block_volume);
-            self.sample_with_block_step(component_stack, &mut blocks, &block_volume);
-            for z in 0..volume.size_z {
-                for x in 0..volume.size_x {
-                    for y in 0..volume.size_y {
-                        buffer[volume.index_unchecked(x, y, z)] = blocks[block_volume
-                            .index_unchecked(
-                                x * volume.step_block_x as usize,
-                                y * volume.step_block_y as usize,
-                                z * volume.step_block_z as usize,
-                            )];
-                    }
+        if let Some(plans) = self.plan(volume) {
+            self.sample_and_upscale(component_stack, buffer, volume, &plans);
+            return;
+        }
+
+        // Vanilla `UpscaleFunction.Sampler.sampleAndUpscaleFallback`.
+        let block_volume = DensityVolume::with_block_step(
+            (volume.size_x - 1) * volume.step_block_x as usize + 1,
+            (volume.size_y - 1) * volume.step_block_y as usize + 1,
+            (volume.size_z - 1) * volume.step_block_z as usize + 1,
+            volume.min_block_x,
+            volume.min_block_y,
+            volume.min_block_z,
+        );
+        let plans = self
+            .plan(&block_volume)
+            .expect("a block-step volume always divides the cell");
+        let mut blocks = DensityBuffer::acquire(&block_volume);
+        self.sample_and_upscale(component_stack, &mut blocks, &block_volume, &plans);
+        for z in 0..volume.size_z {
+            for x in 0..volume.size_x {
+                for y in 0..volume.size_y {
+                    buffer[volume.index_unchecked(x, y, z)] = blocks[block_volume.index_unchecked(
+                        x * volume.step_block_x as usize,
+                        y * volume.step_block_y as usize,
+                        z * volume.step_block_z as usize,
+                    )];
                 }
             }
         }
@@ -370,7 +469,7 @@ impl MutableChunkNoiseFunctionComponentImpl for Interpolated {
 
 pub enum ChunkSpecificNoiseFunctionComponent {
     Cache(Cache),
-    Interpolated(Interpolated),
+    Upscale(Upscale),
     Beardifier(Beardifier),
 }
 
@@ -379,7 +478,7 @@ impl NoiseFunctionComponentRange for ChunkSpecificNoiseFunctionComponent {
     fn min(&self) -> f32 {
         match self {
             Self::Cache(c) => c.min(),
-            Self::Interpolated(i) => i.min(),
+            Self::Upscale(i) => i.min(),
             Self::Beardifier(b) => b.min(),
         }
     }
@@ -388,7 +487,7 @@ impl NoiseFunctionComponentRange for ChunkSpecificNoiseFunctionComponent {
     fn max(&self) -> f32 {
         match self {
             Self::Cache(c) => c.max(),
-            Self::Interpolated(i) => i.max(),
+            Self::Upscale(i) => i.max(),
             Self::Beardifier(b) => b.max(),
         }
     }
@@ -403,7 +502,7 @@ impl MutableChunkNoiseFunctionComponentImpl for ChunkSpecificNoiseFunctionCompon
     ) -> f32 {
         match self {
             Self::Cache(c) => c.sample(component_stack, pos),
-            Self::Interpolated(i) => i.sample(component_stack, pos),
+            Self::Upscale(i) => i.sample(component_stack, pos),
             Self::Beardifier(b) => b.sample(component_stack, pos),
         }
     }
@@ -417,7 +516,7 @@ impl MutableChunkNoiseFunctionComponentImpl for ChunkSpecificNoiseFunctionCompon
     ) {
         match self {
             Self::Cache(c) => c.sample_volume(component_stack, buffer, volume),
-            Self::Interpolated(i) => i.sample_volume(component_stack, buffer, volume),
+            Self::Upscale(i) => i.sample_volume(component_stack, buffer, volume),
             Self::Beardifier(b) => b.sample_volume(component_stack, buffer, volume),
         }
     }

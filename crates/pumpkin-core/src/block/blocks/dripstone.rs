@@ -16,7 +16,8 @@ use crate::{
 use pumpkin_data::{
     Block, BlockDirection, BlockId, BlockState, BlockStateId,
     block_properties::{
-        IcicleLikeProperties, PointedDripstoneLikeProperties, SpeleothemThickness, VerticalDirection,
+        IcicleLikeProperties, PointedDripstoneLikeProperties, SpeleothemThickness,
+        VerticalDirection,
     },
     entity::EntityType,
     fluid::Fluid,
@@ -284,7 +285,8 @@ impl BlockBehaviour for DripstoneBlock {
             {
                 spawn_falling_stalactite(args.world, args.block, *args.position);
             } else {
-                args.world.break_block(args.position, None, BlockFlags::NOTIFY_ALL);
+                args.world
+                    .break_block(args.position, None, BlockFlags::NOTIFY_ALL);
             }
             return;
         }
@@ -674,8 +676,7 @@ fn find_root_block(
         if block != speleothem {
             return Some(current);
         }
-        if SpeleothemProps::from_state_id(cur_state_id).vertical_direction != tip_dir
-        {
+        if SpeleothemProps::from_state_id(cur_state_id).vertical_direction != tip_dir {
             return None;
         }
     }
@@ -708,8 +709,7 @@ fn find_tip(
             }
         }
         if block != speleothem
-            || SpeleothemProps::from_state_id(cur_state_id).vertical_direction
-                != search_dir
+            || SpeleothemProps::from_state_id(cur_state_id).vertical_direction != search_dir
         {
             return None;
         }
@@ -808,8 +808,7 @@ fn is_stalagmite(block: &Block, state_id: BlockStateId) -> bool {
 
 fn is_stalactite(block: &Block, state_id: BlockStateId) -> bool {
     block.has_tag(&tag::Block::MINECRAFT_SPELEOTHEMS)
-        && SpeleothemProps::from_state_id(state_id).vertical_direction
-            == VerticalDirection::Down
+        && SpeleothemProps::from_state_id(state_id).vertical_direction == VerticalDirection::Down
 }
 
 fn is_free_hanging_stalactite(block: &Block, state_id: BlockStateId) -> bool {

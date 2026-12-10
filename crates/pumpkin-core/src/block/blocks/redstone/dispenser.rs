@@ -24,9 +24,9 @@ use crate::entity::projectile::arrow::{ArrowEntity, ArrowPickup};
 use crate::entity::projectile::egg::EggEntity;
 use crate::entity::projectile::experience_bottle::ExperienceBottleEntity;
 use crate::entity::projectile::firework_rocket::FireworkRocketEntity;
+use crate::entity::projectile::ice_ball::IceBallEntity;
 use crate::entity::projectile::lingering_potion::LingeringPotionEntity;
 use crate::entity::projectile::small_fireball::SmallFireballEntity;
-use crate::entity::projectile::ice_ball::IceBallEntity;
 use crate::entity::projectile::snowball::SnowballEntity;
 use crate::entity::projectile::splash_potion::SplashPotionEntity;
 use crate::entity::projectile::wind_charge::{WIND_CHARGE_GRAVITY, WindChargeEntity};
@@ -577,11 +577,7 @@ impl DispenserBlock {
             Self::DEFAULT_PROJECTILE_UNCERTAINTY,
         );
 
-        Self::finish_projectile_launch(
-            ctx,
-            Arc::new(arrow),
-            DispenseSound::DEFAULT,
-        );
+        Self::finish_projectile_launch(ctx, Arc::new(arrow), DispenseSound::DEFAULT);
     }
 
     fn target_position(ctx: &DispenseContext<'_>) -> BlockPos {
@@ -758,11 +754,7 @@ impl DispenserBlock {
             Self::DEFAULT_PROJECTILE_POWER,
             Self::DEFAULT_PROJECTILE_UNCERTAINTY,
         );
-        Self::finish_projectile_launch(
-            ctx,
-            Arc::new(snowball),
-            DispenseSound::DEFAULT,
-        );
+        Self::finish_projectile_launch(ctx, Arc::new(snowball), DispenseSound::DEFAULT);
     }
 
     /// 26.4 `ice_ball` uses the `minecraft:default_projectile` dispense behaviour.
@@ -798,11 +790,7 @@ impl DispenserBlock {
             Self::DEFAULT_PROJECTILE_POWER,
             Self::DEFAULT_PROJECTILE_UNCERTAINTY,
         );
-        Self::finish_projectile_launch(
-            ctx,
-            Arc::new(egg),
-            DispenseSound::DEFAULT,
-        );
+        Self::finish_projectile_launch(ctx, Arc::new(egg), DispenseSound::DEFAULT);
     }
 
     fn dispense_splash_potion(ctx: &DispenseContext<'_>, item: &mut ItemStack) {
@@ -820,11 +808,7 @@ impl DispenserBlock {
             Self::POTION_PROJECTILE_POWER,
             Self::POTION_PROJECTILE_UNCERTAINTY,
         );
-        Self::finish_projectile_launch(
-            ctx,
-            Arc::new(potion),
-            DispenseSound::DEFAULT,
-        );
+        Self::finish_projectile_launch(ctx, Arc::new(potion), DispenseSound::DEFAULT);
     }
 
     fn dispense_lingering_potion(ctx: &DispenseContext<'_>, item: &mut ItemStack) {
@@ -842,11 +826,7 @@ impl DispenserBlock {
             Self::POTION_PROJECTILE_POWER,
             Self::POTION_PROJECTILE_UNCERTAINTY,
         );
-        Self::finish_projectile_launch(
-            ctx,
-            Arc::new(potion),
-            DispenseSound::DEFAULT,
-        );
+        Self::finish_projectile_launch(ctx, Arc::new(potion), DispenseSound::DEFAULT);
     }
 
     fn dispense_fire_charge(ctx: &DispenseContext<'_>, item: &mut ItemStack) {
@@ -1354,11 +1334,7 @@ impl DispenserBlock {
             Self::POTION_PROJECTILE_POWER,
             Self::POTION_PROJECTILE_UNCERTAINTY,
         );
-        Self::finish_projectile_launch(
-            ctx,
-            Arc::new(bottle),
-            DispenseSound::DEFAULT,
-        );
+        Self::finish_projectile_launch(ctx, Arc::new(bottle), DispenseSound::DEFAULT);
     }
 
     fn dispense_mob_head(ctx: &DispenseContext<'_>, item: &mut ItemStack, block: &'static Block) {

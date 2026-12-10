@@ -3,7 +3,7 @@ use quote::{ToTokens, format_ident, quote};
 use serde::Deserialize;
 use std::{collections::BTreeMap, fs};
 
-/// Deserialized block reference used in noise settings (e.g., default block or fluid).
+/// Deserialized block reference used in noise settings (the default fluid).
 #[derive(Deserialize, Clone)]
 #[serde(untagged)]
 pub enum BlockStateCodecStruct {
@@ -45,7 +45,6 @@ pub struct NoiseSettingsFileStruct {
     pub legacy_random_source: bool,
     pub sea_level: i32,
     pub default_fluid: BlockStateCodecStruct,
-    pub default_block: BlockStateCodecStruct,
     #[serde(rename = "noise")]
     pub shape: GenerationShapeConfigStruct,
     #[serde(default)]
@@ -213,7 +212,6 @@ pub struct NoiseSettingsStruct {
     pub legacy_random_source: bool,
     pub sea_level: i32,
     pub default_fluid: BlockStateCodecStruct,
-    pub default_block: BlockStateCodecStruct,
     pub shape: GenerationShapeConfigStruct,
     pub spawn_target: Vec<ParameterPointStruct>,
 }
@@ -225,7 +223,6 @@ impl ToTokens for NoiseSettingsStruct {
         let legacy = self.legacy_random_source;
         let sea_level = self.sea_level;
         let fluid = &self.default_fluid;
-        let block = &self.default_block;
         let shape = &self.shape;
         let spawn_target = &self.spawn_target;
 
@@ -237,7 +234,6 @@ impl ToTokens for NoiseSettingsStruct {
                 sea_level: #sea_level,
                 default_fluid: #fluid,
                 shape: #shape,
-                default_block: #block,
                 spawn_target: &[#(#spawn_target),*],
             }
         ));
@@ -247,7 +243,7 @@ impl ToTokens for NoiseSettingsStruct {
 /// Reads noise_settings files from datapack and generates NoiseSettings constants.
 pub fn build() -> TokenStream {
     let noise_settings_dir =
-        std::path::Path::new("../../assets/worldgen_26_3/noise_settings");
+        std::path::Path::new("../../assets/datapack/data/minecraft/worldgen/noise_settings");
 
     let mut json: BTreeMap<String, NoiseSettingsStruct> = BTreeMap::new();
     let mut entries: Vec<_> = fs::read_dir(noise_settings_dir)
@@ -303,7 +299,6 @@ pub fn build() -> TokenStream {
             legacy_random_source: noise_settings.legacy_random_source,
             sea_level: noise_settings.sea_level,
             default_fluid: noise_settings.default_fluid,
-            default_block: noise_settings.default_block,
             shape,
             spawn_target,
         };
@@ -335,7 +330,6 @@ pub fn build() -> TokenStream {
             pub sea_level: i32,
             pub default_fluid: &'static BlockState,
             pub shape: GenerationShapeConfig,
-            pub default_block: &'static BlockState,
             pub spawn_target: &'static [ParameterPoint],
         }
 

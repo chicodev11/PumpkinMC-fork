@@ -16,12 +16,12 @@ use pumpkin_util::Difficulty;
 use pumpkin_util::math::position::BlockPos;
 use rand::RngExt;
 
+use crate::entity::ai::behavior::hunting;
 use crate::entity::ai::goal::ranged_attack::RangedAttackGoal;
 use crate::entity::ai::goal::wander_around::WanderAroundGoal;
 use crate::entity::ai::goal::zombie_attack::ZombieAttackGoal;
 use crate::entity::ai::goal::{Controls, Goal};
 use crate::entity::ai::pathfinder::node::PathType;
-use crate::entity::ai::behavior::hunting;
 use crate::entity::mob::equipment::{self, RegionalDifficulty};
 use crate::entity::mob::spawn::{EntitySpawnReason, SpawnGroupData};
 use crate::entity::mob::zombie::{ZOMBIE_HUNTS, ZombieEntityBase};
@@ -88,7 +88,10 @@ impl FrostbiteEntity {
             }),
         );
         // `RangedZombieMeleeAttackGoal(this, 1.0, false, MELEE_ATTACK_TICKS)`
-        goal_selector.add_goal(2, ZombieAttackGoal::with_attack_interval(1.0, false, MELEE_ATTACK_TICKS));
+        goal_selector.add_goal(
+            2,
+            ZombieAttackGoal::with_attack_interval(1.0, false, MELEE_ATTACK_TICKS),
+        );
         goal_selector.add_goal(3, Box::new(WanderAroundGoal::new(1.0)));
         let target_selector = &mob_entity.target_selector;
         target_selector.add_goal(1, Box::new(ZombieEntityBase::revenge_goal()));
@@ -277,8 +280,10 @@ impl Mob for FrostbiteEntity {
         _difficulty: &RegionalDifficulty,
     ) {
         if self.get_random().random::<f32>() > 1.0 - ICE_BALL_EQUIP_CHANCE {
-            self.get_mob_entity()
-                .set_item_slot(&EquipmentSlot::MAIN_HAND, ItemStack::new(1, &Item::ICE_BALL));
+            self.get_mob_entity().set_item_slot(
+                &EquipmentSlot::MAIN_HAND,
+                ItemStack::new(1, &Item::ICE_BALL),
+            );
         }
     }
 

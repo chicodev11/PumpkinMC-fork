@@ -3,7 +3,7 @@ use pumpkin_util::math::vector3::Vector3;
 
 use super::{
     chunk_density_function::{
-        Cache, ChunkNoiseFunctionBuilderOptions, ChunkSpecificNoiseFunctionComponent, Interpolated,
+        Cache, ChunkNoiseFunctionBuilderOptions, ChunkSpecificNoiseFunctionComponent, Upscale,
     },
     density_function::{
         NoiseFunctionComponentRange, PassThrough, StaticIndependentChunkNoiseFunctionComponentImpl,
@@ -246,14 +246,10 @@ fn generate_chunk_stack<'a>(
                 let max_value = component_stack[wrapper.input_index].max();
 
                 match wrapper.wrapper_type {
-                    WrapperType::Interpolated {
-                        cell_size_xz,
-                        cell_size_y,
-                    } => ChunkNoiseFunctionComponent::Chunk(
-                        ChunkSpecificNoiseFunctionComponent::Interpolated(Interpolated::new(
+                    WrapperType::Upscale { cell_size } => ChunkNoiseFunctionComponent::Chunk(
+                        ChunkSpecificNoiseFunctionComponent::Upscale(Upscale::new(
                             wrapper.input_index,
-                            cell_size_xz,
-                            cell_size_y,
+                            cell_size,
                             min_value,
                             max_value,
                         )),

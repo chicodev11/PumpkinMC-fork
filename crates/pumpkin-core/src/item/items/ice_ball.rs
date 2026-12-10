@@ -56,7 +56,9 @@ impl ItemBehaviour for IceBallItem {
         );
         let entity = Entity::new(world.clone(), position, &EntityType::ICE_BALL);
         let ice_ball = IceBallEntity::new_shot(entity, player.get_entity());
-        ice_ball.thrown.set_velocity_from(pitch, yaw, 0.0, POWER, 1.0);
+        ice_ball
+            .thrown
+            .set_velocity_from(pitch, yaw, 0.0, POWER, 1.0);
         let projectile: Arc<dyn crate::entity::EntityBase> = Arc::new(ice_ball);
         // Paper `PlayerLaunchProjectileEvent`
         let Some(consume) = player.launch_projectile_event(&stack, &projectile) else {

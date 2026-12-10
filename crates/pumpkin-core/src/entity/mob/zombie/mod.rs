@@ -444,7 +444,10 @@ impl ZombieEntityBase {
     ) {
         let entity = &self.mob_entity.living_entity.entity;
         let afflicted = entity.is_in_powder_snow()
-            && !self.mob_entity.living_entity.is_wearing_freeze_immune_wearables();
+            && !self
+                .mob_entity
+                .living_entity
+                .is_wearing_freeze_immune_wearables();
         self.freezing.tick(mob, afflicted, || {
             let world = mob.get_entity().world.load_full();
             convert_to(
@@ -651,8 +654,10 @@ impl ZombieEntityBase {
             nbt,
             self.mob_entity.living_entity.entity.is_submerged_in_water(),
         );
-        self.freezing
-            .write_nbt(nbt, self.mob_entity.living_entity.entity.is_in_powder_snow());
+        self.freezing.write_nbt(
+            nbt,
+            self.mob_entity.living_entity.entity.is_in_powder_snow(),
+        );
     }
 
     pub fn read_nbt(&self, mob: &dyn Mob, nbt: &NbtCompound) {

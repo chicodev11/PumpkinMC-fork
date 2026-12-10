@@ -108,7 +108,12 @@ pub fn build() -> TokenStream {
         if flowing {
             let names: Vec<&str> = fluid.properties.iter().map(|p| p.name.as_str()).collect();
             assert_eq!(names, ["level", "source"], "{}", fluid.name);
-            assert_eq!(fluid.properties[1].values, ["true", "false"], "{}", fluid.name);
+            assert_eq!(
+                fluid.properties[1].values,
+                ["true", "false"],
+                "{}",
+                fluid.name
+            );
             assert_eq!(fluid.states.len(), 16, "{}", fluid.name);
             for (row, state) in fluid.states.iter().enumerate() {
                 assert_eq!(state.level as usize, row / 2 + 1, "{}", fluid.name);
@@ -138,7 +143,12 @@ pub fn build() -> TokenStream {
 
         // LiquidBlock: 16 LEVEL states from the source block; falling ones past 8
         // all map to amount 8, so cover the whole block range.
-        let start = fluid.states.iter().map(|s| s.block_state_id.0).min().unwrap();
+        let start = fluid
+            .states
+            .iter()
+            .map(|s| s.block_state_id.0)
+            .min()
+            .unwrap();
         let end = if flowing { start + 15 } else { start };
         state_arms.push((
             end - start,

@@ -309,21 +309,20 @@ impl Tiling {
 /// Caching or interpolation wrapper applied around an inner density function.
 #[derive(Copy, Clone, Deserialize, PartialEq, Eq, Hash)]
 enum WrapperType {
-    Interpolated { cell_size_xz: i32, cell_size_y: i32 },
+    /// `upscale` with `interpolate_linear` on the x, y and z axes.
+    Upscale {
+        cell_size: [i32; 3],
+    },
     Cache,
 }
 
 impl WrapperType {
     fn into_token_stream(self) -> TokenStream {
         match self {
-            Self::Interpolated {
-                cell_size_xz,
-                cell_size_y,
+            Self::Upscale {
+                cell_size: [x, y, z],
             } => quote! {
-                WrapperType::Interpolated {
-                    cell_size_xz: #cell_size_xz,
-                    cell_size_y: #cell_size_y,
-                }
+                WrapperType::Upscale { cell_size: [#x, #y, #z] }
             },
             Self::Cache => quote! { WrapperType::Cache },
         }
@@ -2790,26 +2789,29 @@ fn parse_vanilla_df(base_df_dir: &std::path::Path, val: &serde_json::Value) -> D
                 }
                 "end_islands" | "end_outer_islands" => DensityFunctionRepr::EndIslands,
                 "beardifier" => DensityFunctionRepr::Beardifier,
-                "cache" | "interpolated" | "flat_cache" | "cache_flat" | "cache_2d"
-                | "cache_once" | "cache_all_in_cell" => {
+                "cache" | "upscale" | "flat_cache" | "cache_flat" | "cache_2d" | "cache_once"
+                | "cache_all_in_cell" => {
                     let input = parse_vanilla_df(
                         base_df_dir,
                         obj.get("input")
                             .or_else(|| obj.get("argument"))
                             .expect("Missing input/argument"),
                     );
-                    let wrapper = if clean_type == "interpolated" {
-                        let cell_size_xz =
-                            obj.get("cell_size_xz")
+                    let wrapper = if clean_type == "upscale" {
+                        let axis = |name: &str| {
+                            let axis = obj.get(name).expect("Missing upscale axis");
+                            let mode = axis.get("mode").and_then(|v| v.as_str());
+                            assert_eq!(
+                                mode,
+                                Some("interpolate_linear"),
+                                "Upscale mode is not implemented"
+                            );
+                            axis.get("cell_size")
                                 .and_then(|v| v.as_i64())
-                                .expect("Missing cell_size_xz") as i32;
-                        let cell_size_y =
-                            obj.get("cell_size_y")
-                                .and_then(|v| v.as_i64())
-                                .expect("Missing cell_size_y") as i32;
-                        WrapperType::Interpolated {
-                            cell_size_xz,
-                            cell_size_y,
+                                .expect("Missing cell_size") as i32
+                        };
+                        WrapperType::Upscale {
+                            cell_size: [axis("x"), axis("y"), axis("z")],
                         }
                     } else {
                         WrapperType::Cache
@@ -2982,9 +2984,9 @@ fn load_vanilla_noise_router(
 
 fn load_vanilla_noise_routers() -> NoiseRouterReprs {
     let base_ns_dir =
-        std::path::Path::new("../../assets/worldgen_26_3/noise_settings");
+        std::path::Path::new("../../assets/datapack/data/minecraft/worldgen/noise_settings");
     let base_df_dir =
-        std::path::Path::new("../../assets/worldgen_26_3/density_function");
+        std::path::Path::new("../../assets/datapack/data/minecraft/worldgen/density_function");
 
     let overworld = load_vanilla_noise_router(base_ns_dir, base_df_dir, "overworld");
     let overworld_large_biomes =
@@ -3271,7 +3273,7 @@ pub fn build() -> TokenStream {
 
         #[derive(Copy, Clone, PartialEq, Eq)]
         pub enum WrapperType {
-            Interpolated { cell_size_xz: i32, cell_size_y: i32 },
+            Upscale { cell_size: [i32; 3] },
             Cache,
         }
 
