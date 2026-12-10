@@ -6635,6 +6635,7 @@ impl World {
             .get_living_entity()
             .is_some_and(|living| living.dead.load(Ordering::Relaxed));
         self.fire_entity_remove(entity, if dead { "DEATH" } else { "DISCARD" });
+        entity.drop_contents_on_removal();
 
         if let Some(vehicle) = base_entity.get_vehicle() {
             vehicle

@@ -45,8 +45,22 @@ impl MinecartInventory {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    pub fn claim_drops(&self) -> bool {
-        !self.drops_claimed.swap(true, Ordering::AcqRel)
+    /// Vanilla `ContainerEntity.chestVehicleRemoved`: spills the contents of a removed
+    /// `vehicle` once, with the loot table rolled first.
+    pub fn drop_contents(self: &Arc<Self>, vehicle: &crate::entity::Entity) {
+        let world = vehicle.world.load_full();
+        if !world.level_info.load().game_rules.entity_drops
+            || self.drops_claimed.swap(true, Ordering::AcqRel)
+        {
+            return;
+        }
+        self.unpack_loot(&crate::world::loot::LootContextParameters {
+            world: Some(&world),
+            position: Some(vehicle.pos.load()),
+            ..Default::default()
+        });
+        let inventory: Arc<dyn Inventory> = self.clone();
+        world.scatter_inventory(&vehicle.block_pos.load(), &inventory);
     }
 
     pub fn read_nbt(&self, nbt: &NbtCompound) {

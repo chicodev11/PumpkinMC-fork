@@ -623,6 +623,12 @@ impl EntityBase for BoatEntity {
         }
     }
 
+    fn drop_contents_on_removal(&self) {
+        if let Some(container) = &self.inventory {
+            container.drop_contents(&self.vehicle.entity);
+        }
+    }
+
     fn has_container_inventory(&self) -> bool {
         self.inventory.is_some()
     }
@@ -786,20 +792,6 @@ impl EntityBase for BoatEntity {
 
         if will_break && !creative && self.vehicle.entity.is_removed() {
             let world = self.vehicle.entity.world.load();
-            // The boat item itself was already dropped by `VehicleEntity::kill_and_drop_self`.
-            if world.level_info.load().game_rules.entity_drops
-                && let Some(container) = &self.inventory
-                && container.claim_drops()
-            {
-                let position = self.vehicle.entity.block_pos.load();
-                container.unpack_loot(&crate::world::loot::LootContextParameters {
-                    world: Some(&world),
-                    position: Some(self.vehicle.entity.pos.load()),
-                    ..Default::default()
-                });
-                let inventory: Arc<dyn Inventory> = container.clone();
-                world.scatter_inventory(&position, &inventory);
-            }
             // Vanilla `chestVehicleDestroyed`: a player breaking it angers piglins
             if self.inventory.is_some()
                 && let Some(player) = source

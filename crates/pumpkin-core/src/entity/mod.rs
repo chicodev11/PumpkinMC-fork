@@ -477,6 +477,10 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         None
     }
 
+    /// Called when the entity is removed for good (killed or discarded, not unloaded): chest and
+    /// hopper vehicles spill what they carry (vanilla `ContainerEntity.chestVehicleRemoved`).
+    fn drop_contents_on_removal(&self) {}
+
     fn has_container_inventory(&self) -> bool {
         false
     }

@@ -23,7 +23,6 @@ use pumpkin_data::block_properties::{
 };
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::EntityType;
-use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::{Block, BlockStateId};
@@ -184,19 +183,6 @@ impl MinecartEntity {
             MinecartKind::Chest(minecart) => Some(minecart.inventory()),
             MinecartKind::Hopper(minecart) => Some(minecart.inventory()),
             _ => None,
-        }
-    }
-
-    const fn drop_item(&self) -> &'static Item {
-        match &self.kind {
-            MinecartKind::Chest(_) => &Item::CHEST_MINECART,
-            MinecartKind::Furnace(_) => &Item::FURNACE_MINECART,
-            MinecartKind::Hopper(_) => &Item::HOPPER_MINECART,
-            MinecartKind::Tnt(_) => &Item::TNT_MINECART,
-            MinecartKind::Rideable(_)
-            | MinecartKind::CommandBlock(_)
-            | MinecartKind::Spawner(_)
-            | MinecartKind::Other => &Item::MINECART,
         }
     }
 
@@ -789,6 +775,12 @@ impl EntityBase for MinecartEntity {
         None
     }
 
+    fn drop_contents_on_removal(&self) {
+        if let Some(container) = self.container() {
+            container.drop_contents(&self.vehicle.entity);
+        }
+    }
+
     fn has_container_inventory(&self) -> bool {
         self.container().is_some()
     }
@@ -1030,27 +1022,6 @@ impl EntityBase for MinecartEntity {
 
         if will_break && !creative && self.vehicle.entity.is_removed() {
             let world = self.vehicle.entity.world.load();
-            if world.level_info.load().game_rules.entity_drops {
-                let position = self.vehicle.entity.block_pos.load();
-                if let Some(container) = self.container()
-                    && container.claim_drops()
-                {
-                    container.unpack_loot(&crate::world::loot::LootContextParameters {
-                        world: Some(&world),
-                        position: Some(self.vehicle.entity.pos.load()),
-                        ..Default::default()
-                    });
-                    let inventory: Arc<dyn Inventory> = container.clone();
-                    world.scatter_inventory(&position, &inventory);
-                }
-                let mut stack = ItemStack::new(1, self.drop_item());
-                if let Some(custom_name) = self.vehicle.entity.custom_name.load().as_ref() {
-                    stack.set_data_component(pumpkin_data::data_component_impl::CustomNameImpl {
-                        name: custom_name.clone(),
-                    });
-                }
-                world.drop_stack(&position, stack);
-            }
             // Vanilla `ContainerEntity.chestVehicleDestroyed`: a player breaking it angers piglins
             if self.container().is_some()
                 && let Some(player) = source

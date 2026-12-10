@@ -174,7 +174,12 @@ impl VehicleEntity {
         if entity_drops {
             let resource_name = self.entity.entity_type.resource_name;
             let key = format!("minecraft:entities/{resource_name}");
-            if let Some(item) = pumpkin_data::item::Item::from_registry_key(resource_name)
+            // Vanilla `getDropItem`: these two drop a plain minecart.
+            let item_key = match resource_name {
+                "command_block_minecart" | "spawner_minecart" => "minecart",
+                name => name,
+            };
+            if let Some(item) = pumpkin_data::item::Item::from_registry_key(item_key)
                 && pumpkin_data::loot_table::get_loot_table(&key).is_none()
             {
                 // Vanilla `VehicleEntity.destroy(level, getDropItem())`, keeping the name
