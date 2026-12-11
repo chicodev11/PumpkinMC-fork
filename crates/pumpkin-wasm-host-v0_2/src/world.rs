@@ -166,6 +166,7 @@ fn add_populator(
     pumpkin_world::generation::populator::register_at(
         stage,
         dimension.minecraft_name,
+        state.name.as_deref().unwrap_or_default(),
         Arc::new(WasmChunkPopulator(generator)),
     );
     Ok(())

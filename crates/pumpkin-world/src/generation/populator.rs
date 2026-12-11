@@ -35,29 +35,36 @@ pub trait BiomePopulator: Send + Sync {
 struct Entry {
     dimension: &'static str,
     stage: PopulatorStage,
+    /// The plugin that added it.
+    owner: String,
     populator: Arc<dyn ChunkPopulator>,
 }
 
 static POPULATORS: RwLock<Vec<Entry>> = RwLock::new(Vec::new());
 static COUNT: AtomicUsize = AtomicUsize::new(0);
 
-/// Adds a features-stage populator for worlds of `dimension` (`minecraft:overworld`, ...).
-pub fn register(dimension: &'static str, populator: Arc<dyn ChunkPopulator>) {
-    register_at(PopulatorStage::Features, dimension, populator);
-}
-
-/// Adds a populator for worlds of `dimension` that runs after `stage`.
+/// Adds a populator of the plugin `owner` for worlds of `dimension` (`minecraft:overworld`,
+/// ...) that runs after `stage`.
 pub fn register_at(
     stage: PopulatorStage,
     dimension: &'static str,
+    owner: &str,
     populator: Arc<dyn ChunkPopulator>,
 ) {
     let mut populators = POPULATORS.write().unwrap_or_else(PoisonError::into_inner);
     populators.push(Entry {
         dimension,
         stage,
+        owner: owner.to_string(),
         populator,
     });
+    COUNT.store(populators.len(), Ordering::Release);
+}
+
+/// Removes every populator of the plugin `owner`.
+pub fn unregister_all(owner: &str) {
+    let mut populators = POPULATORS.write().unwrap_or_else(PoisonError::into_inner);
+    populators.retain(|entry| entry.owner != owner);
     COUNT.store(populators.len(), Ordering::Release);
 }
 
@@ -75,5 +82,38 @@ pub fn run(dimension: &str, stage: PopulatorStage, world_name: &str, cache: &mut
         .collect();
     for populator in populators {
         populator.populate(stage, world_name, cache);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Nothing;
+    impl ChunkPopulator for Nothing {
+        fn populate(&self, _: PopulatorStage, _: &str, _: &mut Cache) {}
+    }
+
+    #[test]
+    fn unregister_all_removes_only_the_owners_populators() {
+        let dimension = "pumpkin_test:nowhere";
+        for owner in ["test_a", "test_b", "test_a"] {
+            register_at(
+                PopulatorStage::Features,
+                dimension,
+                owner,
+                Arc::new(Nothing),
+            );
+        }
+        unregister_all("test_a");
+        let left: Vec<String> = POPULATORS
+            .read()
+            .unwrap()
+            .iter()
+            .filter(|entry| entry.dimension == dimension)
+            .map(|entry| entry.owner.clone())
+            .collect();
+        assert_eq!(left, ["test_b"]);
+        unregister_all("test_b");
     }
 }

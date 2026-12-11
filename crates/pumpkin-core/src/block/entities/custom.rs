@@ -9,7 +9,7 @@
 //! to show (`client_type`), with the NBT the plugin provides (`client_nbt`).
 
 use std::collections::{HashMap, HashSet};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{
     Arc, Mutex, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard, Weak,
 };
@@ -173,7 +173,8 @@ pub struct CustomBlockEntityType {
     pub id: &'static str,
     /// Vanilla block entity type clients are shown (`sign`, `skull`, ...), if any.
     pub client_type: Option<&'static str>,
-    pub callbacks: u32,
+    /// The `callback` bits the handler is called for.
+    pub callbacks: AtomicU32,
     /// Items the block entity holds, saved as `Items` like a vanilla container.
     pub container: Option<ContainerDefinition>,
     pub handler: Option<Arc<dyn CustomBlockEntityHandler>>,
@@ -244,12 +245,28 @@ pub fn register_type(
 
 /// Fixes the registered types (called with the custom block registry's freeze).
 pub fn freeze() {
-    let map = REGISTERING
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .take()
-        .unwrap_or_default();
-    let _ = FROZEN.set(map);
+    let mut registering = REGISTERING.lock().unwrap_or_else(PoisonError::into_inner);
+    let _ = FROZEN.set(registering.take().unwrap_or_default());
+}
+
+/// Stops calling the handlers of the types `owner` registered. The types stay, so block entities
+/// keep their data.
+pub fn release_handlers(owner: &str) {
+    let release = |types: &HashMap<&'static str, &'static CustomBlockEntityType>| {
+        for ty in types.values() {
+            if ty.owner.as_deref() == Some(owner) {
+                ty.callbacks.store(0, Ordering::Release);
+            }
+        }
+    };
+    // Held while looking at both maps: `freeze` moves the types from one to the other.
+    let registering = REGISTERING.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(types) = registering.as_ref() {
+        release(types);
+    }
+    if let Some(types) = FROZEN.get() {
+        release(types);
+    }
 }
 
 /// A registered type by id.
@@ -378,7 +395,7 @@ impl CustomBlockEntity {
         let Some(ty) = self.get_type() else {
             return;
         };
-        if ty.callbacks & bit == 0 {
+        if ty.callbacks.load(Ordering::Acquire) & bit == 0 {
             return;
         }
         let (Some(handler), Some(world)) = (ty.handler.as_ref(), self.world()) else {
@@ -395,6 +412,15 @@ impl CustomBlockEntity {
                 position,
                 old_state,
             }
+        });
+    }
+
+    /// Called when its block is gone, also where vanilla skips `preRemoveSideEffects`
+    /// (`/setblock`, `/fill`). Runs before the items drop, so a plugin can keep them by emptying
+    /// the container.
+    pub fn removed(&self) {
+        self.call(callback::REMOVE, |world, position| {
+            BlockEntityCall::Remove { world, position }
         });
     }
 
@@ -445,7 +471,7 @@ impl BlockEntity for CustomBlockEntity {
         let Some(ty) = self.get_type() else {
             return;
         };
-        if ty.callbacks & callback::TICK == 0 {
+        if ty.callbacks.load(Ordering::Acquire) & callback::TICK == 0 {
             return;
         }
         if let Some(handler) = ty.handler.as_ref() {
@@ -490,10 +516,6 @@ impl BlockEntity for CustomBlockEntity {
     }
 
     fn on_block_replaced(self: Arc<Self>, world: &Arc<World>, position: &BlockPos) {
-        self.call(callback::REMOVE, |world, position| {
-            BlockEntityCall::Remove { world, position }
-        });
-        // After the callback, so a plugin can keep the items by emptying the container there.
         if let Some(container) = &self.container {
             let container: Arc<dyn Inventory> = container.clone();
             world.scatter_inventory(position, &container);

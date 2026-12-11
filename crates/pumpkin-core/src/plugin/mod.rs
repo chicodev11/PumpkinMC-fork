@@ -696,6 +696,8 @@ impl PluginManager {
                 Err(e) => {
                     // Handle initialization failure
                     let error_msg = format!("Initialization failed: {e}");
+                    // It may have registered things before it failed.
+                    self_ref_clone.release_registrations(&context);
                     let _ = instance.on_unload(context).await;
 
                     // Get the loader data before removing the plugin
@@ -1195,13 +1197,7 @@ impl PluginManager {
             plugin_name: name.to_string(),
         };
         self.fire(&plugin.context.server, &mut event).await;
-        self.unregister_handlers(name);
-        self.java_versions.unregister(name);
-        self.bedrock_versions.unregister(name);
-        plugin.context.unregister_commands();
-        for world in plugin.context.server.worlds.load().iter() {
-            world.remove_all_plugin_chunk_tickets(name);
-        }
+        self.release_registrations(&plugin.context);
 
         if let Some(instance) = plugin.instance.take() {
             instance.on_unload(plugin.context.clone()).await.ok();
@@ -1223,6 +1219,21 @@ impl PluginManager {
         self.plugin_states.write().await.remove(name);
 
         Ok(())
+    }
+
+    /// Removes what a plugin hooked into the server, so nothing calls a plugin that is gone.
+    fn release_registrations(&self, context: &Context) {
+        let name = context.get_metadata().name.as_str();
+        self.unregister_handlers(name);
+        self.java_versions.unregister(name);
+        self.bedrock_versions.unregister(name);
+        context.unregister_commands();
+        for world in context.server.worlds.load().iter() {
+            world.remove_all_plugin_chunk_tickets(name);
+        }
+        pumpkin_world::generation::populator::unregister_all(name);
+        crate::block::custom::release_handlers(name);
+        crate::block::entities::custom::release_handlers(name);
     }
 
     fn unregister_handlers(&self, source: &str) {

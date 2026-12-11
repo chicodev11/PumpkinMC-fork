@@ -221,7 +221,7 @@ impl Host for PluginHostState {
         Ok(be::register_type(CustomBlockEntityType {
             id: leak(definition.id),
             client_type: definition.client_type.map(leak),
-            callbacks,
+            callbacks: callbacks.into(),
             container: definition
                 .container
                 .map(|container| be::ContainerDefinition {

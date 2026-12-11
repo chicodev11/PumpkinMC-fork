@@ -6945,6 +6945,12 @@ impl World {
                 != new_block.default_state.block_entity_type
             && let Some(entity) = self.get_block_entity(position)
         {
+            if let Some(custom) = entity
+                .as_any()
+                .downcast_ref::<crate::block::entities::custom::CustomBlockEntity>()
+            {
+                custom.removed();
+            }
             if !flags.contains(BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK) {
                 entity.on_block_replaced(self, position);
             }

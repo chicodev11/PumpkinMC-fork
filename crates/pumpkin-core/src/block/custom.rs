@@ -267,6 +267,17 @@ pub fn set_handler(block: &Block, callbacks: u32, handler: Arc<dyn CustomBlockHa
     true
 }
 
+/// Stops calling the handlers of the blocks `owner` registered. The blocks stay, since worlds may
+/// hold them.
+pub fn release_handlers(owner: &str) {
+    for info in custom_block::blocks() {
+        if info.owner == Some(owner) {
+            info.callbacks
+                .store(0, std::sync::atomic::Ordering::Release);
+        }
+    }
+}
+
 /// The handler of a custom block, if it registered `bit`.
 #[inline]
 fn handler_for(block: &Block, bit: u32) -> Option<(&'static CustomBlockInfo, &'static HandlerBox)> {
