@@ -3575,7 +3575,9 @@ impl LivingEntity {
             };
             self.entity.pose.store(EntityPose::Dying);
 
-            if should_drop_loot {
+            // Vanilla `Player.dropEquipment` drops everything through `Inventory.dropAll`
+            // instead, without the mob drop chances.
+            if should_drop_loot && dyn_self.get_player().is_none() {
                 self.drop_equipment(has_player_kill, damage_type, source, cause);
             }
             if perished && let Some(mob) = dyn_self.get_mob() {
