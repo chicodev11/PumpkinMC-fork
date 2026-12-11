@@ -277,10 +277,11 @@ fn held_item_slot(entity: &dyn EntityBase) -> Option<SlotRef<'_>> {
     })
 }
 
-/// The inventory slots of villagers, piglins, pillagers and horses.
+/// The inventory slots of villagers, wandering traders, piglins, pillagers and horses.
 fn mob_inventory_slot(entity: &dyn EntityBase, slot: usize) -> Option<SlotRef<'_>> {
     use crate::entity::mob::{piglin::PiglinEntity, pillager::PillagerEntity};
-    use crate::entity::passive::villager::VillagerEntity;
+    use crate::entity::passive::villager::{INVENTORY_SIZE, VillagerEntity};
+    use crate::entity::passive::wandering_trader::WanderingTraderEntity;
 
     const MOB_INVENTORY: usize = 300;
     const HORSE_CHEST: usize = 499;
@@ -290,7 +291,11 @@ fn mob_inventory_slot(entity: &dyn EntityBase, slot: usize) -> Option<SlotRef<'_
         let any = entity.cast_any();
         let inventory = any
             .downcast_ref::<VillagerEntity>()
-            .map(|villager| (&villager.inventory, 8))
+            .map(|villager| (&villager.inventory, INVENTORY_SIZE))
+            .or_else(|| {
+                any.downcast_ref::<WanderingTraderEntity>()
+                    .map(|trader| (&trader.inventory, INVENTORY_SIZE))
+            })
             .or_else(|| {
                 any.downcast_ref::<PiglinEntity>()
                     .map(|piglin| (&piglin.inventory, PiglinEntity::INVENTORY_SIZE))

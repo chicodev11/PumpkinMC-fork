@@ -75,6 +75,8 @@ pub struct WanderingTraderEntity {
     pub despawn_delay: AtomicI32,
     pub wander_target: std::sync::Mutex<Option<BlockPos>>,
     pub offers: std::sync::Mutex<Vec<pumpkin_protocol::java::client::play::MerchantOffer>>,
+    /// Vanilla `AbstractVillager`'s inventory, which only commands reach for a trader.
+    pub inventory: std::sync::Mutex<Vec<ItemStack>>,
     pub merchant_inventory: Arc<SimpleInventory>,
     pub trading_player: std::sync::Mutex<Option<(Uuid, u8)>>,
     pub is_trading: AtomicBool,
@@ -92,6 +94,7 @@ impl WanderingTraderEntity {
             despawn_delay: AtomicI32::new(DEFAULT_DESPAWN_DELAY),
             wander_target: std::sync::Mutex::new(None),
             offers: std::sync::Mutex::new(Vec::new()),
+            inventory: std::sync::Mutex::new(Vec::new()),
             merchant_inventory: Arc::new(SimpleInventory::new(3)),
             trading_player: std::sync::Mutex::new(None),
             is_trading: AtomicBool::new(false),
@@ -601,9 +604,11 @@ impl Mob for WanderingTraderEntity {
             offers_compound.put("Recipes", pumpkin_nbt::tag::NbtTag::List(recipes));
             nbt.put_compound("Offers", offers_compound);
         }
+        super::trade_codec::write_inventory(nbt, &self.inventory);
     }
 
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
+        super::trade_codec::read_inventory(nbt, &self.inventory);
         if let Some(delay) = nbt.get_int("DespawnDelay") {
             self.despawn_delay.store(delay, Ordering::Relaxed);
         }

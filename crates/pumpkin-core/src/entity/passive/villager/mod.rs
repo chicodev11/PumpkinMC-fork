@@ -84,7 +84,8 @@ pub(crate) fn apply_potion(stack: &mut ItemStack, potion_name: &str) {
     ));
 }
 
-const INVENTORY_SIZE: usize = 8;
+/// The slots of a villager and of a wandering trader (vanilla `AbstractVillager`).
+pub const INVENTORY_SIZE: usize = 8;
 
 pub struct VillagerEntity {
     pub mob_entity: MobEntity,
@@ -1250,17 +1251,7 @@ impl Mob for VillagerEntity {
             nbt.put_compound("Offers", offers_compound);
         }
 
-        let inventory = self
-            .inventory
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if !inventory.is_empty() {
-            let mut inventory_list = Vec::new();
-            for item_compound in inventory.iter().filter_map(ItemStack::to_nbt) {
-                inventory_list.push(NbtTag::Compound(item_compound));
-            }
-            nbt.put("Inventory", NbtTag::List(inventory_list));
-        }
+        crate::entity::passive::trade_codec::write_inventory(nbt, &self.inventory);
 
         let gossip_entries = self
             .gossips
@@ -1362,21 +1353,7 @@ impl Mob for VillagerEntity {
             }
         }
 
-        // Inventory
-        if let Some(inventory_list) = nbt.get_list("Inventory") {
-            let mut inventory = self
-                .inventory
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            inventory.clear();
-            for tag in inventory_list {
-                if let Some(item_compound) = tag.extract_compound()
-                    && let Some(stack) = ItemStack::read_item_stack(item_compound)
-                {
-                    inventory.push(stack);
-                }
-            }
-        }
+        crate::entity::passive::trade_codec::read_inventory(nbt, &self.inventory);
 
         if let Some(gossip_list) = nbt.get_list("Gossips") {
             let mut entries = Vec::new();
