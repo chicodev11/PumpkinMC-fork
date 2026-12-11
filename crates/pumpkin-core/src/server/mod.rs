@@ -30,6 +30,10 @@ use pumpkin_util::text::color::NamedColor;
 use pumpkin_world::dimension::into_level;
 use pumpkin_world::generation::generator::GeneratorInit;
 use pumpkin_world::world::WorldPortalExt;
+use pumpkin_world::world_info::data_files::{
+    WorldClocksData, read_saved_data, read_weather, read_world_clocks, write_weather,
+    write_world_clocks,
+};
 use tracing::{debug, error, info, warn};
 
 use pumpkin_protocol::java::client::login::CEncryptionRequest;
@@ -757,6 +761,7 @@ impl Server {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .world_age = world_age;
+        Self::load_own_time(&world);
         let world = Arc::new(world);
         let portal: Arc<dyn WorldPortalExt> = Arc::new(WorldPortal(world.clone()));
         level.world_portal.store(Arc::new(Some(portal)));
@@ -792,6 +797,7 @@ impl Server {
             ));
         }
 
+        self.save_own_time(&world_to_unload);
         world_to_unload.shutdown().await;
         world_to_unload.unload().await;
 
@@ -804,8 +810,72 @@ impl Server {
         Ok(())
     }
 
+    /// The saved clock and weather of a world with a folder of its own, if it has any.
+    fn load_own_time(world: &World) {
+        let folder = &world.level.level_folder.root_folder;
+        if let Some(clock) = read_world_clocks(folder)
+            .clocks
+            .get(world.dimension.minecraft_name)
+        {
+            let mut time = world
+                .level_time
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            *time = LevelTime::from_saved(*clock, time.world_age);
+        }
+        if world.can_have_weather() && read_saved_data(folder, "weather").is_some() {
+            *world
+                .weather
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) =
+                Weather::from_saved(&read_weather(folder));
+        }
+    }
+
+    /// Whether a plugin created the world, with a folder, a clock and weather of its own.
+    fn has_own_folder(&self, world: &World) -> bool {
+        world.level.level_folder.root_folder != self.basic_config.get_world_path()
+    }
+
+    /// Saves the clock and the weather of a world with a folder of its own into that folder;
+    /// those of the default worlds are in the level data.
+    fn save_own_time(&self, world: &World) {
+        if !self.has_own_folder(world) {
+            return;
+        }
+        let folder = &world.level.level_folder.root_folder;
+        let data_version = self.level_info.load().data_version;
+        let clock = world
+            .level_time
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .pack_state();
+        // A folder can hold several dimensions, each with its clock.
+        let mut data = WorldClocksData {
+            data_version,
+            ..read_world_clocks(folder)
+        };
+        data.clocks
+            .insert(world.dimension.minecraft_name.to_string(), clock);
+        let mut result = write_world_clocks(folder, &data);
+        if result.is_ok() && world.can_have_weather() {
+            let weather = world
+                .weather
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .pack(data_version);
+            result = write_weather(folder, &weather);
+        }
+        if let Err(err) = result {
+            error!(
+                "Failed to save the time of world {}: {err}",
+                world.get_world_name()
+            );
+        }
+    }
+
     /// Puts the game time, the clocks and the weather of the default worlds in the level data,
-    /// which is what gets saved.
+    /// which is what gets saved, and saves those of the other worlds.
     fn store_time_and_weather(&self) {
         let worlds = self.worlds.load();
         let Some(overworld) = worlds.first() else {
@@ -814,8 +884,9 @@ impl Server {
         let world_age = overworld.get_world_age();
         let mut clocks = HashMap::new();
         for world in worlds.iter() {
-            // The first world of a clock is the default one; plugin worlds come later.
-            if let Some(clock) = default_clock(world.dimension.minecraft_name) {
+            if self.has_own_folder(world) {
+                self.save_own_time(world);
+            } else if let Some(clock) = default_clock(world.dimension.minecraft_name) {
                 clocks.entry(clock.to_string()).or_insert_with(|| {
                     world
                         .level_time
@@ -889,6 +960,7 @@ impl Server {
             .execute_function(server, &source, "#minecraft:load");
 
         self.recipe_manager.take_dirty();
+        self.sync_tags_to_players();
         self.sync_recipes_to_players();
         // Vanilla `PlayerList.reloadResources`: advancements are resent for the new tree.
         for player in self.get_all_players() {
@@ -908,6 +980,19 @@ impl Server {
                 cause: "COMMAND".to_string(),
             };
             server.plugin_manager.fire_blocking(server, &mut event);
+        }
+    }
+
+    /// Sends the datapacks' tags to every Java player again, after they were reloaded.
+    fn sync_tags_to_players(&self) {
+        let tags = self.datapack_manager.network_tags();
+        let packet = pumpkin_protocol::java::client::play::CUpdateTagsPlay::new(&tags);
+        for player in self.get_all_players() {
+            if let crate::net::ClientPlatform::Java(java_client) = player.client.as_ref()
+                && let Ok(data) = java_client.serialize_packet(&packet)
+            {
+                java_client.try_enqueue_packet(data);
+            }
         }
     }
 

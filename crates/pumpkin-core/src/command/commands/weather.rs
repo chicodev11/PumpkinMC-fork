@@ -32,7 +32,14 @@ impl CommandExecutor for WeatherExecutor {
             None
         };
 
-        let world = context.source.world();
+        // Vanilla's weather is the server's: a world without weather sets the overworld's.
+        let source_world = context.source.world();
+        let worlds = context.server().worlds.load();
+        let world = if source_world.can_have_weather() {
+            source_world
+        } else {
+            worlds.first().unwrap_or(source_world)
+        };
         let (message, return_val) = {
             let mut weather = world
                 .weather
