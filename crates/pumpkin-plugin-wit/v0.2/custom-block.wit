@@ -12,10 +12,11 @@
 /// Worlds save custom blocks by name and properties. A world loaded without the plugin keeps
 /// them as placeholders (unbreakable, shown as bedrock) and saves them back unchanged.
 interface custom-block {
-    use common.{block-pos, nbt-tree};
+    use common.{block-pos, nbt-tree, position};
     use %world.{%world, entity, block-direction};
     use player.{player};
     use item-stack.{item-stack};
+    use inventory.{inventory};
 
     /// An axis-aligned box in block coordinates (0.0-1.0 covers the block).
     record shape-box {
@@ -99,6 +100,22 @@ interface custom-block {
         redstone-conductor: option<bool>,
         /// Occludes light and faces. None: full cube collision does.
         occludes: option<bool>,
+        /// Holds a water source (vanilla `getFluidState`), for blocks that are always in water
+        /// like seagrass. Not needed for states whose `waterlogged` property is `true`: a
+        /// property of that name with the values `true` and `false` makes the block waterloggable
+        /// like vanilla's, so buckets fill and empty it, flowing water sources enter it, and water
+        /// flows out of it and stays when it breaks.
+        waterlogged: bool,
+        /// Entities inside suffocate (vanilla `isSuffocating`). None: full cubes tagged
+        /// `minecraft:causes_suffocation` do.
+        suffocates: option<bool>,
+        /// Skylight passes straight down without losing a level (vanilla
+        /// `propagatesSkylightDown`). Only used when `opacity` is none: true is opacity 0, false
+        /// opacity 1. None: true unless the state holds water.
+        propagates-skylight: option<bool>,
+        /// Redstone wire connects to the block (vanilla `isSignalSource`). The power itself comes
+        /// from the `get-signal` and `get-direct-signal` callbacks.
+        is-signal-source: bool,
     }
 
     /// A custom block.
@@ -118,11 +135,19 @@ interface custom-block {
         speed-factor: option<f32>,
         /// Jump multiplier (honey 0.5).
         jump-factor: option<f32>,
+        /// How much of their landing speed entities bounce back up with (slime 1.0, beds 0.75;
+        /// none: 0). Sneaking entities never bounce.
+        bounce-restitution: option<f32>,
+        /// The part of a fall that does no damage, 0.0-1.0 (slime 1.0, hay 0.8, beds 0.5;
+        /// none: 0). `on-fallen-upon` can decide it per fall.
+        fall-distance-reduction: option<f32>,
         /// Vanilla item id for the block's item form (pick block fallback). None: no item.
         item: option<string>,
         /// Fire spread and burn chances.
         flammable: option<tuple<u8, u8>>,
         /// Block tags the block belongs to (`minecraft:mineable/pickaxe`, `minecraft:climbable`, ...).
+        /// Flowing water and lava wash away blocks tagged `minecraft:washed_away_by_fluids`, with
+        /// their drops; any other block stops them.
         tags: list<string>,
         /// Behaviour callbacks the plugin answers through `handle-block-callback`. Only these
         /// are sent; everything else behaves like a plain block.
@@ -168,6 +193,27 @@ interface custom-block {
         /// Bone meal (a player or a dispenser) was used on the block: grow it here. Fires
         /// `block-fertilize-event` first; the bone meal is used up.
         on-bonemeal,
+        /// The weak power the block gives (`signal`; default 0), asked whenever something next to
+        /// it looks for redstone power. Set the states' `is-signal-source` too. After a change of
+        /// power, neighbours of the block learn about it from `set-block-state`; call
+        /// `world.update-neighbors` for the block it powers strongly.
+        get-signal,
+        /// The strong power the block gives (`signal`; default 0): it powers a solid block, which
+        /// then powers its own neighbours (a button powers the block it hangs on).
+        get-direct-signal,
+        /// What a comparator behind the block reads (`signal`; default: how full the block
+        /// entity's container is). Blocks whose block entity type has a container are read without
+        /// this callback. After a change, call `world.update-comparators`.
+        get-comparator-output,
+        /// A projectile of any kind hit the block.
+        on-projectile-hit,
+        /// An entity landed on the block: answer `fall-damage` to scale the damage.
+        on-fallen-upon,
+        /// Whether the held item may be placed into this block, replacing it (`allowed`; default:
+        /// the state's `replaceable`, and never for this block's own item). Placing the same block
+        /// into itself then asks `placement-state` with the old state still at the position, as
+        /// for slabs, candles and sea pickles.
+        can-be-replaced,
     }
 
     /// Answer to `on-use` (vanilla `InteractionResult`).
@@ -198,7 +244,8 @@ interface custom-block {
     record place-context {
         %world: %world,
         pos: block-pos,
-        /// The state that would be placed (the default state for `placement-state`).
+        /// The state that would be placed. For `placement-state` the default state, waterlogged
+        /// when the position is a water source.
         state: u16,
         player: option<player>,
         face: option<block-direction>,
@@ -249,6 +296,44 @@ interface custom-block {
         entity: entity,
     }
 
+    record signal-context {
+        %world: %world,
+        pos: block-pos,
+        state: u16,
+        /// The side of this block that the power leaves through: toward the block that asks.
+        direction: block-direction,
+    }
+
+    record projectile-context {
+        %world: %world,
+        pos: block-pos,
+        state: u16,
+        projectile: entity,
+        hit: position,
+    }
+
+    record fall-context {
+        %world: %world,
+        pos: block-pos,
+        state: u16,
+        entity: entity,
+        fall-distance: f32,
+    }
+
+    record replace-context {
+        %world: %world,
+        pos: block-pos,
+        state: u16,
+        player: player,
+        /// The item being placed.
+        item: item-stack,
+        /// The clicked face and where on it.
+        face: block-direction,
+        cursor-x: f32,
+        cursor-y: f32,
+        cursor-z: f32,
+    }
+
     record removed-context {
         %world: %world,
         pos: block-pos,
@@ -275,6 +360,12 @@ interface custom-block {
         on-removed(removed-context),
         can-bonemeal(block-context),
         on-bonemeal(block-context),
+        get-signal(signal-context),
+        get-direct-signal(signal-context),
+        get-comparator-output(signal-context),
+        on-projectile-hit(projectile-context),
+        on-fallen-upon(fall-context),
+        can-be-replaced(replace-context),
     }
 
     /// Answer to a callback. `none` (or an answer of the wrong kind) keeps the default:
@@ -286,6 +377,10 @@ interface custom-block {
         allowed(bool),
         state(u16),
         drops(list<item-stack>),
+        /// Redstone power or comparator reading, 0-15.
+        signal(u8),
+        /// Fall damage multiplier (1.0 normal, 0.0 none), on top of `fall-distance-reduction`.
+        fall-damage(f32),
     }
 
     /// A registered block's ids.
@@ -311,6 +406,19 @@ interface custom-block {
         on-remove,
     }
 
+    /// An item container the server keeps in a custom block entity. It is saved with the block
+    /// entity as `Items` (which the plugin's own data then cannot use), comparators read it, and
+    /// its items drop when the block is removed, after `on-remove`: empty it there to keep them.
+    /// Players see it through `player.open-inventory`.
+    record container-definition {
+        /// Slots, 1-127. `open-inventory` needs the screen's size (27 for a chest).
+        size: u8,
+        /// Hoppers and droppers may put items in.
+        allow-insert: bool,
+        /// Hoppers may take items out.
+        allow-extract: bool,
+    }
+
     /// A custom block entity type. Its data is free-form NBT the plugin reads and writes.
     record block-entity-type-definition {
         /// `namespace:path`; the `minecraft` namespace is not allowed.
@@ -319,6 +427,8 @@ interface custom-block {
         /// the `client_nbt` compound of the data. None: clients see no block entity.
         client-type: option<string>,
         callbacks: block-entity-callbacks,
+        /// Items the block entity holds. None: no container.
+        container: option<container-definition>,
     }
 
     /// One custom block entity callback.
@@ -342,6 +452,10 @@ interface custom-block {
     /// Replaces the data of the custom block entity at `pos` (a compound). Changes to the
     /// `client_nbt` compound are sent to clients. Returns false if there is none.
     set-block-entity-data: func(%world: borrow<%world>, pos: block-pos, data: nbt-tree) -> result<bool, string>;
+
+    /// The items of the custom block entity at `pos`: the live inventory, shared with hoppers and
+    /// every open screen. None if there is none or its type has no container.
+    get-block-entity-container: func(%world: borrow<%world>, pos: block-pos) -> option<inventory>;
 
     /// Registers (or replaces) a custom item id: a vanilla item stack with components
     /// (`item_model`, `custom_data`, name ...). Commands (`/give`, item arguments) accept the

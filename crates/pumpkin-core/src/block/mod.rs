@@ -718,7 +718,7 @@ pub fn calc_block_breaking(player: &Player, state: &BlockState, block: &'static 
     player.get_mining_speed(block) / hardness / i
 }
 
-#[derive(PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum BlockIsReplacing {
     Itself(BlockStateId),
     Water(u8),

@@ -218,6 +218,11 @@ impl BlockState {
     /// `isSuffocating()` in Java. Shulker boxes don't check whether their lid is open.
     #[must_use]
     pub fn is_suffocating(&self) -> bool {
+        if let Some(suffocates) =
+            custom_block::state_info(self.id).and_then(|info| info.suffocates)
+        {
+            return suffocates;
+        }
         let block = self.id.to_block();
         match block.suffocation_predicate() {
             // Flag first: the tag check scans about 1000 IDs.
@@ -265,7 +270,7 @@ impl BlockState {
         let [id] = self.collision_shapes else {
             return false;
         };
-        let shape = crate::block_properties::COLLISION_SHAPES[*id as usize];
+        let shape = custom_block::shape(*id);
         shape.min == Vector3::new(0.0, 0.0, 0.0) && shape.max == Vector3::new(1.0, 1.0, 1.0)
     }
 

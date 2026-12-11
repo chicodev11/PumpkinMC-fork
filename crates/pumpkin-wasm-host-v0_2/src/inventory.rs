@@ -144,9 +144,19 @@ fn insert_into_provider(
     if stack.is_empty() { None } else { Some(stack) }
 }
 
+/// Slot numbers are saved and sent as signed bytes.
+const MAX_PLUGIN_INVENTORY: usize = 127;
+
 impl InventoryHost for PluginHostState {}
 
 impl HostInventory for PluginHostState {
+    fn new(&mut self, size: u32) -> wasmtime::Result<Resource<WitInventory>> {
+        let size = (size as usize).clamp(1, MAX_PLUGIN_INVENTORY);
+        self.add(InventoryProvider::Generic(Arc::new(
+            pumpkin_core::plugin::api::gui::PluginInventory::new(size),
+        )))
+    }
+
     fn get_size(&mut self, res: Resource<WitInventory>) -> wasmtime::Result<u32> {
         let provider = self.get(&res)?;
         let size = match provider {

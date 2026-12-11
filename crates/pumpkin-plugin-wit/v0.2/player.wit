@@ -6,6 +6,7 @@ interface player {
     use permission.{permission-level};
     use text.{text-component};
     use gui.{gui};
+    use screens.{screen};
     use forms.{form};
     use java-dialogs.{dialog};
     use java-packets.{clientbound-packet as java-packet};
@@ -1108,6 +1109,11 @@ interface player {
 
         /// Opens a GUI for the player.
         open-gui: async func (gui-ref: gui);
+        /// Opens a screen showing `inventory` itself, not a copy: every player who has it open sees
+        /// changes as they happen, like a chest. Works for inventories made with the constructor,
+        /// `gui.get-inventory`, `custom-block.get-block-entity-container` and block containers.
+        /// Fails when the inventory's size is not the screen's, and for player inventories.
+        open-inventory: async func (inventory: borrow<inventory>, screen: screen, title: text-component) -> result<_, string>;
         /// Opens a merchant (villager trading) screen with these trades, not tied to any entity
         /// (Paper `openMerchant`). The screen trades on its own: costs are taken, results
         /// given, uses counted until out of stock; `trade-select-event` fires on selection.

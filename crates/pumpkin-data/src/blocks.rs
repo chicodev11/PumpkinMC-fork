@@ -273,6 +273,9 @@ impl Block {
 
     #[must_use]
     pub fn is_waterloggable(&self) -> bool {
+        if let Some(info) = crate::custom_block::block_info(self.id) {
+            return info.is_waterloggable();
+        }
         self.property_slot(PropertyKey::Waterlogged).is_some()
     }
 
@@ -284,6 +287,10 @@ impl Block {
     pub fn set_waterlogged(&self, id: BlockStateId, value: bool) -> Option<BlockStateId> {
         if id.is_waterlogged() == value {
             return None;
+        }
+        if id.is_custom() {
+            let value = if value { "true" } else { "false" };
+            return crate::custom_block::with_property(id, "waterlogged", value);
         }
         self.with_property(id, Property::Waterlogged(value))
     }

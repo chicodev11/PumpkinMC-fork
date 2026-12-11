@@ -1244,6 +1244,15 @@ interface %world {
         /// Sets the block state at the specified position.
         set-block-state: async func(pos: block-pos, state: u16, update-flags: block-flags);
 
+        /// Tells the six blocks around `pos` that the block there changed (vanilla
+        /// `updateNeighborsAt`), so redstone next to it looks for power again. A custom power source
+        /// calls it at the block it powers strongly (the one a button hangs on).
+        update-neighbors: async func(pos: block-pos);
+
+        /// Makes comparators read the block at `pos` again (vanilla
+        /// `updateNeighbourForOutputSignal`).
+        update-comparators: async func(pos: block-pos);
+
         /// Places structure template `name` (registered with
         /// `server.register-structure-template`, or a vanilla/datapack one) with its minimum
         /// corner at `pos`, like `/place template`: block entities included, structure voids

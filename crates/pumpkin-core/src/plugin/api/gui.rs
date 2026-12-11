@@ -143,7 +143,7 @@ impl Inventory for PluginInventory {
 }
 
 pub struct PluginScreenHandler {
-    pub inventory: Arc<PluginInventory>,
+    pub inventory: Arc<dyn Inventory>,
     behaviour: ScreenHandlerBehaviour,
 }
 
@@ -153,7 +153,7 @@ impl PluginScreenHandler {
         sync_id: u8,
         window_type: WindowType,
         player_inventory: &Arc<PlayerInventory>,
-        inventory: &Arc<PluginInventory>,
+        inventory: &Arc<dyn Inventory>,
         allow_grab_items: bool,
         allow_put_items: bool,
     ) -> Self {
@@ -362,7 +362,8 @@ mod tests {
             Arc::new(Mutex::new(EntityEquipment::new())),
             Arc::new(rustc_hash::FxHashMap::default()),
         ));
-        let plugin_inventory = Arc::new(PluginInventory::new(PluginGui::inventory_size(screen)));
+        let plugin_inventory: Arc<dyn Inventory> =
+            Arc::new(PluginInventory::new(PluginGui::inventory_size(screen)));
         let handler = PluginScreenHandler::new(1, screen, &inventory, &plugin_inventory, grab, put);
         (TestPlayer(inventory), handler)
     }

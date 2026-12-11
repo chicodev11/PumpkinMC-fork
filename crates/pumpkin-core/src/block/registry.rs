@@ -539,6 +539,34 @@ pub enum BlockPlacingError {
     BlockOutOfWorld,
 }
 
+/// `fallback` instead of `state` when the placement logic picked nothing but the default state
+/// (or the default state in water).
+fn with_fallback_state(
+    block: &Block,
+    state: BlockStateId,
+    fallback: Option<BlockStateId>,
+) -> BlockStateId {
+    let default = block.default_state.id;
+    let is_default = state == default
+        || (state.is_custom() && block.set_waterlogged(default, true) == Some(state));
+    fallback
+        .filter(|fallback| is_default && Block::from_state_id(*fallback).id == block.id)
+        .unwrap_or(state)
+}
+
+/// [`can_replace_with_other_block`], asking a custom block's `can-be-replaced` callback first.
+fn can_be_replaced_by_item(
+    world: &World,
+    block: &Block,
+    state: &BlockState,
+    position: &BlockPos,
+    player: &Player,
+    use_item_on: &SUseItemOn,
+) -> bool {
+    crate::block::custom::can_be_replaced(world, block, state.id, position, player, use_item_on)
+        .unwrap_or_else(|| can_replace_with_other_block(block, state))
+}
+
 pub(crate) fn can_replace_with_other_block(block: &Block, state: &BlockState) -> bool {
     // Vanilla SnowLayerBlock.canBeReplaced: only a single layer gives way to another item.
     if block == &Block::SNOW {
@@ -659,7 +687,14 @@ impl BlockRegistry {
                 player,
             )
             .then_some(BlockIsReplacing::Itself(clicked_block_state.id))
-        } else if can_replace_with_other_block(clicked_block, clicked_block_state) {
+        } else if can_be_replaced_by_item(
+            world,
+            clicked_block,
+            clicked_block_state,
+            &clicked_block_pos,
+            player,
+            use_item_on,
+        ) {
             if clicked_block == &Block::WATER {
                 use pumpkin_data::block_properties::WaterLikeProperties;
                 let water_props = WaterLikeProperties::from_state_id(clicked_block_state.id);
@@ -690,7 +725,15 @@ impl BlockRegistry {
             )
             .then_some(BlockIsReplacing::Itself(previous_block_state.id))
         } else {
-            can_replace_with_other_block(previous_block, previous_block_state).then(|| {
+            can_be_replaced_by_item(
+                world,
+                previous_block,
+                previous_block_state,
+                &block_pos,
+                player,
+                use_item_on,
+            )
+            .then(|| {
                 if previous_block == &Block::WATER {
                     use pumpkin_data::block_properties::WaterLikeProperties;
                     let water_props = WaterLikeProperties::from_state_id(previous_block_state.id);
@@ -786,13 +829,29 @@ impl BlockRegistry {
             return Ok(None);
         }
 
+        // A custom block is asked about the state it would really get (vanilla
+        // `BlockItem.getPlacementState`): what it hangs on may depend on it.
+        let custom_state = placed_block.default_state.id.is_custom().then(|| {
+            let state = self.on_place(
+                server,
+                &world,
+                player,
+                placed_block,
+                &final_block_pos,
+                final_face,
+                replacing,
+                use_item_on,
+            );
+            with_fallback_state(placed_block, state, fallback_state)
+        });
+
         if !self.can_place_at(
             Some(server),
             Some(&*world),
             &*world,
             Some(player),
             placed_block,
-            placed_block.default_state,
+            custom_state.map_or(placed_block.default_state, BlockStateId::to_state),
             &final_block_pos,
             Some(final_face),
             Some(use_item_on),
@@ -800,22 +859,19 @@ impl BlockRegistry {
             return Ok(None);
         }
 
-        let mut new_state = self.on_place(
-            server,
-            &world,
-            player,
-            placed_block,
-            &final_block_pos,
-            final_face,
-            replacing,
-            use_item_on,
-        );
-        if let Some(fallback) = fallback_state
-            && new_state == placed_block.default_state.id
-            && Block::from_state_id(fallback).id == placed_block.id
-        {
-            new_state = fallback;
-        }
+        let mut new_state = custom_state.unwrap_or_else(|| {
+            let state = self.on_place(
+                server,
+                &world,
+                player,
+                placed_block,
+                &final_block_pos,
+                final_face,
+                replacing,
+                use_item_on,
+            );
+            with_fallback_state(placed_block, state, fallback_state)
+        });
 
         if let Some(ref stack) = held_stack
             && let Some(block_state_comp) =

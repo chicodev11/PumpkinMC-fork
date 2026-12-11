@@ -4309,6 +4309,7 @@ impl pumpkin::plugin::player::HostPlayerWithStore<PluginHostState> for HasSelf<P
         })
         .await;
 
+        let inventory: Arc<dyn pumpkin_inventory::Inventory> = inventory;
         run_blocking(accessor, move || {
             player.increment_screen_handler_sync_id();
             let sync_id = player.screen_handler_sync_id.load(Ordering::Relaxed);
@@ -4325,6 +4326,53 @@ impl pumpkin::plugin::player::HostPlayerWithStore<PluginHostState> for HasSelf<P
             player.open_handled_screen_direct(screen_handler, &title);
         })
         .await
+    }
+
+    async fn open_inventory(
+        accessor: &Accessor<PluginHostState, Self>,
+        player: Resource<Player>,
+        inventory: Resource<pumpkin::plugin::inventory::Inventory>,
+        screen: pumpkin::plugin::screens::Screen,
+        title: Resource<pumpkin::plugin::text::TextComponent>,
+    ) -> wasmtime::Result<Result<(), String>> {
+        use pumpkin_core::plugin::api::gui::PluginGui;
+        use pumpkin_wasm_host_common::state::InventoryProvider;
+
+        let (player, inventory, title) = accessor.with(|mut host| -> wasmtime::Result<_> {
+            let state = host.get();
+            let title = state.take(title)?;
+            let inventory = state.get(&inventory)?.clone();
+            Ok((state.get(&player)?.clone(), inventory, title))
+        })?;
+        let InventoryProvider::Generic(inventory) = inventory else {
+            return Ok(Err("player inventories cannot be opened this way".to_string()));
+        };
+        let window_type = crate::gui::from_wit_screen(screen);
+        let size = PluginGui::inventory_size(window_type);
+        if inventory.size() != size {
+            return Ok(Err(format!(
+                "the screen has {size} slots, the inventory {}",
+                inventory.size()
+            )));
+        }
+
+        run_blocking(accessor, move || {
+            player.increment_screen_handler_sync_id();
+            let sync_id = player.screen_handler_sync_id.load(Ordering::Relaxed);
+            let screen_handler: Arc<
+                std::sync::Mutex<dyn pumpkin_inventory::screen_handler::ScreenHandler>,
+            > = Arc::new(std::sync::Mutex::new(PluginScreenHandler::new(
+                sync_id,
+                window_type,
+                player.inventory(),
+                &inventory,
+                true,
+                true,
+            )));
+            player.open_handled_screen_direct(screen_handler, &title);
+        })
+        .await?;
+        Ok(Ok(()))
     }
 
     async fn close_inventory(

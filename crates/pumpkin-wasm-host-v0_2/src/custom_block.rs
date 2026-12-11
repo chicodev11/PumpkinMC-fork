@@ -84,6 +84,10 @@ fn to_state(def: BlockStateDefinition) -> Result<StateDefinition, String> {
         random_ticks: def.random_ticks,
         redstone_conductor: def.redstone_conductor,
         occludes: def.occludes,
+        waterlogged: def.waterlogged,
+        suffocates: def.suffocates,
+        propagates_skylight: def.propagates_skylight,
+        signal_source: def.is_signal_source,
     })
 }
 
@@ -102,6 +106,12 @@ pub fn to_definition(
             .id
         }
     };
+    let comparator_output = def.callbacks.contains(BlockCallbacks::GET_COMPARATOR_OUTPUT)
+        || def
+            .block_entity
+            .as_deref()
+            .and_then(pumpkin_core::block::entities::custom::get_type)
+            .is_some_and(|ty| ty.container.is_some());
     Ok(BlockDefinition {
         name: def.id,
         properties: def
@@ -118,11 +128,14 @@ pub fn to_definition(
         slipperiness: def.friction,
         velocity_multiplier: def.speed_factor,
         jump_velocity_multiplier: def.jump_factor,
+        bounce_restitution: def.bounce_restitution,
+        fall_distance_reduction: def.fall_distance_reduction,
         item_id,
         flammable: def.flammable,
         tags: def.tags,
         owner,
         block_entity: def.block_entity,
+        comparator_output,
     })
 }
 
@@ -171,6 +184,14 @@ impl Host for PluginHostState {
         definition: crate::pumpkin::plugin::custom_block::BlockEntityTypeDefinition,
     ) -> wasmtime::Result<Result<(), String>> {
         use pumpkin_core::block::entities::custom::{self as be, CustomBlockEntityType};
+        if let Some(container) = &definition.container
+            && !(1..=127).contains(&container.size)
+        {
+            return Ok(Err(format!(
+                "a container has 1 to 127 slots, not {}",
+                container.size
+            )));
+        }
         let flags = definition.callbacks;
         let pairs = [
             (BlockEntityCallbacks::ON_TICK, be::callback::TICK),
@@ -195,6 +216,13 @@ impl Host for PluginHostState {
             id: leak(definition.id),
             client_type: definition.client_type.map(leak),
             callbacks,
+            container: definition
+                .container
+                .map(|container| be::ContainerDefinition {
+                    size: container.size,
+                    allow_insert: container.allow_insert,
+                    allow_extract: container.allow_extract,
+                }),
             handler,
             owner: self.name.clone(),
         })
@@ -220,6 +248,20 @@ impl Host for PluginHostState {
         Ok(custom_block_entity(world, pos).map(|entity| {
             crate::common::to_wit_nbt_tree(pumpkin_nbt::tag::NbtTag::Compound(entity.data()))
         }))
+    }
+
+    fn get_block_entity_container(
+        &mut self,
+        world: Resource<WitWorld>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<Option<Resource<crate::pumpkin::plugin::inventory::Inventory>>> {
+        use pumpkin_wasm_host_common::state::InventoryProvider;
+        let world = self.get(&world)?;
+        let container =
+            custom_block_entity(world, pos).and_then(|entity| entity.container().cloned());
+        container
+            .map(|container| self.add(InventoryProvider::Generic(container)))
+            .transpose()
     }
 
     fn set_block_entity_data(
@@ -407,8 +449,8 @@ use wasmtime::component::Resource;
 use crate::pumpkin::plugin::common::BlockPos as WitBlockPos;
 use crate::pumpkin::plugin::custom_block::{
     BlockCall as WitBlockCall, BlockCallResult as WitBlockCallResult, BlockCallbacks, BlockContext,
-    DropsContext, EntityContext, NeighborContext, PlaceContext, PlacedContext, PlayerContext,
-    RemovedContext, UseContext, UseResult as WitUseResult,
+    DropsContext, EntityContext, FallContext, NeighborContext, PlaceContext, PlacedContext,
+    PlayerContext, ProjectileContext, RemovedContext, ReplaceContext, SignalContext, UseContext, UseResult as WitUseResult,
 };
 use crate::pumpkin::plugin::item_stack::ItemStack as WitItemStack;
 
@@ -435,6 +477,15 @@ pub fn to_callback_bits(flags: BlockCallbacks) -> u32 {
         (BlockCallbacks::ON_REMOVED, callback::REMOVED),
         (BlockCallbacks::CAN_BONEMEAL, callback::CAN_BONEMEAL),
         (BlockCallbacks::ON_BONEMEAL, callback::BONEMEAL),
+        (BlockCallbacks::GET_SIGNAL, callback::SIGNAL),
+        (BlockCallbacks::GET_DIRECT_SIGNAL, callback::DIRECT_SIGNAL),
+        (
+            BlockCallbacks::GET_COMPARATOR_OUTPUT,
+            callback::COMPARATOR_OUTPUT,
+        ),
+        (BlockCallbacks::ON_PROJECTILE_HIT, callback::PROJECTILE_HIT),
+        (BlockCallbacks::ON_FALLEN_UPON, callback::FALLEN_UPON),
+        (BlockCallbacks::CAN_BE_REPLACED, callback::CAN_BE_REPLACED),
     ];
     pairs
         .into_iter()
@@ -650,6 +701,81 @@ fn to_wit_call(state: &mut PluginHostState, call: BlockCall) -> wasmtime::Result
             pos: wit_pos(position),
             state: block_state.as_u16(),
         }),
+        BlockCall::Signal {
+            world,
+            position,
+            state: block_state,
+            side,
+            direct,
+        } => {
+            let context = SignalContext {
+                world: state.add(world)?,
+                pos: wit_pos(position),
+                state: block_state.as_u16(),
+                direction: dir(side),
+            };
+            if direct {
+                WitBlockCall::GetDirectSignal(context)
+            } else {
+                WitBlockCall::GetSignal(context)
+            }
+        }
+        BlockCall::ComparatorOutput {
+            world,
+            position,
+            state: block_state,
+            side,
+        } => WitBlockCall::GetComparatorOutput(SignalContext {
+            world: state.add(world)?,
+            pos: wit_pos(position),
+            state: block_state.as_u16(),
+            direction: dir(side),
+        }),
+        BlockCall::ProjectileHit {
+            world,
+            position,
+            state: block_state,
+            projectile,
+            hit,
+        } => WitBlockCall::OnProjectileHit(ProjectileContext {
+            world: state.add(world)?,
+            pos: wit_pos(position),
+            state: block_state.as_u16(),
+            projectile: state.add(projectile)?,
+            hit: (hit.x, hit.y, hit.z),
+        }),
+        BlockCall::FallenUpon {
+            world,
+            position,
+            state: block_state,
+            entity,
+            fall_distance,
+        } => WitBlockCall::OnFallenUpon(FallContext {
+            world: state.add(world)?,
+            pos: wit_pos(position),
+            state: block_state.as_u16(),
+            entity: state.add(entity)?,
+            fall_distance,
+        }),
+        BlockCall::CanBeReplaced {
+            world,
+            position,
+            state: block_state,
+            player,
+            item,
+            face,
+            cursor,
+        } => WitBlockCall::CanBeReplaced(ReplaceContext {
+            world: state.add(world)?,
+            pos: wit_pos(position),
+            state: block_state.as_u16(),
+            player: state.add(player)?,
+            item: wit_item(state, item)?,
+            face: dir(face),
+            cursor_x: cursor.x,
+            cursor_y: cursor.y,
+            cursor_z: cursor.z,
+        }),
     })
 }
 
@@ -660,6 +786,8 @@ enum Answer {
     Allowed(bool),
     State(u16),
     Drops(Vec<Arc<tokio::sync::Mutex<pumpkin_data::item_stack::ItemStack>>>),
+    Signal(u8),
+    FallDamage(f32),
 }
 
 impl CustomBlockHandler for WasmBlockHandler {
@@ -710,6 +838,10 @@ impl CustomBlockHandler for WasmBlockHandler {
                                 }
                                 WitBlockCallResult::Allowed(allowed) => Answer::Allowed(allowed),
                                 WitBlockCallResult::State(state) => Answer::State(state),
+                                WitBlockCallResult::Signal(signal) => Answer::Signal(signal),
+                                WitBlockCallResult::FallDamage(multiplier) => {
+                                    Answer::FallDamage(multiplier)
+                                }
                                 WitBlockCallResult::Drops(drops) => Answer::Drops(
                                     drops
                                         .into_iter()
@@ -725,6 +857,8 @@ impl CustomBlockHandler for WasmBlockHandler {
                 Ok(Answer::None) => BlockCallResult::None,
                 Ok(Answer::Use(result)) => BlockCallResult::Use(result),
                 Ok(Answer::Allowed(allowed)) => BlockCallResult::Allowed(allowed),
+                Ok(Answer::Signal(signal)) => BlockCallResult::Signal(signal),
+                Ok(Answer::FallDamage(multiplier)) => BlockCallResult::FallDamage(multiplier),
                 Ok(Answer::State(state)) => pumpkin_data::BlockStateId::new(state)
                     .map_or(BlockCallResult::None, BlockCallResult::State),
                 Ok(Answer::Drops(drops)) => {

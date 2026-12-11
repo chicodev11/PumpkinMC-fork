@@ -6,6 +6,10 @@ interface inventory {
 
     /// Common inventory resource used across GUIs, player inventories, and containers.
     resource inventory {
+        /// A new empty inventory the plugin keeps, to show to any number of players at once with
+        /// `player.open-inventory`. Every handle of it is the same inventory. At most 127 slots.
+        constructor(size: u32);
+
         /// Returns the number of slots in this inventory.
         get-size: func() -> u32;
 

@@ -10,8 +10,12 @@
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
+use std::sync::{
+    Arc, Mutex, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard, Weak,
+};
 
+use pumpkin_data::item_stack::ItemStack;
+use pumpkin_inventory::{Clearable, Inventory};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::chunk::io::Dirtiable;
@@ -56,6 +60,111 @@ pub trait CustomBlockEntityHandler: Send + Sync {
     fn call(&self, ty: &'static CustomBlockEntityType, call: BlockEntityCall);
 }
 
+/// The item container of a custom block entity type.
+#[derive(Debug, Clone, Copy)]
+pub struct ContainerDefinition {
+    pub size: u8,
+    /// Hoppers and droppers may put items in.
+    pub allow_insert: bool,
+    /// Hoppers may take items out.
+    pub allow_extract: bool,
+}
+
+/// The items of a custom block entity. Hoppers, comparators and screens all use this inventory.
+pub struct CustomContainer {
+    definition: ContainerDefinition,
+    items: RwLock<Vec<ItemStack>>,
+    dirty: AtomicBool,
+    comparator_dirty: AtomicBool,
+}
+
+impl CustomContainer {
+    fn new(definition: ContainerDefinition) -> Self {
+        Self {
+            definition,
+            items: RwLock::new(vec![
+                ItemStack::EMPTY.clone();
+                usize::from(definition.size)
+            ]),
+            dirty: AtomicBool::new(false),
+            comparator_dirty: AtomicBool::new(false),
+        }
+    }
+
+    fn read(&self) -> RwLockReadGuard<'_, Vec<ItemStack>> {
+        self.items.read().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn write(&self) -> RwLockWriteGuard<'_, Vec<ItemStack>> {
+        self.mark_dirty();
+        self.items.write().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+impl Clearable for CustomContainer {
+    fn clear(&self) {
+        self.write().fill_with(|| ItemStack::EMPTY.clone());
+    }
+}
+
+impl Inventory for CustomContainer {
+    fn size(&self) -> usize {
+        usize::from(self.definition.size)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.read().iter().all(ItemStack::is_empty)
+    }
+
+    fn get_stack(&self, slot: usize) -> ItemStack {
+        self.read()
+            .get(slot)
+            .unwrap_or(ItemStack::EMPTY)
+            .clone()
+    }
+
+    fn remove_stack(&self, slot: usize) -> ItemStack {
+        self.write().get_mut(slot).map_or_else(
+            || ItemStack::EMPTY.clone(),
+            |stack| std::mem::replace(stack, ItemStack::EMPTY.clone()),
+        )
+    }
+
+    fn remove_stack_specific(&self, slot: usize, amount: u8) -> ItemStack {
+        self.write()
+            .get_mut(slot)
+            .filter(|stack| !stack.is_empty() && amount > 0)
+            .map_or_else(|| ItemStack::EMPTY.clone(), |stack| stack.split(amount))
+    }
+
+    fn set_stack(&self, slot: usize, stack: ItemStack) {
+        if let Some(target) = self.write().get_mut(slot) {
+            *target = stack;
+        }
+    }
+
+    fn update_stack(&self, slot: usize, update: &mut dyn FnMut(&mut ItemStack) -> bool) -> bool {
+        pumpkin_inventory::update_locked_stack(&self.items, slot, update)
+    }
+
+    fn mark_dirty(&self) {
+        self.dirty.store(true, Ordering::Relaxed);
+        self.comparator_dirty.store(true, Ordering::Relaxed);
+    }
+
+    fn can_transfer_to(&self, _target: &dyn Inventory, _slot: usize, _stack: &ItemStack) -> bool {
+        self.definition.allow_extract
+    }
+
+    fn is_valid_slot_for(&self, _slot: usize, _stack: &ItemStack) -> bool {
+        self.definition.allow_insert
+    }
+
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+}
+
 /// A registered custom block entity type.
 pub struct CustomBlockEntityType {
     /// `namespace:path`.
@@ -63,6 +172,8 @@ pub struct CustomBlockEntityType {
     /// Vanilla block entity type clients are shown (`sign`, `skull`, ...), if any.
     pub client_type: Option<&'static str>,
     pub callbacks: u32,
+    /// Items the block entity holds, saved as `Items` like a vanilla container.
+    pub container: Option<ContainerDefinition>,
     pub handler: Option<Arc<dyn CustomBlockEntityHandler>>,
     /// The owning plugin.
     pub owner: Option<String>,
@@ -196,6 +307,7 @@ pub struct CustomBlockEntity {
     dirty: AtomicBool,
     world: Mutex<Weak<World>>,
     loaded: AtomicBool,
+    container: Option<Arc<CustomContainer>>,
 }
 
 impl CustomBlockEntity {
@@ -208,7 +320,21 @@ impl CustomBlockEntity {
             dirty: AtomicBool::new(false),
             world: Mutex::new(Weak::new()),
             loaded: AtomicBool::new(false),
+            container: get_type(id)
+                .and_then(|ty| ty.container)
+                .map(|definition| Arc::new(CustomContainer::new(definition))),
         }
+    }
+
+    /// The items, if the type has a container.
+    #[must_use]
+    pub const fn container(&self) -> Option<&Arc<CustomContainer>> {
+        self.container.as_ref()
+    }
+
+    /// Whether `key` of the saved NBT belongs to the server, not to the plugin's data.
+    fn is_reserved(&self, key: &str) -> bool {
+        RESERVED.contains(&key) || (self.container.is_some() && key == "Items")
     }
 
     /// The registered type, `None` for an unknown (preserved) id.
@@ -273,9 +399,12 @@ impl BlockEntity for CustomBlockEntity {
     fn write_nbt(&self, nbt: &mut NbtCompound) {
         let data = self.data.lock().unwrap_or_else(PoisonError::into_inner);
         for (key, value) in &data.child_tags {
-            if !RESERVED.contains(&&**key) {
+            if !self.is_reserved(key) {
                 nbt.put(key, value.clone());
             }
+        }
+        if let Some(container) = &self.container {
+            container.write_inventory_nbt(nbt, true);
         }
     }
 
@@ -284,10 +413,17 @@ impl BlockEntity for CustomBlockEntity {
         {
             let mut data = entity.data.lock().unwrap_or_else(PoisonError::into_inner);
             for (key, value) in &nbt.child_tags {
-                if !RESERVED.contains(&&**key) {
+                if !entity.is_reserved(key) {
                     data.put(key, value.clone());
                 }
             }
+        }
+        if let Some(container) = &entity.container {
+            let mut items = container
+                .items
+                .write()
+                .unwrap_or_else(PoisonError::into_inner);
+            pumpkin_inventory::sync_read_items_from_nbt(nbt, &mut items);
         }
         entity
     }
@@ -340,18 +476,48 @@ impl BlockEntity for CustomBlockEntity {
         }
     }
 
-    fn on_block_replaced(self: Arc<Self>, _world: &Arc<World>, _position: &BlockPos) {
+    fn on_block_replaced(self: Arc<Self>, world: &Arc<World>, position: &BlockPos) {
         self.call(callback::REMOVE, |world, position| {
             BlockEntityCall::Remove { world, position }
         });
+        // After the callback, so a plugin can keep the items by emptying the container there.
+        if let Some(container) = &self.container {
+            let container: Arc<dyn Inventory> = container.clone();
+            world.scatter_inventory(position, &container);
+        }
+    }
+
+    fn get_inventory(self: Arc<Self>) -> Option<Arc<dyn Inventory>> {
+        self.container
+            .clone()
+            .map(|container| container as Arc<dyn Inventory>)
     }
 
     fn is_dirty(&self) -> bool {
         self.dirty.load(Ordering::Relaxed)
+            || self
+                .container
+                .as_ref()
+                .is_some_and(|container| container.dirty.load(Ordering::Relaxed))
     }
 
     fn clear_dirty(&self) {
         self.dirty.store(false, Ordering::Relaxed);
+        if let Some(container) = &self.container {
+            container.dirty.store(false, Ordering::Relaxed);
+        }
+    }
+
+    fn is_comparator_dirty(&self) -> bool {
+        self.container
+            .as_ref()
+            .is_some_and(|container| container.comparator_dirty.load(Ordering::Relaxed))
+    }
+
+    fn clear_comparator_dirty(&self) {
+        if let Some(container) = &self.container {
+            container.comparator_dirty.store(false, Ordering::Relaxed);
+        }
     }
 
     fn as_any(&self) -> &dyn std::any::Any {

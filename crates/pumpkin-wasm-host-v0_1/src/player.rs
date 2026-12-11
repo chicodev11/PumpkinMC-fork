@@ -3281,6 +3281,7 @@ impl pumpkin::plugin::player::HostPlayerWithStore<PluginHostState> for HasSelf<P
             })
             .await?;
 
+        let inventory: Arc<dyn pumpkin_inventory::Inventory> = inventory;
         plugin
             .store
             .pump_blocking(&mut host, move || {

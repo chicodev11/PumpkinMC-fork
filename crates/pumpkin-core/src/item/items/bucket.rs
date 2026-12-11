@@ -289,8 +289,10 @@ pub(crate) fn try_pickup_fluid_at(
         return Some(&Item::POWDER_SNOW_BUCKET);
     }
 
-    if block.is_waterlogged(state) {
-        let state_id = block.set_waterlogged(state, false).unwrap_or(state);
+    // Blocks that always hold water (custom seagrass-like ones) keep it.
+    if block.is_waterlogged(state)
+        && let Some(state_id) = block.set_waterlogged(state, false)
+    {
         world.set_block_state(&block_pos, state_id, BlockFlags::NOTIFY_ALL);
         world.schedule_fluid_tick(&Fluid::WATER, block_pos, 5, TickPriority::Normal);
         return Some(&Item::WATER_BUCKET);

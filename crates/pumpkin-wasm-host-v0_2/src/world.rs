@@ -2288,6 +2288,30 @@ impl pumpkin::plugin::world::HostWorldWithStore<PluginHostState> for HasSelf<Plu
         set_block_state_with_store(accessor, world, pos, state, update_flags).await
     }
 
+    async fn update_neighbors(
+        accessor: &Accessor<PluginHostState, Self>,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<()> {
+        let world = accessor.with(|mut host| world_from_state(host.get(), &world))?;
+        let pos = pumpkin_util::math::position::BlockPos::new(pos.x, pos.y, pos.z);
+        run_blocking(accessor, move || world.update_neighbors(&pos, None)).await
+    }
+
+    async fn update_comparators(
+        accessor: &Accessor<PluginHostState, Self>,
+        world: Resource<World>,
+        pos: WitBlockPos,
+    ) -> wasmtime::Result<()> {
+        let world = accessor.with(|mut host| world_from_state(host.get(), &world))?;
+        let pos = pumpkin_util::math::position::BlockPos::new(pos.x, pos.y, pos.z);
+        run_blocking(accessor, move || {
+            let block = world.get_block(&pos);
+            world.update_neighbour_for_output_signal(&pos, block);
+        })
+        .await
+    }
+
     async fn place_structure_template(
         accessor: &Accessor<PluginHostState, Self>,
         world: Resource<World>,

@@ -8,16 +8,21 @@
 use std::sync::Arc;
 
 use pumpkin_data::custom_block::{self, CustomBlockInfo};
+use pumpkin_data::fluid::Fluid;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::{Block, BlockDirection, BlockStateId};
+use pumpkin_protocol::java::server::play::SUseItemOn;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
+use pumpkin_world::tick::TickPriority;
 
 use crate::block::registry::BlockActionResult;
 use crate::block::{
-    AttackArgs, BlockBehaviour, BlockMetadata, BrokenArgs, CanPlaceAtArgs, ExplodeArgs,
-    NormalUseArgs, OnEntityCollisionArgs, OnEntityStepArgs, OnNeighborUpdateArgs, OnPlaceArgs,
-    OnScheduledTickArgs, OnStateReplacedArgs, PlacedArgs, RandomTickArgs, UseWithItemArgs,
+    AttackArgs, BlockBehaviour, BlockMetadata, BrokenArgs, CanPlaceAtArgs, CanUpdateAtArgs,
+    EmitsRedstonePowerArgs, ExplodeArgs, GetComparatorOutputArgs, GetRedstonePowerArgs,
+    GetStateForNeighborUpdateArgs, NormalUseArgs, OnEntityCollisionArgs, OnEntityStepArgs,
+    OnLandedUponArgs, OnNeighborUpdateArgs, OnPlaceArgs, OnProjectileHitArgs, OnScheduledTickArgs,
+    OnStateReplacedArgs, PlacedArgs, RandomTickArgs, UseWithItemArgs, container_comparator_output,
 };
 use crate::entity::EntityBase;
 use crate::entity::player::Player;
@@ -57,6 +62,18 @@ pub mod callback {
     pub const CAN_BONEMEAL: u32 = 1 << 14;
     /// Bone meal was used on the block (vanilla `performBonemeal`).
     pub const BONEMEAL: u32 = 1 << 15;
+    /// Weak redstone power (vanilla `getSignal`).
+    pub const SIGNAL: u32 = 1 << 16;
+    /// Strong redstone power (vanilla `getDirectSignal`).
+    pub const DIRECT_SIGNAL: u32 = 1 << 17;
+    /// What a comparator reads (vanilla `getAnalogOutputSignal`).
+    pub const COMPARATOR_OUTPUT: u32 = 1 << 18;
+    /// A projectile hit the block.
+    pub const PROJECTILE_HIT: u32 = 1 << 19;
+    /// An entity fell on the block (vanilla `fallOn`).
+    pub const FALLEN_UPON: u32 = 1 << 20;
+    /// Whether another block may be placed into the block (vanilla `canBeReplaced`).
+    pub const CAN_BE_REPLACED: u32 = 1 << 21;
 }
 
 /// Result of a use callback (vanilla `InteractionResult`).
@@ -174,6 +191,46 @@ pub enum BlockCall {
         position: BlockPos,
         state: BlockStateId,
     },
+    Signal {
+        world: Arc<World>,
+        position: BlockPos,
+        state: BlockStateId,
+        /// Side of the block that faces the block being powered.
+        side: BlockDirection,
+        /// Strong instead of weak power.
+        direct: bool,
+    },
+    ComparatorOutput {
+        world: Arc<World>,
+        position: BlockPos,
+        state: BlockStateId,
+        /// Side the comparator sits against.
+        side: BlockDirection,
+    },
+    ProjectileHit {
+        world: Arc<World>,
+        position: BlockPos,
+        state: BlockStateId,
+        projectile: Arc<dyn EntityBase>,
+        hit: Vector3<f64>,
+    },
+    FallenUpon {
+        world: Arc<World>,
+        position: BlockPos,
+        state: BlockStateId,
+        entity: Arc<dyn EntityBase>,
+        fall_distance: f32,
+    },
+    CanBeReplaced {
+        world: Arc<World>,
+        position: BlockPos,
+        state: BlockStateId,
+        player: Arc<Player>,
+        /// The item being placed.
+        item: ItemStack,
+        face: BlockDirection,
+        cursor: Vector3<f32>,
+    },
 }
 
 /// What a handler answered. A mismatching answer (or `None`) keeps the default.
@@ -183,6 +240,10 @@ pub enum BlockCallResult {
     Allowed(bool),
     State(BlockStateId),
     Drops(Vec<ItemStack>),
+    /// Redstone or comparator signal, 0-15.
+    Signal(u8),
+    /// Fall damage multiplier.
+    FallDamage(f32),
 }
 
 /// Answers the callbacks of custom blocks (implemented by the plugin host).
@@ -306,6 +367,14 @@ impl BlockBehaviour for CustomBlockBehaviour {
 
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let default = args.block.default_state.id;
+        // Vanilla `SimpleWaterloggedBlock` placement: a water source stays in the block.
+        let default = if args.world.get_block_state_id(args.position)
+            == Block::WATER.default_state.id
+        {
+            args.block.set_waterlogged(default, true).unwrap_or(default)
+        } else {
+            default
+        };
         match call(args.block, callback::PLACEMENT_STATE, || {
             Some(BlockCall::PlacementState {
                 world: args.player.world(),
@@ -346,6 +415,93 @@ impl BlockBehaviour for CustomBlockBehaviour {
             BlockCallResult::Allowed(allowed) => allowed,
             _ => true,
         }
+    }
+
+    fn can_update_at(&self, args: CanUpdateAtArgs<'_>) -> bool {
+        // Vanilla's default never replaces a block with its own item.
+        can_be_replaced(
+            args.world,
+            args.block,
+            args.state_id,
+            args.position,
+            args.player,
+            args.use_item_on,
+        )
+        .unwrap_or(false)
+    }
+
+    fn get_state_for_neighbor_update(
+        &self,
+        args: GetStateForNeighborUpdateArgs<'_>,
+    ) -> BlockStateId {
+        if args.state_id.is_waterlogged() {
+            args.world.schedule_fluid_tick(
+                &Fluid::WATER,
+                *args.position,
+                Fluid::WATER.flow.tick_delay,
+                TickPriority::Normal,
+            );
+        }
+        args.state_id
+    }
+
+    fn emits_redstone_power(&self, args: EmitsRedstonePowerArgs<'_>) -> bool {
+        custom_block::state_info(args.state.id).is_some_and(|info| info.signal_source)
+    }
+
+    fn get_weak_redstone_power(&self, args: GetRedstonePowerArgs<'_>) -> u8 {
+        signal(&args, callback::SIGNAL)
+    }
+
+    fn get_strong_redstone_power(&self, args: GetRedstonePowerArgs<'_>) -> u8 {
+        signal(&args, callback::DIRECT_SIGNAL)
+    }
+
+    fn get_comparator_output(&self, args: GetComparatorOutputArgs<'_>) -> Option<u8> {
+        match call(args.block, callback::COMPARATOR_OUTPUT, || {
+            Some(BlockCall::ComparatorOutput {
+                world: world_arc(args.world)?,
+                position: *args.position,
+                state: args.state.id,
+                side: args.direction,
+            })
+        }) {
+            BlockCallResult::Signal(signal) => Some(signal.min(15)),
+            _ => container_comparator_output(&args),
+        }
+    }
+
+    fn on_projectile_hit(&self, args: OnProjectileHitArgs<'_>) {
+        call(args.block, callback::PROJECTILE_HIT, || {
+            Some(BlockCall::ProjectileHit {
+                world: args.world.clone(),
+                position: *args.position,
+                state: args.state.id,
+                projectile: entity_arc(args.world, args.projectile)?,
+                hit: *args.hit_pos,
+            })
+        });
+    }
+
+    fn on_landed_upon(&self, args: OnLandedUponArgs<'_>) {
+        let multiplier = match call(args.block, callback::FALLEN_UPON, || {
+            // The block `fallOn` is called on (vanilla `getOnPosLegacy`).
+            let position = args.entity.get_entity().get_pos_with_y_offset(0.2).0;
+            Some(BlockCall::FallenUpon {
+                world: args.world.clone(),
+                position,
+                state: args.world.get_block_state_id(&position),
+                entity: entity_arc(args.world, args.entity)?,
+                fall_distance: args.fall_distance,
+            })
+        }) {
+            BlockCallResult::FallDamage(multiplier) if multiplier.is_finite() => {
+                multiplier.max(0.0)
+            }
+            _ => 1.0,
+        };
+        let reduced = args.fall_distance * (1.0 - args.block.fall_distance_reduction);
+        crate::entity::cause_fall_damage(args.entity, reduced, multiplier);
     }
 
     fn placed(&self, args: PlacedArgs<'_>) {
@@ -480,6 +636,50 @@ impl BlockBehaviour for CustomBlockBehaviour {
                 moved: args.moved,
             })
         });
+    }
+}
+
+fn signal(args: &GetRedstonePowerArgs<'_>, bit: u32) -> u8 {
+    match call(args.block, bit, || {
+        Some(BlockCall::Signal {
+            world: world_arc(args.world)?,
+            position: *args.position,
+            state: args.state.id,
+            // `args.direction` points from the powered block to this one, like vanilla.
+            side: args.direction.opposite(),
+            direct: bit == callback::DIRECT_SIGNAL,
+        })
+    }) {
+        BlockCallResult::Signal(signal) => signal.min(15),
+        _ => 0,
+    }
+}
+
+/// What the `CAN_BE_REPLACED` callback of a custom block answers for the item `player` places;
+/// `None` without the callback or an answer.
+pub fn can_be_replaced(
+    world: &World,
+    block: &Block,
+    state: BlockStateId,
+    position: &BlockPos,
+    player: &Player,
+    use_item_on: &SUseItemOn,
+) -> Option<bool> {
+    match call(block, callback::CAN_BE_REPLACED, || {
+        let world = world_arc(world)?;
+        let hand = pumpkin_util::Hand::from_packet_id(use_item_on.hand.0).ok()?;
+        Some(BlockCall::CanBeReplaced {
+            player: world.get_player_by_id(player.entity_id())?,
+            world,
+            position: *position,
+            state,
+            item: player.inventory().get_stack_in_hand(hand),
+            face: BlockDirection::try_from(use_item_on.face.0).ok()?,
+            cursor: use_item_on.cursor_pos,
+        })
+    }) {
+        BlockCallResult::Allowed(allowed) => Some(allowed),
+        _ => None,
     }
 }
 

@@ -149,9 +149,22 @@ pub struct CustomStateInfo {
     pub map_color: u8,
     pub loot_table: Option<&'static str>,
     pub sounds: Option<CustomSoundGroup>,
+    /// Vanilla `isSuffocating`; `None` keeps the default rule.
+    pub suffocates: Option<bool>,
+    /// Vanilla `isSignalSource`: redstone wire connects to it.
+    pub signal_source: bool,
 }
 
 impl CustomBlockInfo {
+    /// Whether the block has a `waterlogged` property with the values `true` and `false`
+    /// (vanilla `SimpleWaterloggedBlock`).
+    #[must_use]
+    pub fn is_waterloggable(&self) -> bool {
+        self.properties
+            .iter()
+            .any(|p| p.name == "waterlogged" && p.values.contains(&"true"))
+    }
+
     /// Whether the block carries the tag `name` (`minecraft:` may be omitted).
     #[must_use]
     pub fn has_tag_name(&self, name: &str) -> bool {
@@ -228,6 +241,15 @@ pub struct StateDefinition {
     pub redstone_conductor: Option<bool>,
     /// Occludes light and faces (`canOcclude`). `None`: full cube collision.
     pub occludes: Option<bool>,
+    /// Holds a water source. States whose `waterlogged` property is `true` always do.
+    pub waterlogged: bool,
+    /// Vanilla `isSuffocating`. `None`: full cubes in `#minecraft:causes_suffocation`.
+    pub suffocates: Option<bool>,
+    /// Vanilla `propagatesSkylightDown`, used when `opacity` is `None`: skylight passes down
+    /// unweakened (opacity 0) or loses a level (opacity 1). `None`: `true` without water.
+    pub propagates_skylight: Option<bool>,
+    /// Vanilla `isSignalSource`: redstone wire connects to it.
+    pub signal_source: bool,
 }
 
 impl Default for StateDefinition {
@@ -252,6 +274,10 @@ impl Default for StateDefinition {
             random_ticks: false,
             redstone_conductor: None,
             occludes: None,
+            waterlogged: false,
+            suffocates: None,
+            propagates_skylight: None,
+            signal_source: false,
         }
     }
 }
@@ -271,6 +297,10 @@ pub struct BlockDefinition {
     pub slipperiness: Option<f32>,
     pub velocity_multiplier: Option<f32>,
     pub jump_velocity_multiplier: Option<f32>,
+    /// How much of the landing speed entities bounce back with (slime 1.0, beds 0.75).
+    pub bounce_restitution: Option<f32>,
+    /// Part of the fall distance that does no damage (hay 0.8, slime 1.0).
+    pub fall_distance_reduction: Option<f32>,
     /// Item id of the block's item form (0: none).
     pub item_id: u16,
     /// Fire spread and burn chances.
@@ -279,6 +309,8 @@ pub struct BlockDefinition {
     pub owner: Option<String>,
     /// Custom block entity type created with the block.
     pub block_entity: Option<String>,
+    /// Comparators read the block (vanilla `hasAnalogOutputSignal`).
+    pub comparator_output: bool,
 }
 
 /// Why a registration was refused.
@@ -733,7 +765,8 @@ fn build_state(
     writer: &mut Writer,
     id: BlockStateId,
     def: &StateDefinition,
-    has_block_entity: bool,
+    block: &BlockDefinition,
+    waterlogged: bool,
 ) -> Result<BlockState, RegisterError> {
     if is_custom_state(def.client_state) {
         return Err(RegisterError::InvalidClientState(def.client_state.as_u16()));
@@ -768,6 +801,9 @@ fn build_state(
     set(flags::HAS_RANDOM_TICKS, def.random_ticks);
     set(flags::IS_SOLID_RENDER, solid_render);
     set(flags::CAN_OCCLUDE, occludes);
+    // A state that holds water: its fluid state is a water source.
+    set(flags::IS_WATERLOGGED | flags::IS_LIQUID, waterlogged);
+    set(flags::HAS_ANALOG_OUTPUT_SIGNAL, block.comparator_output);
 
     Ok(BlockState {
         id,
@@ -781,10 +817,14 @@ fn build_state(
         outline_shapes: shape_indices(writer, &outline)?,
         opacity: def
             .opacity
-            .unwrap_or(if solid_render { 15 } else { 0 })
+            .unwrap_or(if solid_render {
+                15
+            } else {
+                u8::from(!def.propagates_skylight.unwrap_or(!waterlogged))
+            })
             .min(15),
         sound_type,
-        block_entity_type: if has_block_entity {
+        block_entity_type: if block.block_entity.is_some() {
             CUSTOM_BLOCK_ENTITY_TYPE
         } else {
             u16::MAX
@@ -923,12 +963,6 @@ fn insert_block(
     for index in 0..state_count {
         let state_def = &def.states[if def.states.len() == 1 { 0 } else { index }];
         let id = BlockStateId(VANILLA_STATE_COUNT + (first_slot + index) as u16);
-        states.push(build_state(
-            writer,
-            id,
-            state_def,
-            def.block_entity.is_some(),
-        )?);
         // Value index of each property (last property changes fastest).
         let mut values = vec![0u8; properties.len()];
         let mut rest = index;
@@ -937,6 +971,17 @@ fn insert_block(
             values[slot] = (rest % count) as u8;
             rest /= count;
         }
+        let waterlogged = state_def.waterlogged
+            || properties.iter().zip(&values).any(|(property, &value)| {
+                property.name == "waterlogged" && property.values[usize::from(value)] == "true"
+            });
+        states.push(build_state(
+            writer,
+            id,
+            state_def,
+            def,
+            waterlogged,
+        )?);
         infos.push(CustomStateInfo {
             block: block_id,
             client_state: state_def.client_state,
@@ -945,6 +990,8 @@ fn insert_block(
             map_color: state_def.map_color,
             loot_table: state_def.loot_table.as_deref().map(leak_str),
             sounds: state_def.custom_sounds.clone(),
+            suffocates: state_def.suffocates,
+            signal_source: state_def.signal_source,
         });
     }
     let states: &'static [BlockState] = Box::leak(states.into_boxed_slice());
@@ -961,8 +1008,8 @@ fn insert_block(
         slipperiness: def.slipperiness.unwrap_or(0.6),
         velocity_multiplier: def.velocity_multiplier.unwrap_or(1.0),
         jump_velocity_multiplier: def.jump_velocity_multiplier.unwrap_or(1.0),
-        bounce_restitution: 0.0,
-        fall_distance_reduction: 0.0,
+        bounce_restitution: def.bounce_restitution.unwrap_or(0.0),
+        fall_distance_reduction: def.fall_distance_reduction.unwrap_or(0.0),
         item_id: def.item_id,
         default_state,
         states,
@@ -1196,6 +1243,48 @@ mod tests {
             register(&def),
             Err(RegisterError::UnknownSoundGroup(_))
         ));
+    }
+
+    #[test]
+    fn custom_states_hold_water() {
+        use crate::fluid::Fluid;
+        let _guard = TEST_LOCK.lock().unwrap();
+        let info = block_by_name("pumpkin_test:wet_slab").map_or_else(
+            || {
+                register(&BlockDefinition {
+                    name: "pumpkin_test:wet_slab".to_string(),
+                    properties: vec![(
+                        "waterlogged".to_string(),
+                        vec!["true".to_string(), "false".to_string()],
+                    )],
+                    default_state: 1,
+                    states: vec![StateDefinition {
+                        collision: CustomShape::Boxes(vec![BoundingBox::new_array(
+                            [0.0, 0.0, 0.0],
+                            [1.0, 0.5, 1.0],
+                        )]),
+                        suffocates: Some(true),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                })
+                .unwrap()
+            },
+            |block| block_info(block.id).unwrap(),
+        );
+        let (wet, dry) = (info.block.states[0].id, info.block.states[1].id);
+        assert!(info.block.is_waterloggable());
+        assert!(wet.is_waterlogged() && !dry.is_waterlogged());
+        assert_eq!(info.block.set_waterlogged(dry, true), Some(wet));
+        assert_eq!(info.block.set_waterlogged(wet, false), Some(dry));
+        assert_eq!(info.block.set_waterlogged(wet, true), None);
+        let (fluid, state) = Fluid::fluid_state_of(wet);
+        assert!(fluid.matches_type(&Fluid::WATER) && state.is_source);
+        assert_eq!(state.block_state_id, Block::WATER.default_state.id);
+        assert!(Fluid::fluid_state_of(dry).1.is_empty);
+        assert_eq!((wet.to_state().opacity, dry.to_state().opacity), (1, 0));
+        assert!(dry.to_state().is_suffocating());
+        assert!(!dry.to_state().is_collision_shape_full_block());
     }
 
     #[test]
