@@ -183,7 +183,7 @@ pub fn read_weather(level_folder: &Path) -> WeatherData {
                     thunder_time: c.get_int("thunder_time").unwrap_or(0),
                     raining: c.get_bool("raining").unwrap_or(false),
                     thundering: c.get_bool("thundering").unwrap_or(false),
-                    data_version: c.get_int("DataVersion").unwrap_or(0),
+                    data_version: compound.get_int("DataVersion").unwrap_or(0),
                 }
             }
             Err(e) => {

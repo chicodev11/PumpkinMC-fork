@@ -10477,18 +10477,21 @@ impl MessageCache {
     pub fn pack(&self, last_seen: &[Box<[u8]>]) -> Box<[PreviousMessage]> {
         last_seen
             .iter()
-            .map(
-                |signature| match self.signatures.iter().position(|known| known == signature) {
-                    Some(index) => PreviousMessage {
-                        id: VarInt(1 + index as i32),
-                        signature: None,
-                    },
-                    None => PreviousMessage {
-                        id: VarInt(0),
-                        signature: Some(signature.clone()),
-                    },
-                },
-            )
+            .map(|signature| {
+                self.signatures
+                    .iter()
+                    .position(|known| known == signature)
+                    .map_or_else(
+                        || PreviousMessage {
+                            id: VarInt(0),
+                            signature: Some(signature.clone()),
+                        },
+                        |index| PreviousMessage {
+                            id: VarInt(1 + index as i32),
+                            signature: None,
+                        },
+                    )
+            })
             .collect()
     }
 

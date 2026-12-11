@@ -1797,7 +1797,7 @@ impl Enchantment {
                         ReplaceDiskPredicate::MatchingFluids {
                             offset: pumpkin_util::math::vector3::Vector3::new(0i32, 0i32, 0i32),
                             fluids: &["minecraft:water"],
-                            source: None,
+                            source: Some(true),
                         },
                         ReplaceDiskPredicate::Unobstructed,
                     ])),

@@ -134,7 +134,7 @@ impl LevelTime {
 
     /// The time saved in the level data for `clock`.
     #[must_use]
-    pub fn from_saved(clock: ClockState, world_age: i64) -> Self {
+    pub const fn from_saved(clock: ClockState, world_age: i64) -> Self {
         Self {
             time_of_day: clock.total_ticks,
             world_age,

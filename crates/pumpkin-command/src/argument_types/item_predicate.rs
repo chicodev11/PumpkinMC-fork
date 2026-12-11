@@ -122,7 +122,7 @@ fn read_item_type(reader: &mut StringReader) -> Result<ItemType, CommandSyntaxEr
             reader.skip();
             let id = Identifier::from_reader(reader)?.to_string();
             find_tag(RegistryKey::Item, &id)
-                .map(|tag| ItemType::Tag(tag))
+                .map(ItemType::Tag)
                 .ok_or_else(|| ERROR_UNKNOWN_TAG.create(reader, TextComponent::text(id)))
         }
         _ => {

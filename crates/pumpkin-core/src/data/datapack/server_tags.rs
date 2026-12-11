@@ -1,5 +1,6 @@
 //! Gives the tags the server checks (`pumpkin_data::tag`) the contents of the loaded datapacks.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use pumpkin_data::tag::{LoadedTag, NESTED_TAGS, RegistryKey, get_latest_map, set_loaded_tags};
@@ -130,13 +131,10 @@ fn collect(
     seen: &mut HashSet<String>,
     entries: &mut Vec<TagEntry>,
 ) -> Vec<String> {
-    let built_in;
-    let tag = if let Some(tag) = tags.get(name) {
-        tag
-    } else {
-        built_in = DynamicTagEntry::built_in(category, name);
-        &built_in
-    };
+    let tag = tags.get(name).map_or_else(
+        || Cow::Owned(DynamicTagEntry::built_in(category, name)),
+        Cow::Borrowed,
+    );
     let mut missing = Vec::new();
     for value in &tag.values {
         let found = if let Some(nested) = value.strip_prefix('#') {
