@@ -2,6 +2,7 @@ use crate::command::argument_builder::{ArgumentBuilder, command};
 use crate::command::context::command_context::CommandContext;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
+use crate::data::datapack::DATA_PACK_FORMAT;
 use pumpkin_data::packet::CURRENT_MC_VERSION;
 use pumpkin_data::translation;
 use pumpkin_util::PermissionLvl;
@@ -15,7 +16,7 @@ const PERMISSION: &str = "minecraft:command.version";
 /// The rest of the 26.4 `version.json` that `WorldVersion` reports.
 const SERIES: &str = "main";
 const RESOURCE_PACK_FORMAT: &str = "104.0";
-const DATA_PACK_FORMAT: &str = "129.0";
+const DATA_PACK_FORMAT_MINOR: u32 = 0;
 /// `Date.toString` of the build time (2026-12-08T09:53:28Z) on a JVM running in UTC.
 const BUILD_TIME: &str = "Tue Dec 08 09:53:28 UTC 2026";
 const STABLE: bool = true;
@@ -66,7 +67,9 @@ impl CommandExecutor for VersionCommandExecutor {
             ),
             line(
                 translation::java::COMMANDS_VERSION_PACK_DATA,
-                vec![TextComponent::text(DATA_PACK_FORMAT)],
+                vec![TextComponent::text(format!(
+                    "{DATA_PACK_FORMAT}.{DATA_PACK_FORMAT_MINOR}"
+                ))],
             ),
             line(
                 if STABLE {

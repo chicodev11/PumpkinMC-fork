@@ -43,6 +43,9 @@ use self::test_loader::{
 };
 use self::trade_loader::{ResolvedTradeSet, TradeRegistry};
 
+/// The major data pack format of 26.4 (`version.json`, `pack_version.data_major`).
+pub const DATA_PACK_FORMAT: u32 = 129;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KnownPackData {
     pub namespace: String,
@@ -1575,14 +1578,14 @@ impl DatapackManager {
                 "vanilla".to_string(),
                 "vanilla".to_string(),
                 "The default data pack".to_string(),
-                61,
+                DATA_PACK_FORMAT,
             )
         } else if Self::is_embedded_pack(&resolved_name) {
             (
                 resolved_name.clone(),
                 resolved_name.clone(),
                 format!("Embedded datapack: {resolved_name}"),
-                61,
+                DATA_PACK_FORMAT,
             )
         } else if let Some(stripped) = resolved_name.strip_prefix("file/") {
             let pack_path = server
@@ -1597,7 +1600,7 @@ impl DatapackManager {
                 resolved_name.clone(),
                 resolved_name.clone(),
                 format!("Bundled datapack: {resolved_name}"),
-                61,
+                DATA_PACK_FORMAT,
             )
         };
 
@@ -2367,6 +2370,14 @@ pub fn merge_damage_type_entries<S: std::hash::BuildHasher>(
     merged
 }
 
+/// The major version of a pack format, written as `129`, `[129]` or `[129, 0]`.
+fn major_pack_format(value: &serde_json::Value) -> Option<u32> {
+    let major = value
+        .as_array()
+        .map_or(Some(value), |parts| parts.first())?;
+    u32::try_from(major.as_u64()?).ok()
+}
+
 fn read_pack_mcmeta(pack_path: &Path) -> (String, u32, Vec<KnownPackData>) {
     let mcmeta_path = pack_path.join("pack.mcmeta");
     if let Ok(content) = fs::read_to_string(mcmeta_path)
@@ -2382,12 +2393,11 @@ fn read_pack_mcmeta(pack_path: &Path) -> (String, u32, Vec<KnownPackData>) {
             .unwrap_or_default();
         let pack_format = pack
             .and_then(|p| {
-                p.get("pack_format")
-                    .or_else(|| p.get("max_format"))
-                    .or_else(|| p.get("min_format"))
+                ["pack_format", "max_format", "min_format"]
+                    .iter()
+                    .find_map(|key| p.get(key).and_then(major_pack_format))
             })
-            .and_then(serde_json::Value::as_u64)
-            .unwrap_or(61) as u32;
+            .unwrap_or(DATA_PACK_FORMAT);
 
         let mut known_packs = Vec::new();
         let parse_item = |item: &serde_json::Value| -> Option<KnownPackData> {
@@ -2430,7 +2440,7 @@ fn read_pack_mcmeta(pack_path: &Path) -> (String, u32, Vec<KnownPackData>) {
 
         return (description, pack_format, known_packs);
     }
-    (String::new(), 61, Vec::new())
+    (String::new(), DATA_PACK_FORMAT, Vec::new())
 }
 
 fn load_recipes_recursive(
@@ -2843,6 +2853,18 @@ mod tests {
             Some(2),
             "store into storage scales the result"
         );
+    }
+
+    #[test]
+    fn pack_formats_may_carry_a_minor_version() {
+        let major = |json: &str| {
+            super::major_pack_format(&serde_json::from_str::<serde_json::Value>(json).unwrap())
+        };
+        assert_eq!(major("129"), Some(129));
+        assert_eq!(major("[129]"), Some(129));
+        assert_eq!(major("[129, 0]"), Some(129));
+        assert_eq!(major("[]"), None);
+        assert_eq!(major("\"129\""), None);
     }
 
     #[test]

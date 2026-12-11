@@ -16,10 +16,13 @@ use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
 use crate::command::suggestion::provider::{SuggestionProvider, SuggestionProviderResult};
 use crate::command::suggestion::suggestions::SuggestionsBuilder;
+use crate::data::datapack::DATA_PACK_FORMAT;
 use crate::server::Server;
 
 const DESCRIPTION: &str = "Controls loaded data packs.";
 const PERMISSION: &str = "minecraft:command.datapack";
+/// `/datapack create` writes to the server's disk, so vanilla keeps it for owners.
+const PERMISSION_CREATE: &str = "minecraft:command.datapack.create";
 
 static ERROR_UNKNOWN_DATAPACK: CommandErrorType<1> = CommandErrorType::new(
     translation::java::COMMANDS_DATAPACK_UNKNOWN,
@@ -44,6 +47,11 @@ static ERROR_CREATE_ALREADY_EXISTS: CommandErrorType<1> = CommandErrorType::new(
 static ERROR_CREATE_INVALID_NAME: CommandErrorType<1> = CommandErrorType::new(
     translation::java::COMMANDS_DATAPACK_CREATE_INVALID_NAME,
     translation::java::COMMANDS_DATAPACK_CREATE_INVALID_NAME,
+);
+
+static ERROR_CREATE_INVALID_FULL_NAME: CommandErrorType<1> = CommandErrorType::new(
+    translation::java::COMMANDS_DATAPACK_CREATE_INVALID_FULL_NAME,
+    translation::java::COMMANDS_DATAPACK_CREATE_INVALID_FULL_NAME,
 );
 
 static ERROR_CREATE_IO_FAILURE: CommandErrorType<1> = CommandErrorType::new(
@@ -405,14 +413,41 @@ impl CommandExecutor for DatapackDisableExecutor {
     }
 }
 
-fn is_valid_pack_name(name: &str) -> bool {
+/// Vanilla `FileUtil.isValidPathSegment`.
+fn is_valid_path_segment(name: &str) -> bool {
     !name.is_empty()
-        && !name.contains('/')
-        && !name.contains('\\')
-        && !name.contains("..")
+        && name != "."
+        && name != ".."
         && name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.')
+            .bytes()
+            .all(|c| matches!(c, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_'))
+}
+
+/// Vanilla `FileUtil.isPathPartPortable`: `false` for the names Windows reserves.
+fn is_path_part_portable(name: &str) -> bool {
+    if name.ends_with('.') {
+        return false;
+    }
+    let stem = name.split('.').next().unwrap_or(name).to_ascii_lowercase();
+    let reserved = matches!(
+        stem.as_str(),
+        "com" | "clock$" | "con" | "prn" | "aux" | "nul"
+    ) || stem
+        .strip_prefix("com")
+        .or_else(|| stem.strip_prefix("lpt"))
+        .is_some_and(|port| matches!(port.as_bytes(), [b'1'..=b'9']));
+    !reserved
+}
+
+/// The `pack.mcmeta` of a new pack, for the data pack format of this server.
+fn new_pack_mcmeta(description: &serde_json::Value) -> serde_json::Value {
+    serde_json::json!({
+        "pack": {
+            "description": description,
+            "min_format": DATA_PACK_FORMAT,
+            "max_format": DATA_PACK_FORMAT
+        }
+    })
 }
 
 struct DatapackCreateExecutor;
@@ -425,8 +460,12 @@ impl CommandExecutor for DatapackCreateExecutor {
         )
         .unwrap_or_else(|_| serde_json::Value::String(name_str.to_owned()));
 
-        if !is_valid_pack_name(name_str) {
+        if !is_valid_path_segment(name_str) {
             return Err(ERROR_CREATE_INVALID_NAME
+                .create_without_context(TextComponent::text(name_str.to_string())));
+        }
+        if !is_path_part_portable(name_str) {
+            return Err(ERROR_CREATE_INVALID_FULL_NAME
                 .create_without_context(TextComponent::text(name_str.to_string())));
         }
 
@@ -446,13 +485,7 @@ impl CommandExecutor for DatapackCreateExecutor {
                 .create_without_context(TextComponent::text(name_str.to_string())));
         }
 
-        let mcmeta_content = serde_json::json!({
-            "pack": {
-                "pack_format": 61,
-                "description": description
-            }
-        });
-
+        let mcmeta_content = new_pack_mcmeta(&description);
         let mcmeta_path = pack_dir.join("pack.mcmeta");
         let mcmeta_str = match serde_json::to_string_pretty(&mcmeta_content) {
             Ok(s) => s,
@@ -488,6 +521,11 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
         DESCRIPTION,
         PermissionDefault::Op(PermissionLvl::Two),
     ));
+    registry.register_permission_or_panic(Permission::new(
+        PERMISSION_CREATE,
+        "Creates new data packs.",
+        PermissionDefault::Op(PermissionLvl::Four),
+    ));
 
     let list_builder = literal("list")
         .then(literal("available").executes(DatapackListExecutor(ListFilter::Available)))
@@ -522,9 +560,9 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
             .executes(DatapackDisableExecutor),
     );
 
-    let create_builder = literal("create").then(
+    let create_builder = literal("create").requires(PERMISSION_CREATE).then(
         // `datapack create <id> <description>`: both required, as vanilla.
-        argument("id", StringArgumentType::SingleWord)
+        argument("id", StringArgumentType::QuotablePhrase)
             .then(argument("description", ComponentArgumentType).executes(DatapackCreateExecutor)),
     );
 
@@ -543,16 +581,32 @@ mod tests {
     use super::*;
 
     #[test]
-    fn valid_pack_name_check() {
-        assert!(is_valid_pack_name("my_pack"));
-        assert!(is_valid_pack_name("test-1.0"));
-        assert!(is_valid_pack_name("pack123"));
+    fn pack_names_follow_the_vanilla_path_rules() {
+        for name in ["my_pack", "test-1.0", "pack123", "a..b"] {
+            assert!(is_valid_path_segment(name), "{name}");
+        }
+        for name in [
+            "",
+            ".",
+            "..",
+            "../hack",
+            "folder/pack",
+            "a\\b",
+            "a b",
+            "Pack",
+        ] {
+            assert!(!is_valid_path_segment(name), "{name}");
+        }
+    }
 
-        assert!(!is_valid_pack_name(""));
-        assert!(!is_valid_pack_name("../hack"));
-        assert!(!is_valid_pack_name("folder/pack"));
-        assert!(!is_valid_pack_name("pack\\test"));
-        assert!(!is_valid_pack_name("invalid char"));
+    #[test]
+    fn names_reserved_by_windows_are_not_portable() {
+        for name in ["con", "nul.txt", "com1", "lpt9.zip", "pack."] {
+            assert!(!is_path_part_portable(name), "{name}");
+        }
+        for name in ["console", "com0", "com10", "lpt", "my.con"] {
+            assert!(is_path_part_portable(name), "{name}");
+        }
     }
 
     #[test]
@@ -563,14 +617,12 @@ mod tests {
 
     #[test]
     fn pack_mcmeta_json_structure() {
-        let mcmeta_content = serde_json::json!({
-            "pack": {
-                "pack_format": 61,
-                "description": "Test description"
-            }
-        });
-        let mcmeta_str = serde_json::to_string(&mcmeta_content).unwrap();
-        assert!(mcmeta_str.contains("\"pack_format\":61"));
-        assert!(mcmeta_str.contains("\"description\":\"Test description\""));
+        let mcmeta = new_pack_mcmeta(&"Test description".into());
+        let pack = &mcmeta["pack"];
+        assert_eq!(pack["description"], "Test description");
+        assert_eq!(pack["min_format"], DATA_PACK_FORMAT);
+        assert_eq!(pack["max_format"], DATA_PACK_FORMAT);
+        // Only packs that also support formats before 82 may carry it.
+        assert!(pack.get("pack_format").is_none());
     }
 }
