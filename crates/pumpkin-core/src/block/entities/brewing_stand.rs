@@ -594,10 +594,7 @@ impl crate::block::entities::BlockEntity for BrewingStandBlockEntity {
         entity.metadata = super::ContainerMetadata::from_nbt(nbt);
 
         // Load brew time / fuel if present in NBT (26.3 writes Ints; legacy worlds used Short/Byte)
-        if let Some(bt) = nbt
-            .get_int("BrewTime")
-            .or_else(|| nbt.get_short("BrewTime").map(i32::from))
-        {
+        if let Some(bt) = nbt.get_int("BrewTime") {
             entity.brew_time.store(bt, Ordering::Relaxed);
         }
         entity.total_brew_time.store(
@@ -605,10 +602,7 @@ impl crate::block::entities::BlockEntity for BrewingStandBlockEntity {
                 .unwrap_or(Self::DEFAULT_BREW_TICKS as i32),
             Ordering::Relaxed,
         );
-        if let Some(f) = nbt
-            .get_int("Fuel")
-            .or_else(|| nbt.get_byte("Fuel").map(i32::from))
-        {
+        if let Some(f) = nbt.get_int("Fuel") {
             entity.fuel.store(f, Ordering::Relaxed);
         }
         entity.total_fuel.store(

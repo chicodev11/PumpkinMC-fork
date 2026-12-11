@@ -628,14 +628,8 @@ impl PotionContentsImpl {
                         let effect_tag = item.extract_compound()?;
                         let id: Cow<'static, str> =
                             Cow::Owned(effect_tag.get_string("id")?.to_string());
-                        let amplifier = effect_tag
-                            .get_int("amplifier")
-                            .or_else(|| effect_tag.get_byte("amplifier").map(i32::from))
-                            .unwrap_or(0);
-                        let duration = effect_tag
-                            .get_int("duration")
-                            .or_else(|| effect_tag.get_byte("duration").map(i32::from))
-                            .unwrap_or(0);
+                        let amplifier = effect_tag.get_int("amplifier").unwrap_or(0);
+                        let duration = effect_tag.get_int("duration").unwrap_or(0);
                         let ambient = effect_tag.get_bool("ambient").unwrap_or(false);
                         let show_particles = effect_tag.get_bool("show_particles").unwrap_or(true);
                         let show_icon = effect_tag.get_bool("show_icon").unwrap_or(true);

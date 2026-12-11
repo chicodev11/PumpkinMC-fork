@@ -208,7 +208,7 @@ impl NbtCompound {
         }
     }
 
-    /// Returns the named byte value, or `None` if the tag is absent or has another type.
+    /// Returns the named number as a byte, or `None` if the tag is absent or not a number.
     #[must_use]
     pub fn get_byte(&self, name: &str) -> Option<i8> {
         self.get(name).and_then(super::tag::NbtTag::extract_byte)
@@ -228,57 +228,37 @@ impl NbtCompound {
         self.child_tags.contains_key(name)
     }
 
-    /// Returns the named short value, or `None` if the tag is absent or has another type.
+    /// Returns the named number as a short, or `None` if the tag is absent or not a number.
     #[must_use]
     pub fn get_short(&self, name: &str) -> Option<i16> {
         self.get(name).and_then(super::tag::NbtTag::extract_short)
     }
 
-    /// Returns any named numeric value as a short
-    #[must_use]
-    pub fn get_numeric_short(&self, name: &str) -> Option<i16> {
-        self.get(name)
-            .and_then(super::tag::NbtTag::as_numeric_short)
-    }
-
-    /// Returns any named numeric value as an int
-    #[must_use]
-    pub fn get_numeric_int(&self, name: &str) -> Option<i32> {
-        self.get(name).and_then(super::tag::NbtTag::as_numeric_int)
-    }
-
-    /// Returns the named integer value, or `None` if the tag is absent or has another type.
+    /// Returns the named number as an int, or `None` if the tag is absent or not a number.
     #[must_use]
     pub fn get_int(&self, name: &str) -> Option<i32> {
         self.get(name).and_then(super::tag::NbtTag::extract_int)
     }
 
-    /// Returns the named long value, or `None` if the tag is absent or has another type.
+    /// Returns the named number as a long, or `None` if the tag is absent or not a number.
     #[must_use]
     pub fn get_long(&self, name: &str) -> Option<i64> {
         self.get(name).and_then(super::tag::NbtTag::extract_long)
     }
 
-    /// Returns the named float value, or `None` if the tag is absent or has another type.
+    /// Returns the named number as a float, or `None` if the tag is absent or not a number.
     #[must_use]
     pub fn get_float(&self, name: &str) -> Option<f32> {
         self.get(name).and_then(super::tag::NbtTag::extract_float)
     }
 
-    /// Returns any named numeric value as a float
-    #[must_use]
-    pub fn get_numeric_float(&self, name: &str) -> Option<f32> {
-        self.get(name)
-            .and_then(super::tag::NbtTag::as_numeric_float)
-    }
-
-    /// Returns the named double value, or `None` if the tag is absent or has another type.
+    /// Returns the named number as a double, or `None` if the tag is absent or not a number.
     #[must_use]
     pub fn get_double(&self, name: &str) -> Option<f64> {
         self.get(name).and_then(super::tag::NbtTag::extract_double)
     }
 
-    /// Returns the named byte as a boolean, where zero is `false`.
+    /// Returns the named number as a boolean, where a zero byte is `false`.
     #[must_use]
     pub fn get_bool(&self, name: &str) -> Option<bool> {
         self.get(name).and_then(super::tag::NbtTag::extract_bool)
@@ -462,6 +442,22 @@ impl Display for NbtTag {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn numbers_convert_between_types() {
+        use crate::{compound::NbtCompound, tag::NbtTag};
+
+        let mut nbt = NbtCompound::new();
+        nbt.put_int("int", 300);
+        nbt.put_double("double", -1.5);
+        nbt.put_string("string", "1".to_string());
+        assert_eq!(nbt.get_byte("int"), Some(44));
+        assert_eq!(nbt.get_float("int"), Some(300.0));
+        assert_eq!(nbt.get_bool("int"), Some(true));
+        assert_eq!(nbt.get_int("double"), Some(-2));
+        assert_eq!(NbtTag::Double(1000.0).extract_byte(), Some(i8::MAX));
+        assert_eq!(nbt.get_int("string"), None);
+    }
+
     use super::NbtCompound;
     use uuid::Uuid;
 

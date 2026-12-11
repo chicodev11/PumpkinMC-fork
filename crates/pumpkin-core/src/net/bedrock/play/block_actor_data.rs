@@ -43,10 +43,7 @@ fn apply_sign_text(
         let dye = crate::block::entities::sign::bedrock_sign_text_color_to_dye_color(color_val);
         sign_text.set_color(dye);
     }
-    if let Some(glowing) = text_comp
-        .get_bool("IgnoreLighting")
-        .or_else(|| text_comp.get_byte("IgnoreLighting").map(|b| b != 0))
-    {
+    if let Some(glowing) = text_comp.get_bool("IgnoreLighting") {
         sign_text.set_has_glowing_text(glowing);
     }
 }

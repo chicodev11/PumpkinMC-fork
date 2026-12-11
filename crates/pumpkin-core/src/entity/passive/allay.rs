@@ -568,11 +568,7 @@ impl Mob for AllayEntity {
     }
 
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
-        self.set_duplication_cooldown(
-            nbt.get_long("DuplicationCooldown")
-                .or_else(|| nbt.get_int("DuplicationCooldown").map(i64::from))
-                .unwrap_or(0),
-        );
+        self.set_duplication_cooldown(nbt.get_long("DuplicationCooldown").unwrap_or(0));
         *self
             .inventory
             .lock()

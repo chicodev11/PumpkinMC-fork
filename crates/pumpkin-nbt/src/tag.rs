@@ -42,6 +42,35 @@ pub enum NbtTag {
     LongArray(Vec<i64>) = LONG_ARRAY_ID,
 }
 
+/// Integers wrap; floats are rounded down and saturate.
+macro_rules! to_integer {
+    ($tag:expr, $to:ty) => {
+        match *$tag {
+            NbtTag::Byte(value) => Some(value as $to),
+            NbtTag::Short(value) => Some(value as $to),
+            NbtTag::Int(value) => Some(value as $to),
+            NbtTag::Long(value) => Some(value as $to),
+            NbtTag::Float(value) => Some(value.floor() as $to),
+            NbtTag::Double(value) => Some(value.floor() as $to),
+            _ => None,
+        }
+    };
+}
+
+macro_rules! to_float {
+    ($tag:expr, $to:ty) => {
+        match *$tag {
+            NbtTag::Byte(value) => Some(value as $to),
+            NbtTag::Short(value) => Some(value as $to),
+            NbtTag::Int(value) => Some(value as $to),
+            NbtTag::Long(value) => Some(value as $to),
+            NbtTag::Float(value) => Some(value as $to),
+            NbtTag::Double(value) => Some(value as $to),
+            _ => None,
+        }
+    };
+}
+
 impl NbtTag {
     /// Returns the numeric id associated with the data type.
     #[must_use]
@@ -416,111 +445,48 @@ impl NbtTag {
         }
     }
 
-    /// Returns the contained byte, if this is a byte tag.
+    /// Converts any numeric tag to a byte, `NumericTag.byteValue`.
     #[must_use]
     pub const fn extract_byte(&self) -> Option<i8> {
-        match self {
-            Self::Byte(byte) => Some(*byte),
-            _ => None,
-        }
-    }
-
-    /// Returns the contained short, if this is a short tag.
-    #[must_use]
-    pub const fn extract_short(&self) -> Option<i16> {
-        match self {
-            Self::Short(short) => Some(*short),
-            _ => None,
-        }
-    }
-
-    /// Returns the contained integer, if this is an integer tag.
-    #[must_use]
-    pub const fn extract_int(&self) -> Option<i32> {
-        match self {
-            Self::Int(int) => Some(*int),
-            _ => None,
-        }
-    }
-
-    /// Returns the contained long, if this is a long tag.
-    #[must_use]
-    pub const fn extract_long(&self) -> Option<i64> {
-        match self {
-            Self::Long(long) => Some(*long),
-            _ => None,
-        }
-    }
-
-    /// Returns the contained float, if this is a float tag.
-    #[must_use]
-    pub const fn extract_float(&self) -> Option<f32> {
-        match self {
-            Self::Float(float) => Some(*float),
-            _ => None,
-        }
-    }
-
-    /// Returns the contained double, if this is a double tag.
-    #[must_use]
-    pub const fn extract_double(&self) -> Option<f64> {
-        match self {
-            Self::Double(double) => Some(*double),
-            _ => None,
-        }
+        to_integer!(self, i8)
     }
 
     /// Converts any numeric tag to a short, `NumericTag.shortValue`.
     #[must_use]
-    #[expect(clippy::cast_possible_truncation)]
-    pub fn as_numeric_short(&self) -> Option<i16> {
-        match *self {
-            Self::Byte(byte) => Some(byte.into()),
-            Self::Short(short) => Some(short),
-            Self::Int(int) => Some(int as i16),
-            Self::Long(long) => Some(long as i16),
-            Self::Float(float) => Some(float.floor() as i32 as i16),
-            Self::Double(double) => Some(double.floor() as i32 as i16),
-            _ => None,
-        }
+    pub const fn extract_short(&self) -> Option<i16> {
+        to_integer!(self, i16)
     }
 
     /// Converts any numeric tag to an int, `NumericTag.intValue`.
     #[must_use]
-    #[expect(clippy::cast_possible_truncation)]
-    pub fn as_numeric_int(&self) -> Option<i32> {
-        match *self {
-            Self::Byte(byte) => Some(byte.into()),
-            Self::Short(short) => Some(short.into()),
-            Self::Int(int) => Some(int),
-            Self::Long(long) => Some(long as i32),
-            Self::Float(float) => Some(float.floor() as i32),
-            Self::Double(double) => Some(double.floor() as i32),
-            _ => None,
-        }
+    pub const fn extract_int(&self) -> Option<i32> {
+        to_integer!(self, i32)
+    }
+
+    /// Converts any numeric tag to a long, `NumericTag.longValue`.
+    #[must_use]
+    pub const fn extract_long(&self) -> Option<i64> {
+        to_integer!(self, i64)
     }
 
     /// Converts any numeric tag to a float, `NumericTag.floatValue`.
     #[must_use]
-    #[expect(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
-    pub fn as_numeric_float(&self) -> Option<f32> {
-        match *self {
-            Self::Byte(byte) => Some(byte.into()),
-            Self::Short(short) => Some(short.into()),
-            Self::Int(int) => Some(int as f32),
-            Self::Long(long) => Some(long as f32),
-            Self::Float(float) => Some(float),
-            Self::Double(double) => Some(double as f32),
-            _ => None,
-        }
+    pub const fn extract_float(&self) -> Option<f32> {
+        to_float!(self, f32)
     }
 
-    /// Returns the contained byte as a boolean, where zero is `false`.
+    /// Converts any numeric tag to a double, `NumericTag.doubleValue`.
     #[must_use]
-    pub fn extract_bool(&self) -> Option<bool> {
-        match self {
-            Self::Byte(byte) => Some(byte != &0),
-            _ => None,
+    pub const fn extract_double(&self) -> Option<f64> {
+        to_float!(self, f64)
+    }
+
+    /// Converts any numeric tag to a boolean, `NumericTag.asBoolean`.
+    #[must_use]
+    pub const fn extract_bool(&self) -> Option<bool> {
+        match self.extract_byte() {
+            Some(byte) => Some(byte != 0),
+            None => None,
         }
     }
 

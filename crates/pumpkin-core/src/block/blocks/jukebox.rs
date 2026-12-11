@@ -288,10 +288,7 @@ impl SongInfo {
         let mut cursor = std::io::Cursor::new(&data[..]);
         let mut reader = pumpkin_nbt::deserializer::NbtReadHelperJava::new(&mut cursor);
         let element = pumpkin_nbt::Nbt::read_unnamed(&mut reader).ok()?.root_tag;
-        let seconds = element
-            .get_float("length_in_seconds")
-            .or_else(|| element.get_double("length_in_seconds").map(|s| s as f32))
-            .or_else(|| element.get_int("length_in_seconds").map(|s| s as f32))?;
+        let seconds = element.get_float("length_in_seconds")?;
         let comparator = element.get_int("comparator_output").unwrap_or(0);
         Some(Self {
             id,

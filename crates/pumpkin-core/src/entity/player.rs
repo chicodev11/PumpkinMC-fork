@@ -10011,7 +10011,6 @@ impl EntityBase for Player {
 
         let gamemode = nbt
             .get_int("playerGameType")
-            .or_else(|| nbt.get_byte("playerGameType").map(i32::from))
             .and_then(|val| GameMode::try_from(val).ok())
             .unwrap_or_else(|| self.gamemode.load());
 
@@ -10019,7 +10018,6 @@ impl EntityBase for Player {
 
         self.previous_gamemode.store(
             nbt.get_int("previousPlayerGameType")
-                .or_else(|| nbt.get_byte("previousPlayerGameType").map(i32::from))
                 .and_then(|val| GameMode::try_from(val).ok()),
         );
 

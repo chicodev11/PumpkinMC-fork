@@ -357,22 +357,27 @@ impl BlockEntity for MobSpawnerBlockEntity {
     where
         Self: Sized,
     {
-        let get_num = |name: &str| {
-            nbt.get_short(name)
-                .map(i32::from)
-                .or_else(|| nbt.get_int(name))
-                .or_else(|| nbt.get_byte(name).map(i32::from))
-        };
-
-        let delay = get_num("Delay").unwrap_or(Self::DEFAULT_DELAY);
-        let min_delay = get_num("MinSpawnDelay").unwrap_or(Self::DEFAULT_MIN_SPAWN_DELAY);
-        let max_delay = get_num("MaxSpawnDelay").unwrap_or(Self::DEFAULT_MAX_SPAWN_DELAY);
-        let spawn_count = get_num("SpawnCount").unwrap_or(Self::DEFAULT_SPAWN_COUNT);
-        let spawn_range = get_num("SpawnRange").unwrap_or(Self::DEFAULT_SPAWN_RANGE);
-        let max_nearby_entities =
-            get_num("MaxNearbyEntities").unwrap_or(Self::DEFAULT_MAX_NEARBY_ENTITIES);
-        let required_player_range =
-            get_num("RequiredPlayerRange").unwrap_or(Self::DEFAULT_REQUIRED_PLAYER_RANGE);
+        let delay = nbt
+            .get_short("Delay")
+            .map_or(Self::DEFAULT_DELAY, i32::from);
+        let min_delay = nbt
+            .get_int("MinSpawnDelay")
+            .unwrap_or(Self::DEFAULT_MIN_SPAWN_DELAY);
+        let max_delay = nbt
+            .get_int("MaxSpawnDelay")
+            .unwrap_or(Self::DEFAULT_MAX_SPAWN_DELAY);
+        let spawn_count = nbt
+            .get_int("SpawnCount")
+            .unwrap_or(Self::DEFAULT_SPAWN_COUNT);
+        let spawn_range = nbt
+            .get_int("SpawnRange")
+            .unwrap_or(Self::DEFAULT_SPAWN_RANGE);
+        let max_nearby_entities = nbt
+            .get_int("MaxNearbyEntities")
+            .unwrap_or(Self::DEFAULT_MAX_NEARBY_ENTITIES);
+        let required_player_range = nbt
+            .get_int("RequiredPlayerRange")
+            .unwrap_or(Self::DEFAULT_REQUIRED_PLAYER_RANGE);
 
         let entity_type = nbt
             .get_compound("SpawnData")
@@ -502,22 +507,17 @@ fn custom_spawn_rules_allow(
 /// An `InclusiveRange<Integer>`: a number, `[min, max]` or `{min_inclusive, max_inclusive}`;
 /// missing means `[0, 15]`.
 fn light_range(tag: Option<&NbtTag>) -> (i32, i32) {
-    let number = |tag: &NbtTag| {
-        tag.extract_int()
-            .or_else(|| tag.extract_byte().map(i32::from))
-            .or_else(|| tag.extract_short().map(i32::from))
-    };
     match tag {
         Some(NbtTag::List(list)) if list.len() == 2 => (
-            number(&list[0]).unwrap_or(0),
-            number(&list[1]).unwrap_or(15),
+            list[0].extract_int().unwrap_or(0),
+            list[1].extract_int().unwrap_or(15),
         ),
         Some(NbtTag::IntArray(values)) if values.len() == 2 => (values[0], values[1]),
         Some(NbtTag::Compound(range)) => (
             range.get_int("min_inclusive").unwrap_or(0),
             range.get_int("max_inclusive").unwrap_or(15),
         ),
-        Some(tag) => number(tag).map_or((0, 15), |value| (value, value)),
+        Some(tag) => tag.extract_int().map_or((0, 15), |value| (value, value)),
         None => (0, 15),
     }
 }

@@ -4540,8 +4540,8 @@ impl LivingEntity {
         // Load fall distance, but if this entity is currently marked dead ensure we don't restore
         // a lethal fall distance that would immediately re-kill on spawn.
         let fall_distance = nbt
-            .get_numeric_float("fall_distance")
-            .or_else(|| nbt.get_numeric_float("FallDistance"))
+            .get_float("fall_distance")
+            .or_else(|| nbt.get_float("FallDistance"))
             .unwrap_or(0.0);
         if self.dead.load(Relaxed) {
             self.fall_distance.store(0.0);
@@ -4552,7 +4552,7 @@ impl LivingEntity {
             .store(nbt.get_int("invulnerable_time").unwrap_or(0), Relaxed);
 
         self.absorption
-            .store(nbt.get_numeric_float("AbsorptionAmount").unwrap_or(0.0));
+            .store(nbt.get_float("AbsorptionAmount").unwrap_or(0.0));
 
         if let Some(icon) = nbt.get_compound("locator_bar_icon") {
             *self
@@ -4609,7 +4609,7 @@ impl LivingEntity {
         // not a flat 20; a hoglin (40 max) or iron golem (100 max) with no saved Health would
         // otherwise be silently reset to 20 here.
         self.health.store(
-            nbt.get_numeric_float("Health")
+            nbt.get_float("Health")
                 .unwrap_or_else(|| self.get_max_health()),
         );
         if let Some(death_time) = nbt.get_short("DeathTime") {

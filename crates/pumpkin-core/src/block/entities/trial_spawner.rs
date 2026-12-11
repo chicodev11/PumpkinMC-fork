@@ -486,41 +486,16 @@ impl TrialSpawnerConfig {
         if let Some(v) = nbt.get_int("spawn_range") {
             cfg.spawn_range = v;
         }
-        if let Some(v) = nbt
-            .get_float("total_mobs")
-            .or_else(|| nbt.get_double("total_mobs").map(|d| d as f32))
-            .or_else(|| nbt.get_int("total_mobs").map(|i| i as f32))
-        {
+        if let Some(v) = nbt.get_float("total_mobs") {
             cfg.total_mobs = v;
         }
-        if let Some(v) = nbt
-            .get_float("simultaneous_mobs")
-            .or_else(|| nbt.get_double("simultaneous_mobs").map(|d| d as f32))
-            .or_else(|| nbt.get_int("simultaneous_mobs").map(|i| i as f32))
-        {
+        if let Some(v) = nbt.get_float("simultaneous_mobs") {
             cfg.simultaneous_mobs = v;
         }
-        if let Some(v) = nbt
-            .get_float("total_mobs_added_per_player")
-            .or_else(|| {
-                nbt.get_double("total_mobs_added_per_player")
-                    .map(|d| d as f32)
-            })
-            .or_else(|| nbt.get_int("total_mobs_added_per_player").map(|i| i as f32))
-        {
+        if let Some(v) = nbt.get_float("total_mobs_added_per_player") {
             cfg.total_mobs_added_per_player = v;
         }
-        if let Some(v) = nbt
-            .get_float("simultaneous_mobs_added_per_player")
-            .or_else(|| {
-                nbt.get_double("simultaneous_mobs_added_per_player")
-                    .map(|d| d as f32)
-            })
-            .or_else(|| {
-                nbt.get_int("simultaneous_mobs_added_per_player")
-                    .map(|i| i as f32)
-            })
-        {
+        if let Some(v) = nbt.get_float("simultaneous_mobs_added_per_player") {
             cfg.simultaneous_mobs_added_per_player = v;
         }
         if let Some(v) = nbt.get_int("ticks_between_spawn") {
@@ -672,10 +647,7 @@ impl TrialSpawnerFullConfig {
             })
             .unwrap_or_default();
 
-        let target_cooldown_length = nbt
-            .get_long("target_cooldown_length")
-            .or_else(|| nbt.get_int("target_cooldown_length").map(i64::from))
-            .unwrap_or(36000);
+        let target_cooldown_length = nbt.get_long("target_cooldown_length").unwrap_or(36000);
 
         let required_player_range = nbt.get_int("required_player_range").unwrap_or(14);
 
@@ -855,17 +827,11 @@ impl TrialSpawnerStateData {
         data.registered_players = read_uuid_list("registered_players");
         data.current_mobs = read_uuid_list("current_mobs");
 
-        if let Some(v) = nbt
-            .get_long("cooldown_ends_at")
-            .or_else(|| nbt.get_int("cooldown_ends_at").map(i64::from))
-        {
+        if let Some(v) = nbt.get_long("cooldown_ends_at") {
             data.cooldown_ends_at = v;
         }
 
-        if let Some(v) = nbt
-            .get_long("next_mob_spawns_at")
-            .or_else(|| nbt.get_int("next_mob_spawns_at").map(i64::from))
-        {
+        if let Some(v) = nbt.get_long("next_mob_spawns_at") {
             data.next_mob_spawns_at = v;
         }
 

@@ -1040,7 +1040,7 @@ impl ItemStack {
         let item = Item::from_registry_key(registry_key)?;
 
         // Vanilla `ItemStack.CODEC`: `count` defaults to 1 and must be within 1..=99.
-        let count = u8::try_from(compound.get_numeric_int("count").unwrap_or(1))
+        let count = u8::try_from(compound.get_int("count").unwrap_or(1))
             .ok()
             .filter(|count| (1..=MAX_NBT_COUNT).contains(count))?;
 

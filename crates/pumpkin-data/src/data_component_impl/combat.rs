@@ -184,9 +184,7 @@ impl AttributeModifiersImpl {
             let type_name = comp.get_string("type")?;
             let r#type = attribute_from_name(type_name)?;
             let id = Cow::Owned(comp.get_string("id")?.to_string());
-            let amount = comp
-                .get_double("amount")
-                .or_else(|| comp.get_float("amount").map(f64::from))?;
+            let amount = comp.get_double("amount")?;
             let operation = Operation::from_name(comp.get_string("operation")?)?;
             let slot = comp
                 .get_string("slot")

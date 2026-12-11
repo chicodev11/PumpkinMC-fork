@@ -7402,16 +7402,12 @@ impl Entity {
 
     fn read_nbt_with_max_air_supply(&self, nbt: &NbtCompound, max_air_supply: i32) {
         self.read_placement_nbt(nbt);
-        self.fire_ticks.store(
-            i32::from(nbt.get_numeric_short("Fire").unwrap_or(0)),
-            Relaxed,
-        );
+        self.fire_ticks
+            .store(i32::from(nbt.get_short("Fire").unwrap_or(0)), Relaxed);
         self.on_ground
             .store(nbt.get_bool("OnGround").unwrap_or(false), Relaxed);
         if self.entity_type != &EntityType::PLAYER {
-            let air = nbt
-                .get_numeric_short("Air")
-                .map_or(max_air_supply, i32::from);
+            let air = nbt.get_short("Air").map_or(max_air_supply, i32::from);
             self.air_supply.store(air, Relaxed);
             self.set_synced_data(tracked_data::entity::DATA_AIR_SUPPLY_ID, VarInt(air));
         }

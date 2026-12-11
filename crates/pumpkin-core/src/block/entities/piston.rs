@@ -447,10 +447,7 @@ impl BlockEntity for PistonBlockEntity {
             .and_then(pumpkin_world::block::BlockStateCodec::state_from_nbt)
             .map_or(Block::AIR.default_state, BlockState::from_id);
         // Vanilla writes `facing` as an int; older Pumpkin saves used a byte.
-        let facing = nbt
-            .get_int(FACING)
-            .or_else(|| nbt.get_byte(FACING).map(i32::from))
-            .unwrap_or(0);
+        let facing = nbt.get_int(FACING).unwrap_or(0);
         let last_progress = nbt.get_float(LAST_PROGRESS).unwrap_or(0.0);
         let extending = nbt.get_bool(EXTENDING).unwrap_or(false);
         let source = nbt.get_bool(SOURCE).unwrap_or(false);

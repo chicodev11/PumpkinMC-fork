@@ -221,10 +221,7 @@ pub trait TamableAnimal: Animal {
         } else if let Some(is_tame) = nbt.get_bool("IsTame") {
             self.set_tame(is_tame);
         }
-        let sitting = nbt
-            .get_bool("Sitting")
-            .or_else(|| nbt.get_byte("Sitting").map(|b| b != 0))
-            .unwrap_or(false);
+        let sitting = nbt.get_bool("Sitting").unwrap_or(false);
         self.set_ordered_to_sit(sitting);
         self.set_in_sitting_pose(sitting);
     }

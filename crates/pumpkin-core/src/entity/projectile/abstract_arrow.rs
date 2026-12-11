@@ -88,11 +88,7 @@ impl ArrowFlight {
     }
 
     pub fn read_nbt(&self, nbt: &NbtCompound) {
-        if let Some(life) = nbt
-            .get_short("life")
-            .map(i32::from)
-            .or_else(|| nbt.get_int("life"))
-        {
+        if let Some(life) = nbt.get_short("life").map(i32::from) {
             self.life.store(life.max(0) as u32, Ordering::Relaxed);
         }
         self.last_state.store(
