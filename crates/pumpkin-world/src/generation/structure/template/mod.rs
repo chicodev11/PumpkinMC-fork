@@ -82,7 +82,7 @@ pub trait BlockPlacer {
 
 /// A [`BlockPlacer`] over the generation region around a chunk, for the pieces vanilla lets write
 /// into the neighbouring chunks.
-pub(crate) struct RegionPlacer<'a>(pub &'a mut dyn GenerationCache);
+pub struct RegionPlacer<'a>(pub &'a mut dyn GenerationCache);
 
 impl BlockPlacer for RegionPlacer<'_> {
     fn get_block_state(&self, pos: &Vector3<i32>) -> BlockStateId {

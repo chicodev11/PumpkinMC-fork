@@ -1045,6 +1045,14 @@ impl ProtoChunk {
         self.flat_motion_blocking_no_leaves_height_map[index] as i32 + 1
     }
 
+    /// Lets the pieces placed in the cache's center chunk read the neighbours' heights, as
+    /// generation does while it places a chunk's structures.
+    pub fn share_region_heights<T: GenerationCache>(cache: &mut T) {
+        let center = cache.get_center_chunk();
+        let heights = RegionHeights::snapshot(cache, center.x, center.z);
+        cache.get_center_chunk_mut().region_heights = Some(Box::new(heights));
+    }
+
     /// A neighbour's height while this chunk's structures are placed.
     fn region_height(&self, map: HeightMap, x: i32, z: i32) -> Option<i32> {
         if x >> 4 == self.x && z >> 4 == self.z {

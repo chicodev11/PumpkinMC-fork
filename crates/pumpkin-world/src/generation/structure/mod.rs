@@ -1,4 +1,5 @@
 use pumpkin_data::{
+    noise_settings::NoiseSettings,
     structures::{Structure, StructureKeys},
     tag::{RegistryKey, get_tag_ids},
 };
@@ -8,6 +9,7 @@ use crate::{
     biome::BiomeSupplier,
     generation::{
         biome_coords,
+        generator::WorldGenerator,
         noise::router::multi_noise_sampler::MultiNoiseSampler,
         structure::structures::{
             StructureGenerator, StructureGeneratorContext, StructurePosition,
@@ -17,6 +19,9 @@ use crate::{
             end_city::EndCityGenerator,
             igloo::IglooGenerator,
             jigsaw::JigsawGenerator,
+            jigsaw_placement::{
+                DimensionPadding, JigsawPlacement, LiquidSettings, MaxDistance, PoolAliasLookup,
+            },
             jungle_temple::JungleTempleGenerator,
             mansion::MansionGenerator,
             mineshaft::MineshaftGenerator,
@@ -31,6 +36,9 @@ use crate::{
         },
     },
 };
+
+use height_sampler::NoiseHeightSampler;
+use pumpkin_util::math::position::BlockPos;
 
 pub(crate) mod height_sampler;
 pub mod piece;
@@ -234,11 +242,110 @@ pub fn try_generate_structure(
     })
 }
 
+/// Runs `run` with the context vanilla's `Structure.GenerationContext` gives a start in the
+/// chunk: the world's seed, the chunk's random and the generator's terrain heights. A generator
+/// without noise has no heights to sample.
+fn with_start_context<R>(
+    generator: &WorldGenerator,
+    key: Option<StructureKeys>,
+    seed: i64,
+    chunk_x: i32,
+    chunk_z: i32,
+    run: impl FnOnce(StructureGeneratorContext<'_>) -> R,
+) -> R {
+    let dimension = generator.dimension();
+    let settings = match generator {
+        WorldGenerator::Noise(generator) => generator.settings,
+        _ => NoiseSettings::from_dimension(dimension),
+    };
+    let mut height_sampler = match generator {
+        WorldGenerator::Noise(generator) => Some(NoiseHeightSampler::new(generator)),
+        _ => None,
+    };
+    run(StructureGeneratorContext {
+        seed,
+        chunk_x,
+        chunk_z,
+        random: create_chunk_random(seed, chunk_x, chunk_z),
+        sea_level: settings.sea_level,
+        min_y: i32::from(settings.shape.min_y).max(dimension.min_y),
+        height: settings.shape.height.min(dimension.height as u16),
+        height_sampler: height_sampler.as_mut().map(|sampler| sampler as _),
+        structure_key: key,
+        biome_at: None,
+    })
+}
+
+/// Vanilla's `Structure.generate` as `/place structure` calls it.
+///
+/// The structure starts in the chunk with the world's seed and terrain, and every biome is
+/// valid for it. A structure that looks for its own biomes (the ocean monument) still does.
+#[must_use]
+pub fn generate_structure_at(
+    generator: &WorldGenerator,
+    key: StructureKeys,
+    seed: i64,
+    chunk_x: i32,
+    chunk_z: i32,
+) -> Option<StructurePosition> {
+    let structure = Structure::get(&key);
+    let position = with_start_context(generator, Some(key), seed, chunk_x, chunk_z, |context| {
+        if let WorldGenerator::Noise(generator) = generator {
+            generate_with_biome_source(
+                key,
+                structure,
+                context,
+                &generator.biome_supplier,
+                &mut MultiNoiseSampler::generate(&generator.base_router.multi_noise),
+                |_| true,
+            )
+        } else {
+            generate_structure_position(&key, structure, context)
+        }
+    })?;
+    // A start without pieces is vanilla's `StructureStart.INVALID_START`.
+    let empty = position
+        .collector
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .pieces
+        .is_empty();
+    (!empty).then_some(position)
+}
+
+/// The pieces of vanilla's `JigsawPlacement.generateJigsaw`, which `/place jigsaw` runs.
+#[must_use]
+pub fn generate_jigsaw_at(
+    generator: &WorldGenerator,
+    seed: i64,
+    pool: &str,
+    target: &str,
+    max_depth: i32,
+    position: BlockPos,
+) -> Option<StructurePosition> {
+    let (chunk_x, chunk_z) = (position.0.x >> 4, position.0.z >> 4);
+    with_start_context(generator, None, seed, chunk_x, chunk_z, |mut context| {
+        JigsawPlacement::add_pieces(
+            &mut context,
+            pool,
+            Some(target),
+            max_depth,
+            position,
+            false,
+            false,
+            &MaxDistance::new(128),
+            DimensionPadding::ZERO,
+            LiquidSettings::ApplyWaterlog,
+            &PoolAliasLookup::default(),
+        )
+    })
+}
+
 #[must_use]
 pub fn lazily_generate_structure(
     key: &StructureKeys,
     structure: &Structure,
-    mut context: StructureGeneratorContext, // Replaces 5 separate arguments!
+    context: StructureGeneratorContext,
     biome_supplier: &dyn BiomeSupplier,
     multi_noise_sampler: &mut MultiNoiseSampler,
 ) -> Option<StructurePosition> {
@@ -249,7 +356,25 @@ pub fn lazily_generate_structure(
             .strip_prefix('#')
             .unwrap_or(structure.biomes),
     )?;
-    if *key == StructureKeys::Monument {
+    generate_with_biome_source(
+        *key,
+        structure,
+        context,
+        biome_supplier,
+        multi_noise_sampler,
+        |biome| biomes.contains(&biome),
+    )
+}
+
+fn generate_with_biome_source(
+    key: StructureKeys,
+    structure: &Structure,
+    mut context: StructureGeneratorContext,
+    biome_supplier: &dyn BiomeSupplier,
+    multi_noise_sampler: &mut MultiNoiseSampler,
+    is_valid_biome: impl FnOnce(u16) -> bool,
+) -> Option<StructurePosition> {
+    if key == StructureKeys::Monument {
         let center_x = crate::generation::positions::chunk_pos::get_center_x(context.chunk_x);
         let center_z = crate::generation::positions::chunk_pos::get_center_z(context.chunk_z);
         let start_y = context
@@ -294,8 +419,8 @@ pub fn lazily_generate_structure(
         structure_key: context.structure_key,
         biome_at: Some(&mut biome_at),
     };
-    generate_structure_position_checked(*key, structure, context, |start_pos| {
+    generate_structure_position_checked(key, structure, context, |start_pos| {
         let biome = (lookup.borrow_mut())(start_pos.0.x, start_pos.0.y, start_pos.0.z);
-        biomes.contains(&(biome.id as u16))
+        is_valid_biome(biome.id as u16)
     })
 }

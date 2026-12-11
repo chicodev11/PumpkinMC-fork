@@ -343,7 +343,9 @@ pub fn load_or_cache_structure_template(
     global_cache().get(&canonical_id)
 }
 
-fn create_structure_seed(seed: i64) -> u64 {
+/// Vanilla's `StructureBlockEntity.createRandom`: seed 0 takes the time.
+#[must_use]
+pub fn create_structure_seed(seed: i64) -> u64 {
     if seed == 0 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)

@@ -1,55 +1,62 @@
-use pumpkin_data::noise_settings::NoiseSettings;
-use pumpkin_data::placed_feature::PlacedFeature as PlacedFeatureKey;
+use std::sync::Arc;
+
+use pumpkin_data::configured_feature::ConfiguredFeature;
+use pumpkin_data::placed_feature::PlacedFeature;
 use pumpkin_data::structures::{Structure, StructureKeys, StructureType};
 use pumpkin_data::translation;
-use pumpkin_data::{Block, BlockStateId, Mirror, Rotation};
-use pumpkin_util::identifier::Identifier;
-use pumpkin_util::math::block_box::BlockBox;
-use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::math::vector3::Vector3;
-use pumpkin_util::random::hash_block_pos;
-use pumpkin_util::text::TextComponent;
-use pumpkin_world::generation::proto_chunk::ProtoChunk;
-use pumpkin_world::world::{BlockAccessor, WorldPortalExt};
-
-use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
-use crate::command::argument_types::argument_type::JavaClientArgumentType;
-use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
-use crate::command::argument_types::core::integer::IntegerArgumentType;
-use crate::command::argument_types::identifier::IdentifierArgumentType;
-use crate::command::argument_types::registry_id::RegistryIdArgumentType;
-use crate::command::argument_types::template::TemplateNameArgumentType;
-use crate::command::context::command_context::CommandContext;
-use crate::command::errors::error_types::CommandErrorType;
-use crate::command::node::dispatcher::CommandDispatcher;
-use crate::command::node::{CommandExecutor, CommandExecutorResult};
-use crate::world::block_placer::WorldBlockPlacer;
-use pumpkin_world::generation::feature::configured_features::CONFIGURED_FEATURES;
-use pumpkin_world::generation::feature::placed_features::{Feature, PLACED_FEATURES};
-use pumpkin_world::generation::structure::structures::StructureGeneratorContext;
-use pumpkin_world::generation::structure::structures::jigsaw::{
-    PoolElementStructurePiece, place_pool_element_templates,
-};
-use pumpkin_world::generation::structure::structures::jigsaw_placement::{
-    DimensionPadding, JigsawPlacement, LiquidSettings, MaxDistance, PoolAliasLookup,
-};
-use pumpkin_world::generation::structure::template::{
-    BlockPlacer, StructurePlaceSettings, TemplatePlacement, place_template_with_options,
-};
-
-use crate::command::argument_types::resource_or_tag::ERROR_UNKNOWN_RESOURCE;
-use crate::command::errors::command_syntax_error::CommandSyntaxError;
+use pumpkin_data::{Mirror, Rotation};
 use pumpkin_util::PermissionLvl;
+use pumpkin_util::identifier::Identifier;
+use pumpkin_util::math::position::BlockPos;
+use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::random::RandomGenerator;
 use pumpkin_util::random::legacy_rand::LegacyRand;
+use pumpkin_util::random::xoroshiro128::Xoroshiro;
+use pumpkin_util::text::TextComponent;
+use pumpkin_world::generation::feature::configured_features::CONFIGURED_FEATURES;
+use pumpkin_world::generation::height_limit::HeightLimitView;
+use pumpkin_world::generation::proto_chunk::ProtoChunk;
+use pumpkin_world::generation::structure::structures::jigsaw::{
+    PoolElementStructurePiece, place_pool_element_templates,
+};
+use pumpkin_world::generation::structure::template::{
+    RegionPlacer, StructurePlaceSettings, StructureProcessor, TemplatePlacement,
+    place_template_with_options,
+};
+use pumpkin_world::generation::structure::{generate_jigsaw_at, generate_structure_at};
 
-const DESCRIPTION: &str = "Places a structure template in the world.";
+use crate::block::entities::structure_block::{
+    create_structure_seed, load_or_cache_structure_template,
+};
+use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
+use crate::command::argument_types::argument_type::JavaClientArgumentType;
+use crate::command::argument_types::coordinates::block_pos::{
+    BlockPosArgumentType, NOT_LOADED_ERROR_TYPE,
+};
+use crate::command::argument_types::core::float::FloatArgumentType;
+use crate::command::argument_types::core::integer::IntegerArgumentType;
+use crate::command::argument_types::identifier::IdentifierArgumentType;
+use crate::command::argument_types::registry_id::RegistryIdArgumentType;
+use crate::command::argument_types::resource_or_tag::ERROR_UNKNOWN_RESOURCE;
+use crate::command::argument_types::template::TemplateNameArgumentType;
+use crate::command::argument_types::template_transform::{
+    TemplateMirrorArgumentType, TemplateRotationArgumentType,
+};
+use crate::command::context::command_context::CommandContext;
+use crate::command::errors::command_syntax_error::CommandSyntaxError;
+use crate::command::errors::error_types::CommandErrorType;
+use crate::command::node::dispatcher::CommandDispatcher;
+use crate::command::node::{CommandExecutor, CommandExecutorResult};
+use crate::world::World;
+use crate::world::generation_cache::WorldGenerationCache;
+
+const DESCRIPTION: &str = "Places a feature, jigsaw, structure or template in the world.";
 const PERMISSION: &str = "minecraft:command.place";
 
-static TEMPLATE_NOT_FOUND: CommandErrorType<1> = CommandErrorType::new(
-    translation::java::COMMANDS_PLACE_TEMPLATE_INVALID,
-    "commands.place.template.invalid",
+static FEATURE_FAILED: CommandErrorType<0> = CommandErrorType::new(
+    translation::java::COMMANDS_PLACE_FEATURE_FAILED,
+    "commands.place.feature.failed",
 );
 static JIGSAW_FAILED: CommandErrorType<0> = CommandErrorType::new(
     translation::java::COMMANDS_PLACE_JIGSAW_FAILED,
@@ -59,663 +66,354 @@ static STRUCTURE_FAILED: CommandErrorType<0> = CommandErrorType::new(
     translation::java::COMMANDS_PLACE_STRUCTURE_FAILED,
     "commands.place.structure.failed",
 );
+static TEMPLATE_NOT_FOUND: CommandErrorType<1> = CommandErrorType::new(
+    translation::java::COMMANDS_PLACE_TEMPLATE_INVALID,
+    "commands.place.template.invalid",
+);
+static TEMPLATE_FAILED: CommandErrorType<0> = CommandErrorType::new(
+    translation::java::COMMANDS_PLACE_TEMPLATE_FAILED,
+    "commands.place.template.failed",
+);
 
-fn unknown_structure(name: &str) -> CommandSyntaxError {
+fn unknown_resource(name: &str, registry: &'static str) -> CommandSyntaxError {
     ERROR_UNKNOWN_RESOURCE.create_without_context(
         TextComponent::text(name.to_string()),
-        TextComponent::text("minecraft:worldgen/structure"),
+        TextComponent::text(registry),
     )
 }
 
-fn unknown_feature(name: &str) -> CommandSyntaxError {
-    ERROR_UNKNOWN_RESOURCE.create_without_context(
-        TextComponent::text(name.to_string()),
-        TextComponent::text("minecraft:worldgen/feature"),
+/// The position argument, or the source's position for the form without one.
+fn position(
+    context: &CommandContext,
+    argument: Option<&str>,
+) -> Result<BlockPos, CommandSyntaxError> {
+    argument.map_or_else(
+        || Ok(BlockPos::floored_v(context.source.position)),
+        |name| BlockPosArgumentType::get_loaded_block_pos(context, name),
     )
 }
 
-const CHUNK_DIM: i32 = 16;
-
-/// Clamps a world Y into valid chunk bounds, placing the surface one block below the target.
-fn ground_y(block_y: i32, chunk_min_y: i32, chunk_height: i32) -> i32 {
-    (block_y - 1).clamp(chunk_min_y, chunk_min_y + chunk_height - 1)
+/// Vanilla's `checkLoaded`: every chunk between the two must be loaded.
+fn check_loaded(
+    world: &World,
+    min: Vector2<i32>,
+    max: Vector2<i32>,
+) -> Result<(), CommandSyntaxError> {
+    for z in min.y..=max.y {
+        for x in min.x..=max.x {
+            if world
+                .level
+                .read_chunk_sync(&Vector2::new(x, z), |_| ())
+                .is_none()
+            {
+                return Err(NOT_LOADED_ERROR_TYPE.create_without_context());
+            }
+        }
+    }
+    Ok(())
 }
 
-/// Vanilla-style chunk-seed derivation used by structure pieces and feature generators.
-const fn chunk_population_seed(cx: i32, cz: i32, world_seed: u64) -> u64 {
-    (cx as i64)
-        .wrapping_mul(341873128712)
-        .wrapping_add((cz as i64).wrapping_mul(132897987541))
-        .wrapping_add(world_seed as i64) as u64
+/// The world around the chunk for generation code to write to.
+fn generation_cache(
+    world: &Arc<World>,
+    chunk: Vector2<i32>,
+) -> Result<WorldGenerationCache, CommandSyntaxError> {
+    WorldGenerationCache::with_chunk(world.clone(), chunk)
+        .ok_or_else(|| NOT_LOADED_ERROR_TYPE.create_without_context())
 }
 
-/// Minimal `WorldPortalExt` implementation for synthetic chunk placement.
-struct CommandBlockRegistry;
-
-impl WorldPortalExt for CommandBlockRegistry {
-    fn can_place_at(
-        &self,
-        block: &pumpkin_data::Block,
-        state: &pumpkin_data::BlockState,
-        block_accessor: &dyn BlockAccessor,
-        block_pos: &BlockPos,
-    ) -> bool {
-        crate::block::registry::default_registry().can_place_at(
-            None,
-            None,
-            block_accessor,
-            None,
-            block,
-            state,
-            block_pos,
-            None,
-            None,
-        )
-    }
-
-    fn mirror(
-        &self,
-        block: &pumpkin_data::Block,
-        state_id: BlockStateId,
-        mirror: Mirror,
-    ) -> &'static pumpkin_data::BlockState {
-        block.mirror(state_id, mirror)
-    }
-
-    fn rotate(
-        &self,
-        block: &pumpkin_data::Block,
-        state_id: BlockStateId,
-        rotation: Rotation,
-    ) -> &'static pumpkin_data::BlockState {
-        block.rotate(state_id, rotation)
-    }
-
-    fn spawn_mobs_for_chunk_generation(
-        &self,
-        _cache: &mut dyn pumpkin_world::generation::proto_chunk::GenerationCache,
-        _biome: &'static pumpkin_data::biome::Biome,
-        _chunk_x: i32,
-        _chunk_z: i32,
-    ) {
-    }
+/// Stands in for the level's random, which no seed decides in vanilla either.
+fn level_random() -> RandomGenerator {
+    RandomGenerator::Xoroshiro(Xoroshiro::from_seed(rand::random()))
 }
 
-struct PlaceTemplateExecutor;
+struct PlaceFeatureExecutor(Option<&'static str>);
 
-impl CommandExecutor for PlaceTemplateExecutor {
+impl CommandExecutor for PlaceFeatureExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        let template_name = context.get_argument::<String>("template")?.clone();
+        let name = context.get_argument::<Identifier>("feature")?.to_string();
+        let feature = ConfiguredFeature::from_name(&name)
+            .and_then(|key| CONFIGURED_FEATURES.get(&key))
+            .ok_or_else(|| unknown_resource(&name, "minecraft:worldgen/feature"))?;
+        let pos = position(context, self.0)?;
 
-        let block_pos = BlockPosArgumentType::get_block_pos(context, "pos").unwrap_or_else(|_| {
-            let p = context.source.position;
-            BlockPos::new(p.x as i32, p.y as i32, p.z as i32)
-        });
+        let world = context.world();
+        let chunk = pos.chunk_position();
+        check_loaded(
+            world,
+            Vector2::new(chunk.x - 1, chunk.y - 1),
+            Vector2::new(chunk.x + 1, chunk.y + 1),
+        )?;
 
-        let template_name = template_name
-            .strip_prefix("minecraft:")
-            .unwrap_or(&template_name)
-            .to_string();
-        let Some(template) =
-            pumpkin_world::generation::structure::template::get_template(&template_name)
-        else {
-            return Err(
-                TEMPLATE_NOT_FOUND.create_without_context(TextComponent::text(template_name))
-            );
+        let portal = world.level.world_portal.load_full();
+        let Some(portal) = portal.as_ref() else {
+            return Err(FEATURE_FAILED.create_without_context());
         };
-
-        let mut placer = WorldBlockPlacer::new(context.world());
-        place_template_with_options(
-            &mut placer,
-            &template,
-            block_pos.0,
-            &StructurePlaceSettings::new(),
-            &mut RandomGenerator::Legacy(LegacyRand::from_seed(hash_block_pos(
-                block_pos.0.x,
-                block_pos.0.y,
-                block_pos.0.z,
-            ) as u64)),
-            TemplatePlacement::piece(block_pos.0, 0),
-        );
-
-        placer.finalize();
-        context
-            .world()
-            .queue_block_updates(&placer.changed_positions);
-        context.world().flush_block_updates();
+        let mut cache = generation_cache(world, chunk)?;
+        let (min_y, height) = (cache.bottom_y(), cache.height());
+        // Only a biome filter of a nested placement asks for the placed feature.
+        let placed = PlacedFeature::from_name(&name).unwrap_or(PlacedFeature::Acacia);
+        if !feature.generate(
+            &mut cache,
+            &**portal,
+            min_y,
+            height,
+            placed,
+            &mut level_random(),
+            pos,
+        ) {
+            return Err(FEATURE_FAILED.create_without_context());
+        }
+        cache.apply();
 
         context.source.send_feedback(
             pumpkin_macros::translate_cross!(
-                translation::java::COMMANDS_PLACE_TEMPLATE_SUCCESS,
+                translation::java::COMMANDS_PLACE_FEATURE_SUCCESS,
                 translation::bedrock::COMMANDS_PLACE_SUCCESS,
-                TextComponent::text(template_name),
-                TextComponent::text(block_pos.0.x.to_string()),
-                TextComponent::text(block_pos.0.y.to_string()),
-                TextComponent::text(block_pos.0.z.to_string())
+                TextComponent::text(name),
+                TextComponent::text(pos.0.x.to_string()),
+                TextComponent::text(pos.0.y.to_string()),
+                TextComponent::text(pos.0.z.to_string())
             ),
             true,
         );
-
         Ok(1)
     }
 }
 
-struct PlaceJigsawExecutor;
+struct PlaceJigsawExecutor(Option<&'static str>);
 
 impl CommandExecutor for PlaceJigsawExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let pool = context.get_argument::<Identifier>("pool")?.to_string();
         let target = context.get_argument::<Identifier>("target")?.to_string();
         let max_depth = *context.get_argument::<i32>("max_depth")?;
+        let pos = position(context, self.0)?;
 
-        let block_pos = BlockPosArgumentType::get_block_pos(context, "pos").unwrap_or_else(|_| {
-            let p = context.source.position;
-            BlockPos::new(p.x as i32, p.y as i32, p.z as i32)
-        });
+        let world = context.world();
+        let chunk = pos.chunk_position();
+        check_loaded(world, chunk, chunk)?;
 
-        let (_piece_count, placer) = {
-            let seed = hash_block_pos(block_pos.0.x, block_pos.0.y, block_pos.0.z) as u64;
-            let random = RandomGenerator::Legacy(LegacyRand::from_seed(seed));
-            let world_gen = context.world().level.world_gen();
-            let settings = NoiseSettings::from_dimension(world_gen.dimension());
-            let mut structure_context = StructureGeneratorContext {
-                seed: seed as i64,
-                chunk_x: 0,
-                chunk_z: 0,
-                random,
-                sea_level: settings.sea_level,
-                min_y: (settings.shape.min_y as i32).max(world_gen.dimension().min_y),
-                height: settings
-                    .shape
-                    .height
-                    .min(world_gen.dimension().height as u16),
-                height_sampler: None,
-                structure_key: None,
-                biome_at: None,
-            };
+        let seed = world.level.seed.0 as i64;
+        let start = generate_jigsaw_at(
+            &world.level.world_gen.load(),
+            seed,
+            &pool,
+            &target,
+            max_depth,
+            pos,
+        )
+        .ok_or_else(|| JIGSAW_FAILED.create_without_context())?;
 
-            let position = JigsawPlacement::add_pieces(
-                &mut structure_context,
-                &pool,
-                Some(&target),
-                max_depth,
-                block_pos,
-                false,
-                false,
-                &MaxDistance::new(128),
-                DimensionPadding::ZERO,
-                LiquidSettings::ApplyWaterlog,
-                &PoolAliasLookup::default(),
-            )
-            .ok_or_else(|| JIGSAW_FAILED.create_without_context())?;
-
-            let collector = position
+        let portal = world.level.world_portal.load_full();
+        let mut random = level_random();
+        let mut cache = generation_cache(world, chunk)?;
+        {
+            let collector = start
                 .collector
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let piece_count = collector.pieces.len();
-
-            let mut placer = WorldBlockPlacer::new(context.world());
-            for piece in &collector.pieces {
-                if let Some(jigsaw_piece) =
-                    piece.as_any().downcast_ref::<PoolElementStructurePiece>()
-                {
-                    place_pool_element_templates(
-                        jigsaw_piece,
-                        &mut placer,
-                        None,
-                        false,
-                        context.world().level.seed.0 as i64,
-                    );
+            for piece in collector
+                .pieces
+                .iter()
+                .filter_map(|piece| piece.as_any().downcast_ref::<PoolElementStructurePiece>())
+            {
+                place_pool_element_templates(
+                    piece,
+                    &mut RegionPlacer(&mut cache),
+                    None,
+                    false,
+                    seed,
+                );
+                if let Some(portal) = portal.as_ref() {
+                    piece.place_feature(&mut cache, &**portal, &mut random);
                 }
             }
-
-            (piece_count, placer)
-        };
-
-        placer.finalize();
-        context
-            .world()
-            .queue_block_updates(&placer.changed_positions);
-        context.world().flush_block_updates();
+        }
+        cache.apply_structure(true, false);
 
         context.source.send_feedback(
             pumpkin_macros::translate_cross!(
                 translation::java::COMMANDS_PLACE_JIGSAW_SUCCESS,
                 translation::bedrock::COMMANDS_PLACE_SUCCESS,
-                TextComponent::text(block_pos.0.x.to_string()),
-                TextComponent::text(block_pos.0.y.to_string()),
-                TextComponent::text(block_pos.0.z.to_string())
+                TextComponent::text(pos.0.x.to_string()),
+                TextComponent::text(pos.0.y.to_string()),
+                TextComponent::text(pos.0.z.to_string())
             ),
             true,
         );
-
         Ok(1)
     }
 }
 
-struct PlaceStructureExecutor;
+struct PlaceStructureExecutor(Option<&'static str>);
 
-#[allow(clippy::too_many_lines)]
 impl CommandExecutor for PlaceStructureExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        let structure_id = context.get_argument::<Identifier>("structure")?;
-        let structure_name = structure_id.to_string();
+        let name = context.get_argument::<Identifier>("structure")?.to_string();
+        let key = StructureKeys::from_name(&name)
+            .ok_or_else(|| unknown_resource(&name, "minecraft:worldgen/structure"))?;
+        let pos = position(context, self.0)?;
 
-        let key = StructureKeys::from_name(&structure_name)
-            .ok_or_else(|| unknown_structure(&structure_name))?;
-
-        let structure = Structure::get(&key);
-
-        let block_pos = BlockPosArgumentType::get_block_pos(context, "pos").unwrap_or_else(|_| {
-            let p = context.source.position;
-            BlockPos::new(p.x as i32, p.y as i32, p.z as i32)
-        });
-
-        let seed = hash_block_pos(block_pos.0.x, block_pos.0.y, block_pos.0.z) as u64;
-
-        let (_piece_count, placer) = {
-            let world_gen = context.world().level.world_gen();
-            let settings = NoiseSettings::from_dimension(world_gen.dimension());
-
-            if structure.structure_type == StructureType::Jigsaw {
-                let pool = structure
-                    .start_pool
-                    .ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
-                let size = structure
-                    .size
-                    .ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
-
-                let mut random = RandomGenerator::Legacy(LegacyRand::from_seed(seed));
-                let pool_alias_lookup =
-                    PoolAliasLookup::from_bindings(structure.pool_aliases, &mut random);
-
-                let position = JigsawPlacement::add_pieces(
-                    &mut StructureGeneratorContext {
-                        seed: seed as i64,
-                        chunk_x: block_pos.0.x >> 4,
-                        chunk_z: block_pos.0.z >> 4,
-                        random,
-                        sea_level: settings.sea_level,
-                        min_y: (settings.shape.min_y as i32).max(world_gen.dimension().min_y),
-                        height: settings
-                            .shape
-                            .height
-                            .min(world_gen.dimension().height as u16),
-                        height_sampler: None,
-                        structure_key: Some(key),
-                        biome_at: None,
-                    },
-                    pool,
-                    structure.start_jigsaw_name,
-                    size,
-                    block_pos,
-                    structure.use_expansion_hack.unwrap_or(false),
-                    structure.project_start_to_heightmap.is_some(),
-                    &MaxDistance::new(structure.max_distance_from_center.unwrap_or(128)),
-                    DimensionPadding::ZERO,
-                    LiquidSettings::ApplyWaterlog,
-                    &pool_alias_lookup,
-                )
+        let world = context.world();
+        let seed = world.level.seed.0 as i64;
+        let chunk = pos.chunk_position();
+        let start =
+            generate_structure_at(&world.level.world_gen.load(), key, seed, chunk.x, chunk.y)
                 .ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
 
-                let collector = position
-                    .collector
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                let piece_count = collector.pieces.len();
+        let bounds = start.get_bounding_box();
+        let min = Vector2::new(bounds.min.x >> 4, bounds.min.z >> 4);
+        let max = Vector2::new(bounds.max.x >> 4, bounds.max.z >> 4);
+        check_loaded(world, min, max)?;
 
-                let mut placer = WorldBlockPlacer::new(context.world());
-                for piece in &collector.pieces {
-                    if let Some(jigsaw_piece) =
-                        piece.as_any().downcast_ref::<PoolElementStructurePiece>()
-                    {
-                        place_pool_element_templates(
-                            jigsaw_piece,
-                            &mut placer,
-                            None,
-                            false,
-                            context.world().level.seed.0 as i64,
-                        );
-                    }
-                }
-
-                (piece_count, placer)
-            } else {
-                let random = RandomGenerator::Legacy(LegacyRand::from_seed(seed));
-
-                let position = pumpkin_world::generation::structure::generate_structure_position(
-                    &key,
-                    structure,
-                    StructureGeneratorContext {
-                        seed: seed as i64,
-                        chunk_x: block_pos.0.x >> 4,
-                        chunk_z: block_pos.0.z >> 4,
-                        random,
-                        sea_level: settings.sea_level,
-                        min_y: (settings.shape.min_y as i32).max(world_gen.dimension().min_y),
-                        height: settings
-                            .shape
-                            .height
-                            .min(world_gen.dimension().height as u16),
-                        height_sampler: None,
-                        structure_key: Some(key),
-                        biome_at: None,
-                    },
-                )
-                .ok_or_else(|| STRUCTURE_FAILED.create_without_context())?;
-
-                let mut collector = position
-                    .collector
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                let piece_count = collector.pieces.len();
-
-                let mut placer = WorldBlockPlacer::new(context.world());
-
-                for piece in &collector.pieces {
-                    if let Some(jigsaw_piece) =
-                        piece.as_any().downcast_ref::<PoolElementStructurePiece>()
-                    {
-                        place_pool_element_templates(
-                            jigsaw_piece,
-                            &mut placer,
-                            None,
-                            false,
-                            context.world().level.seed.0 as i64,
-                        );
-                    }
-                }
-
-                let has_non_jigsaw = collector.pieces.iter().any(|p| {
-                    p.as_any()
-                        .downcast_ref::<PoolElementStructurePiece>()
-                        .is_none()
-                });
-
-                if has_non_jigsaw {
-                    let reg = CommandBlockRegistry;
-
-                    let mut min_x = i32::MAX;
-                    let mut min_z = i32::MAX;
-                    let mut max_x = i32::MIN;
-                    let mut max_z = i32::MIN;
-
-                    for piece in &collector.pieces {
-                        if piece
-                            .as_any()
-                            .downcast_ref::<PoolElementStructurePiece>()
-                            .is_none()
-                        {
-                            let bb = piece.bounding_box();
-                            min_x = min_x.min(bb.min.x);
-                            min_z = min_z.min(bb.min.z);
-                            max_x = max_x.max(bb.max.x);
-                            max_z = max_z.max(bb.max.z);
-                        }
-                    }
-
-                    let start_cx = min_x >> 4;
-                    let end_cx = max_x >> 4;
-                    let start_cz = min_z >> 4;
-                    let end_cz = max_z >> 4;
-
-                    for cx in start_cx..=end_cx {
-                        for cz in start_cz..=end_cz {
-                            let mut chunk = ProtoChunk::new(cx, cz, &world_gen);
-                            let chunk_min_y = chunk.bottom_y() as i32;
-                            let chunk_height = chunk.height() as i32;
-                            let surface_y = ground_y(block_pos.0.y, chunk_min_y, chunk_height);
-
-                            // Seed heightmaps and fill below-surface with stone so
-                            // pieces that carve through solid terrain have material
-                            let ground = surface_y as i16;
-                            chunk.flat_surface_height_map = [ground; 256];
-                            chunk.flat_ocean_floor_height_map = [ground; 256];
-                            chunk.flat_motion_blocking_height_map = [ground; 256];
-                            chunk.flat_motion_blocking_no_leaves_height_map = [ground; 256];
-
-                            for x in 0..CHUNK_DIM {
-                                for z in 0..CHUNK_DIM {
-                                    for y in chunk_min_y..surface_y {
-                                        chunk.set_block_state(x, y, z, Block::STONE.default_state);
-                                    }
-                                    chunk.set_block_state(
-                                        x,
-                                        surface_y,
-                                        z,
-                                        Block::GRASS_BLOCK.default_state,
-                                    );
-                                }
-                            }
-
-                            let chunk_box = BlockBox::new(
-                                cx << 4,
-                                chunk_min_y,
-                                cz << 4,
-                                (cx << 4) + CHUNK_DIM - 1,
-                                chunk_min_y + chunk_height - 1,
-                                (cz << 4) + CHUNK_DIM - 1,
-                            );
-
-                            let snapshot =
-                                snapshot_blocks(&chunk, cx, cz, chunk_min_y, chunk_height);
-
-                            let mut rng = RandomGenerator::Legacy(LegacyRand::from_seed(
-                                chunk_population_seed(cx, cz, seed),
-                            ));
-
-                            for piece in &mut collector.pieces {
-                                if piece.bounding_box().intersects(&chunk_box) {
-                                    piece.place(
-                                        &mut chunk,
-                                        &reg,
-                                        &mut rng,
-                                        seed as i64,
-                                        &chunk_box,
-                                    );
-                                    if let Some(pool_piece) =
-                                        piece.as_any().downcast_ref::<PoolElementStructurePiece>()
-                                    {
-                                        pool_piece.place_feature(&mut chunk, &reg, &mut rng);
-                                    }
-                                }
-                            }
-
-                            apply_delta(
-                                &chunk,
-                                &snapshot,
-                                cx,
-                                cz,
-                                chunk_min_y,
-                                chunk_height,
-                                &mut placer,
-                            );
-
-                            for nbt in chunk.pending_block_entities.drain(..) {
-                                placer.block_entity_nbts.push(nbt);
-                            }
-                        }
-                    }
-                }
-
-                (piece_count, placer)
-            }
+        let portal = world.level.world_portal.load_full();
+        let Some(portal) = portal.as_ref() else {
+            return Err(STRUCTURE_FAILED.create_without_context());
         };
-
-        placer.finalize();
-        context
-            .world()
-            .queue_block_updates(&placer.changed_positions);
-        context.world().flush_block_updates();
+        // Jigsaw pieces are placed with `UPDATE_KNOWN_SHAPE`, the others are not.
+        let known_shape = Structure::get(&key).structure_type == StructureType::Jigsaw;
+        let mut random = level_random();
+        for z in min.y..=max.y {
+            for x in min.x..=max.x {
+                let mut cache = generation_cache(world, Vector2::new(x, z))?;
+                ProtoChunk::share_region_heights(&mut cache);
+                start
+                    .collector
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .generate_in_chunk(&mut cache, &**portal, &mut random, seed);
+                cache.apply_structure(known_shape, false);
+            }
+        }
 
         context.source.send_feedback(
             pumpkin_macros::translate_cross!(
                 translation::java::COMMANDS_PLACE_STRUCTURE_SUCCESS,
                 translation::bedrock::COMMANDS_PLACE_SUCCESS,
-                TextComponent::text(structure_name),
-                TextComponent::text(block_pos.0.x.to_string()),
-                TextComponent::text(block_pos.0.y.to_string()),
-                TextComponent::text(block_pos.0.z.to_string())
+                TextComponent::text(name),
+                TextComponent::text(pos.0.x.to_string()),
+                TextComponent::text(pos.0.y.to_string()),
+                TextComponent::text(pos.0.z.to_string())
             ),
             true,
         );
-
         Ok(1)
     }
 }
 
-struct PlaceFeatureExecutor;
+/// The optional arguments of `/place template` the executed form has; each needs those before it.
+#[derive(Clone, Copy, Default)]
+struct PlaceTemplateExecutor {
+    pos: bool,
+    rotation: bool,
+    mirror: bool,
+    integrity: bool,
+    seed: bool,
+    strict: bool,
+}
 
-impl CommandExecutor for PlaceFeatureExecutor {
+impl CommandExecutor for PlaceTemplateExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        let feature_id = context.get_argument::<Identifier>("feature")?;
-        let feature_name = feature_id.to_string();
-
-        let key = PlacedFeatureKey::from_name(&feature_name)
-            .ok_or_else(|| unknown_feature(&feature_name))?;
-
-        let placed = PLACED_FEATURES
-            .get(&key)
-            .ok_or_else(|| unknown_feature(&feature_name))?;
-
-        let configured = match &placed.feature {
-            Feature::Named(name) => CONFIGURED_FEATURES
-                .get(name)
-                .ok_or_else(|| unknown_feature(&feature_name))?,
-            Feature::Inlined(f) => f.as_ref(),
+        let name = context.get_argument::<String>("template")?.clone();
+        let pos = position(context, self.pos.then_some("pos"))?;
+        let rotation = if self.rotation {
+            TemplateRotationArgumentType::get(context, "rotation")?
+        } else {
+            Rotation::None
+        };
+        let mirror = if self.mirror {
+            TemplateMirrorArgumentType::get(context, "mirror")?
+        } else {
+            Mirror::None
+        };
+        let integrity = if self.integrity {
+            FloatArgumentType::get(context, "integrity")?
+        } else {
+            1.0
+        };
+        let seed = if self.seed {
+            IntegerArgumentType::get(context, "seed")?
+        } else {
+            0
         };
 
-        let block_pos = BlockPosArgumentType::get_block_pos(context, "pos").unwrap_or_else(|_| {
-            let p = context.source.position;
-            BlockPos::new(p.x as i32, p.y as i32, p.z as i32)
-        });
+        let world = context.world();
+        let template = load_or_cache_structure_template(world, &name).ok_or_else(|| {
+            TEMPLATE_NOT_FOUND.create_without_context(TextComponent::text(name.clone()))
+        })?;
+        let chunk = pos.chunk_position();
+        check_loaded(
+            world,
+            chunk,
+            Vector2::new(
+                (pos.0.x + template.size.x) >> 4,
+                (pos.0.z + template.size.z) >> 4,
+            ),
+        )?;
 
-        let world_gen = context.world().level.world_gen();
-        let cx = block_pos.0.x >> 4;
-        let cz = block_pos.0.z >> 4;
-        let mut chunk = ProtoChunk::new(cx, cz, &world_gen);
-        let generation_bottom_y = chunk.generation_bottom_y();
-        let generation_height = chunk.generation_height();
-        let chunk_min_y = chunk.bottom_y() as i32;
-        let chunk_height = chunk.height() as i32;
-        let surface_y = ground_y(block_pos.0.y, chunk_min_y, chunk_height);
-
-        let ground = surface_y as i16;
-        chunk.flat_surface_height_map = [ground; 256];
-        chunk.flat_ocean_floor_height_map = [ground; 256];
-        chunk.flat_motion_blocking_height_map = [ground; 256];
-        chunk.flat_motion_blocking_no_leaves_height_map = [ground; 256];
-
-        // Feature generation runs against a synthetic solid terrain, not the
-        // live chunk. Features that depend on existing air, caves, or fluids
-        // may therefore differ from normal world generation.
-        for x in 0..CHUNK_DIM {
-            for z in 0..CHUNK_DIM {
-                for y in chunk_min_y..surface_y {
-                    chunk.set_block_state(x, y, z, Block::STONE.default_state);
-                }
-                chunk.set_block_state(x, surface_y, z, Block::GRASS_BLOCK.default_state);
-            }
+        let mut settings = StructurePlaceSettings::new()
+            .set_mirror(mirror)
+            .set_rotation(rotation)
+            .set_known_shape(self.strict);
+        if integrity < 1.0 {
+            settings = settings
+                .add_processor(StructureProcessor::BlockRot {
+                    integrity,
+                    rottable_blocks: None,
+                })
+                .set_shared_random(true);
         }
-
-        let snapshot = snapshot_blocks(&chunk, cx, cz, chunk_min_y, chunk_height);
-
-        let reg = CommandBlockRegistry;
-        let seed = hash_block_pos(block_pos.0.x, block_pos.0.y, block_pos.0.z) as u64;
-        let mut random = RandomGenerator::Legacy(LegacyRand::from_seed(seed));
-
-        configured.generate(
-            &mut chunk,
-            &reg,
-            generation_bottom_y,
-            generation_height,
-            key,
+        let mut random = RandomGenerator::Legacy(LegacyRand::from_seed(create_structure_seed(
+            i64::from(seed),
+        )));
+        let mut cache = generation_cache(world, chunk)?;
+        if !place_template_with_options(
+            &mut RegionPlacer(&mut cache),
+            &template,
+            pos.0,
+            &settings,
             &mut random,
-            block_pos,
-        );
-
-        let mut placer = WorldBlockPlacer::new(context.world());
-        apply_delta(
-            &chunk,
-            &snapshot,
-            cx,
-            cz,
-            chunk_min_y,
-            chunk_height,
-            &mut placer,
-        );
-
-        for nbt in chunk.pending_block_entities.drain(..) {
-            placer.block_entity_nbts.push(nbt);
+            TemplatePlacement {
+                reference: pos.0,
+                level_seed: world.level.seed.0 as i64,
+                skip_air: false,
+                // Only pool elements turn jigsaw blocks into their final state.
+                keep_jigsaws: true,
+            },
+        ) {
+            return Err(TEMPLATE_FAILED.create_without_context());
         }
-
-        placer.finalize();
-        context
-            .world()
-            .queue_block_updates(&placer.changed_positions);
-        context.world().flush_block_updates();
+        cache.apply_structure(self.strict, self.strict);
 
         context.source.send_feedback(
             pumpkin_macros::translate_cross!(
-                translation::java::COMMANDS_PLACE_FEATURE_SUCCESS,
+                translation::java::COMMANDS_PLACE_TEMPLATE_SUCCESS,
                 translation::bedrock::COMMANDS_PLACE_SUCCESS,
-                TextComponent::text(feature_name),
-                TextComponent::text(block_pos.0.x.to_string()),
-                TextComponent::text(block_pos.0.y.to_string()),
-                TextComponent::text(block_pos.0.z.to_string())
+                TextComponent::text(name),
+                TextComponent::text(pos.0.x.to_string()),
+                TextComponent::text(pos.0.y.to_string()),
+                TextComponent::text(pos.0.z.to_string())
             ),
             true,
         );
-
         Ok(1)
     }
 }
 
-fn snapshot_blocks(
-    chunk: &ProtoChunk,
-    cx: i32,
-    cz: i32,
-    min_y: i32,
-    height: i32,
-) -> Vec<BlockStateId> {
-    let mut snap = Vec::with_capacity((CHUNK_DIM * height * CHUNK_DIM) as usize);
-    for x in 0..CHUNK_DIM {
-        for y in min_y..min_y + height {
-            for z in 0..CHUNK_DIM {
-                snap.push(chunk.get_block_state(&Vector3::new((cx << 4) + x, y, (cz << 4) + z)));
-            }
-        }
-    }
-    snap
-}
-
-fn apply_delta(
-    chunk: &ProtoChunk,
-    snapshot: &[BlockStateId],
-    cx: i32,
-    cz: i32,
-    min_y: i32,
-    height: i32,
-    placer: &mut WorldBlockPlacer<'_>,
-) {
-    // The synthetic chunk is seeded with terrain so structure pieces can carve
-    // against it. Applying the delta therefore intentionally propagates air
-    // changes too, which can replace real terrain where a piece carved that
-    // synthetic stone.
-    let mut idx = 0usize;
-    for x in 0..CHUNK_DIM {
-        for y in min_y..min_y + height {
-            for z in 0..CHUNK_DIM {
-                let pos = Vector3::new((cx << 4) + x, y, (cz << 4) + z);
-                let new_id = chunk.get_block_state(&pos);
-                if new_id != snapshot[idx] {
-                    placer.set_block_state(&pos, new_id.to_state());
-                }
-                idx += 1;
-            }
-        }
-    }
+fn template_pool_argument() -> RegistryIdArgumentType {
+    RegistryIdArgumentType::with_names(
+        JavaClientArgumentType::ResourceKey {
+            identifier: Identifier::vanilla_static("worldgen/template_pool"),
+        },
+        || {
+            pumpkin_world::generation::structure::template::all_pool_names()
+                .iter()
+                .map(|name| format!("minecraft:{name}"))
+                .collect()
+        },
+        &["minecraft:village/plains/houses"],
+    )
 }
 
 pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistry) {
@@ -725,42 +423,67 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
         PermissionDefault::Op(PermissionLvl::Two),
     ));
 
+    let template = PlaceTemplateExecutor::default();
+    let at_pos = PlaceTemplateExecutor {
+        pos: true,
+        ..template
+    };
+    let rotated = PlaceTemplateExecutor {
+        rotation: true,
+        ..at_pos
+    };
+    let mirrored = PlaceTemplateExecutor {
+        mirror: true,
+        ..rotated
+    };
+    let with_integrity = PlaceTemplateExecutor {
+        integrity: true,
+        ..mirrored
+    };
+    let seeded = PlaceTemplateExecutor {
+        seed: true,
+        ..with_integrity
+    };
+    let strict = PlaceTemplateExecutor {
+        strict: true,
+        ..seeded
+    };
+
+    let seed_argument = argument("seed", IntegerArgumentType::any())
+        .executes(seeded)
+        .then(literal("strict").executes(strict));
+    let integrity_argument = argument("integrity", FloatArgumentType::new(0.0, 1.0))
+        .executes(with_integrity)
+        .then(seed_argument);
+    let mirror_argument = argument("mirror", TemplateMirrorArgumentType)
+        .executes(mirrored)
+        .then(integrity_argument);
+    let rotation_argument = argument("rotation", TemplateRotationArgumentType)
+        .executes(rotated)
+        .then(mirror_argument);
+
     dispatcher.register(
         command("place", DESCRIPTION)
             .requires(PERMISSION)
             .then(
-                literal("template").then(
-                    argument("template", TemplateNameArgumentType)
-                        .executes(PlaceTemplateExecutor)
+                literal("feature").then(
+                    argument("feature", RegistryIdArgumentType::feature())
+                        .executes(PlaceFeatureExecutor(None))
                         .then(
-                            argument("pos", BlockPosArgumentType).executes(PlaceTemplateExecutor),
+                            argument("pos", BlockPosArgumentType)
+                                .executes(PlaceFeatureExecutor(Some("pos"))),
                         ),
                 ),
             )
             .then(
                 literal("jigsaw").then(
-                    argument(
-                        "pool",
-                        RegistryIdArgumentType::with_names(
-                            JavaClientArgumentType::ResourceKey {
-                                identifier: Identifier::vanilla_static("worldgen/template_pool"),
-                            },
-                            || {
-                                pumpkin_world::generation::structure::template::all_pool_names()
-                                    .iter()
-                                    .map(|name| format!("minecraft:{name}"))
-                                    .collect()
-                            },
-                            &["minecraft:village/plains/houses"],
-                        ),
-                    )
-                    .then(
+                    argument("pool", template_pool_argument()).then(
                         argument("target", IdentifierArgumentType).then(
                             argument("max_depth", IntegerArgumentType::new(1, 20))
-                                .executes(PlaceJigsawExecutor)
+                                .executes(PlaceJigsawExecutor(None))
                                 .then(
-                                    argument("pos", BlockPosArgumentType)
-                                        .executes(PlaceJigsawExecutor),
+                                    argument("position", BlockPosArgumentType)
+                                        .executes(PlaceJigsawExecutor(Some("position"))),
                                 ),
                         ),
                     ),
@@ -769,17 +492,22 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
             .then(
                 literal("structure").then(
                     argument("structure", RegistryIdArgumentType::structure())
-                        .executes(PlaceStructureExecutor)
+                        .executes(PlaceStructureExecutor(None))
                         .then(
-                            argument("pos", BlockPosArgumentType).executes(PlaceStructureExecutor),
+                            argument("pos", BlockPosArgumentType)
+                                .executes(PlaceStructureExecutor(Some("pos"))),
                         ),
                 ),
             )
             .then(
-                literal("feature").then(
-                    argument("feature", RegistryIdArgumentType::placed_feature())
-                        .executes(PlaceFeatureExecutor)
-                        .then(argument("pos", BlockPosArgumentType).executes(PlaceFeatureExecutor)),
+                literal("template").then(
+                    argument("template", TemplateNameArgumentType)
+                        .executes(template)
+                        .then(
+                            argument("pos", BlockPosArgumentType)
+                                .executes(at_pos)
+                                .then(rotation_argument),
+                        ),
                 ),
             ),
     );

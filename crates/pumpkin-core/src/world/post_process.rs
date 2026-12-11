@@ -40,7 +40,7 @@ impl World {
         }
     }
 
-    fn post_process_block(self: &Arc<Self>, position: &BlockPos) {
+    pub(super) fn post_process_block(self: &Arc<Self>, position: &BlockPos) {
         let (block, state_id) = self.get_block_and_state_id(position);
         let fluid = Fluid::from_state_id(state_id).unwrap_or(&Fluid::EMPTY);
         if fluid.id != Fluid::EMPTY.id

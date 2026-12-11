@@ -50,6 +50,7 @@ pub fn build_enum() -> TokenStream {
 
     let mut from_name_arms = Vec::new();
     let mut to_name_arms = Vec::new();
+    let all_names = json.keys().map(|name| format!("minecraft:{name}"));
 
     let variants: Vec<TokenStream> = json
         .iter()
@@ -86,6 +87,10 @@ pub fn build_enum() -> TokenStream {
                 match self {
                     #(#to_name_arms)*
                 }
+            }
+
+            pub const fn all_names() -> &'static [&'static str] {
+                &[#(#all_names),*]
             }
         }
     }
