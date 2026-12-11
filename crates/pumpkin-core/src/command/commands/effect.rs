@@ -6,9 +6,11 @@ use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry
 use pumpkin_util::text::TextComponent;
 
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
+use crate::command::argument_types::argument_type::ArgumentType;
 use crate::command::argument_types::core::bool::BoolArgumentType;
 use crate::command::argument_types::core::integer::IntegerArgumentType;
 use crate::command::argument_types::entity::EntityArgumentType;
+use crate::command::argument_types::resource::MOB_EFFECT_ARGUMENT;
 use crate::command::argument_types::resource_or_tag::{
     ERROR_UNKNOWN_TAG, MOB_EFFECT_REGISTRY, ResourceOrTag, ResourceOrTagArgument,
 };
@@ -17,6 +19,8 @@ use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
+use crate::command::suggestion::provider::{SuggestionProvider, SuggestionProviderResult};
+use crate::command::suggestion::suggestions::SuggestionsBuilder;
 use crate::entity::EntityBase;
 
 const DESCRIPTION: &str = "Adds or removes the status effects of players and other entities.";
@@ -78,6 +82,27 @@ fn get_effects(context: &CommandContext) -> Result<Vec<&'static StatusEffect>, C
         return Err(ERROR_NO_EFFECTS.create_without_context());
     }
     Ok(effects)
+}
+
+/// Vanilla `ResourceOrTagArgument.listSuggestions`: the tags and then the effects. The tags
+/// only exist in datapacks, so the client has to ask for them.
+struct EffectSuggestions;
+
+impl SuggestionProvider for EffectSuggestions {
+    fn suggest(
+        &self,
+        context: &CommandContext,
+        builder: SuggestionsBuilder,
+    ) -> SuggestionProviderResult {
+        let tags = context
+            .server()
+            .datapack_manager
+            .get_tags_for_category("mob_effect");
+        MOB_EFFECT_ARGUMENT.list_suggestions(
+            context,
+            builder.filter_and_suggest_iter(tags.into_keys().map(|tag| format!("#{tag}"))),
+        )
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -393,6 +418,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
     let give_node = literal("give").then(
         argument("targets", EntityArgumentType::Entities).then(
             argument("effect", ResourceOrTagArgument(MOB_EFFECT_REGISTRY.clone()))
+                .suggests(EffectSuggestions)
                 .executes(GiveExecutor {
                     duration: Duration::Default,
                     has_amplifier: false,
@@ -410,6 +436,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                 .executes(ClearExecutor(ClearMode::TargetsAll))
                 .then(
                     argument("effect", ResourceOrTagArgument(MOB_EFFECT_REGISTRY.clone()))
+                        .suggests(EffectSuggestions)
                         .executes(ClearExecutor(ClearMode::TargetsSpecific)),
                 ),
         );
