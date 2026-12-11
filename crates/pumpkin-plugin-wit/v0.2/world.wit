@@ -712,6 +712,7 @@ interface %world {
         small-fireball,
         trident,
         wind-charge,
+        ice-ball,
     }
 
     /// Represents a living entity with health, combat stats, attributes, and equipment (mobs, players, armor stands).

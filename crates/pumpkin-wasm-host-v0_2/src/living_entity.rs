@@ -385,6 +385,7 @@ impl HostLivingEntity for PluginHostState {
             K::SmallFireball => LaunchKind::SmallFireball,
             K::Trident => LaunchKind::Trident,
             K::WindCharge => LaunchKind::WindCharge,
+            K::IceBall => LaunchKind::IceBall,
         };
         let velocity = velocity.map(crate::events::from_wasm_position);
         launch_projectile(shooter.as_ref(), kind, None, velocity)
