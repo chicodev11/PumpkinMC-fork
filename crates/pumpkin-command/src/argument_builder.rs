@@ -252,7 +252,7 @@ macro_rules! impl_boilerplate_argument_builder {
                 "Cannot add a CommandDetachedNode as a child of a builder"
             );
 
-            self.common.arguments.insert(node.name(), node);
+            DetachedNode::add_to(node, &mut self.common.arguments);
             self
         }
 
@@ -532,6 +532,17 @@ mod test {
 
         let node = builder.build();
         assert_eq!(node.children.len(), 26);
+    }
+
+    #[test]
+    fn children_with_the_same_name_are_merged() {
+        let node = command::<DummySource>("item", "A test command")
+            .then(literal("replace").then(literal("entity")))
+            .then(literal("replace").then(literal("block")))
+            .build();
+        assert_eq!(node.children.len(), 1);
+        let replace = node.children["replace"].clone().decompose();
+        assert_eq!(replace.children.len(), 2);
     }
 
     #[test]

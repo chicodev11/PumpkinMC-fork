@@ -7,6 +7,7 @@ use crate::source::{CommandSource, DummySource};
 use crate::suggestion::provider::SuggestionProvider;
 use rustc_hash::FxHashMap;
 use std::borrow::Cow;
+use std::collections::hash_map::Entry;
 use std::num::NonZero;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -232,6 +233,30 @@ impl<S: CommandSource> DetachedNode<S> {
                 redirect: node.redirect,
                 meta: NodeMetadata::Argument(node.meta),
             },
+        }
+    }
+
+    /// Adds `node` to `children`. Like `CommandNode.addChild`, a node whose name is already there
+    /// is merged into the existing one.
+    pub(crate) fn add_to(node: Self, children: &mut FxHashMap<String, Self>) {
+        match children.entry(node.name()) {
+            Entry::Vacant(entry) => {
+                entry.insert(node);
+            }
+            Entry::Occupied(entry) => {
+                let (existing, existing_children) = match entry.into_mut() {
+                    Self::Literal(node) => (&mut node.owned, &mut node.children),
+                    Self::Command(node) => (&mut node.owned, &mut node.children),
+                    Self::Argument(node) => (&mut node.owned, &mut node.children),
+                };
+                let node = node.decompose();
+                if node.owned.command.is_some() {
+                    existing.command = node.owned.command;
+                }
+                for child in node.children.into_values() {
+                    Self::add_to(child, existing_children);
+                }
+            }
         }
     }
 
