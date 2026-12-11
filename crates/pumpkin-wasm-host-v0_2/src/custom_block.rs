@@ -349,6 +349,67 @@ impl Host for PluginHostState {
         ))
     }
 
+    fn set_bedrock_item(
+        &mut self,
+        id: String,
+        definition: crate::pumpkin::plugin::custom_block::BedrockItemDefinition,
+    ) -> wasmtime::Result<Result<(), String>> {
+        if custom_block::is_frozen() {
+            return Ok(Err(
+                "Bedrock items can only be defined while plugins load".to_string()
+            ));
+        }
+        Ok(pumpkin_data::bedrock_item::set(
+            &id,
+            pumpkin_data::bedrock_item::ItemDefinition {
+                identifier: definition.identifier,
+                icon: definition.icon,
+                display_name: definition.display_name,
+                hand_equipped: definition.hand_equipped,
+                allow_off_hand: definition.allow_off_hand,
+            },
+        ))
+    }
+
+    fn set_bedrock_block(
+        &mut self,
+        id: String,
+        definition: crate::pumpkin::plugin::custom_block::BedrockBlockDefinition,
+    ) -> wasmtime::Result<Result<(), String>> {
+        use pumpkin_data::bedrock_block::{BlockDefinition, Material, StateLook};
+        let states = definition
+            .states
+            .into_iter()
+            .map(|look| StateLook {
+                geometry: look.geometry,
+                materials: look
+                    .materials
+                    .into_iter()
+                    .map(|material| {
+                        (
+                            material.instance,
+                            Material {
+                                texture: material.texture,
+                                render_method: material.render_method,
+                                ambient_occlusion: material.ambient_occlusion,
+                                face_dimming: material.face_dimming,
+                            },
+                        )
+                    })
+                    .collect(),
+                rotation: look.rotation.into(),
+            })
+            .collect();
+        Ok(pumpkin_data::bedrock_block::set(
+            &id,
+            BlockDefinition {
+                identifier: definition.identifier,
+                display_name: definition.display_name,
+                states,
+            },
+        ))
+    }
+
     fn set_client_item_view(
         &mut self,
         key: String,

@@ -657,6 +657,32 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
         Ok(pumpkin_core::net::java::pack_host::unhost(&sha1))
     }
 
+    fn host_bedrock_resource_pack(
+        &mut self,
+        _rep: Resource<Server>,
+        id: WitUuid,
+        version: String,
+        zip: Vec<u8>,
+        required: bool,
+    ) -> wasmtime::Result<Result<(), String>> {
+        Ok(pumpkin_core::net::bedrock::pack_host::host(
+            WitUuid::from_wit(&id),
+            version,
+            zip,
+            required,
+        ))
+    }
+
+    fn unhost_bedrock_resource_pack(
+        &mut self,
+        _rep: Resource<Server>,
+        id: WitUuid,
+    ) -> wasmtime::Result<bool> {
+        Ok(pumpkin_core::net::bedrock::pack_host::unhost(
+            WitUuid::from_wit(&id),
+        ))
+    }
+
     fn register_advancement(
         &mut self,
         _rep: Resource<Server>,

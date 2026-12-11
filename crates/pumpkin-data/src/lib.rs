@@ -11,6 +11,8 @@
     clippy::panic
 )]
 
+#[cfg(feature = "block")]
+pub mod bedrock_block;
 pub mod block_remap;
 #[cfg(feature = "block")]
 pub mod custom_block;
@@ -33,6 +35,8 @@ pub mod item;
 #[cfg(feature = "item")]
 pub mod item_stack;
 
+#[cfg(feature = "item")]
+pub mod bedrock_item;
 #[cfg(feature = "item")]
 pub mod custom_item;
 

@@ -153,6 +153,8 @@ pub struct CustomStateInfo {
     pub suffocates: Option<bool>,
     /// Vanilla `isSignalSource`: redstone wire connects to it.
     pub signal_source: bool,
+    /// Network id of the state's own Bedrock block; 0: Bedrock shows `client_state`.
+    pub bedrock_id: AtomicU32,
 }
 
 impl CustomBlockInfo {
@@ -986,6 +988,7 @@ fn insert_block(
             sounds: state_def.custom_sounds.clone(),
             suffocates: state_def.suffocates,
             signal_source: state_def.signal_source,
+            bedrock_id: AtomicU32::new(0),
         });
     }
     let states: &'static [BlockState] = Box::leak(states.into_boxed_slice());

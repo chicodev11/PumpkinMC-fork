@@ -108,7 +108,9 @@ use pumpkin_inventory::screen_handler::InventoryPlayer;
 use pumpkin_inventory::{Clearable, Inventory};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::bedrock::client::set_actor_data::{CSetActorData, PropertySyncData};
-use pumpkin_protocol::bedrock::client::start_game::{CStartGame, ServerTelemetryData};
+use pumpkin_protocol::bedrock::client::start_game::{
+    BlockProperty, CStartGame, ServerTelemetryData,
+};
 use pumpkin_protocol::java::client::play::{
     CBlockUpdate, CDisguisedChatMessage, CExplosion, CRespawn, CSetBlockDestroyStage, CWorldEvent,
     PlayerSpawnData,
@@ -4084,6 +4086,7 @@ impl World {
             return;
         };
 
+        let custom_blocks = pumpkin_data::bedrock_block::start_game_entries();
         let start_game = CStartGame {
             entity_id: VarLong(runtime_id as _),
             runtime_entity_id: VarULong(runtime_id),
@@ -4106,7 +4109,10 @@ impl World {
             server_authoritative_block_breaking: true,
             current_level_time: self.get_world_age() as _,
             enchantment_seed: VarInt(0),
-            block_properties: Vec::new(),
+            block_properties: custom_blocks
+                .iter()
+                .map(|(name, properties)| BlockProperty::new(name.clone(), properties.clone()))
+                .collect(),
             multiplayer_correlation_id: self.uuid.to_string(),
             enable_itemstack_net_manager: true,
             server_version: "Pumpkin Rust Server".to_string(),
@@ -4150,6 +4156,25 @@ impl World {
                     }),
                     component_data: b.definition_components.into(),
                 })
+                .chain(
+                    pumpkin_data::bedrock_item::registry_items(
+                        custom_blocks.into_iter().map(|(name, _)| name),
+                    )
+                    .into_iter()
+                    .map(|item| ItemData {
+                        item_name: item.identifier,
+                        item_id: item.runtime_id,
+                        is_component_based: item.components.is_some(),
+                        // Data driven, or none for the item forms of blocks.
+                        item_version: VarInt(if item.components.is_some() { 1 } else { 2 }),
+                        component_data: pumpkin_nbt::Nbt::new(
+                            String::new(),
+                            item.components.unwrap_or_default(),
+                        )
+                        .write_bedrock()
+                        .into(),
+                    }),
+                )
                 .collect::<Vec<_>>(),
         };
         if let Ok(data) = client.serialize_packet(&item_registry) {

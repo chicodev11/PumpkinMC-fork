@@ -57,7 +57,7 @@ impl BedrockClient {
                 debug!("Bedrock: SResourcePackResponse::STATUS_HAVE_ALL_PACKS");
                 let br_config = &server.advanced_config.resource_pack.bedrock;
                 // Convert your config packs into protocol stack entries
-                let resource_packs = if br_config.enabled {
+                let mut resource_packs: Vec<_> = if br_config.enabled {
                     br_config
                         .packs
                         .iter()
@@ -70,9 +70,16 @@ impl BedrockClient {
                 } else {
                     Vec::new()
                 };
+                let hosted = crate::net::bedrock::pack_host::packs();
+                resource_packs.extend(hosted.iter().map(|pack| PackInstanceId {
+                    pack_id: pack.uuid.to_string(),
+                    version: pack.version.clone(),
+                    sub_pack_name: String::new(),
+                }));
 
                 self.enqueue_client_packet(&CResourcePackStackPacket {
-                    texture_pack_required: br_config.force,
+                    texture_pack_required: br_config.force
+                        || hosted.iter().any(|pack| pack.required),
                     texture_pack_list: resource_packs,
                     base_game_version: CURRENT_BEDROCK_MC_VERSION.to_string(),
                     experiments: Experiments {
@@ -109,15 +116,25 @@ impl BedrockClient {
 
     async fn handle_status_send_packs(&self, pack_ids: &[String], server: &Arc<Server>) {
         let br_config = &server.advanced_config.resource_pack.bedrock;
-        if !br_config.enabled {
-            tracing::warn!(
-                "Bedrock: Client requested packs but Bedrock resource packs are disabled"
-            );
-            return;
-        }
+        let config_packs = if br_config.enabled {
+            br_config.packs.as_slice()
+        } else {
+            &[]
+        };
 
         for requested_id in pack_ids {
-            let matching_pack = br_config.packs.iter().find(|p| {
+            if let Some(pack) = crate::net::bedrock::pack_host::find(requested_id) {
+                self.send_pack_info(
+                    requested_id,
+                    pack.uuid,
+                    &pack.version,
+                    false,
+                    pack.data.clone(),
+                )
+                .await;
+                continue;
+            }
+            let matching_pack = config_packs.iter().find(|p| {
                 p.uuid.to_string().eq_ignore_ascii_case(requested_id)
                     || format!("{}_{}", p.uuid, p.version).eq_ignore_ascii_case(requested_id)
             });
@@ -188,14 +205,34 @@ impl BedrockClient {
             }
         };
 
-        let file_hash = Sha256::digest(&data).to_vec();
+        self.send_pack_info(
+            requested_id,
+            pack.uuid,
+            &pack.version,
+            pack.addon_pack,
+            Arc::new(data),
+        )
+        .await;
+
+        true
+    }
+
+    async fn send_pack_info(
+        &self,
+        requested_id: &str,
+        uuid: uuid::Uuid,
+        version: &str,
+        addon_pack: bool,
+        data: Arc<Vec<u8>>,
+    ) {
+        let file_hash = Sha256::digest(data.as_slice()).to_vec();
         let total_size = data.len() as u64;
         let chunk_count = if total_size == 0 {
             0
         } else {
             ((total_size - 1) / u64::from(BEDROCK_PACK_CHUNK_SIZE) + 1) as u32
         };
-        let pack_type = if pack.addon_pack {
+        let pack_type = if addon_pack {
             CResourcePackDataInfo::TYPE_ADDON
         } else {
             CResourcePackDataInfo::TYPE_RESOURCES
@@ -206,7 +243,7 @@ impl BedrockClient {
             chunk_size: BEDROCK_PACK_CHUNK_SIZE,
             chunk_count,
             total_size,
-            data: Arc::new(data),
+            data,
         };
 
         {
@@ -215,8 +252,8 @@ impl BedrockClient {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             lock.insert(requested_id.to_string(), streaming_pack.clone());
-            lock.insert(pack.uuid.to_string(), streaming_pack.clone());
-            lock.insert(format!("{}_{}", pack.uuid, pack.version), streaming_pack);
+            lock.insert(uuid.to_string(), streaming_pack.clone());
+            lock.insert(format!("{uuid}_{version}"), streaming_pack);
         };
 
         self.enqueue_client_packet(&CResourcePackDataInfo {
@@ -229,8 +266,6 @@ impl BedrockClient {
             pack_type,
         })
         .await;
-
-        true
     }
 
     pub async fn handle_resource_pack_chunk_request(

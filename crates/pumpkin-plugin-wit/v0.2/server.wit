@@ -512,6 +512,15 @@ interface server {
         /// Stops hosting a pack by its SHA-1; returns whether it was hosted.
         unhost-resource-pack: func(sha1: string) -> bool;
 
+        /// Offers a Bedrock resource pack (a zip or mcpack) to every Bedrock player who joins from
+        /// now on, next to the packs of the config, and sends it over the game connection. `id`
+        /// and `version` (`1.0.0`) must be those of the `header` in its `manifest.json`. A pack
+        /// with the same id is replaced. Players who refuse a `required` pack cannot join.
+        host-bedrock-resource-pack: func(id: uuid, version: string, zip: list<u8>, required: bool) -> result<_, string>;
+
+        /// Stops offering a Bedrock resource pack; returns whether it was hosted.
+        unhost-bedrock-resource-pack: func(id: uuid) -> bool;
+
         /// Adds an advancement without a datapack, or replaces one this server's plugins added.
         /// Online players get their advancement screen resent at once.
         register-advancement: func(definition: advancement-definition) -> result<_, string>;

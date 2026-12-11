@@ -29,6 +29,7 @@ pub fn register(id: &str, stack: ItemStack) -> Result<(), String> {
     }
     let mut template = stack;
     template.item_count = 1;
+    crate::bedrock_item::set_template(id, Some(&template));
     if let Some(rule) = RULES
         .write()
         .unwrap_or_else(PoisonError::into_inner)
@@ -45,6 +46,7 @@ pub fn register(id: &str, stack: ItemStack) -> Result<(), String> {
 
 /// Removes the item `id`. Returns whether it existed.
 pub fn unregister(id: &str) -> bool {
+    crate::bedrock_item::set_template(id, None);
     RULES
         .write()
         .unwrap_or_else(PoisonError::into_inner)
@@ -156,7 +158,7 @@ fn holds(actual: &NbtCompound, expected: &NbtCompound) -> bool {
 
 /// Whether `stack` is the custom item made from `template`: the same item holding all of the
 /// template's custom data, or, for a template without any, all of its components.
-fn is_made_from(stack: &ItemStack, template: &ItemStack) -> bool {
+pub(crate) fn is_made_from(stack: &ItemStack, template: &ItemStack) -> bool {
     use crate::data_component_impl::CustomDataImpl;
     if stack.is_empty() || stack.item.id != template.item.id || template.patch.is_empty() {
         return false;

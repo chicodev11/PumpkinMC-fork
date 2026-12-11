@@ -28,6 +28,20 @@ fn bedrock_item_nbt(stack: &ItemStack) -> Nbt {
     Nbt::default()
 }
 
+/// The Bedrock item a stack is shown as: its id, aux value and block runtime id. Custom items with
+/// a Bedrock definition have their own item.
+fn bedrock_item_ids(stack: &ItemStack) -> Option<(i16, u32, u16)> {
+    if let Some(id) = pumpkin_data::bedrock_item::runtime_id(stack) {
+        return Some((id, 0, 0));
+    }
+    let mapping = JavaToBedrockItemMapping::from_java_item_id(stack.get_item().id)?;
+    Some((
+        mapping.bedrock_item.id,
+        mapping.bedrock_data,
+        mapping.bedrock_block_state,
+    ))
+}
+
 /// Describes a network item stack transmitted over the wire in Bedrock packets.
 ///
 /// Contains the item runtime ID, count, aux/metadata value, block runtime state,
@@ -156,19 +170,18 @@ impl From<&ItemStack> for NetworkItemDescriptor {
         if stack.is_empty() {
             Self::default()
         } else {
-            JavaToBedrockItemMapping::from_java_item_id(stack.get_item().id).map_or(
-                Self::default(),
-                |mapping| Self {
-                    id: VarInt::from(mapping.bedrock_item.id),
+            bedrock_item_ids(stack).map_or(Self::default(), |(id, aux_value, block_runtime_id)| {
+                Self {
+                    id: VarInt::from(id),
                     stack_size: stack.item_count as u16,
-                    aux_value: VarUInt(mapping.bedrock_data),
-                    block_runtime_id: VarInt::from(mapping.bedrock_block_state),
+                    aux_value: VarUInt(aux_value),
+                    block_runtime_id: VarInt::from(block_runtime_id),
                     nbt_data: bedrock_item_nbt(stack),
                     place_on_blocks: Vec::default(),
                     destroy_blocks: Vec::default(),
                     shield_blocking_tick: 0,
-                },
-            )
+                }
+            })
         }
     }
 }
@@ -269,20 +282,19 @@ impl From<&ItemStack> for ItemStackWrapper {
         if stack.is_empty() {
             Self::default()
         } else {
-            JavaToBedrockItemMapping::from_java_item_id(stack.get_item().id).map_or(
-                Self::default(),
-                |mapping| Self {
-                    id: mapping.bedrock_item.id,
+            bedrock_item_ids(stack).map_or(Self::default(), |(id, aux_value, block_runtime_id)| {
+                Self {
+                    id,
                     stack_size: stack.item_count as u16,
-                    aux_value: VarUInt(mapping.bedrock_data),
-                    block_runtime_id: VarInt::from(mapping.bedrock_block_state),
+                    aux_value: VarUInt(aux_value),
+                    block_runtime_id: VarInt::from(block_runtime_id),
                     nbt_data: bedrock_item_nbt(stack),
                     place_on_blocks: Vec::default(),
                     destroy_blocks: Vec::default(),
                     shield_blocking_tick: 0,
                     net_id: Some(stack.uid),
-                },
-            )
+                }
+            })
         }
     }
 }
@@ -368,22 +380,19 @@ impl From<&ItemStack> for NetworkItemStackDescriptor {
         if stack.is_empty() {
             Self::default()
         } else {
-            JavaToBedrockItemMapping::from_java_item_id(stack.get_item().id).map_or(
-                Self::default(),
-                |mapping| {
-                    // Empty NBT followed by empty can-place and can-destroy lists.
-                    let extra_data = vec![0; 10];
+            bedrock_item_ids(stack).map_or(Self::default(), |(id, aux_value, block_runtime_id)| {
+                // Empty NBT followed by empty can-place and can-destroy lists.
+                let extra_data = vec![0; 10];
 
-                    Self {
-                        id: mapping.bedrock_item.id,
-                        stack_size: stack.item_count as u16,
-                        aux_value: VarUInt(mapping.bedrock_data),
-                        block_runtime_id: VarUInt(mapping.bedrock_block_state as u32),
-                        extra_data,
-                        net_id: Some(stack.uid),
-                    }
-                },
-            )
+                Self {
+                    id,
+                    stack_size: stack.item_count as u16,
+                    aux_value: VarUInt(aux_value),
+                    block_runtime_id: VarUInt(u32::from(block_runtime_id)),
+                    extra_data,
+                    net_id: Some(stack.uid),
+                }
+            })
         }
     }
 }

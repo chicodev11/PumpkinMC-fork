@@ -150,8 +150,21 @@ impl BedrockClient {
             }
         }
 
+        let hosted = crate::net::bedrock::pack_host::packs();
+        entries.extend(hosted.iter().map(|pack| PackInfoData {
+            pack_id_version: PackIdVersion::new(pack.uuid, pack.version.clone()),
+            pack_size: pack.data.len() as u64,
+            cdn_url: String::new(),
+            content_key: String::new(),
+            subpack_name: String::new(),
+            content_identity: String::new(),
+            has_scripts: false,
+            is_addon_pack: false,
+            is_ray_tracing_capable: false,
+        }));
+
         let packs_info = CResourcePacksInfo {
-            resource_pack_required: br_config.force,
+            resource_pack_required: br_config.force || hosted.iter().any(|pack| pack.required),
             has_addon_packs: false,
             has_scripts: false,
             force_disable_vibrant_visuals: false,

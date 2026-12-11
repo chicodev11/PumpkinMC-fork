@@ -70,6 +70,7 @@ use tokio_util::{sync::CancellationToken, task::TaskTracker};
 pub mod blob_cache;
 pub mod level_chunk;
 pub mod login;
+pub mod pack_host;
 pub mod versions;
 use self::level_chunk::CLevelChunk;
 use self::nethernet::NetherNetSession;

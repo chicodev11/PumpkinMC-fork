@@ -509,6 +509,63 @@ interface custom-block {
     /// an unknown id or item.
     set-recipe-substitute: func(id: string, items: list<string>) -> result<_, string>;
 
+    /// What Bedrock players see for a custom item. The stack size, durability, armour slot and
+    /// points, food, cooldown, glint and bow use come from the registered stack.
+    record bedrock-item-definition {
+        /// The Bedrock item's id (`lantern:ruby`); the `minecraft` namespace is not allowed.
+        identifier: string,
+        /// Short name in the Bedrock resource pack's `textures/item_texture.json`.
+        icon: string,
+        display-name: string,
+        /// Held upright, like a tool.
+        hand-equipped: bool,
+        allow-off-hand: bool,
+    }
+
+    /// Shows Bedrock players the custom item `id` as an item of its own instead of its vanilla
+    /// item. Only allowed during `on-load`; the item itself can be registered later (but before
+    /// players join, who learn its properties then). Stacks are told apart as in
+    /// `set-crafting-remainder`. Textures come from `server.host-bedrock-resource-pack`.
+    set-bedrock-item: func(id: string, definition: bedrock-item-definition) -> result<_, string>;
+
+    /// One texture of a Bedrock block.
+    record bedrock-material {
+        /// The faces or geometry part: `*` (all), `up`, `down`, `north`, `south`, `east`,
+        /// `west`, `side`, or a material instance the geometry names.
+        instance: string,
+        /// Short name in the Bedrock resource pack's `textures/terrain_texture.json`.
+        texture: string,
+        /// `opaque`, `alpha_test` (cut out), `blend` (translucent) or `double_sided`.
+        render-method: string,
+        ambient-occlusion: bool,
+        /// Darker sides, as on normal blocks.
+        face-dimming: bool,
+    }
+
+    /// What one block state looks like to Bedrock players.
+    record bedrock-state-look {
+        /// Geometry id in the Bedrock resource pack (`geometry.ruby_lamp`). None: a full block.
+        geometry: option<string>,
+        materials: list<bedrock-material>,
+        /// Quarter turns around the x, y and z axis.
+        rotation: tuple<s32, s32, s32>,
+    }
+
+    record bedrock-block-definition {
+        /// The Bedrock block's id (`lantern:ruby_ore`); the `minecraft` namespace is not allowed.
+        identifier: string,
+        display-name: option<string>,
+        /// One look per state of the block, in the order of `block-definition.states`, or a
+        /// single one for every state.
+        states: list<bedrock-state-look>,
+    }
+
+    /// Shows Bedrock players the custom block `id` as a block of its own instead of the states'
+    /// `client-state`. Collision (up to 1.5 blocks high), outline (as one box), light, friction
+    /// and mining time come from the registered states; Bedrock players always mine it at the
+    /// speed of a bare hand. Only allowed during `on-load`, after `register-block`.
+    set-bedrock-block: func(id: string, definition: bedrock-block-definition) -> result<_, string>;
+
     /// Registers (or replaces) a loot table from vanilla loot table JSON (the format of
     /// `data/<namespace>/loot_table/*.json`) under `id` (`myplugin:blocks/ruby_ore`). Custom
     /// blocks name it as their `loot-table`; it also works anywhere a loot table id does.

@@ -120,6 +120,14 @@ pub fn remapped_count() -> usize {
 #[inline]
 #[must_use]
 pub fn bedrock_runtime_id(state: BlockStateId) -> u32 {
+    if state.is_custom()
+        && let Some(info) = crate::custom_block::state_info(state)
+    {
+        let own = info.bedrock_id.load(Ordering::Relaxed);
+        if own != 0 {
+            return own;
+        }
+    }
     let shown = BlockStateId::new(client_state(state.as_u16())).unwrap_or(state);
     BlockState::to_be_network_id(shown)
 }
