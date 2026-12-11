@@ -99,7 +99,7 @@ impl Fluid {
     pub fn fluid_state_of(id: BlockStateId) -> (&'static Self, FluidState) {
         let fluid = Self::of_block_state(id);
         // LiquidBlock.getFluidState: LEVEL 0 is the source, 1..=7 flow with amount
-        // 8 - LEVEL, falling LEVELs past 7 hold a non-source amount 8.
+        // 8 - LEVEL, falling LEVEL values past 7 hold a non-source amount 8.
         let state = match FlowingFluidProperties::from_state_id(id, fluid) {
             Some(props) if props.is_source_block() => fluid.default_state(),
             Some(props) => &fluid.states[props.fluid_state_row()],
