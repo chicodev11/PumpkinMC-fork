@@ -19,5 +19,7 @@ impl JavaClient {
                 .movement
                 .store(Vector3::new(0.0, 0.0, 0.0));
         }
+        self.received_position_this_tick
+            .store(false, Ordering::Relaxed);
     }
 }

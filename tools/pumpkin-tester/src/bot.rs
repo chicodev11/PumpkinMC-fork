@@ -19,8 +19,8 @@ use pumpkin_protocol::{
             handshake::SHandShake,
             login::{SLoginAcknowledged, SLoginStart},
             play::{
-                Action, SChatCommand, SConfirmTeleport, SPlayerAction, SPlayerCommand,
-                SPlayerLoaded, SPlayerPosition, SSetHeldItem, SUseItemOn, Status,
+                Action, SChatCommand, SClientTickEnd, SConfirmTeleport, SPlayerAction,
+                SPlayerCommand, SPlayerLoaded, SPlayerPosition, SSetHeldItem, SUseItemOn, Status,
             },
         },
     },
@@ -255,7 +255,9 @@ impl HeadlessBot {
             position,
             collision: u8::from(on_ground),
         })
-        .await
+        .await?;
+        // One position per client tick
+        self.send_packet(&SClientTickEnd).await
     }
 
     pub async fn send_command(&mut self, command: &str) -> Result<(), String> {

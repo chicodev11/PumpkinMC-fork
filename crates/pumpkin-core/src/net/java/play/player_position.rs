@@ -1,15 +1,33 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
 use crate::entity::player::ClientMove;
+use pumpkin_util::version::JavaMinecraftVersion;
 
 impl JavaClient {
+    /// Whether this is the second position of a client tick, which disconnects the client.
+    /// Clients before 26.3 send another one to confirm a teleport.
+    fn has_sent_position(&self) -> bool {
+        let sent = self
+            .received_position_this_tick
+            .swap(true, Ordering::Relaxed)
+            && self.version.load() >= JavaMinecraftVersion::V_26_3;
+        if sent {
+            self.try_kick(&TextComponent::translate_cross(
+                translation::java::MULTIPLAYER_DISCONNECT_INVALID_PLAYER_MOVEMENT,
+                translation::java::MULTIPLAYER_DISCONNECT_INVALID_PLAYER_MOVEMENT,
+                [],
+            ));
+        }
+        sent
+    }
+
     pub fn handle_position(
         &self,
         player: &Arc<Player>,
         server: &Arc<Server>,
         packet: &SPlayerPosition,
     ) {
-        if !player.has_client_loaded() {
+        if self.has_sent_position() || !player.has_client_loaded() {
             return;
         }
         // A movement packet was received this tick — tracked for SClientTickEnd zeroing.
@@ -34,7 +52,7 @@ impl JavaClient {
         server: &Arc<Server>,
         packet: &SPlayerPositionRotation,
     ) {
-        if !player.has_client_loaded() {
+        if self.has_sent_position() || !player.has_client_loaded() {
             return;
         }
         self.received_movement_this_tick
