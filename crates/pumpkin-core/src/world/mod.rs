@@ -6945,16 +6945,7 @@ impl World {
                 != new_block.default_state.block_entity_type
             && let Some(entity) = self.get_block_entity(position)
         {
-            if let Some(custom) = entity
-                .as_any()
-                .downcast_ref::<crate::block::entities::custom::CustomBlockEntity>()
-            {
-                custom.removed();
-            }
-            if !flags.contains(BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK) {
-                entity.on_block_replaced(self, position);
-            }
-            self.remove_block_entity(position);
+            self.remove_replaced_block_entity(entity, position, flags);
         } else if replaced_block_state_id != block_state_id
             && pumpkin_data::custom_block::is_custom_block(new_block.id)
             && let Some(entity) = self.get_block_entity(position)
@@ -8682,6 +8673,25 @@ impl World {
             self.pending_block_entity_migrations
                 .push(block_pos.chunk_position());
         }
+    }
+
+    /// Removes the block entity of a block that was replaced.
+    fn remove_replaced_block_entity(
+        self: &Arc<Self>,
+        entity: Arc<dyn BlockEntity>,
+        position: &BlockPos,
+        flags: BlockFlags,
+    ) {
+        if let Some(custom) = entity
+            .as_any()
+            .downcast_ref::<crate::block::entities::custom::CustomBlockEntity>()
+        {
+            custom.removed();
+        }
+        if !flags.contains(BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK) {
+            entity.on_block_replaced(self, position);
+        }
+        self.remove_block_entity(position);
     }
 
     pub fn remove_block_entity(&self, block_pos: &BlockPos) {
