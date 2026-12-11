@@ -14,6 +14,7 @@ use crate::entity::projectile::{
     egg::EggEntity,
     ender_pearl::EnderPearlEntity,
     fireball::FireballEntity,
+    ice_ball::IceBallEntity,
     small_fireball::SmallFireballEntity,
     snowball::SnowballEntity,
     splash_potion::SplashPotionEntity,
@@ -27,6 +28,7 @@ use crate::entity::{Entity, EntityBase};
 pub enum LaunchKind {
     Arrow,
     Snowball,
+    IceBall,
     Egg,
     EnderPearl,
     SplashPotion,
@@ -45,7 +47,7 @@ impl LaunchKind {
             Self::Trident => 2.5,
             Self::SplashPotion => 0.5,
             Self::Fireball | Self::SmallFireball => 1.0,
-            Self::Snowball | Self::Egg | Self::EnderPearl | Self::WindCharge => 1.5,
+            Self::Snowball | Self::IceBall | Self::Egg | Self::EnderPearl | Self::WindCharge => 1.5,
         }
     }
 }
@@ -95,6 +97,11 @@ pub fn launch_projectile(
         }
         LaunchKind::Snowball => {
             let p = SnowballEntity::new_shot(new_entity(&EntityType::SNOWBALL), base);
+            p.thrown.set_velocity_from(pitch, yaw, 0.0, speed, 1.0);
+            Arc::new(p)
+        }
+        LaunchKind::IceBall => {
+            let p = IceBallEntity::new_shot(new_entity(&EntityType::ICE_BALL), base);
             p.thrown.set_velocity_from(pitch, yaw, 0.0, speed, 1.0);
             Arc::new(p)
         }
