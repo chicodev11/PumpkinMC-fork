@@ -13,7 +13,7 @@ pub struct HostedPack {
     pub uuid: Uuid,
     /// `header.version` of the pack's `manifest.json`, with dots.
     pub version: String,
-    pub data: Arc<Vec<u8>>,
+    pub data: Arc<[u8]>,
     /// Players who refuse it cannot join.
     pub required: bool,
 }
@@ -36,7 +36,7 @@ pub fn host(uuid: Uuid, version: String, zip: Vec<u8>, required: bool) -> Result
     hosted.push(Arc::new(HostedPack {
         uuid,
         version,
-        data: Arc::new(zip),
+        data: zip.into(),
         required,
     }));
     Ok(())

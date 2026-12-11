@@ -18,8 +18,9 @@ pub enum PopulatorStage {
     Features,
 }
 
-/// Runs on the center chunk of `cache`; may place blocks (vanilla or custom states). In the
-/// features stage the cache also holds the chunk's neighbours, which may be written too.
+/// Runs on the center chunk of `cache`; may place blocks (vanilla or custom states).
+///
+/// In the features stage the cache also holds the chunk's neighbours, which may be written too.
 /// `world_name` is the generating world's, empty when it is not known.
 pub trait ChunkPopulator: Send + Sync {
     fn populate(&self, stage: PopulatorStage, world_name: &str, cache: &mut Cache);

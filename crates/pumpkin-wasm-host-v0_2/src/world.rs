@@ -3964,8 +3964,9 @@ impl pumpkin_world::generation::populator::ChunkPopulator for WasmChunkPopulator
         world_name: &str,
         cache: &mut GenerationCacheRegion,
     ) {
-        let world_name = (!world_name.is_empty()).then(|| Arc::from(world_name));
         use pumpkin_world::generation::populator::PopulatorStage;
+
+        let world_name = (!world_name.is_empty()).then(|| Arc::from(world_name));
         let mid = ((cache.size * cache.size) >> 1) as usize;
         let chunk_stage = cache.chunks[mid].get_proto_chunk().stage;
         match stage {

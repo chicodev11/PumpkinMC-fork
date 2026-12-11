@@ -210,7 +210,7 @@ impl BedrockClient {
             pack.uuid,
             &pack.version,
             pack.addon_pack,
-            Arc::new(data),
+            data.into(),
         )
         .await;
 
@@ -223,9 +223,9 @@ impl BedrockClient {
         uuid: uuid::Uuid,
         version: &str,
         addon_pack: bool,
-        data: Arc<Vec<u8>>,
+        data: Arc<[u8]>,
     ) {
-        let file_hash = Sha256::digest(data.as_slice()).to_vec();
+        let file_hash = Sha256::digest(&data).to_vec();
         let total_size = data.len() as u64;
         let chunk_count = if total_size == 0 {
             0

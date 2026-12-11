@@ -60,6 +60,7 @@ impl std::fmt::Display for GetBlockError {
 
 pub trait WorldPortalExt: Send + Sync {
     /// The name of the world being generated, or an empty string when there is none.
+    #[expect(clippy::unnecessary_literal_bound)]
     fn world_name(&self) -> &str {
         ""
     }

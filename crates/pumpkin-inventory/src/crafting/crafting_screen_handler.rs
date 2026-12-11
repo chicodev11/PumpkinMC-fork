@@ -717,7 +717,7 @@ fn is_symmetrical_horizontally(pattern: &[&str]) -> bool {
 }
 
 /// Checks if a crafting recipe matches the current inventory state.
-#[expect(clippy::too_many_lines)]
+#[expect(clippy::too_many_lines, clippy::too_many_arguments)]
 fn recipe_matches(
     recipe: GenericRecipe<'_>,
     input_height: usize,
@@ -864,17 +864,17 @@ fn recipe_matches(
             }
             let mut found_input: Option<ItemStack> = None;
             let mut mat_seen: u8 = 0;
-            for i in 0..inventory.size() {
+            for (i, substitutes) in substitutes.iter().enumerate() {
                 let slot = inventory.get_stack(i);
                 if slot.is_empty() {
                     continue;
                 }
-                if input.match_item_or(slot.item, &substitutes[i]) {
+                if input.match_item_or(slot.item, substitutes) {
                     if found_input.is_some() {
                         return None;
                     }
                     found_input = Some(slot);
-                } else if material.match_item_or(slot.item, &substitutes[i]) {
+                } else if material.match_item_or(slot.item, substitutes) {
                     mat_seen = mat_seen.saturating_add(1);
                     if mat_seen > max_mat {
                         return None;

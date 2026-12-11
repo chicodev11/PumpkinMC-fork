@@ -394,7 +394,7 @@ impl ToFromWasmEvent
     fn from_wasm_event(event: Event, _state: &mut PluginHostState) -> Self {
         // v0.1 events carry no world, so only `apply_wasm_event` can take one back.
         drop(event);
-        unreachable!("entities load events are applied in place")
+        panic!("entities load events are applied in place")
     }
 
     fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {
@@ -420,7 +420,7 @@ impl ToFromWasmEvent
     fn from_wasm_event(event: Event, _state: &mut PluginHostState) -> Self {
         // v0.1 events carry no world, so only `apply_wasm_event` can take one back.
         drop(event);
-        unreachable!("entities unload events are applied in place")
+        panic!("entities unload events are applied in place")
     }
 
     fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {
