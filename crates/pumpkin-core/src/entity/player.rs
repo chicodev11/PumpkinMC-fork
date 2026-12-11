@@ -7244,7 +7244,7 @@ impl Player {
 
         let gamemode = self.gamemode.load();
         let server = world.server.upgrade();
-        if self.cannot_mine_block(server.as_deref(), block, gamemode) {
+        if self.cannot_mine_block(server.as_deref(), &world, position, state.id, gamemode) {
             return false;
         }
 
@@ -7302,9 +7302,12 @@ impl Player {
     pub(crate) fn cannot_mine_block(
         &self,
         server: Option<&Server>,
-        block: &Block,
+        world: &World,
+        position: &BlockPos,
+        state_id: pumpkin_data::BlockStateId,
         gamemode: GameMode,
     ) -> bool {
+        let block = Block::from_state_id(state_id);
         let held = self.inventory().held_item();
         let can_mine_item = server.is_none_or(|s| s.item_registry.can_mine(held.item, self));
         // Vanilla `destroyBlock`: a `GameMasterBlock` needs `canUseGameMasterBlocks`.
@@ -7328,7 +7331,9 @@ impl Player {
             || (gamemode == GameMode::Adventure
                 && !held
                     .get_data_component::<pumpkin_data::data_component_impl::CanBreakImpl>()
-                    .is_some_and(|c| c.matches_block(block)))
+                    .is_some_and(|c| {
+                        c.matches_block(state_id, &|| world.get_block_entity_nbt(position))
+                    }))
     }
 
     /// The id under which Pumpkin will store it's `mining_efficiency` modifier value

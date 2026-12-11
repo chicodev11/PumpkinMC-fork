@@ -233,8 +233,8 @@ pub fn place_template_with_options(
     for block in blocks {
         let palette_entry = &block.state;
 
-        // Structure blocks are data markers.
-        if palette_entry.name == "minecraft:structure_block" {
+        // Structure blocks are data markers, except for `/place template` and features.
+        if !placement.keep_jigsaws && palette_entry.name == "minecraft:structure_block" {
             continue;
         }
 

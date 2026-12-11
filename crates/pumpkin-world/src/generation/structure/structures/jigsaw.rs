@@ -995,12 +995,14 @@ fn pool_element_processors(
     projection: JigsawProjection,
 ) -> Vec<crate::generation::structure::template::processor::StructureProcessor> {
     use crate::generation::structure::template::processor::{HeightmapType, StructureProcessor};
-    let mut processors = match processor_list {
-        ProcessorListRef::Named(name) => {
-            crate::generation::structure::template::processor::load_processor_list(name).to_vec()
-        }
-        ProcessorListRef::Empty => Vec::new(),
-    };
+    let mut processors = vec![StructureProcessor::ignore_structure_blocks()];
+    if let ProcessorListRef::Named(name) = processor_list {
+        processors.extend(
+            crate::generation::structure::template::processor::load_processor_list(name)
+                .iter()
+                .cloned(),
+        );
+    }
     if projection == JigsawProjection::TerrainMatching {
         processors.push(StructureProcessor::Gravity {
             heightmap: HeightmapType::WorldSurfaceWg,

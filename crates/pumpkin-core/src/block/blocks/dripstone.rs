@@ -263,7 +263,7 @@ impl BlockBehaviour for DripstoneBlock {
         if projectile_entity.entity_type == &EntityType::TRIDENT
             && projectile_entity.velocity.load().length() > TRIDENT_BREAK_MIN_SPEED
             && may_interact(args.projectile, args.world, args.position)
-            && may_break(args.projectile, args.world)
+            && may_break(args.projectile, args.world, args.position)
         {
             args.world
                 .break_block(args.position, None, BlockFlags::NOTIFY_ALL);

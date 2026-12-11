@@ -9,7 +9,11 @@ use crate::entity::player::Player;
 use crate::entity::{Entity, EntityBase};
 use crate::world::World;
 use crate::world::game_event::GameEventContext;
+use pumpkin_data::BlockStateId;
+use pumpkin_data::data_component_impl::{CanBreakImpl, DataComponentImpl};
 use pumpkin_data::game_event::GameEvent;
+use pumpkin_data::item_stack::ItemStack;
+use pumpkin_util::math::position::BlockPos;
 
 /// Vanilla `EntityReference`: an entity known by UUID, found in any dimension.
 #[derive(Default)]
@@ -120,6 +124,8 @@ pub struct ProjectileOwner {
     has_been_shot: AtomicBool,
     /// Not saved, so a reload can deflect off the same entity again.
     last_deflected_by: AtomicCell<Option<i32>>,
+    /// The `can_break` component of the item it was shot from.
+    can_break: Mutex<Option<CanBreakImpl>>,
 }
 
 impl ProjectileOwner {
@@ -130,7 +136,30 @@ impl ProjectileOwner {
             left_owner: AtomicBool::new(false),
             has_been_shot: AtomicBool::new(false),
             last_deflected_by: AtomicCell::new(None),
+            can_break: Mutex::new(None),
         }
+    }
+
+    /// For a projectile that keeps the item it was shot from (arrows and tridents).
+    #[must_use]
+    pub fn with_item(owner: Option<&Entity>, item: &ItemStack) -> Self {
+        let new = Self::new(owner);
+        *new.can_break.lock().unwrap_or_else(PoisonError::into_inner) =
+            item.get_data_component::<CanBreakImpl>().cloned();
+        new
+    }
+
+    /// Whether the item it was shot from lets it break the block in adventure mode.
+    #[must_use]
+    pub fn item_can_break(&self, world: &World, pos: &BlockPos) -> bool {
+        self.can_break
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .is_some_and(|can_break| {
+                let state: BlockStateId = world.get_block_state_id(pos);
+                can_break.matches_block(state, &|| world.get_block_entity_nbt(pos))
+            })
     }
 
     #[must_use]
@@ -140,6 +169,7 @@ impl ProjectileOwner {
             left_owner: AtomicBool::new(false),
             has_been_shot: AtomicBool::new(false),
             last_deflected_by: AtomicCell::new(None),
+            can_break: Mutex::new(None),
         }
     }
 
@@ -231,6 +261,13 @@ impl ProjectileOwner {
             nbt.put_bool("LeftOwner", true);
         }
         nbt.put_bool("HasBeenShot", self.has_been_shot.load(Relaxed));
+        if let Some(can_break) = &*self
+            .can_break
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+        {
+            nbt.put("can_break", can_break.write_data());
+        }
     }
 
     /// Updates only the keys present, so a partial read keeps the rest.
@@ -244,6 +281,12 @@ impl ProjectileOwner {
             self.has_been_shot
                 .store(nbt.get_bool("HasBeenShot").unwrap_or(false), Relaxed);
         }
+        if let Some(can_break) = nbt.get("can_break") {
+            *self
+                .can_break
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = CanBreakImpl::read_data(can_break);
+        }
     }
 
     /// Resets the removed keys to vanilla's defaults.
@@ -253,6 +296,12 @@ impl ProjectileOwner {
                 "Owner" => self.owner.clear(),
                 "LeftOwner" => self.left_owner.store(false, Relaxed),
                 "HasBeenShot" => self.has_been_shot.store(false, Relaxed),
+                "can_break" => {
+                    *self
+                        .can_break
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner) = None;
+                }
                 _ => {}
             }
         }

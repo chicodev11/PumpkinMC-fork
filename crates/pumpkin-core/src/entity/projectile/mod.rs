@@ -529,9 +529,10 @@ pub fn may_interact(projectile: &dyn EntityBase, world: &World, pos: &BlockPos) 
         || world.level_info.load().game_rules.mob_griefing
 }
 
-/// Whether the projectile may break blocks it hits. Projectiles carry no `can_break` predicate, so an adventure mode owner can't break anything.
+/// Vanilla `mayBreak`: whether the projectile may break the block it hits. In adventure mode the
+/// item it was shot from has to allow it.
 #[must_use]
-pub fn may_break(projectile: &dyn EntityBase, world: &World) -> bool {
+pub fn may_break(projectile: &dyn EntityBase, world: &World, pos: &BlockPos) -> bool {
     if !projectile
         .get_entity()
         .entity_type
@@ -543,6 +544,12 @@ pub fn may_break(projectile: &dyn EntityBase, world: &World) -> bool {
             .projectiles_can_break_blocks
     {
         return false;
+    }
+    if projectile
+        .get_projectile_owner()
+        .is_some_and(|owner| owner.item_can_break(world, pos))
+    {
+        return true;
     }
     let owner = projectile
         .get_projectile_owner()

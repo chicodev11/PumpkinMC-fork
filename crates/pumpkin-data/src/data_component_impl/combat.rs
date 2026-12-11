@@ -1,5 +1,6 @@
 use super::Digest;
 use crate::Block;
+use crate::BlockStateId;
 use crate::Enchantment;
 use crate::attributes::Attributes;
 use crate::damage::DamageType;
@@ -311,24 +312,67 @@ impl DataComponentImpl for EnchantmentsImpl {
     default_impl!(Enchantments);
 }
 
-fn block_predicate_matches(predicate: &NbtTag, block: &Block) -> bool {
+/// Vanilla `AdventureModePredicate.test`; `block_entity` is only called when a predicate has NBT.
+fn block_predicate_matches(
+    predicate: &NbtTag,
+    state_id: BlockStateId,
+    block_entity: &dyn Fn() -> Option<NbtCompound>,
+) -> bool {
     match predicate {
         NbtTag::Compound(c) => {
             if let Some(list) = c.get_list("predicates") {
-                return list.iter().any(|p| block_predicate_matches(p, block));
+                return list
+                    .iter()
+                    .any(|p| block_predicate_matches(p, state_id, block_entity));
             }
-            if let Some(blocks_tag) = c.get("blocks") {
-                IDSet::<Block>::read(blocks_tag).is_some_and(|idset| match &idset {
+            let block = Block::from_state_id(state_id);
+            let blocks_match = c.get("blocks").is_none_or(|blocks| {
+                IDSet::<Block>::read(blocks).is_some_and(|idset| match &idset {
                     IDSet::Tag(tag) => block.is_tagged_with(tag).unwrap_or(false),
                     IDSet::IDs(blocks) => blocks.iter().any(|b| b.id == block.id),
                 })
-            } else {
-                true
-            }
+            });
+            blocks_match
+                && c.get_compound("state")
+                    .is_none_or(|state| state_properties_match(state, block, state_id))
+                && c.get_compound("nbt").is_none_or(|expected| {
+                    block_entity().is_some_and(|actual| actual.holds_all_of(expected))
+                })
         }
-        NbtTag::List(list) => list.iter().any(|p| block_predicate_matches(p, block)),
+        NbtTag::List(list) => list
+            .iter()
+            .any(|p| block_predicate_matches(p, state_id, block_entity)),
         _ => false,
     }
+}
+
+/// Vanilla `StatePropertiesPredicate.matches`: exact values, or `min` and `max` of a number.
+fn state_properties_match(expected: &NbtCompound, block: &Block, state_id: BlockStateId) -> bool {
+    if expected.child_tags.is_empty() {
+        return true;
+    }
+    if block.property_slots.is_empty() {
+        return false;
+    }
+    expected.child_tags.iter().all(|(key, expected)| {
+        block
+            .property_values(state_id)
+            .find(|property| property.key_str() == key.as_ref())
+            .is_some_and(|actual| {
+                let actual = actual.value_str();
+                if let Some(expected) = expected.extract_string() {
+                    return actual == expected;
+                }
+                let (Some(range), Ok(actual)) =
+                    (expected.extract_compound(), actual.parse::<i32>())
+                else {
+                    return false;
+                };
+                let bound = |name: &str| range.get_string(name).map(str::parse::<i32>);
+                bound("min").is_none_or(|min| min.is_ok_and(|min| actual >= min))
+                    && bound("max").is_none_or(|max| max.is_ok_and(|max| actual <= max))
+            })
+    })
 }
 
 /// An adventure-mode block predicate, kept as its raw NBT (a compound or list)
@@ -346,8 +390,12 @@ impl CanPlaceOnImpl {
     }
 
     #[must_use]
-    pub fn matches_block(&self, block: &Block) -> bool {
-        block_predicate_matches(&self.predicate, block)
+    pub fn matches_block(
+        &self,
+        state_id: BlockStateId,
+        block_entity: &dyn Fn() -> Option<NbtCompound>,
+    ) -> bool {
+        block_predicate_matches(&self.predicate, state_id, block_entity)
     }
 }
 impl DataComponentImpl for CanPlaceOnImpl {
@@ -372,8 +420,12 @@ impl CanBreakImpl {
     }
 
     #[must_use]
-    pub fn matches_block(&self, block: &Block) -> bool {
-        block_predicate_matches(&self.predicate, block)
+    pub fn matches_block(
+        &self,
+        state_id: BlockStateId,
+        block_entity: &dyn Fn() -> Option<NbtCompound>,
+    ) -> bool {
+        block_predicate_matches(&self.predicate, state_id, block_entity)
     }
 }
 impl DataComponentImpl for CanBreakImpl {

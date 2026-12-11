@@ -87,7 +87,13 @@ impl JavaClient {
                     }
 
                     let gamemode = player.gamemode.load();
-                    let cannot_mine = player.cannot_mine_block(Some(server), block, gamemode);
+                    let cannot_mine = player.cannot_mine_block(
+                        Some(server),
+                        &world,
+                        &position,
+                        state.id,
+                        gamemode,
+                    );
                     if cannot_mine {
                         player.try_send_client_packet(&CBlockUpdate::new(
                             position,
@@ -274,7 +280,13 @@ impl JavaClient {
                     let speed = block::calc_block_breaking(player, state, block);
                     if state.is_air()
                         || speed <= 0.0
-                        || player.cannot_mine_block(Some(server), block, gamemode)
+                        || player.cannot_mine_block(
+                            Some(server),
+                            &world,
+                            &location,
+                            state.id,
+                            gamemode,
+                        )
                     {
                         player.stop_mining();
                         self.sync_block_state_to_client(&world, location);

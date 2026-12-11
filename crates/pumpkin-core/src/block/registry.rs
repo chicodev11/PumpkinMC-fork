@@ -799,7 +799,11 @@ impl BlockRegistry {
                     .and_then(|s| {
                         s.get_data_component::<pumpkin_data::data_component_impl::CanPlaceOnImpl>()
                     })
-                    .is_some_and(|comp| comp.matches_block(clicked_block));
+                    .is_some_and(|comp| {
+                        comp.matches_block(world.get_block_state_id(&clicked_block_pos), &|| {
+                            world.get_block_entity_nbt(&clicked_block_pos)
+                        })
+                    });
                 if !can_place {
                     return Err(BlockPlacingError::InvalidGamemode);
                 }

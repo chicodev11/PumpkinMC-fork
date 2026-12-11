@@ -96,7 +96,8 @@ impl TridentEntity {
         entity
             .data
             .store(owner.map_or(0, |o| o.entity_id), Ordering::Relaxed);
-        Self::with_item(entity, ProjectileOwner::new(owner), item_stack, pickup)
+        let owner = ProjectileOwner::with_item(owner, &item_stack);
+        Self::with_item(entity, owner, item_stack, pickup)
     }
 
     pub fn new_shot(
@@ -123,12 +124,8 @@ impl TridentEntity {
                 .fire_blocking(&server, &mut launch_event);
         }
 
-        Self::with_item(
-            entity,
-            ProjectileOwner::new(Some(shooter)),
-            item_stack,
-            pickup,
-        )
+        let owner = ProjectileOwner::with_item(Some(shooter), &item_stack);
+        Self::with_item(entity, owner, item_stack, pickup)
     }
 
     fn with_item(

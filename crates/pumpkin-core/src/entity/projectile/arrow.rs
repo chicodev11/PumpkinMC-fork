@@ -87,7 +87,7 @@ impl ArrowEntity {
     ) -> Self {
         Self {
             entity,
-            owner: ProjectileOwner::new(owner),
+            owner: ProjectileOwner::with_item(owner, item_stack),
             item_stack: RwLock::new(item_stack.copy_with_count(1)),
             base_damage: AtomicU64::new(Self::ARROW_BASE_DAMAGE.to_bits()),
             pickup,
@@ -134,7 +134,7 @@ impl ArrowEntity {
 
         Self {
             entity,
-            owner: ProjectileOwner::new(Some(shooter)),
+            owner: ProjectileOwner::with_item(Some(shooter), item_stack),
             item_stack: RwLock::new(item_stack.copy_with_count(1)),
             base_damage: AtomicU64::new(Self::ARROW_BASE_DAMAGE.to_bits()),
             pickup,
