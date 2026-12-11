@@ -180,6 +180,19 @@ pub struct Server {
     world_info_writer: Arc<dyn WorldInfoWriter>,
 }
 
+/// What clients show for `message` from `sender` in a chat type without a target (the `chat`
+/// decorations of the `chat_type` registry).
+fn decorate_chat(message: &TextComponent, sender: &TextComponent, chat_type: u8) -> TextComponent {
+    use pumpkin_data::world::{EMOTE_COMMAND, RAW, SAY_COMMAND};
+    let key = match chat_type {
+        RAW => return message.clone(),
+        EMOTE_COMMAND => "chat.type.emote",
+        SAY_COMMAND => "chat.type.announcement",
+        _ => "chat.type.text",
+    };
+    TextComponent::translate(key, [sender.clone(), message.clone()])
+}
+
 impl Server {
     /// Creates the server and its default worlds. A new world's spawn search and the default
     /// worlds' init/load events wait for [`Server::finish_world_setup`].
@@ -1185,6 +1198,11 @@ impl Server {
         let mut event = ServerBroadcastEvent::new(message.clone(), sender_name.clone());
         self.plugin_manager.fire_blocking(self, &mut event);
         if !event.cancelled {
+            // Vanilla `logChatMessage`; these messages never carry a signature.
+            info!(
+                "[Not Secure] {}",
+                decorate_chat(&event.message, &event.sender, chat_type).to_pretty_console()
+            );
             for world in self.worlds.load().iter() {
                 world.broadcast_message(&event.message, &event.sender, chat_type, target_name);
             }
