@@ -569,6 +569,25 @@ impl NbtTag {
             _ => None,
         }
     }
+
+    /// Vanilla `NbtUtils.compareNbt` with partial lists: compounds may have more entries than
+    /// `expected`, and every element of an expected list must match some element of this one.
+    #[must_use]
+    pub fn holds_all_of(&self, expected: &Self) -> bool {
+        match (self, expected) {
+            (Self::Compound(actual), Self::Compound(expected)) => actual.holds_all_of(expected),
+            (Self::List(actual), Self::List(expected)) => {
+                if expected.is_empty() {
+                    return actual.is_empty();
+                }
+                actual.len() >= expected.len()
+                    && expected
+                        .iter()
+                        .all(|tag| actual.iter().any(|value| value.holds_all_of(tag)))
+            }
+            (actual, expected) => actual == expected,
+        }
+    }
 }
 
 impl From<&str> for NbtTag {

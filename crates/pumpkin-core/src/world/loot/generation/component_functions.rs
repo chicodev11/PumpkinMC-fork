@@ -29,7 +29,7 @@ use crate::command::{
     string_reader::StringReader,
 };
 use crate::entity::EntityBase;
-use crate::world::loot::predicates::json_to_nbt;
+use pumpkin_command::component_predicate::json_to_nbt;
 
 /// Vanilla `ContainerComponentManipulator.setContents`: `items` replace the `component`
 /// (`container`, `bundle_contents` or `charged_projectiles`).

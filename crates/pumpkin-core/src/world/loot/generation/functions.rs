@@ -22,7 +22,8 @@ use pumpkin_util::{
 use serde_json::Value;
 
 use super::Generator;
-use crate::world::loot::predicates::{item_matches, json_to_nbt};
+use crate::world::loot::predicates::item_matches;
+use pumpkin_command::component_predicate::json_to_nbt;
 
 type Levels = Vec<(&'static Enchantment, i32)>;
 

@@ -158,7 +158,8 @@ fn holds(actual: &NbtCompound, expected: &NbtCompound) -> bool {
 
 /// Whether `stack` is the custom item made from `template`: the same item holding all of the
 /// template's custom data, or, for a template without any, all of its components.
-pub(crate) fn is_made_from(stack: &ItemStack, template: &ItemStack) -> bool {
+#[must_use]
+pub fn is_made_from(stack: &ItemStack, template: &ItemStack) -> bool {
     use crate::data_component_impl::CustomDataImpl;
     if stack.is_empty() || stack.item.id != template.item.id || template.patch.is_empty() {
         return false;

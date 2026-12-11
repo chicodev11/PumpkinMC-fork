@@ -12,7 +12,6 @@ use crate::world::World;
 use pumpkin_data::Advancement;
 use pumpkin_data::entity::EntityType;
 use pumpkin_nbt::compound::NbtCompound;
-use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::GameMode;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::bounds::{DoubleBounds, FloatDegreeBounds, IntBounds};
@@ -417,48 +416,6 @@ impl RotationType {
     }
 }
 
-fn matches_nbt(expected: &NbtTag, actual: &NbtTag) -> bool {
-    match (expected, actual) {
-        (NbtTag::Compound(expected_comp), NbtTag::Compound(actual_comp)) => {
-            for (key, expected_val) in &expected_comp.child_tags {
-                if let Some(actual_val) = actual_comp.child_tags.get(key) {
-                    if !matches_nbt(expected_val, actual_val) {
-                        return false;
-                    }
-                } else {
-                    return false;
-                }
-            }
-            true
-        }
-        (NbtTag::List(expected_list), NbtTag::List(actual_list)) => {
-            for expected_val in expected_list {
-                if !actual_list
-                    .iter()
-                    .any(|actual_val| matches_nbt(expected_val, actual_val))
-                {
-                    return false;
-                }
-            }
-            true
-        }
-        (a, b) => a == b,
-    }
-}
-
-fn matches_nbt_compound(expected: &NbtCompound, actual: &NbtCompound) -> bool {
-    for (key, expected_val) in &expected.child_tags {
-        if let Some(actual_val) = actual.child_tags.get(key) {
-            if !matches_nbt(expected_val, actual_val) {
-                return false;
-            }
-        } else {
-            return false;
-        }
-    }
-    true
-}
-
 #[allow(clippy::option_if_let_else)]
 fn entity_actual_name(entity: &dyn EntityBase) -> String {
     if let Some(player) = entity.get_player() {
@@ -570,7 +527,7 @@ impl EntitySelectorPredicate {
             Self::Nbt(expected_nbt, invert) => {
                 let mut actual_nbt = NbtCompound::default();
                 entity.write_nbt(&mut actual_nbt);
-                matches_nbt_compound(expected_nbt, &actual_nbt) ^ invert
+                actual_nbt.holds_all_of(expected_nbt) ^ invert
             }
             Self::Predicate(predicate_id, invert) => {
                 let ent = entity.get_entity();

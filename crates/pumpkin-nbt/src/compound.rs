@@ -440,6 +440,18 @@ impl Display for NbtTag {
     }
 }
 
+impl NbtCompound {
+    /// Whether this compound has every entry of `expected`, see [`NbtTag::holds_all_of`].
+    #[must_use]
+    pub fn holds_all_of(&self, expected: &Self) -> bool {
+        expected.child_tags.iter().all(|(key, expected)| {
+            self.child_tags
+                .get(key)
+                .is_some_and(|actual| actual.holds_all_of(expected))
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -460,6 +472,29 @@ mod tests {
 
     use super::NbtCompound;
     use uuid::Uuid;
+
+    #[test]
+    fn partial_comparison_follows_vanilla() {
+        use crate::tag::NbtTag::{self, Byte, Int, List};
+
+        let compound = |entries: &[(&str, NbtTag)]| {
+            let mut nbt = NbtCompound::new();
+            for (key, tag) in entries {
+                nbt.put(key, tag.clone());
+            }
+            nbt
+        };
+        let actual = compound(&[("a", Int(1)), ("list", List(vec![Int(1), Int(2)]))]);
+        assert!(actual.holds_all_of(&NbtCompound::new()));
+        assert!(actual.holds_all_of(&compound(&[("a", Int(1))])));
+        assert!(actual.holds_all_of(&compound(&[("list", List(vec![Int(2)]))])));
+        assert!(!actual.holds_all_of(&compound(&[("a", Byte(1))])));
+        assert!(!actual.holds_all_of(&compound(&[("b", Int(1))])));
+        // An empty list only matches an empty list.
+        assert!(!actual.holds_all_of(&compound(&[("list", List(vec![]))])));
+        let longer = List(vec![Int(1), Int(1), Int(2)]);
+        assert!(!actual.holds_all_of(&compound(&[("list", longer)])));
+    }
 
     #[test]
     fn uuid_int_array_round_trip() {

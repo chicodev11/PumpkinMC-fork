@@ -2,6 +2,7 @@
 
 pub mod argument_builder;
 pub mod argument_types;
+pub mod component_predicate;
 pub mod context;
 pub mod dispatcher;
 pub mod errors;

@@ -2,12 +2,7 @@ use std::sync::atomic::Ordering;
 
 use pumpkin_data::{
     data_component::DataComponent,
-    data_component_impl::{
-        DataComponentImpl, EnchantmentsImpl, EquipmentSlot,
-        basic::{CustomDataImpl, DamageImpl},
-        combat::StoredEnchantmentsImpl,
-        read_data,
-    },
+    data_component_impl::{EquipmentSlot, read_data},
     item_stack::ItemStack,
 };
 use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
@@ -18,6 +13,7 @@ use serde_json::Value;
 
 use super::slots::{SlotAccess, entity_slot};
 use super::{EntityBase, LootContextParameters, LootEntityTarget, RandomGenerator, Taggable};
+use pumpkin_command::component_predicate::{StackPredicate, json_to_nbt, nbt_predicate};
 
 pub(super) fn matches_entity(
     target: LootEntityTarget,
@@ -228,12 +224,12 @@ fn entity_matches(
                     .is_some_and(|actual| actual == name.strip_prefix("minecraft:").unwrap_or(name))
             }),
             "nbt" => {
-                let Some(expected_tag) = json_to_nbt(expected) else {
+                let Ok(expected) = nbt_predicate(expected) else {
                     return false;
                 };
-                let mut actual_nbt = NbtCompound::new();
-                entity.write_nbt(&mut actual_nbt);
-                matches_nbt(&expected_tag, &NbtTag::Compound(actual_nbt))
+                let mut actual = NbtCompound::new();
+                entity.write_nbt(&mut actual);
+                NbtTag::Compound(actual).holds_all_of(&expected)
             }
             "components" => expected.as_object().is_some_and(|components| {
                 components.iter().all(|(key, expected)| {
@@ -428,66 +424,6 @@ fn get_fishing_hook_in_open_water(entity: &dyn EntityBase) -> Option<bool> {
         .map(crate::entity::projectile::fishing_bobber::FishingBobberEntity::is_open_water_fishing)
 }
 
-pub(super) fn json_to_nbt(value: &Value) -> Option<NbtTag> {
-    Some(match value {
-        Value::Null => return None,
-        Value::Bool(value) => NbtTag::Byte(i8::from(*value)),
-        Value::String(value) => NbtTag::String(value.clone().into()),
-        Value::Number(value) => {
-            if let Some(value) = value.as_i64() {
-                i32::try_from(value).map_or_else(|_| NbtTag::Long(value), NbtTag::Int)
-            } else if value.is_f64() {
-                NbtTag::Double(value.as_f64()?)
-            } else {
-                return None;
-            }
-        }
-        Value::Array(values) => {
-            NbtTag::List(values.iter().map(json_to_nbt).collect::<Option<_>>()?)
-        }
-        Value::Object(values) => {
-            let mut compound = NbtCompound::new();
-            for (key, value) in values {
-                compound.put(key, json_to_nbt(value)?);
-            }
-            NbtTag::Compound(compound)
-        }
-    })
-}
-
-pub(super) fn matches_nbt(expected: &NbtTag, actual: &NbtTag) -> bool {
-    match (expected, actual) {
-        (NbtTag::Compound(expected_comp), NbtTag::Compound(actual_comp)) => {
-            matches_nbt_compound(expected_comp, actual_comp)
-        }
-        (NbtTag::List(expected_list), NbtTag::List(actual_list)) => {
-            for expected_val in expected_list {
-                if !actual_list
-                    .iter()
-                    .any(|actual_val| matches_nbt(expected_val, actual_val))
-                {
-                    return false;
-                }
-            }
-            true
-        }
-        (a, b) => a == b,
-    }
-}
-
-pub(super) fn matches_nbt_compound(expected: &NbtCompound, actual: &NbtCompound) -> bool {
-    for (key, expected_val) in &expected.child_tags {
-        if let Some(actual_val) = actual.child_tags.get(key) {
-            if !matches_nbt(expected_val, actual_val) {
-                return false;
-            }
-        } else {
-            return false;
-        }
-    }
-    true
-}
-
 fn holder_set_matches(expected: &Value, matches: impl Fn(&str) -> bool) -> bool {
     expected.as_str().map_or_else(
         || {
@@ -596,8 +532,8 @@ pub(super) fn matches_block(predicate: &Value, params: &LootContextParameters<'_
                     if let Some(block_entity) = world.get_block_entity(&block_pos) {
                         let mut actual_nbt = NbtCompound::new();
                         block_entity.write_nbt(&mut actual_nbt);
-                        if let Some(expected_tag) = json_to_nbt(expected) {
-                            return matches_nbt(&expected_tag, &NbtTag::Compound(actual_nbt));
+                        if let Ok(expected) = nbt_predicate(expected) {
+                            return NbtTag::Compound(actual_nbt).holds_all_of(&expected);
                         }
                     }
                 }
@@ -615,188 +551,9 @@ pub(super) fn matches_tool(predicate: &Value, params: &LootContextParameters<'_>
     item_matches(tool, predicate)
 }
 
-/// Vanilla `DataComponentPredicate.Type` ids with their own predicate; any other component id
-/// in `predicates` only asks that the stack has the component.
-const COMPONENT_PREDICATE_TYPES: &[&str] = &[
-    "damage",
-    "enchantments",
-    "stored_enchantments",
-    "potion_contents",
-    "custom_data",
-    "container",
-    "bundle_contents",
-    "firework_explosion",
-    "fireworks",
-    "writable_book_content",
-    "written_book_content",
-    "attribute_modifiers",
-    "trim",
-    "jukebox_playable",
-    "villager/variant",
-];
-
-pub(super) fn item_matches(tool: &ItemStack, predicate: &Value) -> bool {
-    let Some(predicate) = predicate.as_object() else {
-        return false;
-    };
-    predicate.iter().all(
-        |(key, expected)| match key.strip_prefix("minecraft:").unwrap_or(key) {
-            "items" => holder_set_matches(expected, |name| {
-                let actual_item = if tool.is_empty() {
-                    &pumpkin_data::item::Item::AIR
-                } else {
-                    tool.item
-                };
-                name.strip_prefix('#').map_or_else(
-                    || actual_item.registry_key == name.strip_prefix("minecraft:").unwrap_or(name),
-                    |tag| actual_item.is_tagged_with(tag) == Some(true),
-                )
-            }),
-            "count" => integer_matches(
-                if tool.is_empty() {
-                    0
-                } else {
-                    i32::from(tool.item_count)
-                },
-                expected,
-            ),
-            "components" => expected.as_object().is_some_and(|components| {
-                components.iter().all(|(key, expected)| {
-                    let Some(component) = DataComponent::try_from_name(key) else {
-                        return false;
-                    };
-                    let Some(actual) = get_item_data_component(tool, component) else {
-                        return false;
-                    };
-                    let Some(tag) = json_to_nbt(expected) else {
-                        return false;
-                    };
-                    read_data(component, &tag)
-                        .is_some_and(|expected| actual.equal(expected.as_ref()))
-                })
-            }),
-            "predicates" => expected.as_object().is_some_and(|predicates| {
-                predicates.iter().all(|(key, requirements)| {
-                    match key.strip_prefix("minecraft:").unwrap_or(key) {
-                        "enchantments" => match_enchantments(tool, requirements, false),
-                        "stored_enchantments" => match_enchantments(tool, requirements, true),
-                        "damage" => match_damage(tool, requirements),
-                        "custom_data" => match_custom_data(tool, requirements),
-                        other if !COMPONENT_PREDICATE_TYPES.contains(&other) => {
-                            // A plain component id: vanilla `AnyValue`, the stack has it.
-                            !tool.is_empty()
-                                && DataComponent::try_from_name(key).is_some_and(|component| {
-                                    get_item_data_component(tool, component).is_some()
-                                })
-                        }
-                        _ => false,
-                    }
-                })
-            }),
-            _ => false,
-        },
-    )
-}
-
-fn get_item_data_component(
-    item: &ItemStack,
-    to_get_id: DataComponent,
-) -> Option<&dyn DataComponentImpl> {
-    for (id, component) in &item.patch {
-        if *id == to_get_id {
-            return component.as_deref();
-        }
-    }
-    for (id, component) in item.item.components {
-        if *id == to_get_id {
-            return Some(*component);
-        }
-    }
-    None
-}
-
-fn match_enchantments(tool: &ItemStack, requirements: &Value, stored: bool) -> bool {
-    if tool.is_empty() {
-        return false;
-    }
-    let enchantments_list: Vec<(&pumpkin_data::enchantment::Enchantment, i32)> = if stored {
-        tool.get_data_component::<StoredEnchantmentsImpl>()
-            .map(|data| data.enchantment.to_vec())
-            .unwrap_or_default()
-    } else {
-        tool.get_data_component::<EnchantmentsImpl>()
-            .map(|data| data.enchantment.to_vec())
-            .unwrap_or_default()
-    };
-
-    let check_requirement = |req: &Value| {
-        let Some(req) = req.as_object() else {
-            return false;
-        };
-        let expected_encs = req.get("enchantments");
-        let expected_levels = req.get("levels");
-
-        enchantments_list.iter().any(|(enchantment, level)| {
-            let enc_matches = expected_encs.is_none_or(|expected| {
-                holder_set_matches(expected, |name| {
-                    name.strip_prefix('#').map_or_else(
-                        || {
-                            enchantment.registry_key()
-                                == name.strip_prefix("minecraft:").unwrap_or(name)
-                        },
-                        |tag| enchantment.is_tagged_with(tag) == Some(true),
-                    )
-                })
-            });
-            let lvl_matches = expected_levels.is_none_or(|lvl| integer_matches(*level, lvl));
-            enc_matches && lvl_matches
-        })
-    };
-
-    requirements.as_array().map_or_else(
-        || {
-            if requirements.is_object() {
-                check_requirement(requirements)
-            } else {
-                false
-            }
-        },
-        |req_array| req_array.iter().all(check_requirement),
-    )
-}
-
-fn match_damage(tool: &ItemStack, requirements: &Value) -> bool {
-    if tool.is_empty() {
-        return false;
-    }
-    let Some(req) = requirements.as_object() else {
-        return false;
-    };
-    let damage_taken = tool
-        .get_data_component::<DamageImpl>()
-        .map_or(0, |d| d.damage);
-    let max_durability = tool.get_max_damage().unwrap_or(0);
-    let durability_left = (max_durability - damage_taken).max(0);
-
-    req.iter()
-        .all(|(k, v)| match k.strip_prefix("minecraft:").unwrap_or(k) {
-            "durability" => integer_matches(durability_left, v),
-            "damage" => integer_matches(damage_taken, v),
-            _ => true,
-        })
-}
-
-fn match_custom_data(tool: &ItemStack, requirements: &Value) -> bool {
-    if tool.is_empty() {
-        return false;
-    }
-    let Some(expected_tag) = json_to_nbt(requirements) else {
-        return false;
-    };
-    let Some(custom_data) = tool.get_data_component::<CustomDataImpl>() else {
-        return false;
-    };
-    matches_nbt(&expected_tag, &NbtTag::Compound(custom_data.data.clone()))
+/// Whether `stack` matches a vanilla `ItemPredicate`; an invalid one matches nothing.
+pub(super) fn item_matches(stack: &ItemStack, predicate: &Value) -> bool {
+    StackPredicate::decode(predicate).is_ok_and(|predicate| predicate.test(stack))
 }
 
 #[allow(clippy::too_many_lines)]

@@ -14,10 +14,11 @@ use serde_json::Value;
 
 use super::LootContextParameters;
 use super::generation::component_functions::{container_items, set_container_component};
-use super::predicates::{context_entity, item_matches};
+use super::predicates::context_entity;
 use crate::entity::EntityBase;
 use crate::entity::mob::equipment::get_equipment_slot_for_item;
 use crate::entity::player::Player;
+use pumpkin_command::component_predicate::StackPredicate;
 
 /// How deep slot sources may nest, so a datapack source that refers to itself ends.
 const MAX_SOURCE_DEPTH: usize = 64;
@@ -481,10 +482,15 @@ type SlotConsumer<'s> = &'s mut dyn FnMut(&dyn SlotAccess);
 pub enum SlotCollection<'a> {
     Slots(Vec<SlotRef<'a>>),
     Concat(Vec<Self>),
-    Filtered(Box<Self>, Value),
+    /// No predicate: the filter was not a valid one, and nothing passes.
+    Filtered(Box<Self>, Option<StackPredicate>),
     Limited(Box<Self>, usize),
     /// The items inside a container component of the items in the slots.
     Contents(Box<Self>, ContainerKind),
+}
+
+fn passes(filter: Option<&StackPredicate>, stack: &ItemStack) -> bool {
+    filter.is_some_and(|filter| filter.test(stack))
 }
 
 impl SlotCollection<'_> {
@@ -498,7 +504,7 @@ impl SlotCollection<'_> {
             Self::Concat(terms) => terms.iter().flat_map(Self::item_copies).collect(),
             Self::Filtered(slots, filter) => {
                 let mut items = slots.item_copies();
-                items.retain(|item| item_matches(item, filter));
+                items.retain(|item| passes(filter.as_ref(), item));
                 items
             }
             Self::Limited(slots, limit) => {
@@ -546,7 +552,7 @@ impl SlotCollection<'_> {
                 .map(|slots| slots.replace_items(items, &mut *select))
                 .sum(),
             Self::Filtered(slots, filter) => slots.replace_items(items, &mut |stack| {
-                item_matches(stack, filter) && select(stack)
+                passes(filter.as_ref(), stack) && select(stack)
             }),
             Self::Limited(slots, limit) => {
                 let mut encountered = 0;
@@ -588,7 +594,7 @@ impl SlotCollection<'_> {
                 }
             }
             Self::Filtered(slots, filter) => slots.modify(consumer, &mut |stack| {
-                item_matches(stack, filter) && select(stack)
+                passes(filter.as_ref(), stack) && select(stack)
             }),
             Self::Limited(slots, limit) => {
                 let mut encountered = 0;
@@ -923,7 +929,9 @@ fn provide<'a>(
         }),
         "filtered" => SlotCollection::Filtered(
             Box::new(inner()),
-            source.get("item_filter").cloned().unwrap_or_default(),
+            source
+                .get("item_filter")
+                .and_then(|filter| StackPredicate::decode(filter).ok()),
         ),
         "limit_slots" => SlotCollection::Limited(
             Box::new(inner()),
