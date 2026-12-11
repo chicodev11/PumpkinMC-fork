@@ -42,7 +42,6 @@ impl BedrockClient {
                     return;
                 };
 
-                let entity = &player.get_entity();
                 // Bedrock messages are never signed, so they are system chat even with
                 // chat reports on (Java secure chat needs a signature).
                 let je_packet = CSystemChatMessage::new(
@@ -57,7 +56,9 @@ impl BedrockClient {
                     packet.filtered_message.map(std::borrow::Cow::into_owned),
                 );
 
-                entity.world.load().broadcast_editioned(&je_packet, &be_packet);
+                for world in server.worlds.load().iter() {
+                    world.broadcast_editioned(&je_packet, &be_packet);
+                }
             }
         }}
     }

@@ -5,7 +5,6 @@ use sha1::Sha1;
 use std::num::NonZero;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
 use thiserror::Error;
 use tracing::{Level, debug, error, info, trace, warn};
 
@@ -17,7 +16,6 @@ use crate::entity::equipment_break_status;
 use crate::entity::player::statistics::StatisticCategory;
 use crate::entity::player::{ChatMode, ChatSession, MINE_BLOCK_EXHAUSTION, Player};
 use crate::error::PumpkinError;
-use crate::log_at_level;
 use crate::net::PlayerConfig;
 use crate::net::java::JavaClient;
 use crate::plugin::player::changed_main_hand::PlayerChangedMainHandEvent;
@@ -72,10 +70,6 @@ use pumpkin_util::{GameMode, text::TextComponent};
 use pumpkin_world::generation::structure::structures::jigsaw::JigsawJointType;
 use pumpkin_world::world::BlockFlags;
 
-/// In secure chat mode, Player will be kicked if they send a chat message with a timestamp that is older than this (in ms)
-/// Vanilla: 2 minutes
-const CHAT_MESSAGE_MAX_AGE: i64 = 1000 * 60 * 2;
-
 #[derive(Debug, Error)]
 pub enum BlockPlacingError {
     BlockOutOfReach,
@@ -122,98 +116,6 @@ impl PumpkinError for BlockPlacingError {
             | Self::InvalidGamemode => None,
             Self::InvalidBlockFace => Some("Invalid block face".into()),
             Self::InvalidHand => Some("Invalid hand".into()),
-        }
-    }
-}
-
-#[derive(Debug, Error)]
-pub enum ChatError {
-    #[error("sent an oversized message")]
-    OversizedMessage,
-    #[error("sent a message with illegal characters")]
-    IllegalCharacters,
-    #[error("sent a chat with invalid/no signature")]
-    UnsignedChat,
-    #[error("has too many unacknowledged chats queued")]
-    TooManyPendingChats,
-    #[error("sent a chat that couldn't be validated")]
-    ChatValidationFailed,
-    #[error("sent a chat with an out of order timestamp")]
-    OutOfOrderChat,
-    #[error("has an expired public key")]
-    ExpiredPublicKey,
-    #[error("attempted to initialize a session with an invalid public key")]
-    InvalidPublicKey,
-}
-
-impl PumpkinError for ChatError {
-    fn is_kick(&self) -> bool {
-        true
-    }
-
-    fn severity(&self) -> Level {
-        Level::WARN
-    }
-
-    fn client_kick_reason(&self) -> Option<String> {
-        match self {
-            Self::OversizedMessage => Some("Chat message too long".into()),
-            Self::IllegalCharacters => Some(
-                TextComponent::translate_cross(
-                    translation::java::MULTIPLAYER_DISCONNECT_ILLEGAL_CHARACTERS,
-                    translation::java::MULTIPLAYER_DISCONNECT_ILLEGAL_CHARACTERS,
-                    [],
-                )
-                .get_text(),
-            ),
-            Self::UnsignedChat => Some(
-                TextComponent::translate_cross(
-                    translation::java::CHAT_DISABLED_MISSINGPROFILEKEY,
-                    translation::java::CHAT_DISABLED_MISSINGPROFILEKEY,
-                    [],
-                )
-                .get_text(),
-            ),
-            Self::TooManyPendingChats => Some(
-                TextComponent::translate_cross(
-                    translation::java::MULTIPLAYER_DISCONNECT_TOO_MANY_PENDING_CHATS,
-                    translation::java::MULTIPLAYER_DISCONNECT_TOO_MANY_PENDING_CHATS,
-                    [],
-                )
-                .get_text(),
-            ),
-            Self::ChatValidationFailed => Some(
-                TextComponent::translate_cross(
-                    translation::java::MULTIPLAYER_DISCONNECT_CHAT_VALIDATION_FAILED,
-                    translation::java::MULTIPLAYER_DISCONNECT_CHAT_VALIDATION_FAILED,
-                    [],
-                )
-                .get_text(),
-            ),
-            Self::OutOfOrderChat => Some(
-                TextComponent::translate_cross(
-                    translation::java::CHAT_DISABLED_OUT_OF_ORDER_CHAT,
-                    translation::java::CHAT_DISABLED_OUT_OF_ORDER_CHAT,
-                    [],
-                )
-                .get_text(),
-            ),
-            Self::ExpiredPublicKey => Some(
-                TextComponent::translate_cross(
-                    translation::java::MULTIPLAYER_DISCONNECT_EXPIRED_PUBLIC_KEY,
-                    translation::java::MULTIPLAYER_DISCONNECT_EXPIRED_PUBLIC_KEY,
-                    [],
-                )
-                .get_text(),
-            ),
-            Self::InvalidPublicKey => Some(
-                TextComponent::translate_cross(
-                    translation::java::MULTIPLAYER_DISCONNECT_INVALID_PUBLIC_KEY_SIGNATURE,
-                    translation::java::MULTIPLAYER_DISCONNECT_INVALID_PUBLIC_KEY_SIGNATURE,
-                    [],
-                )
-                .get_text(),
-            ),
         }
     }
 }

@@ -27,6 +27,9 @@ pub const REQUIRES_ENTITY: CommandErrorType<0> = CommandErrorType::new(
     translation::java::PERMISSIONS_REQUIRES_ENTITY,
 );
 
+/// The signed message arguments of a command, by name.
+pub type SignedArguments = rustc_hash::FxHashMap<String, crate::net::chat::PlayerChatMessage>;
+
 /// Represents a source of a command, which
 /// contains its own state, which could keep track of its:
 /// - position
@@ -64,6 +67,8 @@ pub struct CommandSource {
     /// Vanilla `withMaximumPermission`: permission nodes whose default needs a higher op
     /// level are refused (functions run at most as game masters).
     pub max_permission: Option<pumpkin_util::permission::PermissionLvl>,
+    /// Vanilla `CommandSigningContext`: the message arguments the player signed, by name.
+    pub signed_arguments: Option<Arc<SignedArguments>>,
 }
 
 impl CommandSource {
@@ -93,6 +98,7 @@ impl CommandSource {
             entity_anchor: EntityAnchor::Feet,
             return_mode: false,
             max_permission: None,
+            signed_arguments: None,
         }
     }
 
@@ -122,6 +128,7 @@ impl CommandSource {
             entity_anchor: EntityAnchor::Feet,
             return_mode: false,
             max_permission: None,
+            signed_arguments: None,
         }
     }
 
@@ -153,6 +160,7 @@ impl CommandSource {
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
             max_permission: self.max_permission,
+            signed_arguments: self.signed_arguments,
         }
     }
 
@@ -169,11 +177,12 @@ impl CommandSource {
             name: self.name,
             display_name: self.display_name,
             server: self.server,
-            silent: true,
+            silent: self.silent,
             command_result_taker: self.command_result_taker,
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
             max_permission: self.max_permission,
+            signed_arguments: self.signed_arguments,
         }
     }
 
@@ -197,6 +206,7 @@ impl CommandSource {
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
             max_permission: self.max_permission,
+            signed_arguments: self.signed_arguments,
         }
     }
 
@@ -218,6 +228,7 @@ impl CommandSource {
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
             max_permission: self.max_permission,
+            signed_arguments: self.signed_arguments,
         }
     }
 
@@ -239,6 +250,7 @@ impl CommandSource {
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
             max_permission: self.max_permission,
+            signed_arguments: self.signed_arguments,
         }
     }
 
@@ -268,6 +280,7 @@ impl CommandSource {
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
             max_permission: self.max_permission,
+            signed_arguments: self.signed_arguments,
         }
     }
 
@@ -289,6 +302,7 @@ impl CommandSource {
             entity_anchor: self.entity_anchor,
             return_mode: self.return_mode,
             max_permission: self.max_permission,
+            signed_arguments: self.signed_arguments,
         }
     }
 
@@ -317,6 +331,7 @@ impl CommandSource {
             entity_anchor,
             return_mode: self.return_mode,
             max_permission: self.max_permission,
+            signed_arguments: self.signed_arguments,
         }
     }
 

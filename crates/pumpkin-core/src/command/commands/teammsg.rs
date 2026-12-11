@@ -1,14 +1,19 @@
 use crate::command::argument_builder::{ArgumentBuilder, argument, command};
-use crate::command::argument_types::client_parsed::MessageArgumentType;
-use crate::command::argument_types::core::string::StringArgumentType;
+use crate::command::argument_types::message::MessageArgumentType;
 use crate::command::context::command_context::CommandContext;
 use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::Redirection;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
+use crate::entity::EntityBase;
+use crate::entity::player::Player;
+use crate::net::chat::OutgoingChatMessage;
 use pumpkin_data::translation;
+use pumpkin_data::world::{TEAM_MSG_COMMAND_INCOMING, TEAM_MSG_COMMAND_OUTGOING};
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
+use pumpkin_util::text::click::ClickEvent;
+use pumpkin_util::text::hover::HoverEvent;
 
 const DESCRIPTION: &str = "Sends a message to your team.";
 const PERMISSION: &str = "minecraft:command.teammsg";
@@ -23,65 +28,59 @@ struct TeamMsgCommandExecutor;
 
 impl CommandExecutor for TeamMsgCommandExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        let player = context.source.player_or_err()?;
-        let sender_name = player.gameprofile.name.clone();
-        let world = context.world().clone();
-        let message_text = StringArgumentType::get(context, ARG_MESSAGE)?.to_string();
-        let sender_display_name = context.source.display_name.clone();
-
-        let scoreboard = world
+        let source = &context.source;
+        let entity = source.entity_or_err()?;
+        let entity_id = entity.get_entity().entity_id;
+        let team = context
+            .world()
             .scoreboard
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-        let mut sender_team = None;
-        for team in scoreboard.get_teams().values() {
-            if team.players.contains(&sender_name) {
-                sender_team = Some(team.clone());
-                break;
-            }
-        }
-
-        let Some(team) = sender_team else {
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_entity_team(&entity.get_scoreboard_name())
+            .cloned();
+        let Some(team) = team else {
             return Err(NO_TEAM_ERROR.create_without_context());
         };
 
-        let team_display_name = team.display_name.clone().color_named(team.color);
-        let message_component = TextComponent::text(message_text);
-
-        let online_players = world.players.load();
-        let mut recipients = 0;
-
-        for player in online_players.iter() {
-            if team.players.contains(&player.gameprofile.name) {
-                let msg = if player.gameprofile.name == sender_name {
-                    TextComponent::translate_cross(
-                        translation::java::CHAT_TYPE_TEAM_SENT,
-                        translation::java::CHAT_TYPE_TEAM_SENT,
-                        [
-                            team_display_name.clone(),
-                            sender_display_name.clone(),
-                            message_component.clone(),
-                        ],
-                    )
-                } else {
-                    TextComponent::translate_cross(
-                        translation::java::CHAT_TYPE_TEAM_TEXT,
-                        translation::java::CHAT_TYPE_TEAM_TEXT,
-                        [
-                            team_display_name.clone(),
-                            sender_display_name.clone(),
-                            message_component.clone(),
-                        ],
-                    )
-                };
-
-                player.send_system_message(&msg);
-                recipients += 1;
-            }
+        let is_sender = |player: &Player| player.get_entity().entity_id == entity_id;
+        let receivers: Vec<_> = context
+            .server()
+            .get_all_players()
+            .into_iter()
+            .filter(|player| is_sender(player) || team.players.contains(&player.gameprofile.name))
+            .collect();
+        if receivers.is_empty() {
+            return Ok(0);
         }
 
-        Ok(recipients)
+        let message = MessageArgumentType::resolve_chat_message(context, ARG_MESSAGE)?;
+        let tracked = OutgoingChatMessage::create(message);
+        let team_name = team
+            .formatted_display_name()
+            .hover_event(HoverEvent::show_text(TextComponent::translate(
+                translation::java::CHAT_TYPE_TEAM_HOVER,
+                [],
+            )))
+            .click_event(ClickEvent::SuggestCommand {
+                command: "/teammsg ".into(),
+            });
+
+        for player in &receivers {
+            let chat_type = if is_sender(player) {
+                TEAM_MSG_COMMAND_OUTGOING
+            } else {
+                TEAM_MSG_COMMAND_INCOMING
+            };
+            player.send_chat_message(
+                &tracked,
+                false,
+                (chat_type + 1).into(),
+                &source.display_name,
+                Some(&team_name),
+            );
+        }
+
+        Ok(receivers.len() as i32)
     }
 }
 

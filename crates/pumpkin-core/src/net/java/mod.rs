@@ -79,6 +79,7 @@ use pending::PendingConnection;
 
 use crate::entity::player::Player;
 use crate::net::chunk_sender::{ChunkSendOutcome, DeliveryFailure};
+use crate::net::java::play::chat_command::CommandSignatures;
 use crate::net::{
     ClientPlatform, GameProfile, MAX_PENDING_BYTES, PacketRateLimiter, PlayerConfig,
     decrement_pending_bytes,
@@ -942,28 +943,55 @@ impl JavaClient {
             }
             id if id == SChatCommandSigned::to_id(version) => {
                 let mut signed_payload = payload;
-                let cmd =
-                    if let Ok(signed) = SChatCommandSigned::read(&mut signed_payload, &version) {
-                        signed.command.to_string()
-                    } else {
-                        SChatCommand::read(&mut payload, &version)?
-                            .command
-                            .to_string()
+                let (cmd, signatures) = if let Ok(signed) =
+                    SChatCommandSigned::read(&mut signed_payload, &version)
+                {
+                    let Some(last_seen) = self.unpack_last_seen(
+                        server,
+                        player,
+                        signed.message_count.0,
+                        signed.acknowledged,
+                        signed.checksum,
+                    ) else {
+                        return Ok(());
                     };
+                    let signatures = CommandSignatures {
+                        timestamp: signed.timestamp,
+                        salt: signed.salt,
+                        arguments: signed
+                            .argument_signatures
+                            .iter()
+                            .map(|argument| (argument.name.to_string(), argument.signature.into()))
+                            .collect(),
+                        last_seen,
+                    };
+                    (signed.command.to_string(), Some(signatures))
+                } else {
+                    let command = SChatCommand::read(&mut payload, &version)?;
+                    (command.command.to_string(), None)
+                };
                 let client_platform = player.client.clone();
                 let player_c = player.clone();
                 let server_c = server.clone();
                 self.run_in_chat_chain(server, async move {
                     if let ClientPlatform::Java(client) = client_platform.as_ref() {
-                        let packet = SChatCommand { command: &cmd };
                         client
-                            .handle_chat_command(&player_c, &server_c, &packet)
+                            .run_chat_command(&player_c, &server_c, &cmd, signatures)
                             .await;
                     }
                 });
             }
             id if id == SChatMessage::to_id(version) => {
                 let packet = SChatMessage::read(&mut payload, &version)?;
+                let Some(last_seen) = self.unpack_last_seen(
+                    server,
+                    player,
+                    packet.message_count.0,
+                    packet.acknowledged,
+                    packet.checksum,
+                ) else {
+                    return Ok(());
+                };
                 let msg = packet.message.to_string();
                 let signature = packet.signature.map(<[u8]>::to_vec);
                 let ack = packet.acknowledged.to_vec();
@@ -986,7 +1014,7 @@ impl JavaClient {
                             checksum,
                         };
                         client
-                            .handle_chat_message(&server_c, &player_c, packet)
+                            .handle_chat_message(&server_c, &player_c, packet, last_seen)
                             .await;
                     }
                 });
@@ -1219,7 +1247,8 @@ impl JavaClient {
                 let client_platform = player.client.clone();
                 let player_c = player.clone();
                 let server_c = server.clone();
-                server.spawn_task(async move {
+                // After the messages signed with the old session
+                self.run_in_chat_chain(server, async move {
                     if let ClientPlatform::Java(client) = client_platform.as_ref() {
                         client
                             .handle_chat_session_update(&player_c, &server_c, session)

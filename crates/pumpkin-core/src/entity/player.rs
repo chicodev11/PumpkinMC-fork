@@ -7564,7 +7564,7 @@ impl Player {
     }
 
     pub fn send_chat_message(
-        self: &Arc<Self>,
+        &self,
         tracked: &crate::net::chat::OutgoingChatMessage,
         filtered: bool,
         chat_type: pumpkin_protocol::codec::var_int::VarInt,
@@ -10262,7 +10262,7 @@ pub struct CalculatedRespawnPoint {
 }
 
 /// Represents the player's chat mode settings.
-#[derive(Debug, Clone)]
+#[derive(PartialEq, Eq, Debug, Clone)]
 pub enum ChatMode {
     /// Chat is enabled for the player.
     Enabled,
@@ -10293,9 +10293,8 @@ pub struct ChatSession {
     pub expires_at: i64,
     pub public_key: Box<[u8]>,
     pub signature: Box<[u8]>,
-    pub messages_sent: i32,
-    pub messages_received: i32,
-    pub signature_cache: Vec<Box<[u8]>>,
+    /// Vanilla `signedMessageDecoder`.
+    pub chain: crate::net::chat::signing::SignedMessageChain,
 }
 
 impl Default for ChatSession {
@@ -10306,65 +10305,29 @@ impl Default for ChatSession {
 
 impl ChatSession {
     #[must_use]
-    pub const fn new(
+    pub fn new(
         session_id: Uuid,
         expires_at: i64,
         public_key: Box<[u8]>,
         key_signature: Box<[u8]>,
     ) -> Self {
         Self {
+            chain: crate::net::chat::signing::SignedMessageChain::new(
+                session_id,
+                &public_key,
+                expires_at,
+            ),
             session_id,
             expires_at,
             public_key,
             signature: key_signature,
-            messages_sent: 0,
-            messages_received: 0,
-            signature_cache: Vec::new(),
         }
     }
-}
 
-#[derive(Clone, Default)]
-pub struct LastSeen(Vec<Box<[u8]>>);
-
-impl From<LastSeen> for Vec<Box<[u8]>> {
-    fn from(seen: LastSeen) -> Self {
-        seen.0
-    }
-}
-
-impl AsRef<[Box<[u8]>]> for LastSeen {
-    fn as_ref(&self) -> &[Box<[u8]>] {
-        &self.0
-    }
-}
-
-impl LastSeen {
-    /// The sender's `last_seen` signatures are sent as ID's if the recipient has them in their cache.
-    /// Otherwise, the full signature is sent. (ID:0 indicates full signature is being sent)
-    pub fn indexed_for(&self, recipient: &Arc<Player>) -> Box<[PreviousMessage]> {
-        let mut indexed = Vec::new();
-        let cache = recipient
-            .signature_cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        for signature in &self.0 {
-            let index = cache.full_cache.iter().position(|s| s == signature);
-            if let Some(index) = index {
-                indexed.push(PreviousMessage {
-                    // Send ID reference to recipient's cache (index + 1 because 0 is reserved for full signature)
-                    id: VarInt(1 + index as i32),
-                    signature: None,
-                });
-            } else {
-                indexed.push(PreviousMessage {
-                    // Send ID as 0 for full signature
-                    id: VarInt(0),
-                    signature: Some(signature.clone()),
-                });
-            }
-        }
-        indexed.into_boxed_slice()
+    /// Whether the client has sent a session yet.
+    #[must_use]
+    pub fn is_initialized(&self) -> bool {
+        !self.session_id.is_nil() && !self.public_key.is_empty() && !self.signature.is_empty()
     }
 }
 
@@ -10446,6 +10409,12 @@ impl LastSeenMessagesValidator {
         acknowledged: &[u8],
     ) -> Result<Vec<Box<[u8]>>, &'static str> {
         self.apply_offset(offset)?;
+        // The three bytes hold more bits than there are messages.
+        if (self.last_seen_count..acknowledged.len() * 8)
+            .any(|bit| acknowledged[bit / 8] & (1 << (bit % 8)) != 0)
+        {
+            return Err("Last seen update contained too many messages");
+        }
         let mut last_seen_entries = Vec::new();
 
         for i in 0..self.last_seen_count {
@@ -10478,51 +10447,61 @@ impl LastSeenMessagesValidator {
     }
 }
 
+/// What the server knows about the signed messages a client has.
+#[derive(Default)]
 pub struct MessageCache {
-    /// max 128 cached message signatures. Most recent FIRST.
-    /// Server should (when possible) reference indexes in this (recipient's) cache instead of sending full signatures in last seen.
-    /// Must be 1:1 with client's signature cache.
-    full_cache: VecDeque<Box<[u8]>>,
-    /// max 20 last seen messages by the sender. Most Recent LAST
-    pub last_seen: LastSeen,
+    /// Vanilla `MessageSignatureCache`: the latest 128 signatures, most recent first. Must
+    /// match the client's, which gets indexes into it.
+    signatures: Vec<Box<[u8]>>,
+    /// Vanilla `nextChatIndex`.
+    next_chat_index: i32,
     pub last_seen_validator: LastSeenMessagesValidator,
 }
 
-impl Default for MessageCache {
-    fn default() -> Self {
-        Self {
-            full_cache: VecDeque::with_capacity(MAX_CACHED_SIGNATURES as usize),
-            last_seen: LastSeen::default(),
-            last_seen_validator: LastSeenMessagesValidator::default(),
-        }
-    }
-}
-
 impl MessageCache {
-    /// Not used for caching seen messages. Only for non-indexed signatures from senders.
-    pub fn cache_signatures(&mut self, signatures: &[Box<[u8]>]) {
-        for sig in signatures.iter().rev() {
-            if self.full_cache.contains(sig) {
-                continue;
-            }
-            // If the cache is maxed, and someone sends a signature older than the oldest in cache, ignore it
-            if self.full_cache.len() < MAX_CACHED_SIGNATURES as usize {
-                self.full_cache.push_back(sig.clone()); // Recipient never saw this message so it must be older than the oldest in cache
-            }
-        }
+    /// The index of the next player chat packet; it counts for the whole connection.
+    pub const fn next_chat_index(&mut self) -> i32 {
+        let index = self.next_chat_index;
+        self.next_chat_index += 1;
+        index
     }
 
-    /// Adds a seen signature to `last_seen` and `full_cache`.
-    pub fn add_seen_signature(&mut self, signature: &[u8]) {
-        if self.last_seen.0.len() >= MAX_PREVIOUS_MESSAGES as usize {
-            self.last_seen.0.remove(0);
+    /// Vanilla `LastSeenMessages.pack`: signatures the client has are sent as its cache index
+    /// plus one, the others in full after a zero.
+    #[must_use]
+    pub fn pack(&self, last_seen: &[Box<[u8]>]) -> Box<[PreviousMessage]> {
+        last_seen
+            .iter()
+            .map(
+                |signature| match self.signatures.iter().position(|known| known == signature) {
+                    Some(index) => PreviousMessage {
+                        id: VarInt(1 + index as i32),
+                        signature: None,
+                    },
+                    None => PreviousMessage {
+                        id: VarInt(0),
+                        signature: Some(signature.clone()),
+                    },
+                },
+            )
+            .collect()
+    }
+
+    /// Vanilla `MessageSignatureCache.push`: the message's signature, then those it had seen,
+    /// go to the front.
+    pub fn push(&mut self, last_seen: &[Box<[u8]>], signature: &[u8]) {
+        let mut pushed: Vec<Box<[u8]>> = Vec::with_capacity(MAX_CACHED_SIGNATURES as usize);
+        pushed.push(signature.into());
+        pushed.extend(last_seen.iter().rev().cloned());
+        let old = std::mem::take(&mut self.signatures);
+        let new = pushed.len();
+        for known in old {
+            if !pushed[..new].contains(&known) {
+                pushed.push(known);
+            }
         }
-        self.last_seen.0.push(signature.into());
-        // This probably doesn't need to be a loop, but better safe than sorry
-        while self.full_cache.len() >= MAX_CACHED_SIGNATURES as usize {
-            self.full_cache.pop_back();
-        }
-        self.full_cache.push_front(signature.into()); // Since recipient saw this message it will be most recent in cache
+        pushed.truncate(MAX_CACHED_SIGNATURES as usize);
+        self.signatures = pushed;
     }
 }
 

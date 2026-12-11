@@ -1,11 +1,9 @@
 use pumpkin_data::world::EMOTE_COMMAND;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
-use pumpkin_util::text::TextComponent;
 
 use crate::command::argument_builder::{ArgumentBuilder, argument, command};
-use crate::command::argument_types::client_parsed::MessageArgumentType;
-use crate::command::argument_types::core::string::StringArgumentType;
+use crate::command::argument_types::message::MessageArgumentType;
 use crate::command::context::command_context::CommandContext;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
@@ -17,16 +15,10 @@ struct MeExecutor;
 
 impl CommandExecutor for MeExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        let msg = StringArgumentType::get(context, "action")?;
-        let sender = &context.source;
-        let server = sender.server();
-
-        server.broadcast_message(
-            &TextComponent::text(msg.to_string()),
-            &context.source.display_name,
-            EMOTE_COMMAND,
-            None,
-        );
+        let message = MessageArgumentType::resolve_chat_message(context, "action")?;
+        context
+            .server()
+            .broadcast_command_chat(&context.source, message, EMOTE_COMMAND);
 
         Ok(1)
     }

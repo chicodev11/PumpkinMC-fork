@@ -1360,6 +1360,41 @@ impl Server {
         }
     }
 
+    /// Vanilla `PlayerList.broadcastChatMessage` for a command's message.
+    pub fn broadcast_command_chat(
+        self: &Arc<Self>,
+        source: &crate::command::CommandSource,
+        message: crate::net::chat::PlayerChatMessage,
+        chat_type: u8,
+    ) {
+        let mut event =
+            ServerBroadcastEvent::new(message.decorated_content(), source.display_name.clone());
+        self.plugin_manager.fire_blocking(self, &mut event);
+        if event.cancelled {
+            return;
+        }
+        let message = message.with_unsigned_content(event.message);
+        // Vanilla `logChatMessage`
+        info!(
+            "{}{}",
+            if message.is_trusted() {
+                ""
+            } else {
+                "[Not Secure] "
+            },
+            decorate_chat(&message.decorated_content(), &event.sender, chat_type)
+                .to_pretty_console()
+        );
+        self.broadcast_chat_message(
+            &message,
+            crate::entity::player::Player::is_text_filtering_enabled,
+            None,
+            (chat_type + 1).into(),
+            &event.sender,
+            None,
+        );
+    }
+
     pub fn broadcast_chat_message(
         self: &Arc<Self>,
         message: &crate::net::chat::PlayerChatMessage,

@@ -1168,6 +1168,26 @@ impl Team {
     pub(crate) const ALLOW_FRIENDLY_FIRE: i8 = 0x01;
     pub(crate) const SEE_FRIENDLY_INVISIBLES: i8 = 0x02;
 
+    /// Vanilla `PlayerTeam.getFormattedDisplayName`: the display name in square brackets and
+    /// the team's colour, with the team name on hover and shift click.
+    #[must_use]
+    pub fn formatted_display_name(&self) -> TextComponent {
+        let name = self
+            .display_name
+            .clone()
+            .insertion(self.name.clone())
+            .hover_event(pumpkin_util::text::hover::HoverEvent::show_text(
+                TextComponent::text(self.name.clone()),
+            ))
+            .wrap_in_square_brackets();
+        // Pumpkin keeps "no color" as white.
+        if self.color == NamedColor::White {
+            name
+        } else {
+            name.color_named(self.color)
+        }
+    }
+
     /// Vanilla `PlayerTeam.Packed`; fields holding their codec default are left out.
     fn to_nbt(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
