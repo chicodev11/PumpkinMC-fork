@@ -1,5 +1,7 @@
 use crate::argument_types::FromStringReader;
 use crate::argument_types::argument_type::{ArgumentType, JavaClientArgumentType};
+use crate::argument_types::block::parse_nbt_compound;
+use crate::argument_types::particle_options::ParticleOptions;
 use crate::context::command_context::CommandContext;
 use crate::errors::command_syntax_error::CommandSyntaxError;
 use crate::errors::error_types::CommandErrorType;
@@ -15,18 +17,28 @@ pub const ERROR_UNKNOWN_PARTICLE: CommandErrorType<1> = CommandErrorType::new(
     translation::bedrock::COMMANDS_PARTICLE_NOTFOUND,
 );
 
+pub const ERROR_INVALID_OPTIONS: CommandErrorType<1> = CommandErrorType::new(
+    translation::java::PARTICLE_INVALIDOPTIONS,
+    translation::java::PARTICLE_INVALIDOPTIONS,
+);
+
 pub struct ParticleArgumentType;
 
 impl<S: crate::source::CommandSource> ArgumentType<S> for ParticleArgumentType {
-    type Item = Particle;
+    type Item = ParticleOptions;
 
     fn parse(&self, reader: &mut StringReader) -> Result<Self::Item, CommandSyntaxError> {
         let identifier = Identifier::from_reader(reader)?;
-        Particle::from_name(identifier.path())
-            .or_else(|| Particle::from_name(&identifier.to_string()))
+        let particle = (identifier.namespace() == "minecraft")
+            .then(|| Particle::from_name(identifier.path()))
+            .flatten()
             .ok_or_else(|| {
                 ERROR_UNKNOWN_PARTICLE.create(reader, TextComponent::text(identifier.to_string()))
-            })
+            })?;
+        let options = parse_nbt_compound(reader)?.unwrap_or_default();
+        ParticleOptions::parse(particle, &options).map_err(|message| {
+            ERROR_INVALID_OPTIONS.create_without_context(TextComponent::text(message))
+        })
     }
 
     fn client_side_parser(&self) -> JavaClientArgumentType {
@@ -34,11 +46,11 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for ParticleArgumentType {
     }
 
     fn examples(&self) -> Vec<String> {
-        vec![
-            "foo".to_string(),
-            "foo:bar".to_string(),
-            "particle".to_string(),
-        ]
+        examples!(
+            "angry_villager",
+            "minecraft:angry_villager",
+            "block{block_state:dirt}"
+        )
     }
 
     fn list_suggestions(
@@ -46,19 +58,18 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for ParticleArgumentType {
         _context: &CommandContext<S>,
         builder: SuggestionsBuilder,
     ) -> Suggestions {
-        let particles = (0..=124u16)
-            .filter_map(Particle::from_id)
-            .map(|p| format!("{p:?}").to_lowercase())
-            .collect();
-        builder.filter_and_suggest_lowercase(particles).build()
+        let particles = (0..)
+            .map_while(Particle::from_id)
+            .map(|particle| format!("minecraft:{}", particle.to_name()));
+        builder.filter_and_suggest_iter(particles).build()
     }
 }
 
 impl ParticleArgumentType {
-    pub fn get<S: crate::source::CommandSource>(
-        context: &CommandContext<S>,
+    pub fn get<'a, S: crate::source::CommandSource>(
+        context: &'a CommandContext<S>,
         name: &str,
-    ) -> Result<Particle, CommandSyntaxError> {
-        Ok(*context.get_argument::<Particle>(name)?)
+    ) -> Result<&'a ParticleOptions, CommandSyntaxError> {
+        context.get_argument(name)
     }
 }

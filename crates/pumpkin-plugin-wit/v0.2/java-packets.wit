@@ -761,8 +761,7 @@ interface java-packets {
     action-bar: string,
   }
   /// Vanilla `ClientboundAddEntityMotionPacket` (26.4): adds an impulse to the entity's
-  /// motion. `ServerExplosion.hurtEntities` sends it to the player it pushes, replacing
-  /// the knockback of `ClientboundExplodePacket`.
+  /// motion. Explosions push players with it.
   record c-add-entity-motion {
     entity-id: s32,
     /// `Vec3.LP_STREAM_CODEC`
@@ -2615,8 +2614,7 @@ interface java-packets {
     /// mana/stamina counters.
     c-action-bar(c-action-bar),
     /// Vanilla `ClientboundAddEntityMotionPacket` (26.4): adds an impulse to the entity's
-    /// motion. `ServerExplosion.hurtEntities` sends it to the player it pushes, replacing
-    /// the knockback of `ClientboundExplodePacket`.
+    /// motion. Explosions push players with it.
     c-add-entity-motion(c-add-entity-motion),
     c-add-resource-pack(c-add-resource-pack),
     c-award-stats(c-award-stats),

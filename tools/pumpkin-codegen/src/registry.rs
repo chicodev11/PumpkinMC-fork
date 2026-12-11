@@ -47,6 +47,8 @@ pub(crate) fn build() -> TokenStream {
         "decorated_pot_pattern",
         "block_transformer",
         "worldgen/block_state_provider",
+        "block_sound_set",
+        "dispense_behavior",
     ];
 
     let process_version = |ver_folder: &str| -> TokenStream {

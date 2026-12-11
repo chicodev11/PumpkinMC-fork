@@ -55,10 +55,16 @@ pub struct PaintingEntity {
 
 impl PaintingEntity {
     #[must_use]
-    pub const fn new(entity: Entity) -> Self {
+    pub fn new(entity: Entity) -> Self {
+        // `HangingEntity.DEFAULT_DIRECTION`
+        entity.data.store(
+            i32::from(BlockDirection::South.to_index()),
+            Ordering::Relaxed,
+        );
         Self::new_with_variant(entity, PaintingVariant::Alban)
     }
 
+    /// The caller has already stored the direction in `entity.data`.
     #[must_use]
     pub const fn new_with_variant(entity: Entity, variant: PaintingVariant) -> Self {
         Self {

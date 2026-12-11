@@ -148,7 +148,7 @@ use pumpkin_protocol::{
     },
 };
 use pumpkin_protocol::{
-    codec::item_stack_seralizer::ItemStackSerializer,
+    codec::item_stack_seralizer::{ItemStackSerializer, ItemStackTemplateSerializer},
     java::client::play::{
         CBlockEvent, CParticle, CRemoveMobEffect, CSetEquipment, CUpdateMobEffect,
     },
@@ -1815,7 +1815,6 @@ impl World {
         }
     }
 
-    /// Spawns `minecraft:block` particles textured like the given block state.
     /// Sends a particle whose type carries options; `data` is the option payload exactly as
     /// vanilla's particle stream codec writes it.
     pub fn spawn_particle_with_data(
@@ -1840,6 +1839,7 @@ impl World {
         self.broadcast_packet_all(&packet);
     }
 
+    /// Spawns `minecraft:block` particles textured like the given block state.
     pub fn spawn_block_particle(
         &self,
         position: Vector3<f64>,
@@ -1875,7 +1875,7 @@ impl World {
         stack: &ItemStack,
     ) {
         let mut data = Vec::new();
-        if ItemStackSerializer::from(stack.clone())
+        if ItemStackTemplateSerializer::from(stack.clone())
             .write(&mut data)
             .is_err()
         {

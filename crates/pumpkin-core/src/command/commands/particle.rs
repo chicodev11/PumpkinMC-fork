@@ -1,6 +1,5 @@
 use std::sync::Arc;
 
-use pumpkin_data::particle::Particle;
 use pumpkin_data::translation;
 use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_protocol::java::client::play::CParticle;
@@ -15,6 +14,7 @@ use crate::command::argument_types::core::float::FloatArgumentType;
 use crate::command::argument_types::core::integer::IntegerArgumentType;
 use crate::command::argument_types::entity::EntityArgumentType;
 use crate::command::argument_types::particle::ParticleArgumentType;
+use crate::command::argument_types::particle_options::ParticleOptions;
 use crate::command::context::command_context::CommandContext;
 use crate::command::context::command_source::CommandSource;
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
@@ -34,7 +34,7 @@ const ERROR_FAILED: CommandErrorType<0> = CommandErrorType::new(
 #[allow(clippy::too_many_arguments)]
 fn send_particles(
     source: &CommandSource,
-    particle: Particle,
+    options: &ParticleOptions,
     pos: Vector3<f64>,
     delta: Vector3<f64>,
     speed: f32,
@@ -53,8 +53,8 @@ fn send_particles(
         offset,
         speed,
         count,
-        VarInt(i32::from(particle.to_id())),
-        &[],
+        VarInt(i32::from(options.particle.to_id())),
+        &options.data,
     );
 
     let max_dist_sq = if force { 512.0 * 512.0 } else { 32.0 * 32.0 };
@@ -64,12 +64,9 @@ fn send_particles(
         if !Arc::ptr_eq(&player.world(), &world) {
             continue;
         }
-        let player_pos = player.position();
-        let dx = player_pos.x - pos.x;
-        let dy = player_pos.y - pos.y;
-        let dz = player_pos.z - pos.z;
-        let dist_sq = dx * dx + dy * dy + dz * dz;
-        if dist_sq <= max_dist_sq {
+        // `ServerLevel.sendParticles` measures from the centre of the player's block.
+        let center = player.position().to_block_pos().to_centered_f64();
+        if center.squared_distance_to_vec(&pos) < max_dist_sq {
             player.try_send_client_packet(&packet);
             sent_count += 1;
         }
@@ -79,7 +76,7 @@ fn send_particles(
         return Err(ERROR_FAILED.create_without_context());
     }
 
-    let particle_name = format!("{particle:?}").to_lowercase();
+    let particle_name = format!("minecraft:{}", options.particle.to_name());
     source.send_feedback(
         TextComponent::translate_cross(
             translation::java::COMMANDS_PARTICLE_SUCCESS,

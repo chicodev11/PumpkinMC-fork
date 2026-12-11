@@ -76,7 +76,7 @@ impl PositionPath {
 #[derive(Clone)]
 enum PathDelta {
     Linear(Vector3<i16>),
-    Stepped(Vec<DeltaStep>),
+    Stepped(Vec<DeltaStep>, bool),
 }
 
 impl PathDelta {
@@ -84,7 +84,7 @@ impl PathDelta {
     fn has_delta_xz(&self) -> (bool, bool) {
         match self {
             Self::Linear(delta) => (delta.x != 0, delta.z != 0),
-            Self::Stepped(steps) => (
+            Self::Stepped(steps, _) => (
                 steps.iter().any(|step| step.delta.x != 0),
                 steps.iter().any(|step| step.delta.z != 0),
             ),
@@ -110,7 +110,7 @@ fn encode_delta(base: Vector3<f64>, pos: Vector3<f64>) -> Option<Vector3<i16>> {
 fn try_encode(base: Vector3<f64>, path: &PositionPath) -> Option<PathDelta> {
     match path {
         PositionPath::Linear(end) => encode_delta(base, *end).map(PathDelta::Linear),
-        PositionPath::Stepped(steps, _) => {
+        PositionPath::Stepped(steps, start_immediately) => {
             let mut from = base;
             let mut out = Vec::with_capacity(steps.len());
             for step in steps {
@@ -120,7 +120,7 @@ fn try_encode(base: Vector3<f64>, path: &PositionPath) -> Option<PathDelta> {
                 });
                 from = step.position;
             }
-            Some(PathDelta::Stepped(out))
+            Some(PathDelta::Stepped(out, *start_immediately))
         }
     }
 }
@@ -501,14 +501,16 @@ impl TrackedEntity {
             MoveSync::Pos(PathDelta::Linear(delta)) => {
                 self.send_to_tracking_players(&CUpdateEntityPos::new(id, delta, on_ground), world);
             }
-            MoveSync::Pos(PathDelta::Stepped(steps)) => self.send_to_tracking_players(
-                &CMoveEntityPosSteps {
-                    entity_id: id,
-                    steps,
-                    on_ground,
-                },
-                world,
-            ),
+            MoveSync::Pos(PathDelta::Stepped(steps, start_immediately)) => self
+                .send_to_tracking_players(
+                    &CMoveEntityPosSteps {
+                        entity_id: id,
+                        steps,
+                        start_immediately,
+                        on_ground,
+                    },
+                    world,
+                ),
             MoveSync::Rot => {
                 self.send_to_tracking_players(
                     &CUpdateEntityRot::new(id, yaw, pitch, on_ground),
@@ -519,16 +521,18 @@ impl TrackedEntity {
                 &CUpdateEntityPosRot::new(id, delta, yaw, pitch, on_ground),
                 world,
             ),
-            MoveSync::PosRot(PathDelta::Stepped(steps)) => self.send_to_tracking_players(
-                &CMoveEntityPosRotSteps {
-                    entity_id: id,
-                    steps,
-                    yaw,
-                    pitch,
-                    on_ground,
-                },
-                world,
-            ),
+            MoveSync::PosRot(PathDelta::Stepped(steps, start_immediately)) => self
+                .send_to_tracking_players(
+                    &CMoveEntityPosRotSteps {
+                        entity_id: id,
+                        steps,
+                        start_immediately,
+                        yaw,
+                        pitch,
+                        on_ground,
+                    },
+                    world,
+                ),
             // `ClientboundEntityPositionSyncPacket.of(entity, path)`.
             MoveSync::Absolute(PositionPath::Linear(pos)) => self.send_to_tracking_players(
                 &CEntityPositionSync::new(
@@ -1630,7 +1634,7 @@ mod tests {
             ],
             false,
         );
-        let Some(PathDelta::Stepped(steps)) = try_encode(base, &path) else {
+        let Some(PathDelta::Stepped(steps, _)) = try_encode(base, &path) else {
             panic!("expected a stepped delta");
         };
         assert_eq!(

@@ -250,6 +250,7 @@ pub mod item_predicate;
 pub mod nbt;
 pub mod nbt_path;
 pub mod particle;
+pub mod particle_options;
 pub mod range;
 pub mod registry_id;
 pub mod resource;

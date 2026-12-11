@@ -293,12 +293,30 @@ impl DynamicRegistryManager {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pumpkin_data::data_component::DataComponent;
+    use pumpkin_data::data_component_impl::{DispenseBehaviorImpl, get};
+    use pumpkin_data::item::Item;
 
     #[test]
     fn dynamic_registry_manager_initializes_with_vanilla() {
         let manager = DynamicRegistryManager::new(CURRENT_MC_VERSION);
         let synced = manager.get_synced_registries();
-        assert!(synced.len() >= 30);
+        // Vanilla `RegistryDataLoader.SYNCHRONIZED_REGISTRIES`
+        assert_eq!(synced.len(), 34);
+
+        // The client builds the default item components from this registry.
+        for item in (0..).map_while(Item::from_id) {
+            for (id, value) in item.components {
+                if *id == DataComponent::DispenseBehavior
+                    && let DispenseBehaviorImpl::Reference(key) = get(*value)
+                {
+                    assert!(
+                        manager.contains_entry("minecraft:dispense_behavior", key),
+                        "{key}"
+                    );
+                }
+            }
+        }
 
         // Verify painting_variant has alban at raw_id 0
         let alban_id = manager.get_raw_id("minecraft:painting_variant", "alban");

@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::io::Write;
 
 use pumpkin_data::packet::clientbound::play::LEVEL_PARTICLES;
@@ -173,32 +174,73 @@ pub fn particle_id_from_1_7_name(name: &str) -> i32 {
     }
 }
 
-/// The options of a particle sent without data.
+/// Fits the options of a particle to what the client's version reads.
 ///
-/// 26.4 gave `current_down` (`WaterCurrentDownParticleOptions`, radius) and
-/// `bubble_column_up` (`BubbleColumnUpParticleOptions`, pop chance) options. They get the vanilla defaults (`DEFAULT` radius 0.5, codec default pop chance 0).
+/// Options the version doesn't know yet are dropped. A particle sent without the options it
+/// needs (plugins give only a type) gets harmless ones, since the client can't decode the
+/// packet without them.
 #[must_use]
-pub fn default_particle_options(
+pub fn versioned_particle_options<'a>(
     particle_id: i32,
-    data: std::borrow::Cow<'_, [u8]>,
-) -> std::borrow::Cow<'_, [u8]> {
+    data: Cow<'a, [u8]>,
+    version: &JavaMinecraftVersion,
+) -> Cow<'a, [u8]> {
     use pumpkin_data::particle::Particle;
-    if !data.is_empty() {
+
+    const COLOR: [u8; 4] = (-1i32).to_be_bytes();
+    const RED: [u8; 4] = 0xFF_0000i32.to_be_bytes();
+    const ZERO: [u8; 4] = 0.0f32.to_be_bytes();
+    const HALF: [u8; 4] = 0.5f32.to_be_bytes();
+    const ONE: [u8; 4] = 1.0f32.to_be_bytes();
+    const ONE_BLOCK: [u8; 4] = 1i32.to_be_bytes();
+
+    let Some(particle) = u16::try_from(particle_id).ok().and_then(Particle::from_id) else {
+        return data;
+    };
+    let since = match particle {
+        Particle::CurrentDown | Particle::BubbleColumnUp => JavaMinecraftVersion::V_26_4,
+        Particle::Effect | Particle::InstantEffect | Particle::DragonBreath | Particle::Flash => {
+            JavaMinecraftVersion::V_1_21_9
+        }
+        _ => JavaMinecraftVersion::V_1_7_2,
+    };
+    if *version < since {
+        return Cow::Borrowed(&[]);
+    }
+    if !data.is_empty() || *version < JavaMinecraftVersion::V_1_21_9 {
         return data;
     }
-    match u16::try_from(particle_id).ok().and_then(Particle::from_id) {
-        Some(Particle::CurrentDown) => std::borrow::Cow::Owned(0.5f32.to_be_bytes().to_vec()),
-        Some(Particle::BubbleColumnUp) => std::borrow::Cow::Owned(0.0f32.to_be_bytes().to_vec()),
-        _ => data,
-    }
+    Cow::Owned(match particle {
+        Particle::Block
+        | Particle::BlockMarker
+        | Particle::FallingDust
+        | Particle::DustPillar
+        | Particle::BlockCrumble
+        | Particle::Shriek => vec![0],
+        Particle::Geyser | Particle::GeyserPlume => ONE_BLOCK.to_vec(),
+        Particle::GeyserBase | Particle::GeyserPoof => [ONE_BLOCK, ZERO].concat(),
+        Particle::DragonBreath => ONE.to_vec(),
+        Particle::Dust => [RED, ONE].concat(),
+        Particle::DustColorTransition => [RED, RED, ONE].concat(),
+        Particle::Effect | Particle::InstantEffect => [COLOR, ONE].concat(),
+        Particle::EntityEffect | Particle::TintedLeaves | Particle::Flash => COLOR.to_vec(),
+        Particle::SculkCharge | Particle::BubbleColumnUp => ZERO.to_vec(),
+        Particle::CurrentDown => HALF.to_vec(),
+        // One stone without components; the count and the id are both 1.
+        Particle::Item => vec![1, 1, 0, 0],
+        // A block at 0 0 0, reached at once
+        Particle::Vibration => vec![0; 10],
+        // To 0 0 0 in one tick
+        Particle::Trail => [&[0; 24][..], &COLOR[..], &[1][..]].concat(),
+        _ => return data,
+    })
 }
 
 /// Applies [`crate::block_remap`] to the block state that block particles (`block`,
 /// `block_marker`, `falling_dust`, `dust_pillar`, `block_crumble`) carry first in their data.
 #[must_use]
-pub fn remapped_particle_data(particle_id: i32, data: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+pub fn remapped_particle_data(particle_id: i32, data: &[u8]) -> Cow<'_, [u8]> {
     use pumpkin_data::particle::Particle;
-    use std::borrow::Cow;
     if !crate::block_remap::is_active() {
         return Cow::Borrowed(data);
     }
@@ -243,7 +285,7 @@ impl ClientPacket for CParticle<'_> {
     ) -> Result<(), WritingError> {
         let mut write = write;
         let data = remapped_particle_data(self.particle_id.0, self.data);
-        let data = default_particle_options(self.particle_id.0, data);
+        let data = versioned_particle_options(self.particle_id.0, data, version);
         let data: &[u8] = &data;
 
         if *version <= JavaMinecraftVersion::V_1_7_6 {
@@ -459,5 +501,31 @@ mod tests {
         let mut cursor = Cursor::new(bytes);
         let id = VarInt::decode(&mut cursor).unwrap();
         assert_eq!(id, VarInt(Particle::ExplosionEmitter as i32));
+    }
+
+    #[test]
+    fn options_follow_the_client_version() {
+        use super::versioned_particle_options as options;
+        use std::borrow::Cow;
+
+        let id = |particle: Particle| i32::from(particle.to_id());
+        let power = 2.0f32.to_be_bytes();
+        let dragon_breath = |version| {
+            options(id(Particle::DragonBreath), Cow::Borrowed(&power), &version).into_owned()
+        };
+        assert_eq!(dragon_breath(JavaMinecraftVersion::V_26_4), power);
+        assert!(dragon_breath(JavaMinecraftVersion::V_1_21_4).is_empty());
+
+        let radius =
+            |version| options(id(Particle::CurrentDown), Cow::Borrowed(&[]), &version).into_owned();
+        assert_eq!(radius(JavaMinecraftVersion::V_26_4), 0.5f32.to_be_bytes());
+        assert!(radius(JavaMinecraftVersion::V_26_3).is_empty());
+
+        let flame = options(
+            id(Particle::Flame),
+            Cow::Borrowed(&[]),
+            &JavaMinecraftVersion::V_26_4,
+        );
+        assert!(flame.is_empty());
     }
 }

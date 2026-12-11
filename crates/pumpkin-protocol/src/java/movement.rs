@@ -39,7 +39,15 @@ fn write_header(
     write.write_var_int(&VarInt(i32::from(on_ground) | (steps << 1)))
 }
 
-fn write_steps(write: &mut impl std::io::Write, steps: &[DeltaStep]) -> Result<(), WritingError> {
+fn write_steps(
+    write: &mut impl std::io::Write,
+    steps: &[DeltaStep],
+    start_immediately: bool,
+    version: JavaMinecraftVersion,
+) -> Result<(), WritingError> {
+    if version >= JavaMinecraftVersion::V_26_4 {
+        write.write_bool(start_immediately)?;
+    }
     for step in steps {
         write.write_var_int(&VarInt(step.ticks))?;
         write.write_i16_be(step.delta.x)?;
@@ -65,6 +73,8 @@ fn total_delta(steps: &[DeltaStep]) -> Vector3<i16> {
 pub struct CMoveEntityPosSteps {
     pub entity_id: VarInt,
     pub steps: Vec<DeltaStep>,
+    /// 26.4: the client starts on the path at once instead of finishing its current one.
+    pub start_immediately: bool,
     pub on_ground: bool,
 }
 
@@ -86,7 +96,7 @@ impl ClientPacket for CMoveEntityPosSteps {
         }
         write.write_var_int(&self.entity_id)?;
         write_header(&mut write, self.on_ground, self.steps.len())?;
-        write_steps(&mut write, &self.steps)
+        write_steps(&mut write, &self.steps, self.start_immediately, *version)
     }
 }
 
@@ -95,6 +105,8 @@ impl ClientPacket for CMoveEntityPosSteps {
 pub struct CMoveEntityPosRotSteps {
     pub entity_id: VarInt,
     pub steps: Vec<DeltaStep>,
+    /// 26.4: the client starts on the path at once instead of finishing its current one.
+    pub start_immediately: bool,
     pub yaw: u8,
     pub pitch: u8,
     pub on_ground: bool,
@@ -124,7 +136,7 @@ impl ClientPacket for CMoveEntityPosRotSteps {
         }
         write.write_var_int(&self.entity_id)?;
         write_header(&mut write, self.on_ground, self.steps.len())?;
-        write_steps(&mut write, &self.steps)?;
+        write_steps(&mut write, &self.steps, self.start_immediately, *version)?;
         write.write_u8(self.yaw)?;
         write.write_u8(self.pitch)
     }
@@ -223,11 +235,17 @@ mod tests {
                     delta: Vector3::new(-1, 0, 4),
                 },
             ],
+            start_immediately: true,
             on_ground: true,
         };
         assert_eq!(
             bytes(&packet, JavaMinecraftVersion::V_26_3),
             [5, 0b101, 1, 0, 1, 0, 2, 0, 3, 2, 0xFF, 0xFF, 0, 0, 0, 4]
+        );
+        // 26.4 puts `startImmediately` before the steps.
+        assert_eq!(
+            bytes(&packet, JavaMinecraftVersion::V_26_4),
+            [5, 0b101, 1, 1, 0, 1, 0, 2, 0, 3, 2, 0xFF, 0xFF, 0, 0, 0, 4]
         );
         // Older clients get the summed linear delta.
         assert_eq!(

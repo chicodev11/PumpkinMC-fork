@@ -9,10 +9,7 @@ use crate::{
 };
 
 /// Vanilla `ClientboundAddEntityMotionPacket` (26.4): adds an impulse to the entity's
-/// motion.
-///
-/// `ServerExplosion.hurtEntities` sends it to the player it pushes, replacing
-/// the knockback of `ClientboundExplodePacket`.
+/// motion. Explosions push players with it.
 #[java_packet(ADD_ENTITY_MOTION)]
 pub struct CAddEntityMotion {
     pub entity_id: VarInt,

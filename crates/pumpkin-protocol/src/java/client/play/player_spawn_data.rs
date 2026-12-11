@@ -54,11 +54,13 @@ pub struct PlayerSpawnData {
     /// The Dimension for the current dimension's properties (lighting, sky color).
     pub dimension: Dimension,
     /// Used by the client to seed local biome noise and decoration algorithms.
+    /// Not sent since 26.4.
     pub hashed_seed: i64,
     pub game_mode: u8,
     /// The previous gamemode (used for the F3+F4 toggle UI). -1 if none.
     pub previous_gamemode: i8,
     /// If true, the world is a debug world (all blocks shown in a grid).
+    /// Not sent since 26.4.
     pub debug: bool,
     /// If true, the world is a flat world (affects the horizon rendering).
     pub is_flat: bool,
@@ -112,9 +114,15 @@ impl PlayerSpawnData {
             write.write_i8(self.dimension.id as i8)?;
         }
         write.write_string(self.dimension.minecraft_name)?;
-        write.write_i64_be(self.hashed_seed)?;
+        // 26.4 dropped the seed and the debug flag.
+        let modern = version >= &JavaMinecraftVersion::V_26_4;
+        if !modern {
+            write.write_i64_be(self.hashed_seed)?;
+        }
         write_game_modes(&mut write, self.game_mode, self.previous_gamemode, *version)?;
-        write.write_bool(self.debug)?;
+        if !modern {
+            write.write_bool(self.debug)?;
+        }
         write.write_bool(self.is_flat)?;
         if version >= &JavaMinecraftVersion::V_1_19 {
             write.write_option(&self.death_dimension_name, |write, (dim, pos)| {
@@ -163,9 +171,10 @@ impl PlayerSpawnData {
         };
 
         let _world_name = read.get_str()?;
-        let hashed_seed = read.get_i64_be()?;
+        let modern = version >= &JavaMinecraftVersion::V_26_4;
+        let hashed_seed = if modern { 0 } else { read.get_i64_be()? };
         let (game_mode, previous_gamemode) = read_game_modes(read, *version)?;
-        let debug = read.get_bool()?;
+        let debug = !modern && read.get_bool()?;
         let is_flat = read.get_bool()?;
 
         let death_dimension_name = if version >= &JavaMinecraftVersion::V_1_19 {
