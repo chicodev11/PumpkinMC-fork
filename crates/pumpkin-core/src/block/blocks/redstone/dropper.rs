@@ -3,6 +3,7 @@ use std::sync::Mutex;
 
 use crate::block::blocks::redstone::block_receives_redstone_power;
 use crate::block::blocks::redstone::dispense_behavior::{DispenseBehavior, DispenseContext};
+use crate::block::blocks::redstone::dispenser::{fail_empty, may_dispense, may_pick};
 use crate::block::registry::BlockActionResult;
 use crate::block::{
     BlockBehaviour, GetComparatorOutputArgs, GetScreenHandlerFactoryArgs, NormalUseArgs,
@@ -12,9 +13,7 @@ use crate::entity::EntityBase;
 
 use crate::block::entities::dropper::DropperBlockEntity;
 use pumpkin_data::BlockStateId;
-use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::translation;
-use pumpkin_data::world::WorldEvent;
 use pumpkin_inventory::Inventory;
 use pumpkin_inventory::generic_container_screen_handler::create_generic_3x3;
 use pumpkin_inventory::player::player_inventory::PlayerInventory;
@@ -144,6 +143,9 @@ impl BlockBehaviour for DropperBlock {
                 None,
             );
             if let Some((slot_index, mut item)) = dropper.get_random_slot() {
+                if !may_pick(args.world, args.position, &item, slot_index) {
+                    return;
+                }
                 let props = DispenserLikeProperties::from_state_id(state.id);
                 let ctx = DispenseContext {
                     world: args.world,
@@ -154,15 +156,14 @@ impl BlockBehaviour for DropperBlock {
                 };
                 // Vanilla `DropperBlock.getDispenseMethods`: the same list for every item.
                 let behaviors = DispenseBehavior::from_registry(args.world, "minecraft:dropper");
+                // Moving into a container has its own event, `InventoryMoveItemEvent`.
+                if !ctx.faces_container() && !may_dispense(&ctx, &item) {
+                    return;
+                }
                 DispenseBehavior::dispense(&behaviors, &ctx, &mut item);
                 dropper.set_stack(slot_index, item);
             } else {
-                args.world
-                    .sync_world_event(WorldEvent::SoundDispenserFail, *args.position, 0);
-                args.world.emit_game_event(
-                    GameEvent::BlockActivate.name(),
-                    args.position.to_centered_f64(),
-                );
+                fail_empty(args.world, args.position);
             }
         }
     }

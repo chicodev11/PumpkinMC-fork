@@ -45,6 +45,7 @@ use crate::block::blocks::fire::fire::FireBlock;
 use crate::block::blocks::tnt::TNTBlock;
 use crate::block::blocks::wither_skull::find_wither_pattern;
 use crate::block::entities::beehive::{BeeRelease, BeehiveBlockEntity};
+use crate::block::entities::hopper::get_container_at;
 use crate::block::registry::{BlockRegistry, can_replace_with_other_block};
 use crate::entity::decoration::armor_stand::ArmorStandEntity;
 use crate::entity::item::ItemEntity;
@@ -84,6 +85,7 @@ use crate::item::items::spawn_egg::{
 };
 use crate::plugin::api::events::block::block_shear_entity::BlockShearEntityEvent;
 use crate::plugin::api::events::entity::creature_spawn::CreatureSpawnReason;
+use crate::plugin::api::events::inventory::inventory_move_item::InventoryMoveItemEvent;
 use crate::world::World;
 
 /// Vanilla `BlockSource`, plus the slot the item came from.
@@ -563,6 +565,17 @@ impl DispenseContext<'_> {
     fn target(&self) -> BlockPos {
         self.position
             .offset(self.facing.to_block_direction().to_offset())
+    }
+
+    /// The container in front, a block or an entity.
+    fn container(&self) -> Option<Arc<dyn Inventory>> {
+        let target = self.target();
+        get_container_at(self.world, &target, target.to_centered_f64())
+    }
+
+    #[must_use]
+    pub fn faces_container(&self) -> bool {
+        self.container().is_some()
     }
 
     fn target_box(&self) -> BoundingBox {
@@ -1145,14 +1158,21 @@ fn try_ignite(ctx: &DispenseContext<'_>) -> bool {
 }
 
 fn insert_into_container(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResult {
-    let target = ctx.target();
-    let Some(container) = crate::block::entities::hopper::get_container_at(
-        ctx.world,
-        &target,
-        target.to_centered_f64(),
-    ) else {
+    let Some(container) = ctx.container() else {
         return DispenseResult::Failure;
     };
+    let mut event = InventoryMoveItemEvent::new(
+        *ctx.position,
+        ctx.target(),
+        item.item.registry_key.to_string(),
+        1,
+    );
+    if let Some(server) = ctx.world.server.upgrade() {
+        server.plugin_manager.fire_blocking(&server, &mut event);
+    }
+    if event.cancelled {
+        return DispenseResult::StoppingFailure;
+    }
     let remaining = crate::block::entities::hopper::add_item(
         Some(ctx.inventory),
         container.as_ref(),

@@ -10,6 +10,10 @@ use crate::block::{
     OnNeighborUpdateArgs, OnPlaceArgs, OnScheduledTickArgs, PlacedArgs,
 };
 use crate::entity::EntityBase;
+use crate::plugin::api::events::block::block_dispense::BlockDispenseEvent;
+use crate::plugin::api::events::block::block_failed_dispense::BlockFailedDispenseEvent;
+use crate::plugin::api::events::block::block_pre_dispense::BlockPreDispenseEvent;
+use crate::world::World;
 
 use pumpkin_data::BlockStateId;
 use pumpkin_data::game_event::GameEvent;
@@ -23,6 +27,7 @@ use pumpkin_inventory::screen_handler::{
     InventoryPlayer, ScreenHandlerFactory, SharedScreenHandler,
 };
 use pumpkin_macros::pumpkin_block;
+use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::text::TextComponent;
 use pumpkin_world::tick::TickPriority;
 use pumpkin_world::world::BlockFlags;
@@ -147,17 +152,7 @@ impl BlockBehaviour for DispenserBlock {
                 None,
             );
             if let Some((slot_index, mut item)) = dispenser.get_random_slot() {
-                // Paper `BlockPreDispenseEvent`
-                if args
-                    .world
-                    .plugin_event(|| crate::plugin::api::events::block::block_pre_dispense::BlockPreDispenseEvent {
-                        block: *args.position,
-                        item: item.clone(),
-                        slot: i32::try_from(slot_index).unwrap_or(i32::MAX),
-                        cancelled: false,
-                    })
-                    .is_some_and(|event| event.cancelled)
-                {
+                if !may_pick(args.world, args.position, &item, slot_index) {
                     return;
                 }
                 let props = DispenserLikeProperties::from_state_id(state.id);
@@ -171,22 +166,7 @@ impl BlockBehaviour for DispenserBlock {
                 Self::dispense(&ctx, &mut item);
                 dispenser.set_stack(slot_index, item);
             } else {
-                // Paper `BlockFailedDispenseEvent`
-                let play_effect = args
-                    .world
-                    .plugin_event(|| crate::plugin::api::events::block::block_failed_dispense::BlockFailedDispenseEvent {
-                        block: *args.position,
-                        should_play_effect: true,
-                    })
-                    .is_none_or(|event| event.should_play_effect);
-                if play_effect {
-                    args.world
-                        .sync_world_event(WorldEvent::SoundDispenserFail, *args.position, 0);
-                }
-                args.world.emit_game_event(
-                    GameEvent::BlockActivate.name(),
-                    args.position.to_centered_f64(),
-                );
+                fail_empty(args.world, args.position);
             }
         }
     }
@@ -196,18 +176,54 @@ impl BlockBehaviour for DispenserBlock {
     }
 }
 
+/// Whether plugins let the dispenser or dropper use the item it picked
+/// (Paper `BlockPreDispenseEvent`).
+pub(super) fn may_pick(
+    world: &Arc<World>,
+    position: &BlockPos,
+    item: &ItemStack,
+    slot: usize,
+) -> bool {
+    world
+        .plugin_event(|| BlockPreDispenseEvent {
+            block: *position,
+            item: item.clone(),
+            slot: i32::try_from(slot).unwrap_or(i32::MAX),
+            cancelled: false,
+        })
+        .is_none_or(|event| !event.cancelled)
+}
+
+/// Whether plugins let the block dispense `item`; plays the failure sound when they don't.
+pub(super) fn may_dispense(ctx: &DispenseContext<'_>, item: &ItemStack) -> bool {
+    let mut event = BlockDispenseEvent::new(*ctx.position, item.item.registry_key.to_string());
+    if let Some(server) = ctx.world.server.upgrade() {
+        server.plugin_manager.fire_blocking(&server, &mut event);
+    }
+    if event.cancelled {
+        ctx.play_default_failure_sound();
+    }
+    !event.cancelled
+}
+
+/// Vanilla's `dispenseFrom` without an item to dispense (Paper `BlockFailedDispenseEvent`).
+pub(super) fn fail_empty(world: &Arc<World>, position: &BlockPos) {
+    let play_effect = world
+        .plugin_event(|| BlockFailedDispenseEvent {
+            block: *position,
+            should_play_effect: true,
+        })
+        .is_none_or(|event| event.should_play_effect);
+    if play_effect {
+        world.sync_world_event(WorldEvent::SoundDispenserFail, *position, 0);
+    }
+    world.emit_game_event(GameEvent::BlockActivate.name(), position.to_centered_f64());
+}
+
 impl DispenserBlock {
     /// `DispenserBlock.dispenseFrom` once an item was picked.
     fn dispense(ctx: &DispenseContext<'_>, item: &mut ItemStack) {
-        let mut event = crate::plugin::api::events::block::block_dispense::BlockDispenseEvent::new(
-            *ctx.position,
-            item.item.registry_key.to_string(),
-        );
-        if let Some(server) = ctx.world.server.upgrade() {
-            server.plugin_manager.fire_blocking(&server, &mut event);
-        }
-        if event.cancelled {
-            ctx.play_default_failure_sound();
+        if !may_dispense(ctx, item) {
             return;
         }
         DispenseBehavior::dispense(&DispenseBehavior::for_item(ctx.world, item), ctx, item);
@@ -230,13 +246,11 @@ mod tests {
     use crate::entity::passive::donkey::DonkeyEntity;
     use crate::entity::passive::snow_golem::SnowGolemEntity;
     use crate::entity::shearable::Shearable;
-    use crate::world::World;
     use pumpkin_data::block_properties::Facing;
     use pumpkin_data::data_component_impl::SulfurCubeContentImpl;
     use pumpkin_data::entity::EntityType;
     use pumpkin_data::item::Item;
     use pumpkin_util::math::boundingbox::BoundingBox;
-    use pumpkin_util::math::position::BlockPos;
     use pumpkin_util::math::vector3::Vector3;
 
     #[tokio::test]
