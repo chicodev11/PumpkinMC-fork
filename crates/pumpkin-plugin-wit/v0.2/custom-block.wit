@@ -289,6 +289,14 @@ interface custom-block {
         state: u16,
     }
 
+    record state-changed-context {
+        %world: %world,
+        pos: block-pos,
+        /// The state now.
+        state: u16,
+        old-state: u16,
+    }
+
     record entity-context {
         %world: %world,
         pos: block-pos,
@@ -404,6 +412,9 @@ interface custom-block {
         on-unload,
         /// Removed (block broken or replaced).
         on-remove,
+        /// Its block changed state by any means (a plugin, `/setblock`, redstone) and kept the
+        /// block entity. A block moved by a piston gets `on-remove` instead.
+        on-state-changed,
     }
 
     /// An item container the server keeps in a custom block entity. It is saved with the block
@@ -437,6 +448,7 @@ interface custom-block {
         on-load(block-context),
         on-unload(block-context),
         on-remove(block-context),
+        on-state-changed(state-changed-context),
     }
 
     /// Registers a custom block entity type. Only allowed during `on-load`. Register it

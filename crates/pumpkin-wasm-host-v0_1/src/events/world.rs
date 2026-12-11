@@ -392,14 +392,9 @@ impl ToFromWasmEvent
     }
 
     fn from_wasm_event(event: Event, _state: &mut PluginHostState) -> Self {
-        match event {
-            Event::EntitiesLoadEvent(data) => Self {
-                chunk_pos: pumpkin_util::math::vector2::Vector2::new(data.chunk_x, data.chunk_z),
-                entity_count: data.entity_count as usize,
-                cancelled: data.cancelled,
-            },
-            _ => panic!("unexpected event type"),
-        }
+        // v0.1 events carry no world, so only `apply_wasm_event` can take one back.
+        drop(event);
+        unreachable!("entities load events are applied in place")
     }
 
     fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {
@@ -423,14 +418,9 @@ impl ToFromWasmEvent
     }
 
     fn from_wasm_event(event: Event, _state: &mut PluginHostState) -> Self {
-        match event {
-            Event::EntitiesUnloadEvent(data) => Self {
-                chunk_pos: pumpkin_util::math::vector2::Vector2::new(data.chunk_x, data.chunk_z),
-                entity_count: data.entity_count as usize,
-                cancelled: data.cancelled,
-            },
-            _ => panic!("unexpected event type"),
-        }
+        // v0.1 events carry no world, so only `apply_wasm_event` can take one back.
+        drop(event);
+        unreachable!("entities unload events are applied in place")
     }
 
     fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {

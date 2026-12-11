@@ -2361,6 +2361,7 @@ impl WasmChunkGenerator {
             seed: self.seed as i64,
             proto_chunk: Arc::clone(&shared_proto_chunk),
             region: None,
+            world_name: None,
         };
 
         let function = {

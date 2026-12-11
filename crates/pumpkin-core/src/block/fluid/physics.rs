@@ -45,7 +45,8 @@ pub fn is_double_slab(state_id: BlockStateId) -> bool {
     if state_id.is_custom() {
         // Custom slabs follow the vanilla property.
         return Block::from_state_id(state_id).has_tag(&tag::Block::MINECRAFT_SLABS)
-            && pumpkin_data::custom_block::state_properties(state_id).contains(&("type", "double"));
+            && pumpkin_data::custom_block::state_properties(state_id)
+                .contains(&("type", "double"));
     }
     Block::from_state_id(state_id).has_tag(&tag::Block::MINECRAFT_SLABS)
         && WhiteWoolSlabLikeProperties::from_state_id(state_id).r#type == SlabType::Double

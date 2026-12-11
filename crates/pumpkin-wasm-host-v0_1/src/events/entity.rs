@@ -1502,6 +1502,8 @@ impl ToFromWasmEvent for ProjectileLaunchEvent {
             Event::ProjectileLaunchEvent(data) => Self {
                 entity_id: data.entity_id,
                 shooter_id: data.shooter_id,
+                item: pumpkin_data::item_stack::ItemStack::EMPTY.clone(),
+                weapon: None,
                 cancelled: data.cancelled,
             },
             _ => panic!("unexpected event type"),

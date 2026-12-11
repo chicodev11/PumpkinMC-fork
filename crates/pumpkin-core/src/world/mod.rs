@@ -6669,7 +6669,7 @@ impl World {
     }
 
     pub async fn remove_entities_in_chunks(
-        &self,
+        self: &Arc<Self>,
         chunks: impl IntoIterator<Item = impl std::borrow::Borrow<Vector2<i32>>>,
     ) {
         let chunks_set: FxHashSet<_> = chunks.into_iter().map(|c| *c.borrow()).collect();
@@ -6924,6 +6924,14 @@ impl World {
                 entity.on_block_replaced(self, position);
             }
             self.remove_block_entity(position);
+        } else if replaced_block_state_id != block_state_id
+            && pumpkin_data::custom_block::is_custom_block(new_block.id)
+            && let Some(entity) = self.get_block_entity(position)
+            && let Some(custom) = entity
+                .as_any()
+                .downcast_ref::<crate::block::entities::custom::CustomBlockEntity>()
+        {
+            custom.state_changed(replaced_block_state_id);
         }
 
         if is_new_block && (flags.contains(BlockFlags::NOTIFY_NEIGHBORS) || block_moved) {
@@ -9514,9 +9522,10 @@ impl World {
         }
     }
 
-    pub fn load_entities(&self, chunk_pos: Vector2<i32>, entity_count: usize) {
+    pub fn load_entities(self: &Arc<Self>, chunk_pos: Vector2<i32>, entity_count: usize) {
         let mut load_event =
             crate::plugin::api::events::world::entities_load::EntitiesLoadEvent::new(
+                self.clone(),
                 chunk_pos,
                 entity_count,
             );
@@ -9527,9 +9536,10 @@ impl World {
         }
     }
 
-    pub fn unload_entities(&self, chunk_pos: Vector2<i32>, entity_count: usize) {
+    pub fn unload_entities(self: &Arc<Self>, chunk_pos: Vector2<i32>, entity_count: usize) {
         let mut unload_event =
             crate::plugin::api::events::world::entities_unload::EntitiesUnloadEvent::new(
+                self.clone(),
                 chunk_pos,
                 entity_count,
             );
@@ -9771,6 +9781,10 @@ pub struct WorldPortal(pub Arc<World>);
 
 // Pure Beauty :cap:
 impl WorldPortalExt for WorldPortal {
+    fn world_name(&self) -> &str {
+        self.0.get_world_name()
+    }
+
     fn can_place_at(
         &self,
         block: &pumpkin_data::Block,

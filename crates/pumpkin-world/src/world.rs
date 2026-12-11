@@ -59,6 +59,11 @@ impl std::fmt::Display for GetBlockError {
 }
 
 pub trait WorldPortalExt: Send + Sync {
+    /// The name of the world being generated, or an empty string when there is none.
+    fn world_name(&self) -> &str {
+        ""
+    }
+
     fn can_place_at(
         &self,
         block: &Block,

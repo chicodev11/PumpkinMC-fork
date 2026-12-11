@@ -56,6 +56,7 @@ impl ItemBehaviour for IceBallItem {
         );
         let entity = Entity::new(world.clone(), position, &EntityType::ICE_BALL);
         let ice_ball = IceBallEntity::new_shot(entity, player.get_entity());
+        ice_ball.set_item_stack(stack.copy_with_count(1));
         ice_ball
             .thrown
             .set_velocity_from(pitch, yaw, 0.0, POWER, 1.0);

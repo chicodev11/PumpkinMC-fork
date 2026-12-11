@@ -60,6 +60,15 @@ impl LingeringPotionEntity {
 }
 
 impl EntityBase for LingeringPotionEntity {
+    fn projectile_item(&self) -> Option<ItemStack> {
+        Some(
+            self.item_stack
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone(),
+        )
+    }
+
     fn hurt_knockback_direction(&self, hurt: &Entity) -> Option<(f64, f64)> {
         super::knockback_away_from(self.get_entity(), hurt)
     }

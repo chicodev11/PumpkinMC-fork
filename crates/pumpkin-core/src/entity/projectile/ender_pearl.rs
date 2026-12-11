@@ -13,6 +13,7 @@ use crate::{
 };
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::{EntityPose, EntityStatus};
+use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::particle::Particle;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
@@ -24,9 +25,23 @@ const ENDERMITE_SPAWN_CHANCE: f32 = 0.05;
 
 pub struct EnderPearlEntity {
     pub thrown: ThrownItemEntity,
+    /// The stack it was thrown as, which clients draw.
+    pub item_stack: std::sync::RwLock<ItemStack>,
 }
 
 impl EnderPearlEntity {
+    fn default_stack() -> std::sync::RwLock<ItemStack> {
+        std::sync::RwLock::new(ItemStack::new(1, &pumpkin_data::item::Item::ENDER_PEARL))
+    }
+
+    /// Sets the stack it was thrown as.
+    pub fn set_item_stack(&self, item_stack: ItemStack) {
+        *self
+            .item_stack
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = item_stack;
+    }
+
     pub fn new(entity: Entity) -> Self {
         entity.set_velocity(Vector3::new(0.0, 0.1, 0.0));
 
@@ -36,17 +51,41 @@ impl EnderPearlEntity {
             gravity: GRAVITY,
         };
 
-        Self { thrown }
+        Self {
+            thrown,
+            item_stack: Self::default_stack(),
+        }
     }
 
     pub fn new_shot(entity: Entity, shooter: &Entity) -> Self {
         let thrown = ThrownItemEntity::new(entity, shooter, GRAVITY);
         thrown.entity.set_velocity(Vector3::new(0.0, 0.1, 0.0));
-        Self { thrown }
+        Self {
+            thrown,
+            item_stack: Self::default_stack(),
+        }
     }
 }
 
 impl EntityBase for EnderPearlEntity {
+    fn projectile_item(&self) -> Option<ItemStack> {
+        Some(
+            self.item_stack
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone(),
+        )
+    }
+
+    fn init_data_tracker(&self) {
+        if let Some(stack) = self.projectile_item() {
+            self.get_entity().set_synced_data(
+                pumpkin_data::tracked_data::ender_pearl::ITEM_STACK,
+                pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer::from(stack),
+            );
+        }
+    }
+
     /// Pearls take the regular entity push, not the projectile one.
     fn on_above_bubble_column(&self, drag_down: bool, pos: &BlockPos) {
         let entity = self.get_entity();

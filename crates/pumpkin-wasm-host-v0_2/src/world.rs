@@ -729,6 +729,21 @@ impl pumpkin::plugin::world::Host for PluginHostState {
         Ok(entity_type.is_tagged_with(&tag).unwrap_or(false))
     }
 
+    fn entity_type_from_id(
+        &mut self,
+        id: String,
+    ) -> wasmtime::Result<Option<pumpkin::plugin::entity_types::EntityType>> {
+        Ok(super::entity::to_wit_entity_type(&id).ok())
+    }
+
+    fn get_entity_type_id(
+        &mut self,
+        entity_type: pumpkin::plugin::entity_types::EntityType,
+    ) -> wasmtime::Result<String> {
+        let entity_type = super::entity::from_wit_entity_type(entity_type)?;
+        Ok(format!("minecraft:{}", entity_type.resource_name))
+    }
+
     fn get_entity_types_in_tag(&mut self, tag: String) -> wasmtime::Result<Vec<String>> {
         use pumpkin_data::tag::Taggable;
         Ok(pumpkin_data::entity::EntityType::get_tag_values(&tag)
@@ -3562,6 +3577,42 @@ impl pumpkin::plugin::world::HostChunkBuffer for PluginHostState {
         ))
     }
 
+    fn get_biome_name(
+        &mut self,
+        this: Resource<pumpkin::plugin::world::ChunkBuffer>,
+        x: i32,
+        y: i32,
+        z: i32,
+    ) -> wasmtime::Result<Option<String>> {
+        let res = self.get(&this)?;
+        let Some((world_x, world_y, world_z)) = relative_to_world(res, x, y, z) else {
+            return Ok(None);
+        };
+        let id = res.region.as_ref().map_or_else(
+            || {
+                let chunk = res.proto_chunk.lock_ignore_poison();
+                Some(chunk.get_terrain_gen_biome_id(world_x, world_y, world_z))
+            },
+            |region| {
+                region
+                    .lock_ignore_poison()
+                    .block_biome_id(world_x, world_y, world_z)
+            },
+        );
+        Ok(id.and_then(biome_name_by_id))
+    }
+
+    fn get_world_name(
+        &mut self,
+        this: Resource<pumpkin::plugin::world::ChunkBuffer>,
+    ) -> wasmtime::Result<Option<String>> {
+        Ok(self
+            .get(&this)?
+            .world_name
+            .as_ref()
+            .map(ToString::to_string))
+    }
+
     fn drop(&mut self, rep: Resource<pumpkin::plugin::world::ChunkBuffer>) -> wasmtime::Result<()> {
         self.drop(rep)
     }
@@ -3745,6 +3796,7 @@ impl WasmChunkGenerator {
         &self,
         phase: pumpkin::plugin::world::GenerationPhase,
         proto_chunk: &mut pumpkin_world::ProtoChunk,
+        world_name: Option<Arc<str>>,
     ) {
         let x = proto_chunk.x;
         let z = proto_chunk.z;
@@ -3767,6 +3819,7 @@ impl WasmChunkGenerator {
                 seed: self.seed as i64,
                 proto_chunk: shared_proto_chunk,
                 region: None,
+                world_name,
             },
         );
     }
@@ -3777,6 +3830,7 @@ impl WasmChunkGenerator {
         &self,
         phase: pumpkin::plugin::world::GenerationPhase,
         cache: &mut GenerationCacheRegion,
+        world_name: Option<Arc<str>>,
     ) {
         let mid = ((cache.size * cache.size) >> 1) as usize;
         let (x, z, min_y, height) = {
@@ -3805,6 +3859,7 @@ impl WasmChunkGenerator {
                 seed: self.seed as i64,
                 proto_chunk: Arc::new(StdMutex::new(self.placeholder_chunk(x, z))),
                 region: Some(shared_cache),
+                world_name,
             },
         );
     }
@@ -3906,8 +3961,10 @@ impl pumpkin_world::generation::populator::ChunkPopulator for WasmChunkPopulator
     fn populate(
         &self,
         stage: pumpkin_world::generation::populator::PopulatorStage,
+        world_name: &str,
         cache: &mut GenerationCacheRegion,
     ) {
+        let world_name = (!world_name.is_empty()).then(|| Arc::from(world_name));
         use pumpkin_world::generation::populator::PopulatorStage;
         let mid = ((cache.size * cache.size) >> 1) as usize;
         let chunk_stage = cache.chunks[mid].get_proto_chunk().stage;
@@ -3915,10 +3972,13 @@ impl pumpkin_world::generation::populator::ChunkPopulator for WasmChunkPopulator
             PopulatorStage::Surface => self.0.invoke_phase(
                 pumpkin::plugin::world::GenerationPhase::Surface,
                 cache.chunks[mid].get_proto_chunk_mut(),
+                world_name,
             ),
-            PopulatorStage::Features => self
-                .0
-                .invoke_region_phase(pumpkin::plugin::world::GenerationPhase::Features, cache),
+            PopulatorStage::Features => self.0.invoke_region_phase(
+                pumpkin::plugin::world::GenerationPhase::Features,
+                cache,
+                world_name,
+            ),
         }
         cache.chunks[mid].get_proto_chunk_mut().stage = chunk_stage;
     }
@@ -3931,7 +3991,7 @@ impl pumpkin_world::generation::populator::BiomePopulator for WasmBiomePopulator
     fn populate_biomes(&self, chunk: &mut pumpkin_world::ProtoChunk) {
         let stage = chunk.stage;
         self.0
-            .invoke_phase(pumpkin::plugin::world::GenerationPhase::Biomes, chunk);
+            .invoke_phase(pumpkin::plugin::world::GenerationPhase::Biomes, chunk, None);
         chunk.stage = stage;
     }
 }
@@ -3971,17 +4031,21 @@ impl pumpkin_world::generation::generator::CustomChunkGenerator for WasmChunkGen
     }
 
     fn step_to_biomes(&self, chunk: &mut pumpkin_world::ProtoChunk) {
-        self.invoke_phase(pumpkin::plugin::world::GenerationPhase::Biomes, chunk);
+        self.invoke_phase(pumpkin::plugin::world::GenerationPhase::Biomes, chunk, None);
         chunk.stage = pumpkin_world::chunk_system::StagedChunkEnum::Biomes;
     }
 
     fn step_to_noise(&self, chunk: &mut pumpkin_world::ProtoChunk) {
-        self.invoke_phase(pumpkin::plugin::world::GenerationPhase::Noise, chunk);
+        self.invoke_phase(pumpkin::plugin::world::GenerationPhase::Noise, chunk, None);
         chunk.stage = pumpkin_world::chunk_system::StagedChunkEnum::Noise;
     }
 
     fn step_to_surface(&self, chunk: &mut pumpkin_world::ProtoChunk) {
-        self.invoke_phase(pumpkin::plugin::world::GenerationPhase::Surface, chunk);
+        self.invoke_phase(
+            pumpkin::plugin::world::GenerationPhase::Surface,
+            chunk,
+            None,
+        );
         chunk.stage = pumpkin_world::chunk_system::StagedChunkEnum::Surface;
     }
 
@@ -4014,7 +4078,11 @@ impl pumpkin_world::generation::generator::CustomChunkGenerator for WasmChunkGen
                 parts.structures,
             );
         }
-        self.invoke_region_phase(pumpkin::plugin::world::GenerationPhase::Features, cache);
+        self.invoke_region_phase(
+            pumpkin::plugin::world::GenerationPhase::Features,
+            cache,
+            None,
+        );
         let mid = ((cache.size * cache.size) >> 1) as usize;
         cache.chunks[mid].get_proto_chunk_mut().stage =
             pumpkin_world::chunk_system::StagedChunkEnum::Features;
@@ -4085,6 +4153,14 @@ const fn wit_block_pos(pos: &crate::pumpkin::plugin::common::BlockPos) -> BlockP
     BlockPos(pumpkin_util::math::vector3::Vector3::new(
         pos.x, pos.y, pos.z,
     ))
+}
+
+/// The name of a chunk biome id, vanilla or custom.
+fn biome_name_by_id(id: u8) -> Option<String> {
+    pumpkin_data::biome::Biome::from_id(id).map_or_else(
+        || pumpkin_data::dynamic_registry::entry_name("worldgen/biome", u32::from(id)),
+        |biome| Some(pumpkin_data::dynamic_registry::full_name(biome.registry_id)),
+    )
 }
 
 /// The chunk biome id of a vanilla or registered custom biome. Network biome palettes hold at

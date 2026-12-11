@@ -114,6 +114,8 @@ impl TridentEntity {
             crate::plugin::api::events::entity::projectile_launch::ProjectileLaunchEvent::new(
                 entity.entity_id,
                 Some(shooter.entity_id),
+                item_stack.copy_with_count(1),
+                None,
             );
         if let Some(server) = entity.world.load().server.upgrade() {
             server
@@ -476,6 +478,15 @@ impl AbstractArrow for TridentEntity {
 }
 
 impl EntityBase for TridentEntity {
+    fn projectile_item(&self) -> Option<ItemStack> {
+        Some(
+            self.item_stack
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone(),
+        )
+    }
+
     fn on_above_bubble_column(&self, drag_down: bool, pos: &BlockPos) {
         if !self.flight.is_in_ground() {
             let entity = self.get_entity();

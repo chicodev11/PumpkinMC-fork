@@ -126,6 +126,8 @@ pub struct ChunkBuffer {
     /// Features stage: the generation region with the chunk at its center. Writes then go to
     /// the region's center chunk instead of `proto_chunk`, and the neighbours are reachable.
     pub region: Option<Arc<std::sync::Mutex<pumpkin_world::chunk_system::generation_cache::Cache>>>,
+    /// The world being generated; only populators are told.
+    pub world_name: Option<Arc<str>>,
 }
 
 pub struct PluginHostState {

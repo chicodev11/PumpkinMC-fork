@@ -7,32 +7,71 @@ use crate::{
 };
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::{EntityStatus, EntityType};
+use pumpkin_data::item_stack::ItemStack;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 
 const GRAVITY: f64 = 0.03;
 
 pub struct SnowballEntity {
     pub thrown: ThrownItemEntity,
+    /// The stack it was thrown as, which clients draw.
+    pub item_stack: std::sync::RwLock<ItemStack>,
 }
 
 impl SnowballEntity {
-    pub const fn new(entity: Entity) -> Self {
+    fn default_stack() -> std::sync::RwLock<ItemStack> {
+        std::sync::RwLock::new(ItemStack::new(1, &pumpkin_data::item::Item::SNOWBALL))
+    }
+
+    /// Sets the stack it was thrown as.
+    pub fn set_item_stack(&self, item_stack: ItemStack) {
+        *self
+            .item_stack
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = item_stack;
+    }
+
+    pub fn new(entity: Entity) -> Self {
         let thrown = ThrownItemEntity {
             entity,
             owner: ProjectileOwner::none(),
             gravity: GRAVITY,
         };
 
-        Self { thrown }
+        Self {
+            thrown,
+            item_stack: Self::default_stack(),
+        }
     }
 
     pub fn new_shot(entity: Entity, shooter: &Entity) -> Self {
         let thrown = ThrownItemEntity::new(entity, shooter, GRAVITY);
-        Self { thrown }
+        Self {
+            thrown,
+            item_stack: Self::default_stack(),
+        }
     }
 }
 
 impl EntityBase for SnowballEntity {
+    fn projectile_item(&self) -> Option<ItemStack> {
+        Some(
+            self.item_stack
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone(),
+        )
+    }
+
+    fn init_data_tracker(&self) {
+        if let Some(stack) = self.projectile_item() {
+            self.get_entity().set_synced_data(
+                pumpkin_data::tracked_data::snowball::ITEM_STACK,
+                pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer::from(stack),
+            );
+        }
+    }
+
     fn get_projectile_owner(&self) -> Option<&ProjectileOwner> {
         Some(&self.thrown.owner)
     }
@@ -49,11 +88,8 @@ impl EntityBase for SnowballEntity {
         None
     }
     /// Vanilla `ThrowableBallProjectile.getWeaponItem`.
-    fn weapon_item(&self) -> Option<pumpkin_data::item_stack::ItemStack> {
-        Some(pumpkin_data::item_stack::ItemStack::new(
-            1,
-            &pumpkin_data::item::Item::SNOWBALL,
-        ))
+    fn weapon_item(&self) -> Option<ItemStack> {
+        self.projectile_item()
     }
 
     fn cast_any(&self) -> &dyn std::any::Any {

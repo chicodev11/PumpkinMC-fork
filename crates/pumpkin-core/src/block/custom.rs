@@ -368,13 +368,12 @@ impl BlockBehaviour for CustomBlockBehaviour {
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let default = args.block.default_state.id;
         // Vanilla `SimpleWaterloggedBlock` placement: a water source stays in the block.
-        let default = if args.world.get_block_state_id(args.position)
-            == Block::WATER.default_state.id
-        {
-            args.block.set_waterlogged(default, true).unwrap_or(default)
-        } else {
-            default
-        };
+        let default =
+            if args.world.get_block_state_id(args.position) == Block::WATER.default_state.id {
+                args.block.set_waterlogged(default, true).unwrap_or(default)
+            } else {
+                default
+            };
         match call(args.block, callback::PLACEMENT_STATE, || {
             Some(BlockCall::PlacementState {
                 world: args.player.world(),

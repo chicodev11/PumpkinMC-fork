@@ -1603,11 +1603,35 @@ impl ToFromWasmEvent for ProjectileHitEvent {
     }
 }
 
+/// Ends a stack resource that came back with an event and returns its stack.
+fn take_item_stack(
+    state: &mut PluginHostState,
+    stack: &wasmtime::component::Resource<crate::pumpkin::plugin::item_stack::ItemStack>,
+) -> Option<pumpkin_data::item_stack::ItemStack> {
+    state
+        .take(wasmtime::component::Resource::<
+            crate::pumpkin::plugin::item_stack::ItemStack,
+        >::new_own(stack.rep()))
+        .ok()
+        .and_then(|stack| stack.try_lock().ok().map(|stack| stack.clone()))
+}
+
 impl ToFromWasmEvent for ProjectileLaunchEvent {
-    fn to_wasm_event(&self, _state: &mut PluginHostState) -> Event {
+    fn to_wasm_event(&self, state: &mut PluginHostState) -> Event {
+        let mut add_stack = |stack: &pumpkin_data::item_stack::ItemStack| {
+            (!stack.is_empty()).then(|| {
+                state
+                    .add(std::sync::Arc::new(tokio::sync::Mutex::new(stack.clone())))
+                    .expect("failed to add item stack resource")
+            })
+        };
+        let item = add_stack(&self.item);
+        let weapon = self.weapon.as_ref().and_then(&mut add_stack);
         Event::ProjectileLaunchEvent(ProjectileLaunchEventData {
             entity_id: self.entity_id,
             shooter_id: self.shooter_id,
+            item,
+            weapon,
             cancelled: self.cancelled,
         })
     }
@@ -1619,9 +1643,14 @@ impl ToFromWasmEvent for ProjectileLaunchEvent {
         }
     }
 
-    fn from_wasm_event(event: Event, _state: &mut PluginHostState) -> Self {
+    fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
             Event::ProjectileLaunchEvent(data) => Self {
+                item: data
+                    .item
+                    .and_then(|stack| take_item_stack(state, &stack))
+                    .unwrap_or_else(|| pumpkin_data::item_stack::ItemStack::EMPTY.clone()),
+                weapon: data.weapon.and_then(|stack| take_item_stack(state, &stack)),
                 entity_id: data.entity_id,
                 shooter_id: data.shooter_id,
                 cancelled: data.cancelled,

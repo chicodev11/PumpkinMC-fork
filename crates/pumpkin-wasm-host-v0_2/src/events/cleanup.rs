@@ -358,8 +358,12 @@ pub fn cleanup_event(event: &Event, state: &mut PluginHostState) {
         Event::AsyncStructureSpawnEvent(_) => {}
         Event::ChunkPopulateEvent(_) => {}
         Event::ChunkUnloadEvent(_) => {}
-        Event::EntitiesLoadEvent(_) => {}
-        Event::EntitiesUnloadEvent(_) => {}
+        Event::EntitiesLoadEvent(data) => {
+            cleanup_world(state, &data.target_world);
+        }
+        Event::EntitiesUnloadEvent(data) => {
+            cleanup_world(state, &data.target_world);
+        }
         Event::GenericGameEvent(_) => {}
         Event::LootGenerateEvent(_) => {}
         Event::PortalCreateEvent(_) => {}
@@ -617,7 +621,11 @@ pub fn cleanup_event(event: &Event, state: &mut PluginHostState) {
             }
         }
         Event::ProjectileHitEvent(_) => {}
-        Event::ProjectileLaunchEvent(_) => {}
+        Event::ProjectileLaunchEvent(data) => {
+            for stack in [&data.item, &data.weapon].into_iter().flatten() {
+                cleanup_item_stack(state, stack);
+            }
+        }
         Event::SheepDyeWoolEvent(_) => {}
         Event::SheepRegrowWoolEvent(_) => {}
         Event::SlimeSplitEvent(_) => {}

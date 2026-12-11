@@ -20,8 +20,9 @@ pub enum PopulatorStage {
 
 /// Runs on the center chunk of `cache`; may place blocks (vanilla or custom states). In the
 /// features stage the cache also holds the chunk's neighbours, which may be written too.
+/// `world_name` is the generating world's, empty when it is not known.
 pub trait ChunkPopulator: Send + Sync {
-    fn populate(&self, stage: PopulatorStage, cache: &mut Cache);
+    fn populate(&self, stage: PopulatorStage, world_name: &str, cache: &mut Cache);
 }
 
 /// Runs on a chunk right after the vanilla biome stage (before noise) and may replace its
@@ -60,7 +61,7 @@ pub fn register_at(
 }
 
 /// Runs every populator registered for `dimension` and `stage` on the center chunk of `cache`.
-pub fn run(dimension: &str, stage: PopulatorStage, cache: &mut Cache) {
+pub fn run(dimension: &str, stage: PopulatorStage, world_name: &str, cache: &mut Cache) {
     if COUNT.load(Ordering::Acquire) == 0 {
         return;
     }
@@ -72,6 +73,6 @@ pub fn run(dimension: &str, stage: PopulatorStage, cache: &mut Cache) {
         .map(|entry| entry.populator.clone())
         .collect();
     for populator in populators {
-        populator.populate(stage, cache);
+        populator.populate(stage, world_name, cache);
     }
 }

@@ -139,6 +139,25 @@ impl SurfaceBiomeNeighborhood {
     }
 }
 
+impl Cache {
+    /// The biome id at a block (vanilla `Level.getBiome`), or `None` outside the cached chunks.
+    #[must_use]
+    pub fn block_biome_id(&self, x: i32, y: i32, z: i32) -> Option<u8> {
+        let (dx, dz) = ((x >> 4) - self.x, (z >> 4) - self.z);
+        if !(0..self.size).contains(&dx) || !(0..self.size).contains(&dz) {
+            return None;
+        }
+        match self.chunks.get((dx * self.size + dz) as usize)? {
+            Chunk::Level(chunk) => {
+                chunk
+                    .section
+                    .get_biome_absolute_y((x & 15) as usize, y, (z & 15) as usize)
+            }
+            Chunk::Proto(chunk) => Some(chunk.get_terrain_gen_biome_id(x, y, z)),
+        }
+    }
+}
+
 impl HeightLimitView for Cache {
     fn height(&self) -> u16 {
         let mid = ((self.size * self.size) >> 1) as usize;
@@ -692,6 +711,7 @@ impl Cache {
                     crate::generation::populator::run(
                         noise_gen.dimension.minecraft_name,
                         crate::generation::populator::PopulatorStage::Surface,
+                        block_registry.world_name(),
                         self,
                     );
                 }
@@ -700,6 +720,7 @@ impl Cache {
                     crate::generation::populator::run(
                         flat_gen.dimension.minecraft_name,
                         crate::generation::populator::PopulatorStage::Surface,
+                        block_registry.world_name(),
                         self,
                     );
                 }
@@ -728,6 +749,7 @@ impl Cache {
                     crate::generation::populator::run(
                         noise_gen.dimension.minecraft_name,
                         crate::generation::populator::PopulatorStage::Features,
+                        block_registry.world_name(),
                         self,
                     );
                 }
@@ -736,6 +758,7 @@ impl Cache {
                     crate::generation::populator::run(
                         flat_gen.dimension.minecraft_name,
                         crate::generation::populator::PopulatorStage::Features,
+                        block_registry.world_name(),
                         self,
                     );
                 }

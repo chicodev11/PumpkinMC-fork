@@ -472,9 +472,13 @@ pub fn shoot_projectile(
             trident.apply_on_projectile_spawned(item);
             Arc::new(trident)
         } else if id == Item::SNOWBALL.id {
-            Arc::new(thrown!(SnowballEntity, SNOWBALL))
+            let snowball = thrown!(SnowballEntity, SNOWBALL);
+            snowball.set_item_stack(one);
+            Arc::new(snowball)
         } else if id == Item::ICE_BALL.id {
-            Arc::new(thrown!(IceBallEntity, ICE_BALL))
+            let ice_ball = thrown!(IceBallEntity, ICE_BALL);
+            ice_ball.set_item_stack(one);
+            Arc::new(ice_ball)
         } else if id == Item::EGG.id || id == Item::BLUE_EGG.id || id == Item::BROWN_EGG.id {
             let egg = thrown!(EggEntity, EGG);
             egg.set_item_stack(one);

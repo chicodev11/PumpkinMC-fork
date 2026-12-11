@@ -1252,6 +1252,12 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         None
     }
 
+    /// The stack a projectile was shot or thrown as (vanilla
+    /// `AbstractArrow.getPickupItemStackOrigin`, `ItemSupplier.getItem`).
+    fn projectile_item(&self) -> Option<ItemStack> {
+        None
+    }
+
     fn get_player(&self) -> Option<&Player> {
         None
     }

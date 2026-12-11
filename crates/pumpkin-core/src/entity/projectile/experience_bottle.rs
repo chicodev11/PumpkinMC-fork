@@ -50,6 +50,15 @@ impl ExperienceBottleEntity {
 }
 
 impl EntityBase for ExperienceBottleEntity {
+    fn projectile_item(&self) -> Option<ItemStack> {
+        Some(
+            self.item_stack
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone(),
+        )
+    }
+
     fn get_projectile_owner(&self) -> Option<&ProjectileOwner> {
         Some(&self.thrown.owner)
     }

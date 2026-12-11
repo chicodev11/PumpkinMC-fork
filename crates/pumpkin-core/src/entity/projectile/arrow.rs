@@ -106,6 +106,16 @@ impl ArrowEntity {
         item_stack: &ItemStack,
         pickup: ArrowPickup,
     ) -> Self {
+        Self::shoot(entity, shooter, item_stack, None, pickup)
+    }
+
+    fn shoot(
+        entity: Entity,
+        shooter: &Entity,
+        item_stack: &ItemStack,
+        weapon: Option<ItemStack>,
+        pickup: ArrowPickup,
+    ) -> Self {
         let mut owner_pos = shooter.pos.load();
         owner_pos.y = owner_pos.y + f64::from(shooter.entity_dimension.load().eye_height) - 0.1;
         entity.set_pos(owner_pos);
@@ -113,6 +123,8 @@ impl ArrowEntity {
             crate::plugin::api::events::entity::projectile_launch::ProjectileLaunchEvent::new(
                 entity.entity_id,
                 Some(shooter.entity_id),
+                item_stack.copy_with_count(1),
+                weapon.clone(),
             );
         if let Some(server) = entity.world.load().server.upgrade() {
             server
@@ -130,7 +142,7 @@ impl ArrowEntity {
             pierce_level: AtomicU8::new(0),
             punch_level: AtomicU8::new(0),
             flight: ArrowFlight::new(),
-            weapon: RwLock::new(None),
+            weapon: RwLock::new(weapon),
             hit_sound: crossbeam::atomic::AtomicCell::new(Sound::EntityArrowHit),
         }
     }
@@ -142,9 +154,8 @@ impl ArrowEntity {
         weapon: &ItemStack,
         pickup: ArrowPickup,
     ) -> Self {
-        let mut arrow = Self::new_shot(entity, shooter, item_stack, pickup);
-        arrow.weapon = RwLock::new(Some(weapon.copy_with_count(1)));
-        arrow
+        let weapon = weapon.copy_with_count(1);
+        Self::shoot(entity, shooter, item_stack, Some(weapon), pickup)
     }
 
     #[must_use]
@@ -392,6 +403,15 @@ impl ArrowEntity {
 }
 
 impl EntityBase for ArrowEntity {
+    fn projectile_item(&self) -> Option<ItemStack> {
+        Some(
+            self.item_stack
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone(),
+        )
+    }
+
     fn on_above_bubble_column(&self, drag_down: bool, pos: &BlockPos) {
         if !self.flight.is_in_ground() {
             let entity = self.get_entity();

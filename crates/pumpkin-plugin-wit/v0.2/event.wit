@@ -870,6 +870,10 @@ interface event {
     record projectile-launch-event-data {
         entity-id: s32,
         shooter-id: option<s32>,
+        /// The stack it was made from: one of the arrows, or the trident.
+        item: option<item-stack>,
+        /// The bow or crossbow it was shot with; none for a trident.
+        weapon: option<item-stack>,
         cancelled: bool
     }
 
@@ -2839,6 +2843,7 @@ interface event {
     }
 
     record entities-load-event-data {
+        target-world: %world,
         chunk-x: s32,
         chunk-z: s32,
         entity-count: u32,
@@ -2846,6 +2851,7 @@ interface event {
     }
 
     record entities-unload-event-data {
+        target-world: %world,
         chunk-x: s32,
         chunk-z: s32,
         entity-count: u32,

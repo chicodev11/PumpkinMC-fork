@@ -689,6 +689,10 @@ interface %world {
 
         /// If this entity is a dropped item entity, returns a copy of its item stack.
         get-item-stack: func() -> option<item-stack>;
+        /// The stack a projectile was shot or thrown as: arrows and tridents (what picking them up
+        /// gives), thrown items, potions, eyes of ender, fireworks and fireballs. None for other
+        /// entities, wind charges and small fireballs included.
+        get-projectile-item: func() -> option<item-stack>;
         /// If this entity is a dropped item entity, updates its item stack and syncs it to clients.
         set-item-stack: async func(item: item-stack) -> bool;
         /// If this entity is a dropped item entity, returns its remaining pickup delay in ticks.
@@ -1672,6 +1676,13 @@ interface %world {
         /// Gets a block relative to this chunk's corner, with the reach of
         /// `set-block-relative`. None outside it.
         get-block-relative: func(x: s32, y: s32, z: s32) -> option<u16>;
+
+        /// The id of the biome at a block relative to this chunk's corner (`minecraft:plains`,
+        /// custom biomes too), with the reach of `set-block-relative`. None outside it.
+        get-biome-name: func(x: s32, y: s32, z: s32) -> option<string>;
+        /// The name of the world being generated (`world.get-name`). Known to populators; none in
+        /// the phases of a world's own generator, which runs for the worlds it was set on.
+        get-world-name: func() -> option<string>;
     }
 
     /// Resolves a block name and optional properties to a block state ID.
@@ -1772,6 +1783,12 @@ interface %world {
 
     /// Returns the registry keys of all entity types in `tag`.
     get-entity-types-in-tag: func(tag: string) -> list<string>;
+
+    /// The entity type with this id (`minecraft:pig` or `pig`), if there is one.
+    entity-type-from-id: func(id: string) -> option<entity-type>;
+
+    /// The id of an entity type (`minecraft:pig`).
+    get-entity-type-id: func(entity-type: entity-type) -> string;
 
     /// Returns all entity type tags that `entity-type-name` belongs to.
     get-entity-type-tags: func(entity-type-name: string) -> list<string>;

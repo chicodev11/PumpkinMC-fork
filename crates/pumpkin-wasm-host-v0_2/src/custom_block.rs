@@ -200,6 +200,10 @@ impl Host for PluginHostState {
             (BlockEntityCallbacks::ON_LOAD, be::callback::LOAD),
             (BlockEntityCallbacks::ON_UNLOAD, be::callback::UNLOAD),
             (BlockEntityCallbacks::ON_REMOVE, be::callback::REMOVE),
+            (
+                BlockEntityCallbacks::ON_STATE_CHANGED,
+                be::callback::STATE_CHANGED,
+            ),
         ];
         let callbacks = pairs
             .into_iter()
@@ -490,8 +494,8 @@ use crate::pumpkin::plugin::common::BlockPos as WitBlockPos;
 use crate::pumpkin::plugin::custom_block::{
     BlockCall as WitBlockCall, BlockCallResult as WitBlockCallResult, BlockCallbacks, BlockContext,
     DropsContext, EntityContext, FallContext, NeighborContext, PlaceContext, PlacedContext,
-    PlayerContext, ProjectileContext, RemovedContext, ReplaceContext, SignalContext, UseContext,
-    UseResult as WitUseResult,
+    PlayerContext, ProjectileContext, RemovedContext, ReplaceContext, SignalContext,
+    StateChangedContext, UseContext, UseResult as WitUseResult,
 };
 use crate::pumpkin::plugin::item_stack::ItemStack as WitItemStack;
 
@@ -977,6 +981,20 @@ impl pumpkin_core::block::entities::custom::CustomBlockEntityHandler for WasmBlo
                                 BlockEntityCall::Load { world, position } => (1, world, position),
                                 BlockEntityCall::Unload { world, position } => (2, world, position),
                                 BlockEntityCall::Remove { world, position } => (3, world, position),
+                                BlockEntityCall::StateChanged {
+                                    world,
+                                    position,
+                                    old_state,
+                                } => {
+                                    let context = StateChangedContext {
+                                        state: world.get_block_state_id(&position).as_u16(),
+                                        old_state: old_state.as_u16(),
+                                        world: data.add(world)?,
+                                        pos: wit_pos(position),
+                                    };
+                                    let call = WitBlockEntityCall::OnStateChanged(context);
+                                    return Ok((server_resource, call));
+                                }
                             };
                             let context = BlockContext {
                                 state: world.get_block_state_id(&position).as_u16(),

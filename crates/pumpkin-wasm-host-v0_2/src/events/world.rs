@@ -382,8 +382,12 @@ impl ToFromWasmEvent for pumpkin_core::plugin::api::events::world::chunk_unload:
 impl ToFromWasmEvent
     for pumpkin_core::plugin::api::events::world::entities_load::EntitiesLoadEvent
 {
-    fn to_wasm_event(&self, _state: &mut PluginHostState) -> Event {
+    fn to_wasm_event(&self, state: &mut PluginHostState) -> Event {
+        let target_world = state
+            .add(self.world.clone())
+            .expect("failed to add world resource");
         Event::EntitiesLoadEvent(crate::pumpkin::plugin::event::EntitiesLoadEventData {
+            target_world,
             chunk_x: self.chunk_pos.x,
             chunk_z: self.chunk_pos.y,
             entity_count: self.entity_count as u32,
@@ -391,9 +395,10 @@ impl ToFromWasmEvent
         })
     }
 
-    fn from_wasm_event(event: Event, _state: &mut PluginHostState) -> Self {
+    fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
             Event::EntitiesLoadEvent(data) => Self {
+                world: consume_world(state, &data.target_world),
                 chunk_pos: pumpkin_util::math::vector2::Vector2::new(data.chunk_x, data.chunk_z),
                 entity_count: data.entity_count as usize,
                 cancelled: data.cancelled,
@@ -413,8 +418,12 @@ impl ToFromWasmEvent
 impl ToFromWasmEvent
     for pumpkin_core::plugin::api::events::world::entities_unload::EntitiesUnloadEvent
 {
-    fn to_wasm_event(&self, _state: &mut PluginHostState) -> Event {
+    fn to_wasm_event(&self, state: &mut PluginHostState) -> Event {
+        let target_world = state
+            .add(self.world.clone())
+            .expect("failed to add world resource");
         Event::EntitiesUnloadEvent(crate::pumpkin::plugin::event::EntitiesUnloadEventData {
+            target_world,
             chunk_x: self.chunk_pos.x,
             chunk_z: self.chunk_pos.y,
             entity_count: self.entity_count as u32,
@@ -422,9 +431,10 @@ impl ToFromWasmEvent
         })
     }
 
-    fn from_wasm_event(event: Event, _state: &mut PluginHostState) -> Self {
+    fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
             Event::EntitiesUnloadEvent(data) => Self {
+                world: consume_world(state, &data.target_world),
                 chunk_pos: pumpkin_util::math::vector2::Vector2::new(data.chunk_x, data.chunk_z),
                 entity_count: data.entity_count as usize,
                 cancelled: data.cancelled,

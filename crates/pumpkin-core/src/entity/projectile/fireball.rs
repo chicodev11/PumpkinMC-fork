@@ -94,6 +94,15 @@ impl FireballEntity {
 }
 
 impl EntityBase for FireballEntity {
+    fn projectile_item(&self) -> Option<ItemStack> {
+        Some(
+            self.item_stack
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone(),
+        )
+    }
+
     fn can_hit(&self) -> bool {
         super::is_redirectable(self.get_entity())
     }

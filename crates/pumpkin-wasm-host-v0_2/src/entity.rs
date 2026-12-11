@@ -1157,6 +1157,17 @@ impl HostEntity for PluginHostState {
         }
     }
 
+    fn get_projectile_item(
+        &mut self,
+        this: Resource<Entity>,
+    ) -> wasmtime::Result<Option<Resource<crate::pumpkin::plugin::item_stack::ItemStack>>> {
+        self.get(&this)?
+            .projectile_item()
+            .filter(|stack| !stack.is_empty())
+            .map(|stack| self.add(Arc::new(tokio::sync::Mutex::new(stack))))
+            .transpose()
+    }
+
     fn get_pickup_delay(&mut self, this: Resource<Entity>) -> wasmtime::Result<Option<u32>> {
         let entity = self.get(&this)?;
         Ok(entity

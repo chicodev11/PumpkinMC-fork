@@ -14,6 +14,7 @@ use std::sync::{
     Arc, Mutex, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard, Weak,
 };
 
+use pumpkin_data::BlockStateId;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_inventory::{Clearable, Inventory};
 use pumpkin_nbt::compound::NbtCompound;
@@ -33,6 +34,8 @@ pub mod callback {
     pub const UNLOAD: u32 = 1 << 2;
     /// Removed from the world (block broken or replaced).
     pub const REMOVE: u32 = 1 << 3;
+    /// Its block changed state and kept it.
+    pub const STATE_CHANGED: u32 = 1 << 4;
 }
 
 /// One callback into a block entity type's handler.
@@ -52,6 +55,11 @@ pub enum BlockEntityCall {
     Remove {
         world: Arc<World>,
         position: BlockPos,
+    },
+    StateChanged {
+        world: Arc<World>,
+        position: BlockPos,
+        old_state: BlockStateId,
     },
 }
 
@@ -82,10 +90,7 @@ impl CustomContainer {
     fn new(definition: ContainerDefinition) -> Self {
         Self {
             definition,
-            items: RwLock::new(vec![
-                ItemStack::EMPTY.clone();
-                usize::from(definition.size)
-            ]),
+            items: RwLock::new(vec![ItemStack::EMPTY.clone(); usize::from(definition.size)]),
             dirty: AtomicBool::new(false),
             comparator_dirty: AtomicBool::new(false),
         }
@@ -117,10 +122,7 @@ impl Inventory for CustomContainer {
     }
 
     fn get_stack(&self, slot: usize) -> ItemStack {
-        self.read()
-            .get(slot)
-            .unwrap_or(ItemStack::EMPTY)
-            .clone()
+        self.read().get(slot).unwrap_or(ItemStack::EMPTY).clone()
     }
 
     fn remove_stack(&self, slot: usize) -> ItemStack {
@@ -383,6 +385,17 @@ impl CustomBlockEntity {
             return;
         };
         handler.call(ty, make(world, self.position));
+    }
+
+    /// Called when the block changed from `old_state` and kept this block entity.
+    pub fn state_changed(&self, old_state: BlockStateId) {
+        self.call(callback::STATE_CHANGED, |world, position| {
+            BlockEntityCall::StateChanged {
+                world,
+                position,
+                old_state,
+            }
+        });
     }
 
     /// Called when its chunk unloads.
