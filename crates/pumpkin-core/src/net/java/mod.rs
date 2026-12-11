@@ -58,6 +58,7 @@ pub type JavaReadHalf = Box<dyn AsyncRead + Send + Sync + Unpin>;
 pub type JavaWriteHalf = Box<dyn AsyncWrite + Send + Sync + Unpin>;
 
 pub mod chunk_data;
+pub mod client_mods;
 pub mod handshake;
 pub mod legacy_query;
 pub mod login;
@@ -116,6 +117,9 @@ pub struct JavaClient {
     pub address: SocketAddr,
     /// The client's brand or modpack information. Lock-free `ArcSwap`.
     pub brand: ArcSwap<Option<String>>,
+    /// The mods the client reported (26.4). Locked rather than swapped, so a client
+    /// that sends many lists does not make the server copy them all each time.
+    pub mods: std::sync::Mutex<client_mods::ClientMods>,
     /// Associated player reference. Lock-free `ArcSwap`.
     pub player: ArcSwap<Option<Arc<Player>>>,
     /// A collection of tasks associated with this client. The tasks await completion when removing the client.
@@ -160,6 +164,15 @@ pub struct JavaClient {
 }
 
 impl JavaClient {
+    /// What the client says it runs, as vanilla prints it: `fabric(12 mods)`.
+    #[must_use]
+    pub fn debug_info(&self) -> String {
+        self.mods
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .describe(self.brand.load().as_deref())
+    }
+
     /// Runs `task` after this client's earlier chat messages and commands (vanilla
     /// `FutureChain`); a task that fails or panics does not hold up the next one.
     fn run_in_chat_chain(
@@ -208,6 +221,7 @@ impl JavaClient {
             network_writer: std::sync::Mutex::new(Some(pending.network_writer)),
             network_reader: std::sync::Mutex::new(Some(pending.network_reader)),
             brand: ArcSwap::from_pointee(pending.brand),
+            mods: std::sync::Mutex::new(pending.mods),
             player: ArcSwap::from_pointee(None),
             wait_for_keep_alive: AtomicBool::new(false),
             chat_chain: std::sync::Mutex::new(None),
@@ -1261,6 +1275,16 @@ impl JavaClient {
                     if let Ok(brand) = brand_slice.get_str_bounded_borrowed(256) {
                         self.brand.store(Arc::new(Some(brand.to_string())));
                     }
+                } else if channel_str
+                    == pumpkin_protocol::java::server::config::ModListPayload::CHANNEL
+                {
+                    let list =
+                        pumpkin_protocol::java::server::config::ModListPayload::read(payload.data)?;
+                    self.mods
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .append(list)
+                        .map_err(pumpkin_protocol::ser::ReadingError::Message)?;
                 }
             }
             id if id == SRecipeBookChangeSettings::to_id(version) => {

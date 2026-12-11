@@ -18,9 +18,9 @@ use pumpkin_protocol::{
         packet_decoder::TCPNetworkDecoder,
         packet_encoder::TCPNetworkEncoder,
         server::config::{
-            SAcceptCodeOfConduct, SAcknowledgeFinishConfig, SClientInformationConfig,
-            SConfigCookieResponse, SConfigPong, SConfigResourcePack, SKeepAlive, SKnownPacks,
-            SPluginMessage,
+            ModListPayload, SAcceptCodeOfConduct, SAcknowledgeFinishConfig,
+            SClientInformationConfig, SConfigCookieResponse, SConfigPong, SConfigResourcePack,
+            SKeepAlive, SKnownPacks, SPluginMessage,
         },
     },
     packet::MultiVersionJavaPacket,
@@ -72,6 +72,7 @@ pub struct PendingConnection {
     pub gameprofile: Option<GameProfile>,
     pub config: Option<PlayerConfig>,
     pub brand: Option<String>,
+    pub mods: super::client_mods::ClientMods,
     pub packet_limiter: PacketRateLimiter,
     pub verify_token: Option<[u8; 4]>,
     /// 26.4: the exchange started by `CKey`, consumed by `SKey`.
@@ -138,6 +139,7 @@ impl PendingConnection {
             gameprofile: None,
             config: None,
             brand: None,
+            mods: super::client_mods::ClientMods::default(),
             packet_limiter,
             login_started: false,
             login_success_sent: false,
@@ -789,6 +791,13 @@ impl PendingConnection {
             match brand_slice.get_str_bounded_borrowed(256) {
                 Ok(brand) => self.brand = Some(brand.to_string()),
                 Err(e) => self.kick(TextComponent::text(e.to_string())).await,
+            }
+        } else if plugin_message.channel == ModListPayload::CHANNEL {
+            let added = ModListPayload::read(plugin_message.data)
+                .map_err(|e| e.to_string())
+                .and_then(|list| self.mods.append(list));
+            if let Err(e) = added {
+                self.kick(TextComponent::text(e)).await;
             }
         }
     }
