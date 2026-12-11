@@ -60,7 +60,7 @@ pub enum StructureProcessor {
 
 #[derive(Clone, Debug)]
 pub enum BlockTagFilter {
-    Static(&'static [u16]),
+    Static(&'static pumpkin_data::tag::Tag),
     Dynamic(String),
 }
 
@@ -68,18 +68,17 @@ impl BlockTagFilter {
     #[must_use]
     pub fn from_tag_str(tag: &str) -> Self {
         let raw_tag = tag.strip_prefix('#').unwrap_or(tag);
-        if let Some(ids) =
-            pumpkin_data::tag::get_tag_ids(pumpkin_data::tag::RegistryKey::Block, raw_tag)
+        if let Some(tag) =
+            pumpkin_data::tag::get_tag(pumpkin_data::tag::RegistryKey::Block, raw_tag)
         {
-            return Self::Static(ids);
+            return Self::Static(tag);
         }
         if !raw_tag.contains(':') {
             let with_namespace = format!("minecraft:{raw_tag}");
-            if let Some(ids) = pumpkin_data::tag::get_tag_ids(
-                pumpkin_data::tag::RegistryKey::Block,
-                &with_namespace,
-            ) {
-                return Self::Static(ids);
+            if let Some(tag) =
+                pumpkin_data::tag::get_tag(pumpkin_data::tag::RegistryKey::Block, &with_namespace)
+            {
+                return Self::Static(tag);
             }
         }
         Self::Dynamic(tag.to_string())
@@ -88,8 +87,7 @@ impl BlockTagFilter {
     #[must_use]
     pub fn matches(&self, block_id: BlockId) -> bool {
         match self {
-            // The generated tag lists keep the tag file's order, so they are not sorted.
-            Self::Static(ids) => ids.contains(&block_id.as_u16()),
+            Self::Static(tag) => tag.contains(block_id.as_u16()),
             Self::Dynamic(tag) => check_block_has_tag(block_id, tag),
         }
     }
@@ -580,7 +578,7 @@ fn process_block_age(
             ];
             return random_aged_block(rng, mossiness, non_mossy, mossy);
         }
-    } else if block_id.has_tag(pumpkin_data::tag::Block::MINECRAFT_STAIRS) {
+    } else if block_id.has_tag(&pumpkin_data::tag::Block::MINECRAFT_STAIRS) {
         if rng.next_f32() < 0.5 {
             let non_mossy = [
                 Block::STONE_SLAB.default_state,
@@ -592,11 +590,11 @@ fn process_block_age(
             ];
             return random_aged_block(rng, mossiness, non_mossy, mossy);
         }
-    } else if block_id.has_tag(pumpkin_data::tag::Block::MINECRAFT_SLABS) {
+    } else if block_id.has_tag(&pumpkin_data::tag::Block::MINECRAFT_SLABS) {
         if rng.next_f32() < mossiness {
             return replace_preserving_properties(state, &Block::MOSSY_STONE_BRICK_SLAB);
         }
-    } else if block_id.has_tag(pumpkin_data::tag::Block::MINECRAFT_WALLS) {
+    } else if block_id.has_tag(&pumpkin_data::tag::Block::MINECRAFT_WALLS) {
         if rng.next_f32() < mossiness {
             return replace_preserving_properties(state, &Block::MOSSY_STONE_BRICK_WALL);
         }
@@ -1221,7 +1219,7 @@ fn convert_static_rule_test(rule: &StaticRuleTest) -> RuleTest {
             },
             probability: *probability,
         },
-        StaticRuleTest::TagMatch(tag) => RuleTest::TagMatch(BlockTagFilter::Static(tag.1)),
+        StaticRuleTest::TagMatch(tag) => RuleTest::TagMatch(BlockTagFilter::Static(tag)),
     }
 }
 
@@ -1306,9 +1304,7 @@ impl StructureProcessor {
             } => Self::BlockRot {
                 integrity: *integrity,
                 rottable_blocks: rottable_blocks.as_ref().map(|r| match r {
-                    StaticRottableBlocks::Tag(t) => {
-                        RottableBlocks::Tag(BlockTagFilter::Static(t.1))
-                    }
+                    StaticRottableBlocks::Tag(t) => RottableBlocks::Tag(BlockTagFilter::Static(t)),
                     StaticRottableBlocks::Block(b) => RottableBlocks::Block(*b),
                     StaticRottableBlocks::List(l) => RottableBlocks::List(l.to_vec()),
                 }),
@@ -1339,7 +1335,7 @@ impl StructureProcessor {
                 offset: *offset,
             },
             StaticProcessor::ProtectedBlocks(tag) => {
-                Self::ProtectedBlocks(BlockTagFilter::Static(tag.1))
+                Self::ProtectedBlocks(BlockTagFilter::Static(tag))
             }
             StaticProcessor::BlackstoneReplace => Self::BlackstoneReplace,
             StaticProcessor::JigsawReplacement => Self::JigsawReplacement,

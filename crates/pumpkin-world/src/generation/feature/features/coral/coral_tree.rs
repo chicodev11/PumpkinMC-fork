@@ -137,7 +137,7 @@ mod tests {
                         let id =
                             GenerationCache::get_block_state(&chunk, &BlockPos::new(x, y, z).0)
                                 .to_block_id();
-                        if id.has_tag(pumpkin_data::tag::Block::MINECRAFT_CORAL_BLOCKS) {
+                        if id.has_tag(&pumpkin_data::tag::Block::MINECRAFT_CORAL_BLOCKS) {
                             assert_eq!(id, BlockId::TUBE_CORAL_BLOCK, "seed {seed} at {x} {y} {z}");
                             blocks += 1;
                         }

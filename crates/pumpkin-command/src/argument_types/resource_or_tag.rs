@@ -80,7 +80,11 @@ impl ResourceOrTag {
 /// Registry-aware suggestions shared by both argument types: the known entry
 /// ids plus, when tag data exists for the registry, its `#`-prefixed tags.
 fn suggest_for_registry(registry: &Identifier, builder: SuggestionsBuilder) -> Suggestions {
-    let tag_names = |key: RegistryKey| tag::get_latest_map(key).keys().map(|tag| format!("#{tag}"));
+    let tag_names = |key: RegistryKey| {
+        tag::get_tags(key)
+            .into_iter()
+            .map(|(tag, _)| format!("#{tag}"))
+    };
 
     if *registry == STRUCTURE_REGISTRY {
         let structures = StructureKeys::all_names()

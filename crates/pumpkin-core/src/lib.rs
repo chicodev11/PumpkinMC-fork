@@ -551,6 +551,9 @@ impl PumpkinServer {
             );
         }
 
+        // Datapack tags may name custom blocks.
+        self.server.datapack_manager.apply_tags();
+
         // The default worlds have generated nothing yet: plugin generators chosen in the
         // config or in `on-load` make their first chunks.
         self.server.apply_configured_generators();

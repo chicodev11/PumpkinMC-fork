@@ -137,7 +137,7 @@ impl GrowthRules {
                     let state = get_block_state(level, pos.add(dx, dy, dz));
                     if state
                         .to_block_id()
-                        .has_tag(MINECRAFT_SCULK_GROWTH_INHIBITORS)
+                        .has_tag(&MINECRAFT_SCULK_GROWTH_INHIBITORS)
                     {
                         inhibitors += 1;
                         if inhibitors > MAX_GROWTH_INHIBITORS {

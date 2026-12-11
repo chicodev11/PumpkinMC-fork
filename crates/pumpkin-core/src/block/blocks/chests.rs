@@ -228,10 +228,10 @@ fn chest_reservation(inventory: &dyn Inventory) -> Option<(&std::sync::atomic::A
 
 pub(crate) fn get_chest_container(world: &World, position: &BlockPos) -> Option<ChestContainer> {
     let (block, state) = world.get_block_and_state(position);
-    if !block.id.has_tag(pumpkin_data::tag::Block::C_CHESTS_WOODEN)
+    if !block.id.has_tag(&pumpkin_data::tag::Block::C_CHESTS_WOODEN)
         && !block
             .id
-            .has_tag(pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
+            .has_tag(&pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
         && block != &Block::TRAPPED_CHEST
     {
         return None;
@@ -276,10 +276,10 @@ pub(crate) fn get_chest_container(world: &World, position: &BlockPos) -> Option<
 
 /// Whether `block` is a vanilla `ChestBlock` (wooden, copper or trapped chest).
 pub(crate) fn is_chest_block(block: &Block) -> bool {
-    block.id.has_tag(pumpkin_data::tag::Block::C_CHESTS_WOODEN)
+    block.id.has_tag(&pumpkin_data::tag::Block::C_CHESTS_WOODEN)
         || block
             .id
-            .has_tag(pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
+            .has_tag(&pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
         || block == &Block::TRAPPED_CHEST
 }
 
@@ -768,7 +768,7 @@ impl CopperChestBlock {
         let neighbor = world.get_block(&position.offset(direction.to_offset()));
         if !neighbor
             .id
-            .has_tag(pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
+            .has_tag(&pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
         {
             return state;
         }
@@ -1135,10 +1135,10 @@ fn chest_can_connect_to(block: &Block, neighbor: &Block) -> bool {
     block == neighbor
         || (block
             .id
-            .has_tag(pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
+            .has_tag(&pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
             && neighbor
                 .id
-                .has_tag(pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS))
+                .has_tag(&pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS))
 }
 
 fn is_chest_blocked(world: &World, block_pos: &BlockPos) -> bool {

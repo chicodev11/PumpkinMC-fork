@@ -417,7 +417,7 @@ impl OceanRuinPiece {
                         || holds_water(cache, &floor)
                         || state
                             .to_block_id()
-                            .has_tag(pumpkin_data::tag::Block::MINECRAFT_ICE))
+                            .has_tag(&pumpkin_data::tag::Block::MINECRAFT_ICE))
                         && floor_y > bottom_y + 1)
                     {
                         break;

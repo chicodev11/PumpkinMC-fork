@@ -74,7 +74,7 @@ impl KelpFeature {
         let below_state = GenerationCache::get_block_state(chunk, &below.0);
         let below_id = below_state.to_block_id();
 
-        if below_id.has_tag(tag::Block::MINECRAFT_CANNOT_SUPPORT_KELP) {
+        if below_id.has_tag(&tag::Block::MINECRAFT_CANNOT_SUPPORT_KELP) {
             return false;
         }
 

@@ -203,7 +203,7 @@ impl ChunkHeightmapType {
             Self::MotionBlocking => blocks_movement(block_state, block) || block_state.is_liquid(),
             Self::MotionBlockingNoLeaves => {
                 (blocks_movement(block_state, block) || block_state.is_liquid())
-                    && !block.has_tag(MINECRAFT_LEAVES)
+                    && !block.has_tag(&MINECRAFT_LEAVES)
             }
         }
     }

@@ -584,7 +584,7 @@ impl Mob for FoxEntity {
                 .strip_prefix("minecraft:")
                 .unwrap_or(biome.registry_id);
             let snowy = tag::WorldgenBiome::MINECRAFT_SPAWNS_SNOW_FOXES
-                .0
+                .values()
                 .contains(&bare);
             (
                 if snowy {

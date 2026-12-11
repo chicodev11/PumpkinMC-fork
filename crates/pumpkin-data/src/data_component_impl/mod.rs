@@ -666,9 +666,7 @@ impl std::hash::Hash for EntityTypeOrTag {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         match self {
             Self::Tag(tag) => {
-                for x in tag.0 {
-                    x.hash(state);
-                }
+                tag.hash(state);
             }
             Self::Single(entity_type) => {
                 entity_type.id.hash(state);

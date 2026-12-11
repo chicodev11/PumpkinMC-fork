@@ -818,7 +818,7 @@ impl ProtoChunk {
             (
                 blocks_movement(block_state, block),
                 block_state.is_liquid(),
-                block.has_tag(tag::Block::MINECRAFT_LEAVES),
+                block.has_tag(&tag::Block::MINECRAFT_LEAVES),
             )
         } else {
             (false, false, false)
@@ -890,7 +890,7 @@ impl ProtoChunk {
                     self.flat_motion_blocking_height_map[hm_index] = scan_y;
                     lower_mb = false;
                 }
-                if lower_mb_no_leaves && mb && !block.has_tag(tag::Block::MINECRAFT_LEAVES) {
+                if lower_mb_no_leaves && mb && !block.has_tag(&tag::Block::MINECRAFT_LEAVES) {
                     self.flat_motion_blocking_no_leaves_height_map[hm_index] = scan_y;
                     lower_mb_no_leaves = false;
                 }
@@ -966,7 +966,7 @@ impl ProtoChunk {
                             motion_blocking_found = true;
                         }
                         if (blocks_movement || is_liquid)
-                            && !block.has_tag(tag::Block::MINECRAFT_LEAVES)
+                            && !block.has_tag(&tag::Block::MINECRAFT_LEAVES)
                             && !motion_blocking_no_leaves_found
                         {
                             self.flat_motion_blocking_no_leaves_height_map[index] = y as i16;
@@ -1988,7 +1988,7 @@ impl ProtoChunk {
                     !block
                         .id
                         .to_block_id()
-                        .has_tag(tag::Block::MINECRAFT_UNCARVABLE)
+                        .has_tag(&tag::Block::MINECRAFT_UNCARVABLE)
                 })
             {
                 let (aquifer_block, schedule_update) = aquifer.as_mut().map_or_else(

@@ -505,7 +505,7 @@ impl RuinedPortalPiece {
         let block_id = GenerationCache::get_block_state(cache, &pos).to_block_id();
         block_id != Block::AIR.id
             && block_id != Block::OBSIDIAN.id
-            && !block_id.has_tag(pumpkin_data::tag::Block::MINECRAFT_FEATURES_CANNOT_REPLACE)
+            && !block_id.has_tag(&pumpkin_data::tag::Block::MINECRAFT_FEATURES_CANNOT_REPLACE)
             && (self.vertical_placement == VerticalPlacement::InNether
                 || block_id != Block::LAVA.id)
     }
@@ -826,7 +826,7 @@ fn make_settings(
         })
         .add_processor(StructureProcessor::ProtectedBlocks(
             crate::generation::structure::template::processor::BlockTagFilter::Static(
-                pumpkin_data::tag::Block::MINECRAFT_FEATURES_CANNOT_REPLACE.1,
+                &pumpkin_data::tag::Block::MINECRAFT_FEATURES_CANNOT_REPLACE,
             ),
         ))
         .add_processor(StructureProcessor::LavaSubmergedBlock);

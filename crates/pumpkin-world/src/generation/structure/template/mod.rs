@@ -871,7 +871,7 @@ mod tests {
             .values()
             .filter(|id| {
                 id.to_block_id()
-                    .has_tag(pumpkin_data::tag::Block::MINECRAFT_STAIRS)
+                    .has_tag(&pumpkin_data::tag::Block::MINECRAFT_STAIRS)
             })
             .collect::<Vec<_>>();
         assert!(!stairs.is_empty());

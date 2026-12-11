@@ -10,6 +10,7 @@ pub mod loot_table_loader;
 mod network_tags;
 pub mod predicate_loader;
 pub mod recipe_loader;
+mod server_tags;
 pub mod slot_source_loader;
 pub mod structure_loader;
 pub mod tag_loader;
@@ -428,6 +429,7 @@ impl DatapackManager {
             .tags
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = all_tags;
+        self.apply_tags();
     }
 
     #[must_use]
@@ -772,6 +774,8 @@ impl DatapackManager {
             .clone();
         Self::merge_plugin_entries(&mut all, &plugin);
         self.dynamic_registry_manager.apply_custom_registries(&all);
+        // Datapack tags may name the new entry.
+        self.apply_tags();
         Ok(())
     }
 
@@ -969,53 +973,6 @@ impl DatapackManager {
     #[must_use]
     pub fn get_all_synced_registries(&self) -> Vec<pumpkin_data::registry::Registry> {
         self.dynamic_registry_manager.get_synced_registries()
-    }
-
-    #[must_use]
-    pub fn is_in_tag(&self, category: &str, tag_id: &str, entry_id: &str) -> bool {
-        let guard = self
-            .tags
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let category = category.strip_prefix("minecraft:").unwrap_or(category);
-        if let Some(cat_tags) = guard.get(category) {
-            let tag_id = tag_id.strip_prefix('#').unwrap_or(tag_id);
-            let full_tag = if tag_id.contains(':') {
-                tag_id.to_string()
-            } else {
-                format!("minecraft:{tag_id}")
-            };
-            if let Some(tag_entry) = cat_tags.get(&full_tag).or_else(|| cat_tags.get(tag_id)) {
-                let full_entry = if entry_id.contains(':') {
-                    entry_id.to_string()
-                } else {
-                    format!("minecraft:{entry_id}")
-                };
-                return tag_entry
-                    .values
-                    .iter()
-                    .any(|v| v == &full_entry || v == entry_id);
-            }
-        }
-        false
-    }
-
-    #[must_use]
-    pub fn get_tag_entries(&self, category: &str, tag_id: &str) -> Option<Vec<String>> {
-        let guard = self
-            .tags
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let category = category.strip_prefix("minecraft:").unwrap_or(category);
-        let cat_tags = guard.get(category)?;
-        let tag_id = tag_id.strip_prefix('#').unwrap_or(tag_id);
-        let full_tag = if tag_id.contains(':') {
-            tag_id.to_string()
-        } else {
-            format!("minecraft:{tag_id}")
-        };
-        let tag_entry = cat_tags.get(&full_tag).or_else(|| cat_tags.get(tag_id))?;
-        Some(tag_entry.values.clone())
     }
 
     /// The trade set `key` with its trades (vanilla ones unless a datapack replaced them).

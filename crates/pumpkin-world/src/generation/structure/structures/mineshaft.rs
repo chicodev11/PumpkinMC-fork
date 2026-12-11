@@ -327,7 +327,7 @@ fn is_in_invalid_location(piece_bb: &BlockBox, chunk: &ProtoChunk, chunk_box: &B
     // between biome cells), and the blocking biomes are a tag.
     let biome = chunk.get_terrain_gen_biome(mid_x, mid_y, mid_z);
     if pumpkin_data::tag::WorldgenBiome::MINECRAFT_MINESHAFT_BLOCKING
-        .1
+        .ids()
         .contains(&(biome.id as u16))
     {
         return true;

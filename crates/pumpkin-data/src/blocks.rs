@@ -176,18 +176,20 @@ impl Taggable for Block {
             return crate::custom_block::block_info(self.id)
                 .is_some_and(|info| custom_has_tag(info, tag));
         }
-        tag.1.contains(&self.id.as_u16())
+        tag.contains(self.id.as_u16())
     }
 }
 
-/// Whether a custom block lists `tag`. Tags are matched by name (their value lists), so a custom
-/// block can join any vanilla or datapack tag.
-fn custom_has_tag(info: &crate::custom_block::CustomBlockInfo, tag: &Tag) -> bool {
-    let tags = crate::tag::get_latest_map(RegistryKey::Block);
+/// Whether a custom block lists `tag`, or a datapack lists the block in it.
+fn custom_has_tag(info: &crate::custom_block::CustomBlockInfo, tag: &'static Tag) -> bool {
+    use crate::tag::get_tag;
     info.tags.iter().any(|name| {
-        tags.get(*name)
-            .or_else(|| tags.get(name.strip_prefix("minecraft:").unwrap_or(name)))
-            .is_some_and(|candidate| candidate.0 == tag.0)
+        let found = if name.contains(':') {
+            get_tag(RegistryKey::Block, name)
+        } else {
+            get_tag(RegistryKey::Block, &format!("minecraft:{name}"))
+        };
+        found.is_some_and(|found| std::ptr::eq(found, tag))
     })
 }
 
@@ -574,11 +576,11 @@ impl BlockId {
 
     #[inline]
     #[must_use]
-    pub fn has_tag(self, tag: Tag) -> bool {
+    pub fn has_tag(self, tag: &'static Tag) -> bool {
         if let Some(info) = crate::custom_block::block_info(self) {
-            return custom_has_tag(info, &tag);
+            return custom_has_tag(info, tag);
         }
-        tag.1.contains(&self.0)
+        tag.contains(self.0)
     }
 }
 

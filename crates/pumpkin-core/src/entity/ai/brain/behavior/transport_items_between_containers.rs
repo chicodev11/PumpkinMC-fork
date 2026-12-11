@@ -85,7 +85,7 @@ impl TransportItemsBetweenContainers {
     fn is_wanted_block(mob: &dyn Mob, state: &BlockState) -> bool {
         let block = Block::from_state_id(state.id);
         if Self::is_picking_up_items(mob) {
-            block.id.has_tag(tag::Block::MINECRAFT_COPPER_CHESTS)
+            block.id.has_tag(&tag::Block::MINECRAFT_COPPER_CHESTS)
         } else {
             block == &Block::CHEST || block == &Block::TRAPPED_CHEST
         }

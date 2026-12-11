@@ -21,7 +21,7 @@ use pumpkin_data::effect::StatusEffect;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::potion::Potion;
-use pumpkin_data::tag::{RegistryKey, Tag, Taggable, get_latest_map};
+use pumpkin_data::tag::{RegistryKey, Tag, Taggable, get_tag};
 use pumpkin_data::{AttributeModifierSlot, Enchantment};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
@@ -215,11 +215,10 @@ pub fn component_by_name(name: &str) -> Option<DataComponent> {
 /// The tag `name` (without `#`) of a registry.
 #[must_use]
 pub fn find_tag(registry: RegistryKey, name: &str) -> Option<&'static Tag> {
-    let tags = get_latest_map(registry);
     if name.contains(':') {
-        tags.get(name).copied()
+        get_tag(registry, name)
     } else {
-        tags.get(format!("minecraft:{name}").as_str()).copied()
+        get_tag(registry, &format!("minecraft:{name}"))
     }
 }
 
@@ -268,7 +267,7 @@ impl HolderSet {
             || self
                 .tags
                 .iter()
-                .any(|tag| tag.0.iter().any(|value| strip(value) == name))
+                .any(|tag| tag.values().iter().any(|value| strip(value) == name))
     }
 
     /// Like [`Self::contains`], comparing numeric ids in tags.
@@ -278,7 +277,7 @@ impl HolderSet {
             || self
                 .tags
                 .iter()
-                .any(|tag| tag.1.contains(&entry.registry_id()))
+                .any(|tag| tag.contains(entry.registry_id()))
     }
 }
 

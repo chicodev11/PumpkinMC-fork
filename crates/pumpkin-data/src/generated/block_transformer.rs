@@ -15,7 +15,7 @@ pub enum BlockPredicate {
         offset: (i8, i8, i8),
     },
     MatchingBlockTag {
-        tag: tag::Tag,
+        tag: &'static tag::Tag,
         offset: (i8, i8, i8),
     },
     AllOf(&'static [BlockPredicate]),
@@ -33,7 +33,7 @@ impl BlockPredicate {
             }
             Self::MatchingBlockTag { tag, offset } => {
                 let block = get_block(offset.0, offset.1, offset.2);
-                block.id.has_tag(*tag)
+                block.id.has_tag(tag)
             }
             Self::AllOf(predicates) => predicates.iter().all(|p| p.matches(get_block)),
         }
@@ -1341,11 +1341,11 @@ pub static HOE: BlockTransformer = BlockTransformer {
                 BlockTransformerRule {
                     predicate: BlockPredicate::AllOf(&[
                         BlockPredicate::MatchingBlockTag {
-                            tag: tag::Block::MINECRAFT_TURNS_INTO_FARMLAND,
+                            tag: &tag::Block::MINECRAFT_TURNS_INTO_FARMLAND,
                             offset: (0i8, 0i8, 0i8),
                         },
                         BlockPredicate::MatchingBlockTag {
-                            tag: tag::Block::MINECRAFT_AIR,
+                            tag: &tag::Block::MINECRAFT_AIR,
                             offset: (0i8, 1i8, 0i8),
                         },
                     ]),
@@ -1358,7 +1358,7 @@ pub static HOE: BlockTransformer = BlockTransformer {
                             offset: (0i8, 0i8, 0i8),
                         },
                         BlockPredicate::MatchingBlockTag {
-                            tag: tag::Block::MINECRAFT_AIR,
+                            tag: &tag::Block::MINECRAFT_AIR,
                             offset: (0i8, 1i8, 0i8),
                         },
                     ]),
@@ -1978,11 +1978,11 @@ pub static SHOVEL: BlockTransformer = BlockTransformer {
         rules: &[BlockTransformerRule {
             predicate: BlockPredicate::AllOf(&[
                 BlockPredicate::MatchingBlockTag {
-                    tag: tag::Block::MINECRAFT_TURNS_INTO_DIRT_PATH,
+                    tag: &tag::Block::MINECRAFT_TURNS_INTO_DIRT_PATH,
                     offset: (0i8, 0i8, 0i8),
                 },
                 BlockPredicate::MatchingBlockTag {
-                    tag: tag::Block::MINECRAFT_AIR,
+                    tag: &tag::Block::MINECRAFT_AIR,
                     offset: (0i8, 1i8, 0i8),
                 },
             ]),

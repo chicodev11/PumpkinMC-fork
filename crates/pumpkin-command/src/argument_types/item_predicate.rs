@@ -47,7 +47,7 @@ pub const ERROR_MALFORMED_PREDICATE: CommandErrorType<2> = CommandErrorType::new
 enum ItemType {
     Any,
     Item(&'static Item),
-    Tag(&'static [u16]),
+    Tag(&'static pumpkin_data::tag::Tag),
     /// A plugin's item: a vanilla item with the plugin's components.
     Custom(Box<ItemStack>),
 }
@@ -101,7 +101,7 @@ impl ItemPredicate {
         let item_matches = match &self.item {
             ItemType::Any => true,
             ItemType::Item(item) => stack.get_item().id == item.id,
-            ItemType::Tag(items) => items.contains(&stack.get_item().id),
+            ItemType::Tag(tag) => tag.contains(stack.get_item().id),
             ItemType::Custom(template) => custom_item::is_made_from(stack, template),
         };
         item_matches
@@ -122,7 +122,7 @@ fn read_item_type(reader: &mut StringReader) -> Result<ItemType, CommandSyntaxEr
             reader.skip();
             let id = Identifier::from_reader(reader)?.to_string();
             find_tag(RegistryKey::Item, &id)
-                .map(|tag| ItemType::Tag(tag.1))
+                .map(|tag| ItemType::Tag(tag))
                 .ok_or_else(|| ERROR_UNKNOWN_TAG.create(reader, TextComponent::text(id)))
         }
         _ => {

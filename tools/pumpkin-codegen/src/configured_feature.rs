@@ -1152,7 +1152,7 @@ pub fn value_to_configured_feature(v: &Value) -> TokenStream {
                         block: #block,
                         continue_through: #continue_through,
                         can_replace: #can_replace,
-                        cannot_place_on: pumpkin_data::tag::Block::#cannot_place_on_ident,
+                        cannot_place_on: &pumpkin_data::tag::Block::#cannot_place_on_ident,
                         cluster_reach: #cluster_reach,
                         column_count: #column_count,
                         column_reach: #column_reach,
@@ -1550,7 +1550,7 @@ fn value_to_block_state_provider(v: &Value) -> TokenStream {
             let blocks = value_to_block_list(&v["blocks"]);
             quote! {
                 BlockStateProvider::RandomBlock(RandomBlockStateProvider {
-                    blocks: const { #blocks },
+                    blocks: #blocks,
                 })
             }
         }
@@ -1758,7 +1758,7 @@ fn value_to_rule_test(v: &Value) -> TokenStream {
         "minecraft:tag_match" => {
             let tag = v["tag"].as_str().unwrap_or("");
             let tag_ident = quote::format_ident!("{}", tag.to_uppercase().replace([':', '-'], "_"));
-            quote! { RuleTest::TagMatch(TagMatchRuleTest { tag: pumpkin_data::tag::Block::#tag_ident }) }
+            quote! { RuleTest::TagMatch(TagMatchRuleTest { tag: &pumpkin_data::tag::Block::#tag_ident }) }
         }
         "minecraft:random_block_match" => {
             let block = v["block"].as_str().unwrap_or("minecraft:stone");
@@ -1891,7 +1891,7 @@ fn value_to_root_placer(v: &Value) -> TokenStream {
                     above_root_placement: #above,
                     mangrove_root_placement: MangroveRootPlacement {
                         can_grow_through: #can_grow_through,
-                        muddy_roots_in: const { #muddy_roots_in },
+                        muddy_roots_in: #muddy_roots_in,
                         muddy_roots_provider: #muddy_roots_provider,
                         max_root_width: #max_root_width,
                         max_root_length: #max_root_length,
@@ -1914,7 +1914,7 @@ fn value_to_block_list(v: &Value) -> TokenStream {
             tag.strip_prefix("minecraft:").unwrap_or(tag).to_uppercase()
         );
         let ident = syn::Ident::new(&name, proc_macro2::Span::call_site());
-        return quote! { &pumpkin_data::tag::Block::#ident.1 };
+        return quote! { pumpkin_data::tag::Block::#ident.ids() };
     }
     let mut blocks = Vec::new();
     // Besides a tag, a block holder set is a list or a single block.
@@ -1925,7 +1925,7 @@ fn value_to_block_list(v: &Value) -> TokenStream {
             blocks.push(quote! { pumpkin_data::BlockId::#ident.as_u16() });
         }
     }
-    quote! { &[#(#blocks),*] }
+    quote! { const { &[#(#blocks),*] } }
 }
 
 /// Converts a trunk-placer JSON object into a `TrunkPlacer` token stream.

@@ -16,7 +16,7 @@ pub struct SteppedColumnClusterFeature {
     pub block: BlockStateProvider,
     pub continue_through: BlockPredicate,
     pub can_replace: BlockPredicate,
-    pub cannot_place_on: tag::Tag,
+    pub cannot_place_on: &'static tag::Tag,
     pub cluster_reach: IntProvider,
     pub column_count: IntProvider,
     pub column_reach: IntProvider,

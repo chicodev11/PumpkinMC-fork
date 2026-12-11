@@ -393,7 +393,7 @@ fn apply_carving_mask(run: &mut CarveRun, mask: &mask::CarvingMask) {
                 .get_block_state(&Vector3::new(world_x, world_y, world_z));
             if current_state_id
                 .to_block_id()
-                .has_tag(pumpkin_data::tag::Block::MINECRAFT_UNCARVABLE)
+                .has_tag(&pumpkin_data::tag::Block::MINECRAFT_UNCARVABLE)
             {
                 continue;
             }

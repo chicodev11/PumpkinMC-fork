@@ -709,7 +709,7 @@ impl BundleContentsImpl {
     pub fn can_item_be_in_bundle(stack: &crate::item_stack::ItemStack) -> bool {
         !stack.is_empty()
             && !crate::tag::Item::MINECRAFT_SHULKER_BOXES
-                .1
+                .ids()
                 .contains(&stack.item.id)
     }
 

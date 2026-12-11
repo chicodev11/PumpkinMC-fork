@@ -135,7 +135,11 @@ pub fn build() -> TokenStream {
             quote! { CatSpawnSelector { priority: #priority, condition: #condition } }
         });
         spawn_selector_arms.push(quote! {
-            Self::#variant_ident => &[#(#selectors,)*]
+            // A tag can change, so a reference to one is not promoted to a constant.
+            Self::#variant_ident => {
+                static SELECTORS: &[CatSpawnSelector] = &[#(#selectors,)*];
+                SELECTORS
+            }
         });
     }
 

@@ -182,7 +182,7 @@ fn predicate_to_tokens(pred: &PredicateJson, valid_blocks: &HashSet<String>) -> 
             );
             quote! {
                 BlockPredicate::MatchingBlockTag {
-                    tag: tag::Block::#const_name,
+                    tag: &tag::Block::#const_name,
                     offset: (#ox, #oy, #oz),
                 }
             }
@@ -417,7 +417,7 @@ pub fn build() -> TokenStream {
                 offset: (i8, i8, i8),
             },
             MatchingBlockTag {
-                tag: tag::Tag,
+                tag: &'static tag::Tag,
                 offset: (i8, i8, i8),
             },
             AllOf(&'static [BlockPredicate]),
@@ -436,7 +436,7 @@ pub fn build() -> TokenStream {
                     }
                     Self::MatchingBlockTag { tag, offset } => {
                         let block = get_block(offset.0, offset.1, offset.2);
-                        block.id.has_tag(*tag)
+                        block.id.has_tag(tag)
                     }
                     Self::AllOf(predicates) => {
                         predicates.iter().all(|p| p.matches(get_block))

@@ -187,7 +187,7 @@ fn write_any_fuel_slot_display(
     Ok(())
 }
 
-fn resolve_item_tag(tag: &str, version: JavaMinecraftVersion) -> Option<Vec<&'static Item>> {
+fn resolve_item_tag(tag: &str) -> Option<Vec<&'static Item>> {
     let tag = tag.strip_prefix('#').unwrap_or(tag);
     let full_tag = if tag.contains(':') {
         Cow::Borrowed(tag)
@@ -196,15 +196,7 @@ fn resolve_item_tag(tag: &str, version: JavaMinecraftVersion) -> Option<Vec<&'st
     };
 
     let item_names =
-        pumpkin_data::tag::get_registry_key_tags(version, pumpkin_data::tag::RegistryKey::Item)
-            .and_then(|map| map.get(full_tag.as_ref()))
-            .map(|t| t.0)
-            .or_else(|| {
-                pumpkin_data::tag::get_tag_values(
-                    pumpkin_data::tag::RegistryKey::Item,
-                    full_tag.as_ref(),
-                )
-            })?;
+        pumpkin_data::tag::get_tag_values(pumpkin_data::tag::RegistryKey::Item, full_tag.as_ref())?;
 
     let mut items = Vec::new();
     for name in item_names {
@@ -231,7 +223,7 @@ fn write_ingredient_slot_display(
             }
         }
         RecipeIngredientTypes::Tagged(tag) => {
-            if let Some(items) = resolve_item_tag(tag, version) {
+            if let Some(items) = resolve_item_tag(tag) {
                 if items.len() == 1 {
                     write_item_slot_display(write, items[0], version)?;
                 } else {
@@ -277,7 +269,6 @@ fn write_ingredient_slot_display(
 fn write_ingredient_holderset(
     write: &mut impl Write,
     ingredient: &RecipeIngredientTypes,
-    version: JavaMinecraftVersion,
 ) -> Result<(), WritingError> {
     match ingredient {
         RecipeIngredientTypes::Simple(id) => {
@@ -292,7 +283,7 @@ fn write_ingredient_holderset(
             }
         }
         RecipeIngredientTypes::Tagged(tag) => {
-            if let Some(items) = resolve_item_tag(tag, version) {
+            if let Some(items) = resolve_item_tag(tag) {
                 write.write_var_int(&VarInt(items.len() as i32 + 1))?;
                 for item in &items {
                     write.write_var_int(&VarInt(item.id as i32))?;
@@ -334,12 +325,11 @@ fn write_ingredient_holderset(
 fn write_crafting_requirements(
     write: &mut impl Write,
     slots: &[&RecipeIngredientTypes],
-    version: JavaMinecraftVersion,
 ) -> Result<(), WritingError> {
     write.write_bool(true)?; // present
     write.write_var_int(&VarInt(slots.len() as i32))?;
     for slot in slots {
-        write_ingredient_holderset(write, slot, version)?;
+        write_ingredient_holderset(write, slot)?;
     }
     Ok(())
 }
@@ -642,7 +632,7 @@ fn write_dynamic_display(
             write.write_var_int(&VarInt(CATEGORY_STONECUTTER))?;
             write.write_bool(true)?;
             write.write_var_int(&VarInt(1))?;
-            write_dynamic_ingredient_holderset(write, &r.ingredient, version)?;
+            write_dynamic_ingredient_holderset(write, &r.ingredient)?;
             write.write_u8(flags)?;
         }
         DynamicRecipe::SmithingTransform(r) => {
@@ -657,7 +647,7 @@ fn write_dynamic_display(
             write.write_bool(true)?;
             write.write_var_int(&VarInt(3))?;
             for ingredient in [&r.template, &r.base, &r.addition] {
-                write_dynamic_ingredient_holderset(write, ingredient, version)?;
+                write_dynamic_ingredient_holderset(write, ingredient)?;
             }
             write.write_u8(flags)?;
         }
@@ -679,7 +669,7 @@ fn write_dynamic_display(
             write.write_bool(true)?;
             write.write_var_int(&VarInt(3))?;
             for ingredient in [&r.template, &r.base, &r.addition] {
-                write_dynamic_ingredient_holderset(write, ingredient, version)?;
+                write_dynamic_ingredient_holderset(write, ingredient)?;
             }
             write.write_u8(flags)?;
         }
@@ -759,7 +749,7 @@ fn write_entry(
                             }
                         }
                     }
-                    write_crafting_requirements(write, &slots, version)?;
+                    write_crafting_requirements(write, &slots)?;
                 };
                 write.write_u8(flags)?;
             }
@@ -789,7 +779,7 @@ fn write_entry(
                 // craftingRequirements: one HolderSet per ingredient
                 {
                     let slots: Vec<&RecipeIngredientTypes> = ingredients.iter().collect();
-                    write_crafting_requirements(write, &slots, version)?;
+                    write_crafting_requirements(write, &slots)?;
                 };
                 write.write_u8(flags)?;
             }
@@ -812,7 +802,7 @@ fn write_entry(
                 write_optional_var_int(write, group_id)?;
                 write.write_var_int(&VarInt(crafting_category(category)))?;
                 // craftingRequirements: input + material
-                write_crafting_requirements(write, &[input, material], version)?;
+                write_crafting_requirements(write, &[input, material])?;
                 write.write_u8(flags)?;
             }
             // Vanilla `DyeRecipe.display`: shapeless target + dye, the result a dyed demo.
@@ -839,7 +829,7 @@ fn write_entry(
                 write_item_slot_display(write, crafting_table, version)?;
                 write_optional_var_int(write, group_id)?;
                 write.write_var_int(&VarInt(crafting_category(category)))?;
-                write_crafting_requirements(write, &[target, dye], version)?;
+                write_crafting_requirements(write, &[target, dye])?;
                 write.write_u8(flags)?;
             }
             // Vanilla `ImbueRecipe.display`: 3x3 of material around any potion of `source`.
@@ -879,7 +869,6 @@ fn write_entry(
                         material, material, material, material, source, material, material,
                         material, material,
                     ],
-                    version,
                 )?;
                 write.write_u8(flags)?;
             }
@@ -920,7 +909,7 @@ fn write_entry(
         // category
         write.write_var_int(&VarInt(book_category))?;
         // craftingRequirements: the single ingredient
-        write_crafting_requirements(write, &[&cooking.ingredient], version)?;
+        write_crafting_requirements(write, &[&cooking.ingredient])?;
         write.write_u8(flags)?;
         return Ok(true);
     }
@@ -1034,7 +1023,7 @@ fn write_recipe_book_add(
                     write_item_slot_display(write, stonecutter, version)?;
                     write_optional_var_int(write, group_id)?;
                     write.write_var_int(&VarInt(CATEGORY_STONECUTTER))?;
-                    write_crafting_requirements(write, &[&recipe.ingredient], version)?;
+                    write_crafting_requirements(write, &[&recipe.ingredient])?;
                     write.write_u8(flags)?;
                     true
                 }
@@ -1051,7 +1040,6 @@ fn write_recipe_book_add(
                     write_crafting_requirements(
                         write,
                         &[&recipe.template, &recipe.base, &recipe.addition],
-                        version,
                     )?;
                     write.write_u8(flags)?;
                     true
@@ -1075,7 +1063,6 @@ fn write_recipe_book_add(
                     write_crafting_requirements(
                         write,
                         &[&recipe.template, &recipe.base, &recipe.addition],
-                        version,
                     )?;
                     write.write_u8(flags)?;
                     true
@@ -1140,7 +1127,7 @@ fn write_dynamic_ingredient_slot_display(
             }
         }
         crate::codec::recipe::OwnedRecipeIngredient::Tagged(tag) => {
-            if let Some(items) = resolve_item_tag(tag, version) {
+            if let Some(items) = resolve_item_tag(tag) {
                 if items.len() == 1 {
                     write_item_slot_display(write, items[0], version)?;
                 } else {
@@ -1192,7 +1179,6 @@ fn write_dynamic_ingredient_slot_display(
 fn write_dynamic_ingredient_holderset(
     write: &mut impl Write,
     ingredient: &crate::codec::recipe::OwnedRecipeIngredient,
-    version: JavaMinecraftVersion,
 ) -> Result<(), WritingError> {
     match ingredient {
         crate::codec::recipe::OwnedRecipeIngredient::Simple(id) => {
@@ -1205,7 +1191,7 @@ fn write_dynamic_ingredient_holderset(
             }
         }
         crate::codec::recipe::OwnedRecipeIngredient::Tagged(tag) => {
-            if let Some(items) = resolve_item_tag(tag, version) {
+            if let Some(items) = resolve_item_tag(tag) {
                 write.write_var_int(&VarInt(items.len() as i32 + 1))?;
                 for item in &items {
                     write.write_var_int(&VarInt(item.id as i32))?;
@@ -1340,7 +1326,7 @@ fn write_dynamic_crafting_entry(
             write.write_bool(true)?; // present
             write.write_var_int(&VarInt(slots.len() as i32))?;
             for ing in slots {
-                write_dynamic_ingredient_holderset(write, ing, version)?;
+                write_dynamic_ingredient_holderset(write, ing)?;
             }
             write.write_u8(flags)?;
         }
@@ -1364,7 +1350,7 @@ fn write_dynamic_crafting_entry(
             write.write_bool(true)?;
             write.write_var_int(&VarInt(ingredients.len() as i32))?;
             for ing in ingredients {
-                write_dynamic_ingredient_holderset(write, ing, version)?;
+                write_dynamic_ingredient_holderset(write, ing)?;
             }
             write.write_u8(flags)?;
         }
@@ -1395,7 +1381,7 @@ fn write_dynamic_cooking_entry(
     write.write_var_int(&VarInt(book_category))?;
     write.write_bool(true)?;
     write.write_var_int(&VarInt(1))?;
-    write_dynamic_ingredient_holderset(write, &cooking.ingredient, version)?;
+    write_dynamic_ingredient_holderset(write, &cooking.ingredient)?;
     write.write_u8(flags)?;
     Ok(())
 }
@@ -1507,14 +1493,14 @@ pub fn encode_update_recipes(
     let mut brewing_reagent = BTreeSet::new();
 
     for recipe in RECIPES_SMITHING_TRIM {
-        smithing_template.extend(vanilla_ingredient_items(&recipe.template, version));
-        smithing_base.extend(vanilla_ingredient_items(&recipe.base, version));
-        smithing_addition.extend(vanilla_ingredient_items(&recipe.addition, version));
+        smithing_template.extend(vanilla_ingredient_items(&recipe.template));
+        smithing_base.extend(vanilla_ingredient_items(&recipe.base));
+        smithing_addition.extend(vanilla_ingredient_items(&recipe.addition));
     }
     for recipe in RECIPES_SMITHING_TRANSFORM {
-        smithing_template.extend(vanilla_ingredient_items(&recipe.template, version));
-        smithing_base.extend(vanilla_ingredient_items(&recipe.base, version));
-        smithing_addition.extend(vanilla_ingredient_items(&recipe.addition, version));
+        smithing_template.extend(vanilla_ingredient_items(&recipe.template));
+        smithing_base.extend(vanilla_ingredient_items(&recipe.base));
+        smithing_addition.extend(vanilla_ingredient_items(&recipe.addition));
     }
     for recipe in RECIPES_COOKING {
         let (set, cooking) = match recipe {
@@ -1523,7 +1509,7 @@ pub fn encode_update_recipes(
             CookingRecipeType::Smoking(r) => (&mut smoker, r),
             CookingRecipeType::CampfireCooking(r) => (&mut campfire, r),
         };
-        set.extend(vanilla_ingredient_items(&cooking.ingredient, version));
+        set.extend(vanilla_ingredient_items(&cooking.ingredient));
     }
     for recipe in pumpkin_data::potion_brewing::BREWING_RECIPES {
         brewing_input.insert(recipe.from_item.id);
@@ -1538,17 +1524,17 @@ pub fn encode_update_recipes(
                     OwnedCookingRecipeType::Smoking(r) => (&mut smoker, r),
                     OwnedCookingRecipeType::CampfireCooking(r) => (&mut campfire, r),
                 };
-                set.extend(owned_ingredient_items(&r.ingredient, version));
+                set.extend(owned_ingredient_items(&r.ingredient));
             }
             DynamicRecipe::SmithingTransform(r) => {
-                smithing_template.extend(owned_ingredient_items(&r.template, version));
-                smithing_base.extend(owned_ingredient_items(&r.base, version));
-                smithing_addition.extend(owned_ingredient_items(&r.addition, version));
+                smithing_template.extend(owned_ingredient_items(&r.template));
+                smithing_base.extend(owned_ingredient_items(&r.base));
+                smithing_addition.extend(owned_ingredient_items(&r.addition));
             }
             DynamicRecipe::SmithingTrim(r) => {
-                smithing_template.extend(owned_ingredient_items(&r.template, version));
-                smithing_base.extend(owned_ingredient_items(&r.base, version));
-                smithing_addition.extend(owned_ingredient_items(&r.addition, version));
+                smithing_template.extend(owned_ingredient_items(&r.template));
+                smithing_base.extend(owned_ingredient_items(&r.base));
+                smithing_addition.extend(owned_ingredient_items(&r.addition));
             }
             DynamicRecipe::Brewing(r) => {
                 let lookup =
@@ -1596,20 +1582,17 @@ pub fn encode_update_recipes(
         (RECIPES_STONECUTTING.len() + dynamic_stonecutting.len()) as i32,
     ))?;
     for recipe in RECIPES_STONECUTTING {
-        write_ingredient_holderset(&mut buf, &recipe.ingredient, version)?;
+        write_ingredient_holderset(&mut buf, &recipe.ingredient)?;
         write_result_slot_display(&mut buf, &recipe.result, version)?;
     }
     for recipe in dynamic_stonecutting {
-        write_dynamic_ingredient_holderset(&mut buf, &recipe.ingredient, version)?;
+        write_dynamic_ingredient_holderset(&mut buf, &recipe.ingredient)?;
         write_dynamic_result_slot_display(&mut buf, &recipe.result, version)?;
     }
     Ok(buf)
 }
 
-fn vanilla_ingredient_items(
-    ingredient: &RecipeIngredientTypes,
-    version: JavaMinecraftVersion,
-) -> Vec<u16> {
+fn vanilla_ingredient_items(ingredient: &RecipeIngredientTypes) -> Vec<u16> {
     match ingredient {
         RecipeIngredientTypes::Simple(id) => {
             Item::from_registry_key(id.strip_prefix("minecraft:").unwrap_or(id))
@@ -1617,7 +1600,7 @@ fn vanilla_ingredient_items(
                 .into_iter()
                 .collect()
         }
-        RecipeIngredientTypes::Tagged(tag) => resolve_item_tag(tag, version)
+        RecipeIngredientTypes::Tagged(tag) => resolve_item_tag(tag)
             .unwrap_or_default()
             .into_iter()
             .map(|item| item.id)
@@ -1630,10 +1613,7 @@ fn vanilla_ingredient_items(
     }
 }
 
-fn owned_ingredient_items(
-    ingredient: &crate::codec::recipe::OwnedRecipeIngredient,
-    version: JavaMinecraftVersion,
-) -> Vec<u16> {
+fn owned_ingredient_items(ingredient: &crate::codec::recipe::OwnedRecipeIngredient) -> Vec<u16> {
     use crate::codec::recipe::OwnedRecipeIngredient;
     match ingredient {
         OwnedRecipeIngredient::Simple(id) => {
@@ -1642,7 +1622,7 @@ fn owned_ingredient_items(
                 .into_iter()
                 .collect()
         }
-        OwnedRecipeIngredient::Tagged(tag) => resolve_item_tag(tag, version)
+        OwnedRecipeIngredient::Tagged(tag) => resolve_item_tag(tag)
             .unwrap_or_default()
             .into_iter()
             .map(|item| item.id)

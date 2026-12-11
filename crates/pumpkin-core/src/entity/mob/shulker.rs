@@ -488,10 +488,10 @@ impl Mob for ShulkerEntity {
             && rand::rng().random_range(0..4) == 0
         {
             self.teleport_somewhere();
-        } else if {
-            let (names, _) = pumpkin_data::tag::DamageType::MINECRAFT_IS_PROJECTILE;
-            names.contains(&damage_type.message_id)
-        } && source
+        } else if pumpkin_data::tag::Taggable::has_tag(
+            &damage_type,
+            &pumpkin_data::tag::DamageType::MINECRAFT_IS_PROJECTILE,
+        ) && source
             .is_some_and(|direct| direct.get_entity().entity_type == &EntityType::SHULKER_BULLET)
         {
             self.hit_by_shulker_bullet();

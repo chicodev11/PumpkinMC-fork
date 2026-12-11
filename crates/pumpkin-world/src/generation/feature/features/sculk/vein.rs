@@ -197,7 +197,7 @@ impl VeinRules {
             Self::has_face(state, direction)
                 && get_block_state(level, pos.offset(direction.to_offset()))
                     .to_block_id()
-                    .has_tag(MINECRAFT_SCULK_REPLACEABLE)
+                    .has_tag(&MINECRAFT_SCULK_REPLACEABLE)
         })
     }
 
@@ -338,7 +338,7 @@ impl VeinRules {
         if !holds_no_fluid(level, placement_pos) && !holds_water_source(level, placement_pos) {
             return false;
         }
-        if existing_state.to_block_id().has_tag(MINECRAFT_FIRE) {
+        if existing_state.to_block_id().has_tag(&MINECRAFT_FIRE) {
             return false;
         }
         // `DefaultSpreaderConfig.stateCanBeReplaced` after the state's own replaceability.

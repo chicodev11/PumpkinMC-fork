@@ -1,6 +1,6 @@
 /* This file is generated. Do not edit manually. */
+pub use crate::loaded_tag::{LoadedTag, Tag, get_tag, get_tags, set_loaded_tags};
 use pumpkin_util::version::JavaMinecraftVersion;
-pub type Tag = (&'static [&'static str], &'static [u16]);
 #[derive(Eq, PartialEq, Hash, Debug, Clone, Copy)]
 pub enum RegistryKey {
     BannerPattern,
@@ -139,7 +139,7 @@ impl RegistryKey {
 #[allow(non_snake_case)]
 pub mod BannerPattern {
     use super::Tag;
-    pub const MINECRAFT_NO_ITEM_REQUIRED: Tag = (
+    pub static MINECRAFT_NO_ITEM_REQUIRED: Tag = Tag::new(
         &[
             "square_bottom_left",
             "square_bottom_right",
@@ -180,24 +180,24 @@ pub mod BannerPattern {
             19u16, 17u16, 20u16, 18u16, 1u16, 14u16, 15u16,
         ],
     );
-    pub const MINECRAFT_PATTERN_ITEM_BORDURE_INDENTED: Tag = (&["curly_border"], &[6u16]);
-    pub const MINECRAFT_PATTERN_ITEM_CREEPER: Tag = (&["creeper"], &[4u16]);
-    pub const MINECRAFT_PATTERN_ITEM_FIELD_MASONED: Tag = (&["bricks"], &[2u16]);
-    pub const MINECRAFT_PATTERN_ITEM_FLOW: Tag = (&["flow"], &[11u16]);
-    pub const MINECRAFT_PATTERN_ITEM_FLOWER: Tag = (&["flower"], &[12u16]);
-    pub const MINECRAFT_PATTERN_ITEM_GLOBE: Tag = (&["globe"], &[13u16]);
-    pub const MINECRAFT_PATTERN_ITEM_GUSTER: Tag = (&["guster"], &[16u16]);
-    pub const MINECRAFT_PATTERN_ITEM_MOJANG: Tag = (&["mojang"], &[21u16]);
-    pub const MINECRAFT_PATTERN_ITEM_PIGLIN: Tag = (&["piglin"], &[22u16]);
-    pub const MINECRAFT_PATTERN_ITEM_SKULL: Tag = (&["skull"], &[24u16]);
+    pub static MINECRAFT_PATTERN_ITEM_BORDURE_INDENTED: Tag = Tag::new(&["curly_border"], &[6u16]);
+    pub static MINECRAFT_PATTERN_ITEM_CREEPER: Tag = Tag::new(&["creeper"], &[4u16]);
+    pub static MINECRAFT_PATTERN_ITEM_FIELD_MASONED: Tag = Tag::new(&["bricks"], &[2u16]);
+    pub static MINECRAFT_PATTERN_ITEM_FLOW: Tag = Tag::new(&["flow"], &[11u16]);
+    pub static MINECRAFT_PATTERN_ITEM_FLOWER: Tag = Tag::new(&["flower"], &[12u16]);
+    pub static MINECRAFT_PATTERN_ITEM_GLOBE: Tag = Tag::new(&["globe"], &[13u16]);
+    pub static MINECRAFT_PATTERN_ITEM_GUSTER: Tag = Tag::new(&["guster"], &[16u16]);
+    pub static MINECRAFT_PATTERN_ITEM_MOJANG: Tag = Tag::new(&["mojang"], &[21u16]);
+    pub static MINECRAFT_PATTERN_ITEM_PIGLIN: Tag = Tag::new(&["piglin"], &[22u16]);
+    pub static MINECRAFT_PATTERN_ITEM_SKULL: Tag = Tag::new(&["skull"], &[24u16]);
 }
 static BANNERPATTERN_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "minecraft:no_item_required" => & BannerPattern :: MINECRAFT_NO_ITEM_REQUIRED , "minecraft:pattern_item/bordure_indented" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_BORDURE_INDENTED , "minecraft:pattern_item/creeper" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_CREEPER , "minecraft:pattern_item/field_masoned" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_FIELD_MASONED , "minecraft:pattern_item/flow" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_FLOW , "minecraft:pattern_item/flower" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_FLOWER , "minecraft:pattern_item/globe" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_GLOBE , "minecraft:pattern_item/guster" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_GUSTER , "minecraft:pattern_item/mojang" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_MOJANG , "minecraft:pattern_item/piglin" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_PIGLIN , "minecraft:pattern_item/skull" => & BannerPattern :: MINECRAFT_PATTERN_ITEM_SKULL };
 #[allow(non_snake_case)]
 pub mod Block {
     use super::Tag;
-    pub const C_BARRELS: Tag = (&["barrel"], &[939u16]);
-    pub const C_BARRELS_WOODEN: Tag = (&["barrel"], &[939u16]);
-    pub const C_BARS: Tag = (
+    pub static C_BARRELS: Tag = Tag::new(&["barrel"], &[939u16]);
+    pub static C_BARRELS_WOODEN: Tag = Tag::new(&["barrel"], &[939u16]);
+    pub static C_BARS: Tag = Tag::new(
         &[
             "iron_bars",
             "copper_bars",
@@ -213,7 +213,7 @@ pub mod Block {
             395u16, 396u16, 397u16, 398u16, 399u16, 400u16, 401u16, 402u16, 403u16,
         ],
     );
-    pub const C_BARS_COPPER: Tag = (
+    pub static C_BARS_COPPER: Tag = Tag::new(
         &[
             "copper_bars",
             "exposed_copper_bars",
@@ -228,10 +228,10 @@ pub mod Block {
             396u16, 397u16, 398u16, 399u16, 400u16, 401u16, 402u16, 403u16,
         ],
     );
-    pub const C_BARS_IRON: Tag = (&["iron_bars"], &[395u16]);
-    pub const C_BOOKSHELVES: Tag = (&["bookshelf"], &[221u16]);
-    pub const C_BUDDING_BLOCKS: Tag = (&["budding_amethyst"], &[1080u16]);
-    pub const C_BUDS: Tag = (
+    pub static C_BARS_IRON: Tag = Tag::new(&["iron_bars"], &[395u16]);
+    pub static C_BOOKSHELVES: Tag = Tag::new(&["bookshelf"], &[221u16]);
+    pub static C_BUDDING_BLOCKS: Tag = Tag::new(&["budding_amethyst"], &[1080u16]);
+    pub static C_BUDS: Tag = Tag::new(
         &[
             "small_amethyst_bud",
             "medium_amethyst_bud",
@@ -239,7 +239,7 @@ pub mod Block {
         ],
         &[1084u16, 1083u16, 1082u16],
     );
-    pub const C_CHAINS: Tag = (
+    pub static C_CHAINS: Tag = Tag::new(
         &[
             "iron_chain",
             "copper_chain",
@@ -255,7 +255,7 @@ pub mod Block {
             404u16, 405u16, 406u16, 407u16, 408u16, 409u16, 410u16, 411u16, 412u16,
         ],
     );
-    pub const C_CHESTS: Tag = (
+    pub static C_CHESTS: Tag = Tag::new(
         &[
             "chest",
             "trapped_chest",
@@ -274,11 +274,11 @@ pub mod Block {
             1229u16,
         ],
     );
-    pub const C_CHESTS_ENDER: Tag = (&["ender_chest"], &[455u16]);
-    pub const C_CHESTS_TRAPPED: Tag = (&["trapped_chest"], &[527u16]);
-    pub const C_CHESTS_WOODEN: Tag = (&["chest", "trapped_chest"], &[245u16, 527u16]);
-    pub const C_CLUSTERS: Tag = (&["amethyst_cluster"], &[1081u16]);
-    pub const C_COBBLESTONES: Tag = (
+    pub static C_CHESTS_ENDER: Tag = Tag::new(&["ender_chest"], &[455u16]);
+    pub static C_CHESTS_TRAPPED: Tag = Tag::new(&["trapped_chest"], &[527u16]);
+    pub static C_CHESTS_WOODEN: Tag = Tag::new(&["chest", "trapped_chest"], &[245u16, 527u16]);
+    pub static C_CLUSTERS: Tag = Tag::new(&["amethyst_cluster"], &[1081u16]);
+    pub static C_COBBLESTONES: Tag = Tag::new(
         &[
             "cobblestone",
             "mossy_cobblestone",
@@ -287,11 +287,11 @@ pub mod Block {
         ],
         &[12u16, 236u16, 387u16, 1267u16],
     );
-    pub const C_COBBLESTONES_DEEPSLATE: Tag = (&["cobbled_deepslate"], &[1267u16]);
-    pub const C_COBBLESTONES_INFESTED: Tag = (&["infested_cobblestone"], &[387u16]);
-    pub const C_COBBLESTONES_MOSSY: Tag = (&["mossy_cobblestone"], &[236u16]);
-    pub const C_COBBLESTONES_NORMAL: Tag = (&["cobblestone"], &[12u16]);
-    pub const C_CONCRETES: Tag = (
+    pub static C_COBBLESTONES_DEEPSLATE: Tag = Tag::new(&["cobbled_deepslate"], &[1267u16]);
+    pub static C_COBBLESTONES_INFESTED: Tag = Tag::new(&["infested_cobblestone"], &[387u16]);
+    pub static C_COBBLESTONES_MOSSY: Tag = Tag::new(&["mossy_cobblestone"], &[236u16]);
+    pub static C_COBBLESTONES_NORMAL: Tag = Tag::new(&["cobblestone"], &[12u16]);
+    pub static C_CONCRETES: Tag = Tag::new(
         &[
             "white_concrete",
             "orange_concrete",
@@ -315,7 +315,7 @@ pub mod Block {
             789u16, 790u16, 791u16, 792u16, 793u16,
         ],
     );
-    pub const C_DYEABLE: Tag = (
+    pub static C_DYEABLE: Tag = Tag::new(
         &[
             "candle",
             "glass",
@@ -432,8 +432,8 @@ pub mod Block {
             759u16, 760u16, 761u16,
         ],
     );
-    pub const C_DYEABLE_DYNAMIC: Tag = (&[], &[]);
-    pub const C_DYEABLE_SIMPLE: Tag = (
+    pub static C_DYEABLE_DYNAMIC: Tag = Tag::new(&[], &[]);
+    pub static C_DYEABLE_SIMPLE: Tag = Tag::new(
         &[
             "candle",
             "glass",
@@ -550,7 +550,7 @@ pub mod Block {
             759u16, 760u16, 761u16,
         ],
     );
-    pub const C_DYEABLE_SIMPLE_REDYEABLE: Tag = (
+    pub static C_DYEABLE_SIMPLE_REDYEABLE: Tag = Tag::new(
         &[
             "white_bed",
             "orange_bed",
@@ -661,11 +661,11 @@ pub mod Block {
             754u16, 755u16, 756u16, 757u16, 758u16, 759u16, 760u16, 761u16,
         ],
     );
-    pub const C_DYEABLE_SIMPLE_UNDYED: Tag = (
+    pub static C_DYEABLE_SIMPLE_UNDYED: Tag = Tag::new(
         &["candle", "glass", "glass_pane", "shulker_box", "terracotta"],
         &[1044u16, 110u16, 413u16, 745u16, 612u16],
     );
-    pub const C_DYED: Tag = (
+    pub static C_DYED: Tag = Tag::new(
         &[
             "white_banner",
             "white_bed",
@@ -970,7 +970,7 @@ pub mod Block {
             556u16, 166u16, 198u16, 182u16, 657u16,
         ],
     );
-    pub const C_DYED_BLACK: Tag = (
+    pub static C_DYED_BLACK: Tag = Tag::new(
         &[
             "black_banner",
             "black_bed",
@@ -995,7 +995,7 @@ pub mod Block {
             368u16, 572u16, 556u16, 166u16, 198u16, 182u16, 657u16,
         ],
     );
-    pub const C_DYED_BLUE: Tag = (
+    pub static C_DYED_BLUE: Tag = Tag::new(
         &[
             "blue_banner",
             "blue_bed",
@@ -1020,7 +1020,7 @@ pub mod Block {
             364u16, 568u16, 552u16, 162u16, 194u16, 178u16, 653u16,
         ],
     );
-    pub const C_DYED_BROWN: Tag = (
+    pub static C_DYED_BROWN: Tag = Tag::new(
         &[
             "brown_banner",
             "brown_bed",
@@ -1045,7 +1045,7 @@ pub mod Block {
             365u16, 569u16, 553u16, 163u16, 195u16, 179u16, 654u16,
         ],
     );
-    pub const C_DYED_CYAN: Tag = (
+    pub static C_DYED_CYAN: Tag = Tag::new(
         &[
             "cyan_banner",
             "cyan_bed",
@@ -1070,7 +1070,7 @@ pub mod Block {
             362u16, 566u16, 550u16, 160u16, 192u16, 176u16, 651u16,
         ],
     );
-    pub const C_DYED_GRAY: Tag = (
+    pub static C_DYED_GRAY: Tag = Tag::new(
         &[
             "gray_banner",
             "gray_bed",
@@ -1095,7 +1095,7 @@ pub mod Block {
             360u16, 564u16, 548u16, 158u16, 190u16, 174u16, 649u16,
         ],
     );
-    pub const C_DYED_GREEN: Tag = (
+    pub static C_DYED_GREEN: Tag = Tag::new(
         &[
             "green_banner",
             "green_bed",
@@ -1120,7 +1120,7 @@ pub mod Block {
             366u16, 570u16, 554u16, 164u16, 196u16, 180u16, 655u16,
         ],
     );
-    pub const C_DYED_LIGHT_BLUE: Tag = (
+    pub static C_DYED_LIGHT_BLUE: Tag = Tag::new(
         &[
             "light_blue_banner",
             "light_blue_bed",
@@ -1145,7 +1145,7 @@ pub mod Block {
             356u16, 560u16, 544u16, 154u16, 186u16, 170u16, 645u16,
         ],
     );
-    pub const C_DYED_LIGHT_GRAY: Tag = (
+    pub static C_DYED_LIGHT_GRAY: Tag = Tag::new(
         &[
             "light_gray_banner",
             "light_gray_bed",
@@ -1170,7 +1170,7 @@ pub mod Block {
             361u16, 565u16, 549u16, 159u16, 191u16, 175u16, 650u16,
         ],
     );
-    pub const C_DYED_LIME: Tag = (
+    pub static C_DYED_LIME: Tag = Tag::new(
         &[
             "lime_banner",
             "lime_bed",
@@ -1195,7 +1195,7 @@ pub mod Block {
             358u16, 562u16, 546u16, 156u16, 188u16, 172u16, 647u16,
         ],
     );
-    pub const C_DYED_MAGENTA: Tag = (
+    pub static C_DYED_MAGENTA: Tag = Tag::new(
         &[
             "magenta_banner",
             "magenta_bed",
@@ -1220,7 +1220,7 @@ pub mod Block {
             355u16, 559u16, 543u16, 153u16, 185u16, 169u16, 644u16,
         ],
     );
-    pub const C_DYED_ORANGE: Tag = (
+    pub static C_DYED_ORANGE: Tag = Tag::new(
         &[
             "orange_banner",
             "orange_bed",
@@ -1245,7 +1245,7 @@ pub mod Block {
             354u16, 558u16, 542u16, 152u16, 184u16, 168u16, 643u16,
         ],
     );
-    pub const C_DYED_PINK: Tag = (
+    pub static C_DYED_PINK: Tag = Tag::new(
         &[
             "pink_banner",
             "pink_bed",
@@ -1270,7 +1270,7 @@ pub mod Block {
             359u16, 563u16, 547u16, 157u16, 189u16, 173u16, 648u16,
         ],
     );
-    pub const C_DYED_PURPLE: Tag = (
+    pub static C_DYED_PURPLE: Tag = Tag::new(
         &[
             "purple_banner",
             "purple_bed",
@@ -1295,7 +1295,7 @@ pub mod Block {
             363u16, 567u16, 551u16, 161u16, 193u16, 177u16, 652u16,
         ],
     );
-    pub const C_DYED_RED: Tag = (
+    pub static C_DYED_RED: Tag = Tag::new(
         &[
             "red_banner",
             "red_bed",
@@ -1320,7 +1320,7 @@ pub mod Block {
             367u16, 571u16, 555u16, 165u16, 197u16, 181u16, 656u16,
         ],
     );
-    pub const C_DYED_WHITE: Tag = (
+    pub static C_DYED_WHITE: Tag = Tag::new(
         &[
             "white_banner",
             "white_bed",
@@ -1345,7 +1345,7 @@ pub mod Block {
             353u16, 557u16, 541u16, 151u16, 183u16, 167u16, 642u16,
         ],
     );
-    pub const C_DYED_YELLOW: Tag = (
+    pub static C_DYED_YELLOW: Tag = Tag::new(
         &[
             "yellow_banner",
             "yellow_bed",
@@ -1370,8 +1370,8 @@ pub mod Block {
             357u16, 561u16, 545u16, 155u16, 187u16, 171u16, 646u16,
         ],
     );
-    pub const C_END_STONES: Tag = (&["end_stone"], &[447u16]);
-    pub const C_FENCE_GATES: Tag = (
+    pub static C_END_STONES: Tag = Tag::new(&["end_stone"], &[447u16]);
+    pub static C_FENCE_GATES: Tag = Tag::new(
         &[
             "oak_fence_gate",
             "spruce_fence_gate",
@@ -1391,7 +1391,7 @@ pub mod Block {
             697u16,
         ],
     );
-    pub const C_FENCE_GATES_WOODEN: Tag = (
+    pub static C_FENCE_GATES_WOODEN: Tag = Tag::new(
         &[
             "oak_fence_gate",
             "spruce_fence_gate",
@@ -1411,7 +1411,7 @@ pub mod Block {
             697u16,
         ],
     );
-    pub const C_FENCES: Tag = (
+    pub static C_FENCES: Tag = Tag::new(
         &[
             "oak_fence",
             "spruce_fence",
@@ -1432,8 +1432,8 @@ pub mod Block {
             707u16, 436u16,
         ],
     );
-    pub const C_FENCES_NETHER_BRICK: Tag = (&["nether_brick_fence"], &[436u16]);
-    pub const C_FENCES_WOODEN: Tag = (
+    pub static C_FENCES_NETHER_BRICK: Tag = Tag::new(&["nether_brick_fence"], &[436u16]);
+    pub static C_FENCES_WOODEN: Tag = Tag::new(
         &[
             "oak_fence",
             "spruce_fence",
@@ -1453,7 +1453,7 @@ pub mod Block {
             707u16,
         ],
     );
-    pub const C_FLOWERS: Tag = (
+    pub static C_FLOWERS: Tag = Tag::new(
         &[
             "cherry_leaves",
             "flowering_azalea_leaves",
@@ -1492,7 +1492,7 @@ pub mod Block {
             213u16, 202u16, 1306u16, 1307u16, 620u16, 621u16, 623u16, 622u16, 731u16,
         ],
     );
-    pub const C_FLOWERS_SMALL: Tag = (
+    pub static C_FLOWERS_SMALL: Tag = Tag::new(
         &[
             "dandelion",
             "poppy",
@@ -1516,11 +1516,11 @@ pub mod Block {
             214u16, 213u16, 202u16, 1306u16, 1307u16,
         ],
     );
-    pub const C_FLOWERS_TALL: Tag = (
+    pub static C_FLOWERS_TALL: Tag = Tag::new(
         &["sunflower", "lilac", "peony", "rose_bush", "pitcher_plant"],
         &[620u16, 621u16, 623u16, 622u16, 731u16],
     );
-    pub const C_FROGLIGHTS: Tag = (
+    pub static C_FROGLIGHTS: Tag = Tag::new(
         &[
             "ochre_froglight",
             "pearlescent_froglight",
@@ -1528,7 +1528,7 @@ pub mod Block {
         ],
         &[1293u16, 1295u16, 1294u16],
     );
-    pub const C_GLASS_BLOCKS: Tag = (
+    pub static C_GLASS_BLOCKS: Tag = Tag::new(
         &[
             "glass",
             "white_stained_glass",
@@ -1554,7 +1554,7 @@ pub mod Block {
             363u16, 364u16, 365u16, 366u16, 367u16, 368u16, 1139u16,
         ],
     );
-    pub const C_GLASS_BLOCKS_CHEAP: Tag = (
+    pub static C_GLASS_BLOCKS_CHEAP: Tag = Tag::new(
         &[
             "glass",
             "white_stained_glass",
@@ -1579,9 +1579,9 @@ pub mod Block {
             363u16, 364u16, 365u16, 366u16, 367u16, 368u16,
         ],
     );
-    pub const C_GLASS_BLOCKS_COLORLESS: Tag = (&["glass"], &[110u16]);
-    pub const C_GLASS_BLOCKS_TINTED: Tag = (&["tinted_glass"], &[1139u16]);
-    pub const C_GLASS_PANES: Tag = (
+    pub static C_GLASS_BLOCKS_COLORLESS: Tag = Tag::new(&["glass"], &[110u16]);
+    pub static C_GLASS_BLOCKS_TINTED: Tag = Tag::new(&["tinted_glass"], &[1139u16]);
+    pub static C_GLASS_PANES: Tag = Tag::new(
         &[
             "white_stained_glass_pane",
             "orange_stained_glass_pane",
@@ -1606,8 +1606,8 @@ pub mod Block {
             568u16, 569u16, 570u16, 571u16, 572u16, 413u16,
         ],
     );
-    pub const C_GLASS_PANES_COLORLESS: Tag = (&["glass_pane"], &[413u16]);
-    pub const C_GLAZED_TERRACOTTAS: Tag = (
+    pub static C_GLASS_PANES_COLORLESS: Tag = Tag::new(&["glass_pane"], &[413u16]);
+    pub static C_GLAZED_TERRACOTTAS: Tag = Tag::new(
         &[
             "white_glazed_terracotta",
             "orange_glazed_terracotta",
@@ -1631,9 +1631,9 @@ pub mod Block {
             773u16, 774u16, 775u16, 776u16, 777u16,
         ],
     );
-    pub const C_GRAVELS: Tag = (&["gravel"], &[42u16]);
-    pub const C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = (&[], &[]);
-    pub const C_NATURAL_LOGS: Tag = (
+    pub static C_GRAVELS: Tag = Tag::new(&["gravel"], &[42u16]);
+    pub static C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = Tag::new(&[], &[]);
+    pub static C_NATURAL_LOGS: Tag = Tag::new(
         &[
             "acacia_log",
             "bamboo_block",
@@ -1654,8 +1654,9 @@ pub mod Block {
             962u16,
         ],
     );
-    pub const C_NATURAL_LOGS_NETHER: Tag = (&["crimson_stem", "warped_stem"], &[971u16, 962u16]);
-    pub const C_NATURAL_LOGS_OVERWORLD: Tag = (
+    pub static C_NATURAL_LOGS_NETHER: Tag =
+        Tag::new(&["crimson_stem", "warped_stem"], &[971u16, 962u16]);
+    pub static C_NATURAL_LOGS_OVERWORLD: Tag = Tag::new(
         &[
             "acacia_log",
             "bamboo_block",
@@ -1673,7 +1674,7 @@ pub mod Block {
             55u16, 63u16, 53u16, 56u16, 57u16, 54u16, 59u16, 51u16, 58u16, 52u16, 60u16,
         ],
     );
-    pub const C_NATURAL_WOODS: Tag = (
+    pub static C_NATURAL_WOODS: Tag = Tag::new(
         &[
             "acacia_wood",
             "birch_wood",
@@ -1692,14 +1693,14 @@ pub mod Block {
             79u16, 77u16, 80u16, 81u16, 78u16, 82u16, 75u16, 20u16, 76u16, 83u16, 973u16, 964u16,
         ],
     );
-    pub const C_NETHERRACKS: Tag = (&["netherrack"], &[338u16]);
-    pub const C_OBSIDIANS: Tag = (&["obsidian", "crying_obsidian"], &[237u16, 1017u16]);
-    pub const C_OBSIDIANS_CRYING: Tag = (&["crying_obsidian"], &[1017u16]);
-    pub const C_OBSIDIANS_NORMAL: Tag = (&["obsidian"], &[237u16]);
-    pub const C_ORE_BEARING_GROUND_DEEPSLATE: Tag = (&["deepslate"], &[1266u16]);
-    pub const C_ORE_BEARING_GROUND_NETHERRACK: Tag = (&["netherrack"], &[338u16]);
-    pub const C_ORE_BEARING_GROUND_STONE: Tag = (&["stone"], &[1u16]);
-    pub const C_ORE_RATES_DENSE: Tag = (
+    pub static C_NETHERRACKS: Tag = Tag::new(&["netherrack"], &[338u16]);
+    pub static C_OBSIDIANS: Tag = Tag::new(&["obsidian", "crying_obsidian"], &[237u16, 1017u16]);
+    pub static C_OBSIDIANS_CRYING: Tag = Tag::new(&["crying_obsidian"], &[1017u16]);
+    pub static C_OBSIDIANS_NORMAL: Tag = Tag::new(&["obsidian"], &[237u16]);
+    pub static C_ORE_BEARING_GROUND_DEEPSLATE: Tag = Tag::new(&["deepslate"], &[1266u16]);
+    pub static C_ORE_BEARING_GROUND_NETHERRACK: Tag = Tag::new(&["netherrack"], &[338u16]);
+    pub static C_ORE_BEARING_GROUND_STONE: Tag = Tag::new(&["stone"], &[1u16]);
+    pub static C_ORE_RATES_DENSE: Tag = Tag::new(
         &[
             "copper_ore",
             "deepslate_copper_ore",
@@ -1710,7 +1711,7 @@ pub mod Block {
         ],
         &[1156u16, 1157u16, 112u16, 321u16, 111u16, 320u16],
     );
-    pub const C_ORE_RATES_SINGULAR: Tag = (
+    pub static C_ORE_RATES_SINGULAR: Tag = Tag::new(
         &[
             "ancient_debris",
             "coal_ore",
@@ -1730,8 +1731,8 @@ pub mod Block {
             533u16,
         ],
     );
-    pub const C_ORE_RATES_SPARSE: Tag = (&["nether_gold_ore"], &[50u16]);
-    pub const C_ORES: Tag = (
+    pub static C_ORE_RATES_SPARSE: Tag = Tag::new(&["nether_gold_ore"], &[50u16]);
+    pub static C_ORES: Tag = Tag::new(
         &[
             "coal_ore",
             "deepslate_coal_ore",
@@ -1758,23 +1759,27 @@ pub mod Block {
             46u16, 47u16, 111u16, 112u16, 1016u16, 320u16, 321u16, 533u16,
         ],
     );
-    pub const C_ORES_COAL: Tag = (&["coal_ore", "deepslate_coal_ore"], &[48u16, 49u16]);
-    pub const C_ORES_COPPER: Tag = (&["copper_ore", "deepslate_copper_ore"], &[1156u16, 1157u16]);
-    pub const C_ORES_DIAMOND: Tag = (&["diamond_ore", "deepslate_diamond_ore"], &[247u16, 248u16]);
-    pub const C_ORES_EMERALD: Tag = (&["emerald_ore", "deepslate_emerald_ore"], &[453u16, 454u16]);
-    pub const C_ORES_GOLD: Tag = (
+    pub static C_ORES_COAL: Tag = Tag::new(&["coal_ore", "deepslate_coal_ore"], &[48u16, 49u16]);
+    pub static C_ORES_COPPER: Tag =
+        Tag::new(&["copper_ore", "deepslate_copper_ore"], &[1156u16, 1157u16]);
+    pub static C_ORES_DIAMOND: Tag =
+        Tag::new(&["diamond_ore", "deepslate_diamond_ore"], &[247u16, 248u16]);
+    pub static C_ORES_EMERALD: Tag =
+        Tag::new(&["emerald_ore", "deepslate_emerald_ore"], &[453u16, 454u16]);
+    pub static C_ORES_GOLD: Tag = Tag::new(
         &["gold_ore", "nether_gold_ore", "deepslate_gold_ore"],
         &[44u16, 50u16, 45u16],
     );
-    pub const C_ORES_IRON: Tag = (&["iron_ore", "deepslate_iron_ore"], &[46u16, 47u16]);
-    pub const C_ORES_LAPIS: Tag = (&["lapis_ore", "deepslate_lapis_ore"], &[111u16, 112u16]);
-    pub const C_ORES_NETHERITE_SCRAP: Tag = (&["ancient_debris"], &[1016u16]);
-    pub const C_ORES_QUARTZ: Tag = (&["nether_quartz_ore"], &[533u16]);
-    pub const C_ORES_REDSTONE: Tag = (
+    pub static C_ORES_IRON: Tag = Tag::new(&["iron_ore", "deepslate_iron_ore"], &[46u16, 47u16]);
+    pub static C_ORES_LAPIS: Tag =
+        Tag::new(&["lapis_ore", "deepslate_lapis_ore"], &[111u16, 112u16]);
+    pub static C_ORES_NETHERITE_SCRAP: Tag = Tag::new(&["ancient_debris"], &[1016u16]);
+    pub static C_ORES_QUARTZ: Tag = Tag::new(&["nether_quartz_ore"], &[533u16]);
+    pub static C_ORES_REDSTONE: Tag = Tag::new(
         &["redstone_ore", "deepslate_redstone_ore"],
         &[320u16, 321u16],
     );
-    pub const C_ORES_IN_GROUND_DEEPSLATE: Tag = (
+    pub static C_ORES_IN_GROUND_DEEPSLATE: Tag = Tag::new(
         &[
             "deepslate_coal_ore",
             "deepslate_copper_ore",
@@ -1787,9 +1792,9 @@ pub mod Block {
         ],
         &[49u16, 1157u16, 248u16, 454u16, 45u16, 47u16, 112u16, 321u16],
     );
-    pub const C_ORES_IN_GROUND_NETHERRACK: Tag =
-        (&["nether_gold_ore", "nether_quartz_ore"], &[50u16, 533u16]);
-    pub const C_ORES_IN_GROUND_STONE: Tag = (
+    pub static C_ORES_IN_GROUND_NETHERRACK: Tag =
+        Tag::new(&["nether_gold_ore", "nether_quartz_ore"], &[50u16, 533u16]);
+    pub static C_ORES_IN_GROUND_STONE: Tag = Tag::new(
         &[
             "coal_ore",
             "copper_ore",
@@ -1802,21 +1807,22 @@ pub mod Block {
         ],
         &[48u16, 1156u16, 247u16, 453u16, 44u16, 46u16, 111u16, 320u16],
     );
-    pub const C_PLAYER_WORKSTATIONS_CRAFTING_TABLES: Tag = (&["crafting_table"], &[250u16]);
-    pub const C_PLAYER_WORKSTATIONS_FURNACES: Tag = (&["furnace"], &[253u16]);
-    pub const C_PUMPKINS: Tag = (
+    pub static C_PLAYER_WORKSTATIONS_CRAFTING_TABLES: Tag =
+        Tag::new(&["crafting_table"], &[250u16]);
+    pub static C_PLAYER_WORKSTATIONS_FURNACES: Tag = Tag::new(&["furnace"], &[253u16]);
+    pub static C_PUMPKINS: Tag = Tag::new(
         &["pumpkin", "carved_pumpkin", "jack_o_lantern"],
         &[414u16, 349u16, 350u16],
     );
-    pub const C_PUMPKINS_CARVED: Tag = (&["carved_pumpkin"], &[349u16]);
-    pub const C_PUMPKINS_JACK_O_LANTERNS: Tag = (&["jack_o_lantern"], &[350u16]);
-    pub const C_PUMPKINS_NORMAL: Tag = (&["pumpkin"], &[414u16]);
-    pub const C_RELOCATION_NOT_SUPPORTED: Tag = (&[], &[]);
-    pub const C_ROPES: Tag = (&[], &[]);
-    pub const C_SANDS: Tag = (&["sand", "red_sand"], &[39u16, 41u16]);
-    pub const C_SANDS_COLORLESS: Tag = (&["sand"], &[39u16]);
-    pub const C_SANDS_RED: Tag = (&["red_sand"], &[41u16]);
-    pub const C_SANDSTONE_BLOCKS: Tag = (
+    pub static C_PUMPKINS_CARVED: Tag = Tag::new(&["carved_pumpkin"], &[349u16]);
+    pub static C_PUMPKINS_JACK_O_LANTERNS: Tag = Tag::new(&["jack_o_lantern"], &[350u16]);
+    pub static C_PUMPKINS_NORMAL: Tag = Tag::new(&["pumpkin"], &[414u16]);
+    pub static C_RELOCATION_NOT_SUPPORTED: Tag = Tag::new(&[], &[]);
+    pub static C_ROPES: Tag = Tag::new(&[], &[]);
+    pub static C_SANDS: Tag = Tag::new(&["sand", "red_sand"], &[39u16, 41u16]);
+    pub static C_SANDS_COLORLESS: Tag = Tag::new(&["sand"], &[39u16]);
+    pub static C_SANDS_RED: Tag = Tag::new(&["red_sand"], &[41u16]);
+    pub static C_SANDSTONE_BLOCKS: Tag = Tag::new(
         &[
             "sandstone",
             "cut_sandstone",
@@ -1831,7 +1837,7 @@ pub mod Block {
             115u16, 117u16, 688u16, 116u16, 658u16, 660u16, 690u16, 659u16,
         ],
     );
-    pub const C_SANDSTONE_RED_BLOCKS: Tag = (
+    pub static C_SANDSTONE_RED_BLOCKS: Tag = Tag::new(
         &[
             "red_sandstone",
             "cut_red_sandstone",
@@ -1840,7 +1846,7 @@ pub mod Block {
         ],
         &[658u16, 660u16, 690u16, 659u16],
     );
-    pub const C_SANDSTONE_RED_SLABS: Tag = (
+    pub static C_SANDSTONE_RED_SLABS: Tag = Tag::new(
         &[
             "red_sandstone_slab",
             "cut_red_sandstone_slab",
@@ -1848,11 +1854,11 @@ pub mod Block {
         ],
         &[684u16, 685u16, 912u16],
     );
-    pub const C_SANDSTONE_RED_STAIRS: Tag = (
+    pub static C_SANDSTONE_RED_STAIRS: Tag = Tag::new(
         &["red_sandstone_stairs", "smooth_red_sandstone_stairs"],
         &[661u16, 898u16],
     );
-    pub const C_SANDSTONE_SLABS: Tag = (
+    pub static C_SANDSTONE_SLABS: Tag = Tag::new(
         &[
             "sandstone_slab",
             "cut_sandstone_slab",
@@ -1863,7 +1869,7 @@ pub mod Block {
         ],
         &[675u16, 676u16, 917u16, 684u16, 685u16, 912u16],
     );
-    pub const C_SANDSTONE_STAIRS: Tag = (
+    pub static C_SANDSTONE_STAIRS: Tag = Tag::new(
         &[
             "sandstone_stairs",
             "smooth_sandstone_stairs",
@@ -1872,7 +1878,7 @@ pub mod Block {
         ],
         &[452u16, 904u16, 661u16, 898u16],
     );
-    pub const C_SANDSTONE_UNCOLORED_BLOCKS: Tag = (
+    pub static C_SANDSTONE_UNCOLORED_BLOCKS: Tag = Tag::new(
         &[
             "sandstone",
             "cut_sandstone",
@@ -1881,7 +1887,7 @@ pub mod Block {
         ],
         &[115u16, 117u16, 688u16, 116u16],
     );
-    pub const C_SANDSTONE_UNCOLORED_SLABS: Tag = (
+    pub static C_SANDSTONE_UNCOLORED_SLABS: Tag = Tag::new(
         &[
             "sandstone_slab",
             "cut_sandstone_slab",
@@ -1889,11 +1895,11 @@ pub mod Block {
         ],
         &[675u16, 676u16, 917u16],
     );
-    pub const C_SANDSTONE_UNCOLORED_STAIRS: Tag = (
+    pub static C_SANDSTONE_UNCOLORED_STAIRS: Tag = Tag::new(
         &["sandstone_stairs", "smooth_sandstone_stairs"],
         &[452u16, 904u16],
     );
-    pub const C_SKULLS: Tag = (
+    pub static C_SKULLS: Tag = Tag::new(
         &[
             "skeleton_skull",
             "skeleton_wall_skull",
@@ -1915,7 +1921,7 @@ pub mod Block {
             523u16, 520u16, 521u16,
         ],
     );
-    pub const C_STONES: Tag = (
+    pub static C_STONES: Tag = Tag::new(
         &[
             "stone",
             "andesite",
@@ -1926,7 +1932,7 @@ pub mod Block {
         ],
         &[1u16, 6u16, 4u16, 2u16, 1085u16, 1266u16],
     );
-    pub const C_STORAGE_BLOCKS: Tag = (
+    pub static C_STORAGE_BLOCKS: Tag = Tag::new(
         &[
             "bone_block",
             "coal_block",
@@ -1951,24 +1957,24 @@ pub mod Block {
             1289u16, 1290u16, 1288u16, 532u16, 429u16, 581u16, 595u16,
         ],
     );
-    pub const C_STORAGE_BLOCKS_BONE_MEAL: Tag = (&["bone_block"], &[742u16]);
-    pub const C_STORAGE_BLOCKS_COAL: Tag = (&["coal_block"], &[613u16]);
-    pub const C_STORAGE_BLOCKS_COPPER: Tag = (&["copper_block"], &[1148u16]);
-    pub const C_STORAGE_BLOCKS_DIAMOND: Tag = (&["diamond_block"], &[249u16]);
-    pub const C_STORAGE_BLOCKS_DRIED_KELP: Tag = (&["dried_kelp_block"], &[844u16]);
-    pub const C_STORAGE_BLOCKS_EMERALD: Tag = (&["emerald_block"], &[458u16]);
-    pub const C_STORAGE_BLOCKS_GOLD: Tag = (&["gold_block"], &[217u16]);
-    pub const C_STORAGE_BLOCKS_IRON: Tag = (&["iron_block"], &[218u16]);
-    pub const C_STORAGE_BLOCKS_LAPIS: Tag = (&["lapis_block"], &[113u16]);
-    pub const C_STORAGE_BLOCKS_NETHERITE: Tag = (&["netherite_block"], &[1015u16]);
-    pub const C_STORAGE_BLOCKS_RAW_COPPER: Tag = (&["raw_copper_block"], &[1289u16]);
-    pub const C_STORAGE_BLOCKS_RAW_GOLD: Tag = (&["raw_gold_block"], &[1290u16]);
-    pub const C_STORAGE_BLOCKS_RAW_IRON: Tag = (&["raw_iron_block"], &[1288u16]);
-    pub const C_STORAGE_BLOCKS_REDSTONE: Tag = (&["redstone_block"], &[532u16]);
-    pub const C_STORAGE_BLOCKS_RESIN: Tag = (&["resin_block"], &[429u16]);
-    pub const C_STORAGE_BLOCKS_SLIME: Tag = (&["slime_block"], &[581u16]);
-    pub const C_STORAGE_BLOCKS_WHEAT: Tag = (&["hay_block"], &[595u16]);
-    pub const C_STRIPPED_LOGS: Tag = (
+    pub static C_STORAGE_BLOCKS_BONE_MEAL: Tag = Tag::new(&["bone_block"], &[742u16]);
+    pub static C_STORAGE_BLOCKS_COAL: Tag = Tag::new(&["coal_block"], &[613u16]);
+    pub static C_STORAGE_BLOCKS_COPPER: Tag = Tag::new(&["copper_block"], &[1148u16]);
+    pub static C_STORAGE_BLOCKS_DIAMOND: Tag = Tag::new(&["diamond_block"], &[249u16]);
+    pub static C_STORAGE_BLOCKS_DRIED_KELP: Tag = Tag::new(&["dried_kelp_block"], &[844u16]);
+    pub static C_STORAGE_BLOCKS_EMERALD: Tag = Tag::new(&["emerald_block"], &[458u16]);
+    pub static C_STORAGE_BLOCKS_GOLD: Tag = Tag::new(&["gold_block"], &[217u16]);
+    pub static C_STORAGE_BLOCKS_IRON: Tag = Tag::new(&["iron_block"], &[218u16]);
+    pub static C_STORAGE_BLOCKS_LAPIS: Tag = Tag::new(&["lapis_block"], &[113u16]);
+    pub static C_STORAGE_BLOCKS_NETHERITE: Tag = Tag::new(&["netherite_block"], &[1015u16]);
+    pub static C_STORAGE_BLOCKS_RAW_COPPER: Tag = Tag::new(&["raw_copper_block"], &[1289u16]);
+    pub static C_STORAGE_BLOCKS_RAW_GOLD: Tag = Tag::new(&["raw_gold_block"], &[1290u16]);
+    pub static C_STORAGE_BLOCKS_RAW_IRON: Tag = Tag::new(&["raw_iron_block"], &[1288u16]);
+    pub static C_STORAGE_BLOCKS_REDSTONE: Tag = Tag::new(&["redstone_block"], &[532u16]);
+    pub static C_STORAGE_BLOCKS_RESIN: Tag = Tag::new(&["resin_block"], &[429u16]);
+    pub static C_STORAGE_BLOCKS_SLIME: Tag = Tag::new(&["slime_block"], &[581u16]);
+    pub static C_STORAGE_BLOCKS_WHEAT: Tag = Tag::new(&["hay_block"], &[595u16]);
+    pub static C_STRIPPED_LOGS: Tag = Tag::new(
         &[
             "stripped_acacia_log",
             "stripped_bamboo_block",
@@ -1989,7 +1995,7 @@ pub mod Block {
             963u16,
         ],
     );
-    pub const C_STRIPPED_WOODS: Tag = (
+    pub static C_STRIPPED_WOODS: Tag = Tag::new(
         &[
             "stripped_acacia_wood",
             "stripped_birch_wood",
@@ -2008,7 +2014,7 @@ pub mod Block {
             88u16, 86u16, 89u16, 90u16, 87u16, 92u16, 84u16, 91u16, 85u16, 93u16, 974u16, 965u16,
         ],
     );
-    pub const C_VILLAGER_JOB_SITES: Tag = (
+    pub static C_VILLAGER_JOB_SITES: Tag = Tag::new(
         &[
             "barrel",
             "blast_furnace",
@@ -2032,7 +2038,7 @@ pub mod Block {
             946u16, 940u16, 947u16, 443u16, 442u16, 444u16,
         ],
     );
-    pub const MINECRAFT_ACACIA_LOGS: Tag = (
+    pub static MINECRAFT_ACACIA_LOGS: Tag = Tag::new(
         &[
             "acacia_log",
             "acacia_wood",
@@ -2041,8 +2047,9 @@ pub mod Block {
         ],
         &[55u16, 79u16, 67u16, 88u16],
     );
-    pub const MINECRAFT_AIR: Tag = (&["air", "void_air", "cave_air"], &[0u16, 894u16, 895u16]);
-    pub const MINECRAFT_ALL_HANGING_SIGNS: Tag = (
+    pub static MINECRAFT_AIR: Tag =
+        Tag::new(&["air", "void_air", "cave_air"], &[0u16, 894u16, 895u16]);
+    pub static MINECRAFT_ALL_HANGING_SIGNS: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -2077,7 +2084,7 @@ pub mod Block {
             304u16, 301u16, 305u16, 302u16,
         ],
     );
-    pub const MINECRAFT_ALL_SIGNS: Tag = (
+    pub static MINECRAFT_ALL_SIGNS: Tag = Tag::new(
         &[
             "oak_sign",
             "spruce_sign",
@@ -2140,7 +2147,7 @@ pub mod Block {
             295u16, 296u16, 297u16, 298u16, 299u16, 300u16, 303u16, 304u16, 301u16, 305u16, 302u16,
         ],
     );
-    pub const MINECRAFT_ANCIENT_CITY_REPLACEABLE: Tag = (
+    pub static MINECRAFT_ANCIENT_CITY_REPLACEABLE: Tag = Tag::new(
         &[
             "deepslate",
             "deepslate_bricks",
@@ -2160,12 +2167,12 @@ pub mod Block {
             1284u16, 1285u16, 158u16,
         ],
     );
-    pub const MINECRAFT_ANIMALS_SPAWNABLE_ON: Tag = (&["grass_block"], &[8u16]);
-    pub const MINECRAFT_ANVIL: Tag = (
+    pub static MINECRAFT_ANIMALS_SPAWNABLE_ON: Tag = Tag::new(&["grass_block"], &[8u16]);
+    pub static MINECRAFT_ANVIL: Tag = Tag::new(
         &["anvil", "chipped_anvil", "damaged_anvil"],
         &[524u16, 525u16, 526u16],
     );
-    pub const MINECRAFT_ARMADILLO_SPAWNABLE_ON: Tag = (
+    pub static MINECRAFT_ARMADILLO_SPAWNABLE_ON: Tag = Tag::new(
         &[
             "grass_block",
             "terracotta",
@@ -2182,8 +2189,8 @@ pub mod Block {
             8u16, 612u16, 541u16, 545u16, 542u16, 555u16, 553u16, 549u16, 41u16, 10u16,
         ],
     );
-    pub const MINECRAFT_AXOLOTLS_SPAWNABLE_ON: Tag = (&["clay"], &[334u16]);
-    pub const MINECRAFT_AZALEA_GROWS_ON: Tag = (
+    pub static MINECRAFT_AXOLOTLS_SPAWNABLE_ON: Tag = Tag::new(&["clay"], &[334u16]);
+    pub static MINECRAFT_AZALEA_GROWS_ON: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -2224,7 +2231,7 @@ pub mod Block {
             549u16, 550u16, 551u16, 552u16, 553u16, 554u16, 555u16, 556u16, 327u16, 1140u16,
         ],
     );
-    pub const MINECRAFT_AZALEA_ROOT_REPLACEABLE: Tag = (
+    pub static MINECRAFT_AZALEA_ROOT_REPLACEABLE: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -2273,7 +2280,7 @@ pub mod Block {
             41u16, 334u16, 42u16, 39u16, 327u16, 1140u16,
         ],
     );
-    pub const MINECRAFT_BADLANDS_TERRACOTTA: Tag = (
+    pub static MINECRAFT_BADLANDS_TERRACOTTA: Tag = Tag::new(
         &[
             "terracotta",
             "white_terracotta",
@@ -2285,9 +2292,9 @@ pub mod Block {
         ],
         &[612u16, 541u16, 545u16, 542u16, 555u16, 553u16, 549u16],
     );
-    pub const MINECRAFT_BAMBOO_BLOCKS: Tag =
-        (&["bamboo_block", "stripped_bamboo_block"], &[63u16, 74u16]);
-    pub const MINECRAFT_BANNERS: Tag = (
+    pub static MINECRAFT_BAMBOO_BLOCKS: Tag =
+        Tag::new(&["bamboo_block", "stripped_bamboo_block"], &[63u16, 74u16]);
+    pub static MINECRAFT_BANNERS: Tag = Tag::new(
         &[
             "white_banner",
             "orange_banner",
@@ -2328,7 +2335,7 @@ pub mod Block {
             648u16, 649u16, 650u16, 651u16, 652u16, 653u16, 654u16, 655u16, 656u16, 657u16,
         ],
     );
-    pub const MINECRAFT_BARS: Tag = (
+    pub static MINECRAFT_BARS: Tag = Tag::new(
         &[
             "iron_bars",
             "copper_bars",
@@ -2344,11 +2351,11 @@ pub mod Block {
             395u16, 396u16, 397u16, 398u16, 399u16, 400u16, 401u16, 402u16, 403u16,
         ],
     );
-    pub const MINECRAFT_BASE_STONE_NETHER: Tag = (
+    pub static MINECRAFT_BASE_STONE_NETHER: Tag = Tag::new(
         &["netherrack", "basalt", "blackstone"],
         &[338u16, 341u16, 1024u16],
     );
-    pub const MINECRAFT_BASE_STONE_OVERWORLD: Tag = (
+    pub static MINECRAFT_BASE_STONE_OVERWORLD: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -2359,7 +2366,7 @@ pub mod Block {
         ],
         &[1u16, 2u16, 4u16, 6u16, 1085u16, 1266u16],
     );
-    pub const MINECRAFT_BATS_SPAWNABLE_ON: Tag = (
+    pub static MINECRAFT_BATS_SPAWNABLE_ON: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -2370,7 +2377,7 @@ pub mod Block {
         ],
         &[1u16, 2u16, 4u16, 6u16, 1085u16, 1266u16],
     );
-    pub const MINECRAFT_BEACON_BASE_BLOCKS: Tag = (
+    pub static MINECRAFT_BEACON_BASE_BLOCKS: Tag = Tag::new(
         &[
             "netherite_block",
             "emerald_block",
@@ -2380,7 +2387,7 @@ pub mod Block {
         ],
         &[1015u16, 458u16, 249u16, 217u16, 218u16],
     );
-    pub const MINECRAFT_BEDS: Tag = (
+    pub static MINECRAFT_BEDS: Tag = Tag::new(
         &[
             "white_bed",
             "orange_bed",
@@ -2404,7 +2411,7 @@ pub mod Block {
             130u16, 131u16, 132u16, 133u16, 134u16,
         ],
     );
-    pub const MINECRAFT_BEE_ATTRACTIVE: Tag = (
+    pub static MINECRAFT_BEE_ATTRACTIVE: Tag = Tag::new(
         &[
             "dandelion",
             "open_eyeblossom",
@@ -2442,7 +2449,7 @@ pub mod Block {
             1254u16, 34u16, 99u16, 1256u16, 1257u16, 723u16, 1252u16, 333u16,
         ],
     );
-    pub const MINECRAFT_BEE_GROWABLES: Tag = (
+    pub static MINECRAFT_BEE_GROWABLES: Tag = Tag::new(
         &[
             "beetroots",
             "carrots",
@@ -2461,8 +2468,8 @@ pub mod Block {
             1251u16,
         ],
     );
-    pub const MINECRAFT_BEEHIVES: Tag = (&["bee_nest", "beehive"], &[1011u16, 1012u16]);
-    pub const MINECRAFT_BENEATH_BAMBOO_PODZOL_REPLACEABLE: Tag = (
+    pub static MINECRAFT_BEEHIVES: Tag = Tag::new(&["bee_nest", "beehive"], &[1011u16, 1012u16]);
+    pub static MINECRAFT_BENEATH_BAMBOO_PODZOL_REPLACEABLE: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -2479,7 +2486,7 @@ pub mod Block {
             9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16,
         ],
     );
-    pub const MINECRAFT_BENEATH_TREE_PODZOL_REPLACEABLE: Tag = (
+    pub static MINECRAFT_BENEATH_TREE_PODZOL_REPLACEABLE: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -2496,7 +2503,7 @@ pub mod Block {
             9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16,
         ],
     );
-    pub const MINECRAFT_BIRCH_LOGS: Tag = (
+    pub static MINECRAFT_BIRCH_LOGS: Tag = Tag::new(
         &[
             "birch_log",
             "birch_wood",
@@ -2505,7 +2512,7 @@ pub mod Block {
         ],
         &[53u16, 77u16, 65u16, 86u16],
     );
-    pub const MINECRAFT_BLOCKS_DOLPHIN_JUMP: Tag = (
+    pub static MINECRAFT_BLOCKS_DOLPHIN_JUMP: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -3633,7 +3640,7 @@ pub mod Block {
             99u16, 103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_BLOCKS_FLUID_FLOW: Tag = (
+    pub static MINECRAFT_BLOCKS_FLUID_FLOW: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -4789,7 +4796,7 @@ pub mod Block {
             274u16, 275u16, 276u16, 1003u16, 1004u16, 277u16, 279u16, 273u16, 278u16,
         ],
     );
-    pub const MINECRAFT_BLOCKS_LAVA_FIRE_SPREAD: Tag = (
+    pub static MINECRAFT_BLOCKS_LAVA_FIRE_SPREAD: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -5917,7 +5924,7 @@ pub mod Block {
             99u16, 103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_BLOCKS_MOTION: Tag = (
+    pub static MINECRAFT_BLOCKS_MOTION: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -7045,7 +7052,7 @@ pub mod Block {
             99u16, 103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_BLOCKS_MOTION_IN_HEIGHTMAP: Tag = (
+    pub static MINECRAFT_BLOCKS_MOTION_IN_HEIGHTMAP: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -8173,7 +8180,7 @@ pub mod Block {
             99u16, 103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_BLOCKS_MOTION_IN_HEIGHTMAP_NO_LEAVES: Tag = (
+    pub static MINECRAFT_BLOCKS_MOTION_IN_HEIGHTMAP_NO_LEAVES: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -9286,7 +9293,7 @@ pub mod Block {
             135u16,
         ],
     );
-    pub const MINECRAFT_BLOCKS_MOTION_NO_LEAVES: Tag = (
+    pub static MINECRAFT_BLOCKS_MOTION_NO_LEAVES: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -10399,9 +10406,9 @@ pub mod Block {
             135u16,
         ],
     );
-    pub const MINECRAFT_BLOCKS_WIND_CHARGE_EXPLOSIONS: Tag =
-        (&["barrier", "bedrock"], &[582u16, 36u16]);
-    pub const MINECRAFT_BUTTONS: Tag = (
+    pub static MINECRAFT_BLOCKS_WIND_CHARGE_EXPLOSIONS: Tag =
+        Tag::new(&["barrier", "bedrock"], &[582u16, 36u16]);
+    pub static MINECRAFT_BUTTONS: Tag = Tag::new(
         &[
             "oak_button",
             "spruce_button",
@@ -10424,7 +10431,7 @@ pub mod Block {
             504u16, 508u16, 324u16, 1039u16,
         ],
     );
-    pub const MINECRAFT_CAMEL_SAND_STEP_SOUND_BLOCKS: Tag = (
+    pub static MINECRAFT_CAMEL_SAND_STEP_SOUND_BLOCKS: Tag = Tag::new(
         &[
             "sand",
             "red_sand",
@@ -10451,12 +10458,13 @@ pub mod Block {
             834u16, 835u16, 836u16, 837u16, 838u16, 839u16, 840u16, 841u16,
         ],
     );
-    pub const MINECRAFT_CAMELS_SPAWNABLE_ON: Tag = (
+    pub static MINECRAFT_CAMELS_SPAWNABLE_ON: Tag = Tag::new(
         &["sand", "red_sand", "suspicious_sand"],
         &[39u16, 41u16, 40u16],
     );
-    pub const MINECRAFT_CAMPFIRES: Tag = (&["campfire", "soul_campfire"], &[959u16, 960u16]);
-    pub const MINECRAFT_CAN_GLIDE_THROUGH: Tag = (
+    pub static MINECRAFT_CAMPFIRES: Tag =
+        Tag::new(&["campfire", "soul_campfire"], &[959u16, 960u16]);
+    pub static MINECRAFT_CAN_GLIDE_THROUGH: Tag = Tag::new(
         &[
             "vine",
             "twisting_vines",
@@ -10468,7 +10476,7 @@ pub mod Block {
         ],
         &[420u16, 980u16, 981u16, 978u16, 979u16, 1251u16, 1250u16],
     );
-    pub const MINECRAFT_CANDLE_CAKES: Tag = (
+    pub static MINECRAFT_CANDLE_CAKES: Tag = Tag::new(
         &[
             "candle_cake",
             "white_candle_cake",
@@ -10493,7 +10501,7 @@ pub mod Block {
             1070u16, 1071u16, 1072u16, 1073u16, 1074u16, 1075u16, 1076u16, 1077u16,
         ],
     );
-    pub const MINECRAFT_CANDLES: Tag = (
+    pub static MINECRAFT_CANDLES: Tag = Tag::new(
         &[
             "candle",
             "white_candle",
@@ -10518,7 +10526,7 @@ pub mod Block {
             1053u16, 1054u16, 1055u16, 1056u16, 1057u16, 1058u16, 1059u16, 1060u16,
         ],
     );
-    pub const MINECRAFT_CANNOT_PLACE_BASALT_PILLAR_ON: Tag = (
+    pub static MINECRAFT_CANNOT_PLACE_BASALT_PILLAR_ON: Tag = Tag::new(
         &[
             "lava",
             "bedrock",
@@ -10535,7 +10543,7 @@ pub mod Block {
             38u16, 36u16, 739u16, 339u16, 435u16, 436u16, 437u16, 438u16, 245u16, 242u16,
         ],
     );
-    pub const MINECRAFT_CANNOT_REPLACE_BELOW_TREE_TRUNK: Tag = (
+    pub static MINECRAFT_CANNOT_REPLACE_BELOW_TREE_TRUNK: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -10550,10 +10558,11 @@ pub mod Block {
             9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 11u16,
         ],
     );
-    pub const MINECRAFT_CANNOT_SUPPORT_KELP: Tag = (&["magma_block"], &[739u16]);
-    pub const MINECRAFT_CANNOT_SUPPORT_SEAGRASS: Tag = (&["magma_block"], &[739u16]);
-    pub const MINECRAFT_CANNOT_SUPPORT_SNOW_LAYER: Tag = (&["ice", "barrier"], &[326u16, 582u16]);
-    pub const MINECRAFT_CAT_DOES_NOT_TELEPORT_TO: Tag = (
+    pub static MINECRAFT_CANNOT_SUPPORT_KELP: Tag = Tag::new(&["magma_block"], &[739u16]);
+    pub static MINECRAFT_CANNOT_SUPPORT_SEAGRASS: Tag = Tag::new(&["magma_block"], &[739u16]);
+    pub static MINECRAFT_CANNOT_SUPPORT_SNOW_LAYER: Tag =
+        Tag::new(&["ice", "barrier"], &[326u16, 582u16]);
+    pub static MINECRAFT_CAT_DOES_NOT_TELEPORT_TO: Tag = Tag::new(
         &[
             "fire",
             "soul_fire",
@@ -10574,7 +10583,7 @@ pub mod Block {
             1140u16, 1249u16, 1247u16,
         ],
     );
-    pub const MINECRAFT_CATS_CAN_LIE_ON: Tag = (
+    pub static MINECRAFT_CATS_CAN_LIE_ON: Tag = Tag::new(
         &[
             "white_bed",
             "orange_bed",
@@ -10598,7 +10607,7 @@ pub mod Block {
             130u16, 131u16, 132u16, 133u16, 134u16,
         ],
     );
-    pub const MINECRAFT_CATS_CAN_SIT_ON: Tag = (
+    pub static MINECRAFT_CATS_CAN_SIT_ON: Tag = Tag::new(
         &[
             "furnace",
             "chest",
@@ -10624,7 +10633,7 @@ pub mod Block {
             128u16, 129u16, 130u16, 131u16, 132u16, 133u16, 134u16,
         ],
     );
-    pub const MINECRAFT_CAULDRONS: Tag = (
+    pub static MINECRAFT_CAULDRONS: Tag = Tag::new(
         &[
             "cauldron",
             "water_cauldron",
@@ -10633,9 +10642,10 @@ pub mod Block {
         ],
         &[441u16, 442u16, 443u16, 444u16],
     );
-    pub const MINECRAFT_CAUSES_CONTINUOUS_GEYSER_ERUPTIONS: Tag = (&["lava"], &[38u16]);
-    pub const MINECRAFT_CAUSES_PERIODIC_GEYSER_ERUPTIONS: Tag = (&["magma_block"], &[739u16]);
-    pub const MINECRAFT_CAUSES_SUFFOCATION: Tag = (
+    pub static MINECRAFT_CAUSES_CONTINUOUS_GEYSER_ERUPTIONS: Tag = Tag::new(&["lava"], &[38u16]);
+    pub static MINECRAFT_CAUSES_PERIODIC_GEYSER_ERUPTIONS: Tag =
+        Tag::new(&["magma_block"], &[739u16]);
+    pub static MINECRAFT_CAUSES_SUFFOCATION: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -11763,9 +11773,9 @@ pub mod Block {
             99u16, 103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_CAVE_VINES: Tag =
-        (&["cave_vines_plant", "cave_vines"], &[1251u16, 1250u16]);
-    pub const MINECRAFT_CEILING_HANGING_SIGNS: Tag = (
+    pub static MINECRAFT_CAVE_VINES: Tag =
+        Tag::new(&["cave_vines_plant", "cave_vines"], &[1251u16, 1250u16]);
+    pub static MINECRAFT_CEILING_HANGING_SIGNS: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -11786,7 +11796,7 @@ pub mod Block {
             291u16, 292u16,
         ],
     );
-    pub const MINECRAFT_CHAINS: Tag = (
+    pub static MINECRAFT_CHAINS: Tag = Tag::new(
         &[
             "iron_chain",
             "copper_chain",
@@ -11802,7 +11812,7 @@ pub mod Block {
             404u16, 405u16, 406u16, 407u16, 408u16, 409u16, 410u16, 411u16, 412u16,
         ],
     );
-    pub const MINECRAFT_CHERRY_LOGS: Tag = (
+    pub static MINECRAFT_CHERRY_LOGS: Tag = Tag::new(
         &[
             "cherry_log",
             "cherry_wood",
@@ -11811,7 +11821,7 @@ pub mod Block {
         ],
         &[56u16, 80u16, 68u16, 89u16],
     );
-    pub const MINECRAFT_CLIMBABLE: Tag = (
+    pub static MINECRAFT_CLIMBABLE: Tag = Tag::new(
         &[
             "ladder",
             "vine",
@@ -11827,8 +11837,9 @@ pub mod Block {
             266u16, 420u16, 937u16, 978u16, 979u16, 980u16, 981u16, 1250u16, 1251u16,
         ],
     );
-    pub const MINECRAFT_COAL_ORES: Tag = (&["coal_ore", "deepslate_coal_ore"], &[48u16, 49u16]);
-    pub const MINECRAFT_COMBINATION_STEP_SOUND_BLOCKS: Tag = (
+    pub static MINECRAFT_COAL_ORES: Tag =
+        Tag::new(&["coal_ore", "deepslate_coal_ore"], &[48u16, 49u16]);
+    pub static MINECRAFT_COMBINATION_STEP_SOUND_BLOCKS: Tag = Tag::new(
         &[
             "white_carpet",
             "orange_carpet",
@@ -11860,7 +11871,7 @@ pub mod Block {
             982u16, 422u16,
         ],
     );
-    pub const MINECRAFT_COMPLETES_FIND_TREE_TUTORIAL: Tag = (
+    pub static MINECRAFT_COMPLETES_FIND_TREE_TUTORIAL: Tag = Tag::new(
         &[
             "dark_oak_log",
             "dark_oak_wood",
@@ -11936,7 +11947,7 @@ pub mod Block {
             99u16, 103u16, 104u16, 105u16, 740u16, 968u16,
         ],
     );
-    pub const MINECRAFT_CONCRETE: Tag = (
+    pub static MINECRAFT_CONCRETE: Tag = Tag::new(
         &[
             "white_concrete",
             "orange_concrete",
@@ -11960,7 +11971,7 @@ pub mod Block {
             789u16, 790u16, 791u16, 792u16, 793u16,
         ],
     );
-    pub const MINECRAFT_CONCRETE_POWDERS: Tag = (
+    pub static MINECRAFT_CONCRETE_POWDERS: Tag = Tag::new(
         &[
             "white_concrete_powder",
             "orange_concrete_powder",
@@ -11984,7 +11995,7 @@ pub mod Block {
             837u16, 838u16, 839u16, 840u16, 841u16,
         ],
     );
-    pub const MINECRAFT_CONCRETE_SLABS: Tag = (
+    pub static MINECRAFT_CONCRETE_SLABS: Tag = Tag::new(
         &[
             "white_concrete_slab",
             "orange_concrete_slab",
@@ -12008,7 +12019,7 @@ pub mod Block {
             821u16, 822u16, 823u16, 824u16, 825u16,
         ],
     );
-    pub const MINECRAFT_CONCRETE_STAIRS: Tag = (
+    pub static MINECRAFT_CONCRETE_STAIRS: Tag = Tag::new(
         &[
             "white_concrete_stairs",
             "orange_concrete_stairs",
@@ -12032,7 +12043,7 @@ pub mod Block {
             805u16, 806u16, 807u16, 808u16, 809u16,
         ],
     );
-    pub const MINECRAFT_CONDUIT_EFFECT_BLOCK: Tag = (
+    pub static MINECRAFT_CONDUIT_EFFECT_BLOCK: Tag = Tag::new(
         &[
             "prismarine",
             "prismarine_bricks",
@@ -12041,11 +12052,11 @@ pub mod Block {
         ],
         &[585u16, 586u16, 594u16, 587u16],
     );
-    pub const MINECRAFT_CONVERTIBLE_TO_MUD: Tag = (
+    pub static MINECRAFT_CONVERTIBLE_TO_MUD: Tag = Tag::new(
         &["dirt", "coarse_dirt", "rooted_dirt"],
         &[9u16, 10u16, 1264u16],
     );
-    pub const MINECRAFT_COPPER: Tag = (
+    pub static MINECRAFT_COPPER: Tag = Tag::new(
         &[
             "copper_block",
             "exposed_copper",
@@ -12060,7 +12071,7 @@ pub mod Block {
             1148u16, 1149u16, 1150u16, 1151u16, 1152u16, 1153u16, 1154u16, 1155u16,
         ],
     );
-    pub const MINECRAFT_COPPER_CHESTS: Tag = (
+    pub static MINECRAFT_COPPER_CHESTS: Tag = Tag::new(
         &[
             "copper_chest",
             "exposed_copper_chest",
@@ -12075,7 +12086,7 @@ pub mod Block {
             1222u16, 1223u16, 1224u16, 1225u16, 1226u16, 1227u16, 1228u16, 1229u16,
         ],
     );
-    pub const MINECRAFT_COPPER_GOLEM_STATUES: Tag = (
+    pub static MINECRAFT_COPPER_GOLEM_STATUES: Tag = Tag::new(
         &[
             "copper_golem_statue",
             "exposed_copper_golem_statue",
@@ -12090,9 +12101,9 @@ pub mod Block {
             1230u16, 1231u16, 1232u16, 1233u16, 1234u16, 1235u16, 1236u16, 1237u16,
         ],
     );
-    pub const MINECRAFT_COPPER_ORES: Tag =
-        (&["copper_ore", "deepslate_copper_ore"], &[1156u16, 1157u16]);
-    pub const MINECRAFT_CORAL_BLOCKS: Tag = (
+    pub static MINECRAFT_COPPER_ORES: Tag =
+        Tag::new(&["copper_ore", "deepslate_copper_ore"], &[1156u16, 1157u16]);
+    pub static MINECRAFT_CORAL_BLOCKS: Tag = Tag::new(
         &[
             "tube_coral_block",
             "brain_coral_block",
@@ -12102,7 +12113,7 @@ pub mod Block {
         ],
         &[853u16, 854u16, 855u16, 856u16, 857u16],
     );
-    pub const MINECRAFT_CORAL_PLANTS: Tag = (
+    pub static MINECRAFT_CORAL_PLANTS: Tag = Tag::new(
         &[
             "tube_coral",
             "brain_coral",
@@ -12112,7 +12123,7 @@ pub mod Block {
         ],
         &[863u16, 864u16, 865u16, 866u16, 867u16],
     );
-    pub const MINECRAFT_CORALS: Tag = (
+    pub static MINECRAFT_CORALS: Tag = Tag::new(
         &[
             "tube_coral",
             "brain_coral",
@@ -12129,7 +12140,7 @@ pub mod Block {
             863u16, 864u16, 865u16, 866u16, 867u16, 873u16, 874u16, 875u16, 876u16, 877u16,
         ],
     );
-    pub const MINECRAFT_CRIMSON_STEMS: Tag = (
+    pub static MINECRAFT_CRIMSON_STEMS: Tag = Tag::new(
         &[
             "crimson_stem",
             "stripped_crimson_stem",
@@ -12138,7 +12149,7 @@ pub mod Block {
         ],
         &[971u16, 972u16, 973u16, 974u16],
     );
-    pub const MINECRAFT_CROPS: Tag = (
+    pub static MINECRAFT_CROPS: Tag = Tag::new(
         &[
             "beetroots",
             "carrots",
@@ -12153,9 +12164,9 @@ pub mod Block {
             732u16, 497u16, 498u16, 251u16, 419u16, 418u16, 729u16, 730u16,
         ],
     );
-    pub const MINECRAFT_CRYSTAL_SOUND_BLOCKS: Tag =
-        (&["amethyst_block", "budding_amethyst"], &[1078u16, 1080u16]);
-    pub const MINECRAFT_CUSHION_USES_COLLISION_SHAPE: Tag = (
+    pub static MINECRAFT_CRYSTAL_SOUND_BLOCKS: Tag =
+        Tag::new(&["amethyst_block", "budding_amethyst"], &[1078u16, 1080u16]);
+    pub static MINECRAFT_CUSHION_USES_COLLISION_SHAPE: Tag = Tag::new(
         &[
             "cauldron",
             "water_cauldron",
@@ -12166,7 +12177,7 @@ pub mod Block {
         ],
         &[441u16, 442u16, 443u16, 444u16, 534u16, 1009u16],
     );
-    pub const MINECRAFT_DAMPENS_VIBRATIONS: Tag = (
+    pub static MINECRAFT_DAMPENS_VIBRATIONS: Tag = Tag::new(
         &[
             "white_wool",
             "orange_wool",
@@ -12242,7 +12253,7 @@ pub mod Block {
             174u16, 175u16, 176u16, 177u16, 178u16, 179u16, 180u16, 181u16, 182u16,
         ],
     );
-    pub const MINECRAFT_DANGEROUS_FOR_TELEPORTATION: Tag = (
+    pub static MINECRAFT_DANGEROUS_FOR_TELEPORTATION: Tag = Tag::new(
         &[
             "fire",
             "soul_fire",
@@ -12263,7 +12274,7 @@ pub mod Block {
             1140u16, 1249u16, 1247u16,
         ],
     );
-    pub const MINECRAFT_DARK_OAK_LOGS: Tag = (
+    pub static MINECRAFT_DARK_OAK_LOGS: Tag = Tag::new(
         &[
             "dark_oak_log",
             "dark_oak_wood",
@@ -12272,17 +12283,17 @@ pub mod Block {
         ],
         &[57u16, 81u16, 69u16, 90u16],
     );
-    pub const MINECRAFT_DEEPSLATE_ORE_REPLACEABLES: Tag = (&["deepslate"], &[1266u16]);
-    pub const MINECRAFT_DEFAULT_IMMUNE_TO: Tag = (&[], &[]);
-    pub const MINECRAFT_DIAMOND_ORES: Tag =
-        (&["diamond_ore", "deepslate_diamond_ore"], &[247u16, 248u16]);
-    pub const MINECRAFT_DIRT: Tag = (
+    pub static MINECRAFT_DEEPSLATE_ORE_REPLACEABLES: Tag = Tag::new(&["deepslate"], &[1266u16]);
+    pub static MINECRAFT_DEFAULT_IMMUNE_TO: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_DIAMOND_ORES: Tag =
+        Tag::new(&["diamond_ore", "deepslate_diamond_ore"], &[247u16, 248u16]);
+    pub static MINECRAFT_DIRT: Tag = Tag::new(
         &["dirt", "coarse_dirt", "rooted_dirt"],
         &[9u16, 10u16, 1264u16],
     );
-    pub const MINECRAFT_DOES_NOT_BLOCK_HOPPERS: Tag =
-        (&["bee_nest", "beehive"], &[1011u16, 1012u16]);
-    pub const MINECRAFT_DOORS: Tag = (
+    pub static MINECRAFT_DOES_NOT_BLOCK_HOPPERS: Tag =
+        Tag::new(&["bee_nest", "beehive"], &[1011u16, 1012u16]);
+    pub static MINECRAFT_DOORS: Tag = Tag::new(
         &[
             "oak_door",
             "spruce_door",
@@ -12313,7 +12324,7 @@ pub mod Block {
             1197u16, 308u16,
         ],
     );
-    pub const MINECRAFT_DRAGON_IMMUNE: Tag = (
+    pub static MINECRAFT_DRAGON_IMMUNE: Tag = Tag::new(
         &[
             "barrier",
             "bedrock",
@@ -12340,9 +12351,9 @@ pub mod Block {
             199u16, 237u16, 1017u16, 447u16, 395u16, 1018u16, 1297u16, 1007u16, 1008u16,
         ],
     );
-    pub const MINECRAFT_DRAGON_TRANSPARENT: Tag =
-        (&["light", "fire", "soul_fire"], &[583u16, 240u16, 241u16]);
-    pub const MINECRAFT_DRIPSTONE_REPLACEABLE_BLOCKS: Tag = (
+    pub static MINECRAFT_DRAGON_TRANSPARENT: Tag =
+        Tag::new(&["light", "fire", "soul_fire"], &[583u16, 240u16, 241u16]);
+    pub static MINECRAFT_DRIPSTONE_REPLACEABLE_BLOCKS: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -12353,16 +12364,17 @@ pub mod Block {
         ],
         &[1u16, 2u16, 4u16, 6u16, 1085u16, 1266u16],
     );
-    pub const MINECRAFT_EDIBLE_FOR_SHEEP: Tag = (
+    pub static MINECRAFT_EDIBLE_FOR_SHEEP: Tag = Tag::new(
         &["short_grass", "short_dry_grass", "tall_dry_grass", "fern"],
         &[140u16, 145u16, 146u16, 141u16],
     );
-    pub const MINECRAFT_EMERALD_ORES: Tag =
-        (&["emerald_ore", "deepslate_emerald_ore"], &[453u16, 454u16]);
-    pub const MINECRAFT_ENABLES_BUBBLE_COLUMN_DRAG_DOWN: Tag = (&["magma_block"], &[739u16]);
-    pub const MINECRAFT_ENABLES_BUBBLE_COLUMN_PUSH_UP: Tag = (&["soul_sand"], &[339u16]);
-    pub const MINECRAFT_ENCHANTMENT_POWER_PROVIDER: Tag = (&["bookshelf"], &[221u16]);
-    pub const MINECRAFT_ENCHANTMENT_POWER_TRANSMITTER: Tag = (
+    pub static MINECRAFT_EMERALD_ORES: Tag =
+        Tag::new(&["emerald_ore", "deepslate_emerald_ore"], &[453u16, 454u16]);
+    pub static MINECRAFT_ENABLES_BUBBLE_COLUMN_DRAG_DOWN: Tag =
+        Tag::new(&["magma_block"], &[739u16]);
+    pub static MINECRAFT_ENABLES_BUBBLE_COLUMN_PUSH_UP: Tag = Tag::new(&["soul_sand"], &[339u16]);
+    pub static MINECRAFT_ENCHANTMENT_POWER_PROVIDER: Tag = Tag::new(&["bookshelf"], &[221u16]);
+    pub static MINECRAFT_ENCHANTMENT_POWER_TRANSMITTER: Tag = Tag::new(
         &[
             "air",
             "water",
@@ -12401,7 +12413,7 @@ pub mod Block {
             894u16, 895u16, 896u16, 969u16, 970u16, 982u16, 1258u16, 1263u16,
         ],
     );
-    pub const MINECRAFT_ENDERMAN_DOES_NOT_TELEPORT_TO: Tag = (
+    pub static MINECRAFT_ENDERMAN_DOES_NOT_TELEPORT_TO: Tag = Tag::new(
         &[
             "fire",
             "soul_fire",
@@ -12423,7 +12435,7 @@ pub mod Block {
             1140u16, 1249u16, 1247u16, 36u16,
         ],
     );
-    pub const MINECRAFT_ENDERMAN_HOLDABLE: Tag = (
+    pub static MINECRAFT_ENDERMAN_HOLDABLE: Tag = Tag::new(
         &[
             "dandelion",
             "open_eyeblossom",
@@ -12479,7 +12491,7 @@ pub mod Block {
             969u16, 333u16,
         ],
     );
-    pub const MINECRAFT_ENTITIES_CAN_TELEPORT_TO: Tag = (
+    pub static MINECRAFT_ENTITIES_CAN_TELEPORT_TO: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -13607,11 +13619,11 @@ pub mod Block {
             99u16, 103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_FACE_OCCLUDING_ICE_BLOCKS: Tag = (
+    pub static MINECRAFT_FACE_OCCLUDING_ICE_BLOCKS: Tag = Tag::new(
         &["ice", "brittle_ice", "frosted_ice"],
         &[326u16, 738u16, 737u16],
     );
-    pub const MINECRAFT_FALL_DAMAGE_RESETTING: Tag = (
+    pub static MINECRAFT_FALL_DAMAGE_RESETTING: Tag = Tag::new(
         &[
             "ladder",
             "vine",
@@ -13630,7 +13642,7 @@ pub mod Block {
             139u16,
         ],
     );
-    pub const MINECRAFT_FEATURES_CANNOT_REPLACE: Tag = (
+    pub static MINECRAFT_FEATURES_CANNOT_REPLACE: Tag = Tag::new(
         &[
             "bedrock",
             "spawner",
@@ -13642,7 +13654,7 @@ pub mod Block {
         ],
         &[36u16, 242u16, 245u16, 446u16, 1297u16, 1300u16, 1301u16],
     );
-    pub const MINECRAFT_FENCE_GATES: Tag = (
+    pub static MINECRAFT_FENCE_GATES: Tag = Tag::new(
         &[
             "acacia_fence_gate",
             "birch_fence_gate",
@@ -13663,7 +13675,7 @@ pub mod Block {
             695u16, 699u16,
         ],
     );
-    pub const MINECRAFT_FENCES: Tag = (
+    pub static MINECRAFT_FENCES: Tag = Tag::new(
         &[
             "oak_fence",
             "acacia_fence",
@@ -13685,8 +13697,8 @@ pub mod Block {
             705u16, 709u16, 436u16,
         ],
     );
-    pub const MINECRAFT_FIRE: Tag = (&["fire", "soul_fire"], &[240u16, 241u16]);
-    pub const MINECRAFT_FLOWER_POTS: Tag = (
+    pub static MINECRAFT_FIRE: Tag = Tag::new(&["fire", "soul_fire"], &[240u16, 241u16]);
+    pub static MINECRAFT_FLOWER_POTS: Tag = Tag::new(
         &[
             "flower_pot",
             "potted_open_eyeblossom",
@@ -13736,7 +13748,7 @@ pub mod Block {
             1021u16, 1022u16, 1291u16, 1292u16, 477u16, 473u16, 467u16, 480u16, 476u16,
         ],
     );
-    pub const MINECRAFT_FLOWERS: Tag = (
+    pub static MINECRAFT_FLOWERS: Tag = Tag::new(
         &[
             "dandelion",
             "open_eyeblossom",
@@ -13777,7 +13789,7 @@ pub mod Block {
             333u16,
         ],
     );
-    pub const MINECRAFT_FOREST_ROCK_CAN_PLACE_ON: Tag = (
+    pub static MINECRAFT_FOREST_ROCK_CAN_PLACE_ON: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -13801,14 +13813,14 @@ pub mod Block {
             2u16, 4u16, 6u16, 1085u16, 1266u16,
         ],
     );
-    pub const MINECRAFT_FOX_IMMUNE_TO: Tag = (&["sweet_berry_bush"], &[961u16]);
-    pub const MINECRAFT_FOXES_SPAWNABLE_ON: Tag = (
+    pub static MINECRAFT_FOX_IMMUNE_TO: Tag = Tag::new(&["sweet_berry_bush"], &[961u16]);
+    pub static MINECRAFT_FOXES_SPAWNABLE_ON: Tag = Tag::new(
         &["grass_block", "snow", "snow_block", "podzol", "coarse_dirt"],
         &[8u16, 325u16, 327u16, 11u16, 10u16],
     );
-    pub const MINECRAFT_FROG_PREFER_JUMP_TO: Tag =
-        (&["lily_pad", "big_dripleaf"], &[428u16, 1260u16]);
-    pub const MINECRAFT_FROGS_SPAWNABLE_ON: Tag = (
+    pub static MINECRAFT_FROG_PREFER_JUMP_TO: Tag =
+        Tag::new(&["lily_pad", "big_dripleaf"], &[428u16, 1260u16]);
+    pub static MINECRAFT_FROGS_SPAWNABLE_ON: Tag = Tag::new(
         &[
             "grass_block",
             "mud",
@@ -13817,11 +13829,11 @@ pub mod Block {
         ],
         &[8u16, 1265u16, 61u16, 62u16],
     );
-    pub const MINECRAFT_GEODE_INVALID_BLOCKS: Tag = (
+    pub static MINECRAFT_GEODE_INVALID_BLOCKS: Tag = Tag::new(
         &["bedrock", "water", "lava", "ice", "packed_ice", "blue_ice"],
         &[36u16, 37u16, 38u16, 326u16, 614u16, 889u16],
     );
-    pub const MINECRAFT_GLAZED_TERRACOTTA: Tag = (
+    pub static MINECRAFT_GLAZED_TERRACOTTA: Tag = Tag::new(
         &[
             "white_glazed_terracotta",
             "orange_glazed_terracotta",
@@ -13845,7 +13857,7 @@ pub mod Block {
             773u16, 774u16, 775u16, 776u16, 777u16,
         ],
     );
-    pub const MINECRAFT_GOATS_SPAWNABLE_ON: Tag = (
+    pub static MINECRAFT_GOATS_SPAWNABLE_ON: Tag = Tag::new(
         &[
             "grass_block",
             "stone",
@@ -13856,16 +13868,16 @@ pub mod Block {
         ],
         &[8u16, 1u16, 325u16, 327u16, 614u16, 42u16],
     );
-    pub const MINECRAFT_GOLD_ORES: Tag = (
+    pub static MINECRAFT_GOLD_ORES: Tag = Tag::new(
         &["gold_ore", "nether_gold_ore", "deepslate_gold_ore"],
         &[44u16, 50u16, 45u16],
     );
-    pub const MINECRAFT_GRASS_BLOCKS: Tag = (
+    pub static MINECRAFT_GRASS_BLOCKS: Tag = Tag::new(
         &["grass_block", "podzol", "mycelium"],
         &[8u16, 11u16, 427u16],
     );
-    pub const MINECRAFT_GROWS_CROPS: Tag = (&["farmland"], &[252u16]);
-    pub const MINECRAFT_GUARDED_BY_PIGLINS: Tag = (
+    pub static MINECRAFT_GROWS_CROPS: Tag = Tag::new(&["farmland"], &[252u16]);
+    pub static MINECRAFT_GUARDED_BY_PIGLINS: Tag = Tag::new(
         &[
             "copper_chest",
             "exposed_copper_chest",
@@ -13910,7 +13922,7 @@ pub mod Block {
             761u16, 44u16, 50u16, 45u16,
         ],
     );
-    pub const MINECRAFT_HAPPY_GHAST_AVOIDS: Tag = (
+    pub static MINECRAFT_HAPPY_GHAST_AVOIDS: Tag = Tag::new(
         &[
             "sweet_berry_bush",
             "cactus",
@@ -13925,8 +13937,8 @@ pub mod Block {
             961u16, 332u16, 213u16, 739u16, 240u16, 1247u16, 1248u16, 1249u16,
         ],
     );
-    pub const MINECRAFT_HEIGHT_SPECIFIC_ORE_REPLACEABLES: Tag = (&["tuff"], &[1085u16]);
-    pub const MINECRAFT_HOGLIN_REPELLENTS: Tag = (
+    pub static MINECRAFT_HEIGHT_SPECIFIC_ORE_REPLACEABLES: Tag = Tag::new(&["tuff"], &[1085u16]);
+    pub static MINECRAFT_HOGLIN_REPELLENTS: Tag = Tag::new(
         &[
             "warped_fungus",
             "potted_warped_fungus",
@@ -13935,7 +13947,7 @@ pub mod Block {
         ],
         &[967u16, 1020u16, 348u16, 1018u16],
     );
-    pub const MINECRAFT_HUGE_BROWN_MUSHROOM_CAN_PLACE_ON: Tag = (
+    pub static MINECRAFT_HUGE_BROWN_MUSHROOM_CAN_PLACE_ON: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -13955,7 +13967,7 @@ pub mod Block {
             966u16,
         ],
     );
-    pub const MINECRAFT_HUGE_RED_MUSHROOM_CAN_PLACE_ON: Tag = (
+    pub static MINECRAFT_HUGE_RED_MUSHROOM_CAN_PLACE_ON: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -13975,7 +13987,7 @@ pub mod Block {
             966u16,
         ],
     );
-    pub const MINECRAFT_ICE: Tag = (
+    pub static MINECRAFT_ICE: Tag = Tag::new(
         &[
             "ice",
             "packed_ice",
@@ -13987,9 +13999,9 @@ pub mod Block {
         ],
         &[326u16, 614u16, 615u16, 619u16, 889u16, 738u16, 737u16],
     );
-    pub const MINECRAFT_ICE_CAVE_ORE_REPLACEABLES: Tag =
-        (&["calcite", "packed_ice"], &[1126u16, 614u16]);
-    pub const MINECRAFT_ICE_CREVASSE_REPLACEABLES: Tag = (
+    pub static MINECRAFT_ICE_CAVE_ORE_REPLACEABLES: Tag =
+        Tag::new(&["calcite", "packed_ice"], &[1126u16, 614u16]);
+    pub static MINECRAFT_ICE_CREVASSE_REPLACEABLES: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -14002,7 +14014,7 @@ pub mod Block {
         ],
         &[1u16, 2u16, 4u16, 6u16, 1266u16, 1085u16, 1126u16, 614u16],
     );
-    pub const MINECRAFT_ICE_MELTS_WHEN_DESTROYED_ABOVE: Tag = (
+    pub static MINECRAFT_ICE_MELTS_WHEN_DESTROYED_ABOVE: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -15130,7 +15142,7 @@ pub mod Block {
             99u16, 103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_ICE_SPIKE_REPLACEABLE: Tag = (
+    pub static MINECRAFT_ICE_SPIKE_REPLACEABLE: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -15150,7 +15162,7 @@ pub mod Block {
             326u16,
         ],
     );
-    pub const MINECRAFT_IMPERMEABLE: Tag = (
+    pub static MINECRAFT_IMPERMEABLE: Tag = Tag::new(
         &[
             "white_stained_glass",
             "orange_stained_glass",
@@ -15177,7 +15189,7 @@ pub mod Block {
             364u16, 365u16, 366u16, 367u16, 368u16, 110u16, 1139u16, 582u16,
         ],
     );
-    pub const MINECRAFT_INCORRECT_FOR_COPPER_TOOL: Tag = (
+    pub static MINECRAFT_INCORRECT_FOR_COPPER_TOOL: Tag = Tag::new(
         &[
             "obsidian",
             "crying_obsidian",
@@ -15202,8 +15214,8 @@ pub mod Block {
             458u16, 217u16, 1290u16, 44u16, 45u16, 320u16, 321u16,
         ],
     );
-    pub const MINECRAFT_INCORRECT_FOR_DIAMOND_TOOL: Tag = (&[], &[]);
-    pub const MINECRAFT_INCORRECT_FOR_GOLD_TOOL: Tag = (
+    pub static MINECRAFT_INCORRECT_FOR_DIAMOND_TOOL: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_INCORRECT_FOR_GOLD_TOOL: Tag = Tag::new(
         &[
             "obsidian",
             "crying_obsidian",
@@ -15329,7 +15341,7 @@ pub mod Block {
             1209u16, 1210u16, 1211u16, 1212u16, 1213u16,
         ],
     );
-    pub const MINECRAFT_INCORRECT_FOR_IRON_TOOL: Tag = (
+    pub static MINECRAFT_INCORRECT_FOR_IRON_TOOL: Tag = Tag::new(
         &[
             "obsidian",
             "crying_obsidian",
@@ -15339,8 +15351,8 @@ pub mod Block {
         ],
         &[237u16, 1017u16, 1015u16, 1018u16, 1016u16],
     );
-    pub const MINECRAFT_INCORRECT_FOR_NETHERITE_TOOL: Tag = (&[], &[]);
-    pub const MINECRAFT_INCORRECT_FOR_STONE_TOOL: Tag = (
+    pub static MINECRAFT_INCORRECT_FOR_NETHERITE_TOOL: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_INCORRECT_FOR_STONE_TOOL: Tag = Tag::new(
         &[
             "obsidian",
             "crying_obsidian",
@@ -15365,7 +15377,7 @@ pub mod Block {
             458u16, 217u16, 1290u16, 44u16, 45u16, 320u16, 321u16,
         ],
     );
-    pub const MINECRAFT_INCORRECT_FOR_WOODEN_TOOL: Tag = (
+    pub static MINECRAFT_INCORRECT_FOR_WOODEN_TOOL: Tag = Tag::new(
         &[
             "obsidian",
             "crying_obsidian",
@@ -15491,15 +15503,15 @@ pub mod Block {
             1209u16, 1210u16, 1211u16, 1212u16, 1213u16,
         ],
     );
-    pub const MINECRAFT_INFINIBURN_END: Tag = (
+    pub static MINECRAFT_INFINIBURN_END: Tag = Tag::new(
         &["netherrack", "magma_block", "bedrock"],
         &[338u16, 739u16, 36u16],
     );
-    pub const MINECRAFT_INFINIBURN_NETHER: Tag =
-        (&["netherrack", "magma_block"], &[338u16, 739u16]);
-    pub const MINECRAFT_INFINIBURN_OVERWORLD: Tag =
-        (&["netherrack", "magma_block"], &[338u16, 739u16]);
-    pub const MINECRAFT_INSIDE_STEP_SOUND_BLOCKS: Tag = (
+    pub static MINECRAFT_INFINIBURN_NETHER: Tag =
+        Tag::new(&["netherrack", "magma_block"], &[338u16, 739u16]);
+    pub static MINECRAFT_INFINIBURN_OVERWORLD: Tag =
+        Tag::new(&["netherrack", "magma_block"], &[338u16, 739u16]);
+    pub static MINECRAFT_INSIDE_STEP_SOUND_BLOCKS: Tag = Tag::new(
         &[
             "powder_snow",
             "sculk_vein",
@@ -15514,10 +15526,11 @@ pub mod Block {
             1140u16, 1144u16, 421u16, 428u16, 1084u16, 1256u16, 1257u16, 1258u16,
         ],
     );
-    pub const MINECRAFT_INVALID_SPAWN_INSIDE: Tag =
-        (&["end_portal", "end_gateway"], &[445u16, 734u16]);
-    pub const MINECRAFT_IRON_ORES: Tag = (&["iron_ore", "deepslate_iron_ore"], &[46u16, 47u16]);
-    pub const MINECRAFT_JUKEBOX_CONTAINERS: Tag = (
+    pub static MINECRAFT_INVALID_SPAWN_INSIDE: Tag =
+        Tag::new(&["end_portal", "end_gateway"], &[445u16, 734u16]);
+    pub static MINECRAFT_IRON_ORES: Tag =
+        Tag::new(&["iron_ore", "deepslate_iron_ore"], &[46u16, 47u16]);
+    pub static MINECRAFT_JUKEBOX_CONTAINERS: Tag = Tag::new(
         &[
             "chest",
             "trapped_chest",
@@ -15534,7 +15547,7 @@ pub mod Block {
             245u16, 527u16, 1222u16, 1223u16, 1224u16, 1225u16, 1226u16, 1227u16, 1228u16, 1229u16,
         ],
     );
-    pub const MINECRAFT_JUNGLE_LOGS: Tag = (
+    pub static MINECRAFT_JUNGLE_LOGS: Tag = Tag::new(
         &[
             "jungle_log",
             "jungle_wood",
@@ -15543,7 +15556,7 @@ pub mod Block {
         ],
         &[54u16, 78u16, 66u16, 87u16],
     );
-    pub const MINECRAFT_LANTERNS: Tag = (
+    pub static MINECRAFT_LANTERNS: Tag = Tag::new(
         &[
             "lantern",
             "soul_lantern",
@@ -15560,13 +15573,13 @@ pub mod Block {
             949u16, 950u16, 951u16, 952u16, 953u16, 954u16, 955u16, 956u16, 957u16, 958u16,
         ],
     );
-    pub const MINECRAFT_LAPIS_ORES: Tag =
-        (&["lapis_ore", "deepslate_lapis_ore"], &[111u16, 112u16]);
-    pub const MINECRAFT_LARGE_ICICLE_REPLACEABLE: Tag = (
+    pub static MINECRAFT_LAPIS_ORES: Tag =
+        Tag::new(&["lapis_ore", "deepslate_lapis_ore"], &[111u16, 112u16]);
+    pub static MINECRAFT_LARGE_ICICLE_REPLACEABLE: Tag = Tag::new(
         &["calcite", "stone", "deepslate", "packed_ice"],
         &[1126u16, 1u16, 1266u16, 614u16],
     );
-    pub const MINECRAFT_LAVA_POOL_STONE_CANNOT_REPLACE: Tag = (
+    pub static MINECRAFT_LAVA_POOL_STONE_CANNOT_REPLACE: Tag = Tag::new(
         &[
             "bedrock",
             "spawner",
@@ -15647,7 +15660,7 @@ pub mod Block {
             83u16, 73u16, 93u16, 971u16, 972u16, 973u16, 974u16, 962u16, 963u16, 964u16, 965u16,
         ],
     );
-    pub const MINECRAFT_LEAVES: Tag = (
+    pub static MINECRAFT_LEAVES: Tag = Tag::new(
         &[
             "jungle_leaves",
             "oak_leaves",
@@ -15669,7 +15682,7 @@ pub mod Block {
             103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_LIGHTNING_RODS: Tag = (
+    pub static MINECRAFT_LIGHTNING_RODS: Tag = Tag::new(
         &[
             "lightning_rod",
             "exposed_lightning_rod",
@@ -15684,7 +15697,7 @@ pub mod Block {
             1238u16, 1239u16, 1240u16, 1241u16, 1242u16, 1243u16, 1244u16, 1245u16,
         ],
     );
-    pub const MINECRAFT_LOGS: Tag = (
+    pub static MINECRAFT_LOGS: Tag = Tag::new(
         &[
             "dark_oak_log",
             "dark_oak_wood",
@@ -15743,7 +15756,7 @@ pub mod Block {
             965u16,
         ],
     );
-    pub const MINECRAFT_LOGS_THAT_BURN: Tag = (
+    pub static MINECRAFT_LOGS_THAT_BURN: Tag = Tag::new(
         &[
             "dark_oak_log",
             "dark_oak_wood",
@@ -15793,7 +15806,7 @@ pub mod Block {
             60u16, 83u16, 73u16, 93u16,
         ],
     );
-    pub const MINECRAFT_LUSH_GROUND_REPLACEABLE: Tag = (
+    pub static MINECRAFT_LUSH_GROUND_REPLACEABLE: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -15822,7 +15835,7 @@ pub mod Block {
             1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16, 334u16, 42u16, 39u16,
         ],
     );
-    pub const MINECRAFT_MAINTAINS_FARMLAND: Tag = (
+    pub static MINECRAFT_MAINTAINS_FARMLAND: Tag = Tag::new(
         &[
             "pumpkin_stem",
             "attached_pumpkin_stem",
@@ -15856,7 +15869,7 @@ pub mod Block {
             700u16, 695u16, 699u16,
         ],
     );
-    pub const MINECRAFT_MANGROVE_LOGS: Tag = (
+    pub static MINECRAFT_MANGROVE_LOGS: Tag = Tag::new(
         &[
             "mangrove_log",
             "mangrove_wood",
@@ -15865,7 +15878,7 @@ pub mod Block {
         ],
         &[59u16, 82u16, 72u16, 92u16],
     );
-    pub const MINECRAFT_MANGROVE_LOGS_CAN_GROW_THROUGH: Tag = (
+    pub static MINECRAFT_MANGROVE_LOGS_CAN_GROW_THROUGH: Tag = Tag::new(
         &[
             "mud",
             "muddy_mangrove_roots",
@@ -15878,7 +15891,7 @@ pub mod Block {
         ],
         &[1265u16, 62u16, 61u16, 102u16, 59u16, 34u16, 1255u16, 420u16],
     );
-    pub const MINECRAFT_MANGROVE_ROOTS_CAN_GROW_THROUGH: Tag = (
+    pub static MINECRAFT_MANGROVE_ROOTS_CAN_GROW_THROUGH: Tag = Tag::new(
         &[
             "mud",
             "muddy_mangrove_roots",
@@ -15890,8 +15903,8 @@ pub mod Block {
         ],
         &[1265u16, 62u16, 61u16, 1255u16, 420u16, 34u16, 325u16],
     );
-    pub const MINECRAFT_MELTS_ICICLE_ABOVE: Tag = (&["magma_block"], &[739u16]);
-    pub const MINECRAFT_MINEABLE_AXE: Tag = (
+    pub static MINECRAFT_MELTS_ICICLE_ABOVE: Tag = Tag::new(&["magma_block"], &[739u16]);
+    pub static MINECRAFT_MINEABLE_AXE: Tag = Tag::new(
         &[
             "note_block",
             "bamboo",
@@ -16229,7 +16242,7 @@ pub mod Block {
             229u16, 230u16, 231u16, 232u16, 234u16, 235u16, 233u16, 243u16,
         ],
     );
-    pub const MINECRAFT_MINEABLE_HOE: Tag = (
+    pub static MINECRAFT_MINEABLE_HOE: Tag = Tag::new(
         &[
             "jungle_leaves",
             "oak_leaves",
@@ -16272,7 +16285,7 @@ pub mod Block {
             1144u16, 1146u16, 135u16,
         ],
     );
-    pub const MINECRAFT_MINEABLE_PICKAXE: Tag = (
+    pub static MINECRAFT_MINEABLE_PICKAXE: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -16897,7 +16910,7 @@ pub mod Block {
             1135u16, 1136u16, 1137u16, 1138u16, 1147u16,
         ],
     );
-    pub const MINECRAFT_MINEABLE_SHOVEL: Tag = (
+    pub static MINECRAFT_MINEABLE_SHOVEL: Tag = Tag::new(
         &[
             "clay",
             "dirt",
@@ -16947,7 +16960,7 @@ pub mod Block {
             836u16, 837u16, 838u16, 839u16, 840u16, 841u16,
         ],
     );
-    pub const MINECRAFT_MOB_INTERACTABLE_DOORS: Tag = (
+    pub static MINECRAFT_MOB_INTERACTABLE_DOORS: Tag = Tag::new(
         &[
             "oak_door",
             "spruce_door",
@@ -16977,10 +16990,10 @@ pub mod Block {
             1197u16,
         ],
     );
-    pub const MINECRAFT_MOOSHROOMS_SPAWNABLE_ON: Tag = (&["mycelium"], &[427u16]);
-    pub const MINECRAFT_MOSS_BLOCKS: Tag =
-        (&["moss_block", "pale_moss_block"], &[1259u16, 1303u16]);
-    pub const MINECRAFT_MOSS_REPLACEABLE: Tag = (
+    pub static MINECRAFT_MOOSHROOMS_SPAWNABLE_ON: Tag = Tag::new(&["mycelium"], &[427u16]);
+    pub static MINECRAFT_MOSS_BLOCKS: Tag =
+        Tag::new(&["moss_block", "pale_moss_block"], &[1259u16, 1303u16]);
+    pub static MINECRAFT_MOSS_REPLACEABLE: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -17006,8 +17019,8 @@ pub mod Block {
             1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16,
         ],
     );
-    pub const MINECRAFT_MUD: Tag = (&["mud", "muddy_mangrove_roots"], &[1265u16, 62u16]);
-    pub const MINECRAFT_NEEDS_DIAMOND_TOOL: Tag = (
+    pub static MINECRAFT_MUD: Tag = Tag::new(&["mud", "muddy_mangrove_roots"], &[1265u16, 62u16]);
+    pub static MINECRAFT_NEEDS_DIAMOND_TOOL: Tag = Tag::new(
         &[
             "obsidian",
             "crying_obsidian",
@@ -17017,7 +17030,7 @@ pub mod Block {
         ],
         &[237u16, 1017u16, 1015u16, 1018u16, 1016u16],
     );
-    pub const MINECRAFT_NEEDS_IRON_TOOL: Tag = (
+    pub static MINECRAFT_NEEDS_IRON_TOOL: Tag = Tag::new(
         &[
             "diamond_block",
             "diamond_ore",
@@ -17037,7 +17050,7 @@ pub mod Block {
             321u16,
         ],
     );
-    pub const MINECRAFT_NEEDS_STONE_TOOL: Tag = (
+    pub static MINECRAFT_NEEDS_STONE_TOOL: Tag = Tag::new(
         &[
             "iron_block",
             "raw_iron_block",
@@ -17144,9 +17157,10 @@ pub mod Block {
             1205u16, 1206u16, 1207u16, 1208u16, 1209u16, 1210u16, 1211u16, 1212u16, 1213u16,
         ],
     );
-    pub const MINECRAFT_NETHER_PORTAL_FRAME: Tag = (&["obsidian"], &[237u16]);
-    pub const MINECRAFT_NYLIUM: Tag = (&["crimson_nylium", "warped_nylium"], &[975u16, 966u16]);
-    pub const MINECRAFT_OAK_LOGS: Tag = (
+    pub static MINECRAFT_NETHER_PORTAL_FRAME: Tag = Tag::new(&["obsidian"], &[237u16]);
+    pub static MINECRAFT_NYLIUM: Tag =
+        Tag::new(&["crimson_nylium", "warped_nylium"], &[975u16, 966u16]);
+    pub static MINECRAFT_OAK_LOGS: Tag = Tag::new(
         &[
             "oak_log",
             "oak_wood",
@@ -17155,7 +17169,7 @@ pub mod Block {
         ],
         &[51u16, 75u16, 71u16, 84u16],
     );
-    pub const MINECRAFT_OCCLUDES_VIBRATION_SIGNALS: Tag = (
+    pub static MINECRAFT_OCCLUDES_VIBRATION_SIGNALS: Tag = Tag::new(
         &[
             "white_wool",
             "orange_wool",
@@ -17179,7 +17193,7 @@ pub mod Block {
             162u16, 163u16, 164u16, 165u16, 166u16,
         ],
     );
-    pub const MINECRAFT_ORES: Tag = (
+    pub static MINECRAFT_ORES: Tag = Tag::new(
         &[
             "copper_ore",
             "deepslate_copper_ore",
@@ -17205,11 +17219,11 @@ pub mod Block {
             453u16, 454u16, 111u16, 112u16, 320u16, 321u16, 533u16,
         ],
     );
-    pub const MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT: Tag = (
+    pub static MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT: Tag = Tag::new(
         &["mycelium", "podzol", "crimson_nylium", "warped_nylium"],
         &[427u16, 11u16, 975u16, 966u16],
     );
-    pub const MINECRAFT_OVERWORLD_NATURAL_LOGS: Tag = (
+    pub static MINECRAFT_OVERWORLD_NATURAL_LOGS: Tag = Tag::new(
         &[
             "acacia_log",
             "birch_log",
@@ -17226,7 +17240,7 @@ pub mod Block {
             55u16, 53u16, 51u16, 54u16, 52u16, 57u16, 58u16, 59u16, 56u16, 60u16,
         ],
     );
-    pub const MINECRAFT_PALE_OAK_LOGS: Tag = (
+    pub static MINECRAFT_PALE_OAK_LOGS: Tag = Tag::new(
         &[
             "pale_oak_log",
             "pale_oak_wood",
@@ -17235,7 +17249,7 @@ pub mod Block {
         ],
         &[58u16, 20u16, 70u16, 91u16],
     );
-    pub const MINECRAFT_PARROTS_SPAWNABLE_ON: Tag = (
+    pub static MINECRAFT_PARROTS_SPAWNABLE_ON: Tag = Tag::new(
         &[
             "grass_block",
             "air",
@@ -17311,14 +17325,14 @@ pub mod Block {
             962u16, 963u16, 964u16, 965u16,
         ],
     );
-    pub const MINECRAFT_PATHFINDING_AVOID_IN_AIR: Tag = (&["cocoa"], &[450u16]);
-    pub const MINECRAFT_PATHFINDING_DAMAGE_CAUTIOUS: Tag = (
+    pub static MINECRAFT_PATHFINDING_AVOID_IN_AIR: Tag = Tag::new(&["cocoa"], &[450u16]);
+    pub static MINECRAFT_PATHFINDING_DAMAGE_CAUTIOUS: Tag = Tag::new(
         &["wither_rose", "icicle", "pointed_dripstone", "sulfur_spike"],
         &[213u16, 1247u16, 1248u16, 1249u16],
     );
-    pub const MINECRAFT_PATHFINDING_DAMAGING: Tag =
-        (&["cactus", "sweet_berry_bush"], &[332u16, 961u16]);
-    pub const MINECRAFT_PATHFINDING_DROP_DOWN: Tag = (
+    pub static MINECRAFT_PATHFINDING_DAMAGING: Tag =
+        Tag::new(&["cactus", "sweet_berry_bush"], &[332u16, 961u16]);
+    pub static MINECRAFT_PATHFINDING_DROP_DOWN: Tag = Tag::new(
         &[
             "acacia_trapdoor",
             "birch_trapdoor",
@@ -17351,7 +17365,7 @@ pub mod Block {
             1205u16, 428u16, 1260u16,
         ],
     );
-    pub const MINECRAFT_PATHFINDING_LEAVES: Tag = (
+    pub static MINECRAFT_PATHFINDING_LEAVES: Tag = Tag::new(
         &[
             "jungle_leaves",
             "oak_leaves",
@@ -17373,15 +17387,15 @@ pub mod Block {
             103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_PATHFINDING_OPEN: Tag =
-        (&["air", "void_air", "cave_air"], &[0u16, 894u16, 895u16]);
-    pub const MINECRAFT_PATHFINDING_POWDER_SNOW: Tag = (&["powder_snow"], &[1140u16]);
-    pub const MINECRAFT_PATHFINDING_RAILS: Tag = (
+    pub static MINECRAFT_PATHFINDING_OPEN: Tag =
+        Tag::new(&["air", "void_air", "cave_air"], &[0u16, 894u16, 895u16]);
+    pub static MINECRAFT_PATHFINDING_POWDER_SNOW: Tag = Tag::new(&["powder_snow"], &[1140u16]);
+    pub static MINECRAFT_PATHFINDING_RAILS: Tag = Tag::new(
         &["rail", "powered_rail", "detector_rail", "activator_rail"],
         &[267u16, 136u16, 137u16, 539u16],
     );
-    pub const MINECRAFT_PATHFINDING_STICKY: Tag = (&["honey_block"], &[1013u16]);
-    pub const MINECRAFT_PIGLIN_REPELLENTS: Tag = (
+    pub static MINECRAFT_PATHFINDING_STICKY: Tag = Tag::new(&["honey_block"], &[1013u16]);
+    pub static MINECRAFT_PIGLIN_REPELLENTS: Tag = Tag::new(
         &[
             "soul_fire",
             "soul_torch",
@@ -17391,7 +17405,7 @@ pub mod Block {
         ],
         &[241u16, 343u16, 950u16, 344u16, 960u16],
     );
-    pub const MINECRAFT_PLANKS: Tag = (
+    pub static MINECRAFT_PLANKS: Tag = Tag::new(
         &[
             "oak_planks",
             "spruce_planks",
@@ -17412,9 +17426,9 @@ pub mod Block {
             23u16,
         ],
     );
-    pub const MINECRAFT_POLAR_BEAR_IMMUNE_TO: Tag = (&["powder_snow"], &[1140u16]);
-    pub const MINECRAFT_POLAR_BEARS_SPAWNABLE_ON_ALTERNATE: Tag = (&["ice"], &[326u16]);
-    pub const MINECRAFT_POPLAR_LOGS: Tag = (
+    pub static MINECRAFT_POLAR_BEAR_IMMUNE_TO: Tag = Tag::new(&["powder_snow"], &[1140u16]);
+    pub static MINECRAFT_POLAR_BEARS_SPAWNABLE_ON_ALTERNATE: Tag = Tag::new(&["ice"], &[326u16]);
+    pub static MINECRAFT_POPLAR_LOGS: Tag = Tag::new(
         &[
             "poplar_log",
             "poplar_wood",
@@ -17423,11 +17437,11 @@ pub mod Block {
         ],
         &[60u16, 83u16, 73u16, 93u16],
     );
-    pub const MINECRAFT_PORTALS: Tag = (
+    pub static MINECRAFT_PORTALS: Tag = Tag::new(
         &["nether_portal", "end_portal", "end_gateway"],
         &[348u16, 445u16, 734u16],
     );
-    pub const MINECRAFT_PRESSURE_PLATES: Tag = (
+    pub static MINECRAFT_PRESSURE_PLATES: Tag = Tag::new(
         &[
             "light_weighted_pressure_plate",
             "heavy_weighted_pressure_plate",
@@ -17452,11 +17466,11 @@ pub mod Block {
             317u16, 319u16, 314u16, 318u16, 307u16, 1038u16,
         ],
     );
-    pub const MINECRAFT_PREVENT_MOB_SPAWNING_INSIDE: Tag = (
+    pub static MINECRAFT_PREVENT_MOB_SPAWNING_INSIDE: Tag = Tag::new(
         &["rail", "powered_rail", "detector_rail", "activator_rail"],
         &[267u16, 136u16, 137u16, 539u16],
     );
-    pub const MINECRAFT_PREVENTS_NEARBY_LEAF_DECAY: Tag = (
+    pub static MINECRAFT_PREVENTS_NEARBY_LEAF_DECAY: Tag = Tag::new(
         &[
             "dark_oak_log",
             "dark_oak_wood",
@@ -17515,19 +17529,19 @@ pub mod Block {
             965u16,
         ],
     );
-    pub const MINECRAFT_RABBITS_SPAWNABLE_ON: Tag = (
+    pub static MINECRAFT_RABBITS_SPAWNABLE_ON: Tag = Tag::new(
         &["grass_block", "snow", "snow_block", "sand"],
         &[8u16, 325u16, 327u16, 39u16],
     );
-    pub const MINECRAFT_RAILS: Tag = (
+    pub static MINECRAFT_RAILS: Tag = Tag::new(
         &["rail", "powered_rail", "detector_rail", "activator_rail"],
         &[267u16, 136u16, 137u16, 539u16],
     );
-    pub const MINECRAFT_REDSTONE_ORES: Tag = (
+    pub static MINECRAFT_REDSTONE_ORES: Tag = Tag::new(
         &["redstone_ore", "deepslate_redstone_ore"],
         &[320u16, 321u16],
     );
-    pub const MINECRAFT_REPLACEABLE: Tag = (
+    pub static MINECRAFT_REPLACEABLE: Tag = Tag::new(
         &[
             "air",
             "water",
@@ -17566,7 +17580,7 @@ pub mod Block {
             894u16, 895u16, 896u16, 969u16, 970u16, 982u16, 1258u16, 1263u16,
         ],
     );
-    pub const MINECRAFT_REPLACEABLE_BY_MUSHROOMS: Tag = (
+    pub static MINECRAFT_REPLACEABLE_BY_MUSHROOMS: Tag = Tag::new(
         &[
             "jungle_leaves",
             "oak_leaves",
@@ -17639,7 +17653,7 @@ pub mod Block {
             969u16, 970u16, 982u16, 1258u16, 145u16, 146u16, 143u16, 144u16, 1310u16,
         ],
     );
-    pub const MINECRAFT_REPLACEABLE_BY_TREES: Tag = (
+    pub static MINECRAFT_REPLACEABLE_BY_TREES: Tag = Tag::new(
         &[
             "jungle_leaves",
             "oak_leaves",
@@ -17708,7 +17722,7 @@ pub mod Block {
             970u16, 982u16, 1258u16, 145u16, 146u16, 451u16,
         ],
     );
-    pub const MINECRAFT_REQUIRED_FOR_POPLAR_LEAF_AMBIENCE: Tag = (
+    pub static MINECRAFT_REQUIRED_FOR_POPLAR_LEAF_AMBIENCE: Tag = Tag::new(
         &[
             "acacia_log",
             "birch_log",
@@ -17725,11 +17739,11 @@ pub mod Block {
             55u16, 53u16, 51u16, 54u16, 52u16, 57u16, 58u16, 59u16, 56u16, 60u16,
         ],
     );
-    pub const MINECRAFT_SAND: Tag = (
+    pub static MINECRAFT_SAND: Tag = Tag::new(
         &["sand", "red_sand", "suspicious_sand"],
         &[39u16, 41u16, 40u16],
     );
-    pub const MINECRAFT_SAPLINGS: Tag = (
+    pub static MINECRAFT_SAPLINGS: Tag = Tag::new(
         &[
             "oak_sapling",
             "spruce_sapling",
@@ -17748,9 +17762,9 @@ pub mod Block {
             26u16, 27u16, 28u16, 29u16, 30u16, 32u16, 33u16, 1253u16, 1254u16, 34u16, 31u16, 35u16,
         ],
     );
-    pub const MINECRAFT_SCULK_GROWTH_INHIBITORS: Tag =
-        (&["sculk_sensor", "sculk_shrieker"], &[1141u16, 1146u16]);
-    pub const MINECRAFT_SCULK_REPLACEABLE: Tag = (
+    pub static MINECRAFT_SCULK_GROWTH_INHIBITORS: Tag =
+        Tag::new(&["sculk_sensor", "sculk_shrieker"], &[1141u16, 1146u16]);
+    pub static MINECRAFT_SCULK_REPLACEABLE: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -17813,7 +17827,7 @@ pub mod Block {
             1287u16, 334u16, 1246u16, 447u16, 658u16, 115u16, 1099u16, 1113u16,
         ],
     );
-    pub const MINECRAFT_SCULK_REPLACEABLE_WORLD_GEN: Tag = (
+    pub static MINECRAFT_SCULK_REPLACEABLE_WORLD_GEN: Tag = Tag::new(
         &[
             "stone",
             "granite",
@@ -17883,7 +17897,7 @@ pub mod Block {
             1267u16, 1284u16, 1285u16, 1271u16,
         ],
     );
-    pub const MINECRAFT_SHEARS_EXTREME_BREAKING_SPEED: Tag = (
+    pub static MINECRAFT_SHEARS_EXTREME_BREAKING_SPEED: Tag = Tag::new(
         &[
             "jungle_leaves",
             "oak_leaves",
@@ -17905,7 +17919,7 @@ pub mod Block {
             103u16, 104u16, 105u16,
         ],
     );
-    pub const MINECRAFT_SHEARS_MAJOR_BREAKING_SPEED: Tag = (
+    pub static MINECRAFT_SHEARS_MAJOR_BREAKING_SPEED: Tag = Tag::new(
         &[
             "white_wool",
             "orange_wool",
@@ -17964,9 +17978,9 @@ pub mod Block {
             179u16, 180u16, 181u16, 182u16,
         ],
     );
-    pub const MINECRAFT_SHEARS_MINOR_BREAKING_SPEED: Tag =
-        (&["glow_lichen", "vine"], &[421u16, 420u16]);
-    pub const MINECRAFT_SHULKER_BOXES: Tag = (
+    pub static MINECRAFT_SHEARS_MINOR_BREAKING_SPEED: Tag =
+        Tag::new(&["glow_lichen", "vine"], &[421u16, 420u16]);
+    pub static MINECRAFT_SHULKER_BOXES: Tag = Tag::new(
         &[
             "shulker_box",
             "white_shulker_box",
@@ -17991,8 +18005,8 @@ pub mod Block {
             756u16, 757u16, 758u16, 759u16, 760u16, 761u16,
         ],
     );
-    pub const MINECRAFT_SHULKER_DOES_NOT_TELEPORT_TO: Tag = (&["bedrock"], &[36u16]);
-    pub const MINECRAFT_SIGNS: Tag = (
+    pub static MINECRAFT_SHULKER_DOES_NOT_TELEPORT_TO: Tag = Tag::new(&["bedrock"], &[36u16]);
+    pub static MINECRAFT_SIGNS: Tag = Tag::new(
         &[
             "oak_sign",
             "spruce_sign",
@@ -18027,7 +18041,7 @@ pub mod Block {
             1003u16, 1004u16, 277u16, 279u16, 273u16, 278u16,
         ],
     );
-    pub const MINECRAFT_SKULLS: Tag = (
+    pub static MINECRAFT_SKULLS: Tag = Tag::new(
         &[
             "player_head",
             "creeper_head",
@@ -18039,7 +18053,7 @@ pub mod Block {
         ],
         &[516u16, 518u16, 514u16, 510u16, 512u16, 520u16, 522u16],
     );
-    pub const MINECRAFT_SLABS: Tag = (
+    pub static MINECRAFT_SLABS: Tag = Tag::new(
         &[
             "oak_slab",
             "spruce_slab",
@@ -18162,7 +18176,7 @@ pub mod Block {
             823u16, 824u16, 825u16,
         ],
     );
-    pub const MINECRAFT_SMALL_FLOWERS: Tag = (
+    pub static MINECRAFT_SMALL_FLOWERS: Tag = Tag::new(
         &[
             "dandelion",
             "open_eyeblossom",
@@ -18187,8 +18201,8 @@ pub mod Block {
             211u16, 212u16, 214u16, 213u16, 202u16, 1307u16, 201u16,
         ],
     );
-    pub const MINECRAFT_SMELTS_TO_GLASS: Tag = (&["sand", "red_sand"], &[39u16, 41u16]);
-    pub const MINECRAFT_SNAPS_GOAT_HORN: Tag = (
+    pub static MINECRAFT_SMELTS_TO_GLASS: Tag = Tag::new(&["sand", "red_sand"], &[39u16, 41u16]);
+    pub static MINECRAFT_SNAPS_GOAT_HORN: Tag = Tag::new(
         &[
             "acacia_log",
             "birch_log",
@@ -18212,7 +18226,7 @@ pub mod Block {
             46u16, 48u16, 1156u16, 453u16,
         ],
     );
-    pub const MINECRAFT_SNIFFER_DIGGABLE_BLOCK: Tag = (
+    pub static MINECRAFT_SNIFFER_DIGGABLE_BLOCK: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18228,16 +18242,17 @@ pub mod Block {
             9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16,
         ],
     );
-    pub const MINECRAFT_SNIFFER_EGG_HATCH_BOOST: Tag = (&["moss_block"], &[1259u16]);
-    pub const MINECRAFT_SNOW: Tag = (
+    pub static MINECRAFT_SNIFFER_EGG_HATCH_BOOST: Tag = Tag::new(&["moss_block"], &[1259u16]);
+    pub static MINECRAFT_SNOW: Tag = Tag::new(
         &["snow", "snow_block", "powder_snow"],
         &[325u16, 327u16, 1140u16],
     );
-    pub const MINECRAFT_SNOW_GOLEM_IMMUNE_TO: Tag = (&["powder_snow"], &[1140u16]);
-    pub const MINECRAFT_SOUL_FIRE_BASE_BLOCKS: Tag =
-        (&["soul_sand", "soul_soil"], &[339u16, 340u16]);
-    pub const MINECRAFT_SOUL_SPEED_BLOCKS: Tag = (&["soul_sand", "soul_soil"], &[339u16, 340u16]);
-    pub const MINECRAFT_SPEEDS_UP_ZOMBIE_VILLAGER_CURING: Tag = (
+    pub static MINECRAFT_SNOW_GOLEM_IMMUNE_TO: Tag = Tag::new(&["powder_snow"], &[1140u16]);
+    pub static MINECRAFT_SOUL_FIRE_BASE_BLOCKS: Tag =
+        Tag::new(&["soul_sand", "soul_soil"], &[339u16, 340u16]);
+    pub static MINECRAFT_SOUL_SPEED_BLOCKS: Tag =
+        Tag::new(&["soul_sand", "soul_soil"], &[339u16, 340u16]);
+    pub static MINECRAFT_SPEEDS_UP_ZOMBIE_VILLAGER_CURING: Tag = Tag::new(
         &[
             "iron_bars",
             "white_bed",
@@ -18262,11 +18277,11 @@ pub mod Block {
             129u16, 130u16, 131u16, 132u16, 133u16, 134u16,
         ],
     );
-    pub const MINECRAFT_SPELEOTHEMS: Tag = (
+    pub static MINECRAFT_SPELEOTHEMS: Tag = Tag::new(
         &["icicle", "pointed_dripstone", "sulfur_spike"],
         &[1247u16, 1248u16, 1249u16],
     );
-    pub const MINECRAFT_SPRUCE_LOGS: Tag = (
+    pub static MINECRAFT_SPRUCE_LOGS: Tag = Tag::new(
         &[
             "spruce_log",
             "spruce_wood",
@@ -18275,7 +18290,7 @@ pub mod Block {
         ],
         &[52u16, 76u16, 64u16, 85u16],
     );
-    pub const MINECRAFT_STAIRS: Tag = (
+    pub static MINECRAFT_STAIRS: Tag = Tag::new(
         &[
             "oak_stairs",
             "spruce_stairs",
@@ -18393,7 +18408,7 @@ pub mod Block {
             802u16, 803u16, 804u16, 805u16, 806u16, 807u16, 808u16, 809u16,
         ],
     );
-    pub const MINECRAFT_STANDING_SIGNS: Tag = (
+    pub static MINECRAFT_STANDING_SIGNS: Tag = Tag::new(
         &[
             "oak_sign",
             "spruce_sign",
@@ -18414,7 +18429,7 @@ pub mod Block {
             263u16, 264u16, 258u16,
         ],
     );
-    pub const MINECRAFT_STONE_BRICKS: Tag = (
+    pub static MINECRAFT_STONE_BRICKS: Tag = Tag::new(
         &[
             "stone_bricks",
             "mossy_stone_bricks",
@@ -18423,21 +18438,21 @@ pub mod Block {
         ],
         &[380u16, 381u16, 382u16, 383u16],
     );
-    pub const MINECRAFT_STONE_BUTTONS: Tag = (
+    pub static MINECRAFT_STONE_BUTTONS: Tag = Tag::new(
         &["stone_button", "polished_blackstone_button"],
         &[324u16, 1039u16],
     );
-    pub const MINECRAFT_STONE_ORE_REPLACEABLES: Tag = (
+    pub static MINECRAFT_STONE_ORE_REPLACEABLES: Tag = Tag::new(
         &["stone", "granite", "diorite", "andesite"],
         &[1u16, 2u16, 4u16, 6u16],
     );
-    pub const MINECRAFT_STONE_PRESSURE_PLATES: Tag = (
+    pub static MINECRAFT_STONE_PRESSURE_PLATES: Tag = Tag::new(
         &["stone_pressure_plate", "polished_blackstone_pressure_plate"],
         &[307u16, 1038u16],
     );
-    pub const MINECRAFT_STRAY_IMMUNE_TO: Tag = (&["powder_snow"], &[1140u16]);
-    pub const MINECRAFT_STRIDER_WARM_BLOCKS: Tag = (&["lava"], &[38u16]);
-    pub const MINECRAFT_SUBSTRATE_OVERWORLD: Tag = (
+    pub static MINECRAFT_STRAY_IMMUNE_TO: Tag = Tag::new(&["powder_snow"], &[1140u16]);
+    pub static MINECRAFT_STRIDER_WARM_BLOCKS: Tag = Tag::new(&["lava"], &[38u16]);
+    pub static MINECRAFT_SUBSTRATE_OVERWORLD: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18454,15 +18469,15 @@ pub mod Block {
             9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16,
         ],
     );
-    pub const MINECRAFT_SULFUR_SPIKE_REPLACEABLE_BLOCKS: Tag =
-        (&["sulfur", "cinnabar"], &[1099u16, 1113u16]);
-    pub const MINECRAFT_SUPPORT_OVERRIDE_CACTUS_FLOWER: Tag =
-        (&["cactus", "farmland"], &[332u16, 252u16]);
-    pub const MINECRAFT_SUPPORT_OVERRIDE_SNOW_LAYER: Tag = (
+    pub static MINECRAFT_SULFUR_SPIKE_REPLACEABLE_BLOCKS: Tag =
+        Tag::new(&["sulfur", "cinnabar"], &[1099u16, 1113u16]);
+    pub static MINECRAFT_SUPPORT_OVERRIDE_CACTUS_FLOWER: Tag =
+        Tag::new(&["cactus", "farmland"], &[332u16, 252u16]);
+    pub static MINECRAFT_SUPPORT_OVERRIDE_SNOW_LAYER: Tag = Tag::new(
         &["honey_block", "soul_sand", "mud"],
         &[1013u16, 339u16, 1265u16],
     );
-    pub const MINECRAFT_SUPPORTS_AZALEA: Tag = (
+    pub static MINECRAFT_SUPPORTS_AZALEA: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18482,7 +18497,7 @@ pub mod Block {
             334u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_BAMBOO: Tag = (
+    pub static MINECRAFT_SUPPORTS_BAMBOO: Tag = Tag::new(
         &[
             "sand",
             "red_sand",
@@ -18507,7 +18522,7 @@ pub mod Block {
             11u16, 427u16, 892u16, 891u16, 42u16, 43u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_BIG_DRIPLEAF: Tag = (
+    pub static MINECRAFT_SUPPORTS_BIG_DRIPLEAF: Tag = Tag::new(
         &[
             "clay",
             "moss_block",
@@ -18525,13 +18540,13 @@ pub mod Block {
             334u16, 1259u16, 9u16, 8u16, 11u16, 10u16, 427u16, 1264u16, 1265u16, 62u16, 252u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_CACTUS: Tag = (
+    pub static MINECRAFT_SUPPORTS_CACTUS: Tag = Tag::new(
         &["sand", "red_sand", "suspicious_sand"],
         &[39u16, 41u16, 40u16],
     );
-    pub const MINECRAFT_SUPPORTS_CHORUS_FLOWER: Tag = (&["end_stone"], &[447u16]);
-    pub const MINECRAFT_SUPPORTS_CHORUS_PLANT: Tag = (&["end_stone"], &[447u16]);
-    pub const MINECRAFT_SUPPORTS_COCOA: Tag = (
+    pub static MINECRAFT_SUPPORTS_CHORUS_FLOWER: Tag = Tag::new(&["end_stone"], &[447u16]);
+    pub static MINECRAFT_SUPPORTS_CHORUS_PLANT: Tag = Tag::new(&["end_stone"], &[447u16]);
+    pub static MINECRAFT_SUPPORTS_COCOA: Tag = Tag::new(
         &[
             "jungle_log",
             "jungle_wood",
@@ -18540,7 +18555,7 @@ pub mod Block {
         ],
         &[54u16, 78u16, 66u16, 87u16],
     );
-    pub const MINECRAFT_SUPPORTS_CRIMSON_FUNGUS: Tag = (
+    pub static MINECRAFT_SUPPORTS_CRIMSON_FUNGUS: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18562,7 +18577,7 @@ pub mod Block {
             975u16, 966u16, 340u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_CRIMSON_ROOTS: Tag = (
+    pub static MINECRAFT_SUPPORTS_CRIMSON_ROOTS: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18584,8 +18599,8 @@ pub mod Block {
             975u16, 966u16, 340u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_CROPS: Tag = (&["farmland"], &[252u16]);
-    pub const MINECRAFT_SUPPORTS_DRY_VEGETATION: Tag = (
+    pub static MINECRAFT_SUPPORTS_CROPS: Tag = Tag::new(&["farmland"], &[252u16]);
+    pub static MINECRAFT_SUPPORTS_DRY_VEGETATION: Tag = Tag::new(
         &[
             "sand",
             "red_sand",
@@ -18625,14 +18640,14 @@ pub mod Block {
             1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16, 252u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_FROGSPAWN: Tag = (&[], &[]);
-    pub const MINECRAFT_SUPPORTS_HANGING_MANGROVE_PROPAGULE: Tag =
-        (&["mangrove_leaves"], &[102u16]);
-    pub const MINECRAFT_SUPPORTS_LILY_PAD: Tag = (
+    pub static MINECRAFT_SUPPORTS_FROGSPAWN: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_SUPPORTS_HANGING_MANGROVE_PROPAGULE: Tag =
+        Tag::new(&["mangrove_leaves"], &[102u16]);
+    pub static MINECRAFT_SUPPORTS_LILY_PAD: Tag = Tag::new(
         &["ice", "brittle_ice", "frosted_ice"],
         &[326u16, 738u16, 737u16],
     );
-    pub const MINECRAFT_SUPPORTS_MANGROVE_PROPAGULE: Tag = (
+    pub static MINECRAFT_SUPPORTS_MANGROVE_PROPAGULE: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18652,8 +18667,8 @@ pub mod Block {
             334u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_MELON_STEM: Tag = (&["farmland"], &[252u16]);
-    pub const MINECRAFT_SUPPORTS_MELON_STEM_FRUIT: Tag = (
+    pub static MINECRAFT_SUPPORTS_MELON_STEM: Tag = Tag::new(&["farmland"], &[252u16]);
+    pub static MINECRAFT_SUPPORTS_MELON_STEM_FRUIT: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18671,7 +18686,7 @@ pub mod Block {
             9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16, 252u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_NETHER_SPROUTS: Tag = (
+    pub static MINECRAFT_SUPPORTS_NETHER_SPROUTS: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18693,9 +18708,9 @@ pub mod Block {
             975u16, 966u16, 340u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_NETHER_WART: Tag = (&["soul_sand"], &[339u16]);
-    pub const MINECRAFT_SUPPORTS_PUMPKIN_STEM: Tag = (&["farmland"], &[252u16]);
-    pub const MINECRAFT_SUPPORTS_PUMPKIN_STEM_FRUIT: Tag = (
+    pub static MINECRAFT_SUPPORTS_NETHER_WART: Tag = Tag::new(&["soul_sand"], &[339u16]);
+    pub static MINECRAFT_SUPPORTS_PUMPKIN_STEM: Tag = Tag::new(&["farmland"], &[252u16]);
+    pub static MINECRAFT_SUPPORTS_PUMPKIN_STEM_FRUIT: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18713,10 +18728,10 @@ pub mod Block {
             9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16, 252u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_SMALL_DRIPLEAF: Tag =
-        (&["clay", "moss_block"], &[334u16, 1259u16]);
-    pub const MINECRAFT_SUPPORTS_STEM_CROPS: Tag = (&["farmland"], &[252u16]);
-    pub const MINECRAFT_SUPPORTS_STEM_FRUIT: Tag = (
+    pub static MINECRAFT_SUPPORTS_SMALL_DRIPLEAF: Tag =
+        Tag::new(&["clay", "moss_block"], &[334u16, 1259u16]);
+    pub static MINECRAFT_SUPPORTS_STEM_CROPS: Tag = Tag::new(&["farmland"], &[252u16]);
+    pub static MINECRAFT_SUPPORTS_STEM_FRUIT: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18734,7 +18749,7 @@ pub mod Block {
             9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16, 252u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_SUGAR_CANE: Tag = (
+    pub static MINECRAFT_SUPPORTS_SUGAR_CANE: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18755,8 +18770,9 @@ pub mod Block {
             41u16, 40u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_SUGAR_CANE_ADJACENTLY: Tag = (&["frosted_ice"], &[737u16]);
-    pub const MINECRAFT_SUPPORTS_VEGETATION: Tag = (
+    pub static MINECRAFT_SUPPORTS_SUGAR_CANE_ADJACENTLY: Tag =
+        Tag::new(&["frosted_ice"], &[737u16]);
+    pub static MINECRAFT_SUPPORTS_VEGETATION: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18774,29 +18790,7 @@ pub mod Block {
             9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16, 252u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_WARPED_FUNGUS: Tag = (
-        &[
-            "dirt",
-            "coarse_dirt",
-            "rooted_dirt",
-            "mud",
-            "muddy_mangrove_roots",
-            "moss_block",
-            "pale_moss_block",
-            "grass_block",
-            "podzol",
-            "mycelium",
-            "farmland",
-            "crimson_nylium",
-            "warped_nylium",
-            "soul_soil",
-        ],
-        &[
-            9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16, 252u16,
-            975u16, 966u16, 340u16,
-        ],
-    );
-    pub const MINECRAFT_SUPPORTS_WARPED_ROOTS: Tag = (
+    pub static MINECRAFT_SUPPORTS_WARPED_FUNGUS: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18818,7 +18812,29 @@ pub mod Block {
             975u16, 966u16, 340u16,
         ],
     );
-    pub const MINECRAFT_SUPPORTS_WITHER_ROSE: Tag = (
+    pub static MINECRAFT_SUPPORTS_WARPED_ROOTS: Tag = Tag::new(
+        &[
+            "dirt",
+            "coarse_dirt",
+            "rooted_dirt",
+            "mud",
+            "muddy_mangrove_roots",
+            "moss_block",
+            "pale_moss_block",
+            "grass_block",
+            "podzol",
+            "mycelium",
+            "farmland",
+            "crimson_nylium",
+            "warped_nylium",
+            "soul_soil",
+        ],
+        &[
+            9u16, 10u16, 1264u16, 1265u16, 62u16, 1259u16, 1303u16, 8u16, 11u16, 427u16, 252u16,
+            975u16, 966u16, 340u16,
+        ],
+    );
+    pub static MINECRAFT_SUPPORTS_WITHER_ROSE: Tag = Tag::new(
         &[
             "dirt",
             "coarse_dirt",
@@ -18840,8 +18856,8 @@ pub mod Block {
             338u16, 339u16, 340u16,
         ],
     );
-    pub const MINECRAFT_SUPPRESSES_BOUNCE: Tag = (&["honey_block"], &[1013u16]);
-    pub const MINECRAFT_SWORD_EFFICIENT: Tag = (
+    pub static MINECRAFT_SUPPRESSES_BOUNCE: Tag = Tag::new(&["honey_block"], &[1013u16]);
+    pub static MINECRAFT_SWORD_EFFICIENT: Tag = Tag::new(
         &[
             "jungle_leaves",
             "oak_leaves",
@@ -18875,9 +18891,9 @@ pub mod Block {
             1260u16, 1261u16, 722u16, 723u16,
         ],
     );
-    pub const MINECRAFT_SWORD_INSTANTLY_MINES: Tag =
-        (&["bamboo", "bamboo_sapling"], &[892u16, 891u16]);
-    pub const MINECRAFT_TERRACOTTA: Tag = (
+    pub static MINECRAFT_SWORD_INSTANTLY_MINES: Tag =
+        Tag::new(&["bamboo", "bamboo_sapling"], &[892u16, 891u16]);
+    pub static MINECRAFT_TERRACOTTA: Tag = Tag::new(
         &[
             "terracotta",
             "white_terracotta",
@@ -18902,8 +18918,8 @@ pub mod Block {
             551u16, 552u16, 553u16, 554u16, 555u16, 556u16,
         ],
     );
-    pub const MINECRAFT_TRAIL_RUINS_REPLACEABLE: Tag = (&["gravel"], &[42u16]);
-    pub const MINECRAFT_TRAPDOORS: Tag = (
+    pub static MINECRAFT_TRAIL_RUINS_REPLACEABLE: Tag = Tag::new(&["gravel"], &[42u16]);
+    pub static MINECRAFT_TRAPDOORS: Tag = Tag::new(
         &[
             "acacia_trapdoor",
             "birch_trapdoor",
@@ -18934,7 +18950,7 @@ pub mod Block {
             1205u16,
         ],
     );
-    pub const MINECRAFT_TRIGGERS_AMBIENT_DESERT_DRY_VEGETATION_BLOCK_SOUNDS: Tag = (
+    pub static MINECRAFT_TRIGGERS_AMBIENT_DESERT_DRY_VEGETATION_BLOCK_SOUNDS: Tag = Tag::new(
         &[
             "terracotta",
             "white_terracotta",
@@ -18961,13 +18977,14 @@ pub mod Block {
             551u16, 552u16, 553u16, 554u16, 555u16, 556u16, 39u16, 41u16,
         ],
     );
-    pub const MINECRAFT_TRIGGERS_AMBIENT_DESERT_SAND_BLOCK_SOUNDS: Tag =
-        (&["sand", "red_sand"], &[39u16, 41u16]);
-    pub const MINECRAFT_TRIGGERS_AMBIENT_DRIED_GHAST_BLOCK_SOUNDS: Tag =
-        (&["soul_sand", "soul_soil"], &[339u16, 340u16]);
-    pub const MINECRAFT_TRIGGERS_AMBIENT_ICE_BLOCK_SOUNDS: Tag = (&["ice"], &[326u16]);
-    pub const MINECRAFT_TRIGGERS_AMBIENT_ICE_CRYSTAL_SOUNDS: Tag = (&["packed_ice"], &[614u16]);
-    pub const MINECRAFT_TURNS_INTO_DIRT_PATH: Tag = (
+    pub static MINECRAFT_TRIGGERS_AMBIENT_DESERT_SAND_BLOCK_SOUNDS: Tag =
+        Tag::new(&["sand", "red_sand"], &[39u16, 41u16]);
+    pub static MINECRAFT_TRIGGERS_AMBIENT_DRIED_GHAST_BLOCK_SOUNDS: Tag =
+        Tag::new(&["soul_sand", "soul_soil"], &[339u16, 340u16]);
+    pub static MINECRAFT_TRIGGERS_AMBIENT_ICE_BLOCK_SOUNDS: Tag = Tag::new(&["ice"], &[326u16]);
+    pub static MINECRAFT_TRIGGERS_AMBIENT_ICE_CRYSTAL_SOUNDS: Tag =
+        Tag::new(&["packed_ice"], &[614u16]);
+    pub static MINECRAFT_TURNS_INTO_DIRT_PATH: Tag = Tag::new(
         &[
             "grass_block",
             "dirt",
@@ -18978,10 +18995,10 @@ pub mod Block {
         ],
         &[8u16, 9u16, 11u16, 10u16, 427u16, 1264u16],
     );
-    pub const MINECRAFT_TURNS_INTO_FARMLAND: Tag =
-        (&["grass_block", "dirt_path", "dirt"], &[8u16, 733u16, 9u16]);
-    pub const MINECRAFT_UNCARVABLE: Tag = (&["bedrock"], &[36u16]);
-    pub const MINECRAFT_UNDERWATER_BONEMEALS: Tag = (
+    pub static MINECRAFT_TURNS_INTO_FARMLAND: Tag =
+        Tag::new(&["grass_block", "dirt_path", "dirt"], &[8u16, 733u16, 9u16]);
+    pub static MINECRAFT_UNCARVABLE: Tag = Tag::new(&["bedrock"], &[36u16]);
+    pub static MINECRAFT_UNDERWATER_BONEMEALS: Tag = Tag::new(
         &[
             "seagrass",
             "tube_coral",
@@ -19005,7 +19022,7 @@ pub mod Block {
             883u16, 884u16, 885u16, 886u16, 887u16,
         ],
     );
-    pub const MINECRAFT_UNSTABLE_BOTTOM_CENTER: Tag = (
+    pub static MINECRAFT_UNSTABLE_BOTTOM_CENTER: Tag = Tag::new(
         &[
             "acacia_fence_gate",
             "birch_fence_gate",
@@ -19026,9 +19043,9 @@ pub mod Block {
             695u16, 699u16,
         ],
     );
-    pub const MINECRAFT_VALID_SPAWN: Tag = (&["grass_block", "podzol"], &[8u16, 11u16]);
-    pub const MINECRAFT_VIBRATION_RESONATORS: Tag = (&["amethyst_block"], &[1078u16]);
-    pub const MINECRAFT_VILLAGER_BABIES_CAN_JUMP_ON_BED: Tag = (
+    pub static MINECRAFT_VALID_SPAWN: Tag = Tag::new(&["grass_block", "podzol"], &[8u16, 11u16]);
+    pub static MINECRAFT_VIBRATION_RESONATORS: Tag = Tag::new(&["amethyst_block"], &[1078u16]);
+    pub static MINECRAFT_VILLAGER_BABIES_CAN_JUMP_ON_BED: Tag = Tag::new(
         &[
             "white_bed",
             "orange_bed",
@@ -19052,7 +19069,7 @@ pub mod Block {
             130u16, 131u16, 132u16, 133u16, 134u16,
         ],
     );
-    pub const MINECRAFT_VILLAGERS_CAN_SLEEP_ON_BED: Tag = (
+    pub static MINECRAFT_VILLAGERS_CAN_SLEEP_ON_BED: Tag = Tag::new(
         &[
             "white_bed",
             "orange_bed",
@@ -19076,7 +19093,7 @@ pub mod Block {
             130u16, 131u16, 132u16, 133u16, 134u16,
         ],
     );
-    pub const MINECRAFT_WALL_CORALS: Tag = (
+    pub static MINECRAFT_WALL_CORALS: Tag = Tag::new(
         &[
             "tube_coral_wall_fan",
             "brain_coral_wall_fan",
@@ -19086,7 +19103,7 @@ pub mod Block {
         ],
         &[883u16, 884u16, 885u16, 886u16, 887u16],
     );
-    pub const MINECRAFT_WALL_HANGING_SIGNS: Tag = (
+    pub static MINECRAFT_WALL_HANGING_SIGNS: Tag = Tag::new(
         &[
             "oak_wall_hanging_sign",
             "spruce_wall_hanging_sign",
@@ -19107,7 +19124,7 @@ pub mod Block {
             305u16, 302u16,
         ],
     );
-    pub const MINECRAFT_WALL_POST_OVERRIDE: Tag = (
+    pub static MINECRAFT_WALL_POST_OVERRIDE: Tag = Tag::new(
         &[
             "torch",
             "soul_torch",
@@ -19204,8 +19221,8 @@ pub mod Block {
             319u16, 314u16, 318u16, 307u16, 1038u16, 333u16, 215u16, 216u16,
         ],
     );
-    pub const MINECRAFT_WALL_SIDE_SHAPE_OVERRIDE: Tag = (&["honey_block"], &[1013u16]);
-    pub const MINECRAFT_WALL_SIGNS: Tag = (
+    pub static MINECRAFT_WALL_SIDE_SHAPE_OVERRIDE: Tag = Tag::new(&["honey_block"], &[1013u16]);
+    pub static MINECRAFT_WALL_SIGNS: Tag = Tag::new(
         &[
             "oak_wall_sign",
             "spruce_wall_sign",
@@ -19226,7 +19243,7 @@ pub mod Block {
             279u16, 273u16, 278u16,
         ],
     );
-    pub const MINECRAFT_WALLS: Tag = (
+    pub static MINECRAFT_WALLS: Tag = Tag::new(
         &[
             "cobblestone_wall",
             "mossy_cobblestone_wall",
@@ -19273,7 +19290,7 @@ pub mod Block {
             1111u16, 618u16, 331u16, 1130u16, 1134u16, 1138u16,
         ],
     );
-    pub const MINECRAFT_WARPED_STEMS: Tag = (
+    pub static MINECRAFT_WARPED_STEMS: Tag = Tag::new(
         &[
             "warped_stem",
             "stripped_warped_stem",
@@ -19282,11 +19299,11 @@ pub mod Block {
         ],
         &[962u16, 963u16, 964u16, 965u16],
     );
-    pub const MINECRAFT_WART_BLOCKS: Tag = (
+    pub static MINECRAFT_WART_BLOCKS: Tag = Tag::new(
         &["nether_wart_block", "warped_wart_block"],
         &[740u16, 968u16],
     );
-    pub const MINECRAFT_WASHED_AWAY_BY_FLUIDS: Tag = (
+    pub static MINECRAFT_WASHED_AWAY_BY_FLUIDS: Tag = Tag::new(
         &[
             "fire",
             "soul_fire",
@@ -19571,7 +19588,7 @@ pub mod Block {
             1302u16, 1304u16, 144u16, 451u16, 135u16,
         ],
     );
-    pub const MINECRAFT_WITHER_IMMUNE: Tag = (
+    pub static MINECRAFT_WITHER_IMMUNE: Tag = Tag::new(
         &[
             "barrier",
             "bedrock",
@@ -19594,15 +19611,15 @@ pub mod Block {
             199u16, 583u16, 1297u16, 1007u16, 1008u16,
         ],
     );
-    pub const MINECRAFT_WITHER_IMMUNE_TO: Tag = (&["wither_rose"], &[213u16]);
-    pub const MINECRAFT_WITHER_SKELETON_IMMUNE_TO: Tag = (&["wither_rose"], &[213u16]);
-    pub const MINECRAFT_WITHER_SUMMON_BASE_BLOCKS: Tag =
-        (&["soul_sand", "soul_soil"], &[339u16, 340u16]);
-    pub const MINECRAFT_WOLVES_SPAWNABLE_ON: Tag = (
+    pub static MINECRAFT_WITHER_IMMUNE_TO: Tag = Tag::new(&["wither_rose"], &[213u16]);
+    pub static MINECRAFT_WITHER_SKELETON_IMMUNE_TO: Tag = Tag::new(&["wither_rose"], &[213u16]);
+    pub static MINECRAFT_WITHER_SUMMON_BASE_BLOCKS: Tag =
+        Tag::new(&["soul_sand", "soul_soil"], &[339u16, 340u16]);
+    pub static MINECRAFT_WOLVES_SPAWNABLE_ON: Tag = Tag::new(
         &["grass_block", "snow", "snow_block", "coarse_dirt", "podzol"],
         &[8u16, 325u16, 327u16, 10u16, 11u16],
     );
-    pub const MINECRAFT_WOODEN_BUTTONS: Tag = (
+    pub static MINECRAFT_WOODEN_BUTTONS: Tag = Tag::new(
         &[
             "oak_button",
             "spruce_button",
@@ -19623,7 +19640,7 @@ pub mod Block {
             504u16, 508u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_DOORS: Tag = (
+    pub static MINECRAFT_WOODEN_DOORS: Tag = Tag::new(
         &[
             "oak_door",
             "spruce_door",
@@ -19644,7 +19661,7 @@ pub mod Block {
             720u16, 715u16, 719u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_FENCES: Tag = (
+    pub static MINECRAFT_WOODEN_FENCES: Tag = Tag::new(
         &[
             "oak_fence",
             "acacia_fence",
@@ -19665,7 +19682,7 @@ pub mod Block {
             705u16, 709u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_PRESSURE_PLATES: Tag = (
+    pub static MINECRAFT_WOODEN_PRESSURE_PLATES: Tag = Tag::new(
         &[
             "oak_pressure_plate",
             "spruce_pressure_plate",
@@ -19686,7 +19703,7 @@ pub mod Block {
             314u16, 318u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_SHELVES: Tag = (
+    pub static MINECRAFT_WOODEN_SHELVES: Tag = Tag::new(
         &[
             "acacia_shelf",
             "bamboo_shelf",
@@ -19707,7 +19724,7 @@ pub mod Block {
             235u16, 233u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_SLABS: Tag = (
+    pub static MINECRAFT_WOODEN_SLABS: Tag = Tag::new(
         &[
             "oak_slab",
             "spruce_slab",
@@ -19728,7 +19745,7 @@ pub mod Block {
             667u16, 671u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_STAIRS: Tag = (
+    pub static MINECRAFT_WOODEN_STAIRS: Tag = Tag::new(
         &[
             "oak_stairs",
             "spruce_stairs",
@@ -19749,7 +19766,7 @@ pub mod Block {
             574u16, 578u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_TRAPDOORS: Tag = (
+    pub static MINECRAFT_WOODEN_TRAPDOORS: Tag = Tag::new(
         &[
             "acacia_trapdoor",
             "birch_trapdoor",
@@ -19770,7 +19787,7 @@ pub mod Block {
             374u16, 378u16,
         ],
     );
-    pub const MINECRAFT_WOOL: Tag = (
+    pub static MINECRAFT_WOOL: Tag = Tag::new(
         &[
             "white_wool",
             "orange_wool",
@@ -19794,7 +19811,7 @@ pub mod Block {
             162u16, 163u16, 164u16, 165u16, 166u16,
         ],
     );
-    pub const MINECRAFT_WOOL_CARPETS: Tag = (
+    pub static MINECRAFT_WOOL_CARPETS: Tag = Tag::new(
         &[
             "white_carpet",
             "orange_carpet",
@@ -19818,7 +19835,7 @@ pub mod Block {
             607u16, 608u16, 609u16, 610u16, 611u16,
         ],
     );
-    pub const MINECRAFT_WOOL_SLABS: Tag = (
+    pub static MINECRAFT_WOOL_SLABS: Tag = Tag::new(
         &[
             "white_wool_slab",
             "orange_wool_slab",
@@ -19842,7 +19859,7 @@ pub mod Block {
             194u16, 195u16, 196u16, 197u16, 198u16,
         ],
     );
-    pub const MINECRAFT_WOOL_STAIRS: Tag = (
+    pub static MINECRAFT_WOOL_STAIRS: Tag = Tag::new(
         &[
             "white_wool_stairs",
             "orange_wool_stairs",
@@ -19871,7 +19888,7 @@ static BLOCK_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "c:bar
 #[allow(non_snake_case)]
 pub mod BlockSoundSet {
     use super::Tag;
-    pub const MINECRAFT_SOUNDS_WOODEN: Tag = (
+    pub static MINECRAFT_SOUNDS_WOODEN: Tag = Tag::new(
         &["wood", "nether_wood", "stem", "cherry_wood", "bamboo_wood"],
         &[136u16, 81u16, 119u16, 22u16, 8u16],
     );
@@ -19881,7 +19898,7 @@ static BLOCKSOUNDSET_TAGS: phf::Map<&'static str, &'static Tag> =
 #[allow(non_snake_case)]
 pub mod DamageType {
     use super::Tag;
-    pub const MINECRAFT_ALWAYS_HURTS_ENDER_DRAGONS: Tag = (
+    pub static MINECRAFT_ALWAYS_HURTS_ENDER_DRAGONS: Tag = Tag::new(
         &[
             "fireworks",
             "explosion",
@@ -19890,7 +19907,7 @@ pub mod DamageType {
         ],
         &[15u16, 9u16, 35u16, 1u16],
     );
-    pub const MINECRAFT_ALWAYS_KILLS_ARMOR_STANDS: Tag = (
+    pub static MINECRAFT_ALWAYS_KILLS_ARMOR_STANDS: Tag = Tag::new(
         &[
             "arrow",
             "trident",
@@ -19900,9 +19917,9 @@ pub mod DamageType {
         ],
         &[0u16, 46u16, 14u16, 50u16, 48u16],
     );
-    pub const MINECRAFT_ALWAYS_MOST_SIGNIFICANT_FALL: Tag = (&["out_of_world"], &[32u16]);
-    pub const MINECRAFT_ALWAYS_TRIGGERS_SILVERFISH: Tag = (&["magic"], &[27u16]);
-    pub const MINECRAFT_AVOIDS_GUARDIAN_THORNS: Tag = (
+    pub static MINECRAFT_ALWAYS_MOST_SIGNIFICANT_FALL: Tag = Tag::new(&["out_of_world"], &[32u16]);
+    pub static MINECRAFT_ALWAYS_TRIGGERS_SILVERFISH: Tag = Tag::new(&["magic"], &[27u16]);
+    pub static MINECRAFT_AVOIDS_GUARDIAN_THORNS: Tag = Tag::new(
         &[
             "magic",
             "thorns",
@@ -19913,12 +19930,12 @@ pub mod DamageType {
         ],
         &[27u16, 44u16, 15u16, 9u16, 35u16, 1u16],
     );
-    pub const MINECRAFT_BURN_FROM_STEPPING: Tag = (
+    pub static MINECRAFT_BURN_FROM_STEPPING: Tag = Tag::new(
         &["campfire", "hot_floor", "sulfur_cube_hot"],
         &[3u16, 20u16, 42u16],
     );
-    pub const MINECRAFT_BURNS_ARMOR_STANDS: Tag = (&["on_fire"], &[31u16]);
-    pub const MINECRAFT_BYPASSES_ARMOR: Tag = (
+    pub static MINECRAFT_BURNS_ARMOR_STANDS: Tag = Tag::new(&["on_fire"], &[31u16]);
+    pub static MINECRAFT_BYPASSES_ARMOR: Tag = Tag::new(
         &[
             "on_fire",
             "in_wall",
@@ -19945,14 +19962,14 @@ pub mod DamageType {
             27u16, 23u16, 32u16, 19u16, 36u16, 33u16,
         ],
     );
-    pub const MINECRAFT_BYPASSES_COOLDOWN: Tag = (&["generic_kill"], &[19u16]);
-    pub const MINECRAFT_BYPASSES_EFFECTS: Tag = (&["starve"], &[40u16]);
-    pub const MINECRAFT_BYPASSES_ENCHANTMENTS: Tag = (&["sonic_boom"], &[36u16]);
-    pub const MINECRAFT_BYPASSES_INVULNERABILITY: Tag =
-        (&["out_of_world", "generic_kill"], &[32u16, 19u16]);
-    pub const MINECRAFT_BYPASSES_RESISTANCE: Tag =
-        (&["out_of_world", "generic_kill"], &[32u16, 19u16]);
-    pub const MINECRAFT_BYPASSES_SHIELD: Tag = (
+    pub static MINECRAFT_BYPASSES_COOLDOWN: Tag = Tag::new(&["generic_kill"], &[19u16]);
+    pub static MINECRAFT_BYPASSES_EFFECTS: Tag = Tag::new(&["starve"], &[40u16]);
+    pub static MINECRAFT_BYPASSES_ENCHANTMENTS: Tag = Tag::new(&["sonic_boom"], &[36u16]);
+    pub static MINECRAFT_BYPASSES_INVULNERABILITY: Tag =
+        Tag::new(&["out_of_world", "generic_kill"], &[32u16, 19u16]);
+    pub static MINECRAFT_BYPASSES_RESISTANCE: Tag =
+        Tag::new(&["out_of_world", "generic_kill"], &[32u16, 19u16]);
+    pub static MINECRAFT_BYPASSES_SHIELD: Tag = Tag::new(
         &[
             "on_fire",
             "in_wall",
@@ -19991,7 +20008,7 @@ pub mod DamageType {
             21u16, 24u16, 25u16, 43u16,
         ],
     );
-    pub const MINECRAFT_BYPASSES_WOLF_ARMOR: Tag = (
+    pub static MINECRAFT_BYPASSES_WOLF_ARMOR: Tag = Tag::new(
         &[
             "out_of_world",
             "generic_kill",
@@ -20011,21 +20028,22 @@ pub mod DamageType {
             32u16, 19u16, 4u16, 6u16, 7u16, 17u16, 22u16, 23u16, 27u16, 33u16, 40u16, 44u16, 49u16,
         ],
     );
-    pub const MINECRAFT_CAN_BREAK_ARMOR_STAND: Tag = (
+    pub static MINECRAFT_CAN_BREAK_ARMOR_STAND: Tag = Tag::new(
         &["player_explosion", "player_attack", "spear", "mace_smash"],
         &[35u16, 34u16, 37u16, 26u16],
     );
-    pub const MINECRAFT_CANNOT_HURT_PERCHING_ENDER_DRAGON: Tag = (
+    pub static MINECRAFT_CANNOT_HURT_PERCHING_ENDER_DRAGON: Tag = Tag::new(
         &["arrow", "thrown", "trident", "wind_charge"],
         &[0u16, 45u16, 46u16, 48u16],
     );
-    pub const MINECRAFT_DAMAGES_HELMET: Tag = (
+    pub static MINECRAFT_DAMAGES_HELMET: Tag = Tag::new(
         &["falling_anvil", "falling_block", "falling_stalactite"],
         &[11u16, 12u16, 13u16],
     );
-    pub const MINECRAFT_IGNITES_ARMOR_STANDS: Tag = (&["in_fire", "campfire"], &[21u16, 3u16]);
-    pub const MINECRAFT_IS_DROWNING: Tag = (&["drown"], &[6u16]);
-    pub const MINECRAFT_IS_EXPLOSION: Tag = (
+    pub static MINECRAFT_IGNITES_ARMOR_STANDS: Tag =
+        Tag::new(&["in_fire", "campfire"], &[21u16, 3u16]);
+    pub static MINECRAFT_IS_DROWNING: Tag = Tag::new(&["drown"], &[6u16]);
+    pub static MINECRAFT_IS_EXPLOSION: Tag = Tag::new(
         &[
             "fireworks",
             "explosion",
@@ -20034,11 +20052,11 @@ pub mod DamageType {
         ],
         &[15u16, 9u16, 35u16, 1u16],
     );
-    pub const MINECRAFT_IS_FALL: Tag = (
+    pub static MINECRAFT_IS_FALL: Tag = Tag::new(
         &["fall", "ender_pearl", "stalagmite"],
         &[10u16, 8u16, 39u16],
     );
-    pub const MINECRAFT_IS_FIRE: Tag = (
+    pub static MINECRAFT_IS_FIRE: Tag = Tag::new(
         &[
             "in_fire",
             "campfire",
@@ -20051,13 +20069,13 @@ pub mod DamageType {
         ],
         &[21u16, 3u16, 31u16, 24u16, 20u16, 42u16, 47u16, 14u16],
     );
-    pub const MINECRAFT_IS_FREEZING: Tag = (&["freeze"], &[17u16]);
-    pub const MINECRAFT_IS_LIGHTNING: Tag = (&["lightning_bolt"], &[25u16]);
-    pub const MINECRAFT_IS_PLAYER_ATTACK: Tag = (
+    pub static MINECRAFT_IS_FREEZING: Tag = Tag::new(&["freeze"], &[17u16]);
+    pub static MINECRAFT_IS_LIGHTNING: Tag = Tag::new(&["lightning_bolt"], &[25u16]);
+    pub static MINECRAFT_IS_PLAYER_ATTACK: Tag = Tag::new(
         &["player_attack", "spear", "mace_smash"],
         &[34u16, 37u16, 26u16],
     );
-    pub const MINECRAFT_IS_PROJECTILE: Tag = (
+    pub static MINECRAFT_IS_PROJECTILE: Tag = Tag::new(
         &[
             "arrow",
             "trident",
@@ -20070,11 +20088,11 @@ pub mod DamageType {
         ],
         &[0u16, 46u16, 30u16, 47u16, 14u16, 50u16, 45u16, 48u16],
     );
-    pub const MINECRAFT_MACE_SMASH: Tag = (&["mace_smash"], &[26u16]);
-    pub const MINECRAFT_NO_ANGER: Tag = (&["mob_attack_no_aggro"], &[29u16]);
-    pub const MINECRAFT_NO_HURT_SOUND: Tag = (&[], &[]);
-    pub const MINECRAFT_NO_IMPACT: Tag = (&["drown"], &[6u16]);
-    pub const MINECRAFT_NO_KNOCKBACK: Tag = (
+    pub static MINECRAFT_MACE_SMASH: Tag = Tag::new(&["mace_smash"], &[26u16]);
+    pub static MINECRAFT_NO_ANGER: Tag = Tag::new(&["mob_attack_no_aggro"], &[29u16]);
+    pub static MINECRAFT_NO_HURT_SOUND: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_NO_IMPACT: Tag = Tag::new(&["drown"], &[6u16]);
+    pub static MINECRAFT_NO_KNOCKBACK: Tag = Tag::new(
         &[
             "explosion",
             "player_explosion",
@@ -20113,8 +20131,8 @@ pub mod DamageType {
             33u16, 19u16, 3u16, 37u16,
         ],
     );
-    pub const MINECRAFT_NO_WOLF_RETALIATION: Tag = (&["sulfur_cube_hot"], &[42u16]);
-    pub const MINECRAFT_PANIC_CAUSES: Tag = (
+    pub static MINECRAFT_NO_WOLF_RETALIATION: Tag = Tag::new(&["sulfur_cube_hot"], &[42u16]);
+    pub static MINECRAFT_PANIC_CAUSES: Tag = Tag::new(
         &[
             "cactus",
             "freeze",
@@ -20152,7 +20170,7 @@ pub mod DamageType {
             50u16, 34u16, 37u16, 26u16,
         ],
     );
-    pub const MINECRAFT_PANIC_ENVIRONMENTAL_CAUSES: Tag = (
+    pub static MINECRAFT_PANIC_ENVIRONMENTAL_CAUSES: Tag = Tag::new(
         &[
             "cactus",
             "freeze",
@@ -20165,7 +20183,7 @@ pub mod DamageType {
         ],
         &[2u16, 17u16, 20u16, 42u16, 21u16, 24u16, 25u16, 31u16],
     );
-    pub const MINECRAFT_SULFUR_CUBE_WITH_BLOCK_IMMUNE_TO: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_WITH_BLOCK_IMMUNE_TO: Tag = Tag::new(
         &[
             "arrow",
             "cactus",
@@ -20201,26 +20219,26 @@ pub mod DamageType {
             35u16, 1u16,
         ],
     );
-    pub const MINECRAFT_WITCH_RESISTANT_TO: Tag = (
+    pub static MINECRAFT_WITCH_RESISTANT_TO: Tag = Tag::new(
         &["magic", "indirect_magic", "sonic_boom", "thorns"],
         &[27u16, 23u16, 36u16, 44u16],
     );
-    pub const MINECRAFT_WITHER_IMMUNE_TO: Tag = (&["drown"], &[6u16]);
+    pub static MINECRAFT_WITHER_IMMUNE_TO: Tag = Tag::new(&["drown"], &[6u16]);
 }
 static DAMAGETYPE_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "minecraft:always_hurts_ender_dragons" => & DamageType :: MINECRAFT_ALWAYS_HURTS_ENDER_DRAGONS , "minecraft:always_kills_armor_stands" => & DamageType :: MINECRAFT_ALWAYS_KILLS_ARMOR_STANDS , "minecraft:always_most_significant_fall" => & DamageType :: MINECRAFT_ALWAYS_MOST_SIGNIFICANT_FALL , "minecraft:always_triggers_silverfish" => & DamageType :: MINECRAFT_ALWAYS_TRIGGERS_SILVERFISH , "minecraft:avoids_guardian_thorns" => & DamageType :: MINECRAFT_AVOIDS_GUARDIAN_THORNS , "minecraft:burn_from_stepping" => & DamageType :: MINECRAFT_BURN_FROM_STEPPING , "minecraft:burns_armor_stands" => & DamageType :: MINECRAFT_BURNS_ARMOR_STANDS , "minecraft:bypasses_armor" => & DamageType :: MINECRAFT_BYPASSES_ARMOR , "minecraft:bypasses_cooldown" => & DamageType :: MINECRAFT_BYPASSES_COOLDOWN , "minecraft:bypasses_effects" => & DamageType :: MINECRAFT_BYPASSES_EFFECTS , "minecraft:bypasses_enchantments" => & DamageType :: MINECRAFT_BYPASSES_ENCHANTMENTS , "minecraft:bypasses_invulnerability" => & DamageType :: MINECRAFT_BYPASSES_INVULNERABILITY , "minecraft:bypasses_resistance" => & DamageType :: MINECRAFT_BYPASSES_RESISTANCE , "minecraft:bypasses_shield" => & DamageType :: MINECRAFT_BYPASSES_SHIELD , "minecraft:bypasses_wolf_armor" => & DamageType :: MINECRAFT_BYPASSES_WOLF_ARMOR , "minecraft:can_break_armor_stand" => & DamageType :: MINECRAFT_CAN_BREAK_ARMOR_STAND , "minecraft:cannot_hurt_perching_ender_dragon" => & DamageType :: MINECRAFT_CANNOT_HURT_PERCHING_ENDER_DRAGON , "minecraft:damages_helmet" => & DamageType :: MINECRAFT_DAMAGES_HELMET , "minecraft:ignites_armor_stands" => & DamageType :: MINECRAFT_IGNITES_ARMOR_STANDS , "minecraft:is_drowning" => & DamageType :: MINECRAFT_IS_DROWNING , "minecraft:is_explosion" => & DamageType :: MINECRAFT_IS_EXPLOSION , "minecraft:is_fall" => & DamageType :: MINECRAFT_IS_FALL , "minecraft:is_fire" => & DamageType :: MINECRAFT_IS_FIRE , "minecraft:is_freezing" => & DamageType :: MINECRAFT_IS_FREEZING , "minecraft:is_lightning" => & DamageType :: MINECRAFT_IS_LIGHTNING , "minecraft:is_player_attack" => & DamageType :: MINECRAFT_IS_PLAYER_ATTACK , "minecraft:is_projectile" => & DamageType :: MINECRAFT_IS_PROJECTILE , "minecraft:mace_smash" => & DamageType :: MINECRAFT_MACE_SMASH , "minecraft:no_anger" => & DamageType :: MINECRAFT_NO_ANGER , "minecraft:no_hurt_sound" => & DamageType :: MINECRAFT_NO_HURT_SOUND , "minecraft:no_impact" => & DamageType :: MINECRAFT_NO_IMPACT , "minecraft:no_knockback" => & DamageType :: MINECRAFT_NO_KNOCKBACK , "minecraft:no_wolf_retaliation" => & DamageType :: MINECRAFT_NO_WOLF_RETALIATION , "minecraft:panic_causes" => & DamageType :: MINECRAFT_PANIC_CAUSES , "minecraft:panic_environmental_causes" => & DamageType :: MINECRAFT_PANIC_ENVIRONMENTAL_CAUSES , "minecraft:sulfur_cube_with_block_immune_to" => & DamageType :: MINECRAFT_SULFUR_CUBE_WITH_BLOCK_IMMUNE_TO , "minecraft:witch_resistant_to" => & DamageType :: MINECRAFT_WITCH_RESISTANT_TO , "minecraft:wither_immune_to" => & DamageType :: MINECRAFT_WITHER_IMMUNE_TO };
 #[allow(non_snake_case)]
 pub mod Dialog {
     use super::Tag;
-    pub const MINECRAFT_PAUSE_SCREEN_ADDITIONS: Tag = (&[], &[]);
-    pub const MINECRAFT_QUICK_ACTIONS: Tag = (&[], &[]);
+    pub static MINECRAFT_PAUSE_SCREEN_ADDITIONS: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_QUICK_ACTIONS: Tag = Tag::new(&[], &[]);
 }
 static DIALOG_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "minecraft:pause_screen_additions" => & Dialog :: MINECRAFT_PAUSE_SCREEN_ADDITIONS , "minecraft:quick_actions" => & Dialog :: MINECRAFT_QUICK_ACTIONS };
 #[allow(non_snake_case)]
 pub mod Enchantment {
     use super::Tag;
-    pub const C_ENTITY_AUXILIARY_MOVEMENT_ENHANCEMENTS: Tag =
-        (&["feather_falling", "frost_walker"], &[9u16, 14u16]);
-    pub const C_ENTITY_DEFENSE_ENHANCEMENTS: Tag = (
+    pub static C_ENTITY_AUXILIARY_MOVEMENT_ENHANCEMENTS: Tag =
+        Tag::new(&["feather_falling", "frost_walker"], &[9u16, 14u16]);
+    pub static C_ENTITY_DEFENSE_ENHANCEMENTS: Tag = Tag::new(
         &[
             "protection",
             "blast_protection",
@@ -20231,14 +20249,14 @@ pub mod Enchantment {
         ],
         &[28u16, 3u16, 27u16, 11u16, 31u16, 9u16],
     );
-    pub const C_ENTITY_SPEED_ENHANCEMENTS: Tag = (
+    pub static C_ENTITY_SPEED_ENHANCEMENTS: Tag = Tag::new(
         &["soul_speed", "swift_sneak", "depth_strider"],
         &[36u16, 38u16, 7u16],
     );
-    pub const C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = (&[], &[]);
-    pub const C_INCREASE_BLOCK_DROPS: Tag = (&["fortune"], &[13u16]);
-    pub const C_INCREASE_ENTITY_DROPS: Tag = (&["looting"], &[18u16]);
-    pub const C_WEAPON_DAMAGE_ENHANCEMENTS: Tag = (
+    pub static C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = Tag::new(&[], &[]);
+    pub static C_INCREASE_BLOCK_DROPS: Tag = Tag::new(&["fortune"], &[13u16]);
+    pub static C_INCREASE_ENTITY_DROPS: Tag = Tag::new(&["looting"], &[18u16]);
+    pub static C_WEAPON_DAMAGE_ENHANCEMENTS: Tag = Tag::new(
         &[
             "sharpness",
             "smite",
@@ -20248,8 +20266,9 @@ pub mod Enchantment {
         ],
         &[33u16, 35u16, 1u16, 26u16, 15u16],
     );
-    pub const MINECRAFT_CURSE: Tag = (&["binding_curse", "vanishing_curse"], &[2u16, 41u16]);
-    pub const MINECRAFT_DOUBLE_TRADE_PRICE: Tag = (
+    pub static MINECRAFT_CURSE: Tag =
+        Tag::new(&["binding_curse", "vanishing_curse"], &[2u16, 41u16]);
+    pub static MINECRAFT_DOUBLE_TRADE_PRICE: Tag = Tag::new(
         &[
             "binding_curse",
             "vanishing_curse",
@@ -20261,7 +20280,7 @@ pub mod Enchantment {
         ],
         &[2u16, 41u16, 38u16, 36u16, 14u16, 23u16, 42u16],
     );
-    pub const MINECRAFT_EXCLUSIVE_SET_ARMOR: Tag = (
+    pub static MINECRAFT_EXCLUSIVE_SET_ARMOR: Tag = Tag::new(
         &[
             "protection",
             "blast_protection",
@@ -20270,11 +20289,13 @@ pub mod Enchantment {
         ],
         &[28u16, 3u16, 11u16, 27u16],
     );
-    pub const MINECRAFT_EXCLUSIVE_SET_BOOTS: Tag =
-        (&["frost_walker", "depth_strider"], &[14u16, 7u16]);
-    pub const MINECRAFT_EXCLUSIVE_SET_BOW: Tag = (&["infinity", "mending"], &[16u16, 23u16]);
-    pub const MINECRAFT_EXCLUSIVE_SET_CROSSBOW: Tag = (&["multishot", "piercing"], &[24u16, 25u16]);
-    pub const MINECRAFT_EXCLUSIVE_SET_DAMAGE: Tag = (
+    pub static MINECRAFT_EXCLUSIVE_SET_BOOTS: Tag =
+        Tag::new(&["frost_walker", "depth_strider"], &[14u16, 7u16]);
+    pub static MINECRAFT_EXCLUSIVE_SET_BOW: Tag =
+        Tag::new(&["infinity", "mending"], &[16u16, 23u16]);
+    pub static MINECRAFT_EXCLUSIVE_SET_CROSSBOW: Tag =
+        Tag::new(&["multishot", "piercing"], &[24u16, 25u16]);
+    pub static MINECRAFT_EXCLUSIVE_SET_DAMAGE: Tag = Tag::new(
         &[
             "sharpness",
             "smite",
@@ -20285,9 +20306,11 @@ pub mod Enchantment {
         ],
         &[33u16, 35u16, 1u16, 15u16, 6u16, 4u16],
     );
-    pub const MINECRAFT_EXCLUSIVE_SET_MINING: Tag = (&["fortune", "silk_touch"], &[13u16, 34u16]);
-    pub const MINECRAFT_EXCLUSIVE_SET_RIPTIDE: Tag = (&["loyalty", "channeling"], &[19u16, 5u16]);
-    pub const MINECRAFT_IN_ENCHANTING_TABLE: Tag = (
+    pub static MINECRAFT_EXCLUSIVE_SET_MINING: Tag =
+        Tag::new(&["fortune", "silk_touch"], &[13u16, 34u16]);
+    pub static MINECRAFT_EXCLUSIVE_SET_RIPTIDE: Tag =
+        Tag::new(&["loyalty", "channeling"], &[19u16, 5u16]);
+    pub static MINECRAFT_IN_ENCHANTING_TABLE: Tag = Tag::new(
         &[
             "protection",
             "fire_protection",
@@ -20332,7 +20355,7 @@ pub mod Enchantment {
             22u16, 19u16, 15u16, 32u16, 5u16, 24u16, 30u16, 25u16, 6u16, 4u16, 21u16,
         ],
     );
-    pub const MINECRAFT_NON_TREASURE: Tag = (
+    pub static MINECRAFT_NON_TREASURE: Tag = Tag::new(
         &[
             "protection",
             "fire_protection",
@@ -20377,7 +20400,7 @@ pub mod Enchantment {
             22u16, 19u16, 15u16, 32u16, 5u16, 24u16, 30u16, 25u16, 6u16, 4u16, 21u16,
         ],
     );
-    pub const MINECRAFT_ON_MOB_SPAWN_EQUIPMENT: Tag = (
+    pub static MINECRAFT_ON_MOB_SPAWN_EQUIPMENT: Tag = Tag::new(
         &[
             "protection",
             "fire_protection",
@@ -20422,7 +20445,7 @@ pub mod Enchantment {
             22u16, 19u16, 15u16, 32u16, 5u16, 24u16, 30u16, 25u16, 6u16, 4u16, 21u16,
         ],
     );
-    pub const MINECRAFT_ON_RANDOM_LOOT: Tag = (
+    pub static MINECRAFT_ON_RANDOM_LOOT: Tag = Tag::new(
         &[
             "protection",
             "fire_protection",
@@ -20472,7 +20495,7 @@ pub mod Enchantment {
             14u16, 23u16,
         ],
     );
-    pub const MINECRAFT_ON_TRADED_EQUIPMENT: Tag = (
+    pub static MINECRAFT_ON_TRADED_EQUIPMENT: Tag = Tag::new(
         &[
             "protection",
             "fire_protection",
@@ -20517,12 +20540,13 @@ pub mod Enchantment {
             22u16, 19u16, 15u16, 32u16, 5u16, 24u16, 30u16, 25u16, 6u16, 4u16, 21u16,
         ],
     );
-    pub const MINECRAFT_PREVENTS_BEE_SPAWNS_WHEN_MINING: Tag = (&["silk_touch"], &[34u16]);
-    pub const MINECRAFT_PREVENTS_DECORATED_POT_SHATTERING: Tag = (&["silk_touch"], &[34u16]);
-    pub const MINECRAFT_PREVENTS_ICE_MELTING: Tag = (&["silk_touch"], &[34u16]);
-    pub const MINECRAFT_PREVENTS_INFESTED_SPAWNS: Tag = (&["silk_touch"], &[34u16]);
-    pub const MINECRAFT_SMELTS_LOOT: Tag = (&["fire_aspect"], &[10u16]);
-    pub const MINECRAFT_TOOLTIP_ORDER: Tag = (
+    pub static MINECRAFT_PREVENTS_BEE_SPAWNS_WHEN_MINING: Tag = Tag::new(&["silk_touch"], &[34u16]);
+    pub static MINECRAFT_PREVENTS_DECORATED_POT_SHATTERING: Tag =
+        Tag::new(&["silk_touch"], &[34u16]);
+    pub static MINECRAFT_PREVENTS_ICE_MELTING: Tag = Tag::new(&["silk_touch"], &[34u16]);
+    pub static MINECRAFT_PREVENTS_INFESTED_SPAWNS: Tag = Tag::new(&["silk_touch"], &[34u16]);
+    pub static MINECRAFT_SMELTS_LOOT: Tag = Tag::new(&["fire_aspect"], &[10u16]);
+    pub static MINECRAFT_TOOLTIP_ORDER: Tag = Tag::new(
         &[
             "binding_curse",
             "vanishing_curse",
@@ -20575,7 +20599,7 @@ pub mod Enchantment {
             19u16, 40u16, 16u16, 23u16,
         ],
     );
-    pub const MINECRAFT_TRADEABLE: Tag = (
+    pub static MINECRAFT_TRADEABLE: Tag = Tag::new(
         &[
             "protection",
             "fire_protection",
@@ -20625,7 +20649,7 @@ pub mod Enchantment {
             14u16, 23u16,
         ],
     );
-    pub const MINECRAFT_TREASURE: Tag = (
+    pub static MINECRAFT_TREASURE: Tag = Tag::new(
         &[
             "binding_curse",
             "vanishing_curse",
@@ -20642,7 +20666,7 @@ static ENCHANTMENT_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { 
 #[allow(non_snake_case)]
 pub mod EntityType {
     use super::Tag;
-    pub const C_BOATS: Tag = (
+    pub static C_BOATS: Tag = Tag::new(
         &[
             "oak_boat",
             "spruce_boat",
@@ -20671,10 +20695,10 @@ pub mod EntityType {
             131u16, 13u16, 78u16, 1u16, 24u16, 98u16, 35u16, 85u16, 8u16,
         ],
     );
-    pub const C_BOSSES: Tag = (&["ender_dragon", "wither"], &[44u16, 151u16]);
-    pub const C_CAPTURING_NOT_SUPPORTED: Tag = (&[], &[]);
-    pub const C_ITEM_FRAMES: Tag = (&["item_frame", "glow_item_frame"], &[76u16, 62u16]);
-    pub const C_MINECARTS: Tag = (
+    pub static C_BOSSES: Tag = Tag::new(&["ender_dragon", "wither"], &[44u16, 151u16]);
+    pub static C_CAPTURING_NOT_SUPPORTED: Tag = Tag::new(&[], &[]);
+    pub static C_ITEM_FRAMES: Tag = Tag::new(&["item_frame", "glow_item_frame"], &[76u16, 62u16]);
+    pub static C_MINECARTS: Tag = Tag::new(
         &[
             "minecart",
             "tnt_minecart",
@@ -20686,9 +20710,9 @@ pub mod EntityType {
         ],
         &[88u16, 139u16, 25u16, 58u16, 29u16, 67u16, 127u16],
     );
-    pub const C_TELEPORTING_NOT_SUPPORTED: Tag = (&[], &[]);
-    pub const MINECRAFT_ACCEPTS_IRON_GOLEM_GIFT: Tag = (&["copper_golem"], &[28u16]);
-    pub const MINECRAFT_AQUATIC: Tag = (
+    pub static C_TELEPORTING_NOT_SUPPORTED: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_ACCEPTS_IRON_GOLEM_GIFT: Tag = Tag::new(&["copper_golem"], &[28u16]);
+    pub static MINECRAFT_AQUATIC: Tag = Tag::new(
         &[
             "turtle",
             "axolotl",
@@ -20710,16 +20734,16 @@ pub mod EntityType {
             136u16, 91u16, 158u16,
         ],
     );
-    pub const MINECRAFT_ARROWS: Tag = (&["arrow", "spectral_arrow"], &[6u16, 128u16]);
-    pub const MINECRAFT_ARTHROPOD: Tag = (
+    pub static MINECRAFT_ARROWS: Tag = Tag::new(&["arrow", "spectral_arrow"], &[6u16, 128u16]);
+    pub static MINECRAFT_ARTHROPOD: Tag = Tag::new(
         &["bee", "endermite", "silverfish", "spider", "cave_spider"],
         &[11u16, 43u16, 119u16, 129u16, 22u16],
     );
-    pub const MINECRAFT_AXOLOTL_ALWAYS_HOSTILES: Tag = (
+    pub static MINECRAFT_AXOLOTL_ALWAYS_HOSTILES: Tag = Tag::new(
         &["drowned", "guardian", "elder_guardian"],
         &[39u16, 65u16, 41u16],
     );
-    pub const MINECRAFT_AXOLOTL_HUNT_TARGETS: Tag = (
+    pub static MINECRAFT_AXOLOTL_HUNT_TARGETS: Tag = Tag::new(
         &[
             "tropical_fish",
             "pufferfish",
@@ -20731,8 +20755,8 @@ pub mod EntityType {
         ],
         &[142u16, 112u16, 115u16, 27u16, 132u16, 63u16, 136u16],
     );
-    pub const MINECRAFT_BEEHIVE_INHABITORS: Tag = (&["bee"], &[11u16]);
-    pub const MINECRAFT_BOAT: Tag = (
+    pub static MINECRAFT_BEEHIVE_INHABITORS: Tag = Tag::new(&["bee"], &[11u16]);
+    pub static MINECRAFT_BOAT: Tag = Tag::new(
         &[
             "oak_boat",
             "spruce_boat",
@@ -20750,7 +20774,7 @@ pub mod EntityType {
             92u16, 130u16, 12u16, 77u16, 0u16, 23u16, 34u16, 97u16, 84u16, 9u16, 108u16,
         ],
     );
-    pub const MINECRAFT_BURN_IN_DAYLIGHT: Tag = (
+    pub static MINECRAFT_BURN_IN_DAYLIGHT: Tag = Tag::new(
         &[
             "skeleton",
             "stray",
@@ -20768,7 +20792,7 @@ pub mod EntityType {
             120u16, 133u16, 152u16, 16u16, 156u16, 157u16, 159u16, 39u16, 158u16, 57u16, 102u16,
         ],
     );
-    pub const MINECRAFT_CAN_BREATHE_UNDER_WATER: Tag = (
+    pub static MINECRAFT_CAN_BREATHE_UNDER_WATER: Tag = Tag::new(
         &[
             "skeleton",
             "stray",
@@ -20810,8 +20834,8 @@ pub mod EntityType {
             63u16, 27u16, 112u16, 115u16, 132u16, 142u16, 136u16, 5u16, 28u16, 91u16,
         ],
     );
-    pub const MINECRAFT_CAN_EQUIP_HARNESS: Tag = (&["happy_ghast"], &[60u16]);
-    pub const MINECRAFT_CAN_EQUIP_SADDLE: Tag = (
+    pub static MINECRAFT_CAN_EQUIP_HARNESS: Tag = Tag::new(&["happy_ghast"], &[60u16]);
+    pub static MINECRAFT_CAN_EQUIP_SADDLE: Tag = Tag::new(
         &[
             "horse",
             "skeleton_horse",
@@ -20829,7 +20853,7 @@ pub mod EntityType {
             68u16, 121u16, 157u16, 37u16, 90u16, 103u16, 134u16, 19u16, 20u16, 91u16, 158u16,
         ],
     );
-    pub const MINECRAFT_CAN_FLOAT_WHILE_RIDDEN: Tag = (
+    pub static MINECRAFT_CAN_FLOAT_WHILE_RIDDEN: Tag = Tag::new(
         &[
             "horse",
             "zombie_horse",
@@ -20840,18 +20864,20 @@ pub mod EntityType {
         ],
         &[68u16, 157u16, 90u16, 37u16, 19u16, 20u16],
     );
-    pub const MINECRAFT_CAN_TURN_IN_BOATS: Tag = (&["breeze"], &[17u16]);
-    pub const MINECRAFT_CAN_WEAR_HORSE_ARMOR: Tag = (&["horse", "zombie_horse"], &[68u16, 157u16]);
-    pub const MINECRAFT_CAN_WEAR_NAUTILUS_ARMOR: Tag =
-        (&["nautilus", "zombie_nautilus"], &[91u16, 158u16]);
-    pub const MINECRAFT_CANDIDATE_FOR_IRON_GOLEM_GIFT: Tag =
-        (&["villager", "copper_golem"], &[145u16, 28u16]);
-    pub const MINECRAFT_CANNOT_BE_AGE_LOCKED: Tag = (
+    pub static MINECRAFT_CAN_TURN_IN_BOATS: Tag = Tag::new(&["breeze"], &[17u16]);
+    pub static MINECRAFT_CAN_WEAR_HORSE_ARMOR: Tag =
+        Tag::new(&["horse", "zombie_horse"], &[68u16, 157u16]);
+    pub static MINECRAFT_CAN_WEAR_NAUTILUS_ARMOR: Tag =
+        Tag::new(&["nautilus", "zombie_nautilus"], &[91u16, 158u16]);
+    pub static MINECRAFT_CANDIDATE_FOR_IRON_GOLEM_GIFT: Tag =
+        Tag::new(&["villager", "copper_golem"], &[145u16, 28u16]);
+    pub static MINECRAFT_CANNOT_BE_AGE_LOCKED: Tag = Tag::new(
         &["zombie_horse", "skeleton_horse", "villager"],
         &[157u16, 121u16, 145u16],
     );
-    pub const MINECRAFT_CANNOT_BE_DISMOUNTED_BY_ITEM_USAGE: Tag = (&["interaction"], &[72u16]);
-    pub const MINECRAFT_CANNOT_BE_PUSHED_ONTO_BOATS: Tag = (
+    pub static MINECRAFT_CANNOT_BE_DISMOUNTED_BY_ITEM_USAGE: Tag =
+        Tag::new(&["interaction"], &[72u16]);
+    pub static MINECRAFT_CANNOT_BE_PUSHED_ONTO_BOATS: Tag = Tag::new(
         &[
             "player",
             "elder_guardian",
@@ -20873,8 +20899,8 @@ pub mod EntityType {
             91u16, 158u16, 135u16,
         ],
     );
-    pub const MINECRAFT_DEFLECTS_PROJECTILES: Tag = (&["breeze"], &[17u16]);
-    pub const MINECRAFT_DISMOUNTS_UNDERWATER: Tag = (
+    pub static MINECRAFT_DEFLECTS_PROJECTILES: Tag = Tag::new(&["breeze"], &[17u16]);
+    pub static MINECRAFT_DISMOUNTS_UNDERWATER: Tag = Tag::new(
         &[
             "camel",
             "chicken",
@@ -20895,9 +20921,9 @@ pub mod EntityType {
             140u16, 157u16,
         ],
     );
-    pub const MINECRAFT_DOES_NOT_BREAK_BRITTLE_ICE: Tag =
-        (&["frostbite", "stray"], &[57u16, 133u16]);
-    pub const MINECRAFT_FALL_DAMAGE_IMMUNE: Tag = (
+    pub static MINECRAFT_DOES_NOT_BREAK_BRITTLE_ICE: Tag =
+        Tag::new(&["frostbite", "stray"], &[57u16, 133u16]);
+    pub static MINECRAFT_FALL_DAMAGE_IMMUNE: Tag = Tag::new(
         &[
             "copper_golem",
             "iron_golem",
@@ -20923,7 +20949,7 @@ pub mod EntityType {
             102u16, 83u16, 94u16, 101u16, 151u16, 17u16,
         ],
     );
-    pub const MINECRAFT_FOLLOWABLE_FRIENDLY_MOBS: Tag = (
+    pub static MINECRAFT_FOLLOWABLE_FRIENDLY_MOBS: Tag = Tag::new(
         &[
             "armadillo",
             "bee",
@@ -20957,18 +20983,18 @@ pub mod EntityType {
             145u16, 154u16,
         ],
     );
-    pub const MINECRAFT_FREEZE_HURTS_EXTRA_TYPES: Tag =
-        (&["strider", "blaze", "magma_cube"], &[134u16, 14u16, 83u16]);
-    pub const MINECRAFT_FROG_FOOD: Tag = (&["slime", "magma_cube"], &[122u16, 83u16]);
-    pub const MINECRAFT_ILLAGER: Tag = (
+    pub static MINECRAFT_FREEZE_HURTS_EXTRA_TYPES: Tag =
+        Tag::new(&["strider", "blaze", "magma_cube"], &[134u16, 14u16, 83u16]);
+    pub static MINECRAFT_FROG_FOOD: Tag = Tag::new(&["slime", "magma_cube"], &[122u16, 83u16]);
+    pub static MINECRAFT_ILLAGER: Tag = Tag::new(
         &["evoker", "illusioner", "pillager", "vindicator"],
         &[47u16, 71u16, 106u16, 146u16],
     );
-    pub const MINECRAFT_ILLAGER_FRIENDS: Tag = (
+    pub static MINECRAFT_ILLAGER_FRIENDS: Tag = Tag::new(
         &["evoker", "illusioner", "pillager", "vindicator"],
         &[47u16, 71u16, 106u16, 146u16],
     );
-    pub const MINECRAFT_IMMUNE_TO_FREEZING: Tag = (
+    pub static MINECRAFT_IMMUNE_TO_FREEZING: Tag = Tag::new(
         &[
             "polar_bear",
             "snow_golem",
@@ -20996,9 +21022,9 @@ pub mod EntityType {
             159u16, 160u16, 155u16, 39u16, 69u16, 158u16, 57u16, 151u16, 102u16,
         ],
     );
-    pub const MINECRAFT_IMMUNE_TO_INFESTED: Tag = (&["silverfish"], &[119u16]);
-    pub const MINECRAFT_IMMUNE_TO_OOZING: Tag = (&["slime"], &[122u16]);
-    pub const MINECRAFT_IMMUNE_TO_POISON: Tag = (
+    pub static MINECRAFT_IMMUNE_TO_INFESTED: Tag = Tag::new(&["silverfish"], &[119u16]);
+    pub static MINECRAFT_IMMUNE_TO_OOZING: Tag = Tag::new(&["slime"], &[122u16]);
+    pub static MINECRAFT_IMMUNE_TO_POISON: Tag = Tag::new(
         &[
             "skeleton",
             "stray",
@@ -21027,7 +21053,7 @@ pub mod EntityType {
             155u16, 39u16, 69u16, 158u16, 57u16, 151u16, 102u16, 91u16, 129u16, 22u16,
         ],
     );
-    pub const MINECRAFT_IMMUNE_TO_REGENERATION: Tag = (
+    pub static MINECRAFT_IMMUNE_TO_REGENERATION: Tag = Tag::new(
         &[
             "skeleton",
             "stray",
@@ -21053,9 +21079,10 @@ pub mod EntityType {
             155u16, 39u16, 69u16, 158u16, 57u16, 151u16, 102u16,
         ],
     );
-    pub const MINECRAFT_IMMUNE_TO_WEAKNESS: Tag = (&["parched"], &[100u16]);
-    pub const MINECRAFT_IMMUNE_TO_WITHER: Tag = (&["wither", "wither_skeleton"], &[151u16, 152u16]);
-    pub const MINECRAFT_IMPACT_PROJECTILES: Tag = (
+    pub static MINECRAFT_IMMUNE_TO_WEAKNESS: Tag = Tag::new(&["parched"], &[100u16]);
+    pub static MINECRAFT_IMMUNE_TO_WITHER: Tag =
+        Tag::new(&["wither", "wither_skeleton"], &[151u16, 152u16]);
+    pub static MINECRAFT_IMPACT_PROJECTILES: Tag = Tag::new(
         &[
             "arrow",
             "spectral_arrow",
@@ -21076,7 +21103,7 @@ pub mod EntityType {
             149u16, 18u16,
         ],
     );
-    pub const MINECRAFT_INVERTED_HEALING_AND_HARM: Tag = (
+    pub static MINECRAFT_INVERTED_HEALING_AND_HARM: Tag = Tag::new(
         &[
             "skeleton",
             "stray",
@@ -21102,8 +21129,8 @@ pub mod EntityType {
             155u16, 39u16, 69u16, 158u16, 57u16, 151u16, 102u16,
         ],
     );
-    pub const MINECRAFT_NAUTILUS_HOSTILES: Tag = (&["pufferfish"], &[112u16]);
-    pub const MINECRAFT_NO_ANGER_FROM_WIND_CHARGE: Tag = (
+    pub static MINECRAFT_NAUTILUS_HOSTILES: Tag = Tag::new(&["pufferfish"], &[112u16]);
+    pub static MINECRAFT_NO_ANGER_FROM_WIND_CHARGE: Tag = Tag::new(
         &[
             "breeze",
             "skeleton",
@@ -21120,12 +21147,12 @@ pub mod EntityType {
             17u16, 120u16, 16u16, 133u16, 156u16, 69u16, 129u16, 22u16, 122u16, 57u16,
         ],
     );
-    pub const MINECRAFT_NON_CONTROLLING_RIDER: Tag = (
+    pub static MINECRAFT_NON_CONTROLLING_RIDER: Tag = Tag::new(
         &["slime", "magma_cube", "sulfur_cube"],
         &[122u16, 83u16, 135u16],
     );
-    pub const MINECRAFT_NOT_AFFECTED_BY_GEYSERS: Tag = (&["ender_dragon"], &[44u16]);
-    pub const MINECRAFT_NOT_SCARY_FOR_PUFFERFISH: Tag = (
+    pub static MINECRAFT_NOT_AFFECTED_BY_GEYSERS: Tag = Tag::new(&["ender_dragon"], &[44u16]);
+    pub static MINECRAFT_NOT_SCARY_FOR_PUFFERFISH: Tag = Tag::new(
         &[
             "turtle",
             "guardian",
@@ -21147,11 +21174,11 @@ pub mod EntityType {
             91u16, 158u16, 135u16,
         ],
     );
-    pub const MINECRAFT_POWDER_SNOW_WALKABLE_MOBS: Tag = (
+    pub static MINECRAFT_POWDER_SNOW_WALKABLE_MOBS: Tag = Tag::new(
         &["rabbit", "endermite", "silverfish", "fox", "frostbite"],
         &[113u16, 43u16, 119u16, 55u16, 57u16],
     );
-    pub const MINECRAFT_RAIDERS: Tag = (
+    pub static MINECRAFT_RAIDERS: Tag = Tag::new(
         &[
             "evoker",
             "pillager",
@@ -21162,15 +21189,15 @@ pub mod EntityType {
         ],
         &[47u16, 106u16, 114u16, 146u16, 71u16, 150u16],
     );
-    pub const MINECRAFT_REDIRECTABLE_PROJECTILE: Tag = (
+    pub static MINECRAFT_REDIRECTABLE_PROJECTILE: Tag = Tag::new(
         &["fireball", "wind_charge", "breeze_wind_charge"],
         &[53u16, 149u16, 18u16],
     );
-    pub const MINECRAFT_SENSITIVE_TO_BANE_OF_ARTHROPODS: Tag = (
+    pub static MINECRAFT_SENSITIVE_TO_BANE_OF_ARTHROPODS: Tag = Tag::new(
         &["bee", "endermite", "silverfish", "spider", "cave_spider"],
         &[11u16, 43u16, 119u16, 129u16, 22u16],
     );
-    pub const MINECRAFT_SENSITIVE_TO_IMPALING: Tag = (
+    pub static MINECRAFT_SENSITIVE_TO_IMPALING: Tag = Tag::new(
         &[
             "turtle",
             "axolotl",
@@ -21192,7 +21219,7 @@ pub mod EntityType {
             136u16, 91u16, 158u16,
         ],
     );
-    pub const MINECRAFT_SENSITIVE_TO_SMITE: Tag = (
+    pub static MINECRAFT_SENSITIVE_TO_SMITE: Tag = Tag::new(
         &[
             "skeleton",
             "stray",
@@ -21218,7 +21245,7 @@ pub mod EntityType {
             155u16, 39u16, 69u16, 158u16, 57u16, 151u16, 102u16,
         ],
     );
-    pub const MINECRAFT_SKELETONS: Tag = (
+    pub static MINECRAFT_SKELETONS: Tag = Tag::new(
         &[
             "skeleton",
             "stray",
@@ -21229,7 +21256,7 @@ pub mod EntityType {
         ],
         &[120u16, 133u16, 152u16, 121u16, 16u16, 100u16],
     );
-    pub const MINECRAFT_UNDEAD: Tag = (
+    pub static MINECRAFT_UNDEAD: Tag = Tag::new(
         &[
             "skeleton",
             "stray",
@@ -21255,7 +21282,7 @@ pub mod EntityType {
             155u16, 39u16, 69u16, 158u16, 57u16, 151u16, 102u16,
         ],
     );
-    pub const MINECRAFT_WITHER_FRIENDS: Tag = (
+    pub static MINECRAFT_WITHER_FRIENDS: Tag = Tag::new(
         &[
             "skeleton",
             "stray",
@@ -21281,7 +21308,7 @@ pub mod EntityType {
             155u16, 39u16, 69u16, 158u16, 57u16, 151u16, 102u16,
         ],
     );
-    pub const MINECRAFT_ZOMBIES: Tag = (
+    pub static MINECRAFT_ZOMBIES: Tag = Tag::new(
         &[
             "zombie_horse",
             "camel_husk",
@@ -21303,36 +21330,36 @@ static ENTITYTYPE_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "
 #[allow(non_snake_case)]
 pub mod Fluid {
     use super::Tag;
-    pub const C_BEETROOT_SOUP: Tag = (&[], &[]);
-    pub const C_EXPERIENCE: Tag = (&[], &[]);
-    pub const C_GASEOUS: Tag = (&[], &[]);
-    pub const C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = (&[], &[]);
-    pub const C_HONEY: Tag = (&[], &[]);
-    pub const C_LAVA: Tag = (&["lava"], &[2u16]);
-    pub const C_MILK: Tag = (&[], &[]);
-    pub const C_MUSHROOM_STEW: Tag = (&[], &[]);
-    pub const C_POTION: Tag = (&[], &[]);
-    pub const C_RABBIT_STEW: Tag = (&[], &[]);
-    pub const C_SUSPICIOUS_STEW: Tag = (&[], &[]);
-    pub const C_WATER: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_AXOLOTL_TRIES_TO_FIND: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_BUBBLE_COLUMN_CAN_OCCUPY: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_DOLPHIN_TRIES_TO_FIND: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_ENTITY_FLOATABLE: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_FROG_TRIES_TO_FIND_LAND_NEAR: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_LAVA: Tag = (&["lava"], &[2u16]);
-    pub const MINECRAFT_SUPPORTS_FROGSPAWN: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_SUPPORTS_LILY_PAD: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_SUPPORTS_SUGAR_CANE_ADJACENTLY: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_SWIMMABLE: Tag = (&["water"], &[1u16]);
-    pub const MINECRAFT_WATER: Tag = (&["water"], &[1u16]);
+    pub static C_BEETROOT_SOUP: Tag = Tag::new(&[], &[]);
+    pub static C_EXPERIENCE: Tag = Tag::new(&[], &[]);
+    pub static C_GASEOUS: Tag = Tag::new(&[], &[]);
+    pub static C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = Tag::new(&[], &[]);
+    pub static C_HONEY: Tag = Tag::new(&[], &[]);
+    pub static C_LAVA: Tag = Tag::new(&["lava"], &[2u16]);
+    pub static C_MILK: Tag = Tag::new(&[], &[]);
+    pub static C_MUSHROOM_STEW: Tag = Tag::new(&[], &[]);
+    pub static C_POTION: Tag = Tag::new(&[], &[]);
+    pub static C_RABBIT_STEW: Tag = Tag::new(&[], &[]);
+    pub static C_SUSPICIOUS_STEW: Tag = Tag::new(&[], &[]);
+    pub static C_WATER: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_AXOLOTL_TRIES_TO_FIND: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_BUBBLE_COLUMN_CAN_OCCUPY: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_DOLPHIN_TRIES_TO_FIND: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_ENTITY_FLOATABLE: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_FROG_TRIES_TO_FIND_LAND_NEAR: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_LAVA: Tag = Tag::new(&["lava"], &[2u16]);
+    pub static MINECRAFT_SUPPORTS_FROGSPAWN: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_SUPPORTS_LILY_PAD: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_SUPPORTS_SUGAR_CANE_ADJACENTLY: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_SWIMMABLE: Tag = Tag::new(&["water"], &[1u16]);
+    pub static MINECRAFT_WATER: Tag = Tag::new(&["water"], &[1u16]);
 }
 static FLUID_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "c:beetroot_soup" => & Fluid :: C_BEETROOT_SOUP , "c:experience" => & Fluid :: C_EXPERIENCE , "c:gaseous" => & Fluid :: C_GASEOUS , "c:hidden_from_recipe_viewers" => & Fluid :: C_HIDDEN_FROM_RECIPE_VIEWERS , "c:honey" => & Fluid :: C_HONEY , "c:lava" => & Fluid :: C_LAVA , "c:milk" => & Fluid :: C_MILK , "c:mushroom_stew" => & Fluid :: C_MUSHROOM_STEW , "c:potion" => & Fluid :: C_POTION , "c:rabbit_stew" => & Fluid :: C_RABBIT_STEW , "c:suspicious_stew" => & Fluid :: C_SUSPICIOUS_STEW , "c:water" => & Fluid :: C_WATER , "minecraft:axolotl_tries_to_find" => & Fluid :: MINECRAFT_AXOLOTL_TRIES_TO_FIND , "minecraft:bubble_column_can_occupy" => & Fluid :: MINECRAFT_BUBBLE_COLUMN_CAN_OCCUPY , "minecraft:dolphin_tries_to_find" => & Fluid :: MINECRAFT_DOLPHIN_TRIES_TO_FIND , "minecraft:entity_floatable" => & Fluid :: MINECRAFT_ENTITY_FLOATABLE , "minecraft:frog_tries_to_find_land_near" => & Fluid :: MINECRAFT_FROG_TRIES_TO_FIND_LAND_NEAR , "minecraft:lava" => & Fluid :: MINECRAFT_LAVA , "minecraft:supports_frogspawn" => & Fluid :: MINECRAFT_SUPPORTS_FROGSPAWN , "minecraft:supports_lily_pad" => & Fluid :: MINECRAFT_SUPPORTS_LILY_PAD , "minecraft:supports_sugar_cane_adjacently" => & Fluid :: MINECRAFT_SUPPORTS_SUGAR_CANE_ADJACENTLY , "minecraft:swimmable" => & Fluid :: MINECRAFT_SWIMMABLE , "minecraft:water" => & Fluid :: MINECRAFT_WATER };
 #[allow(non_snake_case)]
 pub mod GameEvent {
     use super::Tag;
-    pub const MINECRAFT_ALLAY_CAN_LISTEN: Tag = (&["note_block_play"], &[34u16]);
-    pub const MINECRAFT_IGNORE_VIBRATIONS_SNEAKING: Tag = (
+    pub static MINECRAFT_ALLAY_CAN_LISTEN: Tag = Tag::new(&["note_block_play"], &[34u16]);
+    pub static MINECRAFT_IGNORE_VIBRATIONS_SNEAKING: Tag = Tag::new(
         &[
             "hit_ground",
             "projectile_shoot",
@@ -21343,8 +21370,9 @@ pub mod GameEvent {
         ],
         &[27u16, 37u16, 42u16, 43u16, 30u16, 29u16],
     );
-    pub const MINECRAFT_SHRIEKER_CAN_LISTEN: Tag = (&["sculk_sensor_tendrils_clicking"], &[38u16]);
-    pub const MINECRAFT_VIBRATIONS: Tag = (
+    pub static MINECRAFT_SHRIEKER_CAN_LISTEN: Tag =
+        Tag::new(&["sculk_sensor_tendrils_clicking"], &[38u16]);
+    pub static MINECRAFT_VIBRATIONS: Tag = Tag::new(
         &[
             "block_attach",
             "block_change",
@@ -21411,7 +21439,7 @@ pub mod GameEvent {
             56u16, 57u16, 58u16, 59u16, 60u16, 24u16,
         ],
     );
-    pub const MINECRAFT_WARDEN_CAN_LISTEN: Tag = (
+    pub static MINECRAFT_WARDEN_CAN_LISTEN: Tag = Tag::new(
         &[
             "block_attach",
             "block_change",
@@ -21484,7 +21512,7 @@ static GAMEEVENT_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "m
 #[allow(non_snake_case)]
 pub mod Instrument {
     use super::Tag;
-    pub const MINECRAFT_GOAT_HORNS: Tag = (
+    pub static MINECRAFT_GOAT_HORNS: Tag = Tag::new(
         &[
             "ponder_goat_horn",
             "sing_goat_horn",
@@ -21497,7 +21525,7 @@ pub mod Instrument {
         ],
         &[4u16, 6u16, 5u16, 3u16, 0u16, 1u16, 7u16, 2u16],
     );
-    pub const MINECRAFT_REGULAR_GOAT_HORNS: Tag = (
+    pub static MINECRAFT_REGULAR_GOAT_HORNS: Tag = Tag::new(
         &[
             "ponder_goat_horn",
             "sing_goat_horn",
@@ -21506,7 +21534,7 @@ pub mod Instrument {
         ],
         &[4u16, 6u16, 5u16, 3u16],
     );
-    pub const MINECRAFT_SCREAMING_GOAT_HORNS: Tag = (
+    pub static MINECRAFT_SCREAMING_GOAT_HORNS: Tag = Tag::new(
         &[
             "admire_goat_horn",
             "call_goat_horn",
@@ -21520,7 +21548,7 @@ static INSTRUMENT_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "
 #[allow(non_snake_case)]
 pub mod Item {
     use super::Tag;
-    pub const C_ANIMAL_FOODS: Tag = (
+    pub static C_ANIMAL_FOODS: Tag = Tag::new(
         &[
             "spider_eye",
             "tropical_fish_bucket",
@@ -21607,7 +21635,7 @@ pub mod Item {
             1216u16, 1217u16, 1427u16,
         ],
     );
-    pub const C_ARMORS: Tag = (
+    pub static C_ARMORS: Tag = Tag::new(
         &[
             "leather_helmet",
             "copper_helmet",
@@ -21659,7 +21687,7 @@ pub mod Item {
             1511u16, 1512u16, 1513u16, 1514u16, 1027u16,
         ],
     );
-    pub const C_ARMORS_HORSE: Tag = (
+    pub static C_ARMORS_HORSE: Tag = Tag::new(
         &[
             "leather_horse_armor",
             "copper_horse_armor",
@@ -21670,7 +21698,7 @@ pub mod Item {
         ],
         &[1436u16, 1431u16, 1432u16, 1433u16, 1434u16, 1435u16],
     );
-    pub const C_ARMORS_HUMANOID: Tag = (
+    pub static C_ARMORS_HUMANOID: Tag = Tag::new(
         &[
             "leather_helmet",
             "copper_helmet",
@@ -21709,7 +21737,7 @@ pub mod Item {
             1110u16, 1118u16,
         ],
     );
-    pub const C_ARMORS_NAUTILUS: Tag = (
+    pub static C_ARMORS_NAUTILUS: Tag = Tag::new(
         &[
             "copper_nautilus_armor",
             "iron_nautilus_armor",
@@ -21719,10 +21747,10 @@ pub mod Item {
         ],
         &[1515u16, 1511u16, 1512u16, 1513u16, 1514u16],
     );
-    pub const C_ARMORS_WOLF: Tag = (&["wolf_armor"], &[1027u16]);
-    pub const C_BARRELS: Tag = (&["barrel"], &[1532u16]);
-    pub const C_BARRELS_WOODEN: Tag = (&["barrel"], &[1532u16]);
-    pub const C_BARS: Tag = (
+    pub static C_ARMORS_WOLF: Tag = Tag::new(&["wolf_armor"], &[1027u16]);
+    pub static C_BARRELS: Tag = Tag::new(&["barrel"], &[1532u16]);
+    pub static C_BARRELS_WOODEN: Tag = Tag::new(&["barrel"], &[1532u16]);
+    pub static C_BARS: Tag = Tag::new(
         &[
             "iron_bars",
             "copper_bars",
@@ -21738,7 +21766,7 @@ pub mod Item {
             480u16, 481u16, 482u16, 483u16, 484u16, 485u16, 486u16, 487u16, 488u16,
         ],
     );
-    pub const C_BARS_COPPER: Tag = (
+    pub static C_BARS_COPPER: Tag = Tag::new(
         &[
             "copper_bars",
             "exposed_copper_bars",
@@ -21753,17 +21781,17 @@ pub mod Item {
             481u16, 482u16, 483u16, 484u16, 485u16, 486u16, 487u16, 488u16,
         ],
     );
-    pub const C_BARS_IRON: Tag = (&["iron_bars"], &[480u16]);
-    pub const C_BONES: Tag = (&["bone"], &[1240u16]);
-    pub const C_BOOKSHELVES: Tag = (&["bookshelf"], &[402u16]);
-    pub const C_BRICKS: Tag = (
+    pub static C_BARS_IRON: Tag = Tag::new(&["iron_bars"], &[480u16]);
+    pub static C_BONES: Tag = Tag::new(&["bone"], &[1240u16]);
+    pub static C_BOOKSHELVES: Tag = Tag::new(&["bookshelf"], &[402u16]);
+    pub static C_BRICKS: Tag = Tag::new(
         &["brick", "nether_brick", "resin_brick"],
         &[1166u16, 1421u16, 1422u16],
     );
-    pub const C_BRICKS_NETHER: Tag = (&["nether_brick"], &[1421u16]);
-    pub const C_BRICKS_NORMAL: Tag = (&["brick"], &[1166u16]);
-    pub const C_BRICKS_RESIN: Tag = (&["resin_brick"], &[1422u16]);
-    pub const C_BUCKETS: Tag = (
+    pub static C_BRICKS_NETHER: Tag = Tag::new(&["nether_brick"], &[1421u16]);
+    pub static C_BRICKS_NORMAL: Tag = Tag::new(&["brick"], &[1166u16]);
+    pub static C_BRICKS_RESIN: Tag = Tag::new(&["resin_brick"], &[1422u16]);
+    pub static C_BUCKETS: Tag = Tag::new(
         &[
             "bucket",
             "water_bucket",
@@ -21783,9 +21811,9 @@ pub mod Item {
             1162u16, 1160u16, 1164u16,
         ],
     );
-    pub const C_BUCKETS_EMPTY: Tag = (&["bucket"], &[1151u16]);
-    pub const C_BUCKETS_ENTITY_DRY: Tag = (&["sulfur_cube_bucket"], &[1164u16]);
-    pub const C_BUCKETS_ENTITY_WATER: Tag = (
+    pub static C_BUCKETS_EMPTY: Tag = Tag::new(&["bucket"], &[1151u16]);
+    pub static C_BUCKETS_ENTITY_DRY: Tag = Tag::new(&["sulfur_cube_bucket"], &[1164u16]);
+    pub static C_BUCKETS_ENTITY_WATER: Tag = Tag::new(
         &[
             "axolotl_bucket",
             "cod_bucket",
@@ -21796,12 +21824,12 @@ pub mod Item {
         ],
         &[1163u16, 1161u16, 1159u16, 1165u16, 1162u16, 1160u16],
     );
-    pub const C_BUCKETS_LAVA: Tag = (&["lava_bucket"], &[1153u16]);
-    pub const C_BUCKETS_MILK: Tag = (&["milk_bucket"], &[1158u16]);
-    pub const C_BUCKETS_POWDER_SNOW: Tag = (&["powder_snow_bucket"], &[1154u16]);
-    pub const C_BUCKETS_WATER: Tag = (&["water_bucket"], &[1152u16]);
-    pub const C_BUDDING_BLOCKS: Tag = (&["budding_amethyst"], &[130u16]);
-    pub const C_BUDS: Tag = (
+    pub static C_BUCKETS_LAVA: Tag = Tag::new(&["lava_bucket"], &[1153u16]);
+    pub static C_BUCKETS_MILK: Tag = Tag::new(&["milk_bucket"], &[1158u16]);
+    pub static C_BUCKETS_POWDER_SNOW: Tag = Tag::new(&["powder_snow_bucket"], &[1154u16]);
+    pub static C_BUCKETS_WATER: Tag = Tag::new(&["water_bucket"], &[1152u16]);
+    pub static C_BUDDING_BLOCKS: Tag = Tag::new(&["budding_amethyst"], &[130u16]);
+    pub static C_BUDS: Tag = Tag::new(
         &[
             "small_amethyst_bud",
             "medium_amethyst_bud",
@@ -21809,7 +21837,7 @@ pub mod Item {
         ],
         &[1593u16, 1594u16, 1595u16],
     );
-    pub const C_CHAINS: Tag = (
+    pub static C_CHAINS: Tag = Tag::new(
         &[
             "iron_chain",
             "copper_chain",
@@ -21825,7 +21853,7 @@ pub mod Item {
             489u16, 490u16, 491u16, 492u16, 493u16, 494u16, 495u16, 496u16, 497u16,
         ],
     );
-    pub const C_CHESTS: Tag = (
+    pub static C_CHESTS: Tag = Tag::new(
         &[
             "chest",
             "trapped_chest",
@@ -21844,13 +21872,13 @@ pub mod Item {
             1672u16,
         ],
     );
-    pub const C_CHESTS_ENDER: Tag = (&["ender_chest"], &[530u16]);
-    pub const C_CHESTS_TRAPPED: Tag = (&["trapped_chest"], &[875u16]);
-    pub const C_CHESTS_WOODEN: Tag = (&["chest", "trapped_chest"], &[416u16, 875u16]);
-    pub const C_CLUMPS: Tag = (&["resin_clump"], &[502u16]);
-    pub const C_CLUMPS_RESIN: Tag = (&["resin_clump"], &[502u16]);
-    pub const C_CLUSTERS: Tag = (&["amethyst_cluster"], &[1596u16]);
-    pub const C_COBBLESTONES: Tag = (
+    pub static C_CHESTS_ENDER: Tag = Tag::new(&["ender_chest"], &[530u16]);
+    pub static C_CHESTS_TRAPPED: Tag = Tag::new(&["trapped_chest"], &[875u16]);
+    pub static C_CHESTS_WOODEN: Tag = Tag::new(&["chest", "trapped_chest"], &[416u16, 875u16]);
+    pub static C_CLUMPS: Tag = Tag::new(&["resin_clump"], &[502u16]);
+    pub static C_CLUMPS_RESIN: Tag = Tag::new(&["resin_clump"], &[502u16]);
+    pub static C_CLUSTERS: Tag = Tag::new(&["amethyst_cluster"], &[1596u16]);
+    pub static C_COBBLESTONES: Tag = Tag::new(
         &[
             "cobblestone",
             "mossy_cobblestone",
@@ -21859,11 +21887,11 @@ pub mod Item {
         ],
         &[74u16, 405u16, 459u16, 9u16],
     );
-    pub const C_COBBLESTONES_DEEPSLATE: Tag = (&["cobbled_deepslate"], &[9u16]);
-    pub const C_COBBLESTONES_INFESTED: Tag = (&["infested_cobblestone"], &[459u16]);
-    pub const C_COBBLESTONES_MOSSY: Tag = (&["mossy_cobblestone"], &[405u16]);
-    pub const C_COBBLESTONES_NORMAL: Tag = (&["cobblestone"], &[74u16]);
-    pub const C_CONCRETE_POWDERS: Tag = (
+    pub static C_COBBLESTONES_DEEPSLATE: Tag = Tag::new(&["cobbled_deepslate"], &[9u16]);
+    pub static C_COBBLESTONES_INFESTED: Tag = Tag::new(&["infested_cobblestone"], &[459u16]);
+    pub static C_COBBLESTONES_MOSSY: Tag = Tag::new(&["mossy_cobblestone"], &[405u16]);
+    pub static C_COBBLESTONES_NORMAL: Tag = Tag::new(&["cobblestone"], &[74u16]);
+    pub static C_CONCRETE_POWDERS: Tag = Tag::new(
         &[
             "white_concrete_powder",
             "orange_concrete_powder",
@@ -21887,7 +21915,7 @@ pub mod Item {
             770u16, 771u16, 772u16, 773u16, 774u16,
         ],
     );
-    pub const C_CONCRETES: Tag = (
+    pub static C_CONCRETES: Tag = Tag::new(
         &[
             "white_concrete",
             "orange_concrete",
@@ -21911,7 +21939,7 @@ pub mod Item {
             722u16, 723u16, 724u16, 725u16, 726u16,
         ],
     );
-    pub const C_CROPS: Tag = (
+    pub static C_CROPS: Tag = Tag::new(
         &[
             "beetroot",
             "cactus",
@@ -21928,36 +21956,36 @@ pub mod Item {
             1463u16, 429u16, 1403u16, 1222u16, 499u16, 1293u16, 1404u16, 446u16, 339u16, 1089u16,
         ],
     );
-    pub const C_CROPS_BEETROOT: Tag = (&["beetroot"], &[1463u16]);
-    pub const C_CROPS_CACTUS: Tag = (&["cactus"], &[429u16]);
-    pub const C_CROPS_CARROT: Tag = (&["carrot"], &[1403u16]);
-    pub const C_CROPS_COCOA_BEAN: Tag = (&["cocoa_beans"], &[1222u16]);
-    pub const C_CROPS_MELON: Tag = (&["melon"], &[499u16]);
-    pub const C_CROPS_NETHER_WART: Tag = (&["nether_wart"], &[1293u16]);
-    pub const C_CROPS_POTATO: Tag = (&["potato"], &[1404u16]);
-    pub const C_CROPS_PUMPKIN: Tag = (&["pumpkin"], &[446u16]);
-    pub const C_CROPS_SUGAR_CANE: Tag = (&["sugar_cane"], &[339u16]);
-    pub const C_CROPS_WHEAT: Tag = (&["wheat"], &[1089u16]);
-    pub const C_DRINK_CONTAINING_BOTTLE: Tag = (
+    pub static C_CROPS_BEETROOT: Tag = Tag::new(&["beetroot"], &[1463u16]);
+    pub static C_CROPS_CACTUS: Tag = Tag::new(&["cactus"], &[429u16]);
+    pub static C_CROPS_CARROT: Tag = Tag::new(&["carrot"], &[1403u16]);
+    pub static C_CROPS_COCOA_BEAN: Tag = Tag::new(&["cocoa_beans"], &[1222u16]);
+    pub static C_CROPS_MELON: Tag = Tag::new(&["melon"], &[499u16]);
+    pub static C_CROPS_NETHER_WART: Tag = Tag::new(&["nether_wart"], &[1293u16]);
+    pub static C_CROPS_POTATO: Tag = Tag::new(&["potato"], &[1404u16]);
+    pub static C_CROPS_PUMPKIN: Tag = Tag::new(&["pumpkin"], &[446u16]);
+    pub static C_CROPS_SUGAR_CANE: Tag = Tag::new(&["sugar_cane"], &[339u16]);
+    pub static C_CROPS_WHEAT: Tag = Tag::new(&["wheat"], &[1089u16]);
+    pub static C_DRINK_CONTAINING_BOTTLE: Tag = Tag::new(
         &["potion", "honey_bottle", "ominous_bottle"],
         &[1295u16, 1559u16, 1685u16],
     );
-    pub const C_DRINK_CONTAINING_BUCKET: Tag = (&["milk_bucket"], &[1158u16]);
-    pub const C_DRINKS: Tag = (
+    pub static C_DRINK_CONTAINING_BUCKET: Tag = Tag::new(&["milk_bucket"], &[1158u16]);
+    pub static C_DRINKS: Tag = Tag::new(
         &["potion", "milk_bucket", "honey_bottle", "ominous_bottle"],
         &[1295u16, 1158u16, 1559u16, 1685u16],
     );
-    pub const C_DRINKS_HONEY: Tag = (&["honey_bottle"], &[1559u16]);
-    pub const C_DRINKS_JUICE: Tag = (&[], &[]);
-    pub const C_DRINKS_MAGIC: Tag = (&["potion", "ominous_bottle"], &[1295u16, 1685u16]);
-    pub const C_DRINKS_MILK: Tag = (&["milk_bucket"], &[1158u16]);
-    pub const C_DRINKS_OMINOUS: Tag = (&["ominous_bottle"], &[1685u16]);
-    pub const C_DRINKS_WATER: Tag = (&[], &[]);
-    pub const C_DRINKS_WATERY: Tag = (&["potion"], &[1295u16]);
-    pub const C_DUSTS: Tag = (&["glowstone_dust", "redstone"], &[1213u16, 847u16]);
-    pub const C_DUSTS_GLOWSTONE: Tag = (&["glowstone_dust"], &[1213u16]);
-    pub const C_DUSTS_REDSTONE: Tag = (&["redstone"], &[847u16]);
-    pub const C_DYEABLE: Tag = (
+    pub static C_DRINKS_HONEY: Tag = Tag::new(&["honey_bottle"], &[1559u16]);
+    pub static C_DRINKS_JUICE: Tag = Tag::new(&[], &[]);
+    pub static C_DRINKS_MAGIC: Tag = Tag::new(&["potion", "ominous_bottle"], &[1295u16, 1685u16]);
+    pub static C_DRINKS_MILK: Tag = Tag::new(&["milk_bucket"], &[1158u16]);
+    pub static C_DRINKS_OMINOUS: Tag = Tag::new(&["ominous_bottle"], &[1685u16]);
+    pub static C_DRINKS_WATER: Tag = Tag::new(&[], &[]);
+    pub static C_DRINKS_WATERY: Tag = Tag::new(&["potion"], &[1295u16]);
+    pub static C_DUSTS: Tag = Tag::new(&["glowstone_dust", "redstone"], &[1213u16, 847u16]);
+    pub static C_DUSTS_GLOWSTONE: Tag = Tag::new(&["glowstone_dust"], &[1213u16]);
+    pub static C_DUSTS_REDSTONE: Tag = Tag::new(&["redstone"], &[847u16]);
+    pub static C_DYEABLE: Tag = Tag::new(
         &[
             "bundle",
             "candle",
@@ -22136,7 +22164,7 @@ pub mod Item {
             1436u16, 1027u16, 1419u16,
         ],
     );
-    pub const C_DYEABLE_DYNAMIC: Tag = (
+    pub static C_DYEABLE_DYNAMIC: Tag = Tag::new(
         &[
             "leather_helmet",
             "leather_chestplate",
@@ -22150,7 +22178,7 @@ pub mod Item {
             1091u16, 1092u16, 1093u16, 1094u16, 1436u16, 1027u16, 1419u16,
         ],
     );
-    pub const C_DYEABLE_SIMPLE: Tag = (
+    pub static C_DYEABLE_SIMPLE: Tag = Tag::new(
         &[
             "bundle",
             "candle",
@@ -22321,7 +22349,7 @@ pub mod Item {
             689u16, 690u16, 691u16, 692u16, 693u16, 694u16,
         ],
     );
-    pub const C_DYEABLE_SIMPLE_REDYEABLE: Tag = (
+    pub static C_DYEABLE_SIMPLE_REDYEABLE: Tag = Tag::new(
         &[
             "white_bed",
             "orange_bed",
@@ -22486,7 +22514,7 @@ pub mod Item {
             694u16,
         ],
     );
-    pub const C_DYEABLE_SIMPLE_UNDYED: Tag = (
+    pub static C_DYEABLE_SIMPLE_UNDYED: Tag = Tag::new(
         &[
             "bundle",
             "candle",
@@ -22497,7 +22525,7 @@ pub mod Item {
         ],
         &[1177u16, 1576u16, 243u16, 498u16, 678u16, 613u16],
     );
-    pub const C_DYED: Tag = (
+    pub static C_DYED: Tag = Tag::new(
         &[
             "white_banner",
             "white_bed",
@@ -22802,7 +22830,7 @@ pub mod Item {
             593u16, 277u16, 309u16, 293u16, 1193u16, 1209u16, 988u16,
         ],
     );
-    pub const C_DYED_BLACK: Tag = (
+    pub static C_DYED_BLACK: Tag = Tag::new(
         &[
             "black_banner",
             "black_bed",
@@ -22827,7 +22855,7 @@ pub mod Item {
             593u16, 277u16, 309u16, 293u16, 1193u16, 1209u16, 988u16,
         ],
     );
-    pub const C_DYED_BLUE: Tag = (
+    pub static C_DYED_BLUE: Tag = Tag::new(
         &[
             "blue_banner",
             "blue_bed",
@@ -22852,7 +22880,7 @@ pub mod Item {
             589u16, 273u16, 305u16, 289u16, 1189u16, 1205u16, 984u16,
         ],
     );
-    pub const C_DYED_BROWN: Tag = (
+    pub static C_DYED_BROWN: Tag = Tag::new(
         &[
             "brown_banner",
             "brown_bed",
@@ -22877,7 +22905,7 @@ pub mod Item {
             590u16, 274u16, 306u16, 290u16, 1190u16, 1206u16, 985u16,
         ],
     );
-    pub const C_DYED_CYAN: Tag = (
+    pub static C_DYED_CYAN: Tag = Tag::new(
         &[
             "cyan_banner",
             "cyan_bed",
@@ -22902,7 +22930,7 @@ pub mod Item {
             587u16, 271u16, 303u16, 287u16, 1187u16, 1203u16, 982u16,
         ],
     );
-    pub const C_DYED_GRAY: Tag = (
+    pub static C_DYED_GRAY: Tag = Tag::new(
         &[
             "gray_banner",
             "gray_bed",
@@ -22927,7 +22955,7 @@ pub mod Item {
             585u16, 269u16, 301u16, 285u16, 1185u16, 1201u16, 980u16,
         ],
     );
-    pub const C_DYED_GREEN: Tag = (
+    pub static C_DYED_GREEN: Tag = Tag::new(
         &[
             "green_banner",
             "green_bed",
@@ -22952,7 +22980,7 @@ pub mod Item {
             591u16, 275u16, 307u16, 291u16, 1191u16, 1207u16, 986u16,
         ],
     );
-    pub const C_DYED_LIGHT_BLUE: Tag = (
+    pub static C_DYED_LIGHT_BLUE: Tag = Tag::new(
         &[
             "light_blue_banner",
             "light_blue_bed",
@@ -22977,7 +23005,7 @@ pub mod Item {
             581u16, 265u16, 297u16, 281u16, 1181u16, 1197u16, 976u16,
         ],
     );
-    pub const C_DYED_LIGHT_GRAY: Tag = (
+    pub static C_DYED_LIGHT_GRAY: Tag = Tag::new(
         &[
             "light_gray_banner",
             "light_gray_bed",
@@ -23002,7 +23030,7 @@ pub mod Item {
             586u16, 270u16, 302u16, 286u16, 1186u16, 1202u16, 981u16,
         ],
     );
-    pub const C_DYED_LIME: Tag = (
+    pub static C_DYED_LIME: Tag = Tag::new(
         &[
             "lime_banner",
             "lime_bed",
@@ -23027,7 +23055,7 @@ pub mod Item {
             583u16, 267u16, 299u16, 283u16, 1183u16, 1199u16, 978u16,
         ],
     );
-    pub const C_DYED_MAGENTA: Tag = (
+    pub static C_DYED_MAGENTA: Tag = Tag::new(
         &[
             "magenta_banner",
             "magenta_bed",
@@ -23052,7 +23080,7 @@ pub mod Item {
             580u16, 264u16, 296u16, 280u16, 1180u16, 1196u16, 975u16,
         ],
     );
-    pub const C_DYED_ORANGE: Tag = (
+    pub static C_DYED_ORANGE: Tag = Tag::new(
         &[
             "orange_banner",
             "orange_bed",
@@ -23077,7 +23105,7 @@ pub mod Item {
             579u16, 263u16, 295u16, 279u16, 1179u16, 1195u16, 974u16,
         ],
     );
-    pub const C_DYED_PINK: Tag = (
+    pub static C_DYED_PINK: Tag = Tag::new(
         &[
             "pink_banner",
             "pink_bed",
@@ -23102,7 +23130,7 @@ pub mod Item {
             584u16, 268u16, 300u16, 284u16, 1184u16, 1200u16, 979u16,
         ],
     );
-    pub const C_DYED_PURPLE: Tag = (
+    pub static C_DYED_PURPLE: Tag = Tag::new(
         &[
             "purple_banner",
             "purple_bed",
@@ -23127,7 +23155,7 @@ pub mod Item {
             588u16, 272u16, 304u16, 288u16, 1188u16, 1204u16, 983u16,
         ],
     );
-    pub const C_DYED_RED: Tag = (
+    pub static C_DYED_RED: Tag = Tag::new(
         &[
             "red_banner",
             "red_bed",
@@ -23152,7 +23180,7 @@ pub mod Item {
             592u16, 276u16, 308u16, 292u16, 1192u16, 1208u16, 987u16,
         ],
     );
-    pub const C_DYED_WHITE: Tag = (
+    pub static C_DYED_WHITE: Tag = Tag::new(
         &[
             "white_banner",
             "white_bed",
@@ -23177,7 +23205,7 @@ pub mod Item {
             578u16, 262u16, 294u16, 278u16, 1178u16, 1194u16, 973u16,
         ],
     );
-    pub const C_DYED_YELLOW: Tag = (
+    pub static C_DYED_YELLOW: Tag = Tag::new(
         &[
             "yellow_banner",
             "yellow_bed",
@@ -23202,7 +23230,7 @@ pub mod Item {
             582u16, 266u16, 298u16, 282u16, 1182u16, 1198u16, 977u16,
         ],
     );
-    pub const C_DYES: Tag = (
+    pub static C_DYES: Tag = Tag::new(
         &[
             "white_dye",
             "orange_dye",
@@ -23226,27 +23254,27 @@ pub mod Item {
             1232u16, 1233u16, 1234u16, 1235u16, 1236u16, 1237u16, 1238u16,
         ],
     );
-    pub const C_DYES_BLACK: Tag = (&["black_dye"], &[1238u16]);
-    pub const C_DYES_BLUE: Tag = (&["blue_dye"], &[1234u16]);
-    pub const C_DYES_BROWN: Tag = (&["brown_dye"], &[1235u16]);
-    pub const C_DYES_CYAN: Tag = (&["cyan_dye"], &[1232u16]);
-    pub const C_DYES_GRAY: Tag = (&["gray_dye"], &[1230u16]);
-    pub const C_DYES_GREEN: Tag = (&["green_dye"], &[1236u16]);
-    pub const C_DYES_LIGHT_BLUE: Tag = (&["light_blue_dye"], &[1226u16]);
-    pub const C_DYES_LIGHT_GRAY: Tag = (&["light_gray_dye"], &[1231u16]);
-    pub const C_DYES_LIME: Tag = (&["lime_dye"], &[1228u16]);
-    pub const C_DYES_MAGENTA: Tag = (&["magenta_dye"], &[1225u16]);
-    pub const C_DYES_ORANGE: Tag = (&["orange_dye"], &[1224u16]);
-    pub const C_DYES_PINK: Tag = (&["pink_dye"], &[1229u16]);
-    pub const C_DYES_PURPLE: Tag = (&["purple_dye"], &[1233u16]);
-    pub const C_DYES_RED: Tag = (&["red_dye"], &[1237u16]);
-    pub const C_DYES_WHITE: Tag = (&["white_dye"], &[1223u16]);
-    pub const C_DYES_YELLOW: Tag = (&["yellow_dye"], &[1227u16]);
-    pub const C_EGGS: Tag = (
+    pub static C_DYES_BLACK: Tag = Tag::new(&["black_dye"], &[1238u16]);
+    pub static C_DYES_BLUE: Tag = Tag::new(&["blue_dye"], &[1234u16]);
+    pub static C_DYES_BROWN: Tag = Tag::new(&["brown_dye"], &[1235u16]);
+    pub static C_DYES_CYAN: Tag = Tag::new(&["cyan_dye"], &[1232u16]);
+    pub static C_DYES_GRAY: Tag = Tag::new(&["gray_dye"], &[1230u16]);
+    pub static C_DYES_GREEN: Tag = Tag::new(&["green_dye"], &[1236u16]);
+    pub static C_DYES_LIGHT_BLUE: Tag = Tag::new(&["light_blue_dye"], &[1226u16]);
+    pub static C_DYES_LIGHT_GRAY: Tag = Tag::new(&["light_gray_dye"], &[1231u16]);
+    pub static C_DYES_LIME: Tag = Tag::new(&["lime_dye"], &[1228u16]);
+    pub static C_DYES_MAGENTA: Tag = Tag::new(&["magenta_dye"], &[1225u16]);
+    pub static C_DYES_ORANGE: Tag = Tag::new(&["orange_dye"], &[1224u16]);
+    pub static C_DYES_PINK: Tag = Tag::new(&["pink_dye"], &[1229u16]);
+    pub static C_DYES_PURPLE: Tag = Tag::new(&["purple_dye"], &[1233u16]);
+    pub static C_DYES_RED: Tag = Tag::new(&["red_dye"], &[1237u16]);
+    pub static C_DYES_WHITE: Tag = Tag::new(&["white_dye"], &[1223u16]);
+    pub static C_DYES_YELLOW: Tag = Tag::new(&["yellow_dye"], &[1227u16]);
+    pub static C_EGGS: Tag = Tag::new(
         &["egg", "brown_egg", "blue_egg"],
         &[1172u16, 1174u16, 1173u16],
     );
-    pub const C_ENCHANTABLES: Tag = (
+    pub static C_ENCHANTABLES: Tag = Tag::new(
         &[
             "leather_boots",
             "copper_boots",
@@ -23355,10 +23383,10 @@ pub mod Item {
             1175u16,
         ],
     );
-    pub const C_END_STONES: Tag = (&["end_stone"], &[526u16]);
-    pub const C_ENDER_PEARLS: Tag = (&["ender_pearl"], &[1289u16]);
-    pub const C_FEATHERS: Tag = (&["feather"], &[1086u16]);
-    pub const C_FENCE_GATES: Tag = (
+    pub static C_END_STONES: Tag = Tag::new(&["end_stone"], &[526u16]);
+    pub static C_ENDER_PEARLS: Tag = Tag::new(&["ender_pearl"], &[1289u16]);
+    pub static C_FEATHERS: Tag = Tag::new(&["feather"], &[1086u16]);
+    pub static C_FENCE_GATES: Tag = Tag::new(
         &[
             "oak_fence_gate",
             "spruce_fence_gate",
@@ -23378,7 +23406,7 @@ pub mod Item {
             962u16,
         ],
     );
-    pub const C_FENCE_GATES_WOODEN: Tag = (
+    pub static C_FENCE_GATES_WOODEN: Tag = Tag::new(
         &[
             "oak_fence_gate",
             "spruce_fence_gate",
@@ -23398,7 +23426,7 @@ pub mod Item {
             962u16,
         ],
     );
-    pub const C_FENCES: Tag = (
+    pub static C_FENCES: Tag = Tag::new(
         &[
             "oak_fence",
             "spruce_fence",
@@ -23419,8 +23447,8 @@ pub mod Item {
             440u16, 517u16,
         ],
     );
-    pub const C_FENCES_NETHER_BRICK: Tag = (&["nether_brick_fence"], &[517u16]);
-    pub const C_FENCES_WOODEN: Tag = (
+    pub static C_FENCES_NETHER_BRICK: Tag = Tag::new(&["nether_brick_fence"], &[517u16]);
+    pub static C_FENCES_WOODEN: Tag = Tag::new(
         &[
             "oak_fence",
             "spruce_fence",
@@ -23440,8 +23468,8 @@ pub mod Item {
             440u16,
         ],
     );
-    pub const C_FERTILIZERS: Tag = (&["bone_meal"], &[1239u16]);
-    pub const C_FLOWERS: Tag = (
+    pub static C_FERTILIZERS: Tag = Tag::new(&["bone_meal"], &[1239u16]);
+    pub static C_FLOWERS: Tag = Tag::new(
         &[
             "cherry_leaves",
             "flowering_azalea_leaves",
@@ -23480,7 +23508,7 @@ pub mod Item {
             326u16, 312u16, 313u16, 621u16, 622u16, 624u16, 623u16, 327u16,
         ],
     );
-    pub const C_FLOWERS_SMALL: Tag = (
+    pub static C_FLOWERS_SMALL: Tag = Tag::new(
         &[
             "dandelion",
             "poppy",
@@ -23504,11 +23532,11 @@ pub mod Item {
             324u16, 325u16, 326u16, 312u16, 313u16,
         ],
     );
-    pub const C_FLOWERS_TALL: Tag = (
+    pub static C_FLOWERS_TALL: Tag = Tag::new(
         &["sunflower", "lilac", "peony", "rose_bush", "pitcher_plant"],
         &[621u16, 622u16, 624u16, 623u16, 327u16],
     );
-    pub const C_FOODS: Tag = (
+    pub static C_FOODS: Tag = Tag::new(
         &[
             "baked_potato",
             "pumpkin_pie",
@@ -23561,11 +23589,13 @@ pub mod Item {
             1427u16, 1518u16, 1242u16, 1406u16, 1296u16, 1288u16,
         ],
     );
-    pub const C_FOODS_BERRY: Tag = (&["sweet_berries", "glow_berries"], &[1551u16, 1552u16]);
-    pub const C_FOODS_BREAD: Tag = (&["bread"], &[1090u16]);
-    pub const C_FOODS_CANDY: Tag = (&[], &[]);
-    pub const C_FOODS_COOKED_FISH: Tag = (&["cooked_cod", "cooked_salmon"], &[1218u16, 1219u16]);
-    pub const C_FOODS_COOKED_MEAT: Tag = (
+    pub static C_FOODS_BERRY: Tag =
+        Tag::new(&["sweet_berries", "glow_berries"], &[1551u16, 1552u16]);
+    pub static C_FOODS_BREAD: Tag = Tag::new(&["bread"], &[1090u16]);
+    pub static C_FOODS_CANDY: Tag = Tag::new(&[], &[]);
+    pub static C_FOODS_COOKED_FISH: Tag =
+        Tag::new(&["cooked_cod", "cooked_salmon"], &[1218u16, 1219u16]);
+    pub static C_FOODS_COOKED_MEAT: Tag = Tag::new(
         &[
             "cooked_beef",
             "cooked_porkchop",
@@ -23575,10 +23605,10 @@ pub mod Item {
         ],
         &[1285u16, 1121u16, 1287u16, 1426u16, 1441u16],
     );
-    pub const C_FOODS_COOKIE: Tag = (&["cookie"], &[1260u16]);
-    pub const C_FOODS_DOUGH: Tag = (&[], &[]);
-    pub const C_FOODS_EDIBLE_WHEN_PLACED: Tag = (&["cake"], &[1242u16]);
-    pub const C_FOODS_FOOD_POISONING: Tag = (
+    pub static C_FOODS_COOKIE: Tag = Tag::new(&["cookie"], &[1260u16]);
+    pub static C_FOODS_DOUGH: Tag = Tag::new(&[], &[]);
+    pub static C_FOODS_EDIBLE_WHEN_PLACED: Tag = Tag::new(&["cake"], &[1242u16]);
+    pub static C_FOODS_FOOD_POISONING: Tag = Tag::new(
         &[
             "poisonous_potato",
             "pufferfish",
@@ -23588,7 +23618,7 @@ pub mod Item {
         ],
         &[1406u16, 1217u16, 1296u16, 1286u16, 1288u16],
     );
-    pub const C_FOODS_FRUIT: Tag = (
+    pub static C_FOODS_FRUIT: Tag = Tag::new(
         &[
             "apple",
             "golden_apple",
@@ -23598,20 +23628,20 @@ pub mod Item {
         ],
         &[1030u16, 1123u16, 1124u16, 1459u16, 1280u16],
     );
-    pub const C_FOODS_GOLDEN: Tag = (
+    pub static C_FOODS_GOLDEN: Tag = Tag::new(
         &["golden_apple", "enchanted_golden_apple", "golden_carrot"],
         &[1123u16, 1124u16, 1408u16],
     );
-    pub const C_FOODS_PIE: Tag = (&["pumpkin_pie"], &[1417u16]);
-    pub const C_FOODS_RAW_FISH: Tag = (
+    pub static C_FOODS_PIE: Tag = Tag::new(&["pumpkin_pie"], &[1417u16]);
+    pub static C_FOODS_RAW_FISH: Tag = Tag::new(
         &["cod", "salmon", "tropical_fish", "pufferfish"],
         &[1214u16, 1215u16, 1216u16, 1217u16],
     );
-    pub const C_FOODS_RAW_MEAT: Tag = (
+    pub static C_FOODS_RAW_MEAT: Tag = Tag::new(
         &["beef", "porkchop", "chicken", "rabbit", "mutton"],
         &[1284u16, 1120u16, 1286u16, 1425u16, 1440u16],
     );
-    pub const C_FOODS_SOUP: Tag = (
+    pub static C_FOODS_SOUP: Tag = Tag::new(
         &[
             "beetroot_soup",
             "mushroom_stew",
@@ -23620,11 +23650,11 @@ pub mod Item {
         ],
         &[1465u16, 1084u16, 1427u16, 1518u16],
     );
-    pub const C_FOODS_VEGETABLE: Tag = (
+    pub static C_FOODS_VEGETABLE: Tag = Tag::new(
         &["carrot", "golden_carrot", "potato", "beetroot"],
         &[1403u16, 1408u16, 1404u16, 1463u16],
     );
-    pub const C_FROGLIGHTS: Tag = (
+    pub static C_FROGLIGHTS: Tag = Tag::new(
         &[
             "ochre_froglight",
             "pearlescent_froglight",
@@ -23632,7 +23662,7 @@ pub mod Item {
         ],
         &[1601u16, 1603u16, 1602u16],
     );
-    pub const C_GEMS: Tag = (
+    pub static C_GEMS: Tag = Tag::new(
         &[
             "amethyst_shard",
             "diamond",
@@ -23643,13 +23673,13 @@ pub mod Item {
         ],
         &[1039u16, 1035u16, 1036u16, 1037u16, 1424u16, 1038u16],
     );
-    pub const C_GEMS_AMETHYST: Tag = (&["amethyst_shard"], &[1039u16]);
-    pub const C_GEMS_DIAMOND: Tag = (&["diamond"], &[1035u16]);
-    pub const C_GEMS_EMERALD: Tag = (&["emerald"], &[1036u16]);
-    pub const C_GEMS_LAPIS: Tag = (&["lapis_lazuli"], &[1037u16]);
-    pub const C_GEMS_PRISMARINE: Tag = (&["prismarine_crystals"], &[1424u16]);
-    pub const C_GEMS_QUARTZ: Tag = (&["quartz"], &[1038u16]);
-    pub const C_GLASS_BLOCKS: Tag = (
+    pub static C_GEMS_AMETHYST: Tag = Tag::new(&["amethyst_shard"], &[1039u16]);
+    pub static C_GEMS_DIAMOND: Tag = Tag::new(&["diamond"], &[1035u16]);
+    pub static C_GEMS_EMERALD: Tag = Tag::new(&["emerald"], &[1036u16]);
+    pub static C_GEMS_LAPIS: Tag = Tag::new(&["lapis_lazuli"], &[1037u16]);
+    pub static C_GEMS_PRISMARINE: Tag = Tag::new(&["prismarine_crystals"], &[1424u16]);
+    pub static C_GEMS_QUARTZ: Tag = Tag::new(&["quartz"], &[1038u16]);
+    pub static C_GLASS_BLOCKS: Tag = Tag::new(
         &[
             "glass",
             "white_stained_glass",
@@ -23675,7 +23705,7 @@ pub mod Item {
             637u16, 638u16, 639u16, 640u16, 641u16, 642u16, 244u16,
         ],
     );
-    pub const C_GLASS_BLOCKS_CHEAP: Tag = (
+    pub static C_GLASS_BLOCKS_CHEAP: Tag = Tag::new(
         &[
             "glass",
             "white_stained_glass",
@@ -23700,9 +23730,9 @@ pub mod Item {
             637u16, 638u16, 639u16, 640u16, 641u16, 642u16,
         ],
     );
-    pub const C_GLASS_BLOCKS_COLORLESS: Tag = (&["glass"], &[243u16]);
-    pub const C_GLASS_BLOCKS_TINTED: Tag = (&["tinted_glass"], &[244u16]);
-    pub const C_GLASS_PANES: Tag = (
+    pub static C_GLASS_BLOCKS_COLORLESS: Tag = Tag::new(&["glass"], &[243u16]);
+    pub static C_GLASS_BLOCKS_TINTED: Tag = Tag::new(&["tinted_glass"], &[244u16]);
+    pub static C_GLASS_PANES: Tag = Tag::new(
         &[
             "white_stained_glass_pane",
             "orange_stained_glass_pane",
@@ -23727,8 +23757,8 @@ pub mod Item {
             654u16, 655u16, 656u16, 657u16, 658u16, 498u16,
         ],
     );
-    pub const C_GLASS_PANES_COLORLESS: Tag = (&["glass_pane"], &[498u16]);
-    pub const C_GLAZED_TERRACOTTAS: Tag = (
+    pub static C_GLASS_PANES_COLORLESS: Tag = Tag::new(&["glass_pane"], &[498u16]);
+    pub static C_GLAZED_TERRACOTTAS: Tag = Tag::new(
         &[
             "white_glazed_terracotta",
             "orange_glazed_terracotta",
@@ -23752,10 +23782,10 @@ pub mod Item {
             706u16, 707u16, 708u16, 709u16, 710u16,
         ],
     );
-    pub const C_GRAVELS: Tag = (&["gravel"], &[104u16]);
-    pub const C_GUNPOWDERS: Tag = (&["gunpowder"], &[1087u16]);
-    pub const C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = (&[], &[]);
-    pub const C_INGOTS: Tag = (
+    pub static C_GRAVELS: Tag = Tag::new(&["gravel"], &[104u16]);
+    pub static C_GUNPOWDERS: Tag = Tag::new(&["gunpowder"], &[1087u16]);
+    pub static C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = Tag::new(&[], &[]);
+    pub static C_INGOTS: Tag = Tag::new(
         &[
             "copper_ingot",
             "iron_ingot",
@@ -23764,16 +23794,16 @@ pub mod Item {
         ],
         &[1043u16, 1041u16, 1045u16, 1046u16],
     );
-    pub const C_INGOTS_COPPER: Tag = (&["copper_ingot"], &[1043u16]);
-    pub const C_INGOTS_GOLD: Tag = (&["gold_ingot"], &[1045u16]);
-    pub const C_INGOTS_IRON: Tag = (&["iron_ingot"], &[1041u16]);
-    pub const C_INGOTS_NETHERITE: Tag = (&["netherite_ingot"], &[1046u16]);
-    pub const C_LEATHERS: Tag = (&["leather"], &[1157u16]);
-    pub const C_MUSHROOMS: Tag = (
+    pub static C_INGOTS_COPPER: Tag = Tag::new(&["copper_ingot"], &[1043u16]);
+    pub static C_INGOTS_GOLD: Tag = Tag::new(&["gold_ingot"], &[1045u16]);
+    pub static C_INGOTS_IRON: Tag = Tag::new(&["iron_ingot"], &[1041u16]);
+    pub static C_INGOTS_NETHERITE: Tag = Tag::new(&["netherite_ingot"], &[1046u16]);
+    pub static C_LEATHERS: Tag = Tag::new(&["leather"], &[1157u16]);
+    pub static C_MUSHROOMS: Tag = Tag::new(
         &["brown_mushroom", "red_mushroom", "shelf_mushroom"],
         &[329u16, 330u16, 331u16],
     );
-    pub const C_MUSIC_DISCS: Tag = (
+    pub static C_MUSIC_DISCS: Tag = Tag::new(
         &[
             "music_disc_13",
             "music_disc_cat",
@@ -23804,7 +23834,7 @@ pub mod Item {
             1506u16, 1507u16, 1494u16, 1488u16,
         ],
     );
-    pub const C_NATURAL_LOGS: Tag = (
+    pub static C_NATURAL_LOGS: Tag = Tag::new(
         &[
             "acacia_log",
             "bamboo_block",
@@ -23825,8 +23855,9 @@ pub mod Item {
             187u16, 188u16,
         ],
     );
-    pub const C_NATURAL_LOGS_NETHER: Tag = (&["crimson_stem", "warped_stem"], &[187u16, 188u16]);
-    pub const C_NATURAL_LOGS_OVERWORLD: Tag = (
+    pub static C_NATURAL_LOGS_NETHER: Tag =
+        Tag::new(&["crimson_stem", "warped_stem"], &[187u16, 188u16]);
+    pub static C_NATURAL_LOGS_OVERWORLD: Tag = Tag::new(
         &[
             "acacia_log",
             "bamboo_block",
@@ -23844,7 +23875,7 @@ pub mod Item {
             179u16, 189u16, 177u16, 180u16, 182u16, 178u16, 183u16, 175u16, 181u16, 176u16, 184u16,
         ],
     );
-    pub const C_NATURAL_WOODS: Tag = (
+    pub static C_NATURAL_WOODS: Tag = Tag::new(
         &[
             "acacia_wood",
             "birch_wood",
@@ -23864,22 +23895,22 @@ pub mod Item {
             226u16,
         ],
     );
-    pub const C_NETHER_STARS: Tag = (&["nether_star"], &[1416u16]);
-    pub const C_NETHERRACKS: Tag = (&["netherrack"], &[449u16]);
-    pub const C_NUGGETS: Tag = (
+    pub static C_NETHER_STARS: Tag = Tag::new(&["nether_star"], &[1416u16]);
+    pub static C_NETHERRACKS: Tag = Tag::new(&["netherrack"], &[449u16]);
+    pub static C_NUGGETS: Tag = Tag::new(
         &["copper_nugget", "iron_nugget", "gold_nugget"],
         &[1482u16, 1481u16, 1292u16],
     );
-    pub const C_NUGGETS_COPPER: Tag = (&["copper_nugget"], &[1482u16]);
-    pub const C_NUGGETS_GOLD: Tag = (&["gold_nugget"], &[1292u16]);
-    pub const C_NUGGETS_IRON: Tag = (&["iron_nugget"], &[1481u16]);
-    pub const C_OBSIDIANS: Tag = (&["obsidian", "crying_obsidian"], &[406u16, 1562u16]);
-    pub const C_OBSIDIANS_CRYING: Tag = (&["crying_obsidian"], &[1562u16]);
-    pub const C_OBSIDIANS_NORMAL: Tag = (&["obsidian"], &[406u16]);
-    pub const C_ORE_BEARING_GROUND_DEEPSLATE: Tag = (&["deepslate"], &[8u16]);
-    pub const C_ORE_BEARING_GROUND_NETHERRACK: Tag = (&["netherrack"], &[449u16]);
-    pub const C_ORE_BEARING_GROUND_STONE: Tag = (&["stone"], &[1u16]);
-    pub const C_ORE_RATES_DENSE: Tag = (
+    pub static C_NUGGETS_COPPER: Tag = Tag::new(&["copper_nugget"], &[1482u16]);
+    pub static C_NUGGETS_GOLD: Tag = Tag::new(&["gold_nugget"], &[1292u16]);
+    pub static C_NUGGETS_IRON: Tag = Tag::new(&["iron_nugget"], &[1481u16]);
+    pub static C_OBSIDIANS: Tag = Tag::new(&["obsidian", "crying_obsidian"], &[406u16, 1562u16]);
+    pub static C_OBSIDIANS_CRYING: Tag = Tag::new(&["crying_obsidian"], &[1562u16]);
+    pub static C_OBSIDIANS_NORMAL: Tag = Tag::new(&["obsidian"], &[406u16]);
+    pub static C_ORE_BEARING_GROUND_DEEPSLATE: Tag = Tag::new(&["deepslate"], &[8u16]);
+    pub static C_ORE_BEARING_GROUND_NETHERRACK: Tag = Tag::new(&["netherrack"], &[449u16]);
+    pub static C_ORE_BEARING_GROUND_STONE: Tag = Tag::new(&["stone"], &[1u16]);
+    pub static C_ORE_RATES_DENSE: Tag = Tag::new(
         &[
             "copper_ore",
             "deepslate_copper_ore",
@@ -23890,7 +23921,7 @@ pub mod Item {
         ],
         &[109u16, 110u16, 118u16, 114u16, 117u16, 113u16],
     );
-    pub const C_ORE_RATES_SINGULAR: Tag = (
+    pub static C_ORE_RATES_SINGULAR: Tag = Tag::new(
         &[
             "ancient_debris",
             "coal_ore",
@@ -23910,8 +23941,8 @@ pub mod Item {
             122u16,
         ],
     );
-    pub const C_ORE_RATES_SPARSE: Tag = (&["nether_gold_ore"], &[121u16]);
-    pub const C_ORES: Tag = (
+    pub static C_ORE_RATES_SPARSE: Tag = Tag::new(&["nether_gold_ore"], &[121u16]);
+    pub static C_ORES: Tag = Tag::new(
         &[
             "coal_ore",
             "deepslate_coal_ore",
@@ -23938,23 +23969,27 @@ pub mod Item {
             107u16, 108u16, 117u16, 118u16, 123u16, 113u16, 114u16, 122u16,
         ],
     );
-    pub const C_ORES_COAL: Tag = (&["coal_ore", "deepslate_coal_ore"], &[105u16, 106u16]);
-    pub const C_ORES_COPPER: Tag = (&["copper_ore", "deepslate_copper_ore"], &[109u16, 110u16]);
-    pub const C_ORES_DIAMOND: Tag = (&["diamond_ore", "deepslate_diamond_ore"], &[119u16, 120u16]);
-    pub const C_ORES_EMERALD: Tag = (&["emerald_ore", "deepslate_emerald_ore"], &[115u16, 116u16]);
-    pub const C_ORES_GOLD: Tag = (
+    pub static C_ORES_COAL: Tag = Tag::new(&["coal_ore", "deepslate_coal_ore"], &[105u16, 106u16]);
+    pub static C_ORES_COPPER: Tag =
+        Tag::new(&["copper_ore", "deepslate_copper_ore"], &[109u16, 110u16]);
+    pub static C_ORES_DIAMOND: Tag =
+        Tag::new(&["diamond_ore", "deepslate_diamond_ore"], &[119u16, 120u16]);
+    pub static C_ORES_EMERALD: Tag =
+        Tag::new(&["emerald_ore", "deepslate_emerald_ore"], &[115u16, 116u16]);
+    pub static C_ORES_GOLD: Tag = Tag::new(
         &["gold_ore", "nether_gold_ore", "deepslate_gold_ore"],
         &[111u16, 121u16, 112u16],
     );
-    pub const C_ORES_IRON: Tag = (&["iron_ore", "deepslate_iron_ore"], &[107u16, 108u16]);
-    pub const C_ORES_LAPIS: Tag = (&["lapis_ore", "deepslate_lapis_ore"], &[117u16, 118u16]);
-    pub const C_ORES_NETHERITE_SCRAP: Tag = (&["ancient_debris"], &[123u16]);
-    pub const C_ORES_QUARTZ: Tag = (&["nether_quartz_ore"], &[122u16]);
-    pub const C_ORES_REDSTONE: Tag = (
+    pub static C_ORES_IRON: Tag = Tag::new(&["iron_ore", "deepslate_iron_ore"], &[107u16, 108u16]);
+    pub static C_ORES_LAPIS: Tag =
+        Tag::new(&["lapis_ore", "deepslate_lapis_ore"], &[117u16, 118u16]);
+    pub static C_ORES_NETHERITE_SCRAP: Tag = Tag::new(&["ancient_debris"], &[123u16]);
+    pub static C_ORES_QUARTZ: Tag = Tag::new(&["nether_quartz_ore"], &[122u16]);
+    pub static C_ORES_REDSTONE: Tag = Tag::new(
         &["redstone_ore", "deepslate_redstone_ore"],
         &[113u16, 114u16],
     );
-    pub const C_ORES_IN_GROUND_DEEPSLATE: Tag = (
+    pub static C_ORES_IN_GROUND_DEEPSLATE: Tag = Tag::new(
         &[
             "deepslate_coal_ore",
             "deepslate_copper_ore",
@@ -23969,9 +24004,9 @@ pub mod Item {
             106u16, 110u16, 120u16, 116u16, 112u16, 108u16, 118u16, 114u16,
         ],
     );
-    pub const C_ORES_IN_GROUND_NETHERRACK: Tag =
-        (&["nether_gold_ore", "nether_quartz_ore"], &[121u16, 122u16]);
-    pub const C_ORES_IN_GROUND_STONE: Tag = (
+    pub static C_ORES_IN_GROUND_NETHERRACK: Tag =
+        Tag::new(&["nether_gold_ore", "nether_quartz_ore"], &[121u16, 122u16]);
+    pub static C_ORES_IN_GROUND_STONE: Tag = Tag::new(
         &[
             "coal_ore",
             "copper_ore",
@@ -23986,42 +24021,43 @@ pub mod Item {
             105u16, 109u16, 119u16, 115u16, 111u16, 107u16, 117u16, 113u16,
         ],
     );
-    pub const C_PLAYER_WORKSTATIONS_CRAFTING_TABLES: Tag = (&["crafting_table"], &[417u16]);
-    pub const C_PLAYER_WORKSTATIONS_FURNACES: Tag = (&["furnace"], &[419u16]);
-    pub const C_POTIONS: Tag = (
+    pub static C_PLAYER_WORKSTATIONS_CRAFTING_TABLES: Tag =
+        Tag::new(&["crafting_table"], &[417u16]);
+    pub static C_PLAYER_WORKSTATIONS_FURNACES: Tag = Tag::new(&["furnace"], &[419u16]);
+    pub static C_POTIONS: Tag = Tag::new(
         &["potion", "splash_potion", "lingering_potion"],
         &[1295u16, 1467u16, 1470u16],
     );
-    pub const C_POTIONS_BOTTLE: Tag = (
+    pub static C_POTIONS_BOTTLE: Tag = Tag::new(
         &["potion", "splash_potion", "lingering_potion"],
         &[1295u16, 1467u16, 1470u16],
     );
-    pub const C_PUMPKINS: Tag = (
+    pub static C_PUMPKINS: Tag = Tag::new(
         &["pumpkin", "carved_pumpkin", "jack_o_lantern"],
         &[446u16, 447u16, 448u16],
     );
-    pub const C_PUMPKINS_CARVED: Tag = (&["carved_pumpkin"], &[447u16]);
-    pub const C_PUMPKINS_JACK_O_LANTERNS: Tag = (&["jack_o_lantern"], &[448u16]);
-    pub const C_PUMPKINS_NORMAL: Tag = (&["pumpkin"], &[446u16]);
-    pub const C_RAW_MATERIALS: Tag = (
+    pub static C_PUMPKINS_CARVED: Tag = Tag::new(&["carved_pumpkin"], &[447u16]);
+    pub static C_PUMPKINS_JACK_O_LANTERNS: Tag = Tag::new(&["jack_o_lantern"], &[448u16]);
+    pub static C_PUMPKINS_NORMAL: Tag = Tag::new(&["pumpkin"], &[446u16]);
+    pub static C_RAW_MATERIALS: Tag = Tag::new(
         &["raw_copper", "raw_gold", "raw_iron"],
         &[1042u16, 1044u16, 1040u16],
     );
-    pub const C_RAW_MATERIALS_COPPER: Tag = (&["raw_copper"], &[1042u16]);
-    pub const C_RAW_MATERIALS_GOLD: Tag = (&["raw_gold"], &[1044u16]);
-    pub const C_RAW_MATERIALS_IRON: Tag = (&["raw_iron"], &[1040u16]);
-    pub const C_RODS: Tag = (
+    pub static C_RAW_MATERIALS_COPPER: Tag = Tag::new(&["raw_copper"], &[1042u16]);
+    pub static C_RAW_MATERIALS_GOLD: Tag = Tag::new(&["raw_gold"], &[1044u16]);
+    pub static C_RAW_MATERIALS_IRON: Tag = Tag::new(&["raw_iron"], &[1040u16]);
+    pub static C_RODS: Tag = Tag::new(
         &["stick", "blaze_rod", "breeze_rod"],
         &[1083u16, 1290u16, 1398u16],
     );
-    pub const C_RODS_BLAZE: Tag = (&["blaze_rod"], &[1290u16]);
-    pub const C_RODS_BREEZE: Tag = (&["breeze_rod"], &[1398u16]);
-    pub const C_RODS_WOODEN: Tag = (&["stick"], &[1083u16]);
-    pub const C_ROPES: Tag = (&[], &[]);
-    pub const C_SANDS: Tag = (&["sand", "red_sand"], &[100u16, 103u16]);
-    pub const C_SANDS_COLORLESS: Tag = (&["sand"], &[100u16]);
-    pub const C_SANDS_RED: Tag = (&["red_sand"], &[103u16]);
-    pub const C_SANDSTONE_BLOCKS: Tag = (
+    pub static C_RODS_BLAZE: Tag = Tag::new(&["blaze_rod"], &[1290u16]);
+    pub static C_RODS_BREEZE: Tag = Tag::new(&["breeze_rod"], &[1398u16]);
+    pub static C_RODS_WOODEN: Tag = Tag::new(&["stick"], &[1083u16]);
+    pub static C_ROPES: Tag = Tag::new(&[], &[]);
+    pub static C_SANDS: Tag = Tag::new(&["sand", "red_sand"], &[100u16, 103u16]);
+    pub static C_SANDS_COLORLESS: Tag = Tag::new(&["sand"], &[100u16]);
+    pub static C_SANDS_RED: Tag = Tag::new(&["red_sand"], &[103u16]);
+    pub static C_SANDSTONE_BLOCKS: Tag = Tag::new(
         &[
             "sandstone",
             "cut_sandstone",
@@ -24036,7 +24072,7 @@ pub mod Item {
             246u16, 248u16, 386u16, 247u16, 666u16, 668u16, 385u16, 667u16,
         ],
     );
-    pub const C_SANDSTONE_RED_BLOCKS: Tag = (
+    pub static C_SANDSTONE_RED_BLOCKS: Tag = Tag::new(
         &[
             "red_sandstone",
             "cut_red_sandstone",
@@ -24045,7 +24081,7 @@ pub mod Item {
         ],
         &[666u16, 668u16, 385u16, 667u16],
     );
-    pub const C_SANDSTONE_RED_SLABS: Tag = (
+    pub static C_SANDSTONE_RED_SLABS: Tag = Tag::new(
         &[
             "red_sandstone_slab",
             "cut_red_sandstone_slab",
@@ -24053,11 +24089,11 @@ pub mod Item {
         ],
         &[378u16, 379u16, 830u16],
     );
-    pub const C_SANDSTONE_RED_STAIRS: Tag = (
+    pub static C_SANDSTONE_RED_STAIRS: Tag = Tag::new(
         &["red_sandstone_stairs", "smooth_red_sandstone_stairs"],
         &[669u16, 812u16],
     );
-    pub const C_SANDSTONE_SLABS: Tag = (
+    pub static C_SANDSTONE_SLABS: Tag = Tag::new(
         &[
             "sandstone_slab",
             "cut_sandstone_slab",
@@ -24068,7 +24104,7 @@ pub mod Item {
         ],
         &[369u16, 370u16, 835u16, 378u16, 379u16, 830u16],
     );
-    pub const C_SANDSTONE_STAIRS: Tag = (
+    pub static C_SANDSTONE_STAIRS: Tag = Tag::new(
         &[
             "sandstone_stairs",
             "smooth_sandstone_stairs",
@@ -24077,7 +24113,7 @@ pub mod Item {
         ],
         &[529u16, 818u16, 669u16, 812u16],
     );
-    pub const C_SANDSTONE_UNCOLORED_BLOCKS: Tag = (
+    pub static C_SANDSTONE_UNCOLORED_BLOCKS: Tag = Tag::new(
         &[
             "sandstone",
             "cut_sandstone",
@@ -24086,7 +24122,7 @@ pub mod Item {
         ],
         &[246u16, 248u16, 386u16, 247u16],
     );
-    pub const C_SANDSTONE_UNCOLORED_SLABS: Tag = (
+    pub static C_SANDSTONE_UNCOLORED_SLABS: Tag = Tag::new(
         &[
             "sandstone_slab",
             "cut_sandstone_slab",
@@ -24094,11 +24130,11 @@ pub mod Item {
         ],
         &[369u16, 370u16, 835u16],
     );
-    pub const C_SANDSTONE_UNCOLORED_STAIRS: Tag = (
+    pub static C_SANDSTONE_UNCOLORED_STAIRS: Tag = Tag::new(
         &["sandstone_stairs", "smooth_sandstone_stairs"],
         &[529u16, 818u16],
     );
-    pub const C_SEEDS: Tag = (
+    pub static C_SEEDS: Tag = Tag::new(
         &[
             "beetroot_seeds",
             "melon_seeds",
@@ -24109,13 +24145,13 @@ pub mod Item {
         ],
         &[1464u16, 1283u16, 1282u16, 1461u16, 1462u16, 1088u16],
     );
-    pub const C_SEEDS_BEETROOT: Tag = (&["beetroot_seeds"], &[1464u16]);
-    pub const C_SEEDS_MELON: Tag = (&["melon_seeds"], &[1283u16]);
-    pub const C_SEEDS_PITCHER_PLANT: Tag = (&["pitcher_pod"], &[1462u16]);
-    pub const C_SEEDS_PUMPKIN: Tag = (&["pumpkin_seeds"], &[1282u16]);
-    pub const C_SEEDS_TORCHFLOWER: Tag = (&["torchflower_seeds"], &[1461u16]);
-    pub const C_SEEDS_WHEAT: Tag = (&["wheat_seeds"], &[1088u16]);
-    pub const C_SHULKER_BOXES: Tag = (
+    pub static C_SEEDS_BEETROOT: Tag = Tag::new(&["beetroot_seeds"], &[1464u16]);
+    pub static C_SEEDS_MELON: Tag = Tag::new(&["melon_seeds"], &[1283u16]);
+    pub static C_SEEDS_PITCHER_PLANT: Tag = Tag::new(&["pitcher_pod"], &[1462u16]);
+    pub static C_SEEDS_PUMPKIN: Tag = Tag::new(&["pumpkin_seeds"], &[1282u16]);
+    pub static C_SEEDS_TORCHFLOWER: Tag = Tag::new(&["torchflower_seeds"], &[1461u16]);
+    pub static C_SEEDS_WHEAT: Tag = Tag::new(&["wheat_seeds"], &[1088u16]);
+    pub static C_SHULKER_BOXES: Tag = Tag::new(
         &[
             "shulker_box",
             "white_shulker_box",
@@ -24140,8 +24176,8 @@ pub mod Item {
             689u16, 690u16, 691u16, 692u16, 693u16, 694u16,
         ],
     );
-    pub const C_SLIME_BALLS: Tag = (&["slime_ball"], &[1171u16]);
-    pub const C_STONES: Tag = (
+    pub static C_SLIME_BALLS: Tag = Tag::new(&["slime_ball"], &[1171u16]);
+    pub static C_STONES: Tag = Tag::new(
         &[
             "stone",
             "andesite",
@@ -24152,7 +24188,7 @@ pub mod Item {
         ],
         &[1u16, 6u16, 4u16, 2u16, 24u16, 8u16],
     );
-    pub const C_STORAGE_BLOCKS: Tag = (
+    pub static C_STORAGE_BLOCKS: Tag = Tag::new(
         &[
             "bone_block",
             "coal_block",
@@ -24177,25 +24213,25 @@ pub mod Item {
             126u16, 127u16, 125u16, 849u16, 503u16, 854u16, 596u16,
         ],
     );
-    pub const C_STORAGE_BLOCKS_BONE_MEAL: Tag = (&["bone_block"], &[676u16]);
-    pub const C_STORAGE_BLOCKS_COAL: Tag = (&["coal_block"], &[124u16]);
-    pub const C_STORAGE_BLOCKS_COPPER: Tag = (&["copper_block"], &[132u16]);
-    pub const C_STORAGE_BLOCKS_DIAMOND: Tag = (&["diamond_block"], &[141u16]);
-    pub const C_STORAGE_BLOCKS_DRIED_KELP: Tag = (&["dried_kelp_block"], &[1168u16]);
-    pub const C_STORAGE_BLOCKS_EMERALD: Tag = (&["emerald_block"], &[531u16]);
-    pub const C_STORAGE_BLOCKS_GOLD: Tag = (&["gold_block"], &[140u16]);
-    pub const C_STORAGE_BLOCKS_IRON: Tag = (&["iron_block"], &[131u16]);
-    pub const C_STORAGE_BLOCKS_LAPIS: Tag = (&["lapis_block"], &[245u16]);
-    pub const C_STORAGE_BLOCKS_NETHERITE: Tag = (&["netherite_block"], &[142u16]);
-    pub const C_STORAGE_BLOCKS_RAW_COPPER: Tag = (&["raw_copper_block"], &[126u16]);
-    pub const C_STORAGE_BLOCKS_RAW_GOLD: Tag = (&["raw_gold_block"], &[127u16]);
-    pub const C_STORAGE_BLOCKS_RAW_IRON: Tag = (&["raw_iron_block"], &[125u16]);
-    pub const C_STORAGE_BLOCKS_REDSTONE: Tag = (&["redstone_block"], &[849u16]);
-    pub const C_STORAGE_BLOCKS_RESIN: Tag = (&["resin_block"], &[503u16]);
-    pub const C_STORAGE_BLOCKS_SLIME: Tag = (&["slime_block"], &[854u16]);
-    pub const C_STORAGE_BLOCKS_WHEAT: Tag = (&["hay_block"], &[596u16]);
-    pub const C_STRINGS: Tag = (&["string"], &[1085u16]);
-    pub const C_STRIPPED_LOGS: Tag = (
+    pub static C_STORAGE_BLOCKS_BONE_MEAL: Tag = Tag::new(&["bone_block"], &[676u16]);
+    pub static C_STORAGE_BLOCKS_COAL: Tag = Tag::new(&["coal_block"], &[124u16]);
+    pub static C_STORAGE_BLOCKS_COPPER: Tag = Tag::new(&["copper_block"], &[132u16]);
+    pub static C_STORAGE_BLOCKS_DIAMOND: Tag = Tag::new(&["diamond_block"], &[141u16]);
+    pub static C_STORAGE_BLOCKS_DRIED_KELP: Tag = Tag::new(&["dried_kelp_block"], &[1168u16]);
+    pub static C_STORAGE_BLOCKS_EMERALD: Tag = Tag::new(&["emerald_block"], &[531u16]);
+    pub static C_STORAGE_BLOCKS_GOLD: Tag = Tag::new(&["gold_block"], &[140u16]);
+    pub static C_STORAGE_BLOCKS_IRON: Tag = Tag::new(&["iron_block"], &[131u16]);
+    pub static C_STORAGE_BLOCKS_LAPIS: Tag = Tag::new(&["lapis_block"], &[245u16]);
+    pub static C_STORAGE_BLOCKS_NETHERITE: Tag = Tag::new(&["netherite_block"], &[142u16]);
+    pub static C_STORAGE_BLOCKS_RAW_COPPER: Tag = Tag::new(&["raw_copper_block"], &[126u16]);
+    pub static C_STORAGE_BLOCKS_RAW_GOLD: Tag = Tag::new(&["raw_gold_block"], &[127u16]);
+    pub static C_STORAGE_BLOCKS_RAW_IRON: Tag = Tag::new(&["raw_iron_block"], &[125u16]);
+    pub static C_STORAGE_BLOCKS_REDSTONE: Tag = Tag::new(&["redstone_block"], &[849u16]);
+    pub static C_STORAGE_BLOCKS_RESIN: Tag = Tag::new(&["resin_block"], &[503u16]);
+    pub static C_STORAGE_BLOCKS_SLIME: Tag = Tag::new(&["slime_block"], &[854u16]);
+    pub static C_STORAGE_BLOCKS_WHEAT: Tag = Tag::new(&["hay_block"], &[596u16]);
+    pub static C_STRINGS: Tag = Tag::new(&["string"], &[1085u16]);
+    pub static C_STRIPPED_LOGS: Tag = Tag::new(
         &[
             "stripped_acacia_log",
             "stripped_bamboo_block",
@@ -24216,7 +24252,7 @@ pub mod Item {
             200u16, 201u16,
         ],
     );
-    pub const C_STRIPPED_WOODS: Tag = (
+    pub static C_STRIPPED_WOODS: Tag = Tag::new(
         &[
             "stripped_acacia_wood",
             "stripped_birch_wood",
@@ -24236,7 +24272,7 @@ pub mod Item {
             213u16,
         ],
     );
-    pub const C_TOOLS: Tag = (
+    pub static C_TOOLS: Tag = Tag::new(
         &[
             "diamond_axe",
             "stone_axe",
@@ -24299,13 +24335,13 @@ pub mod Item {
             1210u16, 1028u16, 1279u16, 1471u16, 1509u16, 1399u16,
         ],
     );
-    pub const C_TOOLS_BOW: Tag = (&["bow"], &[1031u16]);
-    pub const C_TOOLS_BRUSH: Tag = (&["brush"], &[1606u16]);
-    pub const C_TOOLS_CROSSBOW: Tag = (&["crossbow"], &[1517u16]);
-    pub const C_TOOLS_FISHING_ROD: Tag = (&["fishing_rod"], &[1210u16]);
-    pub const C_TOOLS_IGNITER: Tag = (&["flint_and_steel"], &[1028u16]);
-    pub const C_TOOLS_MACE: Tag = (&["mace"], &[1399u16]);
-    pub const C_TOOLS_MELEE_WEAPON: Tag = (
+    pub static C_TOOLS_BOW: Tag = Tag::new(&["bow"], &[1031u16]);
+    pub static C_TOOLS_BRUSH: Tag = Tag::new(&["brush"], &[1606u16]);
+    pub static C_TOOLS_CROSSBOW: Tag = Tag::new(&["crossbow"], &[1517u16]);
+    pub static C_TOOLS_FISHING_ROD: Tag = Tag::new(&["fishing_rod"], &[1210u16]);
+    pub static C_TOOLS_IGNITER: Tag = Tag::new(&["flint_and_steel"], &[1028u16]);
+    pub static C_TOOLS_MACE: Tag = Tag::new(&["mace"], &[1399u16]);
+    pub static C_TOOLS_MELEE_WEAPON: Tag = Tag::new(
         &[
             "mace",
             "trident",
@@ -24337,7 +24373,7 @@ pub mod Item {
             1474u16, 1475u16, 1476u16, 1477u16, 1478u16,
         ],
     );
-    pub const C_TOOLS_MINING_TOOL: Tag = (
+    pub static C_TOOLS_MINING_TOOL: Tag = Tag::new(
         &[
             "wooden_pickaxe",
             "stone_pickaxe",
@@ -24351,15 +24387,15 @@ pub mod Item {
             1050u16, 1060u16, 1055u16, 1065u16, 1070u16, 1075u16, 1080u16,
         ],
     );
-    pub const C_TOOLS_RANGED_WEAPON: Tag = (
+    pub static C_TOOLS_RANGED_WEAPON: Tag = Tag::new(
         &["bow", "crossbow", "trident"],
         &[1031u16, 1517u16, 1509u16],
     );
-    pub const C_TOOLS_SHEAR: Tag = (&["shears"], &[1279u16]);
-    pub const C_TOOLS_SHIELD: Tag = (&["shield"], &[1471u16]);
-    pub const C_TOOLS_TRIDENT: Tag = (&["trident"], &[1509u16]);
-    pub const C_TOOLS_WRENCH: Tag = (&[], &[]);
-    pub const C_VILLAGER_JOB_SITES: Tag = (
+    pub static C_TOOLS_SHEAR: Tag = Tag::new(&["shears"], &[1279u16]);
+    pub static C_TOOLS_SHIELD: Tag = Tag::new(&["shield"], &[1471u16]);
+    pub static C_TOOLS_TRIDENT: Tag = Tag::new(&["trident"], &[1509u16]);
+    pub static C_TOOLS_WRENCH: Tag = Tag::new(&[], &[]);
+    pub static C_VILLAGER_JOB_SITES: Tag = Tag::new(
         &[
             "barrel",
             "blast_furnace",
@@ -24380,7 +24416,7 @@ pub mod Item {
             1519u16, 1538u16, 1533u16, 1539u16,
         ],
     );
-    pub const MINECRAFT_ACACIA_LOGS: Tag = (
+    pub static MINECRAFT_ACACIA_LOGS: Tag = Tag::new(
         &[
             "acacia_log",
             "acacia_wood",
@@ -24389,16 +24425,16 @@ pub mod Item {
         ],
         &[179u16, 219u16, 194u16, 206u16],
     );
-    pub const MINECRAFT_ANVIL: Tag = (
+    pub static MINECRAFT_ANVIL: Tag = Tag::new(
         &["anvil", "chipped_anvil", "damaged_anvil"],
         &[570u16, 571u16, 572u16],
     );
-    pub const MINECRAFT_ARMADILLO_FOOD: Tag = (&["spider_eye"], &[1296u16]);
-    pub const MINECRAFT_ARROWS: Tag = (
+    pub static MINECRAFT_ARMADILLO_FOOD: Tag = Tag::new(&["spider_eye"], &[1296u16]);
+    pub static MINECRAFT_ARROWS: Tag = Tag::new(
         &["arrow", "tipped_arrow", "spectral_arrow"],
         &[1032u16, 1469u16, 1468u16],
     );
-    pub const MINECRAFT_AXES: Tag = (
+    pub static MINECRAFT_AXES: Tag = Tag::new(
         &[
             "diamond_axe",
             "stone_axe",
@@ -24412,12 +24448,12 @@ pub mod Item {
             1076u16, 1061u16, 1066u16, 1081u16, 1051u16, 1071u16, 1056u16,
         ],
     );
-    pub const MINECRAFT_AXOLOTL_FOOD: Tag = (&["tropical_fish_bucket"], &[1162u16]);
-    pub const MINECRAFT_BAMBOO_BLOCKS: Tag = (
+    pub static MINECRAFT_AXOLOTL_FOOD: Tag = Tag::new(&["tropical_fish_bucket"], &[1162u16]);
+    pub static MINECRAFT_BAMBOO_BLOCKS: Tag = Tag::new(
         &["bamboo_block", "stripped_bamboo_block"],
         &[189u16, 214u16],
     );
-    pub const MINECRAFT_BANNERS: Tag = (
+    pub static MINECRAFT_BANNERS: Tag = Tag::new(
         &[
             "white_banner",
             "orange_banner",
@@ -24441,7 +24477,7 @@ pub mod Item {
             1451u16, 1452u16, 1453u16, 1454u16, 1455u16, 1456u16, 1457u16,
         ],
     );
-    pub const MINECRAFT_BARS: Tag = (
+    pub static MINECRAFT_BARS: Tag = Tag::new(
         &[
             "iron_bars",
             "copper_bars",
@@ -24457,7 +24493,7 @@ pub mod Item {
             480u16, 481u16, 482u16, 483u16, 484u16, 485u16, 486u16, 487u16, 488u16,
         ],
     );
-    pub const MINECRAFT_BEACON_PAYMENT_ITEMS: Tag = (
+    pub static MINECRAFT_BEACON_PAYMENT_ITEMS: Tag = Tag::new(
         &[
             "netherite_ingot",
             "emerald",
@@ -24467,7 +24503,7 @@ pub mod Item {
         ],
         &[1046u16, 1036u16, 1035u16, 1045u16, 1041u16],
     );
-    pub const MINECRAFT_BEDS: Tag = (
+    pub static MINECRAFT_BEDS: Tag = Tag::new(
         &[
             "white_bed",
             "orange_bed",
@@ -24491,7 +24527,7 @@ pub mod Item {
             1252u16, 1253u16, 1254u16, 1255u16, 1256u16, 1257u16, 1258u16,
         ],
     );
-    pub const MINECRAFT_BEE_FOOD: Tag = (
+    pub static MINECRAFT_BEE_FOOD: Tag = Tag::new(
         &[
             "dandelion",
             "open_eyeblossom",
@@ -24529,7 +24565,7 @@ pub mod Item {
             97u16, 232u16, 341u16, 342u16, 410u16, 328u16, 430u16,
         ],
     );
-    pub const MINECRAFT_BIRCH_LOGS: Tag = (
+    pub static MINECRAFT_BIRCH_LOGS: Tag = Tag::new(
         &[
             "birch_log",
             "birch_wood",
@@ -24538,7 +24574,7 @@ pub mod Item {
         ],
         &[177u16, 217u16, 192u16, 204u16],
     );
-    pub const MINECRAFT_BOATS: Tag = (
+    pub static MINECRAFT_BOATS: Tag = Tag::new(
         &[
             "oak_boat",
             "spruce_boat",
@@ -24569,8 +24605,8 @@ pub mod Item {
             1015u16, 1019u16, 1009u16, 1017u16,
         ],
     );
-    pub const MINECRAFT_BOOK_CLONING_TARGET: Tag = (&["writable_book"], &[1396u16]);
-    pub const MINECRAFT_BOOKSHELF_BOOKS: Tag = (
+    pub static MINECRAFT_BOOK_CLONING_TARGET: Tag = Tag::new(&["writable_book"], &[1396u16]);
+    pub static MINECRAFT_BOOKSHELF_BOOKS: Tag = Tag::new(
         &[
             "book",
             "written_book",
@@ -24580,7 +24616,7 @@ pub mod Item {
         ],
         &[1170u16, 1397u16, 1420u16, 1396u16, 1483u16],
     );
-    pub const MINECRAFT_BREAKS_DECORATED_POTS: Tag = (
+    pub static MINECRAFT_BREAKS_DECORATED_POTS: Tag = Tag::new(
         &[
             "diamond_sword",
             "stone_sword",
@@ -24628,7 +24664,7 @@ pub mod Item {
             1399u16,
         ],
     );
-    pub const MINECRAFT_BREWING_POTION_INPUTS: Tag = (
+    pub static MINECRAFT_BREWING_POTION_INPUTS: Tag = Tag::new(
         &[
             "potion",
             "splash_potion",
@@ -24637,7 +24673,7 @@ pub mod Item {
         ],
         &[1295u16, 1467u16, 1470u16, 1294u16],
     );
-    pub const MINECRAFT_BUNDLES: Tag = (
+    pub static MINECRAFT_BUNDLES: Tag = Tag::new(
         &[
             "bundle",
             "white_bundle",
@@ -24662,7 +24698,7 @@ pub mod Item {
             1186u16, 1187u16, 1188u16, 1189u16, 1190u16, 1191u16, 1192u16, 1193u16,
         ],
     );
-    pub const MINECRAFT_BUTTONS: Tag = (
+    pub static MINECRAFT_BUTTONS: Tag = Tag::new(
         &[
             "oak_button",
             "spruce_button",
@@ -24685,9 +24721,9 @@ pub mod Item {
             886u16, 890u16, 879u16, 880u16,
         ],
     );
-    pub const MINECRAFT_CAMEL_FOOD: Tag = (&["cactus"], &[429u16]);
-    pub const MINECRAFT_CAMEL_HUSK_FOOD: Tag = (&["rabbit_foot"], &[1428u16]);
-    pub const MINECRAFT_CANDLES: Tag = (
+    pub static MINECRAFT_CAMEL_FOOD: Tag = Tag::new(&["cactus"], &[429u16]);
+    pub static MINECRAFT_CAMEL_HUSK_FOOD: Tag = Tag::new(&["rabbit_foot"], &[1428u16]);
+    pub static MINECRAFT_CANDLES: Tag = Tag::new(
         &[
             "candle",
             "white_candle",
@@ -24712,7 +24748,7 @@ pub mod Item {
             1585u16, 1586u16, 1587u16, 1588u16, 1589u16, 1590u16, 1591u16, 1592u16,
         ],
     );
-    pub const MINECRAFT_CAT_COLLAR_DYES: Tag = (
+    pub static MINECRAFT_CAT_COLLAR_DYES: Tag = Tag::new(
         &[
             "white_dye",
             "orange_dye",
@@ -24736,8 +24772,8 @@ pub mod Item {
             1232u16, 1233u16, 1234u16, 1235u16, 1236u16, 1237u16, 1238u16,
         ],
     );
-    pub const MINECRAFT_CAT_FOOD: Tag = (&["cod", "salmon"], &[1214u16, 1215u16]);
-    pub const MINECRAFT_CAULDRON_CAN_REMOVE_DYE: Tag = (
+    pub static MINECRAFT_CAT_FOOD: Tag = Tag::new(&["cod", "salmon"], &[1214u16, 1215u16]);
+    pub static MINECRAFT_CAULDRON_CAN_REMOVE_DYE: Tag = Tag::new(
         &[
             "leather_helmet",
             "leather_chestplate",
@@ -24748,7 +24784,7 @@ pub mod Item {
         ],
         &[1091u16, 1092u16, 1093u16, 1094u16, 1436u16, 1027u16],
     );
-    pub const MINECRAFT_CHAINS: Tag = (
+    pub static MINECRAFT_CHAINS: Tag = Tag::new(
         &[
             "iron_chain",
             "copper_chain",
@@ -24764,7 +24800,7 @@ pub mod Item {
             489u16, 490u16, 491u16, 492u16, 493u16, 494u16, 495u16, 496u16, 497u16,
         ],
     );
-    pub const MINECRAFT_CHERRY_LOGS: Tag = (
+    pub static MINECRAFT_CHERRY_LOGS: Tag = Tag::new(
         &[
             "cherry_log",
             "cherry_wood",
@@ -24773,7 +24809,7 @@ pub mod Item {
         ],
         &[180u16, 220u16, 195u16, 207u16],
     );
-    pub const MINECRAFT_CHEST_ARMOR: Tag = (
+    pub static MINECRAFT_CHEST_ARMOR: Tag = Tag::new(
         &[
             "leather_chestplate",
             "copper_chestplate",
@@ -24787,7 +24823,7 @@ pub mod Item {
             1092u16, 1096u16, 1100u16, 1112u16, 1104u16, 1108u16, 1116u16,
         ],
     );
-    pub const MINECRAFT_CHEST_BOATS: Tag = (
+    pub static MINECRAFT_CHEST_BOATS: Tag = Tag::new(
         &[
             "oak_chest_boat",
             "spruce_chest_boat",
@@ -24806,7 +24842,7 @@ pub mod Item {
             1009u16, 1017u16,
         ],
     );
-    pub const MINECRAFT_CHICKEN_FOOD: Tag = (
+    pub static MINECRAFT_CHICKEN_FOOD: Tag = Tag::new(
         &[
             "wheat_seeds",
             "melon_seeds",
@@ -24817,7 +24853,7 @@ pub mod Item {
         ],
         &[1088u16, 1283u16, 1282u16, 1464u16, 1461u16, 1462u16],
     );
-    pub const MINECRAFT_CLONABLE_MAPS: Tag = (
+    pub static MINECRAFT_CLONABLE_MAPS: Tag = Tag::new(
         &[
             "filled_map",
             "ocean_monument_map",
@@ -24842,7 +24878,7 @@ pub mod Item {
             1271u16, 1272u16, 1273u16, 1274u16, 1275u16, 1276u16, 1277u16, 1278u16,
         ],
     );
-    pub const MINECRAFT_CLUSTER_MAX_HARVESTABLES: Tag = (
+    pub static MINECRAFT_CLUSTER_MAX_HARVESTABLES: Tag = Tag::new(
         &[
             "diamond_pickaxe",
             "golden_pickaxe",
@@ -24856,10 +24892,12 @@ pub mod Item {
             1075u16, 1065u16, 1070u16, 1080u16, 1060u16, 1050u16, 1055u16,
         ],
     );
-    pub const MINECRAFT_COAL_ORES: Tag = (&["coal_ore", "deepslate_coal_ore"], &[105u16, 106u16]);
-    pub const MINECRAFT_COALS: Tag = (&["coal", "charcoal"], &[1033u16, 1034u16]);
-    pub const MINECRAFT_COMPASSES: Tag = (&["compass", "recovery_compass"], &[1175u16, 1176u16]);
-    pub const MINECRAFT_COMPLETES_FIND_TREE_TUTORIAL: Tag = (
+    pub static MINECRAFT_COAL_ORES: Tag =
+        Tag::new(&["coal_ore", "deepslate_coal_ore"], &[105u16, 106u16]);
+    pub static MINECRAFT_COALS: Tag = Tag::new(&["coal", "charcoal"], &[1033u16, 1034u16]);
+    pub static MINECRAFT_COMPASSES: Tag =
+        Tag::new(&["compass", "recovery_compass"], &[1175u16, 1176u16]);
+    pub static MINECRAFT_COMPLETES_FIND_TREE_TUTORIAL: Tag = Tag::new(
         &[
             "dark_oak_log",
             "dark_oak_wood",
@@ -24935,7 +24973,7 @@ pub mod Item {
             239u16, 240u16, 235u16, 232u16, 236u16, 237u16, 238u16, 673u16, 674u16,
         ],
     );
-    pub const MINECRAFT_CONCRETE: Tag = (
+    pub static MINECRAFT_CONCRETE: Tag = Tag::new(
         &[
             "white_concrete",
             "orange_concrete",
@@ -24959,7 +24997,7 @@ pub mod Item {
             722u16, 723u16, 724u16, 725u16, 726u16,
         ],
     );
-    pub const MINECRAFT_CONCRETE_POWDERS: Tag = (
+    pub static MINECRAFT_CONCRETE_POWDERS: Tag = Tag::new(
         &[
             "white_concrete_powder",
             "orange_concrete_powder",
@@ -24983,7 +25021,7 @@ pub mod Item {
             770u16, 771u16, 772u16, 773u16, 774u16,
         ],
     );
-    pub const MINECRAFT_CONCRETE_SLABS: Tag = (
+    pub static MINECRAFT_CONCRETE_SLABS: Tag = Tag::new(
         &[
             "white_concrete_slab",
             "orange_concrete_slab",
@@ -25007,7 +25045,7 @@ pub mod Item {
             754u16, 755u16, 756u16, 757u16, 758u16,
         ],
     );
-    pub const MINECRAFT_CONCRETE_STAIRS: Tag = (
+    pub static MINECRAFT_CONCRETE_STAIRS: Tag = Tag::new(
         &[
             "white_concrete_stairs",
             "orange_concrete_stairs",
@@ -25031,7 +25069,7 @@ pub mod Item {
             738u16, 739u16, 740u16, 741u16, 742u16,
         ],
     );
-    pub const MINECRAFT_COPPER: Tag = (
+    pub static MINECRAFT_COPPER: Tag = Tag::new(
         &[
             "copper_block",
             "exposed_copper",
@@ -25046,7 +25084,7 @@ pub mod Item {
             132u16, 133u16, 134u16, 135u16, 136u16, 137u16, 138u16, 139u16,
         ],
     );
-    pub const MINECRAFT_COPPER_CHESTS: Tag = (
+    pub static MINECRAFT_COPPER_CHESTS: Tag = Tag::new(
         &[
             "copper_chest",
             "exposed_copper_chest",
@@ -25061,7 +25099,7 @@ pub mod Item {
             1665u16, 1666u16, 1667u16, 1668u16, 1669u16, 1670u16, 1671u16, 1672u16,
         ],
     );
-    pub const MINECRAFT_COPPER_GOLEM_STATUES: Tag = (
+    pub static MINECRAFT_COPPER_GOLEM_STATUES: Tag = Tag::new(
         &[
             "copper_golem_statue",
             "exposed_copper_golem_statue",
@@ -25076,11 +25114,11 @@ pub mod Item {
             1673u16, 1674u16, 1675u16, 1676u16, 1677u16, 1678u16, 1679u16, 1680u16,
         ],
     );
-    pub const MINECRAFT_COPPER_ORES: Tag =
-        (&["copper_ore", "deepslate_copper_ore"], &[109u16, 110u16]);
-    pub const MINECRAFT_COPPER_TOOL_MATERIALS: Tag = (&["copper_ingot"], &[1043u16]);
-    pub const MINECRAFT_COW_FOOD: Tag = (&["wheat"], &[1089u16]);
-    pub const MINECRAFT_CREEPER_DROP_MUSIC_DISCS: Tag = (
+    pub static MINECRAFT_COPPER_ORES: Tag =
+        Tag::new(&["copper_ore", "deepslate_copper_ore"], &[109u16, 110u16]);
+    pub static MINECRAFT_COPPER_TOOL_MATERIALS: Tag = Tag::new(&["copper_ingot"], &[1043u16]);
+    pub static MINECRAFT_COW_FOOD: Tag = Tag::new(&["wheat"], &[1089u16]);
+    pub static MINECRAFT_CREEPER_DROP_MUSIC_DISCS: Tag = Tag::new(
         &[
             "music_disc_13",
             "music_disc_cat",
@@ -25100,9 +25138,9 @@ pub mod Item {
             1499u16, 1500u16, 1501u16,
         ],
     );
-    pub const MINECRAFT_CREEPER_IGNITERS: Tag =
-        (&["flint_and_steel", "fire_charge"], &[1028u16, 1394u16]);
-    pub const MINECRAFT_CRIMSON_STEMS: Tag = (
+    pub static MINECRAFT_CREEPER_IGNITERS: Tag =
+        Tag::new(&["flint_and_steel", "fire_charge"], &[1028u16, 1394u16]);
+    pub static MINECRAFT_CRIMSON_STEMS: Tag = Tag::new(
         &[
             "crimson_stem",
             "stripped_crimson_stem",
@@ -25111,7 +25149,7 @@ pub mod Item {
         ],
         &[187u16, 200u16, 225u16, 212u16],
     );
-    pub const MINECRAFT_CUSHIONS: Tag = (
+    pub static MINECRAFT_CUSHIONS: Tag = Tag::new(
         &[
             "white_cushion",
             "orange_cushion",
@@ -25135,7 +25173,7 @@ pub mod Item {
             1203u16, 1204u16, 1205u16, 1206u16, 1207u16, 1208u16, 1209u16,
         ],
     );
-    pub const MINECRAFT_DAMPENS_VIBRATIONS: Tag = (
+    pub static MINECRAFT_DAMPENS_VIBRATIONS: Tag = Tag::new(
         &[
             "white_wool",
             "orange_wool",
@@ -25211,7 +25249,7 @@ pub mod Item {
             285u16, 286u16, 287u16, 288u16, 289u16, 290u16, 291u16, 292u16, 293u16,
         ],
     );
-    pub const MINECRAFT_DARK_OAK_LOGS: Tag = (
+    pub static MINECRAFT_DARK_OAK_LOGS: Tag = Tag::new(
         &[
             "dark_oak_log",
             "dark_oak_wood",
@@ -25220,7 +25258,7 @@ pub mod Item {
         ],
         &[182u16, 222u16, 196u16, 208u16],
     );
-    pub const MINECRAFT_DECORATED_POT_INGREDIENTS: Tag = (
+    pub static MINECRAFT_DECORATED_POT_INGREDIENTS: Tag = Tag::new(
         &[
             "brick",
             "angler_pottery_sherd",
@@ -25253,7 +25291,7 @@ pub mod Item {
             1646u16, 1647u16, 1648u16, 1634u16, 1636u16, 1644u16,
         ],
     );
-    pub const MINECRAFT_DECORATED_POT_SHERDS: Tag = (
+    pub static MINECRAFT_DECORATED_POT_SHERDS: Tag = Tag::new(
         &[
             "angler_pottery_sherd",
             "archer_pottery_sherd",
@@ -25285,14 +25323,14 @@ pub mod Item {
             1647u16, 1648u16, 1634u16, 1636u16, 1644u16,
         ],
     );
-    pub const MINECRAFT_DIAMOND_ORES: Tag =
-        (&["diamond_ore", "deepslate_diamond_ore"], &[119u16, 120u16]);
-    pub const MINECRAFT_DIAMOND_TOOL_MATERIALS: Tag = (&["diamond"], &[1035u16]);
-    pub const MINECRAFT_DIRT: Tag = (
+    pub static MINECRAFT_DIAMOND_ORES: Tag =
+        Tag::new(&["diamond_ore", "deepslate_diamond_ore"], &[119u16, 120u16]);
+    pub static MINECRAFT_DIAMOND_TOOL_MATERIALS: Tag = Tag::new(&["diamond"], &[1035u16]);
+    pub static MINECRAFT_DIRT: Tag = Tag::new(
         &["dirt", "coarse_dirt", "rooted_dirt"],
         &[67u16, 68u16, 70u16],
     );
-    pub const MINECRAFT_DOORS: Tag = (
+    pub static MINECRAFT_DOORS: Tag = Tag::new(
         &[
             "oak_door",
             "spruce_door",
@@ -25322,7 +25360,7 @@ pub mod Item {
             917u16, 921u16, 925u16, 926u16, 927u16, 928u16, 929u16, 930u16, 931u16, 932u16, 911u16,
         ],
     );
-    pub const MINECRAFT_DOUSES_CAMPFIRES: Tag = (
+    pub static MINECRAFT_DOUSES_CAMPFIRES: Tag = Tag::new(
         &[
             "diamond_shovel",
             "stone_shovel",
@@ -25336,9 +25374,9 @@ pub mod Item {
             1074u16, 1059u16, 1064u16, 1079u16, 1049u16, 1069u16, 1054u16,
         ],
     );
-    pub const MINECRAFT_DROWNED_PREFERRED_WEAPONS: Tag = (&["trident"], &[1509u16]);
-    pub const MINECRAFT_DUPLICATES_ALLAYS: Tag = (&["amethyst_shard"], &[1039u16]);
-    pub const MINECRAFT_DYES: Tag = (
+    pub static MINECRAFT_DROWNED_PREFERRED_WEAPONS: Tag = Tag::new(&["trident"], &[1509u16]);
+    pub static MINECRAFT_DUPLICATES_ALLAYS: Tag = Tag::new(&["amethyst_shard"], &[1039u16]);
+    pub static MINECRAFT_DYES: Tag = Tag::new(
         &[
             "white_dye",
             "orange_dye",
@@ -25362,13 +25400,13 @@ pub mod Item {
             1232u16, 1233u16, 1234u16, 1235u16, 1236u16, 1237u16, 1238u16,
         ],
     );
-    pub const MINECRAFT_EGGS: Tag = (
+    pub static MINECRAFT_EGGS: Tag = Tag::new(
         &["egg", "blue_egg", "brown_egg"],
         &[1172u16, 1173u16, 1174u16],
     );
-    pub const MINECRAFT_EMERALD_ORES: Tag =
-        (&["emerald_ore", "deepslate_emerald_ore"], &[115u16, 116u16]);
-    pub const MINECRAFT_ENCHANTABLE_ARMOR: Tag = (
+    pub static MINECRAFT_EMERALD_ORES: Tag =
+        Tag::new(&["emerald_ore", "deepslate_emerald_ore"], &[115u16, 116u16]);
+    pub static MINECRAFT_ENCHANTABLE_ARMOR: Tag = Tag::new(
         &[
             "leather_boots",
             "copper_boots",
@@ -25407,8 +25445,8 @@ pub mod Item {
             1115u16, 1024u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_BOW: Tag = (&["bow"], &[1031u16]);
-    pub const MINECRAFT_ENCHANTABLE_CHEST_ARMOR: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_BOW: Tag = Tag::new(&["bow"], &[1031u16]);
+    pub static MINECRAFT_ENCHANTABLE_CHEST_ARMOR: Tag = Tag::new(
         &[
             "leather_chestplate",
             "copper_chestplate",
@@ -25422,8 +25460,8 @@ pub mod Item {
             1092u16, 1096u16, 1100u16, 1112u16, 1104u16, 1108u16, 1116u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_CROSSBOW: Tag = (&["crossbow"], &[1517u16]);
-    pub const MINECRAFT_ENCHANTABLE_DURABILITY: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_CROSSBOW: Tag = Tag::new(&["crossbow"], &[1517u16]);
+    pub static MINECRAFT_ENCHANTABLE_DURABILITY: Tag = Tag::new(
         &[
             "leather_boots",
             "copper_boots",
@@ -25522,7 +25560,7 @@ pub mod Item {
             1474u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_EQUIPPABLE: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_EQUIPPABLE: Tag = Tag::new(
         &[
             "leather_boots",
             "copper_boots",
@@ -25571,7 +25609,7 @@ pub mod Item {
             1415u16, 447u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_FIRE_ASPECT: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_FIRE_ASPECT: Tag = Tag::new(
         &[
             "diamond_sword",
             "stone_sword",
@@ -25594,8 +25632,8 @@ pub mod Item {
             1476u16, 1478u16, 1472u16, 1475u16, 1474u16, 1399u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_FISHING: Tag = (&["fishing_rod"], &[1210u16]);
-    pub const MINECRAFT_ENCHANTABLE_FOOT_ARMOR: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_FISHING: Tag = Tag::new(&["fishing_rod"], &[1210u16]);
+    pub static MINECRAFT_ENCHANTABLE_FOOT_ARMOR: Tag = Tag::new(
         &[
             "leather_boots",
             "copper_boots",
@@ -25609,7 +25647,7 @@ pub mod Item {
             1094u16, 1098u16, 1102u16, 1114u16, 1106u16, 1110u16, 1118u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_HEAD_ARMOR: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_HEAD_ARMOR: Tag = Tag::new(
         &[
             "leather_helmet",
             "copper_helmet",
@@ -25624,7 +25662,7 @@ pub mod Item {
             1091u16, 1095u16, 1099u16, 1111u16, 1103u16, 1107u16, 1115u16, 1024u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_LEG_ARMOR: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_LEG_ARMOR: Tag = Tag::new(
         &[
             "leather_leggings",
             "copper_leggings",
@@ -25638,7 +25676,7 @@ pub mod Item {
             1093u16, 1097u16, 1101u16, 1113u16, 1105u16, 1109u16, 1117u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_LUNGE: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_LUNGE: Tag = Tag::new(
         &[
             "diamond_spear",
             "stone_spear",
@@ -25652,8 +25690,8 @@ pub mod Item {
             1477u16, 1473u16, 1476u16, 1478u16, 1472u16, 1475u16, 1474u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_MACE: Tag = (&["mace"], &[1399u16]);
-    pub const MINECRAFT_ENCHANTABLE_MELEE_WEAPON: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_MACE: Tag = Tag::new(&["mace"], &[1399u16]);
+    pub static MINECRAFT_ENCHANTABLE_MELEE_WEAPON: Tag = Tag::new(
         &[
             "diamond_sword",
             "stone_sword",
@@ -25675,7 +25713,7 @@ pub mod Item {
             1476u16, 1478u16, 1472u16, 1475u16, 1474u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_MINING: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_MINING: Tag = Tag::new(
         &[
             "diamond_axe",
             "stone_axe",
@@ -25714,7 +25752,7 @@ pub mod Item {
             1057u16, 1279u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_MINING_LOOT: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_MINING_LOOT: Tag = Tag::new(
         &[
             "diamond_axe",
             "stone_axe",
@@ -25752,7 +25790,7 @@ pub mod Item {
             1057u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_SHARP_WEAPON: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_SHARP_WEAPON: Tag = Tag::new(
         &[
             "diamond_sword",
             "stone_sword",
@@ -25782,7 +25820,7 @@ pub mod Item {
             1051u16, 1071u16, 1056u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_SWEEPING: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_SWEEPING: Tag = Tag::new(
         &[
             "diamond_sword",
             "stone_sword",
@@ -25796,8 +25834,8 @@ pub mod Item {
             1073u16, 1058u16, 1063u16, 1078u16, 1048u16, 1068u16, 1053u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_TRIDENT: Tag = (&["trident"], &[1509u16]);
-    pub const MINECRAFT_ENCHANTABLE_VANISHING: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_TRIDENT: Tag = Tag::new(&["trident"], &[1509u16]);
+    pub static MINECRAFT_ENCHANTABLE_VANISHING: Tag = Tag::new(
         &[
             "leather_boots",
             "copper_boots",
@@ -25906,7 +25944,7 @@ pub mod Item {
             1415u16,
         ],
     );
-    pub const MINECRAFT_ENCHANTABLE_WEAPON: Tag = (
+    pub static MINECRAFT_ENCHANTABLE_WEAPON: Tag = Tag::new(
         &[
             "diamond_sword",
             "stone_sword",
@@ -25937,8 +25975,8 @@ pub mod Item {
             1051u16, 1071u16, 1056u16, 1399u16,
         ],
     );
-    pub const MINECRAFT_EXTENDABLE_MAPS: Tag = (&["filled_map"], &[1262u16]);
-    pub const MINECRAFT_FENCE_GATES: Tag = (
+    pub static MINECRAFT_EXTENDABLE_MAPS: Tag = Tag::new(&["filled_map"], &[1262u16]);
+    pub static MINECRAFT_FENCE_GATES: Tag = Tag::new(
         &[
             "acacia_fence_gate",
             "birch_fence_gate",
@@ -25959,7 +25997,7 @@ pub mod Item {
             960u16, 964u16,
         ],
     );
-    pub const MINECRAFT_FENCES: Tag = (
+    pub static MINECRAFT_FENCES: Tag = Tag::new(
         &[
             "oak_fence",
             "acacia_fence",
@@ -25981,7 +26019,7 @@ pub mod Item {
             438u16, 442u16, 517u16,
         ],
     );
-    pub const MINECRAFT_FISHES: Tag = (
+    pub static MINECRAFT_FISHES: Tag = Tag::new(
         &[
             "cod",
             "cooked_cod",
@@ -25992,7 +26030,7 @@ pub mod Item {
         ],
         &[1214u16, 1218u16, 1215u16, 1219u16, 1217u16, 1216u16],
     );
-    pub const MINECRAFT_FLOWERS: Tag = (
+    pub static MINECRAFT_FLOWERS: Tag = Tag::new(
         &[
             "dandelion",
             "open_eyeblossom",
@@ -26032,7 +26070,7 @@ pub mod Item {
             240u16, 255u16, 97u16, 232u16, 341u16, 342u16, 410u16, 328u16, 430u16,
         ],
     );
-    pub const MINECRAFT_FOOT_ARMOR: Tag = (
+    pub static MINECRAFT_FOOT_ARMOR: Tag = Tag::new(
         &[
             "leather_boots",
             "copper_boots",
@@ -26046,8 +26084,9 @@ pub mod Item {
             1094u16, 1098u16, 1102u16, 1114u16, 1106u16, 1110u16, 1118u16,
         ],
     );
-    pub const MINECRAFT_FOX_FOOD: Tag = (&["sweet_berries", "glow_berries"], &[1551u16, 1552u16]);
-    pub const MINECRAFT_FREEZE_IMMUNE_WEARABLES: Tag = (
+    pub static MINECRAFT_FOX_FOOD: Tag =
+        Tag::new(&["sweet_berries", "glow_berries"], &[1551u16, 1552u16]);
+    pub static MINECRAFT_FREEZE_IMMUNE_WEARABLES: Tag = Tag::new(
         &[
             "leather_boots",
             "leather_leggings",
@@ -26057,13 +26096,14 @@ pub mod Item {
         ],
         &[1094u16, 1093u16, 1092u16, 1091u16, 1436u16],
     );
-    pub const MINECRAFT_FROG_FOOD: Tag = (&["slime_ball"], &[1171u16]);
-    pub const MINECRAFT_FROSTBITE_PREFERRED_WEAPONS: Tag = (&["ice_ball"], &[1156u16]);
-    pub const MINECRAFT_FURNACE_FUEL_BOTTOM_TAKEABLE: Tag =
-        (&["water_bucket", "bucket"], &[1152u16, 1151u16]);
-    pub const MINECRAFT_FURNACE_MINECART_FUEL: Tag = (&["coal", "charcoal"], &[1033u16, 1034u16]);
-    pub const MINECRAFT_GAZE_DISGUISE_EQUIPMENT: Tag = (&["carved_pumpkin"], &[447u16]);
-    pub const MINECRAFT_GLAZED_TERRACOTTA: Tag = (
+    pub static MINECRAFT_FROG_FOOD: Tag = Tag::new(&["slime_ball"], &[1171u16]);
+    pub static MINECRAFT_FROSTBITE_PREFERRED_WEAPONS: Tag = Tag::new(&["ice_ball"], &[1156u16]);
+    pub static MINECRAFT_FURNACE_FUEL_BOTTOM_TAKEABLE: Tag =
+        Tag::new(&["water_bucket", "bucket"], &[1152u16, 1151u16]);
+    pub static MINECRAFT_FURNACE_MINECART_FUEL: Tag =
+        Tag::new(&["coal", "charcoal"], &[1033u16, 1034u16]);
+    pub static MINECRAFT_GAZE_DISGUISE_EQUIPMENT: Tag = Tag::new(&["carved_pumpkin"], &[447u16]);
+    pub static MINECRAFT_GLAZED_TERRACOTTA: Tag = Tag::new(
         &[
             "white_glazed_terracotta",
             "orange_glazed_terracotta",
@@ -26087,17 +26127,17 @@ pub mod Item {
             706u16, 707u16, 708u16, 709u16, 710u16,
         ],
     );
-    pub const MINECRAFT_GOAT_FOOD: Tag = (&["wheat"], &[1089u16]);
-    pub const MINECRAFT_GOLD_ORES: Tag = (
+    pub static MINECRAFT_GOAT_FOOD: Tag = Tag::new(&["wheat"], &[1089u16]);
+    pub static MINECRAFT_GOLD_ORES: Tag = Tag::new(
         &["gold_ore", "nether_gold_ore", "deepslate_gold_ore"],
         &[111u16, 121u16, 112u16],
     );
-    pub const MINECRAFT_GOLD_TOOL_MATERIALS: Tag = (&["gold_ingot"], &[1045u16]);
-    pub const MINECRAFT_GRASS_BLOCKS: Tag = (
+    pub static MINECRAFT_GOLD_TOOL_MATERIALS: Tag = Tag::new(&["gold_ingot"], &[1045u16]);
+    pub static MINECRAFT_GRASS_BLOCKS: Tag = Tag::new(
         &["grass_block", "podzol", "mycelium"],
         &[66u16, 69u16, 512u16],
     );
-    pub const MINECRAFT_HANGING_SIGNS: Tag = (
+    pub static MINECRAFT_HANGING_SIGNS: Tag = Tag::new(
         &[
             "oak_hanging_sign",
             "spruce_hanging_sign",
@@ -26118,8 +26158,8 @@ pub mod Item {
             1150u16, 1146u16, 1147u16, 1148u16,
         ],
     );
-    pub const MINECRAFT_HAPPY_GHAST_FOOD: Tag = (&["snowball"], &[1155u16]);
-    pub const MINECRAFT_HAPPY_GHAST_TEMPT_ITEMS: Tag = (
+    pub static MINECRAFT_HAPPY_GHAST_FOOD: Tag = Tag::new(&["snowball"], &[1155u16]);
+    pub static MINECRAFT_HAPPY_GHAST_TEMPT_ITEMS: Tag = Tag::new(
         &[
             "snowball",
             "white_harness",
@@ -26144,7 +26184,7 @@ pub mod Item {
             982u16, 983u16, 984u16, 985u16, 986u16, 987u16, 988u16,
         ],
     );
-    pub const MINECRAFT_HARNESSES: Tag = (
+    pub static MINECRAFT_HARNESSES: Tag = Tag::new(
         &[
             "white_harness",
             "orange_harness",
@@ -26168,7 +26208,7 @@ pub mod Item {
             984u16, 985u16, 986u16, 987u16, 988u16,
         ],
     );
-    pub const MINECRAFT_HEAD_ARMOR: Tag = (
+    pub static MINECRAFT_HEAD_ARMOR: Tag = Tag::new(
         &[
             "leather_helmet",
             "copper_helmet",
@@ -26183,7 +26223,7 @@ pub mod Item {
             1091u16, 1095u16, 1099u16, 1111u16, 1103u16, 1107u16, 1115u16, 1024u16,
         ],
     );
-    pub const MINECRAFT_HOES: Tag = (
+    pub static MINECRAFT_HOES: Tag = Tag::new(
         &[
             "diamond_hoe",
             "stone_hoe",
@@ -26197,8 +26237,8 @@ pub mod Item {
             1077u16, 1062u16, 1067u16, 1082u16, 1052u16, 1072u16, 1057u16,
         ],
     );
-    pub const MINECRAFT_HOGLIN_FOOD: Tag = (&["crimson_fungus"], &[332u16]);
-    pub const MINECRAFT_HORSE_FOOD: Tag = (
+    pub static MINECRAFT_HOGLIN_FOOD: Tag = Tag::new(&["crimson_fungus"], &[332u16]);
+    pub static MINECRAFT_HORSE_FOOD: Tag = Tag::new(
         &[
             "wheat",
             "sugar",
@@ -26213,14 +26253,15 @@ pub mod Item {
             1089u16, 1241u16, 596u16, 1030u16, 1403u16, 1408u16, 1123u16, 1124u16,
         ],
     );
-    pub const MINECRAFT_HORSE_TEMPT_ITEMS: Tag = (
+    pub static MINECRAFT_HORSE_TEMPT_ITEMS: Tag = Tag::new(
         &["golden_carrot", "golden_apple", "enchanted_golden_apple"],
         &[1408u16, 1123u16, 1124u16],
     );
-    pub const MINECRAFT_IGNORED_BY_PIGLIN_BABIES: Tag = (&["leather"], &[1157u16]);
-    pub const MINECRAFT_IRON_ORES: Tag = (&["iron_ore", "deepslate_iron_ore"], &[107u16, 108u16]);
-    pub const MINECRAFT_IRON_TOOL_MATERIALS: Tag = (&["iron_ingot"], &[1041u16]);
-    pub const MINECRAFT_JUKEBOX_CONTAINERS: Tag = (
+    pub static MINECRAFT_IGNORED_BY_PIGLIN_BABIES: Tag = Tag::new(&["leather"], &[1157u16]);
+    pub static MINECRAFT_IRON_ORES: Tag =
+        Tag::new(&["iron_ore", "deepslate_iron_ore"], &[107u16, 108u16]);
+    pub static MINECRAFT_IRON_TOOL_MATERIALS: Tag = Tag::new(&["iron_ingot"], &[1041u16]);
+    pub static MINECRAFT_JUKEBOX_CONTAINERS: Tag = Tag::new(
         &[
             "chest",
             "trapped_chest",
@@ -26237,7 +26278,7 @@ pub mod Item {
             416u16, 875u16, 1665u16, 1666u16, 1667u16, 1668u16, 1669u16, 1670u16, 1671u16, 1672u16,
         ],
     );
-    pub const MINECRAFT_JUNGLE_LOGS: Tag = (
+    pub static MINECRAFT_JUNGLE_LOGS: Tag = Tag::new(
         &[
             "jungle_log",
             "jungle_wood",
@@ -26246,9 +26287,9 @@ pub mod Item {
         ],
         &[178u16, 218u16, 193u16, 205u16],
     );
-    pub const MINECRAFT_KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE: Tag =
-        (&["snowball"], &[1155u16]);
-    pub const MINECRAFT_LANTERNS: Tag = (
+    pub static MINECRAFT_KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE: Tag =
+        Tag::new(&["snowball"], &[1155u16]);
+    pub static MINECRAFT_LANTERNS: Tag = Tag::new(
         &[
             "lantern",
             "soul_lantern",
@@ -26266,9 +26307,9 @@ pub mod Item {
             1550u16,
         ],
     );
-    pub const MINECRAFT_LAPIS_ORES: Tag =
-        (&["lapis_ore", "deepslate_lapis_ore"], &[117u16, 118u16]);
-    pub const MINECRAFT_LEAVES: Tag = (
+    pub static MINECRAFT_LAPIS_ORES: Tag =
+        Tag::new(&["lapis_ore", "deepslate_lapis_ore"], &[117u16, 118u16]);
+    pub static MINECRAFT_LEAVES: Tag = Tag::new(
         &[
             "jungle_leaves",
             "oak_leaves",
@@ -26290,9 +26331,9 @@ pub mod Item {
             236u16, 237u16, 238u16,
         ],
     );
-    pub const MINECRAFT_LECTERN_BOOKS: Tag =
-        (&["written_book", "writable_book"], &[1397u16, 1396u16]);
-    pub const MINECRAFT_LEG_ARMOR: Tag = (
+    pub static MINECRAFT_LECTERN_BOOKS: Tag =
+        Tag::new(&["written_book", "writable_book"], &[1397u16, 1396u16]);
+    pub static MINECRAFT_LEG_ARMOR: Tag = Tag::new(
         &[
             "leather_leggings",
             "copper_leggings",
@@ -26306,7 +26347,7 @@ pub mod Item {
             1093u16, 1097u16, 1101u16, 1113u16, 1105u16, 1109u16, 1117u16,
         ],
     );
-    pub const MINECRAFT_LIGHTNING_RODS: Tag = (
+    pub static MINECRAFT_LIGHTNING_RODS: Tag = Tag::new(
         &[
             "lightning_rod",
             "exposed_lightning_rod",
@@ -26321,9 +26362,9 @@ pub mod Item {
             863u16, 864u16, 865u16, 866u16, 867u16, 868u16, 869u16, 870u16,
         ],
     );
-    pub const MINECRAFT_LLAMA_FOOD: Tag = (&["wheat", "hay_block"], &[1089u16, 596u16]);
-    pub const MINECRAFT_LLAMA_TEMPT_ITEMS: Tag = (&["hay_block"], &[596u16]);
-    pub const MINECRAFT_LOGS: Tag = (
+    pub static MINECRAFT_LLAMA_FOOD: Tag = Tag::new(&["wheat", "hay_block"], &[1089u16, 596u16]);
+    pub static MINECRAFT_LLAMA_TEMPT_ITEMS: Tag = Tag::new(&["hay_block"], &[596u16]);
+    pub static MINECRAFT_LOGS: Tag = Tag::new(
         &[
             "dark_oak_log",
             "dark_oak_wood",
@@ -26382,7 +26423,7 @@ pub mod Item {
             188u16, 201u16, 226u16, 213u16,
         ],
     );
-    pub const MINECRAFT_LOGS_THAT_BURN: Tag = (
+    pub static MINECRAFT_LOGS_THAT_BURN: Tag = Tag::new(
         &[
             "dark_oak_log",
             "dark_oak_wood",
@@ -26432,7 +26473,7 @@ pub mod Item {
             220u16, 195u16, 207u16, 184u16, 224u16, 199u16, 211u16,
         ],
     );
-    pub const MINECRAFT_LOOM_DYES: Tag = (
+    pub static MINECRAFT_LOOM_DYES: Tag = Tag::new(
         &[
             "white_dye",
             "orange_dye",
@@ -26456,7 +26497,7 @@ pub mod Item {
             1232u16, 1233u16, 1234u16, 1235u16, 1236u16, 1237u16, 1238u16,
         ],
     );
-    pub const MINECRAFT_LOOM_PATTERNS: Tag = (
+    pub static MINECRAFT_LOOM_PATTERNS: Tag = Tag::new(
         &[
             "flower_banner_pattern",
             "creeper_banner_pattern",
@@ -26474,7 +26515,7 @@ pub mod Item {
             1529u16,
         ],
     );
-    pub const MINECRAFT_MANGROVE_LOGS: Tag = (
+    pub static MINECRAFT_MANGROVE_LOGS: Tag = Tag::new(
         &[
             "mangrove_log",
             "mangrove_wood",
@@ -26483,8 +26524,8 @@ pub mod Item {
         ],
         &[183u16, 223u16, 198u16, 210u16],
     );
-    pub const MINECRAFT_MAP_INVISIBILITY_EQUIPMENT: Tag = (&["carved_pumpkin"], &[447u16]);
-    pub const MINECRAFT_MEAT: Tag = (
+    pub static MINECRAFT_MAP_INVISIBILITY_EQUIPMENT: Tag = Tag::new(&["carved_pumpkin"], &[447u16]);
+    pub static MINECRAFT_MEAT: Tag = Tag::new(
         &[
             "beef",
             "chicken",
@@ -26503,17 +26544,18 @@ pub mod Item {
             1425u16, 1288u16,
         ],
     );
-    pub const MINECRAFT_METAL_NUGGETS: Tag = (
+    pub static MINECRAFT_METAL_NUGGETS: Tag = Tag::new(
         &["copper_nugget", "iron_nugget", "gold_nugget"],
         &[1482u16, 1481u16, 1292u16],
     );
-    pub const MINECRAFT_MOSS_BLOCKS: Tag = (&["moss_block", "pale_moss_block"], &[345u16, 348u16]);
-    pub const MINECRAFT_MUD: Tag = (&["mud", "muddy_mangrove_roots"], &[71u16, 186u16]);
-    pub const MINECRAFT_MUSHROOMS: Tag = (
+    pub static MINECRAFT_MOSS_BLOCKS: Tag =
+        Tag::new(&["moss_block", "pale_moss_block"], &[345u16, 348u16]);
+    pub static MINECRAFT_MUD: Tag = Tag::new(&["mud", "muddy_mangrove_roots"], &[71u16, 186u16]);
+    pub static MINECRAFT_MUSHROOMS: Tag = Tag::new(
         &["brown_mushroom", "red_mushroom", "shelf_mushroom"],
         &[329u16, 330u16, 331u16],
     );
-    pub const MINECRAFT_NAUTILUS_BUCKET_FOOD: Tag = (
+    pub static MINECRAFT_NAUTILUS_BUCKET_FOOD: Tag = Tag::new(
         &[
             "pufferfish_bucket",
             "cod_bucket",
@@ -26522,7 +26564,7 @@ pub mod Item {
         ],
         &[1159u16, 1161u16, 1160u16, 1162u16],
     );
-    pub const MINECRAFT_NAUTILUS_FOOD: Tag = (
+    pub static MINECRAFT_NAUTILUS_FOOD: Tag = Tag::new(
         &[
             "cod",
             "cooked_cod",
@@ -26540,10 +26582,10 @@ pub mod Item {
             1162u16,
         ],
     );
-    pub const MINECRAFT_NAUTILUS_TAMING_ITEMS: Tag =
-        (&["pufferfish_bucket", "pufferfish"], &[1159u16, 1217u16]);
-    pub const MINECRAFT_NETHERITE_TOOL_MATERIALS: Tag = (&["netherite_ingot"], &[1046u16]);
-    pub const MINECRAFT_NON_FLAMMABLE_WOOD: Tag = (
+    pub static MINECRAFT_NAUTILUS_TAMING_ITEMS: Tag =
+        Tag::new(&["pufferfish_bucket", "pufferfish"], &[1159u16, 1217u16]);
+    pub static MINECRAFT_NETHERITE_TOOL_MATERIALS: Tag = Tag::new(&["netherite_ingot"], &[1046u16]);
+    pub static MINECRAFT_NON_FLAMMABLE_WOOD: Tag = Tag::new(
         &[
             "warped_stem",
             "stripped_warped_stem",
@@ -26584,7 +26626,7 @@ pub mod Item {
             892u16, 893u16, 923u16, 924u16, 1136u16, 1137u16, 1150u16, 1149u16, 401u16, 393u16,
         ],
     );
-    pub const MINECRAFT_NOTEBLOCK_TOP_INSTRUMENTS: Tag = (
+    pub static MINECRAFT_NOTEBLOCK_TOP_INSTRUMENTS: Tag = Tag::new(
         &[
             "zombie_head",
             "skeleton_skull",
@@ -26598,7 +26640,7 @@ pub mod Item {
             1412u16, 1409u16, 1413u16, 1414u16, 1410u16, 1415u16, 1411u16,
         ],
     );
-    pub const MINECRAFT_OAK_LOGS: Tag = (
+    pub static MINECRAFT_OAK_LOGS: Tag = Tag::new(
         &[
             "oak_log",
             "oak_wood",
@@ -26607,8 +26649,8 @@ pub mod Item {
         ],
         &[175u16, 215u16, 190u16, 202u16],
     );
-    pub const MINECRAFT_OCELOT_FOOD: Tag = (&["cod", "salmon"], &[1214u16, 1215u16]);
-    pub const MINECRAFT_ORES: Tag = (
+    pub static MINECRAFT_OCELOT_FOOD: Tag = Tag::new(&["cod", "salmon"], &[1214u16, 1215u16]);
+    pub static MINECRAFT_ORES: Tag = Tag::new(
         &[
             "copper_ore",
             "deepslate_copper_ore",
@@ -26634,7 +26676,7 @@ pub mod Item {
             115u16, 116u16, 117u16, 118u16, 113u16, 114u16, 122u16,
         ],
     );
-    pub const MINECRAFT_PALE_OAK_LOGS: Tag = (
+    pub static MINECRAFT_PALE_OAK_LOGS: Tag = Tag::new(
         &[
             "pale_oak_log",
             "pale_oak_wood",
@@ -26643,9 +26685,10 @@ pub mod Item {
         ],
         &[181u16, 221u16, 197u16, 209u16],
     );
-    pub const MINECRAFT_PANDA_EATS_FROM_GROUND: Tag = (&["bamboo", "cake"], &[352u16, 1242u16]);
-    pub const MINECRAFT_PANDA_FOOD: Tag = (&["bamboo"], &[352u16]);
-    pub const MINECRAFT_PARROT_FOOD: Tag = (
+    pub static MINECRAFT_PANDA_EATS_FROM_GROUND: Tag =
+        Tag::new(&["bamboo", "cake"], &[352u16, 1242u16]);
+    pub static MINECRAFT_PANDA_FOOD: Tag = Tag::new(&["bamboo"], &[352u16]);
+    pub static MINECRAFT_PARROT_FOOD: Tag = Tag::new(
         &[
             "wheat_seeds",
             "melon_seeds",
@@ -26656,8 +26699,8 @@ pub mod Item {
         ],
         &[1088u16, 1283u16, 1282u16, 1464u16, 1461u16, 1462u16],
     );
-    pub const MINECRAFT_PARROT_POISONOUS_FOOD: Tag = (&["cookie"], &[1260u16]);
-    pub const MINECRAFT_PICKAXES: Tag = (
+    pub static MINECRAFT_PARROT_POISONOUS_FOOD: Tag = Tag::new(&["cookie"], &[1260u16]);
+    pub static MINECRAFT_PICKAXES: Tag = Tag::new(
         &[
             "diamond_pickaxe",
             "stone_pickaxe",
@@ -26671,12 +26714,13 @@ pub mod Item {
             1075u16, 1060u16, 1065u16, 1080u16, 1050u16, 1070u16, 1055u16,
         ],
     );
-    pub const MINECRAFT_PIG_FOOD: Tag = (
+    pub static MINECRAFT_PIG_FOOD: Tag = Tag::new(
         &["carrot", "potato", "beetroot"],
         &[1403u16, 1404u16, 1463u16],
     );
-    pub const MINECRAFT_PIGLIN_FOOD: Tag = (&["porkchop", "cooked_porkchop"], &[1120u16, 1121u16]);
-    pub const MINECRAFT_PIGLIN_LOVED: Tag = (
+    pub static MINECRAFT_PIGLIN_FOOD: Tag =
+        Tag::new(&["porkchop", "cooked_porkchop"], &[1120u16, 1121u16]);
+    pub static MINECRAFT_PIGLIN_LOVED: Tag = Tag::new(
         &[
             "gold_ore",
             "nether_gold_ore",
@@ -26713,13 +26757,13 @@ pub mod Item {
             1063u16, 1476u16, 1065u16, 1064u16, 1066u16, 1067u16, 1044u16, 127u16, 311u16,
         ],
     );
-    pub const MINECRAFT_PIGLIN_PREFERRED_WEAPONS: Tag =
-        (&["crossbow", "golden_spear"], &[1517u16, 1476u16]);
-    pub const MINECRAFT_PIGLIN_REPELLENTS: Tag = (
+    pub static MINECRAFT_PIGLIN_PREFERRED_WEAPONS: Tag =
+        Tag::new(&["crossbow", "golden_spear"], &[1517u16, 1476u16]);
+    pub static MINECRAFT_PIGLIN_REPELLENTS: Tag = Tag::new(
         &["soul_torch", "soul_lantern", "soul_campfire"],
         &[455u16, 1542u16, 1554u16],
     );
-    pub const MINECRAFT_PIGLIN_SAFE_ARMOR: Tag = (
+    pub static MINECRAFT_PIGLIN_SAFE_ARMOR: Tag = Tag::new(
         &[
             "golden_helmet",
             "golden_chestplate",
@@ -26728,8 +26772,8 @@ pub mod Item {
         ],
         &[1111u16, 1112u16, 1113u16, 1114u16],
     );
-    pub const MINECRAFT_PILLAGER_PREFERRED_WEAPONS: Tag = (&["crossbow"], &[1517u16]);
-    pub const MINECRAFT_PLANKS: Tag = (
+    pub static MINECRAFT_PILLAGER_PREFERRED_WEAPONS: Tag = Tag::new(&["crossbow"], &[1517u16]);
+    pub static MINECRAFT_PLANKS: Tag = Tag::new(
         &[
             "oak_planks",
             "spruce_planks",
@@ -26750,7 +26794,7 @@ pub mod Item {
             84u16,
         ],
     );
-    pub const MINECRAFT_POPLAR_LOGS: Tag = (
+    pub static MINECRAFT_POPLAR_LOGS: Tag = Tag::new(
         &[
             "poplar_log",
             "poplar_wood",
@@ -26759,32 +26803,32 @@ pub mod Item {
         ],
         &[184u16, 224u16, 199u16, 211u16],
     );
-    pub const MINECRAFT_RABBIT_FOOD: Tag = (
+    pub static MINECRAFT_RABBIT_FOOD: Tag = Tag::new(
         &["carrot", "golden_carrot", "dandelion"],
         &[1403u16, 1408u16, 310u16],
     );
-    pub const MINECRAFT_RAILS: Tag = (
+    pub static MINECRAFT_RAILS: Tag = Tag::new(
         &["rail", "powered_rail", "detector_rail", "activator_rail"],
         &[970u16, 968u16, 969u16, 971u16],
     );
-    pub const MINECRAFT_REDSTONE_ORES: Tag = (
+    pub static MINECRAFT_REDSTONE_ORES: Tag = Tag::new(
         &["redstone_ore", "deepslate_redstone_ore"],
         &[113u16, 114u16],
     );
-    pub const MINECRAFT_REPAIRS_CHAIN_ARMOR: Tag = (&["iron_ingot"], &[1041u16]);
-    pub const MINECRAFT_REPAIRS_COPPER_ARMOR: Tag = (&["copper_ingot"], &[1043u16]);
-    pub const MINECRAFT_REPAIRS_DIAMOND_ARMOR: Tag = (&["diamond"], &[1035u16]);
-    pub const MINECRAFT_REPAIRS_GOLD_ARMOR: Tag = (&["gold_ingot"], &[1045u16]);
-    pub const MINECRAFT_REPAIRS_IRON_ARMOR: Tag = (&["iron_ingot"], &[1041u16]);
-    pub const MINECRAFT_REPAIRS_LEATHER_ARMOR: Tag = (&["leather"], &[1157u16]);
-    pub const MINECRAFT_REPAIRS_NETHERITE_ARMOR: Tag = (&["netherite_ingot"], &[1046u16]);
-    pub const MINECRAFT_REPAIRS_TURTLE_HELMET: Tag = (&["turtle_scute"], &[1025u16]);
-    pub const MINECRAFT_REPAIRS_WOLF_ARMOR: Tag = (&["armadillo_scute"], &[1026u16]);
-    pub const MINECRAFT_SAND: Tag = (
+    pub static MINECRAFT_REPAIRS_CHAIN_ARMOR: Tag = Tag::new(&["iron_ingot"], &[1041u16]);
+    pub static MINECRAFT_REPAIRS_COPPER_ARMOR: Tag = Tag::new(&["copper_ingot"], &[1043u16]);
+    pub static MINECRAFT_REPAIRS_DIAMOND_ARMOR: Tag = Tag::new(&["diamond"], &[1035u16]);
+    pub static MINECRAFT_REPAIRS_GOLD_ARMOR: Tag = Tag::new(&["gold_ingot"], &[1045u16]);
+    pub static MINECRAFT_REPAIRS_IRON_ARMOR: Tag = Tag::new(&["iron_ingot"], &[1041u16]);
+    pub static MINECRAFT_REPAIRS_LEATHER_ARMOR: Tag = Tag::new(&["leather"], &[1157u16]);
+    pub static MINECRAFT_REPAIRS_NETHERITE_ARMOR: Tag = Tag::new(&["netherite_ingot"], &[1046u16]);
+    pub static MINECRAFT_REPAIRS_TURTLE_HELMET: Tag = Tag::new(&["turtle_scute"], &[1025u16]);
+    pub static MINECRAFT_REPAIRS_WOLF_ARMOR: Tag = Tag::new(&["armadillo_scute"], &[1026u16]);
+    pub static MINECRAFT_SAND: Tag = Tag::new(
         &["sand", "red_sand", "suspicious_sand"],
         &[100u16, 103u16, 101u16],
     );
-    pub const MINECRAFT_SAPLINGS: Tag = (
+    pub static MINECRAFT_SAPLINGS: Tag = Tag::new(
         &[
             "oak_sapling",
             "spruce_sapling",
@@ -26803,9 +26847,9 @@ pub mod Item {
             89u16, 90u16, 91u16, 92u16, 93u16, 95u16, 96u16, 254u16, 255u16, 97u16, 94u16, 98u16,
         ],
     );
-    pub const MINECRAFT_SHEARABLE_FROM_COPPER_GOLEM: Tag = (&["poppy"], &[314u16]);
-    pub const MINECRAFT_SHEEP_FOOD: Tag = (&["wheat"], &[1089u16]);
-    pub const MINECRAFT_SHEEP_WOOL_DYES: Tag = (
+    pub static MINECRAFT_SHEARABLE_FROM_COPPER_GOLEM: Tag = Tag::new(&["poppy"], &[314u16]);
+    pub static MINECRAFT_SHEEP_FOOD: Tag = Tag::new(&["wheat"], &[1089u16]);
+    pub static MINECRAFT_SHEEP_WOOL_DYES: Tag = Tag::new(
         &[
             "white_dye",
             "orange_dye",
@@ -26829,7 +26873,7 @@ pub mod Item {
             1232u16, 1233u16, 1234u16, 1235u16, 1236u16, 1237u16, 1238u16,
         ],
     );
-    pub const MINECRAFT_SHOVELS: Tag = (
+    pub static MINECRAFT_SHOVELS: Tag = Tag::new(
         &[
             "diamond_shovel",
             "stone_shovel",
@@ -26843,7 +26887,7 @@ pub mod Item {
             1074u16, 1059u16, 1064u16, 1079u16, 1049u16, 1069u16, 1054u16,
         ],
     );
-    pub const MINECRAFT_SHULKER_BOXES: Tag = (
+    pub static MINECRAFT_SHULKER_BOXES: Tag = Tag::new(
         &[
             "shulker_box",
             "white_shulker_box",
@@ -26868,7 +26912,7 @@ pub mod Item {
             689u16, 690u16, 691u16, 692u16, 693u16, 694u16,
         ],
     );
-    pub const MINECRAFT_SIGNS: Tag = (
+    pub static MINECRAFT_SIGNS: Tag = Tag::new(
         &[
             "oak_sign",
             "spruce_sign",
@@ -26889,8 +26933,8 @@ pub mod Item {
             1133u16, 1134u16, 1135u16, 1130u16,
         ],
     );
-    pub const MINECRAFT_SKELETON_PREFERRED_WEAPONS: Tag = (&["bow"], &[1031u16]);
-    pub const MINECRAFT_SKULLS: Tag = (
+    pub static MINECRAFT_SKELETON_PREFERRED_WEAPONS: Tag = Tag::new(&["bow"], &[1031u16]);
+    pub static MINECRAFT_SKULLS: Tag = Tag::new(
         &[
             "player_head",
             "creeper_head",
@@ -26904,7 +26948,7 @@ pub mod Item {
             1411u16, 1413u16, 1412u16, 1409u16, 1410u16, 1414u16, 1415u16,
         ],
     );
-    pub const MINECRAFT_SLABS: Tag = (
+    pub static MINECRAFT_SLABS: Tag = Tag::new(
         &[
             "oak_slab",
             "spruce_slab",
@@ -27026,7 +27070,7 @@ pub mod Item {
             751u16, 752u16, 753u16, 754u16, 755u16, 756u16, 757u16, 758u16,
         ],
     );
-    pub const MINECRAFT_SMALL_FLOWERS: Tag = (
+    pub static MINECRAFT_SMALL_FLOWERS: Tag = Tag::new(
         &[
             "dandelion",
             "open_eyeblossom",
@@ -27051,11 +27095,11 @@ pub mod Item {
             323u16, 324u16, 325u16, 326u16, 313u16, 311u16,
         ],
     );
-    pub const MINECRAFT_SMELTS_TO_GLASS: Tag = (&["sand", "red_sand"], &[100u16, 103u16]);
-    pub const MINECRAFT_SNIFFER_FOOD: Tag = (&["torchflower_seeds"], &[1461u16]);
-    pub const MINECRAFT_SOUL_FIRE_BASE_BLOCKS: Tag =
-        (&["soul_sand", "soul_soil"], &[450u16, 451u16]);
-    pub const MINECRAFT_SPEARS: Tag = (
+    pub static MINECRAFT_SMELTS_TO_GLASS: Tag = Tag::new(&["sand", "red_sand"], &[100u16, 103u16]);
+    pub static MINECRAFT_SNIFFER_FOOD: Tag = Tag::new(&["torchflower_seeds"], &[1461u16]);
+    pub static MINECRAFT_SOUL_FIRE_BASE_BLOCKS: Tag =
+        Tag::new(&["soul_sand", "soul_soil"], &[450u16, 451u16]);
+    pub static MINECRAFT_SPEARS: Tag = Tag::new(
         &[
             "diamond_spear",
             "stone_spear",
@@ -27069,7 +27113,7 @@ pub mod Item {
             1477u16, 1473u16, 1476u16, 1478u16, 1472u16, 1475u16, 1474u16,
         ],
     );
-    pub const MINECRAFT_SPRUCE_LOGS: Tag = (
+    pub static MINECRAFT_SPRUCE_LOGS: Tag = Tag::new(
         &[
             "spruce_log",
             "spruce_wood",
@@ -27078,7 +27122,7 @@ pub mod Item {
         ],
         &[176u16, 216u16, 191u16, 203u16],
     );
-    pub const MINECRAFT_STAIRS: Tag = (
+    pub static MINECRAFT_STAIRS: Tag = Tag::new(
         &[
             "oak_stairs",
             "spruce_stairs",
@@ -27196,7 +27240,7 @@ pub mod Item {
             740u16, 741u16, 742u16,
         ],
     );
-    pub const MINECRAFT_STONE_BRICKS: Tag = (
+    pub static MINECRAFT_STONE_BRICKS: Tag = Tag::new(
         &[
             "stone_bricks",
             "mossy_stone_bricks",
@@ -27205,24 +27249,24 @@ pub mod Item {
         ],
         &[465u16, 466u16, 467u16, 468u16],
     );
-    pub const MINECRAFT_STONE_BUTTONS: Tag = (
+    pub static MINECRAFT_STONE_BUTTONS: Tag = Tag::new(
         &["stone_button", "polished_blackstone_button"],
         &[879u16, 880u16],
     );
-    pub const MINECRAFT_STONE_CRAFTING_MATERIALS: Tag = (
+    pub static MINECRAFT_STONE_CRAFTING_MATERIALS: Tag = Tag::new(
         &["cobblestone", "blackstone", "cobbled_deepslate"],
         &[74u16, 1563u16, 9u16],
     );
-    pub const MINECRAFT_STONE_TOOL_MATERIALS: Tag = (
+    pub static MINECRAFT_STONE_TOOL_MATERIALS: Tag = Tag::new(
         &["cobblestone", "blackstone", "cobbled_deepslate"],
         &[74u16, 1563u16, 9u16],
     );
-    pub const MINECRAFT_STRIDER_FOOD: Tag = (&["warped_fungus"], &[333u16]);
-    pub const MINECRAFT_STRIDER_TEMPT_ITEMS: Tag = (
+    pub static MINECRAFT_STRIDER_FOOD: Tag = Tag::new(&["warped_fungus"], &[333u16]);
+    pub static MINECRAFT_STRIDER_TEMPT_ITEMS: Tag = Tag::new(
         &["warped_fungus", "warped_fungus_on_a_stick"],
         &[333u16, 995u16],
     );
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_BOUNCY: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_BOUNCY: Tag = Tag::new(
         &[
             "oak_planks",
             "spruce_planks",
@@ -27298,9 +27342,9 @@ pub mod Item {
             225u16, 212u16, 188u16, 201u16, 226u16, 213u16, 189u16, 214u16,
         ],
     );
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_COLD: Tag = (&["blue_ice"], &[808u16]);
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_EXPLOSIVE: Tag = (&["tnt"], &[876u16]);
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_FAST_FLAT: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_COLD: Tag = Tag::new(&["blue_ice"], &[808u16]);
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_EXPLOSIVE: Tag = Tag::new(&["tnt"], &[876u16]);
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_FAST_FLAT: Tag = Tag::new(
         &[
             "tube_coral_block",
             "brain_coral_block",
@@ -27335,7 +27379,7 @@ pub mod Item {
             447u16, 448u16, 1601u16, 1603u16, 1602u16,
         ],
     );
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_FAST_SLIDING: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_FAST_SLIDING: Tag = Tag::new(
         &[
             "packed_ice",
             "packed_ice_bricks",
@@ -27345,10 +27389,10 @@ pub mod Item {
         ],
         &[614u16, 615u16, 619u16, 424u16, 425u16],
     );
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_HIGH_RESISTANCE: Tag =
-        (&["soul_sand", "soul_soil"], &[450u16, 451u16]);
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_HOT: Tag = (&["magma_block"], &[672u16]);
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_LIGHT: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_HIGH_RESISTANCE: Tag =
+        Tag::new(&["soul_sand", "soul_soil"], &[450u16, 451u16]);
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_HOT: Tag = Tag::new(&["magma_block"], &[672u16]);
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_LIGHT: Tag = Tag::new(
         &[
             "white_wool",
             "orange_wool",
@@ -27372,7 +27416,7 @@ pub mod Item {
             273u16, 274u16, 275u16, 276u16, 277u16,
         ],
     );
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_REGULAR: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_REGULAR: Tag = Tag::new(
         &[
             "white_concrete_powder",
             "orange_concrete_powder",
@@ -27408,7 +27452,7 @@ pub mod Item {
             70u16, 69u16, 66u16, 431u16, 676u16,
         ],
     );
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_SLOW_BOUNCY: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_SLOW_BOUNCY: Tag = Tag::new(
         &[
             "amethyst_block",
             "andesite",
@@ -27577,7 +27621,7 @@ pub mod Item {
             11u16, 12u16, 16u16, 20u16, 523u16,
         ],
     );
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_SLOW_FLAT: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_SLOW_FLAT: Tag = Tag::new(
         &[
             "iron_block",
             "gold_block",
@@ -27634,7 +27678,7 @@ pub mod Item {
             148u16, 149u16, 150u16,
         ],
     );
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_SLOW_SLIDING: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_SLOW_SLIDING: Tag = Tag::new(
         &[
             "brown_mushroom_block",
             "red_mushroom_block",
@@ -27646,9 +27690,10 @@ pub mod Item {
         ],
         &[477u16, 478u16, 479u16, 512u16, 673u16, 674u16, 1555u16],
     );
-    pub const MINECRAFT_SULFUR_CUBE_ARCHETYPE_STICKY: Tag = (&["honeycomb_block"], &[1560u16]);
-    pub const MINECRAFT_SULFUR_CUBE_FOOD: Tag = (&["slime_ball"], &[1171u16]);
-    pub const MINECRAFT_SULFUR_CUBE_SWALLOWABLE: Tag = (
+    pub static MINECRAFT_SULFUR_CUBE_ARCHETYPE_STICKY: Tag =
+        Tag::new(&["honeycomb_block"], &[1560u16]);
+    pub static MINECRAFT_SULFUR_CUBE_FOOD: Tag = Tag::new(&["slime_ball"], &[1171u16]);
+    pub static MINECRAFT_SULFUR_CUBE_SWALLOWABLE: Tag = Tag::new(
         &[
             "oak_planks",
             "spruce_planks",
@@ -28032,7 +28077,7 @@ pub mod Item {
             710u16, 11u16, 12u16, 16u16, 20u16, 523u16, 808u16,
         ],
     );
-    pub const MINECRAFT_SWORDS: Tag = (
+    pub static MINECRAFT_SWORDS: Tag = Tag::new(
         &[
             "diamond_sword",
             "stone_sword",
@@ -28046,7 +28091,7 @@ pub mod Item {
             1073u16, 1058u16, 1063u16, 1078u16, 1048u16, 1068u16, 1053u16,
         ],
     );
-    pub const MINECRAFT_TERRACOTTA: Tag = (
+    pub static MINECRAFT_TERRACOTTA: Tag = Tag::new(
         &[
             "terracotta",
             "white_terracotta",
@@ -28071,7 +28116,7 @@ pub mod Item {
             588u16, 589u16, 590u16, 591u16, 592u16, 593u16,
         ],
     );
-    pub const MINECRAFT_TRAPDOORS: Tag = (
+    pub static MINECRAFT_TRAPDOORS: Tag = Tag::new(
         &[
             "acacia_trapdoor",
             "birch_trapdoor",
@@ -28101,7 +28146,7 @@ pub mod Item {
             939u16, 943u16, 933u16, 947u16, 948u16, 949u16, 950u16, 951u16, 952u16, 953u16, 954u16,
         ],
     );
-    pub const MINECRAFT_TRIM_MATERIALS: Tag = (
+    pub static MINECRAFT_TRIM_MATERIALS: Tag = Tag::new(
         &[
             "amethyst_shard",
             "copper_ingot",
@@ -28120,7 +28165,7 @@ pub mod Item {
             847u16, 1422u16,
         ],
     );
-    pub const MINECRAFT_TRIMMABLE_ARMOR: Tag = (
+    pub static MINECRAFT_TRIMMABLE_ARMOR: Tag = Tag::new(
         &[
             "leather_boots",
             "copper_boots",
@@ -28159,8 +28204,8 @@ pub mod Item {
             1115u16, 1024u16,
         ],
     );
-    pub const MINECRAFT_TURTLE_FOOD: Tag = (&["seagrass"], &[260u16]);
-    pub const MINECRAFT_VILLAGER_PICKS_UP: Tag = (
+    pub static MINECRAFT_TURTLE_FOOD: Tag = Tag::new(&["seagrass"], &[260u16]);
+    pub static MINECRAFT_VILLAGER_PICKS_UP: Tag = Tag::new(
         &[
             "wheat_seeds",
             "potato",
@@ -28176,7 +28221,7 @@ pub mod Item {
             1088u16, 1404u16, 1403u16, 1464u16, 1461u16, 1462u16, 1090u16, 1089u16, 1463u16,
         ],
     );
-    pub const MINECRAFT_VILLAGER_PLANTABLE_SEEDS: Tag = (
+    pub static MINECRAFT_VILLAGER_PLANTABLE_SEEDS: Tag = Tag::new(
         &[
             "wheat_seeds",
             "potato",
@@ -28187,7 +28232,7 @@ pub mod Item {
         ],
         &[1088u16, 1404u16, 1403u16, 1464u16, 1461u16, 1462u16],
     );
-    pub const MINECRAFT_WALLS: Tag = (
+    pub static MINECRAFT_WALLS: Tag = Tag::new(
         &[
             "cobblestone_wall",
             "mossy_cobblestone_wall",
@@ -28234,7 +28279,7 @@ pub mod Item {
             15u16, 19u16, 23u16,
         ],
     );
-    pub const MINECRAFT_WARPED_STEMS: Tag = (
+    pub static MINECRAFT_WARPED_STEMS: Tag = Tag::new(
         &[
             "warped_stem",
             "stripped_warped_stem",
@@ -28243,13 +28288,13 @@ pub mod Item {
         ],
         &[188u16, 201u16, 226u16, 213u16],
     );
-    pub const MINECRAFT_WART_BLOCKS: Tag = (
+    pub static MINECRAFT_WART_BLOCKS: Tag = Tag::new(
         &["nether_wart_block", "warped_wart_block"],
         &[673u16, 674u16],
     );
-    pub const MINECRAFT_WITHER_SKELETON_DISLIKED_WEAPONS: Tag =
-        (&["bow", "crossbow"], &[1031u16, 1517u16]);
-    pub const MINECRAFT_WOLF_COLLAR_DYES: Tag = (
+    pub static MINECRAFT_WITHER_SKELETON_DISLIKED_WEAPONS: Tag =
+        Tag::new(&["bow", "crossbow"], &[1031u16, 1517u16]);
+    pub static MINECRAFT_WOLF_COLLAR_DYES: Tag = Tag::new(
         &[
             "white_dye",
             "orange_dye",
@@ -28273,7 +28318,7 @@ pub mod Item {
             1232u16, 1233u16, 1234u16, 1235u16, 1236u16, 1237u16, 1238u16,
         ],
     );
-    pub const MINECRAFT_WOLF_FOOD: Tag = (
+    pub static MINECRAFT_WOLF_FOOD: Tag = Tag::new(
         &[
             "beef",
             "chicken",
@@ -28299,7 +28344,7 @@ pub mod Item {
             1425u16, 1288u16, 1214u16, 1218u16, 1215u16, 1219u16, 1216u16, 1217u16, 1427u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_BUTTONS: Tag = (
+    pub static MINECRAFT_WOODEN_BUTTONS: Tag = Tag::new(
         &[
             "oak_button",
             "spruce_button",
@@ -28320,7 +28365,7 @@ pub mod Item {
             886u16, 890u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_DOORS: Tag = (
+    pub static MINECRAFT_WOODEN_DOORS: Tag = Tag::new(
         &[
             "oak_door",
             "spruce_door",
@@ -28341,7 +28386,7 @@ pub mod Item {
             917u16, 921u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_FENCES: Tag = (
+    pub static MINECRAFT_WOODEN_FENCES: Tag = Tag::new(
         &[
             "oak_fence",
             "acacia_fence",
@@ -28362,7 +28407,7 @@ pub mod Item {
             438u16, 442u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_PRESSURE_PLATES: Tag = (
+    pub static MINECRAFT_WOODEN_PRESSURE_PLATES: Tag = Tag::new(
         &[
             "oak_pressure_plate",
             "spruce_pressure_plate",
@@ -28383,7 +28428,7 @@ pub mod Item {
             903u16, 907u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_SHELVES: Tag = (
+    pub static MINECRAFT_WOODEN_SHELVES: Tag = Tag::new(
         &[
             "acacia_shelf",
             "bamboo_shelf",
@@ -28404,7 +28449,7 @@ pub mod Item {
             401u16, 397u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_SLABS: Tag = (
+    pub static MINECRAFT_WOODEN_SLABS: Tag = Tag::new(
         &[
             "oak_slab",
             "spruce_slab",
@@ -28425,7 +28470,7 @@ pub mod Item {
             358u16, 362u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_STAIRS: Tag = (
+    pub static MINECRAFT_WOODEN_STAIRS: Tag = Tag::new(
         &[
             "oak_stairs",
             "spruce_stairs",
@@ -28446,7 +28491,7 @@ pub mod Item {
             537u16, 541u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_TOOL_MATERIALS: Tag = (
+    pub static MINECRAFT_WOODEN_TOOL_MATERIALS: Tag = Tag::new(
         &[
             "oak_planks",
             "spruce_planks",
@@ -28467,7 +28512,7 @@ pub mod Item {
             84u16,
         ],
     );
-    pub const MINECRAFT_WOODEN_TRAPDOORS: Tag = (
+    pub static MINECRAFT_WOODEN_TRAPDOORS: Tag = Tag::new(
         &[
             "acacia_trapdoor",
             "birch_trapdoor",
@@ -28488,7 +28533,7 @@ pub mod Item {
             939u16, 943u16,
         ],
     );
-    pub const MINECRAFT_WOOL: Tag = (
+    pub static MINECRAFT_WOOL: Tag = Tag::new(
         &[
             "white_wool",
             "orange_wool",
@@ -28512,7 +28557,7 @@ pub mod Item {
             273u16, 274u16, 275u16, 276u16, 277u16,
         ],
     );
-    pub const MINECRAFT_WOOL_CARPETS: Tag = (
+    pub static MINECRAFT_WOOL_CARPETS: Tag = Tag::new(
         &[
             "white_carpet",
             "orange_carpet",
@@ -28536,7 +28581,7 @@ pub mod Item {
             608u16, 609u16, 610u16, 611u16, 612u16,
         ],
     );
-    pub const MINECRAFT_WOOL_SLABS: Tag = (
+    pub static MINECRAFT_WOOL_SLABS: Tag = Tag::new(
         &[
             "white_wool_slab",
             "orange_wool_slab",
@@ -28560,7 +28605,7 @@ pub mod Item {
             305u16, 306u16, 307u16, 308u16, 309u16,
         ],
     );
-    pub const MINECRAFT_WOOL_STAIRS: Tag = (
+    pub static MINECRAFT_WOOL_STAIRS: Tag = Tag::new(
         &[
             "white_wool_stairs",
             "orange_wool_stairs",
@@ -28584,13 +28629,13 @@ pub mod Item {
             289u16, 290u16, 291u16, 292u16, 293u16,
         ],
     );
-    pub const MINECRAFT_ZOMBIE_HORSE_FOOD: Tag = (&["red_mushroom"], &[330u16]);
+    pub static MINECRAFT_ZOMBIE_HORSE_FOOD: Tag = Tag::new(&["red_mushroom"], &[330u16]);
 }
 static ITEM_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "c:animal_foods" => & Item :: C_ANIMAL_FOODS , "c:armors" => & Item :: C_ARMORS , "c:armors/horse" => & Item :: C_ARMORS_HORSE , "c:armors/humanoid" => & Item :: C_ARMORS_HUMANOID , "c:armors/nautilus" => & Item :: C_ARMORS_NAUTILUS , "c:armors/wolf" => & Item :: C_ARMORS_WOLF , "c:barrels" => & Item :: C_BARRELS , "c:barrels/wooden" => & Item :: C_BARRELS_WOODEN , "c:bars" => & Item :: C_BARS , "c:bars/copper" => & Item :: C_BARS_COPPER , "c:bars/iron" => & Item :: C_BARS_IRON , "c:bones" => & Item :: C_BONES , "c:bookshelves" => & Item :: C_BOOKSHELVES , "c:bricks" => & Item :: C_BRICKS , "c:bricks/nether" => & Item :: C_BRICKS_NETHER , "c:bricks/normal" => & Item :: C_BRICKS_NORMAL , "c:bricks/resin" => & Item :: C_BRICKS_RESIN , "c:buckets" => & Item :: C_BUCKETS , "c:buckets/empty" => & Item :: C_BUCKETS_EMPTY , "c:buckets/entity_dry" => & Item :: C_BUCKETS_ENTITY_DRY , "c:buckets/entity_water" => & Item :: C_BUCKETS_ENTITY_WATER , "c:buckets/lava" => & Item :: C_BUCKETS_LAVA , "c:buckets/milk" => & Item :: C_BUCKETS_MILK , "c:buckets/powder_snow" => & Item :: C_BUCKETS_POWDER_SNOW , "c:buckets/water" => & Item :: C_BUCKETS_WATER , "c:budding_blocks" => & Item :: C_BUDDING_BLOCKS , "c:buds" => & Item :: C_BUDS , "c:chains" => & Item :: C_CHAINS , "c:chests" => & Item :: C_CHESTS , "c:chests/ender" => & Item :: C_CHESTS_ENDER , "c:chests/trapped" => & Item :: C_CHESTS_TRAPPED , "c:chests/wooden" => & Item :: C_CHESTS_WOODEN , "c:clumps" => & Item :: C_CLUMPS , "c:clumps/resin" => & Item :: C_CLUMPS_RESIN , "c:clusters" => & Item :: C_CLUSTERS , "c:cobblestones" => & Item :: C_COBBLESTONES , "c:cobblestones/deepslate" => & Item :: C_COBBLESTONES_DEEPSLATE , "c:cobblestones/infested" => & Item :: C_COBBLESTONES_INFESTED , "c:cobblestones/mossy" => & Item :: C_COBBLESTONES_MOSSY , "c:cobblestones/normal" => & Item :: C_COBBLESTONES_NORMAL , "c:concrete_powders" => & Item :: C_CONCRETE_POWDERS , "c:concretes" => & Item :: C_CONCRETES , "c:crops" => & Item :: C_CROPS , "c:crops/beetroot" => & Item :: C_CROPS_BEETROOT , "c:crops/cactus" => & Item :: C_CROPS_CACTUS , "c:crops/carrot" => & Item :: C_CROPS_CARROT , "c:crops/cocoa_bean" => & Item :: C_CROPS_COCOA_BEAN , "c:crops/melon" => & Item :: C_CROPS_MELON , "c:crops/nether_wart" => & Item :: C_CROPS_NETHER_WART , "c:crops/potato" => & Item :: C_CROPS_POTATO , "c:crops/pumpkin" => & Item :: C_CROPS_PUMPKIN , "c:crops/sugar_cane" => & Item :: C_CROPS_SUGAR_CANE , "c:crops/wheat" => & Item :: C_CROPS_WHEAT , "c:drink_containing/bottle" => & Item :: C_DRINK_CONTAINING_BOTTLE , "c:drink_containing/bucket" => & Item :: C_DRINK_CONTAINING_BUCKET , "c:drinks" => & Item :: C_DRINKS , "c:drinks/honey" => & Item :: C_DRINKS_HONEY , "c:drinks/juice" => & Item :: C_DRINKS_JUICE , "c:drinks/magic" => & Item :: C_DRINKS_MAGIC , "c:drinks/milk" => & Item :: C_DRINKS_MILK , "c:drinks/ominous" => & Item :: C_DRINKS_OMINOUS , "c:drinks/water" => & Item :: C_DRINKS_WATER , "c:drinks/watery" => & Item :: C_DRINKS_WATERY , "c:dusts" => & Item :: C_DUSTS , "c:dusts/glowstone" => & Item :: C_DUSTS_GLOWSTONE , "c:dusts/redstone" => & Item :: C_DUSTS_REDSTONE , "c:dyeable" => & Item :: C_DYEABLE , "c:dyeable/dynamic" => & Item :: C_DYEABLE_DYNAMIC , "c:dyeable/simple" => & Item :: C_DYEABLE_SIMPLE , "c:dyeable/simple/redyeable" => & Item :: C_DYEABLE_SIMPLE_REDYEABLE , "c:dyeable/simple/undyed" => & Item :: C_DYEABLE_SIMPLE_UNDYED , "c:dyed" => & Item :: C_DYED , "c:dyed/black" => & Item :: C_DYED_BLACK , "c:dyed/blue" => & Item :: C_DYED_BLUE , "c:dyed/brown" => & Item :: C_DYED_BROWN , "c:dyed/cyan" => & Item :: C_DYED_CYAN , "c:dyed/gray" => & Item :: C_DYED_GRAY , "c:dyed/green" => & Item :: C_DYED_GREEN , "c:dyed/light_blue" => & Item :: C_DYED_LIGHT_BLUE , "c:dyed/light_gray" => & Item :: C_DYED_LIGHT_GRAY , "c:dyed/lime" => & Item :: C_DYED_LIME , "c:dyed/magenta" => & Item :: C_DYED_MAGENTA , "c:dyed/orange" => & Item :: C_DYED_ORANGE , "c:dyed/pink" => & Item :: C_DYED_PINK , "c:dyed/purple" => & Item :: C_DYED_PURPLE , "c:dyed/red" => & Item :: C_DYED_RED , "c:dyed/white" => & Item :: C_DYED_WHITE , "c:dyed/yellow" => & Item :: C_DYED_YELLOW , "c:dyes" => & Item :: C_DYES , "c:dyes/black" => & Item :: C_DYES_BLACK , "c:dyes/blue" => & Item :: C_DYES_BLUE , "c:dyes/brown" => & Item :: C_DYES_BROWN , "c:dyes/cyan" => & Item :: C_DYES_CYAN , "c:dyes/gray" => & Item :: C_DYES_GRAY , "c:dyes/green" => & Item :: C_DYES_GREEN , "c:dyes/light_blue" => & Item :: C_DYES_LIGHT_BLUE , "c:dyes/light_gray" => & Item :: C_DYES_LIGHT_GRAY , "c:dyes/lime" => & Item :: C_DYES_LIME , "c:dyes/magenta" => & Item :: C_DYES_MAGENTA , "c:dyes/orange" => & Item :: C_DYES_ORANGE , "c:dyes/pink" => & Item :: C_DYES_PINK , "c:dyes/purple" => & Item :: C_DYES_PURPLE , "c:dyes/red" => & Item :: C_DYES_RED , "c:dyes/white" => & Item :: C_DYES_WHITE , "c:dyes/yellow" => & Item :: C_DYES_YELLOW , "c:eggs" => & Item :: C_EGGS , "c:enchantables" => & Item :: C_ENCHANTABLES , "c:end_stones" => & Item :: C_END_STONES , "c:ender_pearls" => & Item :: C_ENDER_PEARLS , "c:feathers" => & Item :: C_FEATHERS , "c:fence_gates" => & Item :: C_FENCE_GATES , "c:fence_gates/wooden" => & Item :: C_FENCE_GATES_WOODEN , "c:fences" => & Item :: C_FENCES , "c:fences/nether_brick" => & Item :: C_FENCES_NETHER_BRICK , "c:fences/wooden" => & Item :: C_FENCES_WOODEN , "c:fertilizers" => & Item :: C_FERTILIZERS , "c:flowers" => & Item :: C_FLOWERS , "c:flowers/small" => & Item :: C_FLOWERS_SMALL , "c:flowers/tall" => & Item :: C_FLOWERS_TALL , "c:foods" => & Item :: C_FOODS , "c:foods/berry" => & Item :: C_FOODS_BERRY , "c:foods/bread" => & Item :: C_FOODS_BREAD , "c:foods/candy" => & Item :: C_FOODS_CANDY , "c:foods/cooked_fish" => & Item :: C_FOODS_COOKED_FISH , "c:foods/cooked_meat" => & Item :: C_FOODS_COOKED_MEAT , "c:foods/cookie" => & Item :: C_FOODS_COOKIE , "c:foods/dough" => & Item :: C_FOODS_DOUGH , "c:foods/edible_when_placed" => & Item :: C_FOODS_EDIBLE_WHEN_PLACED , "c:foods/food_poisoning" => & Item :: C_FOODS_FOOD_POISONING , "c:foods/fruit" => & Item :: C_FOODS_FRUIT , "c:foods/golden" => & Item :: C_FOODS_GOLDEN , "c:foods/pie" => & Item :: C_FOODS_PIE , "c:foods/raw_fish" => & Item :: C_FOODS_RAW_FISH , "c:foods/raw_meat" => & Item :: C_FOODS_RAW_MEAT , "c:foods/soup" => & Item :: C_FOODS_SOUP , "c:foods/vegetable" => & Item :: C_FOODS_VEGETABLE , "c:froglights" => & Item :: C_FROGLIGHTS , "c:gems" => & Item :: C_GEMS , "c:gems/amethyst" => & Item :: C_GEMS_AMETHYST , "c:gems/diamond" => & Item :: C_GEMS_DIAMOND , "c:gems/emerald" => & Item :: C_GEMS_EMERALD , "c:gems/lapis" => & Item :: C_GEMS_LAPIS , "c:gems/prismarine" => & Item :: C_GEMS_PRISMARINE , "c:gems/quartz" => & Item :: C_GEMS_QUARTZ , "c:glass_blocks" => & Item :: C_GLASS_BLOCKS , "c:glass_blocks/cheap" => & Item :: C_GLASS_BLOCKS_CHEAP , "c:glass_blocks/colorless" => & Item :: C_GLASS_BLOCKS_COLORLESS , "c:glass_blocks/tinted" => & Item :: C_GLASS_BLOCKS_TINTED , "c:glass_panes" => & Item :: C_GLASS_PANES , "c:glass_panes/colorless" => & Item :: C_GLASS_PANES_COLORLESS , "c:glazed_terracottas" => & Item :: C_GLAZED_TERRACOTTAS , "c:gravels" => & Item :: C_GRAVELS , "c:gunpowders" => & Item :: C_GUNPOWDERS , "c:hidden_from_recipe_viewers" => & Item :: C_HIDDEN_FROM_RECIPE_VIEWERS , "c:ingots" => & Item :: C_INGOTS , "c:ingots/copper" => & Item :: C_INGOTS_COPPER , "c:ingots/gold" => & Item :: C_INGOTS_GOLD , "c:ingots/iron" => & Item :: C_INGOTS_IRON , "c:ingots/netherite" => & Item :: C_INGOTS_NETHERITE , "c:leathers" => & Item :: C_LEATHERS , "c:mushrooms" => & Item :: C_MUSHROOMS , "c:music_discs" => & Item :: C_MUSIC_DISCS , "c:natural_logs" => & Item :: C_NATURAL_LOGS , "c:natural_logs/nether" => & Item :: C_NATURAL_LOGS_NETHER , "c:natural_logs/overworld" => & Item :: C_NATURAL_LOGS_OVERWORLD , "c:natural_woods" => & Item :: C_NATURAL_WOODS , "c:nether_stars" => & Item :: C_NETHER_STARS , "c:netherracks" => & Item :: C_NETHERRACKS , "c:nuggets" => & Item :: C_NUGGETS , "c:nuggets/copper" => & Item :: C_NUGGETS_COPPER , "c:nuggets/gold" => & Item :: C_NUGGETS_GOLD , "c:nuggets/iron" => & Item :: C_NUGGETS_IRON , "c:obsidians" => & Item :: C_OBSIDIANS , "c:obsidians/crying" => & Item :: C_OBSIDIANS_CRYING , "c:obsidians/normal" => & Item :: C_OBSIDIANS_NORMAL , "c:ore_bearing_ground/deepslate" => & Item :: C_ORE_BEARING_GROUND_DEEPSLATE , "c:ore_bearing_ground/netherrack" => & Item :: C_ORE_BEARING_GROUND_NETHERRACK , "c:ore_bearing_ground/stone" => & Item :: C_ORE_BEARING_GROUND_STONE , "c:ore_rates/dense" => & Item :: C_ORE_RATES_DENSE , "c:ore_rates/singular" => & Item :: C_ORE_RATES_SINGULAR , "c:ore_rates/sparse" => & Item :: C_ORE_RATES_SPARSE , "c:ores" => & Item :: C_ORES , "c:ores/coal" => & Item :: C_ORES_COAL , "c:ores/copper" => & Item :: C_ORES_COPPER , "c:ores/diamond" => & Item :: C_ORES_DIAMOND , "c:ores/emerald" => & Item :: C_ORES_EMERALD , "c:ores/gold" => & Item :: C_ORES_GOLD , "c:ores/iron" => & Item :: C_ORES_IRON , "c:ores/lapis" => & Item :: C_ORES_LAPIS , "c:ores/netherite_scrap" => & Item :: C_ORES_NETHERITE_SCRAP , "c:ores/quartz" => & Item :: C_ORES_QUARTZ , "c:ores/redstone" => & Item :: C_ORES_REDSTONE , "c:ores_in_ground/deepslate" => & Item :: C_ORES_IN_GROUND_DEEPSLATE , "c:ores_in_ground/netherrack" => & Item :: C_ORES_IN_GROUND_NETHERRACK , "c:ores_in_ground/stone" => & Item :: C_ORES_IN_GROUND_STONE , "c:player_workstations/crafting_tables" => & Item :: C_PLAYER_WORKSTATIONS_CRAFTING_TABLES , "c:player_workstations/furnaces" => & Item :: C_PLAYER_WORKSTATIONS_FURNACES , "c:potions" => & Item :: C_POTIONS , "c:potions/bottle" => & Item :: C_POTIONS_BOTTLE , "c:pumpkins" => & Item :: C_PUMPKINS , "c:pumpkins/carved" => & Item :: C_PUMPKINS_CARVED , "c:pumpkins/jack_o_lanterns" => & Item :: C_PUMPKINS_JACK_O_LANTERNS , "c:pumpkins/normal" => & Item :: C_PUMPKINS_NORMAL , "c:raw_materials" => & Item :: C_RAW_MATERIALS , "c:raw_materials/copper" => & Item :: C_RAW_MATERIALS_COPPER , "c:raw_materials/gold" => & Item :: C_RAW_MATERIALS_GOLD , "c:raw_materials/iron" => & Item :: C_RAW_MATERIALS_IRON , "c:rods" => & Item :: C_RODS , "c:rods/blaze" => & Item :: C_RODS_BLAZE , "c:rods/breeze" => & Item :: C_RODS_BREEZE , "c:rods/wooden" => & Item :: C_RODS_WOODEN , "c:ropes" => & Item :: C_ROPES , "c:sands" => & Item :: C_SANDS , "c:sands/colorless" => & Item :: C_SANDS_COLORLESS , "c:sands/red" => & Item :: C_SANDS_RED , "c:sandstone/blocks" => & Item :: C_SANDSTONE_BLOCKS , "c:sandstone/red_blocks" => & Item :: C_SANDSTONE_RED_BLOCKS , "c:sandstone/red_slabs" => & Item :: C_SANDSTONE_RED_SLABS , "c:sandstone/red_stairs" => & Item :: C_SANDSTONE_RED_STAIRS , "c:sandstone/slabs" => & Item :: C_SANDSTONE_SLABS , "c:sandstone/stairs" => & Item :: C_SANDSTONE_STAIRS , "c:sandstone/uncolored_blocks" => & Item :: C_SANDSTONE_UNCOLORED_BLOCKS , "c:sandstone/uncolored_slabs" => & Item :: C_SANDSTONE_UNCOLORED_SLABS , "c:sandstone/uncolored_stairs" => & Item :: C_SANDSTONE_UNCOLORED_STAIRS , "c:seeds" => & Item :: C_SEEDS , "c:seeds/beetroot" => & Item :: C_SEEDS_BEETROOT , "c:seeds/melon" => & Item :: C_SEEDS_MELON , "c:seeds/pitcher_plant" => & Item :: C_SEEDS_PITCHER_PLANT , "c:seeds/pumpkin" => & Item :: C_SEEDS_PUMPKIN , "c:seeds/torchflower" => & Item :: C_SEEDS_TORCHFLOWER , "c:seeds/wheat" => & Item :: C_SEEDS_WHEAT , "c:shulker_boxes" => & Item :: C_SHULKER_BOXES , "c:slime_balls" => & Item :: C_SLIME_BALLS , "c:stones" => & Item :: C_STONES , "c:storage_blocks" => & Item :: C_STORAGE_BLOCKS , "c:storage_blocks/bone_meal" => & Item :: C_STORAGE_BLOCKS_BONE_MEAL , "c:storage_blocks/coal" => & Item :: C_STORAGE_BLOCKS_COAL , "c:storage_blocks/copper" => & Item :: C_STORAGE_BLOCKS_COPPER , "c:storage_blocks/diamond" => & Item :: C_STORAGE_BLOCKS_DIAMOND , "c:storage_blocks/dried_kelp" => & Item :: C_STORAGE_BLOCKS_DRIED_KELP , "c:storage_blocks/emerald" => & Item :: C_STORAGE_BLOCKS_EMERALD , "c:storage_blocks/gold" => & Item :: C_STORAGE_BLOCKS_GOLD , "c:storage_blocks/iron" => & Item :: C_STORAGE_BLOCKS_IRON , "c:storage_blocks/lapis" => & Item :: C_STORAGE_BLOCKS_LAPIS , "c:storage_blocks/netherite" => & Item :: C_STORAGE_BLOCKS_NETHERITE , "c:storage_blocks/raw_copper" => & Item :: C_STORAGE_BLOCKS_RAW_COPPER , "c:storage_blocks/raw_gold" => & Item :: C_STORAGE_BLOCKS_RAW_GOLD , "c:storage_blocks/raw_iron" => & Item :: C_STORAGE_BLOCKS_RAW_IRON , "c:storage_blocks/redstone" => & Item :: C_STORAGE_BLOCKS_REDSTONE , "c:storage_blocks/resin" => & Item :: C_STORAGE_BLOCKS_RESIN , "c:storage_blocks/slime" => & Item :: C_STORAGE_BLOCKS_SLIME , "c:storage_blocks/wheat" => & Item :: C_STORAGE_BLOCKS_WHEAT , "c:strings" => & Item :: C_STRINGS , "c:stripped_logs" => & Item :: C_STRIPPED_LOGS , "c:stripped_woods" => & Item :: C_STRIPPED_WOODS , "c:tools" => & Item :: C_TOOLS , "c:tools/bow" => & Item :: C_TOOLS_BOW , "c:tools/brush" => & Item :: C_TOOLS_BRUSH , "c:tools/crossbow" => & Item :: C_TOOLS_CROSSBOW , "c:tools/fishing_rod" => & Item :: C_TOOLS_FISHING_ROD , "c:tools/igniter" => & Item :: C_TOOLS_IGNITER , "c:tools/mace" => & Item :: C_TOOLS_MACE , "c:tools/melee_weapon" => & Item :: C_TOOLS_MELEE_WEAPON , "c:tools/mining_tool" => & Item :: C_TOOLS_MINING_TOOL , "c:tools/ranged_weapon" => & Item :: C_TOOLS_RANGED_WEAPON , "c:tools/shear" => & Item :: C_TOOLS_SHEAR , "c:tools/shield" => & Item :: C_TOOLS_SHIELD , "c:tools/trident" => & Item :: C_TOOLS_TRIDENT , "c:tools/wrench" => & Item :: C_TOOLS_WRENCH , "c:villager_job_sites" => & Item :: C_VILLAGER_JOB_SITES , "minecraft:acacia_logs" => & Item :: MINECRAFT_ACACIA_LOGS , "minecraft:anvil" => & Item :: MINECRAFT_ANVIL , "minecraft:armadillo_food" => & Item :: MINECRAFT_ARMADILLO_FOOD , "minecraft:arrows" => & Item :: MINECRAFT_ARROWS , "minecraft:axes" => & Item :: MINECRAFT_AXES , "minecraft:axolotl_food" => & Item :: MINECRAFT_AXOLOTL_FOOD , "minecraft:bamboo_blocks" => & Item :: MINECRAFT_BAMBOO_BLOCKS , "minecraft:banners" => & Item :: MINECRAFT_BANNERS , "minecraft:bars" => & Item :: MINECRAFT_BARS , "minecraft:beacon_payment_items" => & Item :: MINECRAFT_BEACON_PAYMENT_ITEMS , "minecraft:beds" => & Item :: MINECRAFT_BEDS , "minecraft:bee_food" => & Item :: MINECRAFT_BEE_FOOD , "minecraft:birch_logs" => & Item :: MINECRAFT_BIRCH_LOGS , "minecraft:boats" => & Item :: MINECRAFT_BOATS , "minecraft:book_cloning_target" => & Item :: MINECRAFT_BOOK_CLONING_TARGET , "minecraft:bookshelf_books" => & Item :: MINECRAFT_BOOKSHELF_BOOKS , "minecraft:breaks_decorated_pots" => & Item :: MINECRAFT_BREAKS_DECORATED_POTS , "minecraft:brewing_potion_inputs" => & Item :: MINECRAFT_BREWING_POTION_INPUTS , "minecraft:bundles" => & Item :: MINECRAFT_BUNDLES , "minecraft:buttons" => & Item :: MINECRAFT_BUTTONS , "minecraft:camel_food" => & Item :: MINECRAFT_CAMEL_FOOD , "minecraft:camel_husk_food" => & Item :: MINECRAFT_CAMEL_HUSK_FOOD , "minecraft:candles" => & Item :: MINECRAFT_CANDLES , "minecraft:cat_collar_dyes" => & Item :: MINECRAFT_CAT_COLLAR_DYES , "minecraft:cat_food" => & Item :: MINECRAFT_CAT_FOOD , "minecraft:cauldron_can_remove_dye" => & Item :: MINECRAFT_CAULDRON_CAN_REMOVE_DYE , "minecraft:chains" => & Item :: MINECRAFT_CHAINS , "minecraft:cherry_logs" => & Item :: MINECRAFT_CHERRY_LOGS , "minecraft:chest_armor" => & Item :: MINECRAFT_CHEST_ARMOR , "minecraft:chest_boats" => & Item :: MINECRAFT_CHEST_BOATS , "minecraft:chicken_food" => & Item :: MINECRAFT_CHICKEN_FOOD , "minecraft:clonable_maps" => & Item :: MINECRAFT_CLONABLE_MAPS , "minecraft:cluster_max_harvestables" => & Item :: MINECRAFT_CLUSTER_MAX_HARVESTABLES , "minecraft:coal_ores" => & Item :: MINECRAFT_COAL_ORES , "minecraft:coals" => & Item :: MINECRAFT_COALS , "minecraft:compasses" => & Item :: MINECRAFT_COMPASSES , "minecraft:completes_find_tree_tutorial" => & Item :: MINECRAFT_COMPLETES_FIND_TREE_TUTORIAL , "minecraft:concrete" => & Item :: MINECRAFT_CONCRETE , "minecraft:concrete_powders" => & Item :: MINECRAFT_CONCRETE_POWDERS , "minecraft:concrete_slabs" => & Item :: MINECRAFT_CONCRETE_SLABS , "minecraft:concrete_stairs" => & Item :: MINECRAFT_CONCRETE_STAIRS , "minecraft:copper" => & Item :: MINECRAFT_COPPER , "minecraft:copper_chests" => & Item :: MINECRAFT_COPPER_CHESTS , "minecraft:copper_golem_statues" => & Item :: MINECRAFT_COPPER_GOLEM_STATUES , "minecraft:copper_ores" => & Item :: MINECRAFT_COPPER_ORES , "minecraft:copper_tool_materials" => & Item :: MINECRAFT_COPPER_TOOL_MATERIALS , "minecraft:cow_food" => & Item :: MINECRAFT_COW_FOOD , "minecraft:creeper_drop_music_discs" => & Item :: MINECRAFT_CREEPER_DROP_MUSIC_DISCS , "minecraft:creeper_igniters" => & Item :: MINECRAFT_CREEPER_IGNITERS , "minecraft:crimson_stems" => & Item :: MINECRAFT_CRIMSON_STEMS , "minecraft:cushions" => & Item :: MINECRAFT_CUSHIONS , "minecraft:dampens_vibrations" => & Item :: MINECRAFT_DAMPENS_VIBRATIONS , "minecraft:dark_oak_logs" => & Item :: MINECRAFT_DARK_OAK_LOGS , "minecraft:decorated_pot_ingredients" => & Item :: MINECRAFT_DECORATED_POT_INGREDIENTS , "minecraft:decorated_pot_sherds" => & Item :: MINECRAFT_DECORATED_POT_SHERDS , "minecraft:diamond_ores" => & Item :: MINECRAFT_DIAMOND_ORES , "minecraft:diamond_tool_materials" => & Item :: MINECRAFT_DIAMOND_TOOL_MATERIALS , "minecraft:dirt" => & Item :: MINECRAFT_DIRT , "minecraft:doors" => & Item :: MINECRAFT_DOORS , "minecraft:douses_campfires" => & Item :: MINECRAFT_DOUSES_CAMPFIRES , "minecraft:drowned_preferred_weapons" => & Item :: MINECRAFT_DROWNED_PREFERRED_WEAPONS , "minecraft:duplicates_allays" => & Item :: MINECRAFT_DUPLICATES_ALLAYS , "minecraft:dyes" => & Item :: MINECRAFT_DYES , "minecraft:eggs" => & Item :: MINECRAFT_EGGS , "minecraft:emerald_ores" => & Item :: MINECRAFT_EMERALD_ORES , "minecraft:enchantable/armor" => & Item :: MINECRAFT_ENCHANTABLE_ARMOR , "minecraft:enchantable/bow" => & Item :: MINECRAFT_ENCHANTABLE_BOW , "minecraft:enchantable/chest_armor" => & Item :: MINECRAFT_ENCHANTABLE_CHEST_ARMOR , "minecraft:enchantable/crossbow" => & Item :: MINECRAFT_ENCHANTABLE_CROSSBOW , "minecraft:enchantable/durability" => & Item :: MINECRAFT_ENCHANTABLE_DURABILITY , "minecraft:enchantable/equippable" => & Item :: MINECRAFT_ENCHANTABLE_EQUIPPABLE , "minecraft:enchantable/fire_aspect" => & Item :: MINECRAFT_ENCHANTABLE_FIRE_ASPECT , "minecraft:enchantable/fishing" => & Item :: MINECRAFT_ENCHANTABLE_FISHING , "minecraft:enchantable/foot_armor" => & Item :: MINECRAFT_ENCHANTABLE_FOOT_ARMOR , "minecraft:enchantable/head_armor" => & Item :: MINECRAFT_ENCHANTABLE_HEAD_ARMOR , "minecraft:enchantable/leg_armor" => & Item :: MINECRAFT_ENCHANTABLE_LEG_ARMOR , "minecraft:enchantable/lunge" => & Item :: MINECRAFT_ENCHANTABLE_LUNGE , "minecraft:enchantable/mace" => & Item :: MINECRAFT_ENCHANTABLE_MACE , "minecraft:enchantable/melee_weapon" => & Item :: MINECRAFT_ENCHANTABLE_MELEE_WEAPON , "minecraft:enchantable/mining" => & Item :: MINECRAFT_ENCHANTABLE_MINING , "minecraft:enchantable/mining_loot" => & Item :: MINECRAFT_ENCHANTABLE_MINING_LOOT , "minecraft:enchantable/sharp_weapon" => & Item :: MINECRAFT_ENCHANTABLE_SHARP_WEAPON , "minecraft:enchantable/sweeping" => & Item :: MINECRAFT_ENCHANTABLE_SWEEPING , "minecraft:enchantable/trident" => & Item :: MINECRAFT_ENCHANTABLE_TRIDENT , "minecraft:enchantable/vanishing" => & Item :: MINECRAFT_ENCHANTABLE_VANISHING , "minecraft:enchantable/weapon" => & Item :: MINECRAFT_ENCHANTABLE_WEAPON , "minecraft:extendable_maps" => & Item :: MINECRAFT_EXTENDABLE_MAPS , "minecraft:fence_gates" => & Item :: MINECRAFT_FENCE_GATES , "minecraft:fences" => & Item :: MINECRAFT_FENCES , "minecraft:fishes" => & Item :: MINECRAFT_FISHES , "minecraft:flowers" => & Item :: MINECRAFT_FLOWERS , "minecraft:foot_armor" => & Item :: MINECRAFT_FOOT_ARMOR , "minecraft:fox_food" => & Item :: MINECRAFT_FOX_FOOD , "minecraft:freeze_immune_wearables" => & Item :: MINECRAFT_FREEZE_IMMUNE_WEARABLES , "minecraft:frog_food" => & Item :: MINECRAFT_FROG_FOOD , "minecraft:frostbite_preferred_weapons" => & Item :: MINECRAFT_FROSTBITE_PREFERRED_WEAPONS , "minecraft:furnace_fuel_bottom_takeable" => & Item :: MINECRAFT_FURNACE_FUEL_BOTTOM_TAKEABLE , "minecraft:furnace_minecart_fuel" => & Item :: MINECRAFT_FURNACE_MINECART_FUEL , "minecraft:gaze_disguise_equipment" => & Item :: MINECRAFT_GAZE_DISGUISE_EQUIPMENT , "minecraft:glazed_terracotta" => & Item :: MINECRAFT_GLAZED_TERRACOTTA , "minecraft:goat_food" => & Item :: MINECRAFT_GOAT_FOOD , "minecraft:gold_ores" => & Item :: MINECRAFT_GOLD_ORES , "minecraft:gold_tool_materials" => & Item :: MINECRAFT_GOLD_TOOL_MATERIALS , "minecraft:grass_blocks" => & Item :: MINECRAFT_GRASS_BLOCKS , "minecraft:hanging_signs" => & Item :: MINECRAFT_HANGING_SIGNS , "minecraft:happy_ghast_food" => & Item :: MINECRAFT_HAPPY_GHAST_FOOD , "minecraft:happy_ghast_tempt_items" => & Item :: MINECRAFT_HAPPY_GHAST_TEMPT_ITEMS , "minecraft:harnesses" => & Item :: MINECRAFT_HARNESSES , "minecraft:head_armor" => & Item :: MINECRAFT_HEAD_ARMOR , "minecraft:hoes" => & Item :: MINECRAFT_HOES , "minecraft:hoglin_food" => & Item :: MINECRAFT_HOGLIN_FOOD , "minecraft:horse_food" => & Item :: MINECRAFT_HORSE_FOOD , "minecraft:horse_tempt_items" => & Item :: MINECRAFT_HORSE_TEMPT_ITEMS , "minecraft:ignored_by_piglin_babies" => & Item :: MINECRAFT_IGNORED_BY_PIGLIN_BABIES , "minecraft:iron_ores" => & Item :: MINECRAFT_IRON_ORES , "minecraft:iron_tool_materials" => & Item :: MINECRAFT_IRON_TOOL_MATERIALS , "minecraft:jukebox_containers" => & Item :: MINECRAFT_JUKEBOX_CONTAINERS , "minecraft:jungle_logs" => & Item :: MINECRAFT_JUNGLE_LOGS , "minecraft:knocks_back_players_even_with_zero_damage" => & Item :: MINECRAFT_KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE , "minecraft:lanterns" => & Item :: MINECRAFT_LANTERNS , "minecraft:lapis_ores" => & Item :: MINECRAFT_LAPIS_ORES , "minecraft:leaves" => & Item :: MINECRAFT_LEAVES , "minecraft:lectern_books" => & Item :: MINECRAFT_LECTERN_BOOKS , "minecraft:leg_armor" => & Item :: MINECRAFT_LEG_ARMOR , "minecraft:lightning_rods" => & Item :: MINECRAFT_LIGHTNING_RODS , "minecraft:llama_food" => & Item :: MINECRAFT_LLAMA_FOOD , "minecraft:llama_tempt_items" => & Item :: MINECRAFT_LLAMA_TEMPT_ITEMS , "minecraft:logs" => & Item :: MINECRAFT_LOGS , "minecraft:logs_that_burn" => & Item :: MINECRAFT_LOGS_THAT_BURN , "minecraft:loom_dyes" => & Item :: MINECRAFT_LOOM_DYES , "minecraft:loom_patterns" => & Item :: MINECRAFT_LOOM_PATTERNS , "minecraft:mangrove_logs" => & Item :: MINECRAFT_MANGROVE_LOGS , "minecraft:map_invisibility_equipment" => & Item :: MINECRAFT_MAP_INVISIBILITY_EQUIPMENT , "minecraft:meat" => & Item :: MINECRAFT_MEAT , "minecraft:metal_nuggets" => & Item :: MINECRAFT_METAL_NUGGETS , "minecraft:moss_blocks" => & Item :: MINECRAFT_MOSS_BLOCKS , "minecraft:mud" => & Item :: MINECRAFT_MUD , "minecraft:mushrooms" => & Item :: MINECRAFT_MUSHROOMS , "minecraft:nautilus_bucket_food" => & Item :: MINECRAFT_NAUTILUS_BUCKET_FOOD , "minecraft:nautilus_food" => & Item :: MINECRAFT_NAUTILUS_FOOD , "minecraft:nautilus_taming_items" => & Item :: MINECRAFT_NAUTILUS_TAMING_ITEMS , "minecraft:netherite_tool_materials" => & Item :: MINECRAFT_NETHERITE_TOOL_MATERIALS , "minecraft:non_flammable_wood" => & Item :: MINECRAFT_NON_FLAMMABLE_WOOD , "minecraft:noteblock_top_instruments" => & Item :: MINECRAFT_NOTEBLOCK_TOP_INSTRUMENTS , "minecraft:oak_logs" => & Item :: MINECRAFT_OAK_LOGS , "minecraft:ocelot_food" => & Item :: MINECRAFT_OCELOT_FOOD , "minecraft:ores" => & Item :: MINECRAFT_ORES , "minecraft:pale_oak_logs" => & Item :: MINECRAFT_PALE_OAK_LOGS , "minecraft:panda_eats_from_ground" => & Item :: MINECRAFT_PANDA_EATS_FROM_GROUND , "minecraft:panda_food" => & Item :: MINECRAFT_PANDA_FOOD , "minecraft:parrot_food" => & Item :: MINECRAFT_PARROT_FOOD , "minecraft:parrot_poisonous_food" => & Item :: MINECRAFT_PARROT_POISONOUS_FOOD , "minecraft:pickaxes" => & Item :: MINECRAFT_PICKAXES , "minecraft:pig_food" => & Item :: MINECRAFT_PIG_FOOD , "minecraft:piglin_food" => & Item :: MINECRAFT_PIGLIN_FOOD , "minecraft:piglin_loved" => & Item :: MINECRAFT_PIGLIN_LOVED , "minecraft:piglin_preferred_weapons" => & Item :: MINECRAFT_PIGLIN_PREFERRED_WEAPONS , "minecraft:piglin_repellents" => & Item :: MINECRAFT_PIGLIN_REPELLENTS , "minecraft:piglin_safe_armor" => & Item :: MINECRAFT_PIGLIN_SAFE_ARMOR , "minecraft:pillager_preferred_weapons" => & Item :: MINECRAFT_PILLAGER_PREFERRED_WEAPONS , "minecraft:planks" => & Item :: MINECRAFT_PLANKS , "minecraft:poplar_logs" => & Item :: MINECRAFT_POPLAR_LOGS , "minecraft:rabbit_food" => & Item :: MINECRAFT_RABBIT_FOOD , "minecraft:rails" => & Item :: MINECRAFT_RAILS , "minecraft:redstone_ores" => & Item :: MINECRAFT_REDSTONE_ORES , "minecraft:repairs_chain_armor" => & Item :: MINECRAFT_REPAIRS_CHAIN_ARMOR , "minecraft:repairs_copper_armor" => & Item :: MINECRAFT_REPAIRS_COPPER_ARMOR , "minecraft:repairs_diamond_armor" => & Item :: MINECRAFT_REPAIRS_DIAMOND_ARMOR , "minecraft:repairs_gold_armor" => & Item :: MINECRAFT_REPAIRS_GOLD_ARMOR , "minecraft:repairs_iron_armor" => & Item :: MINECRAFT_REPAIRS_IRON_ARMOR , "minecraft:repairs_leather_armor" => & Item :: MINECRAFT_REPAIRS_LEATHER_ARMOR , "minecraft:repairs_netherite_armor" => & Item :: MINECRAFT_REPAIRS_NETHERITE_ARMOR , "minecraft:repairs_turtle_helmet" => & Item :: MINECRAFT_REPAIRS_TURTLE_HELMET , "minecraft:repairs_wolf_armor" => & Item :: MINECRAFT_REPAIRS_WOLF_ARMOR , "minecraft:sand" => & Item :: MINECRAFT_SAND , "minecraft:saplings" => & Item :: MINECRAFT_SAPLINGS , "minecraft:shearable_from_copper_golem" => & Item :: MINECRAFT_SHEARABLE_FROM_COPPER_GOLEM , "minecraft:sheep_food" => & Item :: MINECRAFT_SHEEP_FOOD , "minecraft:sheep_wool_dyes" => & Item :: MINECRAFT_SHEEP_WOOL_DYES , "minecraft:shovels" => & Item :: MINECRAFT_SHOVELS , "minecraft:shulker_boxes" => & Item :: MINECRAFT_SHULKER_BOXES , "minecraft:signs" => & Item :: MINECRAFT_SIGNS , "minecraft:skeleton_preferred_weapons" => & Item :: MINECRAFT_SKELETON_PREFERRED_WEAPONS , "minecraft:skulls" => & Item :: MINECRAFT_SKULLS , "minecraft:slabs" => & Item :: MINECRAFT_SLABS , "minecraft:small_flowers" => & Item :: MINECRAFT_SMALL_FLOWERS , "minecraft:smelts_to_glass" => & Item :: MINECRAFT_SMELTS_TO_GLASS , "minecraft:sniffer_food" => & Item :: MINECRAFT_SNIFFER_FOOD , "minecraft:soul_fire_base_blocks" => & Item :: MINECRAFT_SOUL_FIRE_BASE_BLOCKS , "minecraft:spears" => & Item :: MINECRAFT_SPEARS , "minecraft:spruce_logs" => & Item :: MINECRAFT_SPRUCE_LOGS , "minecraft:stairs" => & Item :: MINECRAFT_STAIRS , "minecraft:stone_bricks" => & Item :: MINECRAFT_STONE_BRICKS , "minecraft:stone_buttons" => & Item :: MINECRAFT_STONE_BUTTONS , "minecraft:stone_crafting_materials" => & Item :: MINECRAFT_STONE_CRAFTING_MATERIALS , "minecraft:stone_tool_materials" => & Item :: MINECRAFT_STONE_TOOL_MATERIALS , "minecraft:strider_food" => & Item :: MINECRAFT_STRIDER_FOOD , "minecraft:strider_tempt_items" => & Item :: MINECRAFT_STRIDER_TEMPT_ITEMS , "minecraft:sulfur_cube_archetype/bouncy" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_BOUNCY , "minecraft:sulfur_cube_archetype/cold" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_COLD , "minecraft:sulfur_cube_archetype/explosive" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_EXPLOSIVE , "minecraft:sulfur_cube_archetype/fast_flat" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_FAST_FLAT , "minecraft:sulfur_cube_archetype/fast_sliding" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_FAST_SLIDING , "minecraft:sulfur_cube_archetype/high_resistance" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_HIGH_RESISTANCE , "minecraft:sulfur_cube_archetype/hot" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_HOT , "minecraft:sulfur_cube_archetype/light" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_LIGHT , "minecraft:sulfur_cube_archetype/regular" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_REGULAR , "minecraft:sulfur_cube_archetype/slow_bouncy" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_SLOW_BOUNCY , "minecraft:sulfur_cube_archetype/slow_flat" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_SLOW_FLAT , "minecraft:sulfur_cube_archetype/slow_sliding" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_SLOW_SLIDING , "minecraft:sulfur_cube_archetype/sticky" => & Item :: MINECRAFT_SULFUR_CUBE_ARCHETYPE_STICKY , "minecraft:sulfur_cube_food" => & Item :: MINECRAFT_SULFUR_CUBE_FOOD , "minecraft:sulfur_cube_swallowable" => & Item :: MINECRAFT_SULFUR_CUBE_SWALLOWABLE , "minecraft:swords" => & Item :: MINECRAFT_SWORDS , "minecraft:terracotta" => & Item :: MINECRAFT_TERRACOTTA , "minecraft:trapdoors" => & Item :: MINECRAFT_TRAPDOORS , "minecraft:trim_materials" => & Item :: MINECRAFT_TRIM_MATERIALS , "minecraft:trimmable_armor" => & Item :: MINECRAFT_TRIMMABLE_ARMOR , "minecraft:turtle_food" => & Item :: MINECRAFT_TURTLE_FOOD , "minecraft:villager_picks_up" => & Item :: MINECRAFT_VILLAGER_PICKS_UP , "minecraft:villager_plantable_seeds" => & Item :: MINECRAFT_VILLAGER_PLANTABLE_SEEDS , "minecraft:walls" => & Item :: MINECRAFT_WALLS , "minecraft:warped_stems" => & Item :: MINECRAFT_WARPED_STEMS , "minecraft:wart_blocks" => & Item :: MINECRAFT_WART_BLOCKS , "minecraft:wither_skeleton_disliked_weapons" => & Item :: MINECRAFT_WITHER_SKELETON_DISLIKED_WEAPONS , "minecraft:wolf_collar_dyes" => & Item :: MINECRAFT_WOLF_COLLAR_DYES , "minecraft:wolf_food" => & Item :: MINECRAFT_WOLF_FOOD , "minecraft:wooden_buttons" => & Item :: MINECRAFT_WOODEN_BUTTONS , "minecraft:wooden_doors" => & Item :: MINECRAFT_WOODEN_DOORS , "minecraft:wooden_fences" => & Item :: MINECRAFT_WOODEN_FENCES , "minecraft:wooden_pressure_plates" => & Item :: MINECRAFT_WOODEN_PRESSURE_PLATES , "minecraft:wooden_shelves" => & Item :: MINECRAFT_WOODEN_SHELVES , "minecraft:wooden_slabs" => & Item :: MINECRAFT_WOODEN_SLABS , "minecraft:wooden_stairs" => & Item :: MINECRAFT_WOODEN_STAIRS , "minecraft:wooden_tool_materials" => & Item :: MINECRAFT_WOODEN_TOOL_MATERIALS , "minecraft:wooden_trapdoors" => & Item :: MINECRAFT_WOODEN_TRAPDOORS , "minecraft:wool" => & Item :: MINECRAFT_WOOL , "minecraft:wool_carpets" => & Item :: MINECRAFT_WOOL_CARPETS , "minecraft:wool_slabs" => & Item :: MINECRAFT_WOOL_SLABS , "minecraft:wool_stairs" => & Item :: MINECRAFT_WOOL_STAIRS , "minecraft:zombie_horse_food" => & Item :: MINECRAFT_ZOMBIE_HORSE_FOOD };
 #[allow(non_snake_case)]
 pub mod PaintingVariant {
     use super::Tag;
-    pub const MINECRAFT_PLACEABLE: Tag = (
+    pub static MINECRAFT_PLACEABLE: Tag = Tag::new(
         &[
             "kebab",
             "aztec",
@@ -28653,7 +28698,7 @@ static PAINTINGVARIANT_TAGS: phf::Map<&'static str, &'static Tag> =
 #[allow(non_snake_case)]
 pub mod PointOfInterestType {
     use super::Tag;
-    pub const MINECRAFT_ACQUIRABLE_JOB_SITE: Tag = (
+    pub static MINECRAFT_ACQUIRABLE_JOB_SITE: Tag = Tag::new(
         &[
             "armorer",
             "butcher",
@@ -28673,8 +28718,8 @@ pub mod PointOfInterestType {
             0u16, 1u16, 2u16, 3u16, 4u16, 5u16, 6u16, 7u16, 8u16, 9u16, 10u16, 11u16, 12u16,
         ],
     );
-    pub const MINECRAFT_BEE_HOME: Tag = (&["beehive", "bee_nest"], &[15u16, 16u16]);
-    pub const MINECRAFT_VILLAGE: Tag = (
+    pub static MINECRAFT_BEE_HOME: Tag = Tag::new(&["beehive", "bee_nest"], &[15u16, 16u16]);
+    pub static MINECRAFT_VILLAGE: Tag = Tag::new(
         &[
             "armorer",
             "butcher",
@@ -28702,12 +28747,12 @@ static POINTOFINTERESTTYPE_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf
 #[allow(non_snake_case)]
 pub mod Potion {
     use super::Tag;
-    pub const C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = (&[], &[]);
-    pub const MINECRAFT_DOUSES_FIRE: Tag = (&["water"], &[0u16]);
-    pub const MINECRAFT_EXTINGUISHES_ENTITIES: Tag = (&["water"], &[0u16]);
-    pub const MINECRAFT_HURTS_WATER_SENSITIVE_ENTITIES: Tag = (&["water"], &[0u16]);
-    pub const MINECRAFT_REHYDRATES_AXOLOTLS: Tag = (&["water"], &[0u16]);
-    pub const MINECRAFT_TRADEABLE: Tag = (
+    pub static C_HIDDEN_FROM_RECIPE_VIEWERS: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_DOUSES_FIRE: Tag = Tag::new(&["water"], &[0u16]);
+    pub static MINECRAFT_EXTINGUISHES_ENTITIES: Tag = Tag::new(&["water"], &[0u16]);
+    pub static MINECRAFT_HURTS_WATER_SENSITIVE_ENTITIES: Tag = Tag::new(&["water"], &[0u16]);
+    pub static MINECRAFT_REHYDRATES_AXOLOTLS: Tag = Tag::new(&["water"], &[0u16]);
+    pub static MINECRAFT_TRADEABLE: Tag = Tag::new(
         &[
             "wind_charged",
             "oozing",
@@ -28765,19 +28810,19 @@ static POTION_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "c:hi
 #[allow(non_snake_case)]
 pub mod Timeline {
     use super::Tag;
-    pub const MINECRAFT_IN_END: Tag = (&["villager_schedule"], &[3u16]);
-    pub const MINECRAFT_IN_NETHER: Tag = (&["villager_schedule"], &[3u16]);
-    pub const MINECRAFT_IN_OVERWORLD: Tag = (
+    pub static MINECRAFT_IN_END: Tag = Tag::new(&["villager_schedule"], &[3u16]);
+    pub static MINECRAFT_IN_NETHER: Tag = Tag::new(&["villager_schedule"], &[3u16]);
+    pub static MINECRAFT_IN_OVERWORLD: Tag = Tag::new(
         &["villager_schedule", "day", "moon", "early_game"],
         &[3u16, 0u16, 2u16, 1u16],
     );
-    pub const MINECRAFT_UNIVERSAL: Tag = (&["villager_schedule"], &[3u16]);
+    pub static MINECRAFT_UNIVERSAL: Tag = Tag::new(&["villager_schedule"], &[3u16]);
 }
 static TIMELINE_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "minecraft:in_end" => & Timeline :: MINECRAFT_IN_END , "minecraft:in_nether" => & Timeline :: MINECRAFT_IN_NETHER , "minecraft:in_overworld" => & Timeline :: MINECRAFT_IN_OVERWORLD , "minecraft:universal" => & Timeline :: MINECRAFT_UNIVERSAL };
 #[allow(non_snake_case)]
 pub mod VillagerTrade {
     use super::Tag;
-    pub const MINECRAFT_ARMORER_LEVEL_1: Tag = (
+    pub static MINECRAFT_ARMORER_LEVEL_1: Tag = Tag::new(
         &[
             "smith/1/coal_emerald",
             "armorer/1/emerald_iron_leggings",
@@ -28787,7 +28832,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_ARMORER_LEVEL_2: Tag = (
+    pub static MINECRAFT_ARMORER_LEVEL_2: Tag = Tag::new(
         &[
             "smith/2/iron_ingot_emerald",
             "smith/2/emerald_bell",
@@ -28796,7 +28841,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_ARMORER_LEVEL_3: Tag = (
+    pub static MINECRAFT_ARMORER_LEVEL_3: Tag = Tag::new(
         &[
             "armorer/3/lava_bucket_emerald",
             "armorer/3/emerald_chainmail_helmet",
@@ -28806,21 +28851,21 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_ARMORER_LEVEL_4: Tag = (
+    pub static MINECRAFT_ARMORER_LEVEL_4: Tag = Tag::new(
         &[
             "armorer/4/emerald_enchanted_diamond_leggings",
             "armorer/4/emerald_enchanted_diamond_boots",
         ],
         &[],
     );
-    pub const MINECRAFT_ARMORER_LEVEL_5: Tag = (
+    pub static MINECRAFT_ARMORER_LEVEL_5: Tag = Tag::new(
         &[
             "armorer/5/emerald_enchanted_diamond_helmet",
             "armorer/5/emerald_enchanted_diamond_chestplate",
         ],
         &[],
     );
-    pub const MINECRAFT_BUTCHER_LEVEL_1: Tag = (
+    pub static MINECRAFT_BUTCHER_LEVEL_1: Tag = Tag::new(
         &[
             "butcher/1/chicken_emerald",
             "butcher/1/porkchop_emerald",
@@ -28829,7 +28874,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_BUTCHER_LEVEL_2: Tag = (
+    pub static MINECRAFT_BUTCHER_LEVEL_2: Tag = Tag::new(
         &[
             "butcher/2/coal_emerald",
             "butcher/2/emerald_cooked_porkchop",
@@ -28837,15 +28882,16 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_BUTCHER_LEVEL_3: Tag =
-        (&["butcher/3/mutton_emerald", "butcher/3/beef_emerald"], &[]);
-    pub const MINECRAFT_BUTCHER_LEVEL_4: Tag = (&["butcher/4/dried_kelp_block_emerald"], &[]);
-    pub const MINECRAFT_BUTCHER_LEVEL_5: Tag = (&["butcher/5/sweet_berries_emerald"], &[]);
-    pub const MINECRAFT_CARTOGRAPHER_LEVEL_1: Tag = (
+    pub static MINECRAFT_BUTCHER_LEVEL_3: Tag =
+        Tag::new(&["butcher/3/mutton_emerald", "butcher/3/beef_emerald"], &[]);
+    pub static MINECRAFT_BUTCHER_LEVEL_4: Tag =
+        Tag::new(&["butcher/4/dried_kelp_block_emerald"], &[]);
+    pub static MINECRAFT_BUTCHER_LEVEL_5: Tag = Tag::new(&["butcher/5/sweet_berries_emerald"], &[]);
+    pub static MINECRAFT_CARTOGRAPHER_LEVEL_1: Tag = Tag::new(
         &["cartographer/1/paper_emerald", "cartographer/1/emerald_map"],
         &[],
     );
-    pub const MINECRAFT_CARTOGRAPHER_LEVEL_2: Tag = (
+    pub static MINECRAFT_CARTOGRAPHER_LEVEL_2: Tag = Tag::new(
         &[
             "cartographer/2/glass_pane_emerald",
             "cartographer/2/emerald_and_compass_village_taiga_map",
@@ -28858,7 +28904,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_CARTOGRAPHER_LEVEL_3: Tag = (
+    pub static MINECRAFT_CARTOGRAPHER_LEVEL_3: Tag = Tag::new(
         &[
             "cartographer/3/compass_emerald",
             "cartographer/3/emerald_and_compass_ocean_monument_map",
@@ -28866,7 +28912,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_CARTOGRAPHER_LEVEL_4: Tag = (
+    pub static MINECRAFT_CARTOGRAPHER_LEVEL_4: Tag = Tag::new(
         &[
             "cartographer/4/emerald_item_frame",
             "cartographer/4/emerald_white_banner",
@@ -28887,29 +28933,29 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_CARTOGRAPHER_LEVEL_5: Tag = (
+    pub static MINECRAFT_CARTOGRAPHER_LEVEL_5: Tag = Tag::new(
         &[
             "cartographer/5/emerald_globe_banner_pattern",
             "cartographer/5/emerald_and_compass_woodland_mansion_map",
         ],
         &[],
     );
-    pub const MINECRAFT_CLERIC_LEVEL_1: Tag = (
+    pub static MINECRAFT_CLERIC_LEVEL_1: Tag = Tag::new(
         &["cleric/1/rotten_flesh_emerald", "cleric/1/emerald_redstone"],
         &[],
     );
-    pub const MINECRAFT_CLERIC_LEVEL_2: Tag = (
+    pub static MINECRAFT_CLERIC_LEVEL_2: Tag = Tag::new(
         &[
             "cleric/2/gold_ingot_emerald",
             "cleric/2/emerald_lapis_lazuli",
         ],
         &[],
     );
-    pub const MINECRAFT_CLERIC_LEVEL_3: Tag = (
+    pub static MINECRAFT_CLERIC_LEVEL_3: Tag = Tag::new(
         &["cleric/3/rabbit_foot_emerald", "cleric/3/emerald_glowstone"],
         &[],
     );
-    pub const MINECRAFT_CLERIC_LEVEL_4: Tag = (
+    pub static MINECRAFT_CLERIC_LEVEL_4: Tag = Tag::new(
         &[
             "cleric/4/turtle_scute_emerald",
             "cleric/4/glass_bottle_emerald",
@@ -28917,20 +28963,20 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_CLERIC_LEVEL_5: Tag = (
+    pub static MINECRAFT_CLERIC_LEVEL_5: Tag = Tag::new(
         &[
             "cleric/5/nether_wart_emerald",
             "cleric/5/emerald_experience_bottle",
         ],
         &[],
     );
-    pub const MINECRAFT_COMMON_SMITH_LEVEL_1: Tag = (&["smith/1/coal_emerald"], &[]);
-    pub const MINECRAFT_COMMON_SMITH_LEVEL_2: Tag =
-        (&["smith/2/iron_ingot_emerald", "smith/2/emerald_bell"], &[]);
-    pub const MINECRAFT_COMMON_SMITH_LEVEL_3: Tag = (&[], &[]);
-    pub const MINECRAFT_COMMON_SMITH_LEVEL_4: Tag = (&[], &[]);
-    pub const MINECRAFT_COMMON_SMITH_LEVEL_5: Tag = (&[], &[]);
-    pub const MINECRAFT_FARMER_LEVEL_1: Tag = (
+    pub static MINECRAFT_COMMON_SMITH_LEVEL_1: Tag = Tag::new(&["smith/1/coal_emerald"], &[]);
+    pub static MINECRAFT_COMMON_SMITH_LEVEL_2: Tag =
+        Tag::new(&["smith/2/iron_ingot_emerald", "smith/2/emerald_bell"], &[]);
+    pub static MINECRAFT_COMMON_SMITH_LEVEL_3: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_COMMON_SMITH_LEVEL_4: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_COMMON_SMITH_LEVEL_5: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_FARMER_LEVEL_1: Tag = Tag::new(
         &[
             "farmer/1/wheat_emerald",
             "farmer/1/potato_emerald",
@@ -28940,7 +28986,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_FARMER_LEVEL_2: Tag = (
+    pub static MINECRAFT_FARMER_LEVEL_2: Tag = Tag::new(
         &[
             "farmer/2/pumpkin_emerald",
             "farmer/2/emerald_pumpkin_pie",
@@ -28948,20 +28994,20 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_FARMER_LEVEL_3: Tag =
-        (&["farmer/3/emerald_cookie", "farmer/3/melon_emerald"], &[]);
-    pub const MINECRAFT_FARMER_LEVEL_4: Tag = (
+    pub static MINECRAFT_FARMER_LEVEL_3: Tag =
+        Tag::new(&["farmer/3/emerald_cookie", "farmer/3/melon_emerald"], &[]);
+    pub static MINECRAFT_FARMER_LEVEL_4: Tag = Tag::new(
         &["farmer/4/emerald_cake", "farmer/4/emerald_suspicious_stew"],
         &[],
     );
-    pub const MINECRAFT_FARMER_LEVEL_5: Tag = (
+    pub static MINECRAFT_FARMER_LEVEL_5: Tag = Tag::new(
         &[
             "farmer/5/emerald_golden_carrot",
             "farmer/5/emerald_glistening_melon_slice",
         ],
         &[],
     );
-    pub const MINECRAFT_FISHERMAN_LEVEL_1: Tag = (
+    pub static MINECRAFT_FISHERMAN_LEVEL_1: Tag = Tag::new(
         &[
             "fisherman/1/string_emerald",
             "fisherman/1/coal_emerald",
@@ -28970,7 +29016,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_FISHERMAN_LEVEL_2: Tag = (
+    pub static MINECRAFT_FISHERMAN_LEVEL_2: Tag = Tag::new(
         &[
             "fisherman/2/cod_emerald",
             "fisherman/2/salmon_and_emerald_cooked_salmon",
@@ -28978,15 +29024,16 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_FISHERMAN_LEVEL_3: Tag = (
+    pub static MINECRAFT_FISHERMAN_LEVEL_3: Tag = Tag::new(
         &[
             "fisherman/3/salmon_emerald",
             "fisherman/3/emerald_enchanted_fishing_rod",
         ],
         &[],
     );
-    pub const MINECRAFT_FISHERMAN_LEVEL_4: Tag = (&["fisherman/4/tropical_fish_emerald"], &[]);
-    pub const MINECRAFT_FISHERMAN_LEVEL_5: Tag = (
+    pub static MINECRAFT_FISHERMAN_LEVEL_4: Tag =
+        Tag::new(&["fisherman/4/tropical_fish_emerald"], &[]);
+    pub static MINECRAFT_FISHERMAN_LEVEL_5: Tag = Tag::new(
         &[
             "fisherman/5/pufferfish_emerald",
             "fisherman/5/oak_boat_emerald",
@@ -28997,7 +29044,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_FLETCHER_LEVEL_1: Tag = (
+    pub static MINECRAFT_FLETCHER_LEVEL_1: Tag = Tag::new(
         &[
             "fletcher/1/stick_emerald",
             "fletcher/1/emerald_arrow",
@@ -29005,20 +29052,20 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_FLETCHER_LEVEL_2: Tag =
-        (&["fletcher/2/flint_emerald", "fletcher/2/emerald_bow"], &[]);
-    pub const MINECRAFT_FLETCHER_LEVEL_3: Tag = (
+    pub static MINECRAFT_FLETCHER_LEVEL_2: Tag =
+        Tag::new(&["fletcher/2/flint_emerald", "fletcher/2/emerald_bow"], &[]);
+    pub static MINECRAFT_FLETCHER_LEVEL_3: Tag = Tag::new(
         &["fletcher/3/string_emerald", "fletcher/3/emerald_crossbow"],
         &[],
     );
-    pub const MINECRAFT_FLETCHER_LEVEL_4: Tag = (
+    pub static MINECRAFT_FLETCHER_LEVEL_4: Tag = Tag::new(
         &[
             "fletcher/4/feather_emerald",
             "fletcher/4/emerald_enchanted_bow",
         ],
         &[],
     );
-    pub const MINECRAFT_FLETCHER_LEVEL_5: Tag = (
+    pub static MINECRAFT_FLETCHER_LEVEL_5: Tag = Tag::new(
         &[
             "fletcher/5/tripwire_hook_emerald",
             "fletcher/5/emerald_enchanted_crossbow",
@@ -29026,7 +29073,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_LEATHERWORKER_LEVEL_1: Tag = (
+    pub static MINECRAFT_LEATHERWORKER_LEVEL_1: Tag = Tag::new(
         &[
             "leatherworker/1/leather_emerald",
             "leatherworker/1/emerald_dyed_leather_leggings",
@@ -29034,7 +29081,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_LEATHERWORKER_LEVEL_2: Tag = (
+    pub static MINECRAFT_LEATHERWORKER_LEVEL_2: Tag = Tag::new(
         &[
             "leatherworker/2/flint_emerald",
             "leatherworker/2/emerald_dyed_leather_helmet",
@@ -29042,28 +29089,28 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_LEATHERWORKER_LEVEL_3: Tag = (
+    pub static MINECRAFT_LEATHERWORKER_LEVEL_3: Tag = Tag::new(
         &[
             "leatherworker/3/rabbit_hide_emerald",
             "leatherworker/3/emerald_dyed_leather_chestplate",
         ],
         &[],
     );
-    pub const MINECRAFT_LEATHERWORKER_LEVEL_4: Tag = (
+    pub static MINECRAFT_LEATHERWORKER_LEVEL_4: Tag = Tag::new(
         &[
             "leatherworker/4/turtle_scute_emerald",
             "leatherworker/4/emerald_dyed_leather_horse_armor",
         ],
         &[],
     );
-    pub const MINECRAFT_LEATHERWORKER_LEVEL_5: Tag = (
+    pub static MINECRAFT_LEATHERWORKER_LEVEL_5: Tag = Tag::new(
         &[
             "leatherworker/5/emerald_saddle",
             "leatherworker/5/emerald_dyed_leather_helmet",
         ],
         &[],
     );
-    pub const MINECRAFT_LIBRARIAN_LEVEL_1: Tag = (
+    pub static MINECRAFT_LIBRARIAN_LEVEL_1: Tag = Tag::new(
         &[
             "librarian/1/paper_emerald",
             "librarian/1/emerald_and_book_enchanted_book",
@@ -29071,7 +29118,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_LIBRARIAN_LEVEL_2: Tag = (
+    pub static MINECRAFT_LIBRARIAN_LEVEL_2: Tag = Tag::new(
         &[
             "librarian/2/book_emerald",
             "librarian/2/emerald_and_book_enchanted_book",
@@ -29079,7 +29126,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_LIBRARIAN_LEVEL_3: Tag = (
+    pub static MINECRAFT_LIBRARIAN_LEVEL_3: Tag = Tag::new(
         &[
             "librarian/3/ink_sac_emerald",
             "librarian/3/emerald_and_book_enchanted_book",
@@ -29087,7 +29134,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_LIBRARIAN_LEVEL_4: Tag = (
+    pub static MINECRAFT_LIBRARIAN_LEVEL_4: Tag = Tag::new(
         &[
             "librarian/4/writable_book_emerald",
             "librarian/4/emerald_book_and_enchanted_book",
@@ -29096,23 +29143,23 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_LIBRARIAN_LEVEL_5: Tag = (
+    pub static MINECRAFT_LIBRARIAN_LEVEL_5: Tag = Tag::new(
         &[
             "librarian/5/emerald_yellow_candle",
             "librarian/5/emerald_red_candle",
         ],
         &[],
     );
-    pub const MINECRAFT_MASON_LEVEL_1: Tag =
-        (&["mason/1/clay_ball_emerald", "mason/1/emerald_brick"], &[]);
-    pub const MINECRAFT_MASON_LEVEL_2: Tag = (
+    pub static MINECRAFT_MASON_LEVEL_1: Tag =
+        Tag::new(&["mason/1/clay_ball_emerald", "mason/1/emerald_brick"], &[]);
+    pub static MINECRAFT_MASON_LEVEL_2: Tag = Tag::new(
         &[
             "mason/2/stone_emerald",
             "mason/2/emerald_chiseled_stone_bricks",
         ],
         &[],
     );
-    pub const MINECRAFT_MASON_LEVEL_3: Tag = (
+    pub static MINECRAFT_MASON_LEVEL_3: Tag = Tag::new(
         &[
             "mason/3/granite_emerald",
             "mason/3/andesite_emerald",
@@ -29124,7 +29171,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_MASON_LEVEL_4: Tag = (
+    pub static MINECRAFT_MASON_LEVEL_4: Tag = Tag::new(
         &[
             "mason/4/quartz_emerald",
             "mason/4/emerald_white_terracotta",
@@ -29162,14 +29209,14 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_MASON_LEVEL_5: Tag = (
+    pub static MINECRAFT_MASON_LEVEL_5: Tag = Tag::new(
         &[
             "mason/5/emerald_quartz_pillar",
             "mason/5/emerald_quartz_block",
         ],
         &[],
     );
-    pub const MINECRAFT_SHEPHERD_LEVEL_1: Tag = (
+    pub static MINECRAFT_SHEPHERD_LEVEL_1: Tag = Tag::new(
         &[
             "shepherd/1/white_wool_emerald",
             "shepherd/1/brown_wool_emerald",
@@ -29179,7 +29226,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_SHEPHERD_LEVEL_2: Tag = (
+    pub static MINECRAFT_SHEPHERD_LEVEL_2: Tag = Tag::new(
         &[
             "shepherd/2/white_dye_emerald",
             "shepherd/2/gray_dye_emerald",
@@ -29221,7 +29268,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_SHEPHERD_LEVEL_3: Tag = (
+    pub static MINECRAFT_SHEPHERD_LEVEL_3: Tag = Tag::new(
         &[
             "shepherd/3/yellow_dye_emerald",
             "shepherd/3/light_gray_dye_emerald",
@@ -29247,7 +29294,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_SHEPHERD_LEVEL_4: Tag = (
+    pub static MINECRAFT_SHEPHERD_LEVEL_4: Tag = Tag::new(
         &[
             "shepherd/4/brown_dye_emerald",
             "shepherd/4/purple_dye_emerald",
@@ -29274,8 +29321,8 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_SHEPHERD_LEVEL_5: Tag = (&["shepherd/5/emerald_painting"], &[]);
-    pub const MINECRAFT_TOOLSMITH_LEVEL_1: Tag = (
+    pub static MINECRAFT_SHEPHERD_LEVEL_5: Tag = Tag::new(&["shepherd/5/emerald_painting"], &[]);
+    pub static MINECRAFT_TOOLSMITH_LEVEL_1: Tag = Tag::new(
         &[
             "smith/1/coal_emerald",
             "toolsmith/1/emerald_stone_axe",
@@ -29285,9 +29332,9 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_TOOLSMITH_LEVEL_2: Tag =
-        (&["smith/2/iron_ingot_emerald", "smith/2/emerald_bell"], &[]);
-    pub const MINECRAFT_TOOLSMITH_LEVEL_3: Tag = (
+    pub static MINECRAFT_TOOLSMITH_LEVEL_2: Tag =
+        Tag::new(&["smith/2/iron_ingot_emerald", "smith/2/emerald_bell"], &[]);
+    pub static MINECRAFT_TOOLSMITH_LEVEL_3: Tag = Tag::new(
         &[
             "toolsmith/3/flint_emerald",
             "toolsmith/3/emerald_enchanted_iron_axe",
@@ -29297,7 +29344,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_TOOLSMITH_LEVEL_4: Tag = (
+    pub static MINECRAFT_TOOLSMITH_LEVEL_4: Tag = Tag::new(
         &[
             "toolsmith/4/emerald_enchanted_diamond_axe",
             "toolsmith/4/emerald_enchanted_diamond_shovel",
@@ -29305,9 +29352,9 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_TOOLSMITH_LEVEL_5: Tag =
-        (&["toolsmith/5/emerald_enchanted_diamond_pickaxe"], &[]);
-    pub const MINECRAFT_WANDERING_TRADER_BUYING: Tag = (
+    pub static MINECRAFT_TOOLSMITH_LEVEL_5: Tag =
+        Tag::new(&["toolsmith/5/emerald_enchanted_diamond_pickaxe"], &[]);
+    pub static MINECRAFT_WANDERING_TRADER_BUYING: Tag = Tag::new(
         &[
             "wandering_trader/water_bottle_emerald",
             "wandering_trader/water_bucket_emerald",
@@ -29318,7 +29365,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_WANDERING_TRADER_COMMON: Tag = (
+    pub static MINECRAFT_WANDERING_TRADER_COMMON: Tag = Tag::new(
         &[
             "wandering_trader/emerald_white_dye",
             "wandering_trader/emerald_orange_dye",
@@ -29403,7 +29450,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_WANDERING_TRADER_UNCOMMON: Tag = (
+    pub static MINECRAFT_WANDERING_TRADER_UNCOMMON: Tag = Tag::new(
         &[
             "wandering_trader/emerald_packed_ice",
             "wandering_trader/emerald_blue_ice",
@@ -29424,7 +29471,7 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_WEAPONSMITH_LEVEL_1: Tag = (
+    pub static MINECRAFT_WEAPONSMITH_LEVEL_1: Tag = Tag::new(
         &[
             "smith/1/coal_emerald",
             "weaponsmith/1/emerald_iron_axe",
@@ -29432,25 +29479,25 @@ pub mod VillagerTrade {
         ],
         &[],
     );
-    pub const MINECRAFT_WEAPONSMITH_LEVEL_2: Tag =
-        (&["smith/2/iron_ingot_emerald", "smith/2/emerald_bell"], &[]);
-    pub const MINECRAFT_WEAPONSMITH_LEVEL_3: Tag = (&["weaponsmith/3/flint_emerald"], &[]);
-    pub const MINECRAFT_WEAPONSMITH_LEVEL_4: Tag = (
+    pub static MINECRAFT_WEAPONSMITH_LEVEL_2: Tag =
+        Tag::new(&["smith/2/iron_ingot_emerald", "smith/2/emerald_bell"], &[]);
+    pub static MINECRAFT_WEAPONSMITH_LEVEL_3: Tag = Tag::new(&["weaponsmith/3/flint_emerald"], &[]);
+    pub static MINECRAFT_WEAPONSMITH_LEVEL_4: Tag = Tag::new(
         &[
             "weaponsmith/4/emerald_enchanted_diamond_axe",
             "weaponsmith/4/diamond_emerald",
         ],
         &[],
     );
-    pub const MINECRAFT_WEAPONSMITH_LEVEL_5: Tag =
-        (&["weaponsmith/5/emerald_enchanted_diamond_sword"], &[]);
+    pub static MINECRAFT_WEAPONSMITH_LEVEL_5: Tag =
+        Tag::new(&["weaponsmith/5/emerald_enchanted_diamond_sword"], &[]);
 }
 static VILLAGERTRADE_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "minecraft:armorer/level_1" => & VillagerTrade :: MINECRAFT_ARMORER_LEVEL_1 , "minecraft:armorer/level_2" => & VillagerTrade :: MINECRAFT_ARMORER_LEVEL_2 , "minecraft:armorer/level_3" => & VillagerTrade :: MINECRAFT_ARMORER_LEVEL_3 , "minecraft:armorer/level_4" => & VillagerTrade :: MINECRAFT_ARMORER_LEVEL_4 , "minecraft:armorer/level_5" => & VillagerTrade :: MINECRAFT_ARMORER_LEVEL_5 , "minecraft:butcher/level_1" => & VillagerTrade :: MINECRAFT_BUTCHER_LEVEL_1 , "minecraft:butcher/level_2" => & VillagerTrade :: MINECRAFT_BUTCHER_LEVEL_2 , "minecraft:butcher/level_3" => & VillagerTrade :: MINECRAFT_BUTCHER_LEVEL_3 , "minecraft:butcher/level_4" => & VillagerTrade :: MINECRAFT_BUTCHER_LEVEL_4 , "minecraft:butcher/level_5" => & VillagerTrade :: MINECRAFT_BUTCHER_LEVEL_5 , "minecraft:cartographer/level_1" => & VillagerTrade :: MINECRAFT_CARTOGRAPHER_LEVEL_1 , "minecraft:cartographer/level_2" => & VillagerTrade :: MINECRAFT_CARTOGRAPHER_LEVEL_2 , "minecraft:cartographer/level_3" => & VillagerTrade :: MINECRAFT_CARTOGRAPHER_LEVEL_3 , "minecraft:cartographer/level_4" => & VillagerTrade :: MINECRAFT_CARTOGRAPHER_LEVEL_4 , "minecraft:cartographer/level_5" => & VillagerTrade :: MINECRAFT_CARTOGRAPHER_LEVEL_5 , "minecraft:cleric/level_1" => & VillagerTrade :: MINECRAFT_CLERIC_LEVEL_1 , "minecraft:cleric/level_2" => & VillagerTrade :: MINECRAFT_CLERIC_LEVEL_2 , "minecraft:cleric/level_3" => & VillagerTrade :: MINECRAFT_CLERIC_LEVEL_3 , "minecraft:cleric/level_4" => & VillagerTrade :: MINECRAFT_CLERIC_LEVEL_4 , "minecraft:cleric/level_5" => & VillagerTrade :: MINECRAFT_CLERIC_LEVEL_5 , "minecraft:common_smith/level_1" => & VillagerTrade :: MINECRAFT_COMMON_SMITH_LEVEL_1 , "minecraft:common_smith/level_2" => & VillagerTrade :: MINECRAFT_COMMON_SMITH_LEVEL_2 , "minecraft:common_smith/level_3" => & VillagerTrade :: MINECRAFT_COMMON_SMITH_LEVEL_3 , "minecraft:common_smith/level_4" => & VillagerTrade :: MINECRAFT_COMMON_SMITH_LEVEL_4 , "minecraft:common_smith/level_5" => & VillagerTrade :: MINECRAFT_COMMON_SMITH_LEVEL_5 , "minecraft:farmer/level_1" => & VillagerTrade :: MINECRAFT_FARMER_LEVEL_1 , "minecraft:farmer/level_2" => & VillagerTrade :: MINECRAFT_FARMER_LEVEL_2 , "minecraft:farmer/level_3" => & VillagerTrade :: MINECRAFT_FARMER_LEVEL_3 , "minecraft:farmer/level_4" => & VillagerTrade :: MINECRAFT_FARMER_LEVEL_4 , "minecraft:farmer/level_5" => & VillagerTrade :: MINECRAFT_FARMER_LEVEL_5 , "minecraft:fisherman/level_1" => & VillagerTrade :: MINECRAFT_FISHERMAN_LEVEL_1 , "minecraft:fisherman/level_2" => & VillagerTrade :: MINECRAFT_FISHERMAN_LEVEL_2 , "minecraft:fisherman/level_3" => & VillagerTrade :: MINECRAFT_FISHERMAN_LEVEL_3 , "minecraft:fisherman/level_4" => & VillagerTrade :: MINECRAFT_FISHERMAN_LEVEL_4 , "minecraft:fisherman/level_5" => & VillagerTrade :: MINECRAFT_FISHERMAN_LEVEL_5 , "minecraft:fletcher/level_1" => & VillagerTrade :: MINECRAFT_FLETCHER_LEVEL_1 , "minecraft:fletcher/level_2" => & VillagerTrade :: MINECRAFT_FLETCHER_LEVEL_2 , "minecraft:fletcher/level_3" => & VillagerTrade :: MINECRAFT_FLETCHER_LEVEL_3 , "minecraft:fletcher/level_4" => & VillagerTrade :: MINECRAFT_FLETCHER_LEVEL_4 , "minecraft:fletcher/level_5" => & VillagerTrade :: MINECRAFT_FLETCHER_LEVEL_5 , "minecraft:leatherworker/level_1" => & VillagerTrade :: MINECRAFT_LEATHERWORKER_LEVEL_1 , "minecraft:leatherworker/level_2" => & VillagerTrade :: MINECRAFT_LEATHERWORKER_LEVEL_2 , "minecraft:leatherworker/level_3" => & VillagerTrade :: MINECRAFT_LEATHERWORKER_LEVEL_3 , "minecraft:leatherworker/level_4" => & VillagerTrade :: MINECRAFT_LEATHERWORKER_LEVEL_4 , "minecraft:leatherworker/level_5" => & VillagerTrade :: MINECRAFT_LEATHERWORKER_LEVEL_5 , "minecraft:librarian/level_1" => & VillagerTrade :: MINECRAFT_LIBRARIAN_LEVEL_1 , "minecraft:librarian/level_2" => & VillagerTrade :: MINECRAFT_LIBRARIAN_LEVEL_2 , "minecraft:librarian/level_3" => & VillagerTrade :: MINECRAFT_LIBRARIAN_LEVEL_3 , "minecraft:librarian/level_4" => & VillagerTrade :: MINECRAFT_LIBRARIAN_LEVEL_4 , "minecraft:librarian/level_5" => & VillagerTrade :: MINECRAFT_LIBRARIAN_LEVEL_5 , "minecraft:mason/level_1" => & VillagerTrade :: MINECRAFT_MASON_LEVEL_1 , "minecraft:mason/level_2" => & VillagerTrade :: MINECRAFT_MASON_LEVEL_2 , "minecraft:mason/level_3" => & VillagerTrade :: MINECRAFT_MASON_LEVEL_3 , "minecraft:mason/level_4" => & VillagerTrade :: MINECRAFT_MASON_LEVEL_4 , "minecraft:mason/level_5" => & VillagerTrade :: MINECRAFT_MASON_LEVEL_5 , "minecraft:shepherd/level_1" => & VillagerTrade :: MINECRAFT_SHEPHERD_LEVEL_1 , "minecraft:shepherd/level_2" => & VillagerTrade :: MINECRAFT_SHEPHERD_LEVEL_2 , "minecraft:shepherd/level_3" => & VillagerTrade :: MINECRAFT_SHEPHERD_LEVEL_3 , "minecraft:shepherd/level_4" => & VillagerTrade :: MINECRAFT_SHEPHERD_LEVEL_4 , "minecraft:shepherd/level_5" => & VillagerTrade :: MINECRAFT_SHEPHERD_LEVEL_5 , "minecraft:toolsmith/level_1" => & VillagerTrade :: MINECRAFT_TOOLSMITH_LEVEL_1 , "minecraft:toolsmith/level_2" => & VillagerTrade :: MINECRAFT_TOOLSMITH_LEVEL_2 , "minecraft:toolsmith/level_3" => & VillagerTrade :: MINECRAFT_TOOLSMITH_LEVEL_3 , "minecraft:toolsmith/level_4" => & VillagerTrade :: MINECRAFT_TOOLSMITH_LEVEL_4 , "minecraft:toolsmith/level_5" => & VillagerTrade :: MINECRAFT_TOOLSMITH_LEVEL_5 , "minecraft:wandering_trader/buying" => & VillagerTrade :: MINECRAFT_WANDERING_TRADER_BUYING , "minecraft:wandering_trader/common" => & VillagerTrade :: MINECRAFT_WANDERING_TRADER_COMMON , "minecraft:wandering_trader/uncommon" => & VillagerTrade :: MINECRAFT_WANDERING_TRADER_UNCOMMON , "minecraft:weaponsmith/level_1" => & VillagerTrade :: MINECRAFT_WEAPONSMITH_LEVEL_1 , "minecraft:weaponsmith/level_2" => & VillagerTrade :: MINECRAFT_WEAPONSMITH_LEVEL_2 , "minecraft:weaponsmith/level_3" => & VillagerTrade :: MINECRAFT_WEAPONSMITH_LEVEL_3 , "minecraft:weaponsmith/level_4" => & VillagerTrade :: MINECRAFT_WEAPONSMITH_LEVEL_4 , "minecraft:weaponsmith/level_5" => & VillagerTrade :: MINECRAFT_WEAPONSMITH_LEVEL_5 };
 #[allow(non_snake_case)]
 pub mod WorldgenBiome {
     use super::Tag;
-    pub const C_HIDDEN_FROM_LOCATOR_SELECTION: Tag = (&[], &[]);
-    pub const C_IS_AQUATIC: Tag = (
+    pub static C_HIDDEN_FROM_LOCATOR_SELECTION: Tag = Tag::new(&[], &[]);
+    pub static C_IS_AQUATIC: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -29468,22 +29515,22 @@ pub mod WorldgenBiome {
             12u16, 10u16, 14u16, 13u16, 23u16, 37u16, 6u16, 31u16, 61u16, 43u16, 25u16,
         ],
     );
-    pub const C_IS_AQUATIC_ICY: Tag = (
+    pub static C_IS_AQUATIC_ICY: Tag = Tag::new(
         &["frozen_river", "deep_frozen_ocean", "frozen_ocean"],
         &[25u16, 12u16, 23u16],
     );
-    pub const C_IS_BADLANDS: Tag = (
+    pub static C_IS_BADLANDS: Tag = Tag::new(
         &["badlands", "eroded_badlands", "wooded_badlands"],
         &[0u16, 20u16, 67u16],
     );
-    pub const C_IS_BEACH: Tag = (&["beach", "snowy_beach"], &[3u16, 47u16]);
-    pub const C_IS_BIRCH_FOREST: Tag =
-        (&["birch_forest", "old_growth_birch_forest"], &[4u16, 38u16]);
-    pub const C_IS_CAVE: Tag = (
+    pub static C_IS_BEACH: Tag = Tag::new(&["beach", "snowy_beach"], &[3u16, 47u16]);
+    pub static C_IS_BIRCH_FOREST: Tag =
+        Tag::new(&["birch_forest", "old_growth_birch_forest"], &[4u16, 38u16]);
+    pub static C_IS_CAVE: Tag = Tag::new(
         &["lush_caves", "dripstone_caves", "sulfur_caves", "deep_dark"],
         &[32u16, 16u16, 55u16, 11u16],
     );
-    pub const C_IS_COLD: Tag = (
+    pub static C_IS_COLD: Tag = Tag::new(
         &[
             "taiga",
             "old_growth_pine_taiga",
@@ -29517,7 +29564,7 @@ pub mod WorldgenBiome {
             17u16,
         ],
     );
-    pub const C_IS_COLD_END: Tag = (
+    pub static C_IS_COLD_END: Tag = Tag::new(
         &[
             "the_end",
             "small_end_islands",
@@ -29527,8 +29574,8 @@ pub mod WorldgenBiome {
         ],
         &[59u16, 46u16, 19u16, 18u16, 17u16],
     );
-    pub const C_IS_COLD_NETHER: Tag = (&[], &[]);
-    pub const C_IS_COLD_OVERWORLD: Tag = (
+    pub static C_IS_COLD_NETHER: Tag = Tag::new(&[], &[]);
+    pub static C_IS_COLD_OVERWORLD: Tag = Tag::new(
         &[
             "taiga",
             "old_growth_pine_taiga",
@@ -29556,9 +29603,9 @@ pub mod WorldgenBiome {
             54u16, 47u16, 50u16, 25u16, 6u16, 23u16, 10u16, 12u16,
         ],
     );
-    pub const C_IS_DARK_FOREST: Tag = (&["dark_forest", "pale_garden"], &[9u16, 41u16]);
-    pub const C_IS_DEAD: Tag = (&[], &[]);
-    pub const C_IS_DEEP_OCEAN: Tag = (
+    pub static C_IS_DARK_FOREST: Tag = Tag::new(&["dark_forest", "pale_garden"], &[9u16, 41u16]);
+    pub static C_IS_DEAD: Tag = Tag::new(&[], &[]);
+    pub static C_IS_DEEP_OCEAN: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -29567,7 +29614,7 @@ pub mod WorldgenBiome {
         ],
         &[12u16, 10u16, 14u16, 13u16],
     );
-    pub const C_IS_DENSE_VEGETATION: Tag = (
+    pub static C_IS_DENSE_VEGETATION: Tag = Tag::new(
         &[
             "dark_forest",
             "pale_garden",
@@ -29579,9 +29626,9 @@ pub mod WorldgenBiome {
         ],
         &[9u16, 41u16, 38u16, 40u16, 30u16, 1u16, 33u16],
     );
-    pub const C_IS_DENSE_VEGETATION_END: Tag = (&[], &[]);
-    pub const C_IS_DENSE_VEGETATION_NETHER: Tag = (&[], &[]);
-    pub const C_IS_DENSE_VEGETATION_OVERWORLD: Tag = (
+    pub static C_IS_DENSE_VEGETATION_END: Tag = Tag::new(&[], &[]);
+    pub static C_IS_DENSE_VEGETATION_NETHER: Tag = Tag::new(&[], &[]);
+    pub static C_IS_DENSE_VEGETATION_OVERWORLD: Tag = Tag::new(
         &[
             "dark_forest",
             "pale_garden",
@@ -29593,8 +29640,8 @@ pub mod WorldgenBiome {
         ],
         &[9u16, 41u16, 38u16, 40u16, 30u16, 1u16, 33u16],
     );
-    pub const C_IS_DESERT: Tag = (&["desert"], &[15u16]);
-    pub const C_IS_DRY: Tag = (
+    pub static C_IS_DESERT: Tag = Tag::new(&["desert"], &[15u16]);
+    pub static C_IS_DRY: Tag = Tag::new(
         &[
             "desert",
             "badlands",
@@ -29619,7 +29666,7 @@ pub mod WorldgenBiome {
             46u16, 19u16, 18u16, 17u16,
         ],
     );
-    pub const C_IS_DRY_END: Tag = (
+    pub static C_IS_DRY_END: Tag = Tag::new(
         &[
             "the_end",
             "small_end_islands",
@@ -29629,7 +29676,7 @@ pub mod WorldgenBiome {
         ],
         &[59u16, 46u16, 19u16, 18u16, 17u16],
     );
-    pub const C_IS_DRY_NETHER: Tag = (
+    pub static C_IS_DRY_NETHER: Tag = Tag::new(
         &[
             "nether_wastes",
             "crimson_forest",
@@ -29639,7 +29686,7 @@ pub mod WorldgenBiome {
         ],
         &[36u16, 7u16, 62u16, 51u16, 2u16],
     );
-    pub const C_IS_DRY_OVERWORLD: Tag = (
+    pub static C_IS_DRY_OVERWORLD: Tag = Tag::new(
         &[
             "desert",
             "badlands",
@@ -29651,7 +29698,7 @@ pub mod WorldgenBiome {
         ],
         &[15u16, 0u16, 67u16, 20u16, 44u16, 45u16, 66u16],
     );
-    pub const C_IS_END: Tag = (
+    pub static C_IS_END: Tag = Tag::new(
         &[
             "the_end",
             "end_highlands",
@@ -29661,7 +29708,7 @@ pub mod WorldgenBiome {
         ],
         &[59u16, 18u16, 19u16, 46u16, 17u16],
     );
-    pub const C_IS_FLORAL: Tag = (
+    pub static C_IS_FLORAL: Tag = Tag::new(
         &[
             "sunflower_plains",
             "meadow",
@@ -29670,8 +29717,8 @@ pub mod WorldgenBiome {
         ],
         &[56u16, 34u16, 5u16, 21u16],
     );
-    pub const C_IS_FLOWER_FOREST: Tag = (&["flower_forest"], &[21u16]);
-    pub const C_IS_FOREST: Tag = (
+    pub static C_IS_FLOWER_FOREST: Tag = Tag::new(&["flower_forest"], &[21u16]);
+    pub static C_IS_FOREST: Tag = Tag::new(
         &[
             "forest",
             "flower_forest",
@@ -29684,7 +29731,7 @@ pub mod WorldgenBiome {
         ],
         &[22u16, 21u16, 4u16, 38u16, 8u16, 9u16, 41u16, 26u16],
     );
-    pub const C_IS_HILL: Tag = (
+    pub static C_IS_HILL: Tag = Tag::new(
         &[
             "windswept_hills",
             "windswept_forest",
@@ -29692,7 +29739,7 @@ pub mod WorldgenBiome {
         ],
         &[65u16, 63u16, 64u16],
     );
-    pub const C_IS_HOT: Tag = (
+    pub static C_IS_HOT: Tag = Tag::new(
         &[
             "jungle",
             "bamboo_jungle",
@@ -29718,8 +29765,8 @@ pub mod WorldgenBiome {
             61u16, 36u16, 7u16, 62u16, 51u16, 2u16,
         ],
     );
-    pub const C_IS_HOT_END: Tag = (&[], &[]);
-    pub const C_IS_HOT_NETHER: Tag = (
+    pub static C_IS_HOT_END: Tag = Tag::new(&[], &[]);
+    pub static C_IS_HOT_NETHER: Tag = Tag::new(
         &[
             "nether_wastes",
             "crimson_forest",
@@ -29729,7 +29776,7 @@ pub mod WorldgenBiome {
         ],
         &[36u16, 7u16, 62u16, 51u16, 2u16],
     );
-    pub const C_IS_HOT_OVERWORLD: Tag = (
+    pub static C_IS_HOT_OVERWORLD: Tag = Tag::new(
         &[
             "jungle",
             "bamboo_jungle",
@@ -29749,14 +29796,14 @@ pub mod WorldgenBiome {
             30u16, 1u16, 52u16, 15u16, 0u16, 67u16, 20u16, 44u16, 45u16, 66u16, 53u16, 35u16, 61u16,
         ],
     );
-    pub const C_IS_ICY: Tag = (&["frozen_peaks", "ice_spikes"], &[24u16, 28u16]);
-    pub const C_IS_JUNGLE: Tag = (
+    pub static C_IS_ICY: Tag = Tag::new(&["frozen_peaks", "ice_spikes"], &[24u16, 28u16]);
+    pub static C_IS_JUNGLE: Tag = Tag::new(
         &["bamboo_jungle", "jungle", "sparse_jungle"],
         &[1u16, 30u16, 52u16],
     );
-    pub const C_IS_LUSH: Tag = (&["lush_caves"], &[32u16]);
-    pub const C_IS_MAGICAL: Tag = (&[], &[]);
-    pub const C_IS_MOUNTAIN: Tag = (
+    pub static C_IS_LUSH: Tag = Tag::new(&["lush_caves"], &[32u16]);
+    pub static C_IS_MAGICAL: Tag = Tag::new(&[], &[]);
+    pub static C_IS_MOUNTAIN: Tag = Tag::new(
         &[
             "meadow",
             "frozen_peaks",
@@ -29768,16 +29815,16 @@ pub mod WorldgenBiome {
         ],
         &[34u16, 24u16, 29u16, 53u16, 49u16, 5u16, 26u16],
     );
-    pub const C_IS_MOUNTAIN_PEAK: Tag = (
+    pub static C_IS_MOUNTAIN_PEAK: Tag = Tag::new(
         &["frozen_peaks", "jagged_peaks", "stony_peaks"],
         &[24u16, 29u16, 53u16],
     );
-    pub const C_IS_MOUNTAIN_SLOPE: Tag = (
+    pub static C_IS_MOUNTAIN_SLOPE: Tag = Tag::new(
         &["snowy_slopes", "meadow", "grove", "cherry_grove"],
         &[49u16, 34u16, 26u16, 5u16],
     );
-    pub const C_IS_MUSHROOM: Tag = (&["mushroom_fields"], &[35u16]);
-    pub const C_IS_NETHER: Tag = (
+    pub static C_IS_MUSHROOM: Tag = Tag::new(&["mushroom_fields"], &[35u16]);
+    pub static C_IS_NETHER: Tag = Tag::new(
         &[
             "nether_wastes",
             "soul_sand_valley",
@@ -29787,8 +29834,9 @@ pub mod WorldgenBiome {
         ],
         &[36u16, 51u16, 7u16, 62u16, 2u16],
     );
-    pub const C_IS_NETHER_FOREST: Tag = (&["warped_forest", "crimson_forest"], &[62u16, 7u16]);
-    pub const C_IS_OCEAN: Tag = (
+    pub static C_IS_NETHER_FOREST: Tag =
+        Tag::new(&["warped_forest", "crimson_forest"], &[62u16, 7u16]);
+    pub static C_IS_OCEAN: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -29802,7 +29850,7 @@ pub mod WorldgenBiome {
         ],
         &[12u16, 10u16, 14u16, 13u16, 23u16, 37u16, 6u16, 31u16, 61u16],
     );
-    pub const C_IS_OLD_GROWTH: Tag = (
+    pub static C_IS_OLD_GROWTH: Tag = Tag::new(
         &[
             "old_growth_birch_forest",
             "old_growth_pine_taiga",
@@ -29810,11 +29858,11 @@ pub mod WorldgenBiome {
         ],
         &[38u16, 39u16, 40u16],
     );
-    pub const C_IS_OUTER_END_ISLAND: Tag = (
+    pub static C_IS_OUTER_END_ISLAND: Tag = Tag::new(
         &["end_highlands", "end_midlands", "end_barrens"],
         &[18u16, 19u16, 17u16],
     );
-    pub const C_IS_OVERWORLD: Tag = (
+    pub static C_IS_OVERWORLD: Tag = Tag::new(
         &[
             "mushroom_fields",
             "deep_frozen_ocean",
@@ -29882,8 +29930,8 @@ pub mod WorldgenBiome {
             66u16, 5u16, 24u16, 16u16, 32u16, 55u16, 11u16, 27u16,
         ],
     );
-    pub const C_IS_PLAINS: Tag = (&["plains", "sunflower_plains"], &[42u16, 56u16]);
-    pub const C_IS_PLATEAU: Tag = (
+    pub static C_IS_PLAINS: Tag = Tag::new(&["plains", "sunflower_plains"], &[42u16, 56u16]);
+    pub static C_IS_PLATEAU: Tag = Tag::new(
         &[
             "wooded_badlands",
             "savanna_plateau",
@@ -29892,7 +29940,7 @@ pub mod WorldgenBiome {
         ],
         &[67u16, 45u16, 5u16, 34u16],
     );
-    pub const C_IS_RARE: Tag = (
+    pub static C_IS_RARE: Tag = Tag::new(
         &[
             "sunflower_plains",
             "flower_forest",
@@ -29914,8 +29962,8 @@ pub mod WorldgenBiome {
             35u16, 11u16,
         ],
     );
-    pub const C_IS_RIVER: Tag = (&["river", "frozen_river"], &[43u16, 25u16]);
-    pub const C_IS_SANDY: Tag = (
+    pub static C_IS_RIVER: Tag = Tag::new(&["river", "frozen_river"], &[43u16, 25u16]);
+    pub static C_IS_SANDY: Tag = Tag::new(
         &[
             "desert",
             "badlands",
@@ -29925,11 +29973,11 @@ pub mod WorldgenBiome {
         ],
         &[15u16, 0u16, 67u16, 20u16, 3u16],
     );
-    pub const C_IS_SAVANNA: Tag = (
+    pub static C_IS_SAVANNA: Tag = Tag::new(
         &["savanna", "savanna_plateau", "windswept_savanna"],
         &[44u16, 45u16, 66u16],
     );
-    pub const C_IS_SHALLOW_OCEAN: Tag = (
+    pub static C_IS_SHALLOW_OCEAN: Tag = Tag::new(
         &[
             "ocean",
             "lukewarm_ocean",
@@ -29939,7 +29987,7 @@ pub mod WorldgenBiome {
         ],
         &[37u16, 31u16, 61u16, 6u16, 23u16],
     );
-    pub const C_IS_SNOWY: Tag = (
+    pub static C_IS_SNOWY: Tag = Tag::new(
         &[
             "snowy_beach",
             "snowy_plains",
@@ -29952,8 +30000,8 @@ pub mod WorldgenBiome {
         ],
         &[47u16, 48u16, 28u16, 50u16, 26u16, 49u16, 29u16, 24u16],
     );
-    pub const C_IS_SNOWY_PLAINS: Tag = (&["snowy_plains"], &[48u16]);
-    pub const C_IS_SPARSE_VEGETATION: Tag = (
+    pub static C_IS_SNOWY_PLAINS: Tag = Tag::new(&["snowy_plains"], &[48u16]);
+    pub static C_IS_SPARSE_VEGETATION: Tag = Tag::new(
         &[
             "wooded_badlands",
             "savanna",
@@ -29971,9 +30019,9 @@ pub mod WorldgenBiome {
             67u16, 44u16, 45u16, 52u16, 66u16, 63u16, 65u16, 64u16, 49u16, 29u16, 24u16,
         ],
     );
-    pub const C_IS_SPARSE_VEGETATION_END: Tag = (&[], &[]);
-    pub const C_IS_SPARSE_VEGETATION_NETHER: Tag = (&[], &[]);
-    pub const C_IS_SPARSE_VEGETATION_OVERWORLD: Tag = (
+    pub static C_IS_SPARSE_VEGETATION_END: Tag = Tag::new(&[], &[]);
+    pub static C_IS_SPARSE_VEGETATION_NETHER: Tag = Tag::new(&[], &[]);
+    pub static C_IS_SPARSE_VEGETATION_OVERWORLD: Tag = Tag::new(
         &[
             "wooded_badlands",
             "savanna",
@@ -29991,13 +30039,13 @@ pub mod WorldgenBiome {
             67u16, 44u16, 45u16, 52u16, 66u16, 63u16, 65u16, 64u16, 49u16, 29u16, 24u16,
         ],
     );
-    pub const C_IS_SPOOKY: Tag = (
+    pub static C_IS_SPOOKY: Tag = Tag::new(
         &["dark_forest", "pale_garden", "deep_dark"],
         &[9u16, 41u16, 11u16],
     );
-    pub const C_IS_STONY_SHORES: Tag = (&["stony_shore"], &[54u16]);
-    pub const C_IS_SWAMP: Tag = (&["mangrove_swamp", "swamp"], &[33u16, 57u16]);
-    pub const C_IS_TAIGA: Tag = (
+    pub static C_IS_STONY_SHORES: Tag = Tag::new(&["stony_shore"], &[54u16]);
+    pub static C_IS_SWAMP: Tag = Tag::new(&["mangrove_swamp", "swamp"], &[33u16, 57u16]);
+    pub static C_IS_TAIGA: Tag = Tag::new(
         &[
             "taiga",
             "snowy_taiga",
@@ -30006,7 +30054,7 @@ pub mod WorldgenBiome {
         ],
         &[58u16, 50u16, 39u16, 40u16],
     );
-    pub const C_IS_TEMPERATE: Tag = (
+    pub static C_IS_TEMPERATE: Tag = Tag::new(
         &[
             "plains",
             "sunflower_plains",
@@ -30029,9 +30077,9 @@ pub mod WorldgenBiome {
             37u16, 14u16,
         ],
     );
-    pub const C_IS_TEMPERATE_END: Tag = (&[], &[]);
-    pub const C_IS_TEMPERATE_NETHER: Tag = (&[], &[]);
-    pub const C_IS_TEMPERATE_OVERWORLD: Tag = (
+    pub static C_IS_TEMPERATE_END: Tag = Tag::new(&[], &[]);
+    pub static C_IS_TEMPERATE_NETHER: Tag = Tag::new(&[], &[]);
+    pub static C_IS_TEMPERATE_OVERWORLD: Tag = Tag::new(
         &[
             "plains",
             "sunflower_plains",
@@ -30054,7 +30102,7 @@ pub mod WorldgenBiome {
             37u16, 14u16,
         ],
     );
-    pub const C_IS_TREE_CONIFEROUS: Tag = (
+    pub static C_IS_TREE_CONIFEROUS: Tag = Tag::new(
         &[
             "taiga",
             "snowy_taiga",
@@ -30064,7 +30112,7 @@ pub mod WorldgenBiome {
         ],
         &[58u16, 50u16, 39u16, 40u16, 26u16],
     );
-    pub const C_IS_TREE_DECIDUOUS: Tag = (
+    pub static C_IS_TREE_DECIDUOUS: Tag = Tag::new(
         &[
             "forest",
             "flower_forest",
@@ -30076,21 +30124,21 @@ pub mod WorldgenBiome {
         ],
         &[22u16, 21u16, 4u16, 38u16, 9u16, 41u16, 63u16],
     );
-    pub const C_IS_TREE_JUNGLE: Tag = (
+    pub static C_IS_TREE_JUNGLE: Tag = Tag::new(
         &["bamboo_jungle", "jungle", "sparse_jungle"],
         &[1u16, 30u16, 52u16],
     );
-    pub const C_IS_TREE_SAVANNA: Tag = (
+    pub static C_IS_TREE_SAVANNA: Tag = Tag::new(
         &["savanna", "savanna_plateau", "windswept_savanna"],
         &[44u16, 45u16, 66u16],
     );
-    pub const C_IS_UNDERGROUND: Tag = (
+    pub static C_IS_UNDERGROUND: Tag = Tag::new(
         &["lush_caves", "dripstone_caves", "sulfur_caves", "deep_dark"],
         &[32u16, 16u16, 55u16, 11u16],
     );
-    pub const C_IS_VOID: Tag = (&["the_void"], &[60u16]);
-    pub const C_IS_WASTELAND: Tag = (&[], &[]);
-    pub const C_IS_WET: Tag = (
+    pub static C_IS_VOID: Tag = Tag::new(&["the_void"], &[60u16]);
+    pub static C_IS_WASTELAND: Tag = Tag::new(&[], &[]);
+    pub static C_IS_WET: Tag = Tag::new(
         &[
             "swamp",
             "mangrove_swamp",
@@ -30104,9 +30152,9 @@ pub mod WorldgenBiome {
         ],
         &[57u16, 33u16, 30u16, 1u16, 52u16, 3u16, 32u16, 16u16, 55u16],
     );
-    pub const C_IS_WET_END: Tag = (&[], &[]);
-    pub const C_IS_WET_NETHER: Tag = (&[], &[]);
-    pub const C_IS_WET_OVERWORLD: Tag = (
+    pub static C_IS_WET_END: Tag = Tag::new(&[], &[]);
+    pub static C_IS_WET_NETHER: Tag = Tag::new(&[], &[]);
+    pub static C_IS_WET_OVERWORLD: Tag = Tag::new(
         &[
             "swamp",
             "mangrove_swamp",
@@ -30120,7 +30168,7 @@ pub mod WorldgenBiome {
         ],
         &[57u16, 33u16, 30u16, 1u16, 52u16, 3u16, 32u16, 16u16, 55u16],
     );
-    pub const C_IS_WINDSWEPT: Tag = (
+    pub static C_IS_WINDSWEPT: Tag = Tag::new(
         &[
             "windswept_hills",
             "windswept_gravelly_hills",
@@ -30129,8 +30177,9 @@ pub mod WorldgenBiome {
         ],
         &[65u16, 64u16, 63u16, 66u16],
     );
-    pub const C_NO_DEFAULT_MONSTERS: Tag = (&["mushroom_fields", "deep_dark"], &[35u16, 11u16]);
-    pub const C_PRIMARY_WOOD_TYPE: Tag = (
+    pub static C_NO_DEFAULT_MONSTERS: Tag =
+        Tag::new(&["mushroom_fields", "deep_dark"], &[35u16, 11u16]);
+    pub static C_PRIMARY_WOOD_TYPE: Tag = Tag::new(
         &[
             "forest",
             "flower_forest",
@@ -30161,24 +30210,25 @@ pub mod WorldgenBiome {
             52u16, 44u16, 45u16, 66u16, 9u16, 33u16, 5u16, 41u16, 1u16, 7u16, 62u16,
         ],
     );
-    pub const C_PRIMARY_WOOD_TYPE_ACACIA: Tag = (
+    pub static C_PRIMARY_WOOD_TYPE_ACACIA: Tag = Tag::new(
         &["savanna", "savanna_plateau", "windswept_savanna"],
         &[44u16, 45u16, 66u16],
     );
-    pub const C_PRIMARY_WOOD_TYPE_BAMBOO: Tag = (&["bamboo_jungle"], &[1u16]);
-    pub const C_PRIMARY_WOOD_TYPE_BIRCH: Tag =
-        (&["birch_forest", "old_growth_birch_forest"], &[4u16, 38u16]);
-    pub const C_PRIMARY_WOOD_TYPE_CHERRY: Tag = (&["cherry_grove"], &[5u16]);
-    pub const C_PRIMARY_WOOD_TYPE_CRIMSON: Tag = (&["crimson_forest"], &[7u16]);
-    pub const C_PRIMARY_WOOD_TYPE_DARK_OAK: Tag = (&["dark_forest"], &[9u16]);
-    pub const C_PRIMARY_WOOD_TYPE_JUNGLE: Tag = (&["jungle", "sparse_jungle"], &[30u16, 52u16]);
-    pub const C_PRIMARY_WOOD_TYPE_MANGROVE: Tag = (&["mangrove_swamp"], &[33u16]);
-    pub const C_PRIMARY_WOOD_TYPE_OAK: Tag = (
+    pub static C_PRIMARY_WOOD_TYPE_BAMBOO: Tag = Tag::new(&["bamboo_jungle"], &[1u16]);
+    pub static C_PRIMARY_WOOD_TYPE_BIRCH: Tag =
+        Tag::new(&["birch_forest", "old_growth_birch_forest"], &[4u16, 38u16]);
+    pub static C_PRIMARY_WOOD_TYPE_CHERRY: Tag = Tag::new(&["cherry_grove"], &[5u16]);
+    pub static C_PRIMARY_WOOD_TYPE_CRIMSON: Tag = Tag::new(&["crimson_forest"], &[7u16]);
+    pub static C_PRIMARY_WOOD_TYPE_DARK_OAK: Tag = Tag::new(&["dark_forest"], &[9u16]);
+    pub static C_PRIMARY_WOOD_TYPE_JUNGLE: Tag =
+        Tag::new(&["jungle", "sparse_jungle"], &[30u16, 52u16]);
+    pub static C_PRIMARY_WOOD_TYPE_MANGROVE: Tag = Tag::new(&["mangrove_swamp"], &[33u16]);
+    pub static C_PRIMARY_WOOD_TYPE_OAK: Tag = Tag::new(
         &["forest", "flower_forest", "swamp", "wooded_badlands"],
         &[22u16, 21u16, 57u16, 67u16],
     );
-    pub const C_PRIMARY_WOOD_TYPE_PALE_OAK: Tag = (&["pale_garden"], &[41u16]);
-    pub const C_PRIMARY_WOOD_TYPE_SPRUCE: Tag = (
+    pub static C_PRIMARY_WOOD_TYPE_PALE_OAK: Tag = Tag::new(&["pale_garden"], &[41u16]);
+    pub static C_PRIMARY_WOOD_TYPE_SPRUCE: Tag = Tag::new(
         &[
             "taiga",
             "snowy_taiga",
@@ -30188,12 +30238,12 @@ pub mod WorldgenBiome {
         ],
         &[58u16, 50u16, 40u16, 39u16, 26u16],
     );
-    pub const C_PRIMARY_WOOD_TYPE_WARPED: Tag = (&["warped_forest"], &[62u16]);
-    pub const MINECRAFT_ALLOWS_SURFACE_SLIME_SPAWNS: Tag =
-        (&["swamp", "mangrove_swamp"], &[57u16, 33u16]);
-    pub const MINECRAFT_ALLOWS_TROPICAL_FISH_SPAWNS_AT_ANY_HEIGHT: Tag =
-        (&["lush_caves"], &[32u16]);
-    pub const MINECRAFT_GENERATED_IN_BELOW_ZERO_RETROGEN: Tag = (
+    pub static C_PRIMARY_WOOD_TYPE_WARPED: Tag = Tag::new(&["warped_forest"], &[62u16]);
+    pub static MINECRAFT_ALLOWS_SURFACE_SLIME_SPAWNS: Tag =
+        Tag::new(&["swamp", "mangrove_swamp"], &[57u16, 33u16]);
+    pub static MINECRAFT_ALLOWS_TROPICAL_FISH_SPAWNS_AT_ANY_HEIGHT: Tag =
+        Tag::new(&["lush_caves"], &[32u16]);
+    pub static MINECRAFT_GENERATED_IN_BELOW_ZERO_RETROGEN: Tag = Tag::new(
         &[
             "lush_caves",
             "deep_dark",
@@ -30203,39 +30253,40 @@ pub mod WorldgenBiome {
         ],
         &[32u16, 11u16, 16u16, 55u16, 27u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_BAMBOO_JUNGLE: Tag =
-        (&["bamboo_jungle"], &[1u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_BIRCH_FOREST: Tag =
-        (&["birch_forest"], &[4u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_CHERRY_GROVE: Tag =
-        (&["cherry_grove"], &[5u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_DAPPLED_FOREST: Tag =
-        (&["dappled_forest"], &[8u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_FLOWER_FOREST: Tag =
-        (&["flower_forest"], &[21u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_FOREST: Tag = (&["forest"], &[22u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_MEADOW: Tag = (&["meadow"], &[34u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_OLD_GROWTH_BIRCH_FOREST: Tag =
-        (&["old_growth_birch_forest"], &[38u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_OLD_GROWTH_PINE_TAIGA: Tag =
-        (&["old_growth_pine_taiga"], &[39u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_OLD_GROWTH_SPRUCE_TAIGA: Tag =
-        (&["old_growth_spruce_taiga"], &[40u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_PALE_GARDEN: Tag =
-        (&["pale_garden"], &[41u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SAVANNA: Tag = (&["savanna"], &[44u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SNOWY_TAIGA: Tag =
-        (&["snowy_taiga"], &[50u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SPARSE_JUNGLE: Tag =
-        (&["sparse_jungle"], &[52u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SWAMP: Tag = (&["swamp"], &[57u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_TAIGA: Tag = (&["taiga"], &[58u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_WINDSWEPT_FOREST: Tag =
-        (&["windswept_forest"], &[63u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_WOODED_BADLANDS: Tag =
-        (&["wooded_badlands"], &[67u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_ANCIENT_CITY: Tag = (&["deep_dark"], &[11u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_BASTION_REMNANT: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_BAMBOO_JUNGLE: Tag =
+        Tag::new(&["bamboo_jungle"], &[1u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_BIRCH_FOREST: Tag =
+        Tag::new(&["birch_forest"], &[4u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_CHERRY_GROVE: Tag =
+        Tag::new(&["cherry_grove"], &[5u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_DAPPLED_FOREST: Tag =
+        Tag::new(&["dappled_forest"], &[8u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_FLOWER_FOREST: Tag =
+        Tag::new(&["flower_forest"], &[21u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_FOREST: Tag = Tag::new(&["forest"], &[22u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_MEADOW: Tag = Tag::new(&["meadow"], &[34u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_OLD_GROWTH_BIRCH_FOREST: Tag =
+        Tag::new(&["old_growth_birch_forest"], &[38u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_OLD_GROWTH_PINE_TAIGA: Tag =
+        Tag::new(&["old_growth_pine_taiga"], &[39u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_OLD_GROWTH_SPRUCE_TAIGA: Tag =
+        Tag::new(&["old_growth_spruce_taiga"], &[40u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_PALE_GARDEN: Tag =
+        Tag::new(&["pale_garden"], &[41u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SAVANNA: Tag =
+        Tag::new(&["savanna"], &[44u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SNOWY_TAIGA: Tag =
+        Tag::new(&["snowy_taiga"], &[50u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SPARSE_JUNGLE: Tag =
+        Tag::new(&["sparse_jungle"], &[52u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SWAMP: Tag = Tag::new(&["swamp"], &[57u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_TAIGA: Tag = Tag::new(&["taiga"], &[58u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_WINDSWEPT_FOREST: Tag =
+        Tag::new(&["windswept_forest"], &[63u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_WOODED_BADLANDS: Tag =
+        Tag::new(&["wooded_badlands"], &[67u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_ANCIENT_CITY: Tag = Tag::new(&["deep_dark"], &[11u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_BASTION_REMNANT: Tag = Tag::new(
         &[
             "crimson_forest",
             "nether_wastes",
@@ -30244,18 +30295,18 @@ pub mod WorldgenBiome {
         ],
         &[7u16, 36u16, 51u16, 62u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_BURIED_TREASURE: Tag =
-        (&["beach", "snowy_beach"], &[3u16, 47u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_DESERT_PYRAMID: Tag = (&["desert"], &[15u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_END_CITY: Tag =
-        (&["end_highlands", "end_midlands"], &[18u16, 19u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_IGLOO: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_BURIED_TREASURE: Tag =
+        Tag::new(&["beach", "snowy_beach"], &[3u16, 47u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_DESERT_PYRAMID: Tag = Tag::new(&["desert"], &[15u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_END_CITY: Tag =
+        Tag::new(&["end_highlands", "end_midlands"], &[18u16, 19u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_IGLOO: Tag = Tag::new(
         &["snowy_taiga", "snowy_plains", "snowy_slopes"],
         &[50u16, 48u16, 49u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_JUNGLE_TEMPLE: Tag =
-        (&["bamboo_jungle", "jungle"], &[1u16, 30u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_MINESHAFT: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_JUNGLE_TEMPLE: Tag =
+        Tag::new(&["bamboo_jungle", "jungle"], &[1u16, 30u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_MINESHAFT: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -30319,11 +30370,11 @@ pub mod WorldgenBiome {
             16u16, 32u16, 55u16, 27u16,
         ],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_MINESHAFT_MESA: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_MINESHAFT_MESA: Tag = Tag::new(
         &["badlands", "eroded_badlands", "wooded_badlands"],
         &[0u16, 20u16, 67u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_NETHER_FORTRESS: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_NETHER_FORTRESS: Tag = Tag::new(
         &[
             "nether_wastes",
             "soul_sand_valley",
@@ -30333,8 +30384,9 @@ pub mod WorldgenBiome {
         ],
         &[36u16, 51u16, 7u16, 62u16, 2u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_NETHER_FOSSIL: Tag = (&["soul_sand_valley"], &[51u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_OCEAN_MONUMENT: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_NETHER_FOSSIL: Tag =
+        Tag::new(&["soul_sand_valley"], &[51u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_OCEAN_MONUMENT: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -30343,7 +30395,7 @@ pub mod WorldgenBiome {
         ],
         &[12u16, 10u16, 14u16, 13u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_OCEAN_RUIN_COLD: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_OCEAN_RUIN_COLD: Tag = Tag::new(
         &[
             "frozen_ocean",
             "cold_ocean",
@@ -30354,11 +30406,11 @@ pub mod WorldgenBiome {
         ],
         &[23u16, 6u16, 37u16, 12u16, 10u16, 14u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_OCEAN_RUIN_WARM: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_OCEAN_RUIN_WARM: Tag = Tag::new(
         &["lukewarm_ocean", "warm_ocean", "deep_lukewarm_ocean"],
         &[31u16, 61u16, 13u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_PILLAGER_OUTPOST: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_PILLAGER_OUTPOST: Tag = Tag::new(
         &[
             "desert",
             "plains",
@@ -30377,12 +30429,12 @@ pub mod WorldgenBiome {
             15u16, 42u16, 44u16, 48u16, 58u16, 34u16, 24u16, 29u16, 53u16, 49u16, 5u16, 26u16,
         ],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_DESERT: Tag = (&["desert"], &[15u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_JUNGLE: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_DESERT: Tag = Tag::new(&["desert"], &[15u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_JUNGLE: Tag = Tag::new(
         &["bamboo_jungle", "jungle", "sparse_jungle"],
         &[1u16, 30u16, 52u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_MOUNTAIN: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_MOUNTAIN: Tag = Tag::new(
         &[
             "badlands",
             "eroded_badlands",
@@ -30405,7 +30457,7 @@ pub mod WorldgenBiome {
             53u16, 49u16, 5u16,
         ],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_NETHER: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_NETHER: Tag = Tag::new(
         &[
             "nether_wastes",
             "soul_sand_valley",
@@ -30415,7 +30467,7 @@ pub mod WorldgenBiome {
         ],
         &[36u16, 51u16, 7u16, 62u16, 2u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_OCEAN: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_OCEAN: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -30429,7 +30481,7 @@ pub mod WorldgenBiome {
         ],
         &[12u16, 10u16, 14u16, 13u16, 23u16, 37u16, 6u16, 31u16, 61u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_STANDARD: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_STANDARD: Tag = Tag::new(
         &[
             "beach",
             "snowy_beach",
@@ -30464,9 +30516,9 @@ pub mod WorldgenBiome {
             56u16,
         ],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_SWAMP: Tag =
-        (&["swamp", "mangrove_swamp"], &[57u16, 33u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_SHIPWRECK: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_SWAMP: Tag =
+        Tag::new(&["swamp", "mangrove_swamp"], &[57u16, 33u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_SHIPWRECK: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -30480,9 +30532,9 @@ pub mod WorldgenBiome {
         ],
         &[12u16, 10u16, 14u16, 13u16, 23u16, 37u16, 6u16, 31u16, 61u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_SHIPWRECK_BEACHED: Tag =
-        (&["beach", "snowy_beach"], &[3u16, 47u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_STRONGHOLD: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_SHIPWRECK_BEACHED: Tag =
+        Tag::new(&["beach", "snowy_beach"], &[3u16, 47u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_STRONGHOLD: Tag = Tag::new(
         &[
             "mushroom_fields",
             "deep_frozen_ocean",
@@ -30550,8 +30602,8 @@ pub mod WorldgenBiome {
             66u16, 5u16, 24u16, 16u16, 32u16, 55u16, 11u16, 27u16,
         ],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_SWAMP_HUT: Tag = (&["swamp"], &[57u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_TRAIL_RUINS: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_SWAMP_HUT: Tag = Tag::new(&["swamp"], &[57u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_TRAIL_RUINS: Tag = Tag::new(
         &[
             "taiga",
             "snowy_taiga",
@@ -30562,7 +30614,7 @@ pub mod WorldgenBiome {
         ],
         &[58u16, 50u16, 39u16, 40u16, 38u16, 30u16],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_TRIAL_CHAMBERS: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_TRIAL_CHAMBERS: Tag = Tag::new(
         &[
             "mushroom_fields",
             "deep_frozen_ocean",
@@ -30629,20 +30681,20 @@ pub mod WorldgenBiome {
             66u16, 5u16, 24u16, 16u16, 32u16, 55u16, 27u16,
         ],
     );
-    pub const MINECRAFT_HAS_STRUCTURE_VILLAGE_DESERT: Tag = (&["desert"], &[15u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_VILLAGE_PLAINS: Tag =
-        (&["plains", "meadow"], &[42u16, 34u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_VILLAGE_SAVANNA: Tag = (&["savanna"], &[44u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_VILLAGE_SNOWY: Tag = (&["snowy_plains"], &[48u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_VILLAGE_TAIGA: Tag = (&["taiga"], &[58u16]);
-    pub const MINECRAFT_HAS_STRUCTURE_WOODLAND_MANSION: Tag =
-        (&["dark_forest", "pale_garden"], &[9u16, 41u16]);
-    pub const MINECRAFT_IS_BADLANDS: Tag = (
+    pub static MINECRAFT_HAS_STRUCTURE_VILLAGE_DESERT: Tag = Tag::new(&["desert"], &[15u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_VILLAGE_PLAINS: Tag =
+        Tag::new(&["plains", "meadow"], &[42u16, 34u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_VILLAGE_SAVANNA: Tag = Tag::new(&["savanna"], &[44u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_VILLAGE_SNOWY: Tag = Tag::new(&["snowy_plains"], &[48u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_VILLAGE_TAIGA: Tag = Tag::new(&["taiga"], &[58u16]);
+    pub static MINECRAFT_HAS_STRUCTURE_WOODLAND_MANSION: Tag =
+        Tag::new(&["dark_forest", "pale_garden"], &[9u16, 41u16]);
+    pub static MINECRAFT_IS_BADLANDS: Tag = Tag::new(
         &["badlands", "eroded_badlands", "wooded_badlands"],
         &[0u16, 20u16, 67u16],
     );
-    pub const MINECRAFT_IS_BEACH: Tag = (&["beach", "snowy_beach"], &[3u16, 47u16]);
-    pub const MINECRAFT_IS_CAVE: Tag = (
+    pub static MINECRAFT_IS_BEACH: Tag = Tag::new(&["beach", "snowy_beach"], &[3u16, 47u16]);
+    pub static MINECRAFT_IS_CAVE: Tag = Tag::new(
         &[
             "lush_caves",
             "deep_dark",
@@ -30652,7 +30704,7 @@ pub mod WorldgenBiome {
         ],
         &[32u16, 11u16, 16u16, 55u16, 27u16],
     );
-    pub const MINECRAFT_IS_DEEP_OCEAN: Tag = (
+    pub static MINECRAFT_IS_DEEP_OCEAN: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -30661,7 +30713,7 @@ pub mod WorldgenBiome {
         ],
         &[12u16, 10u16, 14u16, 13u16],
     );
-    pub const MINECRAFT_IS_END: Tag = (
+    pub static MINECRAFT_IS_END: Tag = Tag::new(
         &[
             "the_end",
             "end_highlands",
@@ -30671,7 +30723,7 @@ pub mod WorldgenBiome {
         ],
         &[59u16, 18u16, 19u16, 46u16, 17u16],
     );
-    pub const MINECRAFT_IS_FOREST: Tag = (
+    pub static MINECRAFT_IS_FOREST: Tag = Tag::new(
         &[
             "forest",
             "flower_forest",
@@ -30684,7 +30736,7 @@ pub mod WorldgenBiome {
         ],
         &[22u16, 21u16, 4u16, 38u16, 8u16, 9u16, 41u16, 26u16],
     );
-    pub const MINECRAFT_IS_HILL: Tag = (
+    pub static MINECRAFT_IS_HILL: Tag = Tag::new(
         &[
             "windswept_hills",
             "windswept_forest",
@@ -30692,11 +30744,11 @@ pub mod WorldgenBiome {
         ],
         &[65u16, 63u16, 64u16],
     );
-    pub const MINECRAFT_IS_JUNGLE: Tag = (
+    pub static MINECRAFT_IS_JUNGLE: Tag = Tag::new(
         &["bamboo_jungle", "jungle", "sparse_jungle"],
         &[1u16, 30u16, 52u16],
     );
-    pub const MINECRAFT_IS_MOUNTAIN: Tag = (
+    pub static MINECRAFT_IS_MOUNTAIN: Tag = Tag::new(
         &[
             "meadow",
             "frozen_peaks",
@@ -30707,7 +30759,7 @@ pub mod WorldgenBiome {
         ],
         &[34u16, 24u16, 29u16, 53u16, 49u16, 5u16],
     );
-    pub const MINECRAFT_IS_NETHER: Tag = (
+    pub static MINECRAFT_IS_NETHER: Tag = Tag::new(
         &[
             "nether_wastes",
             "soul_sand_valley",
@@ -30717,7 +30769,7 @@ pub mod WorldgenBiome {
         ],
         &[36u16, 51u16, 7u16, 62u16, 2u16],
     );
-    pub const MINECRAFT_IS_OCEAN: Tag = (
+    pub static MINECRAFT_IS_OCEAN: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -30731,7 +30783,7 @@ pub mod WorldgenBiome {
         ],
         &[12u16, 10u16, 14u16, 13u16, 23u16, 37u16, 6u16, 31u16, 61u16],
     );
-    pub const MINECRAFT_IS_OVERWORLD: Tag = (
+    pub static MINECRAFT_IS_OVERWORLD: Tag = Tag::new(
         &[
             "mushroom_fields",
             "deep_frozen_ocean",
@@ -30799,12 +30851,12 @@ pub mod WorldgenBiome {
             66u16, 5u16, 24u16, 16u16, 32u16, 55u16, 11u16, 27u16,
         ],
     );
-    pub const MINECRAFT_IS_RIVER: Tag = (&["river", "frozen_river"], &[43u16, 25u16]);
-    pub const MINECRAFT_IS_SAVANNA: Tag = (
+    pub static MINECRAFT_IS_RIVER: Tag = Tag::new(&["river", "frozen_river"], &[43u16, 25u16]);
+    pub static MINECRAFT_IS_SAVANNA: Tag = Tag::new(
         &["savanna", "savanna_plateau", "windswept_savanna"],
         &[44u16, 45u16, 66u16],
     );
-    pub const MINECRAFT_IS_TAIGA: Tag = (
+    pub static MINECRAFT_IS_TAIGA: Tag = Tag::new(
         &[
             "taiga",
             "snowy_taiga",
@@ -30813,15 +30865,15 @@ pub mod WorldgenBiome {
         ],
         &[58u16, 50u16, 39u16, 40u16],
     );
-    pub const MINECRAFT_MINESHAFT_BLOCKING: Tag = (&["deep_dark"], &[11u16]);
-    pub const MINECRAFT_MORE_FREQUENT_DROWNED_SPAWNS: Tag =
-        (&["river", "frozen_river"], &[43u16, 25u16]);
-    pub const MINECRAFT_POLAR_BEARS_SPAWN_ON_ALTERNATE_BLOCKS: Tag =
-        (&["frozen_ocean", "deep_frozen_ocean"], &[23u16, 12u16]);
-    pub const MINECRAFT_PRODUCES_CORALS_FROM_BONEMEAL: Tag = (&["warm_ocean"], &[61u16]);
-    pub const MINECRAFT_REDUCE_WATER_AMBIENT_SPAWNS: Tag =
-        (&["river", "frozen_river"], &[43u16, 25u16]);
-    pub const MINECRAFT_REQUIRED_OCEAN_MONUMENT_SURROUNDING: Tag = (
+    pub static MINECRAFT_MINESHAFT_BLOCKING: Tag = Tag::new(&["deep_dark"], &[11u16]);
+    pub static MINECRAFT_MORE_FREQUENT_DROWNED_SPAWNS: Tag =
+        Tag::new(&["river", "frozen_river"], &[43u16, 25u16]);
+    pub static MINECRAFT_POLAR_BEARS_SPAWN_ON_ALTERNATE_BLOCKS: Tag =
+        Tag::new(&["frozen_ocean", "deep_frozen_ocean"], &[23u16, 12u16]);
+    pub static MINECRAFT_PRODUCES_CORALS_FROM_BONEMEAL: Tag = Tag::new(&["warm_ocean"], &[61u16]);
+    pub static MINECRAFT_REDUCE_WATER_AMBIENT_SPAWNS: Tag =
+        Tag::new(&["river", "frozen_river"], &[43u16, 25u16]);
+    pub static MINECRAFT_REQUIRED_OCEAN_MONUMENT_SURROUNDING: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -30839,7 +30891,7 @@ pub mod WorldgenBiome {
             12u16, 10u16, 14u16, 13u16, 23u16, 37u16, 6u16, 31u16, 61u16, 43u16, 25u16,
         ],
     );
-    pub const MINECRAFT_SPAWNS_COLD_VARIANT_FARM_ANIMALS: Tag = (
+    pub static MINECRAFT_SPAWNS_COLD_VARIANT_FARM_ANIMALS: Tag = Tag::new(
         &[
             "snowy_plains",
             "ice_spikes",
@@ -30876,7 +30928,7 @@ pub mod WorldgenBiome {
             65u16, 53u16, 8u16, 27u16,
         ],
     );
-    pub const MINECRAFT_SPAWNS_COLD_VARIANT_FROGS: Tag = (
+    pub static MINECRAFT_SPAWNS_COLD_VARIANT_FROGS: Tag = Tag::new(
         &[
             "snowy_plains",
             "ice_spikes",
@@ -30902,10 +30954,11 @@ pub mod WorldgenBiome {
             59u16, 18u16, 19u16, 46u16, 17u16, 27u16,
         ],
     );
-    pub const MINECRAFT_SPAWNS_COLD_VARIANTS_UNDERGROUND: Tag = (&["ice_caves"], &[27u16]);
-    pub const MINECRAFT_SPAWNS_CORAL_VARIANT_ZOMBIE_NAUTILUS: Tag = (&["warm_ocean"], &[61u16]);
-    pub const MINECRAFT_SPAWNS_GOLD_RABBITS: Tag = (&["desert"], &[15u16]);
-    pub const MINECRAFT_SPAWNS_SNOW_FOXES: Tag = (
+    pub static MINECRAFT_SPAWNS_COLD_VARIANTS_UNDERGROUND: Tag = Tag::new(&["ice_caves"], &[27u16]);
+    pub static MINECRAFT_SPAWNS_CORAL_VARIANT_ZOMBIE_NAUTILUS: Tag =
+        Tag::new(&["warm_ocean"], &[61u16]);
+    pub static MINECRAFT_SPAWNS_GOLD_RABBITS: Tag = Tag::new(&["desert"], &[15u16]);
+    pub static MINECRAFT_SPAWNS_SNOW_FOXES: Tag = Tag::new(
         &[
             "snowy_plains",
             "ice_spikes",
@@ -30923,7 +30976,7 @@ pub mod WorldgenBiome {
             48u16, 28u16, 23u16, 50u16, 25u16, 47u16, 24u16, 29u16, 49u16, 26u16, 27u16,
         ],
     );
-    pub const MINECRAFT_SPAWNS_WARM_VARIANT_FARM_ANIMALS: Tag = (
+    pub static MINECRAFT_SPAWNS_WARM_VARIANT_FARM_ANIMALS: Tag = Tag::new(
         &[
             "desert",
             "warm_ocean",
@@ -30950,7 +31003,7 @@ pub mod WorldgenBiome {
             0u16, 20u16, 67u16, 33u16, 13u16, 31u16,
         ],
     );
-    pub const MINECRAFT_SPAWNS_WARM_VARIANT_FROGS: Tag = (
+    pub static MINECRAFT_SPAWNS_WARM_VARIANT_FROGS: Tag = Tag::new(
         &[
             "desert",
             "warm_ocean",
@@ -30975,7 +31028,7 @@ pub mod WorldgenBiome {
             0u16, 20u16, 67u16, 33u16,
         ],
     );
-    pub const MINECRAFT_SPAWNS_WHITE_RABBITS: Tag = (
+    pub static MINECRAFT_SPAWNS_WHITE_RABBITS: Tag = Tag::new(
         &[
             "snowy_plains",
             "ice_spikes",
@@ -30993,7 +31046,7 @@ pub mod WorldgenBiome {
             48u16, 28u16, 23u16, 50u16, 25u16, 47u16, 24u16, 29u16, 49u16, 26u16, 27u16,
         ],
     );
-    pub const MINECRAFT_STRONGHOLD_BIASED_TO: Tag = (
+    pub static MINECRAFT_STRONGHOLD_BIASED_TO: Tag = Tag::new(
         &[
             "plains",
             "sunflower_plains",
@@ -31042,7 +31095,7 @@ pub mod WorldgenBiome {
             32u16, 55u16, 27u16,
         ],
     );
-    pub const MINECRAFT_WATER_ON_MAP_OUTLINES: Tag = (
+    pub static MINECRAFT_WATER_ON_MAP_OUTLINES: Tag = Tag::new(
         &[
             "deep_frozen_ocean",
             "deep_cold_ocean",
@@ -31063,14 +31116,14 @@ pub mod WorldgenBiome {
             33u16,
         ],
     );
-    pub const MINECRAFT_WITHOUT_WANDERING_TRADER_SPAWNS: Tag = (&["the_void"], &[60u16]);
-    pub const MINECRAFT_WITHOUT_ZOMBIE_SIEGES: Tag = (&["mushroom_fields"], &[35u16]);
+    pub static MINECRAFT_WITHOUT_WANDERING_TRADER_SPAWNS: Tag = Tag::new(&["the_void"], &[60u16]);
+    pub static MINECRAFT_WITHOUT_ZOMBIE_SIEGES: Tag = Tag::new(&["mushroom_fields"], &[35u16]);
 }
 static WORLDGENBIOME_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "c:hidden_from_locator_selection" => & WorldgenBiome :: C_HIDDEN_FROM_LOCATOR_SELECTION , "c:is_aquatic" => & WorldgenBiome :: C_IS_AQUATIC , "c:is_aquatic_icy" => & WorldgenBiome :: C_IS_AQUATIC_ICY , "c:is_badlands" => & WorldgenBiome :: C_IS_BADLANDS , "c:is_beach" => & WorldgenBiome :: C_IS_BEACH , "c:is_birch_forest" => & WorldgenBiome :: C_IS_BIRCH_FOREST , "c:is_cave" => & WorldgenBiome :: C_IS_CAVE , "c:is_cold" => & WorldgenBiome :: C_IS_COLD , "c:is_cold/end" => & WorldgenBiome :: C_IS_COLD_END , "c:is_cold/nether" => & WorldgenBiome :: C_IS_COLD_NETHER , "c:is_cold/overworld" => & WorldgenBiome :: C_IS_COLD_OVERWORLD , "c:is_dark_forest" => & WorldgenBiome :: C_IS_DARK_FOREST , "c:is_dead" => & WorldgenBiome :: C_IS_DEAD , "c:is_deep_ocean" => & WorldgenBiome :: C_IS_DEEP_OCEAN , "c:is_dense_vegetation" => & WorldgenBiome :: C_IS_DENSE_VEGETATION , "c:is_dense_vegetation/end" => & WorldgenBiome :: C_IS_DENSE_VEGETATION_END , "c:is_dense_vegetation/nether" => & WorldgenBiome :: C_IS_DENSE_VEGETATION_NETHER , "c:is_dense_vegetation/overworld" => & WorldgenBiome :: C_IS_DENSE_VEGETATION_OVERWORLD , "c:is_desert" => & WorldgenBiome :: C_IS_DESERT , "c:is_dry" => & WorldgenBiome :: C_IS_DRY , "c:is_dry/end" => & WorldgenBiome :: C_IS_DRY_END , "c:is_dry/nether" => & WorldgenBiome :: C_IS_DRY_NETHER , "c:is_dry/overworld" => & WorldgenBiome :: C_IS_DRY_OVERWORLD , "c:is_end" => & WorldgenBiome :: C_IS_END , "c:is_floral" => & WorldgenBiome :: C_IS_FLORAL , "c:is_flower_forest" => & WorldgenBiome :: C_IS_FLOWER_FOREST , "c:is_forest" => & WorldgenBiome :: C_IS_FOREST , "c:is_hill" => & WorldgenBiome :: C_IS_HILL , "c:is_hot" => & WorldgenBiome :: C_IS_HOT , "c:is_hot/end" => & WorldgenBiome :: C_IS_HOT_END , "c:is_hot/nether" => & WorldgenBiome :: C_IS_HOT_NETHER , "c:is_hot/overworld" => & WorldgenBiome :: C_IS_HOT_OVERWORLD , "c:is_icy" => & WorldgenBiome :: C_IS_ICY , "c:is_jungle" => & WorldgenBiome :: C_IS_JUNGLE , "c:is_lush" => & WorldgenBiome :: C_IS_LUSH , "c:is_magical" => & WorldgenBiome :: C_IS_MAGICAL , "c:is_mountain" => & WorldgenBiome :: C_IS_MOUNTAIN , "c:is_mountain/peak" => & WorldgenBiome :: C_IS_MOUNTAIN_PEAK , "c:is_mountain/slope" => & WorldgenBiome :: C_IS_MOUNTAIN_SLOPE , "c:is_mushroom" => & WorldgenBiome :: C_IS_MUSHROOM , "c:is_nether" => & WorldgenBiome :: C_IS_NETHER , "c:is_nether_forest" => & WorldgenBiome :: C_IS_NETHER_FOREST , "c:is_ocean" => & WorldgenBiome :: C_IS_OCEAN , "c:is_old_growth" => & WorldgenBiome :: C_IS_OLD_GROWTH , "c:is_outer_end_island" => & WorldgenBiome :: C_IS_OUTER_END_ISLAND , "c:is_overworld" => & WorldgenBiome :: C_IS_OVERWORLD , "c:is_plains" => & WorldgenBiome :: C_IS_PLAINS , "c:is_plateau" => & WorldgenBiome :: C_IS_PLATEAU , "c:is_rare" => & WorldgenBiome :: C_IS_RARE , "c:is_river" => & WorldgenBiome :: C_IS_RIVER , "c:is_sandy" => & WorldgenBiome :: C_IS_SANDY , "c:is_savanna" => & WorldgenBiome :: C_IS_SAVANNA , "c:is_shallow_ocean" => & WorldgenBiome :: C_IS_SHALLOW_OCEAN , "c:is_snowy" => & WorldgenBiome :: C_IS_SNOWY , "c:is_snowy_plains" => & WorldgenBiome :: C_IS_SNOWY_PLAINS , "c:is_sparse_vegetation" => & WorldgenBiome :: C_IS_SPARSE_VEGETATION , "c:is_sparse_vegetation/end" => & WorldgenBiome :: C_IS_SPARSE_VEGETATION_END , "c:is_sparse_vegetation/nether" => & WorldgenBiome :: C_IS_SPARSE_VEGETATION_NETHER , "c:is_sparse_vegetation/overworld" => & WorldgenBiome :: C_IS_SPARSE_VEGETATION_OVERWORLD , "c:is_spooky" => & WorldgenBiome :: C_IS_SPOOKY , "c:is_stony_shores" => & WorldgenBiome :: C_IS_STONY_SHORES , "c:is_swamp" => & WorldgenBiome :: C_IS_SWAMP , "c:is_taiga" => & WorldgenBiome :: C_IS_TAIGA , "c:is_temperate" => & WorldgenBiome :: C_IS_TEMPERATE , "c:is_temperate/end" => & WorldgenBiome :: C_IS_TEMPERATE_END , "c:is_temperate/nether" => & WorldgenBiome :: C_IS_TEMPERATE_NETHER , "c:is_temperate/overworld" => & WorldgenBiome :: C_IS_TEMPERATE_OVERWORLD , "c:is_tree/coniferous" => & WorldgenBiome :: C_IS_TREE_CONIFEROUS , "c:is_tree/deciduous" => & WorldgenBiome :: C_IS_TREE_DECIDUOUS , "c:is_tree/jungle" => & WorldgenBiome :: C_IS_TREE_JUNGLE , "c:is_tree/savanna" => & WorldgenBiome :: C_IS_TREE_SAVANNA , "c:is_underground" => & WorldgenBiome :: C_IS_UNDERGROUND , "c:is_void" => & WorldgenBiome :: C_IS_VOID , "c:is_wasteland" => & WorldgenBiome :: C_IS_WASTELAND , "c:is_wet" => & WorldgenBiome :: C_IS_WET , "c:is_wet/end" => & WorldgenBiome :: C_IS_WET_END , "c:is_wet/nether" => & WorldgenBiome :: C_IS_WET_NETHER , "c:is_wet/overworld" => & WorldgenBiome :: C_IS_WET_OVERWORLD , "c:is_windswept" => & WorldgenBiome :: C_IS_WINDSWEPT , "c:no_default_monsters" => & WorldgenBiome :: C_NO_DEFAULT_MONSTERS , "c:primary_wood_type" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE , "c:primary_wood_type/acacia" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_ACACIA , "c:primary_wood_type/bamboo" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_BAMBOO , "c:primary_wood_type/birch" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_BIRCH , "c:primary_wood_type/cherry" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_CHERRY , "c:primary_wood_type/crimson" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_CRIMSON , "c:primary_wood_type/dark_oak" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_DARK_OAK , "c:primary_wood_type/jungle" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_JUNGLE , "c:primary_wood_type/mangrove" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_MANGROVE , "c:primary_wood_type/oak" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_OAK , "c:primary_wood_type/pale_oak" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_PALE_OAK , "c:primary_wood_type/spruce" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_SPRUCE , "c:primary_wood_type/warped" => & WorldgenBiome :: C_PRIMARY_WOOD_TYPE_WARPED , "minecraft:allows_surface_slime_spawns" => & WorldgenBiome :: MINECRAFT_ALLOWS_SURFACE_SLIME_SPAWNS , "minecraft:allows_tropical_fish_spawns_at_any_height" => & WorldgenBiome :: MINECRAFT_ALLOWS_TROPICAL_FISH_SPAWNS_AT_ANY_HEIGHT , "minecraft:generated_in_below_zero_retrogen" => & WorldgenBiome :: MINECRAFT_GENERATED_IN_BELOW_ZERO_RETROGEN , "minecraft:has_structure/abandoned_camp_bamboo_jungle" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_BAMBOO_JUNGLE , "minecraft:has_structure/abandoned_camp_birch_forest" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_BIRCH_FOREST , "minecraft:has_structure/abandoned_camp_cherry_grove" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_CHERRY_GROVE , "minecraft:has_structure/abandoned_camp_dappled_forest" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_DAPPLED_FOREST , "minecraft:has_structure/abandoned_camp_flower_forest" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_FLOWER_FOREST , "minecraft:has_structure/abandoned_camp_forest" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_FOREST , "minecraft:has_structure/abandoned_camp_meadow" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_MEADOW , "minecraft:has_structure/abandoned_camp_old_growth_birch_forest" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_OLD_GROWTH_BIRCH_FOREST , "minecraft:has_structure/abandoned_camp_old_growth_pine_taiga" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_OLD_GROWTH_PINE_TAIGA , "minecraft:has_structure/abandoned_camp_old_growth_spruce_taiga" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_OLD_GROWTH_SPRUCE_TAIGA , "minecraft:has_structure/abandoned_camp_pale_garden" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_PALE_GARDEN , "minecraft:has_structure/abandoned_camp_savanna" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SAVANNA , "minecraft:has_structure/abandoned_camp_snowy_taiga" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SNOWY_TAIGA , "minecraft:has_structure/abandoned_camp_sparse_jungle" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SPARSE_JUNGLE , "minecraft:has_structure/abandoned_camp_swamp" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_SWAMP , "minecraft:has_structure/abandoned_camp_taiga" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_TAIGA , "minecraft:has_structure/abandoned_camp_windswept_forest" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_WINDSWEPT_FOREST , "minecraft:has_structure/abandoned_camp_wooded_badlands" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ABANDONED_CAMP_WOODED_BADLANDS , "minecraft:has_structure/ancient_city" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_ANCIENT_CITY , "minecraft:has_structure/bastion_remnant" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_BASTION_REMNANT , "minecraft:has_structure/buried_treasure" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_BURIED_TREASURE , "minecraft:has_structure/desert_pyramid" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_DESERT_PYRAMID , "minecraft:has_structure/end_city" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_END_CITY , "minecraft:has_structure/igloo" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_IGLOO , "minecraft:has_structure/jungle_temple" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_JUNGLE_TEMPLE , "minecraft:has_structure/mineshaft" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_MINESHAFT , "minecraft:has_structure/mineshaft_mesa" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_MINESHAFT_MESA , "minecraft:has_structure/nether_fortress" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_NETHER_FORTRESS , "minecraft:has_structure/nether_fossil" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_NETHER_FOSSIL , "minecraft:has_structure/ocean_monument" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_OCEAN_MONUMENT , "minecraft:has_structure/ocean_ruin_cold" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_OCEAN_RUIN_COLD , "minecraft:has_structure/ocean_ruin_warm" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_OCEAN_RUIN_WARM , "minecraft:has_structure/pillager_outpost" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_PILLAGER_OUTPOST , "minecraft:has_structure/ruined_portal_desert" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_DESERT , "minecraft:has_structure/ruined_portal_jungle" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_JUNGLE , "minecraft:has_structure/ruined_portal_mountain" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_MOUNTAIN , "minecraft:has_structure/ruined_portal_nether" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_NETHER , "minecraft:has_structure/ruined_portal_ocean" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_OCEAN , "minecraft:has_structure/ruined_portal_standard" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_STANDARD , "minecraft:has_structure/ruined_portal_swamp" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_RUINED_PORTAL_SWAMP , "minecraft:has_structure/shipwreck" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_SHIPWRECK , "minecraft:has_structure/shipwreck_beached" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_SHIPWRECK_BEACHED , "minecraft:has_structure/stronghold" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_STRONGHOLD , "minecraft:has_structure/swamp_hut" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_SWAMP_HUT , "minecraft:has_structure/trail_ruins" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_TRAIL_RUINS , "minecraft:has_structure/trial_chambers" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_TRIAL_CHAMBERS , "minecraft:has_structure/village_desert" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_VILLAGE_DESERT , "minecraft:has_structure/village_plains" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_VILLAGE_PLAINS , "minecraft:has_structure/village_savanna" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_VILLAGE_SAVANNA , "minecraft:has_structure/village_snowy" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_VILLAGE_SNOWY , "minecraft:has_structure/village_taiga" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_VILLAGE_TAIGA , "minecraft:has_structure/woodland_mansion" => & WorldgenBiome :: MINECRAFT_HAS_STRUCTURE_WOODLAND_MANSION , "minecraft:is_badlands" => & WorldgenBiome :: MINECRAFT_IS_BADLANDS , "minecraft:is_beach" => & WorldgenBiome :: MINECRAFT_IS_BEACH , "minecraft:is_cave" => & WorldgenBiome :: MINECRAFT_IS_CAVE , "minecraft:is_deep_ocean" => & WorldgenBiome :: MINECRAFT_IS_DEEP_OCEAN , "minecraft:is_end" => & WorldgenBiome :: MINECRAFT_IS_END , "minecraft:is_forest" => & WorldgenBiome :: MINECRAFT_IS_FOREST , "minecraft:is_hill" => & WorldgenBiome :: MINECRAFT_IS_HILL , "minecraft:is_jungle" => & WorldgenBiome :: MINECRAFT_IS_JUNGLE , "minecraft:is_mountain" => & WorldgenBiome :: MINECRAFT_IS_MOUNTAIN , "minecraft:is_nether" => & WorldgenBiome :: MINECRAFT_IS_NETHER , "minecraft:is_ocean" => & WorldgenBiome :: MINECRAFT_IS_OCEAN , "minecraft:is_overworld" => & WorldgenBiome :: MINECRAFT_IS_OVERWORLD , "minecraft:is_river" => & WorldgenBiome :: MINECRAFT_IS_RIVER , "minecraft:is_savanna" => & WorldgenBiome :: MINECRAFT_IS_SAVANNA , "minecraft:is_taiga" => & WorldgenBiome :: MINECRAFT_IS_TAIGA , "minecraft:mineshaft_blocking" => & WorldgenBiome :: MINECRAFT_MINESHAFT_BLOCKING , "minecraft:more_frequent_drowned_spawns" => & WorldgenBiome :: MINECRAFT_MORE_FREQUENT_DROWNED_SPAWNS , "minecraft:polar_bears_spawn_on_alternate_blocks" => & WorldgenBiome :: MINECRAFT_POLAR_BEARS_SPAWN_ON_ALTERNATE_BLOCKS , "minecraft:produces_corals_from_bonemeal" => & WorldgenBiome :: MINECRAFT_PRODUCES_CORALS_FROM_BONEMEAL , "minecraft:reduce_water_ambient_spawns" => & WorldgenBiome :: MINECRAFT_REDUCE_WATER_AMBIENT_SPAWNS , "minecraft:required_ocean_monument_surrounding" => & WorldgenBiome :: MINECRAFT_REQUIRED_OCEAN_MONUMENT_SURROUNDING , "minecraft:spawns_cold_variant_farm_animals" => & WorldgenBiome :: MINECRAFT_SPAWNS_COLD_VARIANT_FARM_ANIMALS , "minecraft:spawns_cold_variant_frogs" => & WorldgenBiome :: MINECRAFT_SPAWNS_COLD_VARIANT_FROGS , "minecraft:spawns_cold_variants_underground" => & WorldgenBiome :: MINECRAFT_SPAWNS_COLD_VARIANTS_UNDERGROUND , "minecraft:spawns_coral_variant_zombie_nautilus" => & WorldgenBiome :: MINECRAFT_SPAWNS_CORAL_VARIANT_ZOMBIE_NAUTILUS , "minecraft:spawns_gold_rabbits" => & WorldgenBiome :: MINECRAFT_SPAWNS_GOLD_RABBITS , "minecraft:spawns_snow_foxes" => & WorldgenBiome :: MINECRAFT_SPAWNS_SNOW_FOXES , "minecraft:spawns_warm_variant_farm_animals" => & WorldgenBiome :: MINECRAFT_SPAWNS_WARM_VARIANT_FARM_ANIMALS , "minecraft:spawns_warm_variant_frogs" => & WorldgenBiome :: MINECRAFT_SPAWNS_WARM_VARIANT_FROGS , "minecraft:spawns_white_rabbits" => & WorldgenBiome :: MINECRAFT_SPAWNS_WHITE_RABBITS , "minecraft:stronghold_biased_to" => & WorldgenBiome :: MINECRAFT_STRONGHOLD_BIASED_TO , "minecraft:water_on_map_outlines" => & WorldgenBiome :: MINECRAFT_WATER_ON_MAP_OUTLINES , "minecraft:without_wandering_trader_spawns" => & WorldgenBiome :: MINECRAFT_WITHOUT_WANDERING_TRADER_SPAWNS , "minecraft:without_zombie_sieges" => & WorldgenBiome :: MINECRAFT_WITHOUT_ZOMBIE_SIEGES };
 #[allow(non_snake_case)]
 pub mod WorldgenConfiguredFeature {
     use super::Tag;
-    pub const MINECRAFT_CAN_SPAWN_FROM_BONE_MEAL: Tag = (
+    pub static MINECRAFT_CAN_SPAWN_FROM_BONE_MEAL: Tag = Tag::new(
         &[
             "flower_default",
             "flower_flower_forest",
@@ -31088,7 +31141,7 @@ static WORLDGENCONFIGUREDFEATURE_TAGS: phf::Map<&'static str, &'static Tag> = ph
 #[allow(non_snake_case)]
 pub mod WorldgenFlatLevelGeneratorPreset {
     use super::Tag;
-    pub const MINECRAFT_VISIBLE: Tag = (
+    pub static MINECRAFT_VISIBLE: Tag = Tag::new(
         &[
             "classic_flat",
             "tunnelers_dream",
@@ -31107,9 +31160,9 @@ static WORLDGENFLATLEVELGENERATORPRESET_TAGS: phf::Map<&'static str, &'static Ta
 #[allow(non_snake_case)]
 pub mod WorldgenStructure {
     use super::Tag;
-    pub const C_HIDDEN_FROM_DISPLAYERS: Tag = (&[], &[]);
-    pub const C_HIDDEN_FROM_LOCATOR_SELECTION: Tag = (&[], &[]);
-    pub const MINECRAFT_ABANDONED_CAMP: Tag = (
+    pub static C_HIDDEN_FROM_DISPLAYERS: Tag = Tag::new(&[], &[]);
+    pub static C_HIDDEN_FROM_LOCATOR_SELECTION: Tag = Tag::new(&[], &[]);
+    pub static MINECRAFT_ABANDONED_CAMP: Tag = Tag::new(
         &[
             "abandoned_camp_bamboo_jungle",
             "abandoned_camp_birch_forest",
@@ -31135,9 +31188,9 @@ pub mod WorldgenStructure {
             14u16, 15u16, 16u16, 17u16,
         ],
     );
-    pub const MINECRAFT_CATS_SPAWN_AS_BLACK: Tag = (&["swamp_hut"], &[44u16]);
-    pub const MINECRAFT_CATS_SPAWN_IN: Tag = (&["swamp_hut"], &[44u16]);
-    pub const MINECRAFT_DOLPHIN_LOCATED: Tag = (
+    pub static MINECRAFT_CATS_SPAWN_AS_BLACK: Tag = Tag::new(&["swamp_hut"], &[44u16]);
+    pub static MINECRAFT_CATS_SPAWN_IN: Tag = Tag::new(&["swamp_hut"], &[44u16]);
+    pub static MINECRAFT_DOLPHIN_LOCATED: Tag = Tag::new(
         &[
             "ocean_ruin_cold",
             "ocean_ruin_warm",
@@ -31146,41 +31199,44 @@ pub mod WorldgenStructure {
         ],
         &[31u16, 32u16, 41u16, 42u16],
     );
-    pub const MINECRAFT_EYE_OF_ENDER_LOCATED: Tag = (&["stronghold"], &[43u16]);
-    pub const MINECRAFT_MINESHAFT: Tag = (&["mineshaft", "mineshaft_mesa"], &[27u16, 28u16]);
-    pub const MINECRAFT_OCEAN_RUIN: Tag =
-        (&["ocean_ruin_cold", "ocean_ruin_warm"], &[31u16, 32u16]);
-    pub const MINECRAFT_ON_ABANDONED_CAMP_BAMBOO_JUNGLE: Tag =
-        (&["abandoned_camp_bamboo_jungle"], &[0u16]);
-    pub const MINECRAFT_ON_ABANDONED_CAMP_BIRCH_FOREST: Tag =
-        (&["abandoned_camp_birch_forest"], &[1u16]);
-    pub const MINECRAFT_ON_ABANDONED_CAMP_CHERRY_GROVE: Tag =
-        (&["abandoned_camp_cherry_grove"], &[2u16]);
-    pub const MINECRAFT_ON_ABANDONED_CAMP_DAPPLED_FOREST: Tag =
-        (&["abandoned_camp_dappled_forest"], &[3u16]);
-    pub const MINECRAFT_ON_ABANDONED_CAMP_FLOWER_FOREST: Tag =
-        (&["abandoned_camp_flower_forest"], &[4u16]);
-    pub const MINECRAFT_ON_ABANDONED_CAMP_PALE_GARDEN: Tag =
-        (&["abandoned_camp_pale_garden"], &[10u16]);
-    pub const MINECRAFT_ON_ABANDONED_CAMP_SWAMP: Tag = (&["abandoned_camp_swamp"], &[14u16]);
-    pub const MINECRAFT_ON_ABANDONED_CAMP_WINDSWEPT_FOREST: Tag =
-        (&["abandoned_camp_windswept_forest"], &[16u16]);
-    pub const MINECRAFT_ON_ANCIENT_CITY_MAPS: Tag = (&["ancient_city"], &[18u16]);
-    pub const MINECRAFT_ON_BURIED_TRIAL_CHAMBERS_MAPS: Tag = (&["trial_chambers"], &[46u16]);
-    pub const MINECRAFT_ON_DESERT_PYRAMID_MAPS: Tag = (&["desert_pyramid"], &[21u16]);
-    pub const MINECRAFT_ON_DESERT_VILLAGE_MAPS: Tag = (&["village_desert"], &[47u16]);
-    pub const MINECRAFT_ON_JUNGLE_PYRAMID_MAPS: Tag = (&["jungle_pyramid"], &[25u16]);
-    pub const MINECRAFT_ON_MINESHAFT_MAPS: Tag = (&["mineshaft"], &[27u16]);
-    pub const MINECRAFT_ON_OCEAN_MONUMENT_MAPS: Tag = (&["monument"], &[29u16]);
-    pub const MINECRAFT_ON_OCEAN_RUIN_WARM_MAPS: Tag = (&["ocean_ruin_warm"], &[32u16]);
-    pub const MINECRAFT_ON_PLAINS_VILLAGE_MAPS: Tag = (&["village_plains"], &[48u16]);
-    pub const MINECRAFT_ON_SAVANNA_VILLAGE_MAPS: Tag = (&["village_savanna"], &[49u16]);
-    pub const MINECRAFT_ON_SNOWY_VILLAGE_MAPS: Tag = (&["village_snowy"], &[50u16]);
-    pub const MINECRAFT_ON_SWAMP_HUT_MAPS: Tag = (&["swamp_hut"], &[44u16]);
-    pub const MINECRAFT_ON_TAIGA_VILLAGE_MAPS: Tag = (&["village_taiga"], &[51u16]);
-    pub const MINECRAFT_ON_TREASURE_MAPS: Tag = (&["buried_treasure"], &[20u16]);
-    pub const MINECRAFT_ON_WOODLAND_MANSION_MAPS: Tag = (&["mansion"], &[26u16]);
-    pub const MINECRAFT_RUINED_PORTAL: Tag = (
+    pub static MINECRAFT_EYE_OF_ENDER_LOCATED: Tag = Tag::new(&["stronghold"], &[43u16]);
+    pub static MINECRAFT_MINESHAFT: Tag =
+        Tag::new(&["mineshaft", "mineshaft_mesa"], &[27u16, 28u16]);
+    pub static MINECRAFT_OCEAN_RUIN: Tag =
+        Tag::new(&["ocean_ruin_cold", "ocean_ruin_warm"], &[31u16, 32u16]);
+    pub static MINECRAFT_ON_ABANDONED_CAMP_BAMBOO_JUNGLE: Tag =
+        Tag::new(&["abandoned_camp_bamboo_jungle"], &[0u16]);
+    pub static MINECRAFT_ON_ABANDONED_CAMP_BIRCH_FOREST: Tag =
+        Tag::new(&["abandoned_camp_birch_forest"], &[1u16]);
+    pub static MINECRAFT_ON_ABANDONED_CAMP_CHERRY_GROVE: Tag =
+        Tag::new(&["abandoned_camp_cherry_grove"], &[2u16]);
+    pub static MINECRAFT_ON_ABANDONED_CAMP_DAPPLED_FOREST: Tag =
+        Tag::new(&["abandoned_camp_dappled_forest"], &[3u16]);
+    pub static MINECRAFT_ON_ABANDONED_CAMP_FLOWER_FOREST: Tag =
+        Tag::new(&["abandoned_camp_flower_forest"], &[4u16]);
+    pub static MINECRAFT_ON_ABANDONED_CAMP_PALE_GARDEN: Tag =
+        Tag::new(&["abandoned_camp_pale_garden"], &[10u16]);
+    pub static MINECRAFT_ON_ABANDONED_CAMP_SWAMP: Tag =
+        Tag::new(&["abandoned_camp_swamp"], &[14u16]);
+    pub static MINECRAFT_ON_ABANDONED_CAMP_WINDSWEPT_FOREST: Tag =
+        Tag::new(&["abandoned_camp_windswept_forest"], &[16u16]);
+    pub static MINECRAFT_ON_ANCIENT_CITY_MAPS: Tag = Tag::new(&["ancient_city"], &[18u16]);
+    pub static MINECRAFT_ON_BURIED_TRIAL_CHAMBERS_MAPS: Tag =
+        Tag::new(&["trial_chambers"], &[46u16]);
+    pub static MINECRAFT_ON_DESERT_PYRAMID_MAPS: Tag = Tag::new(&["desert_pyramid"], &[21u16]);
+    pub static MINECRAFT_ON_DESERT_VILLAGE_MAPS: Tag = Tag::new(&["village_desert"], &[47u16]);
+    pub static MINECRAFT_ON_JUNGLE_PYRAMID_MAPS: Tag = Tag::new(&["jungle_pyramid"], &[25u16]);
+    pub static MINECRAFT_ON_MINESHAFT_MAPS: Tag = Tag::new(&["mineshaft"], &[27u16]);
+    pub static MINECRAFT_ON_OCEAN_MONUMENT_MAPS: Tag = Tag::new(&["monument"], &[29u16]);
+    pub static MINECRAFT_ON_OCEAN_RUIN_WARM_MAPS: Tag = Tag::new(&["ocean_ruin_warm"], &[32u16]);
+    pub static MINECRAFT_ON_PLAINS_VILLAGE_MAPS: Tag = Tag::new(&["village_plains"], &[48u16]);
+    pub static MINECRAFT_ON_SAVANNA_VILLAGE_MAPS: Tag = Tag::new(&["village_savanna"], &[49u16]);
+    pub static MINECRAFT_ON_SNOWY_VILLAGE_MAPS: Tag = Tag::new(&["village_snowy"], &[50u16]);
+    pub static MINECRAFT_ON_SWAMP_HUT_MAPS: Tag = Tag::new(&["swamp_hut"], &[44u16]);
+    pub static MINECRAFT_ON_TAIGA_VILLAGE_MAPS: Tag = Tag::new(&["village_taiga"], &[51u16]);
+    pub static MINECRAFT_ON_TREASURE_MAPS: Tag = Tag::new(&["buried_treasure"], &[20u16]);
+    pub static MINECRAFT_ON_WOODLAND_MANSION_MAPS: Tag = Tag::new(&["mansion"], &[26u16]);
+    pub static MINECRAFT_RUINED_PORTAL: Tag = Tag::new(
         &[
             "ruined_portal_desert",
             "ruined_portal_jungle",
@@ -31192,8 +31248,9 @@ pub mod WorldgenStructure {
         ],
         &[35u16, 36u16, 37u16, 38u16, 39u16, 34u16, 40u16],
     );
-    pub const MINECRAFT_SHIPWRECK: Tag = (&["shipwreck", "shipwreck_beached"], &[41u16, 42u16]);
-    pub const MINECRAFT_VILLAGE: Tag = (
+    pub static MINECRAFT_SHIPWRECK: Tag =
+        Tag::new(&["shipwreck", "shipwreck_beached"], &[41u16, 42u16]);
+    pub static MINECRAFT_VILLAGE: Tag = Tag::new(
         &[
             "village_plains",
             "village_desert",
@@ -31208,7 +31265,7 @@ static WORLDGENSTRUCTURE_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_m
 #[allow(non_snake_case)]
 pub mod WorldgenWorldPreset {
     use super::Tag;
-    pub const MINECRAFT_EXTENDED: Tag = (
+    pub static MINECRAFT_EXTENDED: Tag = Tag::new(
         &[
             "normal",
             "flat",
@@ -31219,7 +31276,7 @@ pub mod WorldgenWorldPreset {
         ],
         &[5u16, 2u16, 4u16, 0u16, 6u16, 1u16],
     );
-    pub const MINECRAFT_NORMAL: Tag = (
+    pub static MINECRAFT_NORMAL: Tag = Tag::new(
         &[
             "normal",
             "flat",
@@ -31231,6 +31288,9 @@ pub mod WorldgenWorldPreset {
     );
 }
 static WORLDGENWORLDPRESET_TAGS: phf::Map<&'static str, &'static Tag> = phf::phf_map! { "minecraft:extended" => & WorldgenWorldPreset :: MINECRAFT_EXTENDED , "minecraft:normal" => & WorldgenWorldPreset :: MINECRAFT_NORMAL };
+#[doc = r" The values of the tags that name other tags, by `category/tag`, as the data has"]
+#[doc = r" them: `Tag` has the other tags resolved."]
+pub static NESTED_TAGS: phf::Map<&'static str, &'static [&'static str]> = phf::phf_map! { "block/c:barrels" => & ["#c:barrels/wooden"] , "block/c:bars" => & ["#c:bars/iron" , "#c:bars/copper"] , "block/c:chests" => & ["#c:chests/wooden" , "#c:chests/trapped" , "#c:chests/ender" , "#minecraft:copper_chests"] , "block/c:cobblestones" => & ["#c:cobblestones/normal" , "#c:cobblestones/mossy" , "#c:cobblestones/infested" , "#c:cobblestones/deepslate"] , "block/c:dyeable" => & ["#c:dyeable/simple" , "#c:dyeable/dynamic"] , "block/c:dyeable/simple" => & ["#c:dyeable/simple/undyed" , "#c:dyeable/simple/redyeable"] , "block/c:dyeable/simple/redyeable" => & ["#minecraft:beds" , "#minecraft:wool" , "#minecraft:wool_carpets" , "#minecraft:wool_slabs" , "#minecraft:wool_stairs" , "minecraft:white_shulker_box" , "minecraft:orange_shulker_box" , "minecraft:magenta_shulker_box" , "minecraft:light_blue_shulker_box" , "minecraft:yellow_shulker_box" , "minecraft:lime_shulker_box" , "minecraft:pink_shulker_box" , "minecraft:gray_shulker_box" , "minecraft:light_gray_shulker_box" , "minecraft:cyan_shulker_box" , "minecraft:purple_shulker_box" , "minecraft:blue_shulker_box" , "minecraft:brown_shulker_box" , "minecraft:green_shulker_box" , "minecraft:red_shulker_box" , "minecraft:black_shulker_box"] , "block/c:dyed" => & ["#c:dyed/white" , "#c:dyed/orange" , "#c:dyed/magenta" , "#c:dyed/light_blue" , "#c:dyed/yellow" , "#c:dyed/lime" , "#c:dyed/pink" , "#c:dyed/gray" , "#c:dyed/light_gray" , "#c:dyed/cyan" , "#c:dyed/purple" , "#c:dyed/blue" , "#c:dyed/brown" , "#c:dyed/green" , "#c:dyed/red" , "#c:dyed/black"] , "block/c:fence_gates" => & ["#c:fence_gates/wooden"] , "block/c:fences" => & ["#c:fences/wooden" , "#c:fences/nether_brick"] , "block/c:flowers" => & ["minecraft:cherry_leaves" , "minecraft:flowering_azalea_leaves" , "minecraft:flowering_azalea" , "minecraft:mangrove_propagule" , "minecraft:pink_petals" , "minecraft:wildflowers" , "minecraft:chorus_flower" , "minecraft:spore_blossom" , "minecraft:cactus_flower" , "#c:flowers/small" , "#c:flowers/tall"] , "block/c:glass_blocks" => & ["#c:glass_blocks/colorless" , "#c:glass_blocks/cheap" , "#c:glass_blocks/tinted"] , "block/c:glass_panes" => & ["minecraft:white_stained_glass_pane" , "minecraft:orange_stained_glass_pane" , "minecraft:magenta_stained_glass_pane" , "minecraft:light_blue_stained_glass_pane" , "minecraft:yellow_stained_glass_pane" , "minecraft:lime_stained_glass_pane" , "minecraft:pink_stained_glass_pane" , "minecraft:gray_stained_glass_pane" , "minecraft:light_gray_stained_glass_pane" , "minecraft:cyan_stained_glass_pane" , "minecraft:purple_stained_glass_pane" , "minecraft:blue_stained_glass_pane" , "minecraft:brown_stained_glass_pane" , "minecraft:green_stained_glass_pane" , "minecraft:red_stained_glass_pane" , "minecraft:black_stained_glass_pane" , "#c:glass_panes/colorless"] , "block/c:natural_logs" => & ["#c:natural_logs/overworld" , "#c:natural_logs/nether"] , "block/c:obsidians" => & ["#c:obsidians/normal" , "#c:obsidians/crying"] , "block/c:ores" => & ["#c:ores/coal" , "#c:ores/copper" , "#c:ores/diamond" , "#c:ores/emerald" , "#c:ores/gold" , "#c:ores/iron" , "#c:ores/lapis" , "#c:ores/netherite_scrap" , "#c:ores/redstone" , "#c:ores/quartz" , "#minecraft:ores"] , "block/c:ores/coal" => & ["#minecraft:coal_ores"] , "block/c:ores/copper" => & ["#minecraft:copper_ores"] , "block/c:ores/diamond" => & ["#minecraft:diamond_ores"] , "block/c:ores/emerald" => & ["#minecraft:emerald_ores"] , "block/c:ores/gold" => & ["#minecraft:gold_ores"] , "block/c:ores/iron" => & ["#minecraft:iron_ores"] , "block/c:ores/lapis" => & ["#minecraft:lapis_ores"] , "block/c:ores/redstone" => & ["#minecraft:redstone_ores"] , "block/c:pumpkins" => & ["#c:pumpkins/normal" , "#c:pumpkins/carved" , "#c:pumpkins/jack_o_lanterns"] , "block/c:sands" => & ["#c:sands/colorless" , "#c:sands/red"] , "block/c:sandstone/blocks" => & ["#c:sandstone/uncolored_blocks" , "#c:sandstone/red_blocks"] , "block/c:sandstone/slabs" => & ["#c:sandstone/uncolored_slabs" , "#c:sandstone/red_slabs"] , "block/c:sandstone/stairs" => & ["#c:sandstone/uncolored_stairs" , "#c:sandstone/red_stairs"] , "block/c:skulls" => & ["minecraft:skeleton_skull" , "minecraft:skeleton_wall_skull" , "minecraft:wither_skeleton_skull" , "minecraft:wither_skeleton_wall_skull" , "minecraft:player_head" , "minecraft:player_wall_head" , "minecraft:zombie_head" , "minecraft:zombie_wall_head" , "minecraft:creeper_head" , "minecraft:creeper_wall_head" , "minecraft:piglin_head" , "minecraft:piglin_wall_head" , "minecraft:dragon_head" , "minecraft:dragon_wall_head" , "#minecraft:skulls"] , "block/c:storage_blocks" => & ["#c:storage_blocks/bone_meal" , "#c:storage_blocks/coal" , "#c:storage_blocks/copper" , "#c:storage_blocks/diamond" , "#c:storage_blocks/dried_kelp" , "#c:storage_blocks/emerald" , "#c:storage_blocks/gold" , "#c:storage_blocks/iron" , "#c:storage_blocks/lapis" , "#c:storage_blocks/netherite" , "#c:storage_blocks/raw_copper" , "#c:storage_blocks/raw_gold" , "#c:storage_blocks/raw_iron" , "#c:storage_blocks/redstone" , "#c:storage_blocks/resin" , "#c:storage_blocks/slime" , "#c:storage_blocks/wheat"] , "block/minecraft:all_hanging_signs" => & ["#minecraft:ceiling_hanging_signs" , "#minecraft:wall_hanging_signs"] , "block/minecraft:all_signs" => & ["#minecraft:signs" , "#minecraft:all_hanging_signs"] , "block/minecraft:armadillo_spawnable_on" => & ["#minecraft:animals_spawnable_on" , "#minecraft:badlands_terracotta" , "minecraft:red_sand" , "minecraft:coarse_dirt"] , "block/minecraft:azalea_grows_on" => & ["#minecraft:substrate_overworld" , "#minecraft:sand" , "#minecraft:terracotta" , "minecraft:snow_block" , "minecraft:powder_snow"] , "block/minecraft:azalea_root_replaceable" => & ["#minecraft:base_stone_overworld" , "#minecraft:substrate_overworld" , "#minecraft:terracotta" , "minecraft:red_sand" , "minecraft:clay" , "minecraft:gravel" , "minecraft:sand" , "minecraft:snow_block" , "minecraft:powder_snow"] , "block/minecraft:bats_spawnable_on" => & ["#minecraft:base_stone_overworld"] , "block/minecraft:bee_growables" => & ["#minecraft:crops" , "minecraft:sweet_berry_bush" , "minecraft:cave_vines" , "minecraft:cave_vines_plant"] , "block/minecraft:beneath_bamboo_podzol_replaceable" => & ["#minecraft:substrate_overworld"] , "block/minecraft:beneath_tree_podzol_replaceable" => & ["#minecraft:substrate_overworld"] , "block/minecraft:blocks_dolphin_jump" => & ["#minecraft:blocks_motion"] , "block/minecraft:blocks_fluid_flow" => & ["#minecraft:blocks_motion" , "#minecraft:all_signs"] , "block/minecraft:blocks_lava_fire_spread" => & ["#minecraft:blocks_motion"] , "block/minecraft:blocks_motion" => & ["#minecraft:blocks_motion_no_leaves" , "#minecraft:leaves"] , "block/minecraft:blocks_motion_in_heightmap" => & ["#minecraft:blocks_motion"] , "block/minecraft:blocks_motion_in_heightmap_no_leaves" => & ["#minecraft:blocks_motion_no_leaves"] , "block/minecraft:blocks_motion_no_leaves" => & ["#minecraft:all_hanging_signs" , "#minecraft:chains" , "#minecraft:banners" , "#minecraft:shulker_boxes" , "#minecraft:lanterns" , "#minecraft:candle_cakes" , "#minecraft:lightning_rods" , "#minecraft:beds" , "#minecraft:wool" , "#minecraft:bars" , "#minecraft:cauldrons" , "#minecraft:terracotta" , "#minecraft:glazed_terracotta" , "#minecraft:concrete" , "#minecraft:concrete_powders" , "#minecraft:copper" , "#minecraft:copper_chests" , "#minecraft:pressure_plates" , "#minecraft:fences" , "#minecraft:fence_gates" , "#minecraft:walls" , "#minecraft:coral_blocks" , "#minecraft:planks" , "#minecraft:logs" , "#minecraft:bamboo_blocks" , "#minecraft:wooden_shelves" , "#minecraft:stairs" , "#minecraft:slabs" , "#minecraft:doors" , "#minecraft:trapdoors" , "#minecraft:ores" , "#minecraft:speleothems" , "#minecraft:grass_blocks" , "#minecraft:dirt" , "#minecraft:sand" , "#minecraft:ice" , "#minecraft:stone_bricks" , "#minecraft:anvil" , "minecraft:white_stained_glass" , "minecraft:orange_stained_glass" , "minecraft:magenta_stained_glass" , "minecraft:light_blue_stained_glass" , "minecraft:yellow_stained_glass" , "minecraft:lime_stained_glass" , "minecraft:pink_stained_glass" , "minecraft:gray_stained_glass" , "minecraft:light_gray_stained_glass" , "minecraft:cyan_stained_glass" , "minecraft:purple_stained_glass" , "minecraft:blue_stained_glass" , "minecraft:brown_stained_glass" , "minecraft:green_stained_glass" , "minecraft:red_stained_glass" , "minecraft:black_stained_glass" , "minecraft:white_stained_glass_pane" , "minecraft:orange_stained_glass_pane" , "minecraft:magenta_stained_glass_pane" , "minecraft:light_blue_stained_glass_pane" , "minecraft:yellow_stained_glass_pane" , "minecraft:lime_stained_glass_pane" , "minecraft:pink_stained_glass_pane" , "minecraft:gray_stained_glass_pane" , "minecraft:light_gray_stained_glass_pane" , "minecraft:cyan_stained_glass_pane" , "minecraft:purple_stained_glass_pane" , "minecraft:blue_stained_glass_pane" , "minecraft:brown_stained_glass_pane" , "minecraft:green_stained_glass_pane" , "minecraft:red_stained_glass_pane" , "minecraft:black_stained_glass_pane" , "minecraft:cut_copper" , "minecraft:exposed_cut_copper" , "minecraft:weathered_cut_copper" , "minecraft:oxidized_cut_copper" , "minecraft:waxed_cut_copper" , "minecraft:waxed_exposed_cut_copper" , "minecraft:waxed_weathered_cut_copper" , "minecraft:waxed_oxidized_cut_copper" , "minecraft:chiseled_copper" , "minecraft:exposed_chiseled_copper" , "minecraft:weathered_chiseled_copper" , "minecraft:oxidized_chiseled_copper" , "minecraft:waxed_chiseled_copper" , "minecraft:waxed_exposed_chiseled_copper" , "minecraft:waxed_weathered_chiseled_copper" , "minecraft:waxed_oxidized_chiseled_copper" , "minecraft:copper_grate" , "minecraft:exposed_copper_grate" , "minecraft:weathered_copper_grate" , "minecraft:oxidized_copper_grate" , "minecraft:waxed_copper_grate" , "minecraft:waxed_exposed_copper_grate" , "minecraft:waxed_weathered_copper_grate" , "minecraft:waxed_oxidized_copper_grate" , "minecraft:copper_bulb" , "minecraft:exposed_copper_bulb" , "minecraft:weathered_copper_bulb" , "minecraft:oxidized_copper_bulb" , "minecraft:waxed_copper_bulb" , "minecraft:waxed_exposed_copper_bulb" , "minecraft:waxed_weathered_copper_bulb" , "minecraft:waxed_oxidized_copper_bulb" , "minecraft:dead_tube_coral_wall_fan" , "minecraft:dead_brain_coral_wall_fan" , "minecraft:dead_bubble_coral_wall_fan" , "minecraft:dead_fire_coral_wall_fan" , "minecraft:dead_horn_coral_wall_fan" , "minecraft:moving_piston" , "minecraft:piston_head" , "minecraft:cake" , "minecraft:turtle_egg" , "minecraft:dried_ghast" , "minecraft:dead_tube_coral_block" , "minecraft:dead_brain_coral_block" , "minecraft:dead_bubble_coral_block" , "minecraft:dead_fire_coral_block" , "minecraft:dead_horn_coral_block" , "minecraft:dead_tube_coral" , "minecraft:dead_brain_coral" , "minecraft:dead_bubble_coral" , "minecraft:dead_fire_coral" , "minecraft:dead_horn_coral" , "minecraft:dead_tube_coral_fan" , "minecraft:dead_brain_coral_fan" , "minecraft:dead_bubble_coral_fan" , "minecraft:dead_fire_coral_fan" , "minecraft:dead_horn_coral_fan" , "minecraft:conduit" , "minecraft:bamboo" , "minecraft:bell" , "minecraft:amethyst_cluster" , "minecraft:large_amethyst_bud" , "minecraft:medium_amethyst_bud" , "minecraft:small_amethyst_bud" , "minecraft:sculk_vein" , "minecraft:stone" , "minecraft:granite" , "minecraft:polished_granite" , "minecraft:diorite" , "minecraft:polished_diorite" , "minecraft:andesite" , "minecraft:polished_andesite" , "minecraft:cobblestone" , "minecraft:bamboo_mosaic" , "minecraft:bedrock" , "minecraft:gravel" , "minecraft:suspicious_gravel" , "minecraft:mangrove_roots" , "minecraft:muddy_mangrove_roots" , "minecraft:sponge" , "minecraft:wet_sponge" , "minecraft:glass" , "minecraft:lapis_block" , "minecraft:dispenser" , "minecraft:sandstone" , "minecraft:chiseled_sandstone" , "minecraft:cut_sandstone" , "minecraft:note_block" , "minecraft:sticky_piston" , "minecraft:piston" , "minecraft:gold_block" , "minecraft:iron_block" , "minecraft:bricks" , "minecraft:tnt" , "minecraft:bookshelf" , "minecraft:chiseled_bookshelf" , "minecraft:mossy_cobblestone" , "minecraft:obsidian" , "minecraft:spawner" , "minecraft:creaking_heart" , "minecraft:chest" , "minecraft:diamond_block" , "minecraft:crafting_table" , "minecraft:farmland" , "minecraft:furnace" , "minecraft:snow_block" , "minecraft:snow_bricks" , "minecraft:cactus" , "minecraft:clay" , "minecraft:jukebox" , "minecraft:netherrack" , "minecraft:soul_sand" , "minecraft:soul_soil" , "minecraft:basalt" , "minecraft:polished_basalt" , "minecraft:glowstone" , "minecraft:carved_pumpkin" , "minecraft:jack_o_lantern" , "minecraft:packed_mud" , "minecraft:mud_bricks" , "minecraft:infested_stone" , "minecraft:infested_cobblestone" , "minecraft:infested_stone_bricks" , "minecraft:infested_mossy_stone_bricks" , "minecraft:infested_cracked_stone_bricks" , "minecraft:infested_chiseled_stone_bricks" , "minecraft:brown_mushroom_block" , "minecraft:red_mushroom_block" , "minecraft:mushroom_stem" , "minecraft:glass_pane" , "minecraft:pumpkin" , "minecraft:melon" , "minecraft:resin_block" , "minecraft:resin_bricks" , "minecraft:chiseled_resin_bricks" , "minecraft:nether_bricks" , "minecraft:enchanting_table" , "minecraft:brewing_stand" , "minecraft:end_portal_frame" , "minecraft:end_stone" , "minecraft:dragon_egg" , "minecraft:redstone_lamp" , "minecraft:ender_chest" , "minecraft:emerald_block" , "minecraft:command_block" , "minecraft:beacon" , "minecraft:trapped_chest" , "minecraft:daylight_detector" , "minecraft:redstone_block" , "minecraft:hopper" , "minecraft:quartz_block" , "minecraft:chiseled_quartz_block" , "minecraft:quartz_pillar" , "minecraft:dropper" , "minecraft:slime_block" , "minecraft:barrier" , "minecraft:prismarine" , "minecraft:prismarine_bricks" , "minecraft:dark_prismarine" , "minecraft:sea_lantern" , "minecraft:hay_block" , "minecraft:coal_block" , "minecraft:red_sandstone" , "minecraft:chiseled_red_sandstone" , "minecraft:cut_red_sandstone" , "minecraft:smooth_stone" , "minecraft:smooth_sandstone" , "minecraft:smooth_quartz" , "minecraft:smooth_red_sandstone" , "minecraft:purpur_block" , "minecraft:purpur_pillar" , "minecraft:end_stone_bricks" , "minecraft:dirt_path" , "minecraft:repeating_command_block" , "minecraft:chain_command_block" , "minecraft:magma_block" , "minecraft:nether_wart_block" , "minecraft:red_nether_bricks" , "minecraft:bone_block" , "minecraft:observer" , "minecraft:dried_kelp_block" , "minecraft:sniffer_egg" , "minecraft:loom" , "minecraft:barrel" , "minecraft:smoker" , "minecraft:blast_furnace" , "minecraft:cartography_table" , "minecraft:fletching_table" , "minecraft:grindstone" , "minecraft:lectern" , "minecraft:smithing_table" , "minecraft:stonecutter" , "minecraft:campfire" , "minecraft:soul_campfire" , "minecraft:warped_nylium" , "minecraft:warped_wart_block" , "minecraft:crimson_nylium" , "minecraft:shroomlight" , "minecraft:structure_block" , "minecraft:jigsaw" , "minecraft:test_block" , "minecraft:test_instance_block" , "minecraft:composter" , "minecraft:target" , "minecraft:bee_nest" , "minecraft:beehive" , "minecraft:honey_block" , "minecraft:honeycomb_block" , "minecraft:netherite_block" , "minecraft:ancient_debris" , "minecraft:crying_obsidian" , "minecraft:respawn_anchor" , "minecraft:lodestone" , "minecraft:blackstone" , "minecraft:polished_blackstone" , "minecraft:polished_blackstone_bricks" , "minecraft:cracked_polished_blackstone_bricks" , "minecraft:chiseled_polished_blackstone" , "minecraft:gilded_blackstone" , "minecraft:chiseled_nether_bricks" , "minecraft:cracked_nether_bricks" , "minecraft:quartz_bricks" , "minecraft:amethyst_block" , "minecraft:budding_amethyst" , "minecraft:tuff" , "minecraft:polished_tuff" , "minecraft:chiseled_tuff" , "minecraft:tuff_bricks" , "minecraft:chiseled_tuff_bricks" , "minecraft:sulfur" , "minecraft:potent_sulfur" , "minecraft:polished_sulfur" , "minecraft:sulfur_bricks" , "minecraft:chiseled_sulfur" , "minecraft:cinnabar" , "minecraft:polished_cinnabar" , "minecraft:cinnabar_bricks" , "minecraft:chiseled_cinnabar" , "minecraft:calcite" , "minecraft:calcite_pillar" , "minecraft:polished_calcite" , "minecraft:polished_calcite_bricks" , "minecraft:tinted_glass" , "minecraft:sculk_sensor" , "minecraft:calibrated_sculk_sensor" , "minecraft:sculk" , "minecraft:sculk_catalyst" , "minecraft:sculk_shrieker" , "minecraft:dripstone_block" , "minecraft:moss_block" , "minecraft:mud" , "minecraft:deepslate" , "minecraft:cobbled_deepslate" , "minecraft:polished_deepslate" , "minecraft:deepslate_tiles" , "minecraft:deepslate_bricks" , "minecraft:chiseled_deepslate" , "minecraft:cracked_deepslate_bricks" , "minecraft:cracked_deepslate_tiles" , "minecraft:infested_deepslate" , "minecraft:smooth_basalt" , "minecraft:raw_iron_block" , "minecraft:raw_copper_block" , "minecraft:raw_gold_block" , "minecraft:ochre_froglight" , "minecraft:verdant_froglight" , "minecraft:pearlescent_froglight" , "minecraft:reinforced_deepslate" , "minecraft:decorated_pot" , "minecraft:crafter" , "minecraft:trial_spawner" , "minecraft:chiseled_soulshale" , "minecraft:vault" , "minecraft:pale_moss_block" , "minecraft:straw_bed"] , "block/minecraft:buttons" => & ["#minecraft:wooden_buttons" , "#minecraft:stone_buttons"] , "block/minecraft:camel_sand_step_sound_blocks" => & ["#minecraft:sand" , "#minecraft:concrete_powders"] , "block/minecraft:camels_spawnable_on" => & ["#minecraft:sand"] , "block/minecraft:can_glide_through" => & ["minecraft:vine" , "minecraft:twisting_vines" , "minecraft:twisting_vines_plant" , "minecraft:weeping_vines" , "minecraft:weeping_vines_plant" , "#minecraft:cave_vines"] , "block/minecraft:cannot_replace_below_tree_trunk" => & ["#minecraft:dirt" , "#minecraft:mud" , "#minecraft:moss_blocks" , "minecraft:podzol"] , "block/minecraft:cat_does_not_teleport_to" => & ["#minecraft:dangerous_for_teleportation"] , "block/minecraft:cats_can_lie_on" => & ["#minecraft:beds"] , "block/minecraft:cats_can_sit_on" => & ["minecraft:furnace" , "minecraft:chest" , "#minecraft:beds"] , "block/minecraft:causes_suffocation" => & ["#minecraft:blocks_motion"] , "block/minecraft:combination_step_sound_blocks" => & ["#minecraft:wool_carpets" , "minecraft:moss_carpet" , "minecraft:pale_moss_carpet" , "minecraft:snow" , "minecraft:nether_sprouts" , "minecraft:warped_roots" , "minecraft:crimson_roots" , "minecraft:resin_clump"] , "block/minecraft:completes_find_tree_tutorial" => & ["#minecraft:logs" , "#minecraft:leaves" , "#minecraft:wart_blocks"] , "block/minecraft:corals" => & ["#minecraft:coral_plants" , "minecraft:tube_coral_fan" , "minecraft:brain_coral_fan" , "minecraft:bubble_coral_fan" , "minecraft:fire_coral_fan" , "minecraft:horn_coral_fan"] , "block/minecraft:cushion_uses_collision_shape" => & ["#minecraft:cauldrons" , "minecraft:hopper" , "minecraft:composter"] , "block/minecraft:dampens_vibrations" => & ["#minecraft:wool" , "#minecraft:wool_carpets" , "#minecraft:wool_slabs" , "#minecraft:wool_stairs"] , "block/minecraft:does_not_block_hoppers" => & ["#minecraft:beehives"] , "block/minecraft:doors" => & ["#minecraft:wooden_doors" , "minecraft:copper_door" , "minecraft:exposed_copper_door" , "minecraft:weathered_copper_door" , "minecraft:oxidized_copper_door" , "minecraft:waxed_copper_door" , "minecraft:waxed_exposed_copper_door" , "minecraft:waxed_weathered_copper_door" , "minecraft:waxed_oxidized_copper_door" , "minecraft:iron_door"] , "block/minecraft:dragon_transparent" => & ["minecraft:light" , "#minecraft:fire"] , "block/minecraft:dripstone_replaceable_blocks" => & ["#minecraft:base_stone_overworld"] , "block/minecraft:enchantment_power_transmitter" => & ["#minecraft:replaceable"] , "block/minecraft:enderman_does_not_teleport_to" => & ["#minecraft:dangerous_for_teleportation" , "minecraft:bedrock"] , "block/minecraft:enderman_holdable" => & ["#minecraft:small_flowers" , "#minecraft:dirt" , "#minecraft:mud" , "#minecraft:moss_blocks" , "#minecraft:grass_blocks" , "minecraft:sand" , "minecraft:red_sand" , "minecraft:gravel" , "minecraft:brown_mushroom" , "minecraft:red_mushroom" , "minecraft:tnt" , "minecraft:cactus" , "minecraft:clay" , "minecraft:pumpkin" , "minecraft:carved_pumpkin" , "minecraft:melon" , "minecraft:crimson_fungus" , "minecraft:crimson_nylium" , "minecraft:crimson_roots" , "minecraft:warped_fungus" , "minecraft:warped_nylium" , "minecraft:warped_roots" , "minecraft:cactus_flower"] , "block/minecraft:entities_can_teleport_to" => & ["#minecraft:blocks_motion"] , "block/minecraft:fall_damage_resetting" => & ["#minecraft:climbable" , "minecraft:sweet_berry_bush" , "minecraft:cobweb"] , "block/minecraft:fences" => & ["#minecraft:wooden_fences" , "minecraft:nether_brick_fence"] , "block/minecraft:flowers" => & ["#minecraft:small_flowers" , "minecraft:sunflower" , "minecraft:lilac" , "minecraft:peony" , "minecraft:rose_bush" , "minecraft:pitcher_plant" , "minecraft:flowering_azalea_leaves" , "minecraft:flowering_azalea" , "minecraft:mangrove_propagule" , "minecraft:cherry_leaves" , "minecraft:pink_petals" , "minecraft:wildflowers" , "minecraft:chorus_flower" , "minecraft:spore_blossom" , "minecraft:cactus_flower"] , "block/minecraft:forest_rock_can_place_on" => & ["#minecraft:substrate_overworld" , "#minecraft:base_stone_overworld"] , "block/minecraft:goats_spawnable_on" => & ["#minecraft:animals_spawnable_on" , "minecraft:stone" , "minecraft:snow" , "minecraft:snow_block" , "minecraft:packed_ice" , "minecraft:gravel"] , "block/minecraft:guarded_by_piglins" => & ["#minecraft:copper_chests" , "minecraft:gold_block" , "minecraft:barrel" , "minecraft:chest" , "minecraft:ender_chest" , "minecraft:gilded_blackstone" , "minecraft:trapped_chest" , "minecraft:raw_gold_block" , "#minecraft:shulker_boxes" , "#minecraft:gold_ores"] , "block/minecraft:happy_ghast_avoids" => & ["minecraft:sweet_berry_bush" , "minecraft:cactus" , "minecraft:wither_rose" , "minecraft:magma_block" , "minecraft:fire" , "#minecraft:speleothems"] , "block/minecraft:huge_brown_mushroom_can_place_on" => & ["#minecraft:substrate_overworld" , "minecraft:mycelium" , "minecraft:podzol" , "minecraft:crimson_nylium" , "minecraft:warped_nylium"] , "block/minecraft:huge_red_mushroom_can_place_on" => & ["#minecraft:substrate_overworld" , "minecraft:mycelium" , "minecraft:podzol" , "minecraft:crimson_nylium" , "minecraft:warped_nylium"] , "block/minecraft:ice_crevasse_replaceables" => & ["#minecraft:stone_ore_replaceables" , "#minecraft:deepslate_ore_replaceables" , "#minecraft:height_specific_ore_replaceables" , "#minecraft:ice_cave_ore_replaceables"] , "block/minecraft:ice_melts_when_destroyed_above" => & ["#minecraft:blocks_motion"] , "block/minecraft:ice_spike_replaceable" => & ["#minecraft:substrate_overworld" , "minecraft:snow_block" , "minecraft:ice"] , "block/minecraft:incorrect_for_copper_tool" => & ["#minecraft:needs_diamond_tool" , "#minecraft:needs_iron_tool"] , "block/minecraft:incorrect_for_gold_tool" => & ["#minecraft:needs_diamond_tool" , "#minecraft:needs_iron_tool" , "#minecraft:needs_stone_tool"] , "block/minecraft:incorrect_for_iron_tool" => & ["#minecraft:needs_diamond_tool"] , "block/minecraft:incorrect_for_stone_tool" => & ["#minecraft:needs_diamond_tool" , "#minecraft:needs_iron_tool"] , "block/minecraft:incorrect_for_wooden_tool" => & ["#minecraft:needs_diamond_tool" , "#minecraft:needs_iron_tool" , "#minecraft:needs_stone_tool"] , "block/minecraft:infiniburn_end" => & ["#minecraft:infiniburn_overworld" , "minecraft:bedrock"] , "block/minecraft:infiniburn_nether" => & ["#minecraft:infiniburn_overworld"] , "block/minecraft:lava_pool_stone_cannot_replace" => & ["#minecraft:features_cannot_replace" , "#minecraft:leaves" , "#minecraft:logs"] , "block/minecraft:logs" => & ["#minecraft:logs_that_burn" , "#minecraft:crimson_stems" , "#minecraft:warped_stems"] , "block/minecraft:logs_that_burn" => & ["#minecraft:dark_oak_logs" , "#minecraft:pale_oak_logs" , "#minecraft:oak_logs" , "#minecraft:acacia_logs" , "#minecraft:birch_logs" , "#minecraft:jungle_logs" , "#minecraft:spruce_logs" , "#minecraft:mangrove_logs" , "#minecraft:cherry_logs" , "#minecraft:poplar_logs"] , "block/minecraft:lush_ground_replaceable" => & ["#minecraft:moss_replaceable" , "minecraft:clay" , "minecraft:gravel" , "minecraft:sand"] , "block/minecraft:maintains_farmland" => & ["minecraft:pumpkin_stem" , "minecraft:attached_pumpkin_stem" , "minecraft:melon_stem" , "minecraft:attached_melon_stem" , "minecraft:beetroots" , "minecraft:carrots" , "minecraft:potatoes" , "minecraft:torchflower_crop" , "minecraft:torchflower" , "minecraft:pitcher_crop" , "minecraft:wheat" , "minecraft:moving_piston" , "#minecraft:fence_gates"] , "block/minecraft:mineable/axe" => & ["minecraft:note_block" , "minecraft:bamboo" , "minecraft:barrel" , "minecraft:bee_nest" , "minecraft:beehive" , "minecraft:big_dripleaf_stem" , "minecraft:big_dripleaf" , "minecraft:bookshelf" , "minecraft:brown_mushroom_block" , "minecraft:campfire" , "minecraft:cartography_table" , "minecraft:carved_pumpkin" , "minecraft:chest" , "minecraft:chorus_flower" , "minecraft:chorus_plant" , "minecraft:cocoa" , "minecraft:composter" , "minecraft:crafting_table" , "minecraft:daylight_detector" , "minecraft:fletching_table" , "minecraft:glow_lichen" , "minecraft:jack_o_lantern" , "minecraft:jukebox" , "minecraft:ladder" , "minecraft:lectern" , "minecraft:loom" , "minecraft:melon" , "minecraft:mushroom_stem" , "minecraft:pumpkin" , "minecraft:red_mushroom_block" , "minecraft:smithing_table" , "minecraft:soul_campfire" , "minecraft:trapped_chest" , "minecraft:vine" , "#minecraft:banners" , "#minecraft:fence_gates" , "#minecraft:logs" , "#minecraft:planks" , "#minecraft:signs" , "#minecraft:wooden_buttons" , "#minecraft:wooden_doors" , "#minecraft:wooden_fences" , "#minecraft:wooden_pressure_plates" , "#minecraft:wooden_slabs" , "#minecraft:wooden_stairs" , "#minecraft:wooden_trapdoors" , "minecraft:mangrove_roots" , "#minecraft:all_hanging_signs" , "minecraft:bamboo_mosaic" , "minecraft:bamboo_mosaic_slab" , "minecraft:bamboo_mosaic_stairs" , "#minecraft:bamboo_blocks" , "minecraft:chiseled_bookshelf" , "#minecraft:wooden_shelves" , "minecraft:creaking_heart"] , "block/minecraft:mineable/hoe" => & ["#minecraft:leaves" , "minecraft:nether_wart_block" , "minecraft:warped_wart_block" , "minecraft:hay_block" , "minecraft:dried_kelp_block" , "minecraft:target" , "minecraft:shroomlight" , "minecraft:sponge" , "minecraft:wet_sponge" , "minecraft:sculk_sensor" , "minecraft:calibrated_sculk_sensor" , "minecraft:moss_block" , "minecraft:moss_carpet" , "minecraft:pale_moss_block" , "minecraft:pale_moss_carpet" , "minecraft:sculk" , "minecraft:sculk_catalyst" , "minecraft:sculk_vein" , "minecraft:sculk_shrieker" , "minecraft:straw_bed"] , "block/minecraft:mineable/pickaxe" => & ["minecraft:stone" , "minecraft:granite" , "minecraft:polished_granite" , "minecraft:diorite" , "minecraft:polished_diorite" , "minecraft:andesite" , "minecraft:polished_andesite" , "minecraft:cobblestone" , "minecraft:gold_ore" , "minecraft:deepslate_gold_ore" , "minecraft:iron_ore" , "minecraft:deepslate_iron_ore" , "minecraft:coal_ore" , "minecraft:deepslate_coal_ore" , "minecraft:nether_gold_ore" , "minecraft:lapis_ore" , "minecraft:deepslate_lapis_ore" , "minecraft:lapis_block" , "minecraft:dispenser" , "minecraft:sandstone" , "minecraft:chiseled_sandstone" , "minecraft:cut_sandstone" , "minecraft:gold_block" , "minecraft:iron_block" , "minecraft:bricks" , "minecraft:mossy_cobblestone" , "minecraft:obsidian" , "minecraft:spawner" , "minecraft:diamond_ore" , "minecraft:deepslate_diamond_ore" , "minecraft:diamond_block" , "minecraft:furnace" , "minecraft:cobblestone_stairs" , "minecraft:stone_pressure_plate" , "minecraft:iron_door" , "minecraft:redstone_ore" , "minecraft:deepslate_redstone_ore" , "minecraft:netherrack" , "minecraft:basalt" , "minecraft:polished_basalt" , "minecraft:stone_bricks" , "minecraft:mossy_stone_bricks" , "minecraft:cracked_stone_bricks" , "minecraft:chiseled_stone_bricks" , "minecraft:brick_stairs" , "minecraft:stone_brick_stairs" , "minecraft:nether_bricks" , "minecraft:nether_brick_fence" , "minecraft:nether_brick_stairs" , "minecraft:enchanting_table" , "minecraft:brewing_stand" , "minecraft:end_stone" , "minecraft:sandstone_stairs" , "minecraft:emerald_ore" , "minecraft:deepslate_emerald_ore" , "minecraft:ender_chest" , "minecraft:emerald_block" , "minecraft:light_weighted_pressure_plate" , "minecraft:heavy_weighted_pressure_plate" , "minecraft:redstone_block" , "minecraft:nether_quartz_ore" , "minecraft:hopper" , "minecraft:quartz_block" , "minecraft:chiseled_quartz_block" , "minecraft:quartz_pillar" , "minecraft:quartz_stairs" , "minecraft:dropper" , "minecraft:iron_trapdoor" , "minecraft:prismarine" , "minecraft:prismarine_bricks" , "minecraft:dark_prismarine" , "minecraft:prismarine_stairs" , "minecraft:prismarine_brick_stairs" , "minecraft:dark_prismarine_stairs" , "minecraft:prismarine_slab" , "minecraft:prismarine_brick_slab" , "minecraft:dark_prismarine_slab" , "minecraft:terracotta" , "minecraft:coal_block" , "minecraft:red_sandstone" , "minecraft:chiseled_red_sandstone" , "minecraft:cut_red_sandstone" , "minecraft:red_sandstone_stairs" , "minecraft:stone_slab" , "minecraft:smooth_stone_slab" , "minecraft:sandstone_slab" , "minecraft:cut_sandstone_slab" , "minecraft:petrified_oak_slab" , "minecraft:cobblestone_slab" , "minecraft:brick_slab" , "minecraft:stone_brick_slab" , "minecraft:nether_brick_slab" , "minecraft:quartz_slab" , "minecraft:red_sandstone_slab" , "minecraft:cut_red_sandstone_slab" , "minecraft:purpur_slab" , "minecraft:smooth_stone" , "minecraft:smooth_sandstone" , "minecraft:smooth_quartz" , "minecraft:smooth_red_sandstone" , "minecraft:purpur_block" , "minecraft:purpur_pillar" , "minecraft:purpur_stairs" , "minecraft:end_stone_bricks" , "minecraft:magma_block" , "minecraft:red_nether_bricks" , "minecraft:bone_block" , "minecraft:observer" , "minecraft:dead_tube_coral_block" , "minecraft:dead_brain_coral_block" , "minecraft:dead_bubble_coral_block" , "minecraft:dead_fire_coral_block" , "minecraft:dead_horn_coral_block" , "minecraft:tube_coral_block" , "minecraft:brain_coral_block" , "minecraft:bubble_coral_block" , "minecraft:fire_coral_block" , "minecraft:horn_coral_block" , "minecraft:dead_tube_coral" , "minecraft:dead_brain_coral" , "minecraft:dead_bubble_coral" , "minecraft:dead_fire_coral" , "minecraft:dead_horn_coral" , "minecraft:dead_tube_coral_fan" , "minecraft:dead_brain_coral_fan" , "minecraft:dead_bubble_coral_fan" , "minecraft:dead_fire_coral_fan" , "minecraft:dead_horn_coral_fan" , "minecraft:dead_tube_coral_wall_fan" , "minecraft:dead_brain_coral_wall_fan" , "minecraft:dead_bubble_coral_wall_fan" , "minecraft:dead_fire_coral_wall_fan" , "minecraft:dead_horn_coral_wall_fan" , "minecraft:polished_granite_stairs" , "minecraft:smooth_red_sandstone_stairs" , "minecraft:mossy_stone_brick_stairs" , "minecraft:polished_diorite_stairs" , "minecraft:mossy_cobblestone_stairs" , "minecraft:end_stone_brick_stairs" , "minecraft:stone_stairs" , "minecraft:smooth_sandstone_stairs" , "minecraft:smooth_quartz_stairs" , "minecraft:granite_stairs" , "minecraft:andesite_stairs" , "minecraft:red_nether_brick_stairs" , "minecraft:polished_andesite_stairs" , "minecraft:diorite_stairs" , "minecraft:polished_granite_slab" , "minecraft:smooth_red_sandstone_slab" , "minecraft:mossy_stone_brick_slab" , "minecraft:polished_diorite_slab" , "minecraft:mossy_cobblestone_slab" , "minecraft:end_stone_brick_slab" , "minecraft:smooth_sandstone_slab" , "minecraft:smooth_quartz_slab" , "minecraft:granite_slab" , "minecraft:andesite_slab" , "minecraft:red_nether_brick_slab" , "minecraft:polished_andesite_slab" , "minecraft:diorite_slab" , "minecraft:smoker" , "minecraft:blast_furnace" , "minecraft:grindstone" , "minecraft:stonecutter" , "minecraft:bell" , "minecraft:warped_nylium" , "minecraft:crimson_nylium" , "minecraft:netherite_block" , "minecraft:ancient_debris" , "minecraft:crying_obsidian" , "minecraft:respawn_anchor" , "minecraft:lodestone" , "minecraft:blackstone" , "minecraft:blackstone_stairs" , "minecraft:blackstone_slab" , "minecraft:polished_blackstone" , "minecraft:polished_blackstone_bricks" , "minecraft:cracked_polished_blackstone_bricks" , "minecraft:chiseled_polished_blackstone" , "minecraft:polished_blackstone_brick_slab" , "minecraft:polished_blackstone_brick_stairs" , "minecraft:gilded_blackstone" , "minecraft:polished_blackstone_stairs" , "minecraft:polished_blackstone_slab" , "minecraft:polished_blackstone_pressure_plate" , "minecraft:chiseled_nether_bricks" , "minecraft:cracked_nether_bricks" , "minecraft:quartz_bricks" , "minecraft:tuff" , "minecraft:calcite" , "minecraft:copper_ore" , "minecraft:deepslate_copper_ore" , "minecraft:dripstone_block" , "minecraft:deepslate" , "minecraft:cobbled_deepslate" , "minecraft:cobbled_deepslate_stairs" , "minecraft:cobbled_deepslate_slab" , "minecraft:polished_deepslate" , "minecraft:polished_deepslate_stairs" , "minecraft:polished_deepslate_slab" , "minecraft:deepslate_tiles" , "minecraft:deepslate_tile_stairs" , "minecraft:deepslate_tile_slab" , "minecraft:deepslate_bricks" , "minecraft:deepslate_brick_stairs" , "minecraft:deepslate_brick_slab" , "minecraft:chiseled_deepslate" , "minecraft:cracked_deepslate_bricks" , "minecraft:cracked_deepslate_tiles" , "minecraft:smooth_basalt" , "minecraft:raw_iron_block" , "minecraft:raw_copper_block" , "minecraft:raw_gold_block" , "minecraft:ice" , "minecraft:packed_ice" , "minecraft:packed_ice_bricks" , "minecraft:packed_ice_brick_slab" , "minecraft:packed_ice_brick_stairs" , "minecraft:chiseled_packed_ice" , "minecraft:blue_ice" , "minecraft:piston" , "minecraft:sticky_piston" , "minecraft:piston_head" , "minecraft:amethyst_cluster" , "minecraft:small_amethyst_bud" , "minecraft:medium_amethyst_bud" , "minecraft:large_amethyst_bud" , "minecraft:amethyst_block" , "minecraft:budding_amethyst" , "minecraft:infested_cobblestone" , "minecraft:infested_chiseled_stone_bricks" , "minecraft:infested_cracked_stone_bricks" , "minecraft:infested_deepslate" , "minecraft:infested_stone" , "minecraft:infested_mossy_stone_bricks" , "minecraft:infested_stone_bricks" , "minecraft:cobblestone_wall" , "minecraft:mossy_cobblestone_wall" , "minecraft:brick_wall" , "minecraft:prismarine_wall" , "minecraft:red_sandstone_wall" , "minecraft:mossy_stone_brick_wall" , "minecraft:granite_wall" , "minecraft:stone_brick_wall" , "minecraft:nether_brick_wall" , "minecraft:andesite_wall" , "minecraft:red_nether_brick_wall" , "minecraft:sandstone_wall" , "minecraft:end_stone_brick_wall" , "minecraft:diorite_wall" , "minecraft:blackstone_wall" , "minecraft:polished_blackstone_brick_wall" , "minecraft:polished_blackstone_wall" , "minecraft:cobbled_deepslate_wall" , "minecraft:polished_deepslate_wall" , "minecraft:deepslate_tile_wall" , "minecraft:deepslate_brick_wall" , "minecraft:mud_brick_wall" , "minecraft:tuff_wall" , "minecraft:polished_tuff_wall" , "minecraft:tuff_brick_wall" , "minecraft:resin_brick_wall" , "minecraft:cinnabar_wall" , "minecraft:polished_cinnabar_wall" , "minecraft:cinnabar_brick_wall" , "minecraft:sulfur_wall" , "minecraft:polished_sulfur_wall" , "minecraft:sulfur_brick_wall" , "minecraft:packed_ice_brick_wall" , "#minecraft:stone_buttons" , "#minecraft:shulker_boxes" , "#minecraft:anvil" , "#minecraft:cauldrons" , "#minecraft:rails" , "minecraft:conduit" , "minecraft:mud_bricks" , "minecraft:mud_brick_stairs" , "minecraft:mud_brick_slab" , "minecraft:packed_mud" , "minecraft:crafter" , "minecraft:tuff_slab" , "minecraft:tuff_stairs" , "minecraft:chiseled_tuff" , "minecraft:polished_tuff" , "minecraft:polished_tuff_slab" , "minecraft:polished_tuff_stairs" , "minecraft:tuff_bricks" , "minecraft:tuff_brick_slab" , "minecraft:tuff_brick_stairs" , "minecraft:chiseled_tuff_bricks" , "minecraft:heavy_core" , "minecraft:resin_bricks" , "minecraft:resin_brick_slab" , "minecraft:resin_brick_stairs" , "minecraft:chiseled_resin_bricks" , "minecraft:cinnabar" , "minecraft:cinnabar_slab" , "minecraft:cinnabar_stairs" , "minecraft:polished_cinnabar" , "minecraft:polished_cinnabar_slab" , "minecraft:polished_cinnabar_stairs" , "minecraft:cinnabar_bricks" , "minecraft:cinnabar_brick_slab" , "minecraft:cinnabar_brick_stairs" , "minecraft:chiseled_cinnabar" , "minecraft:sulfur" , "minecraft:potent_sulfur" , "minecraft:sulfur_slab" , "minecraft:sulfur_stairs" , "minecraft:polished_sulfur" , "minecraft:polished_sulfur_slab" , "minecraft:polished_sulfur_stairs" , "minecraft:sulfur_bricks" , "minecraft:sulfur_brick_slab" , "minecraft:sulfur_brick_stairs" , "minecraft:chiseled_sulfur" , "#minecraft:copper_chests" , "#minecraft:copper_golem_statues" , "#minecraft:lightning_rods" , "#minecraft:lanterns" , "#minecraft:chains" , "#minecraft:bars" , "minecraft:copper_block" , "minecraft:exposed_copper" , "minecraft:weathered_copper" , "minecraft:oxidized_copper" , "minecraft:waxed_copper_block" , "minecraft:waxed_exposed_copper" , "minecraft:waxed_weathered_copper" , "minecraft:waxed_oxidized_copper" , "minecraft:copper_bulb" , "minecraft:exposed_copper_bulb" , "minecraft:weathered_copper_bulb" , "minecraft:oxidized_copper_bulb" , "minecraft:waxed_copper_bulb" , "minecraft:waxed_exposed_copper_bulb" , "minecraft:waxed_weathered_copper_bulb" , "minecraft:waxed_oxidized_copper_bulb" , "minecraft:cut_copper" , "minecraft:exposed_cut_copper" , "minecraft:weathered_cut_copper" , "minecraft:oxidized_cut_copper" , "minecraft:waxed_cut_copper" , "minecraft:waxed_exposed_cut_copper" , "minecraft:waxed_weathered_cut_copper" , "minecraft:waxed_oxidized_cut_copper" , "minecraft:chiseled_copper" , "minecraft:exposed_chiseled_copper" , "minecraft:weathered_chiseled_copper" , "minecraft:oxidized_chiseled_copper" , "minecraft:waxed_chiseled_copper" , "minecraft:waxed_exposed_chiseled_copper" , "minecraft:waxed_weathered_chiseled_copper" , "minecraft:waxed_oxidized_chiseled_copper" , "minecraft:cut_copper_stairs" , "minecraft:exposed_cut_copper_stairs" , "minecraft:weathered_cut_copper_stairs" , "minecraft:oxidized_cut_copper_stairs" , "minecraft:waxed_cut_copper_stairs" , "minecraft:waxed_exposed_cut_copper_stairs" , "minecraft:waxed_weathered_cut_copper_stairs" , "minecraft:waxed_oxidized_cut_copper_stairs" , "minecraft:cut_copper_slab" , "minecraft:exposed_cut_copper_slab" , "minecraft:weathered_cut_copper_slab" , "minecraft:oxidized_cut_copper_slab" , "minecraft:waxed_cut_copper_slab" , "minecraft:waxed_exposed_cut_copper_slab" , "minecraft:waxed_weathered_cut_copper_slab" , "minecraft:waxed_oxidized_cut_copper_slab" , "minecraft:copper_door" , "minecraft:exposed_copper_door" , "minecraft:weathered_copper_door" , "minecraft:oxidized_copper_door" , "minecraft:waxed_copper_door" , "minecraft:waxed_exposed_copper_door" , "minecraft:waxed_weathered_copper_door" , "minecraft:waxed_oxidized_copper_door" , "minecraft:copper_trapdoor" , "minecraft:exposed_copper_trapdoor" , "minecraft:weathered_copper_trapdoor" , "minecraft:oxidized_copper_trapdoor" , "minecraft:waxed_copper_trapdoor" , "minecraft:waxed_exposed_copper_trapdoor" , "minecraft:waxed_weathered_copper_trapdoor" , "minecraft:waxed_oxidized_copper_trapdoor" , "minecraft:copper_grate" , "minecraft:exposed_copper_grate" , "minecraft:weathered_copper_grate" , "minecraft:oxidized_copper_grate" , "minecraft:waxed_copper_grate" , "minecraft:waxed_exposed_copper_grate" , "minecraft:waxed_weathered_copper_grate" , "minecraft:waxed_oxidized_copper_grate" , "minecraft:white_glazed_terracotta" , "minecraft:orange_glazed_terracotta" , "minecraft:magenta_glazed_terracotta" , "minecraft:light_blue_glazed_terracotta" , "minecraft:yellow_glazed_terracotta" , "minecraft:lime_glazed_terracotta" , "minecraft:pink_glazed_terracotta" , "minecraft:gray_glazed_terracotta" , "minecraft:light_gray_glazed_terracotta" , "minecraft:cyan_glazed_terracotta" , "minecraft:purple_glazed_terracotta" , "minecraft:blue_glazed_terracotta" , "minecraft:brown_glazed_terracotta" , "minecraft:green_glazed_terracotta" , "minecraft:red_glazed_terracotta" , "minecraft:black_glazed_terracotta" , "minecraft:white_terracotta" , "minecraft:orange_terracotta" , "minecraft:magenta_terracotta" , "minecraft:light_blue_terracotta" , "minecraft:yellow_terracotta" , "minecraft:lime_terracotta" , "minecraft:pink_terracotta" , "minecraft:gray_terracotta" , "minecraft:light_gray_terracotta" , "minecraft:cyan_terracotta" , "minecraft:purple_terracotta" , "minecraft:blue_terracotta" , "minecraft:brown_terracotta" , "minecraft:green_terracotta" , "minecraft:red_terracotta" , "minecraft:black_terracotta" , "minecraft:white_concrete" , "minecraft:orange_concrete" , "minecraft:magenta_concrete" , "minecraft:light_blue_concrete" , "minecraft:yellow_concrete" , "minecraft:lime_concrete" , "minecraft:pink_concrete" , "minecraft:gray_concrete" , "minecraft:light_gray_concrete" , "minecraft:cyan_concrete" , "minecraft:purple_concrete" , "minecraft:blue_concrete" , "minecraft:brown_concrete" , "minecraft:green_concrete" , "minecraft:red_concrete" , "minecraft:black_concrete" , "#minecraft:speleothems" , "minecraft:white_concrete_stairs" , "minecraft:orange_concrete_stairs" , "minecraft:magenta_concrete_stairs" , "minecraft:light_blue_concrete_stairs" , "minecraft:yellow_concrete_stairs" , "minecraft:lime_concrete_stairs" , "minecraft:pink_concrete_stairs" , "minecraft:gray_concrete_stairs" , "minecraft:light_gray_concrete_stairs" , "minecraft:cyan_concrete_stairs" , "minecraft:purple_concrete_stairs" , "minecraft:blue_concrete_stairs" , "minecraft:brown_concrete_stairs" , "minecraft:green_concrete_stairs" , "minecraft:red_concrete_stairs" , "minecraft:black_concrete_stairs" , "minecraft:white_concrete_slab" , "minecraft:orange_concrete_slab" , "minecraft:magenta_concrete_slab" , "minecraft:light_blue_concrete_slab" , "minecraft:yellow_concrete_slab" , "minecraft:lime_concrete_slab" , "minecraft:pink_concrete_slab" , "minecraft:gray_concrete_slab" , "minecraft:light_gray_concrete_slab" , "minecraft:cyan_concrete_slab" , "minecraft:purple_concrete_slab" , "minecraft:blue_concrete_slab" , "minecraft:brown_concrete_slab" , "minecraft:green_concrete_slab" , "minecraft:red_concrete_slab" , "minecraft:black_concrete_slab" , "minecraft:ice_crystal" , "minecraft:brittle_ice" , "minecraft:calcite_pillar" , "minecraft:calcite_slab" , "minecraft:calcite_stairs" , "minecraft:calcite_wall" , "minecraft:polished_calcite" , "minecraft:polished_calcite_slab" , "minecraft:polished_calcite_stairs" , "minecraft:polished_calcite_wall" , "minecraft:polished_calcite_bricks" , "minecraft:polished_calcite_brick_slab" , "minecraft:polished_calcite_brick_stairs" , "minecraft:polished_calcite_brick_wall" , "minecraft:chiseled_soulshale"] , "block/minecraft:mineable/shovel" => & ["minecraft:clay" , "minecraft:dirt" , "minecraft:coarse_dirt" , "minecraft:podzol" , "minecraft:farmland" , "minecraft:grass_block" , "minecraft:gravel" , "minecraft:mycelium" , "minecraft:sand" , "minecraft:red_sand" , "minecraft:snow_block" , "minecraft:snow" , "minecraft:snow_bricks" , "minecraft:snow_brick_slab" , "minecraft:snow_brick_wall" , "minecraft:snow_brick_stairs" , "minecraft:soul_sand" , "minecraft:dirt_path" , "minecraft:soul_soil" , "minecraft:rooted_dirt" , "minecraft:muddy_mangrove_roots" , "minecraft:mud" , "minecraft:suspicious_sand" , "minecraft:suspicious_gravel" , "#minecraft:concrete_powders"] , "block/minecraft:mob_interactable_doors" => & ["#minecraft:wooden_doors" , "minecraft:copper_door" , "minecraft:exposed_copper_door" , "minecraft:weathered_copper_door" , "minecraft:oxidized_copper_door" , "minecraft:waxed_copper_door" , "minecraft:waxed_exposed_copper_door" , "minecraft:waxed_weathered_copper_door" , "minecraft:waxed_oxidized_copper_door"] , "block/minecraft:moss_replaceable" => & ["#minecraft:base_stone_overworld" , "#minecraft:cave_vines" , "#minecraft:dirt" , "#minecraft:mud" , "#minecraft:moss_blocks" , "#minecraft:grass_blocks"] , "block/minecraft:needs_stone_tool" => & ["minecraft:iron_block" , "minecraft:raw_iron_block" , "minecraft:iron_ore" , "minecraft:deepslate_iron_ore" , "minecraft:lapis_block" , "minecraft:lapis_ore" , "minecraft:deepslate_lapis_ore" , "minecraft:raw_copper_block" , "minecraft:copper_ore" , "minecraft:deepslate_copper_ore" , "minecraft:crafter" , "#minecraft:copper_chests" , "#minecraft:lightning_rods" , "minecraft:copper_block" , "minecraft:exposed_copper" , "minecraft:weathered_copper" , "minecraft:oxidized_copper" , "minecraft:waxed_copper_block" , "minecraft:waxed_exposed_copper" , "minecraft:waxed_weathered_copper" , "minecraft:waxed_oxidized_copper" , "minecraft:copper_bulb" , "minecraft:exposed_copper_bulb" , "minecraft:weathered_copper_bulb" , "minecraft:oxidized_copper_bulb" , "minecraft:waxed_copper_bulb" , "minecraft:waxed_exposed_copper_bulb" , "minecraft:waxed_weathered_copper_bulb" , "minecraft:waxed_oxidized_copper_bulb" , "minecraft:cut_copper" , "minecraft:exposed_cut_copper" , "minecraft:weathered_cut_copper" , "minecraft:oxidized_cut_copper" , "minecraft:waxed_cut_copper" , "minecraft:waxed_exposed_cut_copper" , "minecraft:waxed_weathered_cut_copper" , "minecraft:waxed_oxidized_cut_copper" , "minecraft:chiseled_copper" , "minecraft:exposed_chiseled_copper" , "minecraft:weathered_chiseled_copper" , "minecraft:oxidized_chiseled_copper" , "minecraft:waxed_chiseled_copper" , "minecraft:waxed_exposed_chiseled_copper" , "minecraft:waxed_weathered_chiseled_copper" , "minecraft:waxed_oxidized_chiseled_copper" , "minecraft:cut_copper_stairs" , "minecraft:exposed_cut_copper_stairs" , "minecraft:weathered_cut_copper_stairs" , "minecraft:oxidized_cut_copper_stairs" , "minecraft:waxed_cut_copper_stairs" , "minecraft:waxed_exposed_cut_copper_stairs" , "minecraft:waxed_weathered_cut_copper_stairs" , "minecraft:waxed_oxidized_cut_copper_stairs" , "minecraft:cut_copper_slab" , "minecraft:exposed_cut_copper_slab" , "minecraft:weathered_cut_copper_slab" , "minecraft:oxidized_cut_copper_slab" , "minecraft:waxed_cut_copper_slab" , "minecraft:waxed_exposed_cut_copper_slab" , "minecraft:waxed_weathered_cut_copper_slab" , "minecraft:waxed_oxidized_cut_copper_slab" , "minecraft:copper_trapdoor" , "minecraft:exposed_copper_trapdoor" , "minecraft:weathered_copper_trapdoor" , "minecraft:oxidized_copper_trapdoor" , "minecraft:waxed_copper_trapdoor" , "minecraft:waxed_exposed_copper_trapdoor" , "minecraft:waxed_weathered_copper_trapdoor" , "minecraft:waxed_oxidized_copper_trapdoor" , "minecraft:copper_grate" , "minecraft:exposed_copper_grate" , "minecraft:weathered_copper_grate" , "minecraft:oxidized_copper_grate" , "minecraft:waxed_copper_grate" , "minecraft:waxed_exposed_copper_grate" , "minecraft:waxed_weathered_copper_grate" , "minecraft:waxed_oxidized_copper_grate"] , "block/minecraft:occludes_vibration_signals" => & ["#minecraft:wool"] , "block/minecraft:ores" => & ["#minecraft:copper_ores" , "#minecraft:gold_ores" , "#minecraft:iron_ores" , "#minecraft:coal_ores" , "#minecraft:diamond_ores" , "#minecraft:emerald_ores" , "#minecraft:lapis_ores" , "#minecraft:redstone_ores" , "minecraft:nether_quartz_ore"] , "block/minecraft:parrots_spawnable_on" => & ["minecraft:grass_block" , "minecraft:air" , "#minecraft:leaves" , "#minecraft:logs"] , "block/minecraft:pathfinding/damage_cautious" => & ["minecraft:wither_rose" , "#minecraft:speleothems"] , "block/minecraft:pathfinding/drop_down" => & ["#minecraft:trapdoors" , "minecraft:lily_pad" , "minecraft:big_dripleaf"] , "block/minecraft:pathfinding/leaves" => & ["#minecraft:leaves"] , "block/minecraft:pathfinding/open" => & ["#minecraft:air"] , "block/minecraft:pathfinding/rails" => & ["#minecraft:rails"] , "block/minecraft:pressure_plates" => & ["minecraft:light_weighted_pressure_plate" , "minecraft:heavy_weighted_pressure_plate" , "#minecraft:wooden_pressure_plates" , "#minecraft:stone_pressure_plates"] , "block/minecraft:prevent_mob_spawning_inside" => & ["#minecraft:rails"] , "block/minecraft:prevents_nearby_leaf_decay" => & ["#minecraft:logs"] , "block/minecraft:replaceable_by_mushrooms" => & ["#minecraft:leaves" , "#minecraft:small_flowers" , "minecraft:pale_moss_carpet" , "minecraft:short_grass" , "minecraft:fern" , "minecraft:dead_bush" , "minecraft:vine" , "minecraft:glow_lichen" , "minecraft:sunflower" , "minecraft:lilac" , "minecraft:rose_bush" , "minecraft:peony" , "minecraft:tall_grass" , "minecraft:large_fern" , "minecraft:hanging_roots" , "minecraft:pitcher_plant" , "minecraft:water" , "minecraft:seagrass" , "minecraft:tall_seagrass" , "minecraft:brown_mushroom" , "minecraft:red_mushroom" , "minecraft:brown_mushroom_block" , "minecraft:red_mushroom_block" , "minecraft:warped_roots" , "minecraft:nether_sprouts" , "minecraft:crimson_roots" , "minecraft:leaf_litter" , "minecraft:short_dry_grass" , "minecraft:tall_dry_grass" , "minecraft:bush" , "minecraft:red_shrub" , "minecraft:firefly_bush"] , "block/minecraft:replaceable_by_trees" => & ["#minecraft:leaves" , "#minecraft:small_flowers" , "minecraft:pale_moss_carpet" , "minecraft:short_grass" , "minecraft:fern" , "minecraft:dead_bush" , "minecraft:vine" , "minecraft:glow_lichen" , "minecraft:sunflower" , "minecraft:lilac" , "minecraft:rose_bush" , "minecraft:peony" , "minecraft:tall_grass" , "minecraft:large_fern" , "minecraft:hanging_roots" , "minecraft:pitcher_plant" , "minecraft:water" , "minecraft:seagrass" , "minecraft:tall_seagrass" , "minecraft:bush" , "minecraft:firefly_bush" , "minecraft:warped_roots" , "minecraft:nether_sprouts" , "minecraft:crimson_roots" , "minecraft:leaf_litter" , "minecraft:short_dry_grass" , "minecraft:tall_dry_grass" , "minecraft:shelf_mushroom"] , "block/minecraft:required_for_poplar_leaf_ambience" => & ["#minecraft:overworld_natural_logs"] , "block/minecraft:sculk_replaceable" => & ["#minecraft:base_stone_overworld" , "#minecraft:substrate_overworld" , "#minecraft:terracotta" , "#minecraft:nylium" , "#minecraft:base_stone_nether" , "minecraft:sand" , "minecraft:red_sand" , "minecraft:gravel" , "minecraft:soul_sand" , "minecraft:soul_soil" , "minecraft:calcite" , "minecraft:smooth_basalt" , "minecraft:clay" , "minecraft:dripstone_block" , "minecraft:end_stone" , "minecraft:red_sandstone" , "minecraft:sandstone" , "minecraft:sulfur" , "minecraft:cinnabar"] , "block/minecraft:sculk_replaceable_world_gen" => & ["#minecraft:sculk_replaceable" , "minecraft:deepslate_bricks" , "minecraft:deepslate_tiles" , "minecraft:cobbled_deepslate" , "minecraft:cracked_deepslate_bricks" , "minecraft:cracked_deepslate_tiles" , "minecraft:polished_deepslate"] , "block/minecraft:shears_extreme_breaking_speed" => & ["#minecraft:leaves"] , "block/minecraft:shears_major_breaking_speed" => & ["#minecraft:wool" , "#minecraft:wool_slabs" , "#minecraft:wool_stairs"] , "block/minecraft:signs" => & ["#minecraft:standing_signs" , "#minecraft:wall_signs"] , "block/minecraft:slabs" => & ["#minecraft:wooden_slabs" , "minecraft:stone_slab" , "minecraft:smooth_stone_slab" , "minecraft:stone_brick_slab" , "minecraft:sandstone_slab" , "minecraft:cobblestone_slab" , "minecraft:brick_slab" , "minecraft:nether_brick_slab" , "minecraft:quartz_slab" , "minecraft:red_sandstone_slab" , "minecraft:prismarine_slab" , "minecraft:prismarine_brick_slab" , "minecraft:dark_prismarine_slab" , "minecraft:purpur_slab" , "minecraft:end_stone_brick_slab" , "minecraft:petrified_oak_slab" , "minecraft:cut_sandstone_slab" , "minecraft:smooth_sandstone_slab" , "minecraft:cut_red_sandstone_slab" , "minecraft:smooth_red_sandstone_slab" , "minecraft:smooth_quartz_slab" , "minecraft:mossy_cobblestone_slab" , "minecraft:mossy_stone_brick_slab" , "minecraft:granite_slab" , "minecraft:polished_granite_slab" , "minecraft:diorite_slab" , "minecraft:polished_diorite_slab" , "minecraft:andesite_slab" , "minecraft:polished_andesite_slab" , "minecraft:red_nether_brick_slab" , "minecraft:blackstone_slab" , "minecraft:polished_blackstone_slab" , "minecraft:polished_blackstone_brick_slab" , "minecraft:calcite_slab" , "minecraft:polished_calcite_slab" , "minecraft:polished_calcite_brick_slab" , "minecraft:cut_copper_slab" , "minecraft:exposed_cut_copper_slab" , "minecraft:weathered_cut_copper_slab" , "minecraft:oxidized_cut_copper_slab" , "minecraft:waxed_cut_copper_slab" , "minecraft:waxed_exposed_cut_copper_slab" , "minecraft:waxed_weathered_cut_copper_slab" , "minecraft:waxed_oxidized_cut_copper_slab" , "minecraft:cobbled_deepslate_slab" , "minecraft:polished_deepslate_slab" , "minecraft:deepslate_brick_slab" , "minecraft:deepslate_tile_slab" , "minecraft:mud_brick_slab" , "minecraft:bamboo_mosaic_slab" , "minecraft:tuff_slab" , "minecraft:polished_tuff_slab" , "minecraft:tuff_brick_slab" , "minecraft:resin_brick_slab" , "minecraft:cinnabar_slab" , "minecraft:polished_cinnabar_slab" , "minecraft:cinnabar_brick_slab" , "minecraft:sulfur_slab" , "minecraft:polished_sulfur_slab" , "minecraft:sulfur_brick_slab" , "minecraft:packed_ice_brick_slab" , "minecraft:snow_brick_slab" , "#minecraft:wool_slabs" , "#minecraft:concrete_slabs"] , "block/minecraft:snaps_goat_horn" => & ["#minecraft:overworld_natural_logs" , "minecraft:stone" , "minecraft:packed_ice" , "minecraft:iron_ore" , "minecraft:coal_ore" , "minecraft:copper_ore" , "minecraft:emerald_ore"] , "block/minecraft:sniffer_diggable_block" => & ["#minecraft:dirt" , "#minecraft:mud" , "#minecraft:moss_blocks" , "minecraft:grass_block" , "minecraft:podzol"] , "block/minecraft:speeds_up_zombie_villager_curing" => & ["minecraft:iron_bars" , "#minecraft:beds"] , "block/minecraft:stairs" => & ["#minecraft:wooden_stairs" , "minecraft:cobblestone_stairs" , "minecraft:sandstone_stairs" , "minecraft:brick_stairs" , "minecraft:stone_brick_stairs" , "minecraft:nether_brick_stairs" , "minecraft:quartz_stairs" , "minecraft:red_sandstone_stairs" , "minecraft:prismarine_stairs" , "minecraft:prismarine_brick_stairs" , "minecraft:dark_prismarine_stairs" , "minecraft:purpur_stairs" , "minecraft:end_stone_brick_stairs" , "minecraft:stone_stairs" , "minecraft:smooth_sandstone_stairs" , "minecraft:smooth_red_sandstone_stairs" , "minecraft:smooth_quartz_stairs" , "minecraft:mossy_cobblestone_stairs" , "minecraft:mossy_stone_brick_stairs" , "minecraft:granite_stairs" , "minecraft:polished_granite_stairs" , "minecraft:diorite_stairs" , "minecraft:polished_diorite_stairs" , "minecraft:andesite_stairs" , "minecraft:polished_andesite_stairs" , "minecraft:red_nether_brick_stairs" , "minecraft:blackstone_stairs" , "minecraft:polished_blackstone_stairs" , "minecraft:polished_blackstone_brick_stairs" , "minecraft:cut_copper_stairs" , "minecraft:exposed_cut_copper_stairs" , "minecraft:weathered_cut_copper_stairs" , "minecraft:oxidized_cut_copper_stairs" , "minecraft:waxed_cut_copper_stairs" , "minecraft:waxed_exposed_cut_copper_stairs" , "minecraft:waxed_weathered_cut_copper_stairs" , "minecraft:waxed_oxidized_cut_copper_stairs" , "minecraft:cobbled_deepslate_stairs" , "minecraft:polished_deepslate_stairs" , "minecraft:deepslate_brick_stairs" , "minecraft:deepslate_tile_stairs" , "minecraft:mud_brick_stairs" , "minecraft:bamboo_mosaic_stairs" , "minecraft:tuff_stairs" , "minecraft:polished_tuff_stairs" , "minecraft:tuff_brick_stairs" , "minecraft:resin_brick_stairs" , "minecraft:cinnabar_stairs" , "minecraft:polished_cinnabar_stairs" , "minecraft:cinnabar_brick_stairs" , "minecraft:sulfur_stairs" , "minecraft:polished_sulfur_stairs" , "minecraft:sulfur_brick_stairs" , "minecraft:packed_ice_brick_stairs" , "minecraft:snow_brick_stairs" , "minecraft:calcite_stairs" , "minecraft:polished_calcite_stairs" , "minecraft:polished_calcite_brick_stairs" , "#minecraft:wool_stairs" , "#minecraft:concrete_stairs"] , "block/minecraft:substrate_overworld" => & ["#minecraft:dirt" , "#minecraft:mud" , "#minecraft:moss_blocks" , "#minecraft:grass_blocks"] , "block/minecraft:supports_azalea" => & ["#minecraft:supports_vegetation" , "minecraft:clay"] , "block/minecraft:supports_bamboo" => & ["#minecraft:sand" , "#minecraft:substrate_overworld" , "minecraft:bamboo" , "minecraft:bamboo_sapling" , "minecraft:gravel" , "minecraft:suspicious_gravel"] , "block/minecraft:supports_big_dripleaf" => & ["#minecraft:supports_small_dripleaf" , "minecraft:dirt" , "minecraft:grass_block" , "minecraft:podzol" , "minecraft:coarse_dirt" , "minecraft:mycelium" , "minecraft:rooted_dirt" , "minecraft:moss_block" , "minecraft:mud" , "minecraft:muddy_mangrove_roots" , "minecraft:farmland"] , "block/minecraft:supports_cactus" => & ["#minecraft:sand"] , "block/minecraft:supports_cocoa" => & ["#minecraft:jungle_logs"] , "block/minecraft:supports_crimson_fungus" => & ["#minecraft:supports_warped_fungus"] , "block/minecraft:supports_crimson_roots" => & ["#minecraft:supports_warped_roots"] , "block/minecraft:supports_dry_vegetation" => & ["#minecraft:sand" , "#minecraft:terracotta" , "#minecraft:supports_vegetation"] , "block/minecraft:supports_mangrove_propagule" => & ["#minecraft:supports_vegetation" , "minecraft:clay"] , "block/minecraft:supports_melon_stem" => & ["#minecraft:supports_stem_crops"] , "block/minecraft:supports_melon_stem_fruit" => & ["#minecraft:supports_stem_fruit"] , "block/minecraft:supports_nether_sprouts" => & ["#minecraft:supports_vegetation" , "#minecraft:nylium" , "minecraft:soul_soil"] , "block/minecraft:supports_pumpkin_stem" => & ["#minecraft:supports_stem_crops"] , "block/minecraft:supports_pumpkin_stem_fruit" => & ["#minecraft:supports_stem_fruit"] , "block/minecraft:supports_stem_crops" => & ["#minecraft:supports_crops"] , "block/minecraft:supports_stem_fruit" => & ["#minecraft:supports_vegetation"] , "block/minecraft:supports_sugar_cane" => & ["#minecraft:substrate_overworld" , "#minecraft:sand"] , "block/minecraft:supports_vegetation" => & ["#minecraft:substrate_overworld" , "minecraft:farmland"] , "block/minecraft:supports_warped_fungus" => & ["#minecraft:supports_vegetation" , "#minecraft:nylium" , "minecraft:mycelium" , "minecraft:soul_soil"] , "block/minecraft:supports_warped_roots" => & ["#minecraft:supports_vegetation" , "#minecraft:nylium" , "minecraft:soul_soil"] , "block/minecraft:supports_wither_rose" => & ["#minecraft:supports_vegetation" , "minecraft:netherrack" , "minecraft:soul_sand" , "minecraft:soul_soil"] , "block/minecraft:sword_efficient" => & ["#minecraft:leaves" , "minecraft:vine" , "minecraft:glow_lichen" , "minecraft:pumpkin" , "minecraft:carved_pumpkin" , "minecraft:jack_o_lantern" , "minecraft:melon" , "minecraft:cocoa" , "minecraft:big_dripleaf" , "minecraft:big_dripleaf_stem" , "minecraft:chorus_plant" , "minecraft:chorus_flower"] , "block/minecraft:trapdoors" => & ["#minecraft:wooden_trapdoors" , "minecraft:iron_trapdoor" , "minecraft:copper_trapdoor" , "minecraft:exposed_copper_trapdoor" , "minecraft:weathered_copper_trapdoor" , "minecraft:oxidized_copper_trapdoor" , "minecraft:waxed_copper_trapdoor" , "minecraft:waxed_exposed_copper_trapdoor" , "minecraft:waxed_weathered_copper_trapdoor" , "minecraft:waxed_oxidized_copper_trapdoor"] , "block/minecraft:triggers_ambient_desert_dry_vegetation_block_sounds" => & ["#minecraft:terracotta" , "minecraft:sand" , "minecraft:red_sand"] , "block/minecraft:underwater_bonemeals" => & ["minecraft:seagrass" , "#minecraft:corals" , "#minecraft:wall_corals"] , "block/minecraft:unstable_bottom_center" => & ["#minecraft:fence_gates"] , "block/minecraft:villager_babies_can_jump_on_bed" => & ["#minecraft:beds"] , "block/minecraft:villagers_can_sleep_on_bed" => & ["#minecraft:beds"] , "block/minecraft:wall_post_override" => & ["minecraft:torch" , "minecraft:soul_torch" , "minecraft:redstone_torch" , "minecraft:copper_torch" , "minecraft:tripwire" , "#minecraft:signs" , "#minecraft:banners" , "#minecraft:pressure_plates" , "minecraft:cactus_flower" , "minecraft:brown_mushroom" , "minecraft:red_mushroom"] , "block/minecraft:washed_away_by_fluids" => & ["#minecraft:fire" , "#minecraft:saplings" , "#minecraft:corals" , "#minecraft:wall_corals" , "#minecraft:air" , "#minecraft:flower_pots" , "#minecraft:buttons" , "#minecraft:wool_carpets" , "#minecraft:candles" , "#minecraft:rails" , "#minecraft:skulls" , "minecraft:copper_golem_statue" , "minecraft:exposed_copper_golem_statue" , "minecraft:weathered_copper_golem_statue" , "minecraft:oxidized_copper_golem_statue" , "minecraft:waxed_copper_golem_statue" , "minecraft:waxed_exposed_copper_golem_statue" , "minecraft:waxed_weathered_copper_golem_statue" , "minecraft:waxed_oxidized_copper_golem_statue" , "minecraft:water" , "minecraft:lava" , "minecraft:tall_seagrass" , "minecraft:wall_torch" , "minecraft:redstone_wall_torch" , "minecraft:soul_wall_torch" , "minecraft:copper_wall_torch" , "minecraft:attached_pumpkin_stem" , "minecraft:attached_melon_stem" , "minecraft:kelp_plant" , "minecraft:weeping_vines_plant" , "minecraft:twisting_vines_plant" , "minecraft:cave_vines_plant" , "minecraft:big_dripleaf_stem" , "minecraft:skeleton_wall_skull" , "minecraft:wither_skeleton_wall_skull" , "minecraft:zombie_wall_head" , "minecraft:player_wall_head" , "minecraft:creeper_wall_head" , "minecraft:dragon_wall_head" , "minecraft:piglin_wall_head" , "minecraft:bamboo_sapling" , "minecraft:cobweb" , "minecraft:snow" , "minecraft:end_rod" , "minecraft:chorus_plant" , "minecraft:chorus_flower" , "minecraft:big_dripleaf" , "minecraft:scaffolding" , "minecraft:powder_snow" , "minecraft:short_grass" , "minecraft:fern" , "minecraft:dead_bush" , "minecraft:bush" , "minecraft:short_dry_grass" , "minecraft:tall_dry_grass" , "minecraft:seagrass" , "minecraft:dandelion" , "minecraft:golden_dandelion" , "minecraft:torchflower" , "minecraft:poppy" , "minecraft:blue_orchid" , "minecraft:allium" , "minecraft:azure_bluet" , "minecraft:red_tulip" , "minecraft:orange_tulip" , "minecraft:white_tulip" , "minecraft:pink_tulip" , "minecraft:oxeye_daisy" , "minecraft:cornflower" , "minecraft:wither_rose" , "minecraft:lily_of_the_valley" , "minecraft:brown_mushroom" , "minecraft:red_mushroom" , "minecraft:torch" , "minecraft:redstone_wire" , "minecraft:wheat" , "minecraft:lever" , "minecraft:redstone_torch" , "minecraft:cactus_flower" , "minecraft:soul_torch" , "minecraft:copper_torch" , "minecraft:pumpkin_stem" , "minecraft:melon_stem" , "minecraft:vine" , "minecraft:glow_lichen" , "minecraft:resin_clump" , "minecraft:nether_wart" , "minecraft:tripwire_hook" , "minecraft:tripwire" , "minecraft:carrots" , "minecraft:potatoes" , "minecraft:light" , "minecraft:sunflower" , "minecraft:lilac" , "minecraft:rose_bush" , "minecraft:peony" , "minecraft:tall_grass" , "minecraft:large_fern" , "minecraft:torchflower_crop" , "minecraft:pitcher_crop" , "minecraft:pitcher_plant" , "minecraft:beetroots" , "minecraft:kelp" , "minecraft:sweet_berry_bush" , "minecraft:warped_fungus" , "minecraft:warped_roots" , "minecraft:nether_sprouts" , "minecraft:crimson_fungus" , "minecraft:weeping_vines" , "minecraft:twisting_vines" , "minecraft:crimson_roots" , "minecraft:cave_vines" , "minecraft:spore_blossom" , "minecraft:pink_petals" , "minecraft:wildflowers" , "minecraft:leaf_litter" , "minecraft:small_dripleaf" , "minecraft:hanging_roots" , "minecraft:frogspawn" , "minecraft:pale_hanging_moss" , "minecraft:open_eyeblossom" , "minecraft:closed_eyeblossom" , "minecraft:firefly_bush" , "minecraft:repeater" , "minecraft:lily_pad" , "minecraft:cocoa" , "minecraft:comparator" , "minecraft:sea_pickle" , "minecraft:moss_carpet" , "minecraft:heavy_core" , "minecraft:pale_moss_carpet" , "minecraft:red_shrub" , "minecraft:shelf_mushroom" , "minecraft:straw_bed"] , "damage_type/minecraft:always_hurts_ender_dragons" => & ["#minecraft:is_explosion"] , "damage_type/minecraft:avoids_guardian_thorns" => & ["minecraft:magic" , "minecraft:thorns" , "#minecraft:is_explosion"] , "damage_type/minecraft:bypasses_shield" => & ["#minecraft:bypasses_armor" , "minecraft:cactus" , "minecraft:campfire" , "minecraft:dry_out" , "minecraft:falling_anvil" , "minecraft:falling_stalactite" , "minecraft:hot_floor" , "minecraft:sulfur_cube_hot" , "minecraft:in_fire" , "minecraft:lava" , "minecraft:lightning_bolt" , "minecraft:sweet_berry_bush"] , "damage_type/minecraft:bypasses_wolf_armor" => & ["#minecraft:bypasses_invulnerability" , "minecraft:cramming" , "minecraft:drown" , "minecraft:dry_out" , "minecraft:freeze" , "minecraft:in_wall" , "minecraft:indirect_magic" , "minecraft:magic" , "minecraft:outside_border" , "minecraft:starve" , "minecraft:thorns" , "minecraft:wither"] , "damage_type/minecraft:can_break_armor_stand" => & ["minecraft:player_explosion" , "#minecraft:is_player_attack"] , "damage_type/minecraft:panic_causes" => & ["#minecraft:panic_environmental_causes" , "minecraft:arrow" , "minecraft:dragon_breath" , "minecraft:explosion" , "minecraft:fireball" , "minecraft:fireworks" , "minecraft:indirect_magic" , "minecraft:magic" , "minecraft:mob_attack" , "minecraft:mob_projectile" , "minecraft:player_explosion" , "minecraft:sonic_boom" , "minecraft:sting" , "minecraft:thrown" , "minecraft:trident" , "minecraft:unattributed_fireball" , "minecraft:wind_charge" , "minecraft:wither" , "minecraft:wither_skull" , "#minecraft:is_player_attack"] , "damage_type/minecraft:sulfur_cube_with_block_immune_to" => & ["minecraft:arrow" , "minecraft:cactus" , "minecraft:dry_out" , "minecraft:fall" , "minecraft:falling_anvil" , "minecraft:falling_block" , "minecraft:falling_stalactite" , "minecraft:freeze" , "minecraft:mace_smash" , "minecraft:hot_floor" , "minecraft:mob_attack" , "minecraft:mob_attack_no_aggro" , "minecraft:mob_projectile" , "minecraft:player_attack" , "minecraft:spear" , "minecraft:spit" , "minecraft:stalagmite" , "minecraft:sting" , "minecraft:sulfur_cube_hot" , "minecraft:sweet_berry_bush" , "minecraft:thrown" , "minecraft:trident" , "minecraft:wind_charge" , "#minecraft:is_explosion"] , "enchantment/minecraft:double_trade_price" => & ["#minecraft:treasure"] , "enchantment/minecraft:in_enchanting_table" => & ["#minecraft:non_treasure"] , "enchantment/minecraft:on_mob_spawn_equipment" => & ["#minecraft:non_treasure"] , "enchantment/minecraft:on_random_loot" => & ["#minecraft:non_treasure" , "minecraft:binding_curse" , "minecraft:vanishing_curse" , "minecraft:frost_walker" , "minecraft:mending"] , "enchantment/minecraft:on_traded_equipment" => & ["#minecraft:non_treasure"] , "enchantment/minecraft:tradeable" => & ["#minecraft:non_treasure" , "minecraft:binding_curse" , "minecraft:vanishing_curse" , "minecraft:frost_walker" , "minecraft:mending"] , "entity_type/c:boats" => & ["#minecraft:boat" , "minecraft:oak_chest_boat" , "minecraft:spruce_chest_boat" , "minecraft:birch_chest_boat" , "minecraft:jungle_chest_boat" , "minecraft:acacia_chest_boat" , "minecraft:cherry_chest_boat" , "minecraft:pale_oak_chest_boat" , "minecraft:dark_oak_chest_boat" , "minecraft:mangrove_chest_boat" , "minecraft:bamboo_chest_raft"] , "entity_type/minecraft:can_breathe_under_water" => & ["#minecraft:undead" , "minecraft:axolotl" , "minecraft:frog" , "minecraft:guardian" , "minecraft:elder_guardian" , "minecraft:turtle" , "minecraft:glow_squid" , "minecraft:cod" , "minecraft:pufferfish" , "minecraft:salmon" , "minecraft:squid" , "minecraft:tropical_fish" , "minecraft:tadpole" , "minecraft:armor_stand" , "minecraft:copper_golem" , "minecraft:nautilus"] , "entity_type/minecraft:candidate_for_iron_golem_gift" => & ["minecraft:villager" , "#minecraft:accepts_iron_golem_gift"] , "entity_type/minecraft:illager_friends" => & ["#minecraft:illager"] , "entity_type/minecraft:immune_to_freezing" => & ["minecraft:polar_bear" , "minecraft:snow_golem" , "#minecraft:undead"] , "entity_type/minecraft:immune_to_poison" => & ["#minecraft:undead" , "minecraft:nautilus" , "minecraft:zombie_nautilus" , "minecraft:spider" , "minecraft:cave_spider"] , "entity_type/minecraft:immune_to_regeneration" => & ["#minecraft:undead"] , "entity_type/minecraft:impact_projectiles" => & ["#minecraft:arrows" , "minecraft:firework_rocket" , "minecraft:ice_ball" , "minecraft:snowball" , "minecraft:fireball" , "minecraft:small_fireball" , "minecraft:egg" , "minecraft:trident" , "minecraft:dragon_fireball" , "minecraft:wither_skull" , "minecraft:wind_charge" , "minecraft:breeze_wind_charge"] , "entity_type/minecraft:inverted_healing_and_harm" => & ["#minecraft:undead"] , "entity_type/minecraft:sensitive_to_bane_of_arthropods" => & ["#minecraft:arthropod"] , "entity_type/minecraft:sensitive_to_impaling" => & ["#minecraft:aquatic"] , "entity_type/minecraft:sensitive_to_smite" => & ["#minecraft:undead"] , "entity_type/minecraft:undead" => & ["#minecraft:skeletons" , "#minecraft:zombies" , "minecraft:wither" , "minecraft:phantom"] , "entity_type/minecraft:wither_friends" => & ["#minecraft:undead"] , "fluid/c:lava" => & ["#minecraft:lava"] , "fluid/c:water" => & ["#minecraft:water"] , "fluid/minecraft:entity_floatable" => & ["#minecraft:water"] , "fluid/minecraft:supports_sugar_cane_adjacently" => & ["#minecraft:water"] , "game_event/minecraft:warden_can_listen" => & ["minecraft:block_attach" , "minecraft:block_change" , "minecraft:block_close" , "minecraft:block_destroy" , "minecraft:block_detach" , "minecraft:block_open" , "minecraft:block_place" , "minecraft:block_activate" , "minecraft:block_deactivate" , "minecraft:bounce" , "minecraft:container_close" , "minecraft:container_open" , "minecraft:drink" , "minecraft:eat" , "minecraft:elytra_glide" , "minecraft:entity_damage" , "minecraft:entity_die" , "minecraft:entity_dismount" , "minecraft:entity_interact" , "minecraft:entity_mount" , "minecraft:entity_place" , "minecraft:entity_action" , "minecraft:equip" , "minecraft:explode" , "minecraft:fluid_pickup" , "minecraft:fluid_place" , "minecraft:hit_ground" , "minecraft:instrument_play" , "minecraft:item_interact_finish" , "minecraft:lightning_strike" , "minecraft:note_block_play" , "minecraft:prime_fuse" , "minecraft:projectile_land" , "minecraft:projectile_shoot" , "minecraft:shear" , "minecraft:splash" , "minecraft:step" , "minecraft:swim" , "minecraft:teleport" , "minecraft:unequip" , "minecraft:resonate_1" , "minecraft:resonate_2" , "minecraft:resonate_3" , "minecraft:resonate_4" , "minecraft:resonate_5" , "minecraft:resonate_6" , "minecraft:resonate_7" , "minecraft:resonate_8" , "minecraft:resonate_9" , "minecraft:resonate_10" , "minecraft:resonate_11" , "minecraft:resonate_12" , "minecraft:resonate_13" , "minecraft:resonate_14" , "minecraft:resonate_15" , "minecraft:shriek" , "#minecraft:shrieker_can_listen"] , "instrument/minecraft:goat_horns" => & ["#minecraft:regular_goat_horns" , "#minecraft:screaming_goat_horns"] , "item/c:animal_foods" => & ["#minecraft:armadillo_food" , "#minecraft:axolotl_food" , "#minecraft:bee_food" , "#minecraft:camel_food" , "#minecraft:cat_food" , "#minecraft:chicken_food" , "#minecraft:cow_food" , "#minecraft:fox_food" , "#minecraft:frog_food" , "#minecraft:goat_food" , "#minecraft:hoglin_food" , "#minecraft:horse_food" , "#minecraft:llama_food" , "#minecraft:ocelot_food" , "#minecraft:panda_food" , "#minecraft:parrot_food" , "#minecraft:pig_food" , "#minecraft:piglin_food" , "#minecraft:rabbit_food" , "#minecraft:sheep_food" , "#minecraft:sniffer_food" , "#minecraft:strider_food" , "#minecraft:turtle_food" , "#minecraft:wolf_food"] , "item/c:armors" => & ["#c:armors/humanoid" , "#c:armors/horse" , "#c:armors/nautilus" , "#c:armors/wolf"] , "item/c:armors/humanoid" => & ["#minecraft:head_armor" , "#minecraft:chest_armor" , "#minecraft:leg_armor" , "#minecraft:foot_armor"] , "item/c:barrels" => & ["#c:barrels/wooden"] , "item/c:bars" => & ["#c:bars/iron" , "#c:bars/copper"] , "item/c:bricks" => & ["#c:bricks/normal" , "#c:bricks/nether" , "#c:bricks/resin"] , "item/c:buckets" => & ["#c:buckets/empty" , "#c:buckets/water" , "#c:buckets/lava" , "#c:buckets/milk" , "#c:buckets/powder_snow" , "#c:buckets/entity_water" , "#c:buckets/entity_dry"] , "item/c:chests" => & ["#c:chests/wooden" , "#c:chests/trapped" , "#c:chests/ender" , "#minecraft:copper_chests"] , "item/c:clumps" => & ["#c:clumps/resin"] , "item/c:cobblestones" => & ["#c:cobblestones/normal" , "#c:cobblestones/mossy" , "#c:cobblestones/infested" , "#c:cobblestones/deepslate"] , "item/c:crops" => & ["#c:crops/beetroot" , "#c:crops/cactus" , "#c:crops/carrot" , "#c:crops/cocoa_bean" , "#c:crops/melon" , "#c:crops/nether_wart" , "#c:crops/potato" , "#c:crops/pumpkin" , "#c:crops/sugar_cane" , "#c:crops/wheat"] , "item/c:drinks" => & ["#c:drinks/water" , "#c:drinks/watery" , "#c:drinks/milk" , "#c:drinks/honey" , "#c:drinks/magic" , "#c:drinks/ominous" , "#c:drinks/juice"] , "item/c:drinks/magic" => & ["minecraft:potion" , "#c:drinks/ominous"] , "item/c:drinks/watery" => & ["minecraft:potion" , "#c:drinks/water"] , "item/c:dusts" => & ["#c:dusts/glowstone" , "#c:dusts/redstone"] , "item/c:dyeable" => & ["#c:dyeable/simple" , "#c:dyeable/dynamic"] , "item/c:dyeable/simple" => & ["#c:dyeable/simple/undyed" , "#c:dyeable/simple/redyeable"] , "item/c:dyeable/simple/redyeable" => & ["#minecraft:beds" , "minecraft:white_bundle" , "minecraft:orange_bundle" , "minecraft:magenta_bundle" , "minecraft:light_blue_bundle" , "minecraft:yellow_bundle" , "minecraft:lime_bundle" , "minecraft:pink_bundle" , "minecraft:gray_bundle" , "minecraft:light_gray_bundle" , "minecraft:cyan_bundle" , "minecraft:purple_bundle" , "minecraft:blue_bundle" , "minecraft:brown_bundle" , "minecraft:green_bundle" , "minecraft:red_bundle" , "minecraft:black_bundle" , "#minecraft:cushions" , "#minecraft:harnesses" , "#minecraft:wool" , "#minecraft:wool_carpets" , "#minecraft:wool_slabs" , "#minecraft:wool_stairs" , "minecraft:white_shulker_box" , "minecraft:orange_shulker_box" , "minecraft:magenta_shulker_box" , "minecraft:light_blue_shulker_box" , "minecraft:yellow_shulker_box" , "minecraft:lime_shulker_box" , "minecraft:pink_shulker_box" , "minecraft:gray_shulker_box" , "minecraft:light_gray_shulker_box" , "minecraft:cyan_shulker_box" , "minecraft:purple_shulker_box" , "minecraft:blue_shulker_box" , "minecraft:brown_shulker_box" , "minecraft:green_shulker_box" , "minecraft:red_shulker_box" , "minecraft:black_shulker_box"] , "item/c:dyed" => & ["#c:dyed/white" , "#c:dyed/orange" , "#c:dyed/magenta" , "#c:dyed/light_blue" , "#c:dyed/yellow" , "#c:dyed/lime" , "#c:dyed/pink" , "#c:dyed/gray" , "#c:dyed/light_gray" , "#c:dyed/cyan" , "#c:dyed/purple" , "#c:dyed/blue" , "#c:dyed/brown" , "#c:dyed/green" , "#c:dyed/red" , "#c:dyed/black"] , "item/c:dyes" => & ["#c:dyes/white" , "#c:dyes/orange" , "#c:dyes/magenta" , "#c:dyes/light_blue" , "#c:dyes/yellow" , "#c:dyes/lime" , "#c:dyes/pink" , "#c:dyes/gray" , "#c:dyes/light_gray" , "#c:dyes/cyan" , "#c:dyes/purple" , "#c:dyes/blue" , "#c:dyes/brown" , "#c:dyes/green" , "#c:dyes/red" , "#c:dyes/black"] , "item/c:enchantables" => & ["#minecraft:enchantable/armor" , "#minecraft:enchantable/equippable" , "#minecraft:enchantable/sharp_weapon" , "#minecraft:enchantable/weapon" , "#minecraft:enchantable/sweeping" , "#minecraft:enchantable/mining" , "#minecraft:enchantable/mining_loot" , "#minecraft:enchantable/fishing" , "#minecraft:enchantable/trident" , "#minecraft:enchantable/bow" , "#minecraft:enchantable/crossbow" , "#minecraft:enchantable/mace" , "#minecraft:enchantable/fire_aspect" , "#minecraft:enchantable/durability" , "#minecraft:enchantable/vanishing" , "#minecraft:enchantable/lunge" , "#minecraft:enchantable/melee_weapon"] , "item/c:fence_gates" => & ["#c:fence_gates/wooden"] , "item/c:fences" => & ["#c:fences/wooden" , "#c:fences/nether_brick"] , "item/c:flowers" => & ["minecraft:cherry_leaves" , "minecraft:flowering_azalea_leaves" , "minecraft:flowering_azalea" , "minecraft:mangrove_propagule" , "minecraft:pink_petals" , "minecraft:wildflowers" , "minecraft:chorus_flower" , "minecraft:spore_blossom" , "minecraft:cactus_flower" , "#c:flowers/small" , "#c:flowers/tall"] , "item/c:foods" => & ["minecraft:baked_potato" , "minecraft:pumpkin_pie" , "minecraft:honey_bottle" , "minecraft:ominous_bottle" , "minecraft:dried_kelp" , "#c:foods/fruit" , "#c:foods/vegetable" , "#c:foods/berry" , "#c:foods/bread" , "#c:foods/cookie" , "#c:foods/dough" , "#c:foods/raw_meat" , "#c:foods/raw_fish" , "#c:foods/cooked_meat" , "#c:foods/cooked_fish" , "#c:foods/soup" , "#c:foods/candy" , "#c:foods/pie" , "#c:foods/golden" , "#c:foods/edible_when_placed" , "#c:foods/food_poisoning"] , "item/c:gems" => & ["#c:gems/amethyst" , "#c:gems/diamond" , "#c:gems/emerald" , "#c:gems/lapis" , "#c:gems/prismarine" , "#c:gems/quartz"] , "item/c:glass_blocks" => & ["#c:glass_blocks/colorless" , "#c:glass_blocks/cheap" , "#c:glass_blocks/tinted"] , "item/c:glass_panes" => & ["minecraft:white_stained_glass_pane" , "minecraft:orange_stained_glass_pane" , "minecraft:magenta_stained_glass_pane" , "minecraft:light_blue_stained_glass_pane" , "minecraft:yellow_stained_glass_pane" , "minecraft:lime_stained_glass_pane" , "minecraft:pink_stained_glass_pane" , "minecraft:gray_stained_glass_pane" , "minecraft:light_gray_stained_glass_pane" , "minecraft:cyan_stained_glass_pane" , "minecraft:purple_stained_glass_pane" , "minecraft:blue_stained_glass_pane" , "minecraft:brown_stained_glass_pane" , "minecraft:green_stained_glass_pane" , "minecraft:red_stained_glass_pane" , "minecraft:black_stained_glass_pane" , "#c:glass_panes/colorless"] , "item/c:ingots" => & ["#c:ingots/copper" , "#c:ingots/iron" , "#c:ingots/gold" , "#c:ingots/netherite"] , "item/c:mushrooms" => & ["#minecraft:mushrooms"] , "item/c:natural_logs" => & ["#c:natural_logs/overworld" , "#c:natural_logs/nether"] , "item/c:nuggets" => & ["#c:nuggets/copper" , "#c:nuggets/iron" , "#c:nuggets/gold"] , "item/c:obsidians" => & ["#c:obsidians/normal" , "#c:obsidians/crying"] , "item/c:ores" => & ["#c:ores/coal" , "#c:ores/copper" , "#c:ores/diamond" , "#c:ores/emerald" , "#c:ores/gold" , "#c:ores/iron" , "#c:ores/lapis" , "#c:ores/netherite_scrap" , "#c:ores/redstone" , "#c:ores/quartz" , "#minecraft:ores"] , "item/c:ores/coal" => & ["#minecraft:coal_ores"] , "item/c:ores/copper" => & ["#minecraft:copper_ores"] , "item/c:ores/diamond" => & ["#minecraft:diamond_ores"] , "item/c:ores/emerald" => & ["#minecraft:emerald_ores"] , "item/c:ores/gold" => & ["#minecraft:gold_ores"] , "item/c:ores/iron" => & ["#minecraft:iron_ores"] , "item/c:ores/lapis" => & ["#minecraft:lapis_ores"] , "item/c:ores/redstone" => & ["#minecraft:redstone_ores"] , "item/c:potions" => & ["#c:potions/bottle"] , "item/c:pumpkins" => & ["#c:pumpkins/normal" , "#c:pumpkins/carved" , "#c:pumpkins/jack_o_lanterns"] , "item/c:raw_materials" => & ["#c:raw_materials/copper" , "#c:raw_materials/gold" , "#c:raw_materials/iron"] , "item/c:rods" => & ["#c:rods/wooden" , "#c:rods/blaze" , "#c:rods/breeze"] , "item/c:sands" => & ["#c:sands/colorless" , "#c:sands/red"] , "item/c:sandstone/blocks" => & ["#c:sandstone/uncolored_blocks" , "#c:sandstone/red_blocks"] , "item/c:sandstone/slabs" => & ["#c:sandstone/uncolored_slabs" , "#c:sandstone/red_slabs"] , "item/c:sandstone/stairs" => & ["#c:sandstone/uncolored_stairs" , "#c:sandstone/red_stairs"] , "item/c:seeds" => & ["#c:seeds/beetroot" , "#c:seeds/melon" , "#c:seeds/pumpkin" , "#c:seeds/torchflower" , "#c:seeds/pitcher_plant" , "#c:seeds/wheat"] , "item/c:storage_blocks" => & ["#c:storage_blocks/bone_meal" , "#c:storage_blocks/coal" , "#c:storage_blocks/copper" , "#c:storage_blocks/diamond" , "#c:storage_blocks/dried_kelp" , "#c:storage_blocks/emerald" , "#c:storage_blocks/gold" , "#c:storage_blocks/iron" , "#c:storage_blocks/lapis" , "#c:storage_blocks/netherite" , "#c:storage_blocks/raw_copper" , "#c:storage_blocks/raw_gold" , "#c:storage_blocks/raw_iron" , "#c:storage_blocks/redstone" , "#c:storage_blocks/resin" , "#c:storage_blocks/slime" , "#c:storage_blocks/wheat"] , "item/c:tools" => & ["#minecraft:axes" , "#minecraft:hoes" , "#minecraft:pickaxes" , "#minecraft:shovels" , "#minecraft:spears" , "#minecraft:swords" , "#c:tools/bow" , "#c:tools/brush" , "#c:tools/crossbow" , "#c:tools/fishing_rod" , "#c:tools/igniter" , "#c:tools/shear" , "#c:tools/shield" , "#c:tools/trident" , "#c:tools/mace" , "#c:tools/wrench" , "#c:tools/mining_tool" , "#c:tools/melee_weapon" , "#c:tools/ranged_weapon"] , "item/minecraft:boats" => & ["minecraft:oak_boat" , "minecraft:spruce_boat" , "minecraft:birch_boat" , "minecraft:jungle_boat" , "minecraft:acacia_boat" , "minecraft:dark_oak_boat" , "minecraft:pale_oak_boat" , "minecraft:mangrove_boat" , "minecraft:bamboo_raft" , "minecraft:cherry_boat" , "minecraft:poplar_boat" , "#minecraft:chest_boats"] , "item/minecraft:breaks_decorated_pots" => & ["#minecraft:swords" , "#minecraft:axes" , "#minecraft:pickaxes" , "#minecraft:shovels" , "#minecraft:hoes" , "minecraft:trident" , "minecraft:mace"] , "item/minecraft:buttons" => & ["#minecraft:wooden_buttons" , "#minecraft:stone_buttons"] , "item/minecraft:cat_collar_dyes" => & ["#minecraft:dyes"] , "item/minecraft:completes_find_tree_tutorial" => & ["#minecraft:logs" , "#minecraft:leaves" , "#minecraft:wart_blocks"] , "item/minecraft:dampens_vibrations" => & ["#minecraft:wool" , "#minecraft:wool_carpets" , "#minecraft:wool_slabs" , "#minecraft:wool_stairs"] , "item/minecraft:decorated_pot_ingredients" => & ["minecraft:brick" , "#minecraft:decorated_pot_sherds"] , "item/minecraft:doors" => & ["#minecraft:wooden_doors" , "minecraft:copper_door" , "minecraft:exposed_copper_door" , "minecraft:weathered_copper_door" , "minecraft:oxidized_copper_door" , "minecraft:waxed_copper_door" , "minecraft:waxed_exposed_copper_door" , "minecraft:waxed_weathered_copper_door" , "minecraft:waxed_oxidized_copper_door" , "minecraft:iron_door"] , "item/minecraft:douses_campfires" => & ["#minecraft:shovels"] , "item/minecraft:enchantable/armor" => & ["#minecraft:enchantable/foot_armor" , "#minecraft:enchantable/leg_armor" , "#minecraft:enchantable/chest_armor" , "#minecraft:enchantable/head_armor"] , "item/minecraft:enchantable/chest_armor" => & ["#minecraft:chest_armor"] , "item/minecraft:enchantable/durability" => & ["#minecraft:foot_armor" , "#minecraft:leg_armor" , "#minecraft:chest_armor" , "#minecraft:head_armor" , "minecraft:elytra" , "minecraft:shield" , "#minecraft:swords" , "#minecraft:axes" , "#minecraft:pickaxes" , "#minecraft:shovels" , "#minecraft:hoes" , "minecraft:bow" , "minecraft:crossbow" , "minecraft:trident" , "minecraft:flint_and_steel" , "minecraft:shears" , "minecraft:brush" , "minecraft:fishing_rod" , "minecraft:carrot_on_a_stick" , "minecraft:warped_fungus_on_a_stick" , "minecraft:mace" , "#minecraft:spears"] , "item/minecraft:enchantable/equippable" => & ["#minecraft:foot_armor" , "#minecraft:leg_armor" , "#minecraft:chest_armor" , "#minecraft:head_armor" , "minecraft:elytra" , "#minecraft:skulls" , "minecraft:carved_pumpkin"] , "item/minecraft:enchantable/fire_aspect" => & ["#minecraft:enchantable/melee_weapon" , "minecraft:mace"] , "item/minecraft:enchantable/foot_armor" => & ["#minecraft:foot_armor"] , "item/minecraft:enchantable/head_armor" => & ["#minecraft:head_armor"] , "item/minecraft:enchantable/leg_armor" => & ["#minecraft:leg_armor"] , "item/minecraft:enchantable/lunge" => & ["#minecraft:spears"] , "item/minecraft:enchantable/melee_weapon" => & ["#minecraft:swords" , "#minecraft:spears"] , "item/minecraft:enchantable/mining" => & ["#minecraft:axes" , "#minecraft:pickaxes" , "#minecraft:shovels" , "#minecraft:hoes" , "minecraft:shears"] , "item/minecraft:enchantable/mining_loot" => & ["#minecraft:axes" , "#minecraft:pickaxes" , "#minecraft:shovels" , "#minecraft:hoes"] , "item/minecraft:enchantable/sharp_weapon" => & ["#minecraft:enchantable/melee_weapon" , "#minecraft:axes"] , "item/minecraft:enchantable/sweeping" => & ["#minecraft:swords"] , "item/minecraft:enchantable/vanishing" => & ["#minecraft:enchantable/durability" , "minecraft:compass" , "minecraft:carved_pumpkin" , "#minecraft:skulls"] , "item/minecraft:enchantable/weapon" => & ["#minecraft:enchantable/sharp_weapon" , "minecraft:mace"] , "item/minecraft:fences" => & ["#minecraft:wooden_fences" , "minecraft:nether_brick_fence"] , "item/minecraft:flowers" => & ["#minecraft:small_flowers" , "minecraft:sunflower" , "minecraft:lilac" , "minecraft:peony" , "minecraft:rose_bush" , "minecraft:pitcher_plant" , "minecraft:flowering_azalea_leaves" , "minecraft:flowering_azalea" , "minecraft:mangrove_propagule" , "minecraft:cherry_leaves" , "minecraft:pink_petals" , "minecraft:wildflowers" , "minecraft:chorus_flower" , "minecraft:spore_blossom" , "minecraft:cactus_flower"] , "item/minecraft:happy_ghast_tempt_items" => & ["#minecraft:happy_ghast_food" , "#minecraft:harnesses"] , "item/minecraft:logs" => & ["#minecraft:logs_that_burn" , "#minecraft:crimson_stems" , "#minecraft:warped_stems"] , "item/minecraft:logs_that_burn" => & ["#minecraft:dark_oak_logs" , "#minecraft:pale_oak_logs" , "#minecraft:oak_logs" , "#minecraft:acacia_logs" , "#minecraft:birch_logs" , "#minecraft:jungle_logs" , "#minecraft:spruce_logs" , "#minecraft:mangrove_logs" , "#minecraft:cherry_logs" , "#minecraft:poplar_logs"] , "item/minecraft:loom_dyes" => & ["#minecraft:dyes"] , "item/minecraft:nautilus_food" => & ["#minecraft:fishes" , "#minecraft:nautilus_bucket_food"] , "item/minecraft:ores" => & ["#minecraft:copper_ores" , "#minecraft:gold_ores" , "#minecraft:iron_ores" , "#minecraft:coal_ores" , "#minecraft:diamond_ores" , "#minecraft:emerald_ores" , "#minecraft:lapis_ores" , "#minecraft:redstone_ores" , "minecraft:nether_quartz_ore"] , "item/minecraft:panda_eats_from_ground" => & ["#minecraft:panda_food" , "minecraft:cake"] , "item/minecraft:piglin_loved" => & ["#minecraft:gold_ores" , "minecraft:gold_block" , "minecraft:gilded_blackstone" , "minecraft:light_weighted_pressure_plate" , "minecraft:gold_ingot" , "minecraft:bell" , "minecraft:clock" , "minecraft:golden_carrot" , "minecraft:glistering_melon_slice" , "minecraft:golden_apple" , "minecraft:enchanted_golden_apple" , "minecraft:golden_helmet" , "minecraft:golden_chestplate" , "minecraft:golden_leggings" , "minecraft:golden_boots" , "minecraft:golden_horse_armor" , "minecraft:golden_nautilus_armor" , "minecraft:golden_sword" , "minecraft:golden_spear" , "minecraft:golden_pickaxe" , "minecraft:golden_shovel" , "minecraft:golden_axe" , "minecraft:golden_hoe" , "minecraft:raw_gold" , "minecraft:raw_gold_block" , "minecraft:golden_dandelion"] , "item/minecraft:sheep_wool_dyes" => & ["#minecraft:dyes"] , "item/minecraft:slabs" => & ["#minecraft:wooden_slabs" , "minecraft:stone_slab" , "minecraft:smooth_stone_slab" , "minecraft:stone_brick_slab" , "minecraft:sandstone_slab" , "minecraft:cobblestone_slab" , "minecraft:brick_slab" , "minecraft:nether_brick_slab" , "minecraft:quartz_slab" , "minecraft:red_sandstone_slab" , "minecraft:prismarine_slab" , "minecraft:prismarine_brick_slab" , "minecraft:dark_prismarine_slab" , "minecraft:purpur_slab" , "minecraft:end_stone_brick_slab" , "minecraft:petrified_oak_slab" , "minecraft:cut_sandstone_slab" , "minecraft:smooth_sandstone_slab" , "minecraft:cut_red_sandstone_slab" , "minecraft:smooth_red_sandstone_slab" , "minecraft:smooth_quartz_slab" , "minecraft:mossy_cobblestone_slab" , "minecraft:mossy_stone_brick_slab" , "minecraft:granite_slab" , "minecraft:polished_granite_slab" , "minecraft:diorite_slab" , "minecraft:polished_diorite_slab" , "minecraft:andesite_slab" , "minecraft:polished_andesite_slab" , "minecraft:red_nether_brick_slab" , "minecraft:blackstone_slab" , "minecraft:polished_blackstone_slab" , "minecraft:polished_blackstone_brick_slab" , "minecraft:calcite_slab" , "minecraft:polished_calcite_slab" , "minecraft:polished_calcite_brick_slab" , "minecraft:cut_copper_slab" , "minecraft:exposed_cut_copper_slab" , "minecraft:weathered_cut_copper_slab" , "minecraft:oxidized_cut_copper_slab" , "minecraft:waxed_cut_copper_slab" , "minecraft:waxed_exposed_cut_copper_slab" , "minecraft:waxed_weathered_cut_copper_slab" , "minecraft:waxed_oxidized_cut_copper_slab" , "minecraft:cobbled_deepslate_slab" , "minecraft:polished_deepslate_slab" , "minecraft:deepslate_brick_slab" , "minecraft:deepslate_tile_slab" , "minecraft:mud_brick_slab" , "minecraft:bamboo_mosaic_slab" , "minecraft:tuff_slab" , "minecraft:polished_tuff_slab" , "minecraft:tuff_brick_slab" , "minecraft:resin_brick_slab" , "minecraft:cinnabar_slab" , "minecraft:polished_cinnabar_slab" , "minecraft:cinnabar_brick_slab" , "minecraft:sulfur_slab" , "minecraft:polished_sulfur_slab" , "minecraft:sulfur_brick_slab" , "minecraft:packed_ice_brick_slab" , "minecraft:snow_brick_slab" , "#minecraft:wool_slabs" , "#minecraft:concrete_slabs"] , "item/minecraft:stairs" => & ["#minecraft:wooden_stairs" , "minecraft:cobblestone_stairs" , "minecraft:sandstone_stairs" , "minecraft:brick_stairs" , "minecraft:stone_brick_stairs" , "minecraft:nether_brick_stairs" , "minecraft:quartz_stairs" , "minecraft:red_sandstone_stairs" , "minecraft:prismarine_stairs" , "minecraft:prismarine_brick_stairs" , "minecraft:dark_prismarine_stairs" , "minecraft:purpur_stairs" , "minecraft:end_stone_brick_stairs" , "minecraft:stone_stairs" , "minecraft:smooth_sandstone_stairs" , "minecraft:smooth_red_sandstone_stairs" , "minecraft:smooth_quartz_stairs" , "minecraft:mossy_cobblestone_stairs" , "minecraft:mossy_stone_brick_stairs" , "minecraft:granite_stairs" , "minecraft:polished_granite_stairs" , "minecraft:diorite_stairs" , "minecraft:polished_diorite_stairs" , "minecraft:andesite_stairs" , "minecraft:polished_andesite_stairs" , "minecraft:red_nether_brick_stairs" , "minecraft:blackstone_stairs" , "minecraft:polished_blackstone_stairs" , "minecraft:polished_blackstone_brick_stairs" , "minecraft:cut_copper_stairs" , "minecraft:exposed_cut_copper_stairs" , "minecraft:weathered_cut_copper_stairs" , "minecraft:oxidized_cut_copper_stairs" , "minecraft:waxed_cut_copper_stairs" , "minecraft:waxed_exposed_cut_copper_stairs" , "minecraft:waxed_weathered_cut_copper_stairs" , "minecraft:waxed_oxidized_cut_copper_stairs" , "minecraft:cobbled_deepslate_stairs" , "minecraft:polished_deepslate_stairs" , "minecraft:deepslate_brick_stairs" , "minecraft:deepslate_tile_stairs" , "minecraft:mud_brick_stairs" , "minecraft:bamboo_mosaic_stairs" , "minecraft:tuff_stairs" , "minecraft:polished_tuff_stairs" , "minecraft:tuff_brick_stairs" , "minecraft:resin_brick_stairs" , "minecraft:cinnabar_stairs" , "minecraft:polished_cinnabar_stairs" , "minecraft:cinnabar_brick_stairs" , "minecraft:sulfur_stairs" , "minecraft:polished_sulfur_stairs" , "minecraft:sulfur_brick_stairs" , "minecraft:packed_ice_brick_stairs" , "minecraft:snow_brick_stairs" , "minecraft:calcite_stairs" , "minecraft:polished_calcite_stairs" , "minecraft:polished_calcite_brick_stairs" , "#minecraft:wool_stairs" , "#minecraft:concrete_stairs"] , "item/minecraft:strider_tempt_items" => & ["#minecraft:strider_food" , "minecraft:warped_fungus_on_a_stick"] , "item/minecraft:sulfur_cube_archetype/bouncy" => & ["#minecraft:planks" , "minecraft:bamboo_mosaic" , "#minecraft:logs" , "#minecraft:bamboo_blocks"] , "item/minecraft:sulfur_cube_archetype/fast_flat" => & ["minecraft:tube_coral_block" , "minecraft:brain_coral_block" , "minecraft:bubble_coral_block" , "minecraft:fire_coral_block" , "minecraft:horn_coral_block" , "minecraft:dead_tube_coral_block" , "minecraft:dead_brain_coral_block" , "minecraft:dead_bubble_coral_block" , "minecraft:dead_fire_coral_block" , "minecraft:dead_horn_coral_block" , "minecraft:sponge" , "minecraft:wet_sponge" , "minecraft:dried_kelp_block" , "#minecraft:moss_blocks" , "minecraft:resin_block" , "minecraft:resin_bricks" , "minecraft:chiseled_resin_bricks" , "minecraft:melon" , "minecraft:hay_block" , "minecraft:pumpkin" , "minecraft:carved_pumpkin" , "minecraft:jack_o_lantern" , "minecraft:ochre_froglight" , "minecraft:pearlescent_froglight" , "minecraft:verdant_froglight"] , "item/minecraft:sulfur_cube_archetype/light" => & ["#minecraft:wool"] , "item/minecraft:sulfur_cube_archetype/regular" => & ["#minecraft:concrete_powders" , "minecraft:mud" , "minecraft:muddy_mangrove_roots" , "minecraft:packed_mud" , "minecraft:coal_block" , "minecraft:dirt" , "minecraft:coarse_dirt" , "minecraft:rooted_dirt" , "minecraft:podzol" , "minecraft:grass_block" , "minecraft:clay" , "minecraft:bone_block"] , "item/minecraft:sulfur_cube_archetype/slow_bouncy" => & ["minecraft:amethyst_block" , "minecraft:andesite" , "minecraft:basalt" , "minecraft:blackstone" , "minecraft:bricks" , "minecraft:chiseled_cinnabar" , "minecraft:chiseled_deepslate" , "minecraft:chiseled_nether_bricks" , "minecraft:chiseled_polished_blackstone" , "minecraft:chiseled_quartz_block" , "minecraft:chiseled_red_sandstone" , "minecraft:chiseled_sandstone" , "minecraft:chiseled_stone_bricks" , "minecraft:chiseled_sulfur" , "minecraft:chiseled_tuff" , "minecraft:chiseled_tuff_bricks" , "minecraft:cinnabar" , "minecraft:cinnabar_bricks" , "minecraft:cobbled_deepslate" , "minecraft:cobblestone" , "minecraft:cracked_deepslate_bricks" , "minecraft:cracked_deepslate_tiles" , "minecraft:cracked_nether_bricks" , "minecraft:cracked_polished_blackstone_bricks" , "minecraft:cracked_stone_bricks" , "minecraft:crimson_nylium" , "minecraft:crying_obsidian" , "minecraft:cut_red_sandstone" , "minecraft:cut_sandstone" , "minecraft:dark_prismarine" , "minecraft:deepslate" , "minecraft:deepslate_bricks" , "minecraft:deepslate_tiles" , "minecraft:diamond_block" , "minecraft:diorite" , "minecraft:dripstone_block" , "minecraft:emerald_block" , "minecraft:end_stone" , "minecraft:end_stone_bricks" , "minecraft:gilded_blackstone" , "minecraft:glowstone" , "minecraft:granite" , "minecraft:lapis_block" , "minecraft:mossy_cobblestone" , "minecraft:mossy_stone_bricks" , "minecraft:mud_bricks" , "minecraft:nether_bricks" , "minecraft:netherrack" , "minecraft:observer" , "minecraft:obsidian" , "minecraft:polished_andesite" , "minecraft:polished_basalt" , "minecraft:polished_blackstone" , "minecraft:polished_blackstone_bricks" , "minecraft:polished_cinnabar" , "minecraft:polished_deepslate" , "minecraft:polished_diorite" , "minecraft:polished_granite" , "minecraft:polished_sulfur" , "minecraft:polished_tuff" , "minecraft:prismarine" , "minecraft:prismarine_bricks" , "minecraft:purpur_block" , "minecraft:purpur_pillar" , "minecraft:quartz_block" , "minecraft:quartz_bricks" , "minecraft:nether_quartz_ore" , "minecraft:quartz_pillar" , "minecraft:red_nether_bricks" , "minecraft:red_sandstone" , "minecraft:redstone_lamp" , "minecraft:sandstone" , "minecraft:sea_lantern" , "minecraft:smooth_basalt" , "minecraft:smooth_quartz" , "minecraft:smooth_red_sandstone" , "minecraft:smooth_sandstone" , "minecraft:smooth_stone" , "minecraft:stone" , "minecraft:stone_bricks" , "minecraft:sulfur" , "minecraft:sulfur_bricks" , "minecraft:tuff" , "minecraft:tuff_bricks" , "minecraft:warped_nylium" , "#minecraft:concrete" , "#minecraft:coal_ores" , "#minecraft:lapis_ores" , "#minecraft:redstone_ores" , "#minecraft:diamond_ores" , "#minecraft:emerald_ores" , "#minecraft:terracotta" , "#minecraft:glazed_terracotta" , "minecraft:calcite" , "minecraft:calcite_pillar" , "minecraft:polished_calcite" , "minecraft:polished_calcite_bricks" , "minecraft:chiseled_soulshale"] , "item/minecraft:sulfur_cube_archetype/slow_flat" => & ["minecraft:iron_block" , "minecraft:gold_block" , "minecraft:raw_copper_block" , "minecraft:raw_gold_block" , "minecraft:raw_iron_block" , "#minecraft:gold_ores" , "#minecraft:iron_ores" , "#minecraft:copper_ores" , "minecraft:netherite_block" , "minecraft:ancient_debris" , "minecraft:copper_block" , "minecraft:exposed_copper" , "minecraft:weathered_copper" , "minecraft:oxidized_copper" , "minecraft:waxed_copper_block" , "minecraft:waxed_exposed_copper" , "minecraft:waxed_weathered_copper" , "minecraft:waxed_oxidized_copper" , "minecraft:copper_bulb" , "minecraft:exposed_copper_bulb" , "minecraft:weathered_copper_bulb" , "minecraft:oxidized_copper_bulb" , "minecraft:waxed_copper_bulb" , "minecraft:waxed_exposed_copper_bulb" , "minecraft:waxed_weathered_copper_bulb" , "minecraft:waxed_oxidized_copper_bulb" , "minecraft:cut_copper" , "minecraft:exposed_cut_copper" , "minecraft:weathered_cut_copper" , "minecraft:oxidized_cut_copper" , "minecraft:waxed_cut_copper" , "minecraft:waxed_exposed_cut_copper" , "minecraft:waxed_weathered_cut_copper" , "minecraft:waxed_oxidized_cut_copper" , "minecraft:chiseled_copper" , "minecraft:exposed_chiseled_copper" , "minecraft:weathered_chiseled_copper" , "minecraft:oxidized_chiseled_copper" , "minecraft:waxed_chiseled_copper" , "minecraft:waxed_exposed_chiseled_copper" , "minecraft:waxed_weathered_chiseled_copper" , "minecraft:waxed_oxidized_chiseled_copper"] , "item/minecraft:sulfur_cube_archetype/slow_sliding" => & ["minecraft:brown_mushroom_block" , "minecraft:red_mushroom_block" , "minecraft:mushroom_stem" , "minecraft:mycelium" , "#minecraft:wart_blocks" , "minecraft:shroomlight"] , "item/minecraft:sulfur_cube_swallowable" => & ["#minecraft:sulfur_cube_archetype/bouncy" , "#minecraft:sulfur_cube_archetype/regular" , "#minecraft:sulfur_cube_archetype/slow_flat" , "#minecraft:sulfur_cube_archetype/fast_flat" , "#minecraft:sulfur_cube_archetype/light" , "#minecraft:sulfur_cube_archetype/fast_sliding" , "#minecraft:sulfur_cube_archetype/slow_sliding" , "#minecraft:sulfur_cube_archetype/sticky" , "#minecraft:sulfur_cube_archetype/high_resistance" , "#minecraft:sulfur_cube_archetype/explosive" , "#minecraft:sulfur_cube_archetype/hot" , "#minecraft:sulfur_cube_archetype/slow_bouncy" , "#minecraft:sulfur_cube_archetype/cold"] , "item/minecraft:trapdoors" => & ["#minecraft:wooden_trapdoors" , "minecraft:iron_trapdoor" , "minecraft:copper_trapdoor" , "minecraft:exposed_copper_trapdoor" , "minecraft:weathered_copper_trapdoor" , "minecraft:oxidized_copper_trapdoor" , "minecraft:waxed_copper_trapdoor" , "minecraft:waxed_exposed_copper_trapdoor" , "minecraft:waxed_weathered_copper_trapdoor" , "minecraft:waxed_oxidized_copper_trapdoor"] , "item/minecraft:trimmable_armor" => & ["#minecraft:foot_armor" , "#minecraft:leg_armor" , "#minecraft:chest_armor" , "#minecraft:head_armor"] , "item/minecraft:villager_picks_up" => & ["#minecraft:villager_plantable_seeds" , "minecraft:bread" , "minecraft:wheat" , "minecraft:beetroot"] , "item/minecraft:wolf_collar_dyes" => & ["#minecraft:dyes"] , "item/minecraft:wolf_food" => & ["#minecraft:meat" , "minecraft:cod" , "minecraft:cooked_cod" , "minecraft:salmon" , "minecraft:cooked_salmon" , "minecraft:tropical_fish" , "minecraft:pufferfish" , "minecraft:rabbit_stew"] , "item/minecraft:wooden_tool_materials" => & ["#minecraft:planks"] , "point_of_interest_type/minecraft:village" => & ["#minecraft:acquirable_job_site" , "minecraft:home" , "minecraft:meeting"] , "timeline/minecraft:in_end" => & ["#minecraft:universal"] , "timeline/minecraft:in_nether" => & ["#minecraft:universal"] , "timeline/minecraft:in_overworld" => & ["#minecraft:universal" , "minecraft:day" , "minecraft:moon" , "minecraft:early_game"] , "villager_trade/minecraft:armorer/level_1" => & ["#minecraft:common_smith/level_1" , "minecraft:armorer/1/emerald_iron_leggings" , "minecraft:armorer/1/emerald_iron_boots" , "minecraft:armorer/1/emerald_iron_helmet" , "minecraft:armorer/1/emerald_iron_chestplate"] , "villager_trade/minecraft:armorer/level_2" => & ["#minecraft:common_smith/level_2" , "minecraft:armorer/2/emerald_chainmail_boots" , "minecraft:armorer/2/emerald_chainmail_leggings"] , "villager_trade/minecraft:armorer/level_3" => & ["#minecraft:common_smith/level_3" , "minecraft:armorer/3/lava_bucket_emerald" , "minecraft:armorer/3/emerald_chainmail_helmet" , "minecraft:armorer/3/emerald_chainmail_chestplate" , "minecraft:armorer/3/emerald_shield" , "minecraft:armorer/3/diamond_emerald"] , "villager_trade/minecraft:armorer/level_4" => & ["#minecraft:common_smith/level_4" , "minecraft:armorer/4/emerald_enchanted_diamond_leggings" , "minecraft:armorer/4/emerald_enchanted_diamond_boots"] , "villager_trade/minecraft:armorer/level_5" => & ["#minecraft:common_smith/level_5" , "minecraft:armorer/5/emerald_enchanted_diamond_helmet" , "minecraft:armorer/5/emerald_enchanted_diamond_chestplate"] , "villager_trade/minecraft:toolsmith/level_1" => & ["#minecraft:common_smith/level_1" , "minecraft:toolsmith/1/emerald_stone_axe" , "minecraft:toolsmith/1/emerald_stone_shovel" , "minecraft:toolsmith/1/emerald_stone_pickaxe" , "minecraft:toolsmith/1/emerald_stone_hoe"] , "villager_trade/minecraft:toolsmith/level_2" => & ["#minecraft:common_smith/level_2"] , "villager_trade/minecraft:toolsmith/level_3" => & ["#minecraft:common_smith/level_3" , "minecraft:toolsmith/3/flint_emerald" , "minecraft:toolsmith/3/emerald_enchanted_iron_axe" , "minecraft:toolsmith/3/emerald_enchanted_iron_shovel" , "minecraft:toolsmith/3/emerald_enchanted_iron_pickaxe" , "minecraft:toolsmith/3/emerald_diamond_hoe"] , "villager_trade/minecraft:toolsmith/level_4" => & ["#minecraft:common_smith/level_4" , "minecraft:toolsmith/4/emerald_enchanted_diamond_axe" , "minecraft:toolsmith/4/emerald_enchanted_diamond_shovel" , "minecraft:toolsmith/4/diamond_emerald"] , "villager_trade/minecraft:toolsmith/level_5" => & ["#minecraft:common_smith/level_5" , "minecraft:toolsmith/5/emerald_enchanted_diamond_pickaxe"] , "villager_trade/minecraft:weaponsmith/level_1" => & ["#minecraft:common_smith/level_1" , "minecraft:weaponsmith/1/emerald_iron_axe" , "minecraft:weaponsmith/1/emerald_enchanted_iron_sword"] , "villager_trade/minecraft:weaponsmith/level_2" => & ["#minecraft:common_smith/level_2"] , "villager_trade/minecraft:weaponsmith/level_3" => & ["#minecraft:common_smith/level_3" , "minecraft:weaponsmith/3/flint_emerald"] , "villager_trade/minecraft:weaponsmith/level_4" => & ["#minecraft:common_smith/level_4" , "minecraft:weaponsmith/4/emerald_enchanted_diamond_axe" , "minecraft:weaponsmith/4/diamond_emerald"] , "villager_trade/minecraft:weaponsmith/level_5" => & ["#minecraft:common_smith/level_5" , "minecraft:weaponsmith/5/emerald_enchanted_diamond_sword"] , "worldgen/biome/c:is_aquatic" => & ["#c:is_ocean" , "#c:is_river"] , "worldgen/biome/c:is_badlands" => & ["#minecraft:is_badlands"] , "worldgen/biome/c:is_beach" => & ["#minecraft:is_beach"] , "worldgen/biome/c:is_cold" => & ["#c:is_cold/overworld" , "#c:is_cold/nether" , "#c:is_cold/end"] , "worldgen/biome/c:is_deep_ocean" => & ["#minecraft:is_deep_ocean"] , "worldgen/biome/c:is_dense_vegetation" => & ["#c:is_dense_vegetation/overworld" , "#c:is_dense_vegetation/nether" , "#c:is_dense_vegetation/end"] , "worldgen/biome/c:is_dry" => & ["#c:is_dry/overworld" , "#c:is_dry/nether" , "#c:is_dry/end"] , "worldgen/biome/c:is_end" => & ["#minecraft:is_end"] , "worldgen/biome/c:is_floral" => & ["minecraft:sunflower_plains" , "minecraft:meadow" , "minecraft:cherry_grove" , "#c:is_flower_forest"] , "worldgen/biome/c:is_flower_forest" => & ["minecraft:flower_forest" , "#c:flower_forests"] , "worldgen/biome/c:is_forest" => & ["#minecraft:is_forest"] , "worldgen/biome/c:is_hill" => & ["#minecraft:is_hill"] , "worldgen/biome/c:is_hot" => & ["#c:is_hot/overworld" , "#c:is_hot/nether" , "#c:is_hot/end"] , "worldgen/biome/c:is_jungle" => & ["#minecraft:is_jungle"] , "worldgen/biome/c:is_mountain" => & ["#minecraft:is_mountain" , "#c:is_mountain/peak" , "#c:is_mountain/slope"] , "worldgen/biome/c:is_nether" => & ["#minecraft:is_nether"] , "worldgen/biome/c:is_ocean" => & ["#minecraft:is_ocean" , "#c:is_deep_ocean" , "#c:is_shallow_ocean"] , "worldgen/biome/c:is_overworld" => & ["#minecraft:is_overworld"] , "worldgen/biome/c:is_river" => & ["#minecraft:is_river"] , "worldgen/biome/c:is_savanna" => & ["#minecraft:is_savanna"] , "worldgen/biome/c:is_sparse_vegetation" => & ["#c:is_sparse_vegetation/overworld" , "#c:is_sparse_vegetation/nether" , "#c:is_sparse_vegetation/end"] , "worldgen/biome/c:is_taiga" => & ["#minecraft:is_taiga"] , "worldgen/biome/c:is_temperate" => & ["#c:is_temperate/overworld" , "#c:is_temperate/nether" , "#c:is_temperate/end"] , "worldgen/biome/c:is_tree/coniferous" => & ["#c:is_taiga" , "minecraft:grove"] , "worldgen/biome/c:is_tree/jungle" => & ["#c:is_jungle"] , "worldgen/biome/c:is_tree/savanna" => & ["#c:is_savanna"] , "worldgen/biome/c:is_underground" => & ["#c:is_cave"] , "worldgen/biome/c:is_wet" => & ["#c:is_wet/overworld" , "#c:is_wet/nether" , "#c:is_wet/end"] , "worldgen/biome/c:primary_wood_type" => & ["#c:primary_wood_type/oak" , "#c:primary_wood_type/birch" , "#c:primary_wood_type/spruce" , "#c:primary_wood_type/jungle" , "#c:primary_wood_type/acacia" , "#c:primary_wood_type/dark_oak" , "#c:primary_wood_type/mangrove" , "#c:primary_wood_type/cherry" , "#c:primary_wood_type/pale_oak" , "#c:primary_wood_type/bamboo" , "#c:primary_wood_type/crimson" , "#c:primary_wood_type/warped"] , "worldgen/biome/minecraft:generated_in_below_zero_retrogen" => & ["#minecraft:is_cave"] , "worldgen/biome/minecraft:has_structure/buried_treasure" => & ["#minecraft:is_beach"] , "worldgen/biome/minecraft:has_structure/mineshaft" => & ["#minecraft:is_ocean" , "#minecraft:is_river" , "#minecraft:is_beach" , "#minecraft:is_mountain" , "#minecraft:is_hill" , "#minecraft:is_taiga" , "#minecraft:is_jungle" , "#minecraft:is_forest" , "minecraft:stony_shore" , "minecraft:mushroom_fields" , "minecraft:ice_spikes" , "minecraft:windswept_savanna" , "minecraft:desert" , "minecraft:savanna" , "minecraft:snowy_plains" , "minecraft:plains" , "minecraft:sunflower_plains" , "minecraft:swamp" , "minecraft:mangrove_swamp" , "minecraft:savanna_plateau" , "minecraft:dripstone_caves" , "minecraft:lush_caves" , "minecraft:sulfur_caves" , "minecraft:ice_caves"] , "worldgen/biome/minecraft:has_structure/mineshaft_mesa" => & ["#minecraft:is_badlands"] , "worldgen/biome/minecraft:has_structure/nether_fortress" => & ["#minecraft:is_nether"] , "worldgen/biome/minecraft:has_structure/ocean_monument" => & ["#minecraft:is_deep_ocean"] , "worldgen/biome/minecraft:has_structure/pillager_outpost" => & ["minecraft:desert" , "minecraft:plains" , "minecraft:savanna" , "minecraft:snowy_plains" , "minecraft:taiga" , "#minecraft:is_mountain" , "minecraft:grove"] , "worldgen/biome/minecraft:has_structure/ruined_portal_jungle" => & ["#minecraft:is_jungle"] , "worldgen/biome/minecraft:has_structure/ruined_portal_mountain" => & ["#minecraft:is_badlands" , "#minecraft:is_hill" , "minecraft:savanna_plateau" , "minecraft:windswept_savanna" , "minecraft:stony_shore" , "#minecraft:is_mountain"] , "worldgen/biome/minecraft:has_structure/ruined_portal_nether" => & ["#minecraft:is_nether"] , "worldgen/biome/minecraft:has_structure/ruined_portal_ocean" => & ["#minecraft:is_ocean"] , "worldgen/biome/minecraft:has_structure/ruined_portal_standard" => & ["#minecraft:is_beach" , "#minecraft:is_river" , "#minecraft:is_taiga" , "#minecraft:is_forest" , "minecraft:mushroom_fields" , "minecraft:ice_spikes" , "minecraft:dripstone_caves" , "minecraft:lush_caves" , "minecraft:ice_caves" , "minecraft:sulfur_caves" , "minecraft:savanna" , "minecraft:snowy_plains" , "minecraft:plains" , "minecraft:sunflower_plains"] , "worldgen/biome/minecraft:has_structure/shipwreck" => & ["#minecraft:is_ocean"] , "worldgen/biome/minecraft:has_structure/shipwreck_beached" => & ["#minecraft:is_beach"] , "worldgen/biome/minecraft:has_structure/stronghold" => & ["#minecraft:is_overworld"] , "worldgen/biome/minecraft:is_ocean" => & ["#minecraft:is_deep_ocean" , "minecraft:frozen_ocean" , "minecraft:ocean" , "minecraft:cold_ocean" , "minecraft:lukewarm_ocean" , "minecraft:warm_ocean"] , "worldgen/biome/minecraft:more_frequent_drowned_spawns" => & ["#minecraft:is_river"] , "worldgen/biome/minecraft:reduce_water_ambient_spawns" => & ["#minecraft:is_river"] , "worldgen/biome/minecraft:required_ocean_monument_surrounding" => & ["#minecraft:is_ocean" , "#minecraft:is_river"] , "worldgen/biome/minecraft:spawns_cold_variant_farm_animals" => & ["minecraft:snowy_plains" , "minecraft:ice_spikes" , "minecraft:frozen_peaks" , "minecraft:jagged_peaks" , "minecraft:snowy_slopes" , "minecraft:frozen_ocean" , "minecraft:deep_frozen_ocean" , "minecraft:grove" , "minecraft:deep_dark" , "minecraft:frozen_river" , "minecraft:snowy_taiga" , "minecraft:snowy_beach" , "#minecraft:is_end" , "minecraft:cold_ocean" , "minecraft:deep_cold_ocean" , "minecraft:old_growth_pine_taiga" , "minecraft:old_growth_spruce_taiga" , "minecraft:taiga" , "minecraft:windswept_forest" , "minecraft:windswept_gravelly_hills" , "minecraft:windswept_hills" , "minecraft:stony_peaks" , "minecraft:dappled_forest" , "minecraft:ice_caves"] , "worldgen/biome/minecraft:spawns_cold_variant_frogs" => & ["minecraft:snowy_plains" , "minecraft:ice_spikes" , "minecraft:frozen_peaks" , "minecraft:jagged_peaks" , "minecraft:snowy_slopes" , "minecraft:frozen_ocean" , "minecraft:deep_frozen_ocean" , "minecraft:grove" , "minecraft:deep_dark" , "minecraft:frozen_river" , "minecraft:snowy_taiga" , "minecraft:snowy_beach" , "#minecraft:is_end" , "minecraft:ice_caves"] , "worldgen/biome/minecraft:spawns_warm_variant_farm_animals" => & ["minecraft:desert" , "minecraft:warm_ocean" , "#minecraft:is_jungle" , "#minecraft:is_savanna" , "#minecraft:is_nether" , "#minecraft:is_badlands" , "minecraft:mangrove_swamp" , "minecraft:deep_lukewarm_ocean" , "minecraft:lukewarm_ocean"] , "worldgen/biome/minecraft:spawns_warm_variant_frogs" => & ["minecraft:desert" , "minecraft:warm_ocean" , "#minecraft:is_jungle" , "#minecraft:is_savanna" , "#minecraft:is_nether" , "#minecraft:is_badlands" , "minecraft:mangrove_swamp"] , "worldgen/biome/minecraft:water_on_map_outlines" => & ["#minecraft:is_ocean" , "#minecraft:is_river" , "minecraft:swamp" , "minecraft:mangrove_swamp"] , "worldgen/structure/minecraft:dolphin_located" => & ["#minecraft:ocean_ruin" , "#minecraft:shipwreck"] , "worldgen/world_preset/minecraft:extended" => & ["#minecraft:normal" , "minecraft:debug_all_block_states"] };
 #[must_use]
 pub const fn get_latest_map(key: RegistryKey) -> &'static phf::Map<&'static str, &'static Tag> {
     match key {
@@ -31259,11 +31319,11 @@ pub const fn get_latest_map(key: RegistryKey) -> &'static phf::Map<&'static str,
 }
 #[must_use]
 pub fn get_tag_values(tag_category: RegistryKey, tag: &str) -> Option<&'static [&'static str]> {
-    get_latest_map(tag_category).get(tag).map(|t| t.0)
+    get_tag(tag_category, tag).map(Tag::values)
 }
 #[must_use]
 pub fn get_tag_ids(tag_category: RegistryKey, tag: &str) -> Option<&'static [u16]> {
-    get_latest_map(tag_category).get(tag).map(|t| t.1)
+    get_tag(tag_category, tag).map(Tag::ids)
 }
 #[must_use]
 pub const fn get_registry_key_tags(
@@ -31298,7 +31358,7 @@ pub trait Taggable {
     }
     #[must_use]
     fn has_tag(&self, tag: &'static Tag) -> bool {
-        tag.1.contains(&self.registry_id())
+        tag.contains(self.registry_id())
     }
     #[must_use]
     fn get_tag_values(tag: &str) -> Option<&'static [&'static str]> {

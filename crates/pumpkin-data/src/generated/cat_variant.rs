@@ -120,7 +120,7 @@ impl CatVariant {
     #[must_use]
     pub const fn spawn_selectors(&self) -> &'static [CatSpawnSelector] {
         match self {
-            Self::AllBlack => &[
+            Self::AllBlack => { static SELECTORS: &[CatSpawnSelector] = &[
                 CatSpawnSelector {
                     priority: 1i32,
                     condition: Some(CatSpawnCondition::Structure(
@@ -134,47 +134,47 @@ impl CatVariant {
                         max: None,
                     }),
                 },
-            ],
-            Self::Black => &[CatSpawnSelector {
+            ]; SELECTORS }
+            Self::Black => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
-            Self::BritishShorthair => &[CatSpawnSelector {
+            }]; SELECTORS }
+            Self::BritishShorthair => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
-            Self::Calico => &[CatSpawnSelector {
+            }]; SELECTORS }
+            Self::Calico => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
-            Self::Jellie => &[CatSpawnSelector {
+            }]; SELECTORS }
+            Self::Jellie => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
-            Self::Persian => &[CatSpawnSelector {
+            }]; SELECTORS }
+            Self::Persian => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
-            Self::Ragdoll => &[CatSpawnSelector {
+            }]; SELECTORS }
+            Self::Ragdoll => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
-            Self::Red => &[CatSpawnSelector {
+            }]; SELECTORS }
+            Self::Red => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
-            Self::Siamese => &[CatSpawnSelector {
+            }]; SELECTORS }
+            Self::Siamese => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
-            Self::Tabby => &[CatSpawnSelector {
+            }]; SELECTORS }
+            Self::Tabby => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
-            Self::White => &[CatSpawnSelector {
+            }]; SELECTORS }
+            Self::White => { static SELECTORS: &[CatSpawnSelector] = &[CatSpawnSelector {
                 priority: 0i32,
                 condition: None,
-            }],
+            }]; SELECTORS }
         }
     }
 }

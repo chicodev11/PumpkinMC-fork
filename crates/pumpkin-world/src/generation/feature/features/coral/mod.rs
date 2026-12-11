@@ -27,7 +27,7 @@ impl CoralFeature {
         let above_pos = pos.up();
         let above_block = GenerationCache::get_block_state(chunk, &above_pos.0).to_block_id();
 
-        if (block != BlockId::WATER && !block.has_tag(tag::Block::MINECRAFT_CORALS))
+        if (block != BlockId::WATER && !block.has_tag(&tag::Block::MINECRAFT_CORALS))
             || above_block != BlockId::WATER
         {
             return false;
@@ -37,7 +37,7 @@ impl CoralFeature {
         }
         if random.next_f32() < 0.25 {
             let block_to_place_state =
-                Self::get_random_tag_entry(tag::Block::MINECRAFT_CORALS, random);
+                Self::get_random_tag_entry(&tag::Block::MINECRAFT_CORALS, random);
             if block_registry.can_place_at(
                 Block::from_state_id(block_to_place_state.id),
                 block_to_place_state,
@@ -69,7 +69,7 @@ impl CoralFeature {
                 continue;
             }
             let wall_coral =
-                Self::get_random_tag_entry_block(tag::Block::MINECRAFT_WALL_CORALS, random);
+                Self::get_random_tag_entry_block(&tag::Block::MINECRAFT_WALL_CORALS, random);
             let mut props = LadderLikeProperties::default(wall_coral);
             props.facing = dir;
             let block_state = props.to_state_id(wall_coral).to_state();
@@ -83,7 +83,7 @@ impl CoralFeature {
     }
 
     pub fn get_random_tag_entry(
-        tag: tag::Tag,
+        tag: &'static tag::Tag,
         random: &mut RandomGenerator,
     ) -> &'static BlockState {
         let block = Self::get_random_tag_entry_block(tag, random);
@@ -91,10 +91,10 @@ impl CoralFeature {
     }
 
     pub fn get_random_tag_entry_block(
-        tag: tag::Tag,
+        tag: &'static tag::Tag,
         random: &mut RandomGenerator,
     ) -> &'static Block {
-        let values = tag.1;
+        let values = tag.ids();
         let value = values[random.next_bounded_i32(values.len() as i32) as usize];
         let id = BlockId::new(value).unwrap_or(BlockId::AIR);
         id.to_block()

@@ -1797,7 +1797,7 @@ impl Enchantment {
                         ReplaceDiskPredicate::MatchingFluids {
                             offset: pumpkin_util::math::vector3::Vector3::new(0i32, 0i32, 0i32),
                             fluids: &["minecraft:water"],
-                            source: Some(true),
+                            source: None,
                         },
                         ReplaceDiskPredicate::Unobstructed,
                     ])),
@@ -3603,11 +3603,11 @@ impl Enchantment {
         }
     }
     pub fn can_enchant(&self, item: &'static Item) -> bool {
-        self.supported_items.1.contains(&item.id)
+        self.supported_items.contains(item.id)
     }
     pub fn is_primary_item(&self, item: &'static Item) -> bool {
         if let Some(primary) = self.primary_items {
-            primary.1.contains(&item.id)
+            primary.contains(item.id)
         } else {
             self.can_enchant(item)
         }
@@ -3617,12 +3617,12 @@ impl Enchantment {
             return false;
         }
         if let Some(tag) = self.exclusive_set
-            && tag.1.contains(&(other.id as u16))
+            && tag.contains(other.id as u16)
         {
             return false;
         }
         if let Some(tag) = other.exclusive_set
-            && tag.1.contains(&(self.id as u16))
+            && tag.contains(self.id as u16)
         {
             return false;
         }

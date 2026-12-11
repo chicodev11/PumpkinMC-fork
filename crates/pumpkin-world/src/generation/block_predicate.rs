@@ -215,7 +215,7 @@ impl MatchingFluidsBlockPredicate {
 
 pub struct MatchingBlockTagPredicate {
     pub offset: OffsetBlocksBlockPredicate,
-    pub tag: tag::Tag,
+    pub tag: &'static tag::Tag,
 }
 
 impl MatchingBlockTagPredicate {
@@ -539,7 +539,7 @@ mod volume_match_tests {
                 predicate: Box::new(BlockPredicate::MatchingBlockTag(
                     MatchingBlockTagPredicate {
                         offset: OffsetBlocksBlockPredicate { offset: None },
-                        tag: pumpkin_data::tag::Block::MINECRAFT_AIR,
+                        tag: &pumpkin_data::tag::Block::MINECRAFT_AIR,
                     },
                 )),
             })),

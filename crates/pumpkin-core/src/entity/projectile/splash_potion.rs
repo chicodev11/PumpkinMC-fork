@@ -96,7 +96,7 @@ impl SplashPotionEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         potion_has_tag(
             &stack,
-            pumpkin_data::tag::Potion::MINECRAFT_HURTS_WATER_SENSITIVE_ENTITIES,
+            &pumpkin_data::tag::Potion::MINECRAFT_HURTS_WATER_SENSITIVE_ENTITIES,
         )
     }
 }
@@ -105,12 +105,12 @@ impl SplashPotionEntity {
 fn rehydrates_axolotls(stack: &ItemStack) -> bool {
     potion_has_tag(
         stack,
-        pumpkin_data::tag::Potion::MINECRAFT_REHYDRATES_AXOLOTLS,
+        &pumpkin_data::tag::Potion::MINECRAFT_REHYDRATES_AXOLOTLS,
     )
 }
 
-fn potion_has_tag(stack: &ItemStack, tag: pumpkin_data::tag::Tag) -> bool {
-    let (names, ids) = tag;
+fn potion_has_tag(stack: &ItemStack, tag: &'static pumpkin_data::tag::Tag) -> bool {
+    let (names, ids) = (tag.values(), tag.ids());
     stack
         .get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
         .and_then(|contents| contents.potion_id)
@@ -157,7 +157,7 @@ pub(crate) fn extinguish_fire_if_water_potion(
     let crate::entity::projectile::ProjectileHit::Block { pos, face, .. } = hit else {
         return;
     };
-    if !potion_has_tag(stack, pumpkin_data::tag::Potion::MINECRAFT_DOUSES_FIRE) {
+    if !potion_has_tag(stack, &pumpkin_data::tag::Potion::MINECRAFT_DOUSES_FIRE) {
         return;
     }
     let front = pos.offset(face.to_offset());

@@ -29,7 +29,7 @@ impl ReplaceDiskPredicateExt for ReplaceDiskPredicate {
             Self::MatchingBlockTag { offset, tag } => {
                 let test_pos = pos.offset(*offset);
                 let state_id = world.get_block_state_id(&test_pos);
-                state_id.to_block_id().has_tag(**tag)
+                state_id.to_block_id().has_tag(tag)
             }
             Self::MatchingBlocks { offset, blocks } => {
                 let test_pos = pos.offset(*offset);

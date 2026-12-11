@@ -460,7 +460,7 @@ macro_rules! impl_chest_helper_methods {
 
                 let sound = if block
                     .id
-                    .has_tag(pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
+                    .has_tag(&pumpkin_data::tag::Block::MINECRAFT_COPPER_CHESTS)
                 {
                     $crate::block::blocks::chests::CopperChestBlock::get_hinge_sound(block, open)
                 } else if open {

@@ -31,7 +31,7 @@ impl ChorusPlantFeature {
         }
         let below = pos.down().0;
         let below_id = GenerationCache::get_block_state(chunk, &below).to_block_id();
-        if !below_id.has_tag(tag::Block::MINECRAFT_SUPPORTS_CHORUS_PLANT) {
+        if !below_id.has_tag(&tag::Block::MINECRAFT_SUPPORTS_CHORUS_PLANT) {
             return false;
         }
 
@@ -79,7 +79,7 @@ fn set_chorus_plant<T: GenerationCache>(chunk: &mut T, pos: &BlockPos) {
 
     let plant_id = Block::CHORUS_PLANT.id;
     let flower_id = Block::CHORUS_FLOWER.id;
-    let supports = tag::Block::MINECRAFT_SUPPORTS_CHORUS_PLANT;
+    let supports = &tag::Block::MINECRAFT_SUPPORTS_CHORUS_PLANT;
 
     let props = BrownMushroomBlockLikeProperties {
         down: down_id == plant_id || down_id == flower_id || down_id.has_tag(supports),

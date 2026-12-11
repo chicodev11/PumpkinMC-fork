@@ -56,8 +56,8 @@ impl FreezeTopLayerFeature {
                     // only forms snow where block light is below 10).
                     if top_raw.to_state().is_air()
                         && !below.to_state().is_air()
-                        && !below_block.has_tag(tag::Block::MINECRAFT_CANNOT_SUPPORT_SNOW_LAYER)
-                        && (below_block.has_tag(tag::Block::MINECRAFT_SUPPORT_OVERRIDE_SNOW_LAYER)
+                        && !below_block.has_tag(&tag::Block::MINECRAFT_CANNOT_SUPPORT_SNOW_LAYER)
+                        && (below_block.has_tag(&tag::Block::MINECRAFT_SUPPORT_OVERRIDE_SNOW_LAYER)
                             || is_top_face_full(below.to_state())
                             || is_full_snow_layer(below))
                         && block_light_at(chunk, x, y, z) < 10

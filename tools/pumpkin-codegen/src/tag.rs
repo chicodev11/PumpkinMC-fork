@@ -143,10 +143,12 @@ fn load_datapack_registry_ids(dir: &std::path::Path) -> BTreeMap<String, u16> {
     id_map
 }
 
-fn load_datapack_tags(
-    data_dir: &std::path::Path,
-) -> BTreeMap<String, BTreeMap<String, Vec<String>>> {
-    let mut raw_categories: BTreeMap<String, BTreeMap<String, Vec<String>>> = BTreeMap::new();
+/// The values of each tag by category.
+type TagCategories = BTreeMap<String, BTreeMap<String, Vec<String>>>;
+
+/// The tags with their nested tags resolved, and as the files have them.
+fn load_datapack_tags(data_dir: &std::path::Path) -> (TagCategories, TagCategories) {
+    let mut raw_categories = TagCategories::new();
 
     fn walk_namespace_tags(
         dir: &std::path::Path,
@@ -284,7 +286,7 @@ fn load_datapack_tags(
         resolved_categories.insert(cat.clone(), cat_resolved);
     }
 
-    resolved_categories
+    (resolved_categories, raw_categories)
 }
 
 /// Generates the `TokenStream` for the `Tag` type, `RegistryKey` enum, tag
@@ -372,8 +374,28 @@ pub(crate) fn build() -> TokenStream {
         let datapack_data_dir = std::path::Path::new("../../assets/datapack/data");
         let datapack_base = datapack_data_dir.join("minecraft");
 
-        let tags = load_datapack_tags(&datapack_data_dir);
+        let (tags, raw_tags) = load_datapack_tags(&datapack_data_dir);
+        let nested = raw_tags.iter().flat_map(|(category, tags)| {
+            tags.iter().filter_map(move |(name, values)| {
+                if !values.iter().any(|value| value.starts_with('#')) {
+                    return None;
+                }
+                let key = format!("{category}/{name}");
+                Some(quote! { #key => &[#(#values),*] })
+            })
+        });
+        let nested = quote! { #(#nested),* };
         let is_latest = ver_folder == "26_4";
+
+        if is_latest {
+            all_version_code.push(quote! {
+                /// The values of the tags that name other tags, by `category/tag`, as the data has
+                /// them: `Tag` has the other tags resolved.
+                pub static NESTED_TAGS: phf::Map<&'static str, &'static [&'static str]> = phf::phf_map! {
+                    #nested
+                };
+            });
+        }
 
         let mut ver_cat_match_arms = Vec::new();
         let fn_name = format_ident!("get_tags_{}", ver_ident_str);
@@ -423,11 +445,12 @@ pub(crate) fn build() -> TokenStream {
 
                 if is_latest {
                     tag_entries.push(quote! {
-                        pub const #tag_const_name: Tag = (&[#(#values),*], &[#(#ids),*]);
+                        pub static #tag_const_name: Tag = Tag::new(&[#(#values),*], &[#(#ids),*]);
                     });
                     tag_map_entries.push(quote! { #tag_name => &#key_pascal::#tag_const_name });
                 } else {
-                    tag_map_entries.push(quote! { #tag_name => &(&[#(#values),*], &[#(#ids),*]) });
+                    tag_map_entries
+                        .push(quote! { #tag_name => &Tag::new(&[#(#values),*], &[#(#ids),*]) });
                 }
             }
 
@@ -490,7 +513,7 @@ pub(crate) fn build() -> TokenStream {
     quote! {
         use pumpkin_util::version::JavaMinecraftVersion;
 
-        pub type Tag = (&'static [&'static str], &'static [u16]);
+        pub use crate::loaded_tag::{LoadedTag, Tag, get_tag, get_tags, set_loaded_tags};
 
         #registry_key_enum
 
@@ -507,12 +530,12 @@ pub(crate) fn build() -> TokenStream {
 
         #[must_use]
         pub fn get_tag_values(tag_category: RegistryKey, tag: &str) -> Option<&'static [&'static str]> {
-            get_latest_map(tag_category).get(tag).map(|t| t.0)
+            get_tag(tag_category, tag).map(Tag::values)
         }
 
         #[must_use]
         pub fn get_tag_ids(tag_category: RegistryKey, tag: &str) -> Option<&'static [u16]> {
-            get_latest_map(tag_category).get(tag).map(|t| t.1)
+            get_tag(tag_category, tag).map(Tag::ids)
         }
 
         #[must_use]
@@ -549,7 +572,7 @@ pub(crate) fn build() -> TokenStream {
 
             #[must_use]
             fn has_tag(&self, tag: &'static Tag) -> bool {
-                tag.1.contains(&self.registry_id())
+                tag.contains(self.registry_id())
             }
 
             #[must_use]

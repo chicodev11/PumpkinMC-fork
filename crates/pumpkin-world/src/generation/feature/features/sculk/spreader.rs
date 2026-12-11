@@ -55,7 +55,7 @@ pub const NON_CORNER_NEIGHBOURS: [Vector3<i32>; 18] = [
 /// Drives sculk spreading for a single patch.
 pub struct SculkSpreader {
     is_world_generation: bool,
-    replaceable_blocks: Tag,
+    replaceable_blocks: &'static Tag,
     growth_spawn_cost: i32,
     no_growth_radius: i32,
     charge_decay_rate: i32,
@@ -67,18 +67,18 @@ impl SculkSpreader {
     /// Vanilla `SculkSpreader.createLevelSpreader`, the spreader of a sculk catalyst.
     #[must_use]
     pub const fn new_level_spreader() -> Self {
-        Self::new(false, MINECRAFT_SCULK_REPLACEABLE, 10, 4, 10, 5)
+        Self::new(false, &MINECRAFT_SCULK_REPLACEABLE, 10, 4, 10, 5)
     }
 
     /// Vanilla `SculkSpreader.createWorldGenSpreader`.
     #[must_use]
     pub const fn new_world_gen_spreader() -> Self {
-        Self::new(true, MINECRAFT_SCULK_REPLACEABLE_WORLD_GEN, 50, 1, 5, 10)
+        Self::new(true, &MINECRAFT_SCULK_REPLACEABLE_WORLD_GEN, 50, 1, 5, 10)
     }
 
     const fn new(
         is_world_generation: bool,
-        replaceable_blocks: Tag,
+        replaceable_blocks: &'static Tag,
         growth_spawn_cost: i32,
         no_growth_radius: i32,
         charge_decay_rate: i32,
@@ -101,7 +101,7 @@ impl SculkSpreader {
     }
 
     #[must_use]
-    pub const fn replaceable_blocks(&self) -> Tag {
+    pub const fn replaceable_blocks(&self) -> &'static Tag {
         self.replaceable_blocks
     }
 

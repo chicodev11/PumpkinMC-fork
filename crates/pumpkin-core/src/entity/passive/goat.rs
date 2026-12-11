@@ -152,7 +152,10 @@ impl GoatEntity {
         let mut random =
             rand::rngs::SmallRng::seed_from_u64(self.get_entity().entity_uuid.as_u64_pair().0);
         let mut horn = ItemStack::new(1, &Item::GOAT_HORN);
-        if let Some(instrument) = horns.0.get(random.random_range(0..horns.0.len())) {
+        if let Some(instrument) = horns
+            .values()
+            .get(random.random_range(0..horns.values().len()))
+        {
             horn.set_data_component(InstrumentImpl {
                 instrument: format!("minecraft:{instrument}").into(),
             });

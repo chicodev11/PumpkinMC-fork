@@ -400,7 +400,7 @@ pub fn value_to_block_predicate(v: &Value) -> TokenStream {
             return quote! {
                 BlockPredicate::MatchingBlockTag(MatchingBlockTagPredicate {
                     offset: OffsetBlocksBlockPredicate { offset: None },
-                    tag: pumpkin_data::tag::Block::#tag_ident,
+                    tag: &pumpkin_data::tag::Block::#tag_ident,
                 })
             };
         }
@@ -447,7 +447,7 @@ pub fn value_to_block_predicate(v: &Value) -> TokenStream {
             quote! {
                 BlockPredicate::MatchingBlockTag(MatchingBlockTagPredicate {
                     offset: #offset,
-                    tag: pumpkin_data::tag::Block::#tag_ident,
+                    tag: &pumpkin_data::tag::Block::#tag_ident,
                 })
             }
         }

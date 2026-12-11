@@ -4,7 +4,7 @@ use pumpkin_data::{
 };
 
 pub struct TagMatchRuleTest {
-    pub tag: tag::Tag,
+    pub tag: &'static tag::Tag,
 }
 
 impl TagMatchRuleTest {

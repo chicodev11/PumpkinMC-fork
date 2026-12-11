@@ -219,7 +219,7 @@ impl LargeSpeleothem {
                     } else if has_been_out_of_stone
                         && state
                             .to_block_id()
-                            .has_tag(tag::Block::MINECRAFT_BASE_STONE_OVERWORLD)
+                            .has_tag(&tag::Block::MINECRAFT_BASE_STONE_OVERWORLD)
                     {
                         break;
                     }

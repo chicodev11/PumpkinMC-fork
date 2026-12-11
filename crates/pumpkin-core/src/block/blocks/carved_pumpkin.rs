@@ -138,7 +138,7 @@ fn find_copper_golem_pattern(world: &World, origin: &BlockPos) -> Option<CopperG
                 ] {
                     let copper = pumpkin.offset(direction.to_offset());
                     let body = world.get_block(&copper);
-                    if body.id.has_tag(pumpkin_data::tag::Block::MINECRAFT_COPPER) {
+                    if body.id.has_tag(&pumpkin_data::tag::Block::MINECRAFT_COPPER) {
                         return Some(CopperGolemPattern { pumpkin, copper });
                     }
                 }

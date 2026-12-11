@@ -37,7 +37,7 @@ impl CreakingHeartTreeDecorator {
             for dir in BlockDirection::all() {
                 let neighbor = pos.offset(dir.to_offset());
                 let block_id = GenerationCache::get_block_state(chunk, &neighbor.0).to_block_id();
-                if !block_id.has_tag(tag::Block::MINECRAFT_LOGS) {
+                if !block_id.has_tag(&tag::Block::MINECRAFT_LOGS) {
                     all_logs = false;
                     break;
                 }

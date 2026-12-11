@@ -380,6 +380,6 @@ fn is_lava<T: GenerationCache>(chunk: &T, pos: BlockPos) -> bool {
 fn can_be_adjacent_to_water<T: GenerationCache>(chunk: &T, pos: BlockPos) -> bool {
     GenerationCache::get_block_state(chunk, &pos.0)
         .to_block_id()
-        .has_tag(tag::Block::MINECRAFT_BASE_STONE_OVERWORLD)
+        .has_tag(&tag::Block::MINECRAFT_BASE_STONE_OVERWORLD)
         || is_water_at(chunk, pos)
 }

@@ -344,7 +344,7 @@ fn is_valid_vibration<U: VibrationUser + ?Sized>(
     event: GameEvent,
     context: &GameEventContext<'_>,
 ) -> bool {
-    if !user.listenable_events().0.contains(&event.name()) {
+    if !user.listenable_events().values().contains(&event.name()) {
         return false;
     }
     let Some(source) = context.source_entity else {
@@ -355,7 +355,7 @@ fn is_valid_vibration<U: VibrationUser + ?Sized>(
     }
     if source.is_stepping_carefully()
         && tag::GameEvent::MINECRAFT_IGNORE_VIBRATIONS_SNEAKING
-            .0
+            .values()
             .contains(&event.name())
     {
         if user.can_trigger_avoid_vibration()

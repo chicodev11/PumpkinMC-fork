@@ -30,7 +30,7 @@ impl NetherForestVegetationFeature {
 
         if !below_state
             .to_block_id()
-            .has_tag(tag::Block::MINECRAFT_NYLIUM)
+            .has_tag(&tag::Block::MINECRAFT_NYLIUM)
         {
             return false;
         }
