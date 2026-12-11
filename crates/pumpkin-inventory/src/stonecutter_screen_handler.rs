@@ -21,6 +21,7 @@ use pumpkin_data::screen::WindowType;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_protocol::codec::recipe::DynamicRecipe;
+use pumpkin_protocol::codec::recipe::OwnedRecipeIngredient;
 use pumpkin_protocol::java::server::play::SlotActionType;
 
 pub struct StonecutterRecipeChoice {
@@ -29,19 +30,19 @@ pub struct StonecutterRecipeChoice {
     pub components: &'static [(DataComponent, &'static dyn DataComponentImpl)],
     /// A plugin result with its own components; used instead of `result_id` when set.
     pub stack: Option<ItemStack>,
-    /// A plugin's exact ingredient. The option is still listed for any stack of the item (the
+    /// A plugin's exact or custom ingredient. The option is still listed for any stack of the item (the
     /// client lists it that way, so indexes stay in step) but only crafts for a match.
-    pub exact_input: Option<ItemStack>,
+    pub exact_input: Option<OwnedRecipeIngredient>,
     /// The recipe id, learned when the result is taken.
     pub recipe_id: Option<String>,
 }
 
 impl StonecutterRecipeChoice {
-    /// The result for `input`, or empty when an exact ingredient does not match it.
+    /// The result for `input`, or empty when an exact or custom ingredient does not match it.
     #[must_use]
     pub fn assemble_for(&self, input: &ItemStack) -> ItemStack {
         if let Some(expected) = &self.exact_input
-            && !expected.are_items_and_components_equal(input)
+            && !expected.match_stack(input)
         {
             return ItemStack::EMPTY.clone();
         }
@@ -97,12 +98,11 @@ pub fn get_stonecutter_recipes(
             if let DynamicRecipe::Stonecutting(r) = dynamic
                 && r.ingredient.match_item(item)
             {
-                let exact_input = match &r.ingredient {
-                    pumpkin_protocol::codec::recipe::OwnedRecipeIngredient::Exact(stack) => {
-                        Some(stack.0.clone())
-                    }
-                    _ => None,
-                };
+                let exact_input = matches!(
+                    r.ingredient,
+                    OwnedRecipeIngredient::Exact(_) | OwnedRecipeIngredient::Custom(_)
+                )
+                .then(|| r.ingredient.clone());
                 results.push(StonecutterRecipeChoice {
                     recipe_id: Some(r.recipe_id),
                     stack: r.result.stack.map(|stack| stack.0),

@@ -12,6 +12,7 @@ use crate::window_property::PropertyDelegate;
 
 use crate::inventory::Inventory;
 use crate::inventory::SimpleInventory;
+use pumpkin_data::custom_item::RecipeSubstitutes;
 use pumpkin_data::data_component_impl::{ProvidesTrimMaterialImpl, TrimImpl};
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
@@ -260,7 +261,7 @@ impl SmithingTableScreenHandler {
         template: &ItemStack,
         base: &ItemStack,
         addition: &ItemStack,
-        substitutes: &[Vec<&'static Item>; 3],
+        substitutes: &[RecipeSubstitutes; 3],
     ) -> Option<ItemStack> {
         if let Some(recipe) = RECIPES_SMITHING_TRANSFORM.iter().find(|recipe| {
             recipe
@@ -332,7 +333,7 @@ impl SmithingTableScreenHandler {
         template: &ItemStack,
         base: &ItemStack,
         addition: &ItemStack,
-        substitutes: &[Vec<&'static Item>; 3],
+        substitutes: &[RecipeSubstitutes; 3],
     ) -> Option<String> {
         if let Some(recipe) = RECIPES_SMITHING_TRIM.iter().find(|recipe| {
             recipe
@@ -398,7 +399,7 @@ impl SmithingTableScreenHandler {
         }
 
         // The stacks' own recipes win over those a custom item only fits as a stand-in.
-        let find = |substitutes: &[Vec<&'static Item>; 3]| {
+        let find = |substitutes: &[RecipeSubstitutes; 3]| {
             let result = self.find_transform_result(
                 &template_stack,
                 &base_stack,
@@ -412,13 +413,11 @@ impl SmithingTableScreenHandler {
             };
             (result, pattern)
         };
-        let mut found = find(&<[Vec<&'static Item>; 3]>::default());
-        if matches!(found, (None, None)) {
-            let substitutes = [&template_stack, &base_stack, &addition_stack]
-                .map(pumpkin_data::custom_item::recipe_substitutes);
-            if substitutes.iter().any(|items| !items.is_empty()) {
-                found = find(&substitutes);
-            }
+        let substitutes = [&template_stack, &base_stack, &addition_stack]
+            .map(pumpkin_data::custom_item::recipe_substitutes);
+        let mut found = find(&substitutes.each_ref().map(RecipeSubstitutes::own));
+        if matches!(found, (None, None)) && substitutes.iter().any(|s| !s.items.is_empty()) {
+            found = find(&substitutes);
         }
         let (transformed, pattern) = found;
 

@@ -401,6 +401,16 @@ fn try_place_powder_snow(
     Some(target_pos)
 }
 
+/// Vanilla `LiquidBlockContainer.canPlaceLiquid` for a block that can be waterlogged: not a
+/// double slab, and a barrier only for a creative player.
+fn can_place_water_in(block: &Block, state: &BlockState, player: Option<&Player>) -> bool {
+    block.is_waterloggable()
+        && !block.is_waterlogged(state.id)
+        && !crate::block::fluid::physics::is_double_slab(state.id)
+        && (block.id != Block::BARRIER.id
+            || player.is_some_and(|player| player.gamemode.load() == GameMode::Creative))
+}
+
 fn try_place_liquid(
     world: &Arc<World>,
     item: &Item,
@@ -418,8 +428,7 @@ fn try_place_liquid(
 
     let (block, state) = world.get_block_and_state(&pos);
     let is_water = *bucket_content(item) == Fluid::WATER;
-    let can_waterlog_clicked =
-        is_water && !is_sneaking && block.is_waterloggable() && !block.is_waterlogged(state.id);
+    let can_waterlog_clicked = is_water && !is_sneaking && can_place_water_in(block, state, player);
 
     let place_pos = if can_waterlog_clicked {
         pos
@@ -428,9 +437,7 @@ fn try_place_liquid(
     };
 
     let (target_block, target_state) = world.get_block_and_state(&place_pos);
-    let can_waterlog_target = is_water
-        && target_block.is_waterloggable()
-        && !target_block.is_waterlogged(target_state.id);
+    let can_waterlog_target = is_water && can_place_water_in(target_block, target_state, player);
     let can_replace_target = target_state.is_air()
         || target_state.is_liquid()
         || can_be_replaced_by_fluid(target_block, target_state);

@@ -339,6 +339,18 @@ impl HostEntity for PluginHostState {
         }))
     }
 
+    fn get_projectile_owner(
+        &mut self,
+        entity: Resource<Entity>,
+    ) -> wasmtime::Result<Option<crate::pumpkin::plugin::uuid::Uuid>> {
+        use crate::uuid::UuidExt;
+        Ok(self
+            .get(&entity)?
+            .get_projectile_owner()
+            .and_then(|owner| owner.uuid())
+            .map(|uuid| crate::pumpkin::plugin::uuid::Uuid::to_wit(&uuid)))
+    }
+
     fn is_leashed(&mut self, entity: Resource<Entity>) -> wasmtime::Result<bool> {
         Ok(self.get(&entity)?.get_entity().is_leashed())
     }

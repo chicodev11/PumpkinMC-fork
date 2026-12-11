@@ -701,6 +701,15 @@ impl Server {
         worlds.iter().find(|w| self.world_key(w) == key).cloned()
     }
 
+    /// The world with this name (`world_nether`, see [`World::plugin_name`]) or dimension id.
+    pub fn world_by_name(&self, name: &str) -> Option<Arc<World>> {
+        let worlds = self.worlds.load();
+        worlds
+            .iter()
+            .find(|w| w.plugin_name() == name || w.dimension.minecraft_name == name)
+            .cloned()
+    }
+
     pub fn create_world(self: &Arc<Self>, name: String, dimension: Dimension) -> Arc<World> {
         self.create_world_with_generator(name, dimension, None)
     }
@@ -718,7 +727,10 @@ impl Server {
             let worlds = self.worlds.load();
             let world = worlds
                 .iter()
-                .find(|w| w.get_world_name() == name && w.dimension == dimension)
+                .find(|w| {
+                    (w.get_world_name() == name || w.plugin_name() == name)
+                        && w.dimension == dimension
+                })
                 .cloned();
             if let Some(world) = world {
                 return world;
@@ -778,10 +790,8 @@ impl Server {
 
     pub async fn unload_world(&self, name: &str) -> Result<(), String> {
         let worlds = self.worlds.load();
-        let world_to_unload = worlds
-            .iter()
-            .find(|w| w.get_world_name() == name || w.dimension.minecraft_name == name)
-            .cloned()
+        let world_to_unload = self
+            .world_by_name(name)
             .ok_or_else(|| format!("World '{name}' not found"))?;
 
         if let Some(first_world) = worlds.first()
@@ -833,7 +843,7 @@ impl Server {
     }
 
     /// Whether a plugin created the world, with a folder, a clock and weather of its own.
-    fn has_own_folder(&self, world: &World) -> bool {
+    pub(crate) fn has_own_folder(&self, world: &World) -> bool {
         world.level.level_folder.root_folder != self.basic_config.get_world_path()
     }
 

@@ -98,13 +98,17 @@ pub enum Ingredient {
     OneOf(Vec<String>),
     /// The same item with the same components, count ignored (Paper `ExactChoice`).
     Exact(ItemStack),
+    /// A custom item by its id, also worn, enchanted or renamed.
+    Custom(String),
 }
 
 impl PartialEq for Ingredient {
     /// Exact ingredients are equal only when they hold the same stack handle.
     fn eq(&self, other: &Self) -> bool {
         match (self, other) {
-            (Self::Item(a), Self::Item(b)) | (Self::Tag(a), Self::Tag(b)) => a == b,
+            (Self::Item(a), Self::Item(b))
+            | (Self::Tag(a), Self::Tag(b))
+            | (Self::Custom(a), Self::Custom(b)) => a == b,
             (Self::OneOf(a), Self::OneOf(b)) => a == b,
             (Self::Exact(a), Self::Exact(b)) => a.handle() == b.handle(),
             _ => false,
@@ -182,6 +186,12 @@ impl Ingredient {
     pub const fn exact(stack: ItemStack) -> Self {
         Self::Exact(stack)
     }
+
+    /// Creates an ingredient that accepts the custom item registered under `id`, also worn,
+    /// enchanted or renamed.
+    pub fn custom(id: impl Into<String>) -> Self {
+        Self::Custom(id.into())
+    }
 }
 
 impl From<ItemStack> for Ingredient {
@@ -255,6 +265,7 @@ impl From<Ingredient> for WitIngredient {
             Ingredient::Tag(tag) => Self::Tag(tag),
             Ingredient::OneOf(items) => Self::OneOf(items),
             Ingredient::Exact(stack) => Self::Exact(stack),
+            Ingredient::Custom(id) => Self::Custom(id),
         }
     }
 }
@@ -266,6 +277,7 @@ impl From<WitIngredient> for Ingredient {
             WitIngredient::Tag(tag) => Self::Tag(tag),
             WitIngredient::OneOf(items) => Self::OneOf(items),
             WitIngredient::Exact(stack) => Self::Exact(stack),
+            WitIngredient::Custom(id) => Self::Custom(id),
         }
     }
 }

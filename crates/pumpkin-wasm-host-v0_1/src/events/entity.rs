@@ -1468,12 +1468,21 @@ impl ToFromWasmEvent for ProjectileHitEvent {
         }
     }
 
-    fn from_wasm_event(event: Event, _state: &mut PluginHostState) -> Self {
+    fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
             Event::ProjectileHitEvent(data) => Self {
                 entity_id: data.entity_id,
                 hit_position: from_wasm_position(data.hit_position),
                 hit_entity_id: data.hit_entity_id,
+                // This API version gives no world.
+                world: state
+                    .server
+                    .as_ref()
+                    .and_then(|server| server.worlds.load().first().cloned())
+                    .expect("no world is loaded"),
+                hit_block: None,
+                hit_block_face: None,
+                shooter: None,
                 cancelled: data.cancelled,
             },
             _ => panic!("unexpected event type"),

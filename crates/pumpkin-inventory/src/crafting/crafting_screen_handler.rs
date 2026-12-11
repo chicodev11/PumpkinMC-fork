@@ -14,6 +14,7 @@
 //! - Transmute recipes (upgrading items)
 //! - Special recipes (like decorated pots)
 
+use pumpkin_data::custom_item::RecipeSubstitutes;
 use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::DataComponentImpl;
 use std::any::Any;
@@ -726,7 +727,7 @@ fn recipe_matches(
     top_y: usize,
     count: usize,
     inventory: &dyn RecipeInputInventory,
-    substitutes: &[Vec<&'static Item>],
+    substitutes: &[RecipeSubstitutes],
 ) -> Option<RecipeResult> {
     match recipe {
         GenericRecipe::Vanilla(CraftingRecipeTypes::CraftingShaped {
@@ -1060,12 +1061,12 @@ pub fn match_crafting_recipe(
     };
 
     // A custom item's own recipes win over those it only fits as a stand-in for another item.
-    let no_substitutes = vec![Vec::new(); inventory.size()];
     let substitutes: Vec<_> = (0..inventory.size())
         .map(|slot| pumpkin_data::custom_item::recipe_substitutes(&inventory.get_stack(slot)))
         .collect();
+    let no_substitutes: Vec<_> = substitutes.iter().map(RecipeSubstitutes::own).collect();
     let dynamic = provider.map_or_else(Vec::new, RecipeProvider::get_dynamic_recipes);
-    let passes = 1 + usize::from(substitutes.iter().any(|items| !items.is_empty()));
+    let passes = 1 + usize::from(substitutes.iter().any(|s| !s.items.is_empty()));
     for substitutes in [&no_substitutes, &substitutes].into_iter().take(passes) {
         for (index, recipe) in RECIPES_CRAFTING.iter().enumerate() {
             if let Some(result) = recipe_matches(

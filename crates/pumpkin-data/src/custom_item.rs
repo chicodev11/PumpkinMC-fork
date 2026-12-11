@@ -96,7 +96,33 @@ pub enum CraftingRemainder {
 struct RecipeRule {
     template: ItemStack,
     remainder: Option<CraftingRemainder>,
-    substitutes: Vec<&'static Item>,
+    substitutes: RecipeSubstitutes,
+}
+
+/// What a stack counts as in recipes besides, or instead of, its own item.
+#[derive(Clone, Default)]
+pub struct RecipeSubstitutes {
+    /// The vanilla items it also counts as.
+    pub items: Vec<&'static Item>,
+    /// It does not count as its own item: only as `items`, and where a recipe names the custom
+    /// item itself.
+    pub only: bool,
+}
+
+impl RecipeSubstitutes {
+    /// The same without the items, for the pass that tries a stack's own recipes first.
+    #[must_use]
+    pub const fn own(&self) -> Self {
+        Self {
+            items: Vec::new(),
+            only: self.only,
+        }
+    }
+
+    /// Whether `matches` takes the stack's own item or one it stands in for.
+    pub fn any(&self, item: &Item, matches: impl Fn(&Item) -> bool) -> bool {
+        (!self.only && matches(item)) || self.items.iter().any(|item| matches(item))
+    }
 }
 
 static RULES: RwLock<BTreeMap<String, RecipeRule>> = RwLock::new(BTreeMap::new());
@@ -114,10 +140,10 @@ fn edit_rule(id: &str, change: impl FnOnce(&mut RecipeRule)) -> Result<(), Strin
     let rule = rules.entry(id.to_string()).or_insert_with(|| RecipeRule {
         template,
         remainder: None,
-        substitutes: Vec::new(),
+        substitutes: RecipeSubstitutes::default(),
     });
     change(rule);
-    if rule.remainder.is_none() && rule.substitutes.is_empty() {
+    if rule.remainder.is_none() && rule.substitutes.items.is_empty() && !rule.substitutes.only {
         rules.remove(id);
     }
     ANY_RULE.store(!rules.is_empty(), std::sync::atomic::Ordering::Release);
@@ -133,8 +159,9 @@ pub fn set_crafting_remainder(
     edit_rule(id, |rule| rule.remainder = remainder)
 }
 
-/// Makes the custom item `id` count as each of `items` in recipes (an empty list: none).
-pub fn set_recipe_substitutes(id: &str, items: &[String]) -> Result<(), String> {
+/// Makes the custom item `id` count as each of `items` in recipes (an empty list: none), and
+/// with `only` no longer as its own vanilla item.
+pub fn set_recipe_substitutes(id: &str, items: &[String], only: bool) -> Result<(), String> {
     let items = items
         .iter()
         .map(|item| {
@@ -142,7 +169,9 @@ pub fn set_recipe_substitutes(id: &str, items: &[String]) -> Result<(), String> 
                 .ok_or_else(|| format!("unknown item `{item}`"))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    edit_rule(id, |rule| rule.substitutes = items)
+    edit_rule(id, |rule| {
+        rule.substitutes = RecipeSubstitutes { items, only };
+    })
 }
 
 /// Whether `actual` holds everything in `expected` (vanilla `NbtUtils.compareNbt`, lists whole).
@@ -201,11 +230,12 @@ pub fn crafting_remainder(stack: &ItemStack) -> Option<CraftingRemainder> {
     with_rule(stack, |rule| rule.remainder.clone())
 }
 
-/// The vanilla items `stack` also counts as in recipes.
+/// What `stack` counts as in recipes.
 #[must_use]
-pub fn recipe_substitutes(stack: &ItemStack) -> Vec<&'static Item> {
+pub fn recipe_substitutes(stack: &ItemStack) -> RecipeSubstitutes {
     with_rule(stack, |rule| {
-        (!rule.substitutes.is_empty()).then(|| rule.substitutes.clone())
+        (rule.substitutes.only || !rule.substitutes.items.is_empty())
+            .then(|| rule.substitutes.clone())
     })
     .unwrap_or_default()
 }
@@ -219,8 +249,8 @@ impl RecipeIngredientTypes {
 
     /// Like [`Self::match_stack`], with the stack's [`recipe_substitutes`] already looked up.
     #[must_use]
-    pub fn match_item_or(&self, item: &Item, substitutes: &[&'static Item]) -> bool {
-        self.match_item(item) || substitutes.iter().any(|item| self.match_item(item))
+    pub fn match_item_or(&self, item: &Item, substitutes: &RecipeSubstitutes) -> bool {
+        substitutes.any(item, |item| self.match_item(item))
     }
 }
 
@@ -321,10 +351,17 @@ mod tests {
         stack.set_data_component(CustomDataImpl::new(data));
         assert!(!oak.match_stack(&stack));
 
-        assert!(set_recipe_substitutes("pumpkin_test:plank", &["nope".to_string()]).is_err());
-        set_recipe_substitutes("pumpkin_test:plank", &["minecraft:oak_planks".to_string()])
-            .unwrap();
+        assert!(
+            set_recipe_substitutes("pumpkin_test:plank", &["nope".to_string()], false).is_err()
+        );
+        let planks = ["minecraft:oak_planks".to_string()];
+        let paper = RecipeIngredientTypes::Simple("minecraft:paper");
+        set_recipe_substitutes("pumpkin_test:plank", &planks, true).unwrap();
         assert!(oak.match_stack(&stack));
+        assert!(!paper.match_stack(&stack));
+        set_recipe_substitutes("pumpkin_test:plank", &planks, false).unwrap();
+        assert!(oak.match_stack(&stack));
+        assert!(paper.match_stack(&stack));
         assert!(!oak.match_stack(&ItemStack::new(1, &Item::PAPER)));
 
         assert!(stack.crafting_remainder().is_none());

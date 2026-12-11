@@ -774,7 +774,7 @@ impl pumpkin::plugin::sounds::Host for PluginHostState {}
 
 impl pumpkin::plugin::world::HostWorld for PluginHostState {
     fn get_id(&mut self, world: Resource<World>) -> wasmtime::Result<String> {
-        Ok(self.get(&world)?.get_world_name().to_string())
+        Ok(self.get(&world)?.plugin_name().to_string())
     }
 
     fn get_uuid(
@@ -2036,7 +2036,7 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
     }
 
     fn get_name(&mut self, world: Resource<World>) -> wasmtime::Result<String> {
-        Ok(self.get(&world)?.get_world_name().to_string())
+        Ok(self.get(&world)?.plugin_name().to_string())
     }
 
     fn set_custom_data(

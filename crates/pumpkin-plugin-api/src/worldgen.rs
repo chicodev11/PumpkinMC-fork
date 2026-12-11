@@ -155,6 +155,20 @@ impl ChunkBuffer {
     pub fn get_block_relative(&self, x: i32, y: i32, z: i32) -> Option<u16> {
         self.inner.get_block_relative(x, y, z)
     }
+
+    /// The id of the biome at a block relative to this chunk's corner (`minecraft:plains`,
+    /// custom biomes too), with the reach of [`Self::set_block_relative`].
+    #[must_use]
+    pub fn get_biome_name(&self, x: i32, y: i32, z: i32) -> Option<String> {
+        self.inner.get_biome_name(x, y, z)
+    }
+
+    /// The name of the world being generated (`World::get_name`). Known to populators; `None`
+    /// in the phases of a world's own generator, which runs for the worlds it was set on.
+    #[must_use]
+    pub fn get_world_name(&self) -> Option<String> {
+        self.inner.get_world_name()
+    }
 }
 
 /// Trait for implementing custom world generation logic in plugins.

@@ -228,7 +228,7 @@ pub enum HitOutcome {
     Hit,
     /// The target turned the projectile away instead.
     Deflected,
-    /// The block was gone by the time the projectile got there.
+    /// The block was gone by the time the projectile got there, or a plugin cancelled the hit.
     Ignored,
 }
 
@@ -282,8 +282,44 @@ pub fn hit_target_or_deflect_self(
             }
         }
     }
+    if hit_cancelled(projectile, &hit, &world) {
+        return HitOutcome::Ignored;
+    }
     on_hit(projectile, hit, server);
     HitOutcome::Hit
+}
+
+/// Fires the `ProjectileHitEvent`; returns whether a plugin cancelled the hit.
+fn hit_cancelled(projectile: &dyn EntityBase, hit: &ProjectileHit, world: &Arc<World>) -> bool {
+    let (hit_block, hit_block_face, hit_entity_id) = match hit {
+        ProjectileHit::Block {
+            pos,
+            face,
+            world_border,
+            ..
+        } => (
+            (!world_border).then_some(*pos),
+            (!world_border).then_some(*face),
+            None,
+        ),
+        ProjectileHit::Entity { entity, .. } => (None, None, Some(entity.get_entity().entity_id)),
+    };
+    world
+        .plugin_event(
+            || crate::plugin::api::events::entity::projectile_hit::ProjectileHitEvent {
+                entity_id: projectile.get_entity().entity_id,
+                hit_position: hit.hit_pos(),
+                hit_entity_id,
+                world: world.clone(),
+                hit_block,
+                hit_block_face,
+                shooter: projectile
+                    .get_projectile_owner()
+                    .and_then(|owner| owner.uuid()),
+                cancelled: false,
+            },
+        )
+        .is_some_and(|event| event.cancelled)
 }
 
 fn on_hit(projectile: &dyn EntityBase, hit: ProjectileHit, server: &Server) {

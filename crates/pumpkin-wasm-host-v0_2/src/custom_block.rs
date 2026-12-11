@@ -343,9 +343,10 @@ impl Host for PluginHostState {
         &mut self,
         id: String,
         items: Vec<String>,
+        only: bool,
     ) -> wasmtime::Result<Result<(), String>> {
         Ok(pumpkin_data::custom_item::set_recipe_substitutes(
-            &id, &items,
+            &id, &items, only,
         ))
     }
 

@@ -22,6 +22,10 @@ interface recipe {
         /// The same item with the same components (custom data, item model ...); the count is
         /// ignored. Paper `RecipeChoice.ExactChoice`, for plugin items that share a vanilla item.
         exact(item-stack),
+        /// A custom item by its id (`register-item`): the same vanilla item holding the
+        /// registered custom data, as `set-crafting-remainder` tells stacks apart. A worn,
+        /// enchanted or renamed one still fits. Not for brewing.
+        custom(string),
     }
 
     /// Represents a shaped crafting recipe.

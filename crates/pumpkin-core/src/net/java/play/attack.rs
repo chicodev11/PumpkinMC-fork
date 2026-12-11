@@ -12,11 +12,6 @@ impl JavaClient {
         let player_entity = &player.get_entity();
         let world = player_entity.world.load_full();
 
-        let config = &server.advanced_config.pvp;
-        if !config.enabled {
-            return;
-        }
-
         if entity_id.0 == player.entity_id() {
             self.try_kick(&TextComponent::translate_cross(
                 translation::java::MULTIPLAYER_DISCONNECT_INVALID_ENTITY_ATTACKED,
@@ -50,7 +45,24 @@ impl JavaClient {
         if !player.can_interact_with_entity(target.as_ref(), 3.0) {
             return;
         }
+        // Since 26.1 an attack has a packet of its own, but plugins get the same event.
+        let mut event = PlayerInteractEntityEvent::new(
+            player,
+            Arc::clone(&target),
+            ActionType::Attack,
+            None,
+            player_entity.is_sneaking(),
+        );
+        server.plugin_manager.fire_blocking(server, &mut event);
+        // A collider is only a box: the plugin handles the hit.
+        if event.cancelled || event.collider.is_some() {
+            return;
+        }
         if let Some(player_victim) = &player_target {
+            let config = &server.advanced_config.pvp;
+            if !config.enabled {
+                return;
+            }
             if player_victim.living_entity.health.load() <= 0.0 {
                 return;
             }
@@ -63,6 +75,6 @@ impl JavaClient {
                 return;
             }
         }
-        player.attack(&target);
+        player.attack(&event.target);
     }
 }

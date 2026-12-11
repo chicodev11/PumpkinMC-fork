@@ -274,6 +274,8 @@ pub struct World {
     handling_tick: std::sync::atomic::AtomicBool,
     /// The level key, cached once the world is registered (see [`World::level_key`]).
     level_key: std::sync::OnceLock<&'static str>,
+    /// See [`Self::plugin_name`].
+    plugin_name: std::sync::OnceLock<String>,
     /// The type of dimension the world is in.
     pub dimension: Dimension,
     pub sea_level: i32,
@@ -594,6 +596,7 @@ impl World {
             level_time: Arc::new(std::sync::Mutex::new(LevelTime::new())),
             handling_tick: std::sync::atomic::AtomicBool::new(false),
             level_key: std::sync::OnceLock::new(),
+            plugin_name: std::sync::OnceLock::new(),
             dimension,
             weather: std::sync::Mutex::new(Weather::new()),
             sleep_status: std::sync::Mutex::new((0, 0)),
@@ -955,7 +958,32 @@ impl World {
             .unwrap_or_default()
     }
 
-    /// Get the world folder name (e.g., `world`, `world_nether`, `world_the_end`).
+    /// The name plugins know the world by, like Bukkit's: `world`, `world_nether` and
+    /// `world_the_end` for the default worlds, which share a folder, and the folder name for
+    /// the others.
+    pub fn plugin_name(&self) -> &str {
+        if let Some(name) = self.plugin_name.get() {
+            return name;
+        }
+        let folder = self.get_world_name();
+        let Some(server) = self.server.upgrade() else {
+            return folder;
+        };
+        self.plugin_name.get_or_init(|| {
+            let dimension = self.dimension.minecraft_name;
+            if server.has_own_folder(self) || dimension == Dimension::OVERWORLD.minecraft_name {
+                folder.to_string()
+            } else {
+                let path = dimension.rsplit(':').next().unwrap_or(dimension);
+                format!(
+                    "{folder}_{}",
+                    path.strip_prefix("the_nether").map_or(path, |_| "nether")
+                )
+            }
+        })
+    }
+
+    /// Get the name of the folder the world is saved in, the same for every default world.
     /// Falls back to "world" if the name cannot be determined.
     pub fn get_world_name(&self) -> &str {
         self.level
@@ -6883,6 +6911,13 @@ impl World {
             && let Some(entity) = self.get_block_entity(position)
         {
             self.remove_replaced_block_entity(entity, position, flags);
+        } else if is_new_block
+            && old_block.default_state.is_air()
+            && let Some(entity) = self.get_block_entity(position)
+        {
+            // Left from a custom block that is no longer registered: its position loads as air,
+            // and the data waits for the block to come back.
+            self.remove_replaced_block_entity(entity, position, flags);
         } else if replaced_block_state_id != block_state_id
             && pumpkin_data::custom_block::is_custom_block(new_block.id)
             && let Some(entity) = self.get_block_entity(position)
@@ -9760,7 +9795,7 @@ pub struct WorldPortal(pub Arc<World>);
 // Pure Beauty :cap:
 impl WorldPortalExt for WorldPortal {
     fn world_name(&self) -> &str {
-        self.0.get_world_name()
+        self.0.plugin_name()
     }
 
     fn can_place_at(

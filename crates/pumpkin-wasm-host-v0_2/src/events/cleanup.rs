@@ -620,7 +620,9 @@ pub fn cleanup_event(event: &Event, state: &mut PluginHostState) {
                 cleanup_item_stack(state, res);
             }
         }
-        Event::ProjectileHitEvent(_) => {}
+        Event::ProjectileHitEvent(data) => {
+            cleanup_world(state, &data.target_world);
+        }
         Event::ProjectileLaunchEvent(data) => {
             for stack in [&data.item, &data.weapon].into_iter().flatten() {
                 cleanup_item_stack(state, stack);

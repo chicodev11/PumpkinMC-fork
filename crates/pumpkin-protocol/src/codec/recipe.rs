@@ -12,6 +12,9 @@ pub enum OwnedRecipeIngredient {
     /// Paper `RecipeChoice.ExactChoice`: the same item with the same components (count
     /// ignored), for plugin items that share a vanilla item.
     Exact(RecipeStack),
+    /// A custom item by its id: the same vanilla item holding the registered custom data,
+    /// whatever its other components are (worn, enchanted or renamed).
+    Custom(String),
 }
 
 /// An item stack held by a plugin recipe (an exact ingredient or a result with components).
@@ -35,6 +38,9 @@ impl OwnedRecipeIngredient {
     pub fn match_item(&self, item: &Item) -> bool {
         match self {
             Self::Exact(stack) => stack.0.item.id == item.id,
+            Self::Custom(id) => {
+                pumpkin_data::custom_item::get(id).is_some_and(|stack| stack.item.id == item.id)
+            }
             Self::Simple(id) => {
                 let name = format!("minecraft:{}", item.registry_key);
                 name == *id
@@ -56,12 +62,16 @@ impl OwnedRecipeIngredient {
 
     /// Matches a whole stack that also counts as each of `substitutes`.
     #[must_use]
-    pub fn match_stack_or(&self, stack: &ItemStack, substitutes: &[&'static Item]) -> bool {
+    pub fn match_stack_or(
+        &self,
+        stack: &ItemStack,
+        substitutes: &pumpkin_data::custom_item::RecipeSubstitutes,
+    ) -> bool {
         match self {
             Self::Exact(expected) => expected.0.are_items_and_components_equal(stack),
-            _ => {
-                self.match_item(stack.item) || substitutes.iter().any(|item| self.match_item(item))
-            }
+            Self::Custom(id) => pumpkin_data::custom_item::get(id)
+                .is_some_and(|custom| pumpkin_data::custom_item::is_made_from(stack, &custom)),
+            _ => substitutes.any(stack.item, |item| self.match_item(item)),
         }
     }
 
@@ -73,6 +83,7 @@ impl OwnedRecipeIngredient {
                 Item::from_registry_key(id.strip_prefix("minecraft:").unwrap_or(id))
             }
             Self::Exact(stack) => Some(stack.0.item),
+            Self::Custom(id) => pumpkin_data::custom_item::get(id).map(|stack| stack.item),
             Self::Tagged(_) | Self::OneOf(_) => None,
         }
     }

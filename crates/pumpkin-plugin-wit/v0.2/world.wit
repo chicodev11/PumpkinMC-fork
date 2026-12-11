@@ -498,6 +498,9 @@ interface %world {
         get-spawn-reason: func() -> option<string>;
         /// Paper `getOrigin`: where the entity was first added to a world, and that world's UUID.
         get-origin: func() -> option<tuple<position, uuid>>;
+        /// The entity that shot this projectile (Bukkit `getShooter`), also when it is gone. None
+        /// for other entities and projectiles without one.
+        get-projectile-owner: func() -> option<uuid>;
         /// Paper `getLeashHolder`.
         get-leash-holder: func() -> option<entity>;
         /// Paper `setLeashHolder`: attaches a leash to `holder` (fires the leash event), or
@@ -1153,7 +1156,7 @@ interface %world {
 
     /// Represents a Minecraft world (dimension).
     resource %world {
-        /// Returns the unique identifier of this world.
+        /// Returns the unique identifier of this world, the same as `get-name`.
         get-id: func() -> string;
 
         /// Returns the unique UUID of this world.
@@ -1560,7 +1563,8 @@ interface %world {
         /// The NBT must contain a valid "id" field (e.g. "minecraft:chest").
         set-block-entity-nbt: func(pos: block-pos, nbt-data: list<u8>) -> result<_, string>;
 
-        /// Returns the name of this world (e.g. "world", "world_nether", "arena_1").
+        /// Returns the name of this world (e.g. "world", "world_nether", "world_the_end",
+        /// "arena_1").
         get-name: func() -> string;
 
         /// Saves all chunk data, block entities, and entities for this world to disk.

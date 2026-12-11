@@ -1188,6 +1188,7 @@ impl ToFromWasmEvent for CrafterCraftEvent {
             block_pos: to_wasm_block_position(self.block_pos),
             target_world,
             result,
+            recipe_id: self.recipe_id.clone(),
             cancelled: self.cancelled,
         })
     }

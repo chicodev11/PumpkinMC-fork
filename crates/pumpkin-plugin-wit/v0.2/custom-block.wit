@@ -506,8 +506,9 @@ interface custom-block {
     /// smithing recipes that ask for them or a tag holding them. Recipes that take the stack
     /// itself are tried first. Not for special recipes (dyeing, banners, fireworks) nor the
     /// stonecutter, whose recipe list clients work out alone. An empty list clears it. Fails for
-    /// an unknown id or item.
-    set-recipe-substitute: func(id: string, items: list<string>) -> result<_, string>;
+    /// an unknown id or item. With `only` it no longer counts as its own vanilla item there:
+    /// just as `items`, and in recipes that name it with `exact` or `custom`.
+    set-recipe-substitute: func(id: string, items: list<string>, only: bool) -> result<_, string>;
 
     /// What Bedrock players see for a custom item. The stack size, durability, armour slot and
     /// points, food, cooldown, glint and bow use come from the registered stack.

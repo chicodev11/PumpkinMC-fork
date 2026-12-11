@@ -332,6 +332,9 @@ fn check_ingredient(ingredient: &OwnedRecipeIngredient) -> Result<(), String> {
     match ingredient {
         OwnedRecipeIngredient::Simple(id) => check(id),
         OwnedRecipeIngredient::OneOf(ids) => ids.iter().try_for_each(|id| check(id)),
+        OwnedRecipeIngredient::Custom(id) => pumpkin_data::custom_item::get(id)
+            .map(|_| ())
+            .ok_or_else(|| format!("unknown custom item '{id}'")),
         _ => Ok(()),
     }
 }
@@ -357,6 +360,7 @@ async fn owned_ingredient(
         WitIngredient::Item(id) => OwnedRecipeIngredient::Simple(id),
         WitIngredient::Tag(tag) => OwnedRecipeIngredient::Tagged(tag),
         WitIngredient::OneOf(items) => OwnedRecipeIngredient::OneOf(items),
+        WitIngredient::Custom(id) => OwnedRecipeIngredient::Custom(id),
         WitIngredient::Exact(stack) => {
             OwnedRecipeIngredient::Exact(RecipeStack(take_stack(accessor, stack).await?))
         }

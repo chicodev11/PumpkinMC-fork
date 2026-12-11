@@ -1178,6 +1178,13 @@ fn write_dynamic_ingredient_slot_display(
         crate::codec::recipe::OwnedRecipeIngredient::Exact(stack) => {
             write_full_stack_slot_display(write, &stack.0, version)?;
         }
+        crate::codec::recipe::OwnedRecipeIngredient::Custom(id) => {
+            if let Some(stack) = pumpkin_data::custom_item::get(id) {
+                write_full_stack_slot_display(write, &stack, version)?;
+            } else {
+                write_empty_slot_display(write, version)?;
+            }
+        }
     }
     Ok(())
 }
@@ -1236,6 +1243,11 @@ fn write_dynamic_ingredient_holderset(
             // The client matches ingredients by item; components are checked by the server.
             write.write_var_int(&VarInt(2))?;
             write.write_var_int(&VarInt(i32::from(stack.0.item.id)))?;
+        }
+        crate::codec::recipe::OwnedRecipeIngredient::Custom(id) => {
+            let item = pumpkin_data::custom_item::get(id).map_or(0, |stack| stack.item.id);
+            write.write_var_int(&VarInt(2))?;
+            write.write_var_int(&VarInt(i32::from(item)))?;
         }
     }
     Ok(())
@@ -1641,6 +1653,10 @@ fn owned_ingredient_items(
             .map(|item| item.id)
             .collect(),
         OwnedRecipeIngredient::Exact(stack) => vec![stack.0.item.id],
+        OwnedRecipeIngredient::Custom(id) => pumpkin_data::custom_item::get(id)
+            .map(|stack| stack.item.id)
+            .into_iter()
+            .collect(),
     }
 }
 

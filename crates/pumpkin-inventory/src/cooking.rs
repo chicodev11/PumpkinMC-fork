@@ -71,9 +71,9 @@ pub fn find_cooking_recipe(input: &ItemStack, kind: CookingRecipeKind) -> Option
         return None;
     }
     // A custom item's own recipe wins over one it only fits as a stand-in for another item.
-    find_cooking_recipe_for(input, &[], &kind).or_else(|| {
-        let substitutes = pumpkin_data::custom_item::recipe_substitutes(input);
-        (!substitutes.is_empty())
+    let substitutes = pumpkin_data::custom_item::recipe_substitutes(input);
+    find_cooking_recipe_for(input, &substitutes.own(), &kind).or_else(|| {
+        (!substitutes.items.is_empty())
             .then(|| find_cooking_recipe_for(input, &substitutes, &kind))
             .flatten()
     })
@@ -81,7 +81,7 @@ pub fn find_cooking_recipe(input: &ItemStack, kind: CookingRecipeKind) -> Option
 
 fn find_cooking_recipe_for(
     input: &ItemStack,
-    substitutes: &[&'static Item],
+    substitutes: &pumpkin_data::custom_item::RecipeSubstitutes,
     kind: &CookingRecipeKind,
 ) -> Option<CookingMatch> {
     let dynamic = DYNAMIC_COOKING

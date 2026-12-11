@@ -860,10 +860,18 @@ interface event {
         cancelled: bool
     }
 
+    /// Any projectile hits an entity or block, before the hit does anything. Cancelling it makes
+    /// the projectile go on as if nothing was hit.
     record projectile-hit-event-data {
         entity-id: s32,
         hit-position: position,
         hit-entity-id: option<s32>,
+        target-world: %world,
+        /// The block that was hit and its side; none for an entity or the world border.
+        hit-block: option<block-pos>,
+        hit-block-face: option<block-direction>,
+        /// The entity that shot it.
+        shooter: option<uuid>,
         cancelled: bool
     }
 
@@ -2722,6 +2730,8 @@ interface event {
         block-pos: block-pos,
         target-world: %world,
         %result: item-stack,
+        /// The id of the recipe that matched.
+        recipe-id: string,
         cancelled: bool
     }
 

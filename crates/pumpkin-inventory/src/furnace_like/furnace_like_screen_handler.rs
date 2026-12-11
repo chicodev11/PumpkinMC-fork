@@ -110,10 +110,9 @@ impl FurnaceLikeScreenHandler {
 
     #[must_use]
     pub fn can_smelt(&self, item_stack: &ItemStack) -> bool {
-        can_smelt_item(item_stack.item, self.window_type)
-            || pumpkin_data::custom_item::recipe_substitutes(item_stack)
-                .iter()
-                .any(|item| can_smelt_item(item, self.window_type))
+        pumpkin_data::custom_item::recipe_substitutes(item_stack).any(item_stack.item, |item| {
+            can_smelt_item(item, self.window_type)
+        })
     }
 
     #[must_use]

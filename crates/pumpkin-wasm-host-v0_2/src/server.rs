@@ -282,24 +282,14 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
         let server = self.require_server()?;
 
         Ok(server
-            .worlds
-            .load()
-            .iter()
-            .find(|world| world.get_world_name() == name || world.dimension.minecraft_name == name)
-            .map(|world| {
-                self.add(world.clone())
-                    .expect("failed to add world resource")
-            }))
+            .world_by_name(&name)
+            .map(|world| self.add(world).expect("failed to add world resource")))
     }
 
     fn has_world(&mut self, _rep: Resource<Server>, name: String) -> wasmtime::Result<bool> {
         let server = self.require_server()?;
 
-        Ok(server
-            .worlds
-            .load()
-            .iter()
-            .any(|world| world.get_world_name() == name || world.dimension.minecraft_name == name))
+        Ok(server.world_by_name(&name).is_some())
     }
 
     fn get_players_in_world(

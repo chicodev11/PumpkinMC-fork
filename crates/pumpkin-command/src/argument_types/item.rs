@@ -124,7 +124,10 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for ItemStackArgumentType 
         // Custom (plugin) item ids: a vanilla item with the plugin's components.
         if let Some(mut stack) = pumpkin_data::custom_item::get(raw_id) {
             if reader.peek() == Some('[') {
-                stack.patch.extend(read_components(reader)?);
+                for (id, value) in read_components(reader)? {
+                    stack.patch.retain(|(existing, _)| *existing != id);
+                    stack.patch.push((id, value));
+                }
             }
             return Ok(stack);
         }

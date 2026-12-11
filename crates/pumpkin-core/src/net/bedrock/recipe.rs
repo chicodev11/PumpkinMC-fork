@@ -183,6 +183,10 @@ fn owned_ingredient_options(ingredient: &OwnedRecipeIngredient) -> Vec<ItemDescr
         OwnedRecipeIngredient::Exact(stack) => item_descriptor(stack.0.item.registry_key)
             .into_iter()
             .collect(),
+        OwnedRecipeIngredient::Custom(id) => pumpkin_data::custom_item::get(id)
+            .and_then(|stack| item_descriptor(stack.item.registry_key))
+            .into_iter()
+            .collect(),
     }
 }
 
