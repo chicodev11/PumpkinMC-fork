@@ -11,6 +11,13 @@ replaceables = "replaceables"
 convertable = "convertable"
 # Chunk-loss message
 Welp = "Welp"
+# Loop indices next to ix in the shulker collider
+iy = "iy"
+iz = "iz"
+# Vanilla stronghold corridor piece id (minecraft:shs)
+shs = "shs"
+# Datapack test function for `return run`
+retrun = "retrun"
 
 [default.extend-identifiers]
 # Vanilla method names
@@ -18,3 +25,5 @@ areMergable = "areMergable"
 isMergable = "isMergable"
 combineWithNeigbour = "combineWithNeigbour"
 matchesStickyCritera = "matchesStickyCritera"
+# Vanilla Aquifer constant, misspelled by Mojang
+FLOWING_UPDATE_SIMULARITY = "FLOWING_UPDATE_SIMULARITY"
