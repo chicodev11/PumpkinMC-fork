@@ -1197,6 +1197,18 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         false
     }
 
+    /// Blocks this entity passes through for now (vanilla `MinecartCollisionContext`).
+    fn ignored_block_collisions(&self) -> [Option<BlockPos>; 2] {
+        [None; 2]
+    }
+
+    /// The path since the last call of a cart with the new movement, `None` for anything else.
+    fn take_minecart_steps(
+        &self,
+    ) -> Option<Vec<pumpkin_protocol::java::client::play::MinecartStep>> {
+        None
+    }
+
     /// Vanilla `AbstractBoat.canVehicleCollide` movers (boats, minecarts) are also stopped by
     /// pushable entities, not only by ones that can be collided with.
     fn collides_with_pushables(&self) -> bool {

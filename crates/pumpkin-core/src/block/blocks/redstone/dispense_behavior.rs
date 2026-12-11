@@ -1290,6 +1290,7 @@ fn place_minecart(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseRe
         entity_type,
     )));
     apply_entity_variant(item, minecart.as_ref(), None);
+    minecart.adjust_to_placement();
     ctx.world.spawn_entity(minecart);
     item.decrement(1);
     DispenseResult::Success

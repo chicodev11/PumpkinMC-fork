@@ -21,9 +21,9 @@ use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_protocol::codec::var_long::VarLong;
 use pumpkin_protocol::codec::var_ulong::VarULong;
 use pumpkin_protocol::java::client::play::{
-    CEntityPositionSync, CEntityVelocity, CHeadRot, CRemoveEntities, CSetEntityMetadata,
-    CSetEquipment, CSetPassengers, CUpdateEntityPos, CUpdateEntityPosRot, CUpdateEntityRot,
-    Metadata,
+    CEntityPositionSync, CEntityVelocity, CHeadRot, CMoveMinecartAlongTrack, CRemoveEntities,
+    CSetEntityMetadata, CSetEquipment, CSetPassengers, CUpdateEntityPos, CUpdateEntityPosRot,
+    CUpdateEntityRot, Metadata, MinecartStep,
 };
 use pumpkin_protocol::java::movement::{
     CEntityPositionSyncSteps, CMoveEntityPosRotSteps, CMoveEntityPosSteps, DeltaStep, PositionStep,
@@ -291,6 +291,11 @@ impl TrackedEntity {
                 entity.last_sent_pos.store(pos);
                 entity.send_dirty_entity_data();
                 self.was_riding.store(true, Relaxed);
+            } else if let Some(steps) = self.entity.take_minecart_steps() {
+                self.send_minecart_steps(entity, steps, rot_changed, world);
+                entity.last_sent_yaw.store(yaw, Relaxed);
+                entity.last_sent_pitch.store(pitch, Relaxed);
+                entity.last_sent_pos.store(pos);
             } else {
                 self.teleport_delay.fetch_add(1, Relaxed);
                 let path = self.get_position_path(pos, needs_sync);
@@ -355,6 +360,39 @@ impl TrackedEntity {
         if entity.sync_velocity.swap(false, Ordering::SeqCst) {
             self.send_motion(entity, world);
         }
+    }
+
+    /// Vanilla `ServerEntity.handleMinecartPosRot`: the path of a cart with the new movement.
+    fn send_minecart_steps(
+        &self,
+        entity: &Entity,
+        mut steps: Vec<MinecartStep>,
+        rot_changed: bool,
+        world: &World,
+    ) {
+        entity.send_dirty_entity_data();
+        if steps.is_empty() {
+            let pos = entity.pos.load();
+            let velocity = entity.velocity.load();
+            let moved = (pos - entity.last_sent_pos.load()).length_squared() >= 7.629_394_531_25e-6
+                || self.tick_count.load(Relaxed).is_multiple_of(60);
+            let velocity_changed =
+                (velocity - entity.last_sent_velocity.load()).length_squared() > 1.0e-7;
+            if !moved && !rot_changed && !velocity_changed {
+                return;
+            }
+            steps.push(MinecartStep {
+                position: pos,
+                movement: velocity,
+                yaw: entity.yaw.load(),
+                pitch: entity.pitch.load(),
+                weight: 1.0,
+            });
+        }
+        self.send_to_tracking_players(
+            &CMoveMinecartAlongTrack::new(VarInt(self.entity_id), &steps),
+            world,
+        );
     }
 
     /// Vanilla `SteppedInterpolationTracker.updateTracking`.

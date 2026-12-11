@@ -92,6 +92,10 @@ impl ItemBehaviour for MinecartItem {
             minecart_entity.as_ref(),
             Some(player),
         );
+        minecart_entity.adjust_to_placement();
+        if minecart_entity.placement_blocked() {
+            return BlockActionResult::Fail;
+        }
         world.spawn_entity(minecart_entity);
         world.emit_game_event(GameEvent::EntityPlace.name(), pos);
         item.decrement_unless_creative(player.gamemode.load(), 1);

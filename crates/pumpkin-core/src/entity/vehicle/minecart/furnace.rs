@@ -63,7 +63,7 @@ impl FurnaceMinecart {
         &self,
         entity: &Entity,
         velocity: Vector3<f64>,
-        has_passengers: bool,
+        slowdown_factor: f64,
     ) -> Vector3<f64> {
         let in_water = entity.touching_water.load(Ordering::Relaxed);
         let mut push = self.push.load();
@@ -98,8 +98,7 @@ impl FurnaceMinecart {
         } else {
             velocity.multiply(0.98, 0.0, 0.98)
         };
-        let factor = if has_passengers { 0.997 } else { 0.96 };
-        let slowed = next.multiply(factor, 0.0, factor);
+        let slowed = next.multiply(slowdown_factor, 0.0, slowdown_factor);
         if in_water {
             slowed.multiply(0.95, 0.95, 0.95)
         } else {
