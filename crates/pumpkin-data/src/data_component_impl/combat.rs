@@ -783,6 +783,9 @@ impl DataComponentImpl for EquippableImpl {
 #[derive(Clone, Debug, PartialEq)]
 pub struct RepairableImpl {
     pub items: IDSet<Item>,
+    /// Ids of custom (plugin) items that repair it too. Clients do not know them, so they are
+    /// neither sent nor hashed. Always empty when `items` is a tag.
+    pub custom_items: Cow<'static, [String]>,
 }
 
 impl Hash for RepairableImpl {
@@ -797,29 +800,63 @@ impl RepairableImpl {
         if repair_item.is_empty() {
             return false;
         }
-        match &self.items {
-            IDSet::Tag(tag) => repair_item.item.is_tagged_with(tag).unwrap_or(false),
-            IDSet::IDs(items) => items.iter().any(|item| item.id == repair_item.item.id),
-        }
+        self.items.contains(repair_item.item)
+            || self.custom_items.iter().any(|id| {
+                crate::custom_item::get(id).is_some_and(|template| {
+                    crate::custom_item::is_made_from(repair_item, &template)
+                })
+            })
     }
 
     pub fn read_data(data: &NbtTag) -> Option<Self> {
-        if let NbtTag::Compound(c) = data {
-            let items_tag = c.get("items")?;
-            let items = IDSet::read(items_tag)?;
-            Some(Self { items })
-        } else if let Some(items) = IDSet::read(data) {
-            Some(Self { items })
-        } else {
-            None
+        let data = match data {
+            NbtTag::Compound(compound) => compound.get("items")?,
+            other => other,
+        };
+        // The custom item may be registered later, so any id outside `minecraft` is kept.
+        let custom = |tag: &NbtTag| match tag {
+            NbtTag::String(id)
+                if !id.starts_with('#')
+                    && id
+                        .split_once(':')
+                        .is_some_and(|(namespace, _)| namespace != "minecraft") =>
+            {
+                Some(id.to_string())
+            }
+            _ => None,
+        };
+        if let Some(id) = custom(data) {
+            return Some(Self {
+                items: IDSet::IDs(Cow::Borrowed(&[])),
+                custom_items: Cow::Owned(vec![id]),
+            });
         }
+        let custom_items = match data {
+            NbtTag::List(tags) => tags.iter().filter_map(custom).collect(),
+            _ => Vec::new(),
+        };
+        Some(Self {
+            items: IDSet::read(data)?,
+            custom_items: Cow::Owned(custom_items),
+        })
     }
 }
 
 impl DataComponentImpl for RepairableImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        self.items.write(&mut compound, "items");
+        match &self.items {
+            IDSet::IDs(items) if !self.custom_items.is_empty() => {
+                let ids = items
+                    .iter()
+                    .map(|item| item.registry_key.to_string())
+                    .chain(self.custom_items.iter().cloned())
+                    .map(|id| NbtTag::String(id.into()))
+                    .collect();
+                compound.put_list("items", ids);
+            }
+            items => items.write(&mut compound, "items"),
+        }
         NbtTag::Compound(compound)
     }
 

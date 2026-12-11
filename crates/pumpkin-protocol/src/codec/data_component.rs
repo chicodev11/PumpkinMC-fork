@@ -955,6 +955,7 @@ impl DataComponentCodec<Self> for RepairableImpl {
     fn deserialize(seq: &mut impl NetworkReadExt) -> Result<Self, ReadingError> {
         Ok(Self {
             items: deserialize_idset(seq)?,
+            custom_items: Cow::Borrowed(&[]),
         })
     }
 }

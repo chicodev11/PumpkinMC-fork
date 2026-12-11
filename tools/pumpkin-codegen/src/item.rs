@@ -1211,7 +1211,7 @@ impl ToTokens for ItemComponents {
                     });
                 }
             }
-            tokens.extend(quote! { (Repairable, &RepairableImpl { items: #items_tokens }), });
+            tokens.extend(quote! { (Repairable, &RepairableImpl { items: #items_tokens, custom_items: Cow::Borrowed(&[]) }), });
         }
         if let Some(sign_back) = &self.sign_text_back {
             let sign_tokens = sign_text_tokens(sign_back, quote! { SignTextBackImpl });

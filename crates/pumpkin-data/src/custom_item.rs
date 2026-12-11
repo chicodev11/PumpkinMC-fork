@@ -373,4 +373,37 @@ mod tests {
         assert!(remove_client_view("pumpkin_test:id", "ruby"));
         assert!(client_view(&real).is_none());
     }
+
+    #[test]
+    fn repairable_keeps_and_matches_custom_items() {
+        use crate::data_component_impl::{DataComponentImpl, RepairableImpl};
+        let id = "pumpkin_test:repair_ruby";
+        let mut items = NbtCompound::new();
+        items.put_string("items", id.to_string());
+        let repairable = RepairableImpl::read_data(&NbtTag::Compound(items)).unwrap();
+
+        let mut ruby = ItemStack::new(1, &Item::PAPER);
+        ruby.set_custom_name("Ruby".to_string());
+        assert!(
+            !repairable.is_valid_repair_item(&ruby),
+            "not registered yet"
+        );
+        register(id, ruby.clone()).unwrap();
+        assert!(repairable.is_valid_repair_item(&ruby));
+        assert!(!repairable.is_valid_repair_item(&ItemStack::new(1, &Item::PAPER)));
+        unregister(id);
+
+        let mixed = NbtTag::List(vec![
+            NbtTag::String("minecraft:iron_ingot".into()),
+            NbtTag::String(id.into()),
+        ]);
+        let mixed = RepairableImpl::read_data(&mixed).unwrap();
+        assert!(mixed.is_valid_repair_item(&ItemStack::new(1, &Item::IRON_INGOT)));
+        let again = RepairableImpl::read_data(&mixed.write_data()).unwrap();
+        assert_eq!(mixed.custom_items, again.custom_items);
+        assert!(again.is_valid_repair_item(&ItemStack::new(1, &Item::IRON_INGOT)));
+
+        let unknown = NbtTag::String("minecraft:no_such_item".into());
+        assert!(RepairableImpl::read_data(&unknown).is_none());
+    }
 }

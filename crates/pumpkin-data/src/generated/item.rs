@@ -18676,6 +18676,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_chain_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -18791,6 +18792,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_chain_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -18906,6 +18908,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_chain_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -19021,6 +19024,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_chain_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -26087,6 +26091,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:copper_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -26348,6 +26353,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_copper_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -26682,6 +26688,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_copper_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -27105,6 +27112,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_copper_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -27237,6 +27245,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:copper_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -27610,6 +27619,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_copper_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -27988,6 +27998,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:copper_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -28120,6 +28131,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:copper_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -28282,6 +28294,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:copper_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -28413,6 +28426,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:copper_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -38344,6 +38358,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:diamond_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -38532,6 +38547,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_diamond_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -38647,6 +38663,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_diamond_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -38762,6 +38779,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_diamond_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -38894,6 +38912,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:diamond_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -39115,6 +39134,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_diamond_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -39420,6 +39440,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:diamond_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -39552,6 +39573,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:diamond_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -39714,6 +39736,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:diamond_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -39845,6 +39868,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:diamond_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -41712,6 +41736,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::IDs(Cow::Borrowed(&[&Self::PHANTOM_MEMBRANE])),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -48903,6 +48928,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:gold_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -49018,6 +49044,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_gold_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -49224,6 +49251,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_gold_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -49412,6 +49440,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_gold_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -49544,6 +49573,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:gold_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -49765,6 +49795,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_gold_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -49997,6 +50028,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:gold_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -50129,6 +50161,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:gold_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -50291,6 +50324,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:gold_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -50422,6 +50456,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:gold_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -57095,6 +57130,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:iron_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -57356,6 +57392,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_iron_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -57544,6 +57581,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_iron_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -57812,6 +57850,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_iron_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -57944,6 +57983,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:iron_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -58244,6 +58284,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_iron_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -58622,6 +58663,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:iron_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -58754,6 +58796,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:iron_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -58916,6 +58959,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:iron_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -59047,6 +59091,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:iron_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -62188,6 +62233,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_leather_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -62303,6 +62349,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_leather_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -62418,6 +62465,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_leather_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -62639,6 +62687,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_leather_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -68409,6 +68458,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::IDs(Cow::Borrowed(&[&Self::BREEZE_ROD])),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -77403,6 +77453,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:netherite_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -77611,6 +77662,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_netherite_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -77740,6 +77792,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_netherite_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -77869,6 +77922,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_netherite_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -78007,6 +78061,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:netherite_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -78341,6 +78396,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_netherite_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -78593,6 +78649,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:netherite_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -78810,6 +78867,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:netherite_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -78978,6 +79036,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:netherite_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -79115,6 +79174,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:netherite_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -106861,6 +106921,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:wooden_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -113363,6 +113424,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:stone_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -113860,6 +113922,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:stone_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -113986,6 +114049,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:stone_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -114191,6 +114255,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:stone_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -114426,6 +114491,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:stone_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -114630,6 +114696,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:stone_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -121805,6 +121872,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_turtle_helmet")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -132690,6 +132758,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:repairs_wolf_armor")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -132913,6 +132982,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:wooden_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -133056,6 +133126,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:wooden_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -133193,6 +133264,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:wooden_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -133336,6 +133408,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:wooden_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -133509,6 +133582,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:wooden_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
@@ -133651,6 +133725,7 @@ impl Item {
                 Repairable,
                 &RepairableImpl {
                     items: IDSet::Tag(Cow::Borrowed("minecraft:wooden_tool_materials")),
+                    custom_items: Cow::Borrowed(&[]),
                 },
             ),
             (
