@@ -1412,8 +1412,8 @@ impl LivingEntity {
         }
     }
 
-    /// Convenience helper to mutate an attribute instance. Automatically inserts
-    /// a new instance populated from the registry base if needed.
+    /// Changes an attribute instance. Like `AttributeMap.getInstance`, attributes the entity type
+    /// doesn't have are left out.
     pub fn update_attribute<F: FnOnce(&mut AttributeInstance)>(
         &self,
         attribute: &Attributes,
@@ -1423,31 +1423,10 @@ impl LivingEntity {
             .attributes
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-        let inst = map.entry(attribute.id).or_insert_with(|| {
-            let base = self
-                .entity
-                .entity_type
-                .attributes
-                .iter()
-                .find(|a| a.0.id == attribute.id)
-                .map_or_else(
-                    || {
-                        tracing::debug!(
-                            "Entity type {} has no base value for attribute {}; falling back to default {}",
-                            self.entity.entity_type.resource_name,
-                            attribute.name,
-                            attribute.default_value,
-                        );
-                        attribute.default_value
-                    },
-                    |a| a.1,
-                );
-            AttributeInstance::new(base)
-        });
-
-        f(inst);
-        inst.mark_dirty();
+        if let Some(inst) = map.get_mut(&attribute.id) {
+            f(inst);
+            inst.mark_dirty();
+        }
     }
 
     /// Queues every existing attribute for the next `refresh_dirty_attributes`, for a client that
@@ -1670,21 +1649,9 @@ impl LivingEntity {
         true
     }
 
-    /// Update or insert the base value for an attribute on this entity.
-    /// If the attribute doesn't exist locally yet, it will be inserted.
+    /// Sets the base value of an attribute the entity type has.
     pub fn set_attribute_base(&self, attribute: &Attributes, new_base: f64) {
-        let mut map = self
-            .attributes
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(inst) = map.get_mut(&attribute.id) {
-            inst.base_value = new_base;
-            inst.mark_dirty();
-        } else {
-            let ai = AttributeInstance::new(new_base);
-            ai.mark_dirty();
-            map.insert(attribute.id, ai);
-        }
+        self.update_attribute(attribute, |inst| inst.base_value = new_base);
     }
 
     pub fn reset_effects_and_attributes(&self) {
@@ -7363,7 +7330,15 @@ mod ai_step_tests {
         let world = world(&folder);
         let mob = probe(world.clone(), Arc::new(AtomicUsize::new(0)));
         let living = &mob.mob.living_entity;
-        living.set_attribute_base(&Attributes::FLYING_SPEED, 0.8);
+        // Bats have no flying speed.
+        living
+            .attributes
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(
+                Attributes::FLYING_SPEED.id,
+                crate::entity::attributes::AttributeInstance::new(0.8),
+            );
         living.movement_input.store(Vector3::new(0.3, 0.25, 0.0));
         let mut control = FlyingMoveControl::new(20, true);
         control.set_wanted_position(0.0, 65.0, 8.0, 0.5);

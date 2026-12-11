@@ -229,18 +229,10 @@ pub fn apply_attributes(living: &LivingEntity, packed: &[NbtTag]) {
         }) else {
             continue;
         };
-        // Vanilla `AttributeMap.apply` goes through `getInstance`, creating missing instances.
-        let instance = attributes.entry(attribute.id).or_insert_with(|| {
-            let base = living
-                .entity
-                .entity_type
-                .attributes
-                .iter()
-                .find(|(known, _)| known.id == attribute.id)
-                .map_or(attribute.default_value, |(_, base)| *base);
-            AttributeInstance::new(base)
-        });
-        instance.apply(packed);
+        // `AttributeMap.apply`
+        if let Some(instance) = attributes.get_mut(&attribute.id) {
+            instance.apply(packed);
+        }
     }
 }
 
@@ -315,6 +307,15 @@ fn build_attribute_properties(
     let mut be_attributes: Vec<BeAttribute> = Vec::with_capacity(attributes.len());
 
     for attribute in attributes {
+        // The client has no instance for attributes the entity type lacks.
+        let has_instance = living
+            .attributes
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .contains_key(&attribute.id);
+        if !has_instance {
+            continue;
+        }
         let base_value = living.get_attribute_base(&attribute);
         let effective_value = living.get_attribute_value(&attribute);
 

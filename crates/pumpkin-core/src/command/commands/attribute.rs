@@ -163,10 +163,10 @@ impl CommandExecutor for BaseSetExecutor {
                     TextComponent::text(value.to_string()),
                 ],
             ),
-            true,
+            false,
         );
 
-        Ok(value as i32)
+        Ok(1)
     }
 }
 
@@ -193,7 +193,14 @@ impl CommandExecutor for BaseResetExecutor {
             ));
         }
 
-        let default_val = attribute.default_value;
+        // `AttributeSupplier.getBaseValue`
+        let default_val = living
+            .entity
+            .entity_type
+            .attributes
+            .iter()
+            .find(|(known, _)| known.id == attribute.id)
+            .map_or(attribute.default_value, |(_, base)| *base);
         living.set_attribute_base(&attribute, default_val);
         crate::entity::attributes::send_attribute_updates_for_living(
             living,
@@ -210,10 +217,10 @@ impl CommandExecutor for BaseResetExecutor {
                     TextComponent::text(default_val.to_string()),
                 ],
             ),
-            true,
+            false,
         );
 
-        Ok(default_val as i32)
+        Ok(1)
     }
 }
 
@@ -276,7 +283,7 @@ impl CommandExecutor for ModifierAddExecutor {
                     target.get_name(),
                 ],
             ),
-            true,
+            false,
         );
 
         Ok(1)
@@ -338,7 +345,7 @@ impl CommandExecutor for ModifierRemoveExecutor {
                     target.get_name(),
                 ],
             ),
-            true,
+            false,
         );
 
         Ok(1)
