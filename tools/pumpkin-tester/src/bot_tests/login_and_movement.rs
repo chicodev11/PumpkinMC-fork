@@ -4,9 +4,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use pumpkin_core::server::Server;
-use pumpkin_data::dimension::Dimension;
-use pumpkin_util::math::vector3::Vector3;
+use pumpkin_core::{server::Server, world::BlockFlags};
+use pumpkin_data::{Block, dimension::Dimension};
+use pumpkin_util::math::{position::BlockPos, vector3::Vector3};
 
 use crate::bot::{HeadlessBot, MAX_POLL_TICKS};
 
@@ -75,6 +75,12 @@ pub async fn run_login_and_movement_tests(
                 "Bots joined but the server never applied their teleport confirmation".to_string(),
             );
         }
+    }
+
+    // The spawn terrain can be in the way, and the server refuses a move into a block.
+    let feet = BlockPos::floored_v(bot1.position);
+    for pos in BlockPos::iterate(feet, feet.offset(Vector3::new(2, 1, 1))) {
+        world.set_block_state(&pos, Block::AIR.default_state.id, BlockFlags::NOTIFY_ALL);
     }
 
     let move_start = Instant::now();
