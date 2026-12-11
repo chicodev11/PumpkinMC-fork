@@ -74,14 +74,29 @@ impl WorldGenSettingsData {
     }
 }
 
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
-pub struct DimensionClock {
+/// Vanilla `ClockState`.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct ClockState {
     pub total_ticks: i64,
+    pub partial_tick: f32,
+    pub rate: f32,
+    pub paused: bool,
 }
 
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
+impl Default for ClockState {
+    fn default() -> Self {
+        Self {
+            total_ticks: 0,
+            partial_tick: 0.0,
+            rate: 1.0,
+            paused: false,
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Debug, Default)]
 pub struct WorldClocksData {
-    pub clocks: std::collections::HashMap<String, DimensionClock>,
+    pub clocks: std::collections::HashMap<String, ClockState>,
     pub data_version: i32,
 }
 
@@ -672,17 +687,28 @@ fn world_clocks_from_nbt(root: &NbtCompound) -> WorldClocksData {
         return result;
     };
 
-    result.data_version = inner.get_int("DataVersion").unwrap_or(0);
+    // Older Pumpkin versions wrote the version beside the clocks.
+    result.data_version = root
+        .get_int("DataVersion")
+        .or_else(|| inner.get_int("DataVersion"))
+        .unwrap_or(0);
 
     for (key, tag) in &inner.child_tags {
         if key.as_ref() == "DataVersion" {
             continue;
         }
         if let NbtTag::Compound(dim_compound) = tag {
-            let total_ticks = dim_compound.get_long("total_ticks").unwrap_or(0);
-            result
-                .clocks
-                .insert(key.to_string(), DimensionClock { total_ticks });
+            let state = ClockState {
+                total_ticks: dim_compound.get_long("total_ticks").unwrap_or(0),
+                partial_tick: dim_compound.get_float("partial_tick").unwrap_or(0.0),
+                // `ExtraCodecs.POSITIVE_FLOAT`
+                rate: dim_compound
+                    .get_float("rate")
+                    .filter(|rate| *rate > 0.0)
+                    .unwrap_or(1.0),
+                paused: dim_compound.get_bool("paused").unwrap_or(false),
+            };
+            result.clocks.insert(key.to_string(), state);
         }
     }
 
@@ -700,11 +726,14 @@ pub fn write_world_clocks(
     for (dim_name, clock) in &clocks.clocks {
         let mut dim_compound = NbtCompound::new();
         dim_compound.put_long("total_ticks", clock.total_ticks);
+        dim_compound.put_float("partial_tick", clock.partial_tick);
+        dim_compound.put_float("rate", clock.rate);
+        dim_compound.put_bool("paused", clock.paused);
         inner.put_compound(dim_name, dim_compound);
     }
-    inner.put_int("DataVersion", clocks.data_version);
 
     let mut root = NbtCompound::new();
+    root.put_int("DataVersion", clocks.data_version);
     root.put_compound("data", inner);
 
     let file = File::create(&path)?;

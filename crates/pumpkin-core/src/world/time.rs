@@ -1,4 +1,8 @@
+use std::sync::Arc;
+
 use pumpkin_protocol::{bedrock::client::set_time::CSetTime, java::client::play::CUpdateTime};
+
+use pumpkin_world::world_info::data_files::ClockState;
 
 use super::World;
 
@@ -74,6 +78,19 @@ impl ClockInstance {
     }
 }
 
+pub const OVERWORLD_CLOCK: &str = "minecraft:overworld";
+pub const THE_END_CLOCK: &str = "minecraft:the_end";
+
+/// Vanilla `DimensionType.defaultClock`.
+#[must_use]
+pub fn default_clock(dimension: &str) -> Option<&'static str> {
+    match dimension {
+        "minecraft:overworld" | "minecraft:overworld_caves" => Some(OVERWORLD_CLOCK),
+        "minecraft:the_end" => Some(THE_END_CLOCK),
+        _ => None,
+    }
+}
+
 /// The `world_clock` registry id of the world's clock: the End has its own, the other
 /// dimensions show the overworld's.
 #[must_use]
@@ -81,6 +98,8 @@ pub fn clock_id(world: &World) -> i32 {
     i32::from(world.dimension.minecraft_name == "minecraft:the_end")
 }
 
+/// A clock with the game time. The default worlds on one clock share it (vanilla's
+/// `ServerClockManager` is the server's); a world a plugin creates has its own.
 #[derive(Clone, Debug)]
 pub struct LevelTime {
     pub time_of_day: i64,
@@ -113,7 +132,30 @@ impl LevelTime {
         self.world_age = world_age;
     }
 
-    /// Vanilla `ServerLevel.tickTime`. Callers that emit periodic `CUpdateTime`
+    /// The time saved in the level data for `clock`.
+    #[must_use]
+    pub fn from_saved(clock: ClockState, world_age: i64) -> Self {
+        Self {
+            time_of_day: clock.total_ticks,
+            world_age,
+            partial_tick: clock.partial_tick,
+            rate: clock.rate,
+            paused: clock.paused,
+        }
+    }
+
+    /// Vanilla `ServerClockInstance.packState`.
+    #[must_use]
+    pub const fn pack_state(&self) -> ClockState {
+        ClockState {
+            total_ticks: self.time_of_day,
+            partial_tick: self.partial_tick,
+            rate: self.rate,
+            paused: self.paused,
+        }
+    }
+
+    /// Vanilla `ServerClockManager.tick` and `ServerLevel.tickTime`. Callers that emit periodic `CUpdateTime`
     /// (`forceGameTimeSynchronization`) must do so before this increment.
     pub fn tick(&mut self, advance_time: bool) {
         self.world_age += 1;
@@ -125,7 +167,23 @@ impl LevelTime {
         }
     }
 
+    /// Tells the players of every world on `world`'s clock (vanilla `broadcastAll`; players
+    /// elsewhere get this clock when they change worlds).
     pub fn send_time(&self, world: &World) {
+        let Some(server) = world.server.upgrade() else {
+            self.send_time_in(world);
+            return;
+        };
+        let worlds = server.worlds.load();
+        for other in worlds
+            .iter()
+            .filter(|other| Arc::ptr_eq(&other.level_time, &world.level_time))
+        {
+            self.send_time_in(other);
+        }
+    }
+
+    fn send_time_in(&self, world: &World) {
         let advance_time = {
             let lock = world.level_info.load();
             lock.game_rules.advance_time
@@ -270,6 +328,19 @@ mod tests {
         clock.set_paused(true);
         clock.tick();
         assert_eq!(clock.total_ticks, 4);
+    }
+
+    #[test]
+    fn saved_clock_round_trip() {
+        let saved = ClockState {
+            total_ticks: 13_000,
+            partial_tick: 0.25,
+            rate: 0.5,
+            paused: true,
+        };
+        let time = LevelTime::from_saved(saved, 77);
+        assert_eq!(time.world_age, 77);
+        assert_eq!(time.pack_state(), saved);
     }
 
     #[test]

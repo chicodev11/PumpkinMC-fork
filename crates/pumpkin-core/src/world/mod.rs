@@ -269,7 +269,7 @@ pub struct World {
     /// The world's worldborder, defining the playable area and controlling its expansion or contraction.
     pub worldborder: std::sync::Mutex<Worldborder>,
     /// The world's time, including counting ticks for weather, time cycles, and statistics.
-    pub level_time: std::sync::Mutex<LevelTime>,
+    pub level_time: Arc<std::sync::Mutex<LevelTime>>,
     /// Vanilla `ServerLevel.handlingTick`: set while the level runs its block, fluid and
     /// chunk ticks and block events.
     handling_tick: std::sync::atomic::AtomicBool,
@@ -592,7 +592,7 @@ impl World {
             island_schedule: std::sync::Mutex::default(),
             scoreboard,
             worldborder: std::sync::Mutex::new(worldborder),
-            level_time: std::sync::Mutex::new(LevelTime::new()),
+            level_time: Arc::new(std::sync::Mutex::new(LevelTime::new())),
             handling_tick: std::sync::atomic::AtomicBool::new(false),
             level_key: std::sync::OnceLock::new(),
             dimension,
@@ -1405,15 +1405,19 @@ impl World {
             _ => {}
         }
         if *rule == GameRule::AdvanceTime {
-            let level_time = self
-                .level_time
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .clone();
-            level_time.send_time(self);
-            // Bedrock clients advance the sky themselves unless `dodaylightcycle` is off.
-            if let Some(advance) = bool_value {
-                self.broadcast_bedrock_all(&crate::world::time::daylight_cycle_rule(advance));
+            // Vanilla sends every clock to every player.
+            let worlds = server
+                .as_ref()
+                .map(|server| server.worlds.load_full())
+                .unwrap_or_default();
+            for world in worlds.iter() {
+                for player in world.players.load().iter() {
+                    player.send_time(world);
+                }
+                // Bedrock clients advance the sky themselves unless `dodaylightcycle` is off.
+                if let Some(advance) = bool_value {
+                    world.broadcast_bedrock_all(&crate::world::time::daylight_cycle_rule(advance));
+                }
             }
         }
     }
@@ -2662,15 +2666,12 @@ impl World {
 
     pub fn tick_environment(self: &Arc<Self>) {
         let time_of_day = {
-            let mut level_time = self
+            // `Server::tick_clocks` moved it on for this tick already.
+            let level_time = self
                 .level_time
                 .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let advance_time = self.level_info.load().game_rules.advance_time;
-            // Vanilla `ServerLevel.tickTime`. Periodic `CUpdateTime` is
-            // `forceGameTimeSynchronization` in `Server::tick_worlds`, *before*
-            // this increment.
-            level_time.tick(advance_time);
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone();
 
             // Auto-save logic
             if level_time.world_age % 100 == 0 {

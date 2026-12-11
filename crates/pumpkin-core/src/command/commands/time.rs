@@ -20,7 +20,7 @@ use crate::command::node::{CommandExecutor, CommandExecutorResult};
 use crate::command::suggestion::provider::{SuggestionProvider, SuggestionProviderResult};
 use crate::command::suggestion::suggestions::SuggestionsBuilder;
 use crate::world::World;
-use crate::world::time::LevelTime;
+use crate::world::time::{self, LevelTime, OVERWORLD_CLOCK};
 
 const DESCRIPTION: &str = "Query or modify the world time and clocks.";
 const PERMISSION: &str = "minecraft:command.time";
@@ -63,9 +63,6 @@ const ERROR_ALREADY_SAME_RATE: CommandErrorType<2> = CommandErrorType::new(
     translation::java::COMMANDS_TIME_RATE_ALREADY_SAME,
     translation::java::COMMANDS_TIME_RATE_ALREADY_SAME,
 );
-
-const OVERWORLD_CLOCK: &str = "minecraft:overworld";
-const THE_END_CLOCK: &str = "minecraft:the_end";
 
 /// A vanilla `timeline` entry; its tracks are not needed here.
 struct Timeline {
@@ -119,13 +116,8 @@ const fn next_marker_time(total_ticks: i64, marker_ticks: i64) -> i64 {
         }
 }
 
-/// Vanilla `DimensionType.defaultClock`.
 fn default_clock(world: &World) -> Option<&'static str> {
-    match world.dimension.minecraft_name {
-        "minecraft:overworld" | "minecraft:overworld_caves" => Some(OVERWORLD_CLOCK),
-        "minecraft:the_end" => Some(THE_END_CLOCK),
-        _ => None,
-    }
+    time::default_clock(world.dimension.minecraft_name)
 }
 
 #[expect(clippy::needless_pass_by_value)]
@@ -133,8 +125,8 @@ fn text(value: impl ToString) -> TextComponent {
     TextComponent::text(value.to_string())
 }
 
-/// The clock a command acts on and the world that keeps it. Every world has its own time here,
-/// so a clock is the time of the source's world if that runs on it, else of the first one.
+/// The clock a command acts on and a world that runs on it: the source's world if it does
+/// (a plugin's world has its own clock), else the first one.
 fn get_clock(
     context: &CommandContext,
     has_clock: bool,

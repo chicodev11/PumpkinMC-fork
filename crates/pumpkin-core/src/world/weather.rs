@@ -1,5 +1,6 @@
 use super::World;
 use pumpkin_protocol::java::client::play::{CGameEvent, GameEvent};
+use pumpkin_world::world_info::data_files::WeatherData;
 use rand::RngExt;
 
 // Weather timing constants
@@ -46,6 +47,36 @@ impl Weather {
             old_rain_level: 0.0,
             thunder_level: 0.0,
             old_thunder_level: 0.0,
+        }
+    }
+
+    /// The saved weather, with the levels of vanilla `ServerLevel.prepareWeather`.
+    #[must_use]
+    pub const fn from_saved(data: &WeatherData) -> Self {
+        let mut weather = Self::new();
+        weather.clear_weather_time = data.clear_weather_time;
+        weather.rain_time = data.rain_time;
+        weather.raining = data.raining;
+        weather.thunder_time = data.thunder_time;
+        weather.thundering = data.thundering;
+        if data.raining {
+            weather.rain_level = 1.0;
+            if data.thundering {
+                weather.thunder_level = 1.0;
+            }
+        }
+        weather
+    }
+
+    #[must_use]
+    pub const fn pack(&self, data_version: i32) -> WeatherData {
+        WeatherData {
+            rain_time: self.rain_time,
+            raining: self.raining,
+            thundering: self.thundering,
+            thunder_time: self.thunder_time,
+            clear_weather_time: self.clear_weather_time,
+            data_version,
         }
     }
 

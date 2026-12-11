@@ -18,11 +18,11 @@ use crate::world_info::{
     DataPacks, MAXIMUM_SUPPORTED_LEVEL_VERSION, MAXIMUM_SUPPORTED_WORLD_DATA_VERSION,
     MINIMUM_SUPPORTED_LEVEL_VERSION, MINIMUM_SUPPORTED_WORLD_DATA_VERSION, WorldVersion,
     data_files::{
-        find_overworld_data_file, minecraft_data_dir, read_game_rules, read_wandering_trader,
-        read_weather, read_world_clocks, read_world_gen_settings, write_custom_boss_events_stub,
-        write_game_rules, write_random_sequences_stub, write_scheduled_events_stub,
-        write_scoreboard_stub, write_stopwatches_stub, write_wandering_trader, write_weather,
-        write_world_clocks, write_world_gen_settings,
+        ClockState, WeatherData, find_overworld_data_file, minecraft_data_dir, read_game_rules,
+        read_wandering_trader, read_weather, read_world_clocks, read_world_gen_settings,
+        write_custom_boss_events_stub, write_game_rules, write_random_sequences_stub,
+        write_scheduled_events_stub, write_scoreboard_stub, write_stopwatches_stub,
+        write_wandering_trader, write_weather, write_world_clocks, write_world_gen_settings,
     },
     default_data_packs,
 };
@@ -282,11 +282,33 @@ fn level_data_from_nbt(data: &NbtCompound, seed: i64) -> LevelData {
     if let Some(map_id) = data.get_int("map_id") {
         level_data.map_id = map_id;
     }
-    if let Some(day_time) = data.get_long("DayTime") {
-        level_data.day_time = day_time;
+    if let Some(game_time) = data.get_long("Time") {
+        level_data.game_time = game_time;
+    }
+    // Vanilla `DayTimeToClockFix`: the day time falls back to the game time.
+    if let Some(total_ticks) = data.get_long("DayTime").or_else(|| data.get_long("Time")) {
+        level_data.clocks.insert(
+            "minecraft:overworld".to_string(),
+            ClockState {
+                total_ticks,
+                ..ClockState::default()
+            },
+        );
     }
     if let Some(clear_weather_time) = data.get_int("clearWeatherTime") {
-        level_data.clear_weather_time = clear_weather_time;
+        level_data.weather.clear_weather_time = clear_weather_time;
+    }
+    if let Some(rain_time) = data.get_int("rainTime") {
+        level_data.weather.rain_time = rain_time;
+    }
+    if let Some(raining) = data.get_bool("raining") {
+        level_data.weather.raining = raining;
+    }
+    if let Some(thunder_time) = data.get_int("thunderTime") {
+        level_data.weather.thunder_time = thunder_time;
+    }
+    if let Some(thundering) = data.get_bool("thundering") {
+        level_data.weather.thundering = thundering;
     }
     if let Some(spawn_delay) = data.get_int("WanderingTraderSpawnDelay") {
         level_data.wandering_trader_spawn_delay = spawn_delay;
@@ -328,6 +350,7 @@ fn level_data_to_nbt(info: &LevelData, data: &mut NbtCompound) {
     data.put_byte("Difficulty", info.difficulty as i8);
     data.put_bool("DifficultyLocked", info.difficulty_locked);
     data.put_long("LastPlayed", info.last_played);
+    data.put_long("Time", info.game_time);
     data.put_string("LevelName", info.level_name.clone());
 
     // 26.2 spawn
@@ -414,16 +437,14 @@ impl WorldInfoReader for AnvilLevelInfo {
             .join("world_clocks.dat")
             .exists()
         {
-            let clocks = read_world_clocks(level_folder);
-            if let Some(overworld) = clocks.clocks.get("minecraft:overworld") {
-                level_data.day_time = overworld.total_ticks;
-            }
+            level_data
+                .clocks
+                .extend(read_world_clocks(level_folder).clocks);
         }
 
         // weather.dat
         if find_overworld_data_file(level_folder, "weather.dat").is_some() {
-            let weather = read_weather(level_folder);
-            level_data.clear_weather_time = weather.clear_weather_time;
+            level_data.weather = read_weather(level_folder);
         }
 
         if find_overworld_data_file(level_folder, "wandering_trader.dat").is_some() {
@@ -487,25 +508,20 @@ impl WorldInfoWriter for AnvilLevelInfo {
             error!("Failed to write world_gen_settings.dat: {e}");
         }
 
-        // world_clocks.dat – persist the overworld day_time; preserve other
+        // world_clocks.dat – clocks this server does not run stay as they are
         let mut clocks = read_world_clocks(level_folder);
         clocks.data_version = data_version;
-        clocks
-            .clocks
-            .entry("minecraft:overworld".to_string())
-            .and_modify(|c| c.total_ticks = info.day_time)
-            .or_insert(crate::world_info::data_files::DimensionClock {
-                total_ticks: info.day_time,
-            });
+        clocks.clocks.extend(info.clocks.clone());
 
         if let Err(e) = write_world_clocks(level_folder, &clocks) {
             error!("Failed to write world_clocks.dat: {e}");
         }
 
         // weather.dat
-        let mut weather = read_weather(level_folder);
-        weather.clear_weather_time = info.clear_weather_time;
-        weather.data_version = data_version;
+        let weather = WeatherData {
+            data_version,
+            ..info.weather.clone()
+        };
         if let Err(e) = write_weather(level_folder, &weather) {
             error!("Failed to write weather.dat: {e}");
         }
@@ -566,6 +582,7 @@ mod test {
     };
     use pumpkin_util::{Difficulty, world_seed::Seed};
     use std::{
+        collections::HashMap,
         fs::{self, File},
         io::ErrorKind,
         path::Path,
@@ -580,7 +597,8 @@ mod test {
             MAXIMUM_SUPPORTED_WORLD_DATA_VERSION, MINIMUM_SUPPORTED_LEVEL_VERSION,
             MINIMUM_SUPPORTED_WORLD_DATA_VERSION, WorldGenSettings, WorldInfoError, WorldVersion,
             data_files::{
-                self, minecraft_data_dir, read_world_gen_settings, write_world_gen_settings,
+                self, ClockState, WeatherData, minecraft_data_dir, read_world_gen_settings,
+                write_world_gen_settings,
             },
         },
     };
@@ -688,7 +706,7 @@ mod test {
         let loaded = AnvilLevelInfo.read_world_info(directory.path())?;
         assert!(loaded.game_rules.keep_inventory);
         assert_eq!(loaded.game_rules.random_tick_speed, 19);
-        assert_eq!(loaded.clear_weather_time, 4321);
+        assert_eq!(loaded.weather.clear_weather_time, 4321);
         let weather = data_files::read_weather(directory.path());
         assert_eq!((weather.rain_time, weather.thunder_time), (5001, 6001));
         assert!(weather.raining && weather.thundering);
@@ -698,7 +716,7 @@ mod test {
         AnvilLevelInfo.write_world_info(&loaded, directory.path())?;
         let reloaded = AnvilLevelInfo.read_world_info(directory.path())?;
         assert_eq!(reloaded.game_rules, loaded.game_rules);
-        assert_eq!(reloaded.clear_weather_time, 4321);
+        assert_eq!(reloaded.weather.clear_weather_time, 4321);
         assert_eq!(data_files::read_weather(directory.path()), weather);
         assert_eq!(data_files::read_wandering_trader(directory.path()), trader);
         for (path, original) in originals {
@@ -737,7 +755,7 @@ mod test {
         for _ in 0..2 {
             let loaded = AnvilLevelInfo.read_world_info(directory.path())?;
             assert_eq!(loaded.game_rules, rules);
-            assert_eq!(loaded.clear_weather_time, 27);
+            assert_eq!(loaded.weather.clear_weather_time, 27);
             let actual_weather = data_files::read_weather(directory.path());
             assert_eq!(actual_weather.rain_time, 28);
             assert!(!actual_weather.raining && !actual_weather.thundering);
@@ -845,7 +863,7 @@ mod test {
         assert!(data.allow_commands);
         assert_eq!(data.border_size, 1024.0);
         assert_eq!(data.border_safe_zone, 5.0);
-        assert_eq!(data.day_time, 5000);
+        assert_eq!(data.clocks["minecraft:overworld"].total_ticks, 5000);
         assert_eq!(data.data_version, MINIMUM_SUPPORTED_WORLD_DATA_VERSION);
         assert_eq!(data.level_version, MINIMUM_SUPPORTED_LEVEL_VERSION);
         assert_eq!(data.world_version.name, "1.21.9");
@@ -988,7 +1006,19 @@ mod test {
         original.spawn_yaw = 45.0;
         original.border_size = 2048.0;
         original.border_center_x = 8.0;
-        original.day_time = 12_345;
+        original.game_time = 54_321;
+        original.clocks.insert(
+            "minecraft:overworld".to_string(),
+            ClockState {
+                total_ticks: 12_345,
+                partial_tick: 0.5,
+                rate: 2.5,
+                paused: true,
+            },
+        );
+        original.weather.raining = true;
+        original.weather.rain_time = 777;
+        original.weather.data_version = original.data_version;
         original.map_id = 3;
 
         AnvilLevelInfo
@@ -1057,7 +1087,9 @@ mod test {
             border_size_lerp_time: 0,
             border_warning_blocks: 5.0,
             border_warning_time: 15.0,
-            clear_weather_time: 0,
+            game_time: 0,
+            clocks: HashMap::new(),
+            weather: WeatherData::default(),
             wandering_trader_spawn_delay: 24_000,
             wandering_trader_spawn_chance: 25,
             data_packs: DataPacks {
@@ -1069,7 +1101,6 @@ mod test {
                 enabled: vec!["vanilla".to_string()],
             },
             data_version: 4189,
-            day_time: 1727,
             difficulty: Difficulty::Normal,
             difficulty_locked: false,
             game_rules: GameRuleRegistry {
@@ -1228,8 +1259,14 @@ mod test {
         let temp_dir = TempDir::new().unwrap();
         let mut level_data = LEVEL_DAT.data.clone();
         level_data.data_version = 5023;
-        level_data.day_time = 24000;
-        level_data.clear_weather_time = 100;
+        level_data.clocks.insert(
+            "minecraft:overworld".to_string(),
+            ClockState {
+                total_ticks: 24000,
+                ..ClockState::default()
+            },
+        );
+        level_data.weather.clear_weather_time = 100;
         level_data.world_gen_settings = WorldGenSettings::new(Seed(9999));
 
         AnvilLevelInfo

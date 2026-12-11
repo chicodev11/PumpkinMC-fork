@@ -91,15 +91,18 @@ pub struct LevelData {
     #[serde(skip_serializing, default)]
     pub world_gen_settings: WorldGenSettings,
 
-    /// In-game time of day (overworld dimension clock).
-    /// Persisted to `data/minecraft/world_clocks.dat`.
-    #[serde(skip_serializing, default)]
-    pub day_time: i64,
+    /// Vanilla `PrimaryLevelData.gameTime`, `Time` in level.dat.
+    #[serde(rename = "Time", default)]
+    pub game_time: i64,
 
-    /// Remaining ticks of forced-clear weather.
-    /// Persisted to `data/minecraft/weather.dat`.
-    #[serde(rename = "clearWeatherTime", skip_serializing, default)]
-    pub clear_weather_time: i32,
+    /// The world clocks by id (vanilla `PackedClockStates`).
+    /// Persisted to `data/minecraft/world_clocks.dat`.
+    #[serde(skip)]
+    pub clocks: HashMap<String, data_files::ClockState>,
+
+    /// Vanilla `WeatherData`, persisted to `data/minecraft/weather.dat`.
+    #[serde(skip)]
+    pub weather: data_files::WeatherData,
 
     /// Persisted to `data/minecraft/wandering_trader.dat`.
     #[serde(
@@ -576,8 +579,9 @@ impl LevelData {
             // fields now in data/minecraft/*.dat
             game_rules: GameRuleRegistry::default(),
             world_gen_settings: WorldGenSettings::new(seed),
-            day_time: 0,
-            clear_weather_time: -1,
+            game_time: 0,
+            clocks: HashMap::new(),
+            weather: data_files::WeatherData::default(),
             wandering_trader_spawn_delay: data_files::DEFAULT_WANDERING_TRADER_SPAWN_DELAY,
             wandering_trader_spawn_chance: data_files::DEFAULT_WANDERING_TRADER_SPAWN_CHANCE,
         }

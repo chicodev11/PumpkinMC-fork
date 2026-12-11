@@ -14,6 +14,8 @@ use crate::plugin::server::server_broadcast::ServerBroadcastEvent;
 use crate::server::tick_rate_manager::ServerTickRateManager;
 use crate::world::WorldPortal;
 use crate::world::custom_bossbar::CustomBossbars;
+use crate::world::time::{LevelTime, OVERWORLD_CLOCK, THE_END_CLOCK, default_clock};
+use crate::world::weather::Weather;
 use crate::{
     command::node::dispatcher::CommandDispatcher, entity::player::Player, world::World,
     world::map::MapManager,
@@ -42,6 +44,7 @@ use pumpkin_world::world_info::{LevelData, WorldInfoError, WorldInfoReader, Worl
 use rand::seq::IndexedRandom;
 use rayon::prelude::*;
 use rsa::PublicKey as RsaPublicKey;
+use std::collections::HashMap;
 use std::fs;
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -487,6 +490,16 @@ impl Server {
 
         let mut worlds_vec = Vec::new();
         let scoreboard = Arc::new(std::sync::Mutex::new(World::read_scoreboard(&world_path)));
+        // Vanilla's clocks are the server's: the worlds without one show the overworld's.
+        let [overworld_time, end_time] = {
+            let info = server.level_info.load();
+            [OVERWORLD_CLOCK, THE_END_CLOCK].map(|clock| {
+                Arc::new(std::sync::Mutex::new(LevelTime::from_saved(
+                    info.clocks.get(clock).copied().unwrap_or_default(),
+                    info.game_time,
+                )))
+            })
+        };
         for dim in &server.dimensions {
             info!(
                 "Loading {}",
@@ -499,14 +512,23 @@ impl Server {
                 .datapack_manager
                 .with_dimension_type_attributes(dim.clone());
             let level = into_level(dim.clone(), &config, world_path.clone(), seed);
-            let world = Arc::new(World::load_with_scoreboard(
+            let level_time = if default_clock(dim.minecraft_name) == Some(THE_END_CLOCK) {
+                &end_time
+            } else {
+                &overworld_time
+            };
+            let mut world = World::load_with_scoreboard(
                 level.clone(),
                 server.level_info.clone(),
                 dim,
                 block_registry.clone(),
                 Arc::downgrade(&server),
                 scoreboard.clone(),
-            ));
+            );
+            world.level_time = level_time.clone();
+            world.weather =
+                std::sync::Mutex::new(Weather::from_saved(&server.level_info.load().weather));
+            let world = Arc::new(world);
             let portal: Arc<dyn WorldPortalExt> = Arc::new(WorldPortal(world.clone()));
             level.world_portal.store(Arc::new(Some(portal)));
             worlds_vec.push(world);
@@ -728,6 +750,13 @@ impl Server {
             weak,
             scoreboard,
         );
+        // Clients get the game time of the overworld in every world (`sync_game_time`).
+        let world_age = self.worlds.load().first().map_or(0, |w| w.get_world_age());
+        world
+            .level_time
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .world_age = world_age;
         let world = Arc::new(world);
         let portal: Arc<dyn WorldPortalExt> = Arc::new(WorldPortal(world.clone()));
         level.world_portal.store(Arc::new(Some(portal)));
@@ -775,8 +804,44 @@ impl Server {
         Ok(())
     }
 
+    /// Puts the game time, the clocks and the weather of the default worlds in the level data,
+    /// which is what gets saved.
+    fn store_time_and_weather(&self) {
+        let worlds = self.worlds.load();
+        let Some(overworld) = worlds.first() else {
+            return;
+        };
+        let world_age = overworld.get_world_age();
+        let mut clocks = HashMap::new();
+        for world in worlds.iter() {
+            // The first world of a clock is the default one; plugin worlds come later.
+            if let Some(clock) = default_clock(world.dimension.minecraft_name) {
+                clocks.entry(clock.to_string()).or_insert_with(|| {
+                    world
+                        .level_time
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .pack_state()
+                });
+            }
+        }
+        let weather = overworld
+            .weather
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        self.level_info.rcu(|info| {
+            let mut info = (**info).clone();
+            info.game_time = world_age;
+            info.clocks.extend(clocks.clone());
+            info.weather = weather.pack(info.data_version);
+            info
+        });
+    }
+
     pub fn save_world_info(&self) -> Result<(), WorldInfoError> {
         self.map_manager.save_all();
+        self.store_time_and_weather();
         // Older Pumpkin versions kept the map counter here; keep it in step.
         let next_map_id = self.map_manager.peek_next_id();
         if self.level_info.load().map_id != next_map_id {
@@ -1135,6 +1200,7 @@ impl Server {
         for world in self.worlds.load().iter() {
             world.shutdown().await;
         }
+        self.store_time_and_weather();
         let level_data = self.level_info.load();
         // then lets save the world info
 
@@ -1618,6 +1684,7 @@ impl Server {
         self.sync_game_time();
 
         let worlds = self.worlds.load();
+        self.tick_clocks(&worlds);
         worlds.par_iter().enumerate().for_each(|(index, world)| {
             safety::mark_world_ticking(index, true);
             world.tick(self);
@@ -1626,9 +1693,29 @@ impl Server {
 
         // Global tasks
         self.player_data_storage.tick(self);
-        // Vanilla saves map data with its 6000-tick autosave.
-        if self.tick_count.load(Ordering::Relaxed) % 6000 == 5999 {
-            self.map_manager.save_all();
+        // Vanilla saves the level data and the maps with its 6000-tick autosave.
+        if self.tick_count.load(Ordering::Relaxed) % 6000 == 5999
+            && let Err(err) = self.save_world_info()
+        {
+            error!("Failed to save world info: {err}");
+        }
+    }
+
+    /// Vanilla `ServerClockManager.tick` and the game time of `ServerLevel.tickTime`, once
+    /// for every clock and before the worlds tick side by side.
+    fn tick_clocks(&self, worlds: &[Arc<World>]) {
+        let advance_time = self.level_info.load().game_rules.advance_time;
+        for (index, world) in worlds.iter().enumerate() {
+            let ticked = worlds[..index]
+                .iter()
+                .any(|other| Arc::ptr_eq(&other.level_time, &world.level_time));
+            if !ticked {
+                world
+                    .level_time
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .tick(advance_time);
+            }
         }
     }
 
