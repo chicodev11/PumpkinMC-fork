@@ -7,7 +7,12 @@
 use std::collections::BTreeMap;
 use std::sync::{PoisonError, RwLock};
 
+use pumpkin_nbt::compound::NbtCompound;
+use pumpkin_nbt::tag::NbtTag;
+
+use crate::item::Item;
 use crate::item_stack::ItemStack;
+use crate::recipes::RecipeIngredientTypes;
 
 static ITEMS: RwLock<BTreeMap<String, ItemStack>> = RwLock::new(BTreeMap::new());
 
@@ -24,6 +29,13 @@ pub fn register(id: &str, stack: ItemStack) -> Result<(), String> {
     }
     let mut template = stack;
     template.item_count = 1;
+    if let Some(rule) = RULES
+        .write()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get_mut(id)
+    {
+        rule.template = template.clone();
+    }
     ITEMS
         .write()
         .unwrap_or_else(PoisonError::into_inner)
@@ -33,6 +45,10 @@ pub fn register(id: &str, stack: ItemStack) -> Result<(), String> {
 
 /// Removes the item `id`. Returns whether it existed.
 pub fn unregister(id: &str) -> bool {
+    RULES
+        .write()
+        .unwrap_or_else(PoisonError::into_inner)
+        .remove(id);
     ITEMS
         .write()
         .unwrap_or_else(PoisonError::into_inner)
@@ -59,6 +75,150 @@ pub fn ids() -> Vec<String> {
         .keys()
         .cloned()
         .collect()
+}
+
+// --- recipe rules ---
+
+/// What one custom item leaves behind when a recipe uses it up.
+#[derive(Clone)]
+pub enum CraftingRemainder {
+    /// This stack.
+    Item(ItemStack),
+    /// The item itself with this much more damage, or nothing once that breaks it.
+    Damaged(i32),
+    /// Nothing, even when the vanilla item it is made of leaves something.
+    Nothing,
+}
+
+/// How recipes treat the stacks of one custom item.
+struct RecipeRule {
+    template: ItemStack,
+    remainder: Option<CraftingRemainder>,
+    substitutes: Vec<&'static Item>,
+}
+
+static RULES: RwLock<BTreeMap<String, RecipeRule>> = RwLock::new(BTreeMap::new());
+/// Set once any rule exists, so servers without rules never take the lock.
+static ANY_RULE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn edit_rule(id: &str, change: impl FnOnce(&mut RecipeRule)) -> Result<(), String> {
+    let template = get(id).ok_or_else(|| format!("unknown custom item `{id}`"))?;
+    if template.patch.is_empty() {
+        return Err(format!(
+            "custom item `{id}` has no components to tell it from its vanilla item"
+        ));
+    }
+    let mut rules = RULES.write().unwrap_or_else(PoisonError::into_inner);
+    let rule = rules.entry(id.to_string()).or_insert_with(|| RecipeRule {
+        template,
+        remainder: None,
+        substitutes: Vec::new(),
+    });
+    change(rule);
+    if rule.remainder.is_none() && rule.substitutes.is_empty() {
+        rules.remove(id);
+    }
+    ANY_RULE.store(!rules.is_empty(), std::sync::atomic::Ordering::Release);
+    Ok(())
+}
+
+/// Sets what the custom item `id` leaves when a recipe uses it up; `None` goes back to what
+/// its vanilla item leaves.
+pub fn set_crafting_remainder(
+    id: &str,
+    remainder: Option<CraftingRemainder>,
+) -> Result<(), String> {
+    edit_rule(id, |rule| rule.remainder = remainder)
+}
+
+/// Makes the custom item `id` count as each of `items` in recipes (an empty list: none).
+pub fn set_recipe_substitutes(id: &str, items: &[String]) -> Result<(), String> {
+    let items = items
+        .iter()
+        .map(|item| {
+            Item::from_registry_key(item.strip_prefix("minecraft:").unwrap_or(item))
+                .ok_or_else(|| format!("unknown item `{item}`"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    edit_rule(id, |rule| rule.substitutes = items)
+}
+
+/// Whether `actual` holds everything in `expected` (vanilla `NbtUtils.compareNbt`, lists whole).
+fn holds(actual: &NbtCompound, expected: &NbtCompound) -> bool {
+    expected
+        .child_tags
+        .iter()
+        .all(|(key, value)| match (actual.child_tags.get(key), value) {
+            (Some(NbtTag::Compound(actual)), NbtTag::Compound(expected)) => holds(actual, expected),
+            (actual, expected) => actual == Some(expected),
+        })
+}
+
+/// Whether `stack` is the custom item made from `template`: the same item holding all of the
+/// template's custom data, or, for a template without any, all of its components.
+fn is_made_from(stack: &ItemStack, template: &ItemStack) -> bool {
+    use crate::data_component_impl::CustomDataImpl;
+    if stack.is_empty() || stack.item.id != template.item.id || template.patch.is_empty() {
+        return false;
+    }
+    if let Some(expected) = template.get_data_component::<CustomDataImpl>()
+        && !expected.data.is_empty()
+    {
+        return stack
+            .get_data_component::<CustomDataImpl>()
+            .is_some_and(|actual| holds(&actual.data, &expected.data));
+    }
+    template.patch.iter().all(|(id, expected)| {
+        stack
+            .patch
+            .iter()
+            .any(|(other, actual)| match (expected, actual) {
+                (Some(expected), Some(actual)) => id == other && expected.equal(actual.as_ref()),
+                (None, None) => id == other,
+                _ => false,
+            })
+    })
+}
+
+fn with_rule<T>(stack: &ItemStack, read: impl Fn(&RecipeRule) -> Option<T>) -> Option<T> {
+    if !ANY_RULE.load(std::sync::atomic::Ordering::Acquire) || stack.patch.is_empty() {
+        return None;
+    }
+    RULES
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .values()
+        .filter(|rule| is_made_from(stack, &rule.template))
+        .find_map(read)
+}
+
+/// The remainder rule of the custom item `stack` is, if it has one.
+#[must_use]
+pub fn crafting_remainder(stack: &ItemStack) -> Option<CraftingRemainder> {
+    with_rule(stack, |rule| rule.remainder.clone())
+}
+
+/// The vanilla items `stack` also counts as in recipes.
+#[must_use]
+pub fn recipe_substitutes(stack: &ItemStack) -> Vec<&'static Item> {
+    with_rule(stack, |rule| {
+        (!rule.substitutes.is_empty()).then(|| rule.substitutes.clone())
+    })
+    .unwrap_or_default()
+}
+
+impl RecipeIngredientTypes {
+    /// Whether the ingredient takes `stack`, as its own item or as one it stands in for.
+    #[must_use]
+    pub fn match_stack(&self, stack: &ItemStack) -> bool {
+        self.match_item_or(stack.item, &recipe_substitutes(stack))
+    }
+
+    /// Like [`Self::match_stack`], with the stack's [`recipe_substitutes`] already looked up.
+    #[must_use]
+    pub fn match_item_or(&self, item: &Item, substitutes: &[&'static Item]) -> bool {
+        self.match_item(item) || substitutes.iter().any(|item| self.match_item(item))
+    }
 }
 
 // --- client views ---
@@ -139,6 +299,57 @@ mod tests {
         assert!(ids().contains(&"pumpkin_test:ruby".to_string()));
         assert!(unregister("pumpkin_test:ruby"));
         assert!(get("pumpkin_test:ruby").is_none());
+    }
+
+    #[test]
+    fn recipe_rules_follow_the_custom_item() {
+        use crate::data_component_impl::CustomDataImpl;
+        let mut data = NbtCompound::new();
+        data.put_string("pumpkin_test:rule", "plank".to_string());
+        let mut plank = ItemStack::new(1, &Item::PAPER);
+        plank.set_data_component(CustomDataImpl::new(data.clone()));
+        let oak = RecipeIngredientTypes::Simple("minecraft:oak_planks");
+
+        assert!(set_crafting_remainder("pumpkin_test:plank", None).is_err());
+        register("pumpkin_test:plank", plank).unwrap();
+        // A real stack may hold more custom data than the registered one.
+        data.put_int("pumpkin_test:uses", 3);
+        let mut stack = ItemStack::new(8, &Item::PAPER);
+        stack.set_data_component(CustomDataImpl::new(data));
+        assert!(!oak.match_stack(&stack));
+
+        assert!(set_recipe_substitutes("pumpkin_test:plank", &["nope".to_string()]).is_err());
+        set_recipe_substitutes("pumpkin_test:plank", &["minecraft:oak_planks".to_string()])
+            .unwrap();
+        assert!(oak.match_stack(&stack));
+        assert!(!oak.match_stack(&ItemStack::new(1, &Item::PAPER)));
+
+        assert!(stack.crafting_remainder().is_none());
+        set_crafting_remainder(
+            "pumpkin_test:plank",
+            Some(CraftingRemainder::Item(ItemStack::new(1, &Item::BOWL))),
+        )
+        .unwrap();
+        assert_eq!(stack.crafting_remainder().unwrap().item.id, Item::BOWL.id);
+
+        assert!(unregister("pumpkin_test:plank"));
+        assert!(!oak.match_stack(&stack));
+        assert!(stack.crafting_remainder().is_none());
+    }
+
+    #[test]
+    fn damaged_remainder_breaks() {
+        use crate::data_component_impl::CustomDataImpl;
+        let mut data = NbtCompound::new();
+        data.put_string("pumpkin_test:rule", "saw".to_string());
+        let mut saw = ItemStack::new(1, &Item::IRON_AXE);
+        saw.set_data_component(CustomDataImpl::new(data));
+        register("pumpkin_test:saw", saw.clone()).unwrap();
+        set_crafting_remainder("pumpkin_test:saw", Some(CraftingRemainder::Damaged(1))).unwrap();
+        assert_eq!(saw.crafting_remainder().unwrap().get_damage(), 1);
+        saw.set_damage(saw.get_max_damage().unwrap() - 1);
+        assert!(saw.crafting_remainder().is_none());
+        unregister("pumpkin_test:saw");
     }
 
     #[test]

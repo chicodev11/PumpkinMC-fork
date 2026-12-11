@@ -171,8 +171,12 @@ interface item-stack {
         get-components: async func() -> list<data-component-value>;
         /// Sets a data component on this item stack.
         set-component: async func(component: data-component, value: list<u8>);
-        /// Removes a data component from this item stack.
+        /// Removes this stack's own value of a component, so the item type's default (if any)
+        /// shows again.
         remove-component: async func(component: data-component);
+        /// Takes the component away even when the item type has it by default (`!minecraft:food`
+        /// in `/give`): an apple that cannot be eaten. `remove-component` undoes it.
+        unset-component: async func(component: data-component);
         /// Adventure `HoverEvent.showItem(stack)`: the text then shows this stack on hover, with
         /// its count and components (name, lore, enchantments, model, ...).
         set-as-hover-of: async func(text: borrow<text-component>);
@@ -197,6 +201,10 @@ interface item-stack {
 
     /// Returns the registry keys of all items in `tag` (e.g. `"minecraft:pickaxes"` or `"c:ores"`).
     get-items-in-tag: func(tag: string) -> list<string>;
+
+    /// The registry keys of every vanilla item in registry order (`minecraft:stone`, ...), without
+    /// `minecraft:air`. Custom items are in `custom-block.list-items`.
+    list-vanilla-items: func() -> list<string>;
 
     /// Returns all item tags that the item with `item-name` belongs to.
     get-item-tags: func(item-name: string) -> list<string>;

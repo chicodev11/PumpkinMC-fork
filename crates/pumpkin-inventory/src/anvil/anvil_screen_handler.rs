@@ -78,7 +78,7 @@ impl Slot for AnvilResultSlot {
         let repair_item_count_cost = self.repair_item_count_cost.load(Ordering::Relaxed);
         if repair_item_count_cost > 0 {
             let mut addition = self.inventory.get_stack(1);
-            if !addition.is_empty() && addition.item_count > repair_item_count_cost as u8 {
+            if i32::from(addition.item_count) > repair_item_count_cost {
                 addition.decrement(repair_item_count_cost as u8);
                 self.inventory.set_stack(1, addition);
             } else {
@@ -97,6 +97,21 @@ impl Slot for AnvilResultSlot {
     fn mark_dirty(&self) {
         self.inventory.mark_dirty();
     }
+}
+
+/// The anvil result worked out for the current inputs, which a plugin may change.
+pub struct AnvilResult {
+    /// The two input stacks (read only).
+    pub inputs: [ItemStack; 2],
+    /// The text in the name field, if any was typed.
+    pub rename_text: String,
+    /// What the anvil gives (empty: nothing).
+    pub result: ItemStack,
+    /// Vanilla `cost`: the levels it takes. The result cannot be taken at 0.
+    pub cost: i32,
+    /// Vanilla `repairItemCountCost`: how many of the second stack it uses; 0 uses all of it
+    /// (none when only renaming).
+    pub repair_item_count_cost: i32,
 }
 
 pub struct AnvilScreenHandler {
@@ -246,6 +261,41 @@ impl AnvilScreenHandler {
             return true;
         }
         false
+    }
+
+    /// Works out the result like [`Self::create_result`], then lets plugins change it.
+    pub fn update_result(&mut self, player: &dyn InventoryPlayer) {
+        self.repair_item_count_cost.store(0, Ordering::Relaxed);
+        self.create_result(player.has_infinite_materials());
+        let inputs = [self.inventory.get_stack(0), self.inventory.get_stack(1)];
+        if inputs.iter().all(ItemStack::is_empty) {
+            return;
+        }
+        let before = self.inventory.get_stack(2);
+        let mut prepared = AnvilResult {
+            inputs,
+            rename_text: self.item_name.clone().unwrap_or_default(),
+            result: before.clone(),
+            cost: self.get_cost(),
+            repair_item_count_cost: self.repair_item_count_cost.load(Ordering::Relaxed),
+        };
+        player.prepare_anvil_result(&mut prepared);
+        self.repair_item_count_cost
+            .store(prepared.repair_item_count_cost.max(0), Ordering::Relaxed);
+        if prepared.cost != self.get_cost() {
+            self.set_repair_cost(prepared.cost.max(0));
+        }
+        if !before.are_equal(&prepared.result) {
+            self.inventory.set_stack(2, prepared.result);
+        }
+        self.send_content_updates();
+    }
+
+    /// Sets the name typed by `player` and updates the result.
+    pub fn rename(&mut self, name: &str, player: &dyn InventoryPlayer) {
+        if self.set_item_name(name, player.has_infinite_materials()) {
+            self.update_result(player);
+        }
     }
 
     pub fn update_item_name(&mut self, name: &str) {
@@ -514,8 +564,7 @@ impl ScreenHandler for AnvilScreenHandler {
                     }
                     slot.on_quick_move_crafted(slot_stack.clone(), stack_left.clone());
                     slot.on_take_item(player, &stack_left);
-                    self.create_result(player.has_infinite_materials());
-                    self.send_content_updates();
+                    self.update_result(player);
                     return stack_left;
                 }
                 std::cmp::Ordering::Less => {
@@ -539,8 +588,7 @@ impl ScreenHandler for AnvilScreenHandler {
             slot.set_stack_prev(slot_stack.clone(), stack_left.clone());
             slot.on_take_item(player, &slot_stack);
             slot.mark_dirty();
-            self.create_result(player.has_infinite_materials());
-            self.send_content_updates();
+            self.update_result(player);
         }
 
         stack_left
@@ -554,8 +602,7 @@ impl ScreenHandler for AnvilScreenHandler {
         player: &dyn InventoryPlayer,
     ) {
         self.internal_on_slot_click(slot_index, button, action_type, player);
-        self.create_result(player.has_infinite_materials());
-        self.send_content_updates();
+        self.update_result(player);
     }
 }
 

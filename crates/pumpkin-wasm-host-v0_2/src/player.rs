@@ -4345,7 +4345,9 @@ impl pumpkin::plugin::player::HostPlayerWithStore<PluginHostState> for HasSelf<P
             Ok((state.get(&player)?.clone(), inventory, title))
         })?;
         let InventoryProvider::Generic(inventory) = inventory else {
-            return Ok(Err("player inventories cannot be opened this way".to_string()));
+            return Ok(Err(
+                "player inventories cannot be opened this way".to_string()
+            ));
         };
         let window_type = crate::gui::from_wit_screen(screen);
         let size = PluginGui::inventory_size(window_type);

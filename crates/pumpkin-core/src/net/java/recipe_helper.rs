@@ -23,7 +23,7 @@ impl GenericIngredient<'_> {
     #[must_use]
     pub fn match_stack(&self, stack: &ItemStack) -> bool {
         match self {
-            Self::Vanilla(v) => v.match_item(stack.item),
+            Self::Vanilla(v) => v.match_stack(stack),
             Self::Dynamic(d) => d.match_stack(stack),
         }
     }

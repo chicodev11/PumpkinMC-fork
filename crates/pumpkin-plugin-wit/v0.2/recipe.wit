@@ -85,6 +85,16 @@ interface recipe {
         output: item-stack,
     }
 
+    /// A smithing table armor trim recipe (vanilla `smithing_trim`): the base keeps everything and
+    /// gets `pattern` in the material the addition provides (`provides_trim_material`).
+    record smithing-trim-recipe {
+        template: ingredient,
+        base: ingredient,
+        addition: ingredient,
+        /// A `trim_pattern` id, vanilla or registered (`myplugin:waves`).
+        pattern: string,
+    }
+
     /// A brewing stand recipe.
     record brewing-recipe {
         /// The bottle: `item` (with `input-potion`) or `exact`.
@@ -123,6 +133,10 @@ interface recipe {
 
         /// Registers a smithing transform recipe.
         register-smithing: async func(id: string, recipe: smithing-recipe) -> result<_, string>;
+
+        /// Registers a smithing armor trim recipe. It gives nothing while its pattern is not in the
+        /// server's registries.
+        register-smithing-trim: async func(id: string, recipe: smithing-trim-recipe) -> result<_, string>;
 
         /// Registers a brewing recipe. Tag and one-of ingredients are not supported here.
         register-brewing: async func(id: string, recipe: brewing-recipe) -> result<_, string>;

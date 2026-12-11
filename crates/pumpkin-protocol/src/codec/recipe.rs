@@ -47,12 +47,21 @@ impl OwnedRecipeIngredient {
         }
     }
 
-    /// Matches a whole stack: `Exact` also compares components.
+    /// Matches a whole stack: `Exact` also compares components, and a custom item counts as
+    /// the items it stands in for.
     #[must_use]
     pub fn match_stack(&self, stack: &ItemStack) -> bool {
+        self.match_stack_or(stack, &pumpkin_data::custom_item::recipe_substitutes(stack))
+    }
+
+    /// Matches a whole stack that also counts as each of `substitutes`.
+    #[must_use]
+    pub fn match_stack_or(&self, stack: &ItemStack, substitutes: &[&'static Item]) -> bool {
         match self {
             Self::Exact(expected) => expected.0.are_items_and_components_equal(stack),
-            _ => self.match_item(stack.item),
+            _ => {
+                self.match_item(stack.item) || substitutes.iter().any(|item| self.match_item(item))
+            }
         }
     }
 

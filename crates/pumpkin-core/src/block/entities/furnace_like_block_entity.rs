@@ -496,11 +496,10 @@ macro_rules! impl_block_entity_for_cooking {
                                 is_dirty = true;
                                 if let Ok(mut items_guard) = self.items.try_write() {
                                     if !items_guard[1].is_empty() {
-                                        let remainder = items_guard[1].item.crafting_remainder;
+                                        let remainder = items_guard[1].crafting_remainder();
                                         items_guard[1].decrement(1);
-                                        if let Some(remainder_item) = remainder
+                                        if let Some(remainder_stack) = remainder
                                         {
-                                            let remainder_stack = ItemStack::new(1, remainder_item);
                                             if items_guard[1].is_empty() {
                                                 items_guard[1] = remainder_stack;
                                             } else {

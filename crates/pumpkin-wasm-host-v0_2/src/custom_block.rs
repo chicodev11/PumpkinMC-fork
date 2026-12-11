@@ -10,8 +10,8 @@ use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_wasm_host_common::state::PluginHostState;
 
 use crate::pumpkin::plugin::custom_block::{
-    BlockDefinition as WitBlockDefinition, BlockShape, BlockStateDefinition, Host, PistonReaction,
-    RegisteredBlock, SoundGroup,
+    BlockDefinition as WitBlockDefinition, BlockShape, BlockStateDefinition,
+    CraftingRemainder as WitCraftingRemainder, Host, PistonReaction, RegisteredBlock, SoundGroup,
 };
 
 fn to_shape(shape: BlockShape) -> CustomShape {
@@ -106,7 +106,9 @@ pub fn to_definition(
             .id
         }
     };
-    let comparator_output = def.callbacks.contains(BlockCallbacks::GET_COMPARATOR_OUTPUT)
+    let comparator_output = def
+        .callbacks
+        .contains(BlockCallbacks::GET_COMPARATOR_OUTPUT)
         || def
             .block_entity
             .as_deref()
@@ -305,6 +307,44 @@ impl Host for PluginHostState {
         Ok(pumpkin_data::custom_item::register(&id, stack.clone()))
     }
 
+    fn set_crafting_remainder(
+        &mut self,
+        id: String,
+        remainder: Option<WitCraftingRemainder>,
+    ) -> wasmtime::Result<Result<(), String>> {
+        use pumpkin_data::custom_item::CraftingRemainder;
+        let remainder = match remainder {
+            None => None,
+            Some(WitCraftingRemainder::Nothing) => Some(CraftingRemainder::Nothing),
+            Some(WitCraftingRemainder::Damaged(amount)) => Some(CraftingRemainder::Damaged(
+                i32::try_from(amount).unwrap_or(i32::MAX),
+            )),
+            Some(WitCraftingRemainder::Item(item)) => {
+                let stack = self.take(item)?;
+                let Ok(stack) = stack.try_lock().map(|stack| stack.clone()) else {
+                    return Ok(Err("item stack is in use".to_string()));
+                };
+                if stack.is_empty() {
+                    return Ok(Err("the remainder is empty (use `nothing`)".to_string()));
+                }
+                Some(CraftingRemainder::Item(stack))
+            }
+        };
+        Ok(pumpkin_data::custom_item::set_crafting_remainder(
+            &id, remainder,
+        ))
+    }
+
+    fn set_recipe_substitute(
+        &mut self,
+        id: String,
+        items: Vec<String>,
+    ) -> wasmtime::Result<Result<(), String>> {
+        Ok(pumpkin_data::custom_item::set_recipe_substitutes(
+            &id, &items,
+        ))
+    }
+
     fn set_client_item_view(
         &mut self,
         key: String,
@@ -450,7 +490,8 @@ use crate::pumpkin::plugin::common::BlockPos as WitBlockPos;
 use crate::pumpkin::plugin::custom_block::{
     BlockCall as WitBlockCall, BlockCallResult as WitBlockCallResult, BlockCallbacks, BlockContext,
     DropsContext, EntityContext, FallContext, NeighborContext, PlaceContext, PlacedContext,
-    PlayerContext, ProjectileContext, RemovedContext, ReplaceContext, SignalContext, UseContext, UseResult as WitUseResult,
+    PlayerContext, ProjectileContext, RemovedContext, ReplaceContext, SignalContext, UseContext,
+    UseResult as WitUseResult,
 };
 use crate::pumpkin::plugin::item_stack::ItemStack as WitItemStack;
 

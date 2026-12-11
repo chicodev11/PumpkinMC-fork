@@ -376,12 +376,21 @@ impl ToFromWasmEvent for PrepareAnvilEvent {
         })
     }
 
+    /// v0.1 knows no stacks, so only the cost comes back.
+    fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {
+        self.repair_cost = Self::from_wasm_event(event, state).repair_cost;
+    }
+
     fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
             Event::PrepareAnvilEvent(data) => Self {
                 player: consume_player(state, &data.player),
                 rename_text: data.rename_text,
                 repair_cost: data.repair_cost,
+                first: pumpkin_data::item_stack::ItemStack::EMPTY.clone(),
+                second: pumpkin_data::item_stack::ItemStack::EMPTY.clone(),
+                result: pumpkin_data::item_stack::ItemStack::EMPTY.clone(),
+                material_cost: 0,
             },
             _ => panic!("unexpected event type"),
         }

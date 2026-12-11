@@ -3000,10 +3000,23 @@ interface event {
         cancelled: bool
     }
 
+    /// Paper `PrepareAnvilEvent`: the anvil works out its result. Fired on every slot change and
+    /// on renaming, while either input holds something.
     record prepare-anvil-event-data {
         player: player,
+        /// The text in the name field. Changing it does nothing: name the result instead.
         rename-text: string,
-        repair-cost: u32
+        /// The level cost, writable. A result costing 0 cannot be taken.
+        repair-cost: u32,
+        /// The two inputs (changes are ignored).
+        first: option<item-stack>,
+        second: option<item-stack>,
+        /// What the anvil gives, writable; none gives nothing. Set it to make your own repair, or
+        /// clear it to refuse one.
+        %result: option<item-stack>,
+        /// Vanilla `repairItemCountCost`, writable: how many items of the second stack are used
+        /// up. 0 uses the whole stack (none of it when the item is only renamed).
+        material-cost: u32,
     }
 
     record prepare-grindstone-event-data {

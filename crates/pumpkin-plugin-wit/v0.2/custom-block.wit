@@ -472,6 +472,31 @@ interface custom-block {
     /// All custom item ids.
     list-items: func() -> list<string>;
 
+    /// What a custom item leaves behind when a recipe uses it up.
+    variant crafting-remainder {
+        /// This stack (a custom bottle leaving an empty bottle).
+        item(item-stack),
+        /// The item itself with this much more damage, or nothing once that breaks it (a tool).
+        /// 0 gives it back unchanged.
+        damaged(u32),
+        /// Nothing, even when its vanilla item leaves something (a custom milk bucket).
+        nothing,
+    }
+
+    /// Sets what the custom item `id` leaves in the crafting grid, a furnace's fuel slot or a
+    /// brewing stand, for every craft (shift-click and crafters included). None goes back to what
+    /// its vanilla item leaves. A stack is the custom item when it is the same vanilla item and
+    /// holds all the custom data of the registered stack, or all of its components when that has
+    /// no custom data. Fails for an unknown id. `unregister-item` clears it.
+    set-crafting-remainder: func(id: string, remainder: option<crafting-remainder>) -> result<_, string>;
+
+    /// Makes the custom item `id` count as each of the vanilla `items` in crafting, cooking and
+    /// smithing recipes that ask for them or a tag holding them. Recipes that take the stack
+    /// itself are tried first. Not for special recipes (dyeing, banners, fireworks) nor the
+    /// stonecutter, whose recipe list clients work out alone. An empty list clears it. Fails for
+    /// an unknown id or item.
+    set-recipe-substitute: func(id: string, items: list<string>) -> result<_, string>;
+
     /// Registers (or replaces) a loot table from vanilla loot table JSON (the format of
     /// `data/<namespace>/loot_table/*.json`) under `id` (`myplugin:blocks/ruby_ore`). Custom
     /// blocks name it as their `loot-table`; it also works anywhere a loot table id does.

@@ -7,13 +7,13 @@ use crate::pumpkin::plugin::recipe::{
     Ingredient as WitIngredient, RecipeCategory as WitRecipeCategory,
     RecipeManager as WitRecipeManager, ShapedRecipe as WitShapedRecipe,
     ShapelessRecipe as WitShapelessRecipe, SmithingRecipe as WitSmithingRecipe,
-    StonecuttingRecipe as WitStonecuttingRecipe,
+    SmithingTrimRecipe as WitSmithingTrimRecipe, StonecuttingRecipe as WitStonecuttingRecipe,
 };
 use pumpkin_data::recipes::RecipeCategoryTypes;
 use pumpkin_protocol::codec::recipe::{
     DynamicRecipe, OwnedBrewingRecipe, OwnedCookingRecipe, OwnedCookingRecipeType,
     OwnedCraftingRecipe, OwnedRecipeIngredient, OwnedRecipeResult, OwnedSmithingTransformRecipe,
-    OwnedStonecutterRecipe, RecipeStack,
+    OwnedSmithingTrimRecipe, OwnedStonecutterRecipe, RecipeStack,
 };
 use pumpkin_wasm_host_common::state::PluginHostState;
 use wasmtime::component::{Accessor, HasSelf, Resource};
@@ -234,6 +234,38 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
                     result: owned_result(&result),
                 },
             ));
+        Ok(Ok(()))
+    }
+
+    async fn register_smithing_trim(
+        accessor: &Accessor<PluginHostState, Self>,
+        _res: Resource<WitRecipeManager>,
+        id: String,
+        recipe: WitSmithingTrimRecipe,
+    ) -> wasmtime::Result<Result<(), String>> {
+        let template = owned_ingredient(accessor, recipe.template).await?;
+        let base = owned_ingredient(accessor, recipe.base).await?;
+        let addition = owned_ingredient(accessor, recipe.addition).await?;
+        for ingredient in [&template, &base, &addition] {
+            if let Err(error) = check_ingredient(ingredient) {
+                return Ok(Err(error));
+            }
+        }
+        let pattern = if recipe.pattern.contains(':') {
+            recipe.pattern
+        } else {
+            format!("minecraft:{}", recipe.pattern)
+        };
+        accessor
+            .server()?
+            .recipe_manager
+            .add_recipe(DynamicRecipe::SmithingTrim(OwnedSmithingTrimRecipe {
+                recipe_id: id,
+                template,
+                base,
+                addition,
+                pattern,
+            }));
         Ok(Ok(()))
     }
 

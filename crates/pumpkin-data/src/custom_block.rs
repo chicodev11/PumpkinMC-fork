@@ -975,13 +975,7 @@ fn insert_block(
             || properties.iter().zip(&values).any(|(property, &value)| {
                 property.name == "waterlogged" && property.values[usize::from(value)] == "true"
             });
-        states.push(build_state(
-            writer,
-            id,
-            state_def,
-            def,
-            waterlogged,
-        )?);
+        states.push(build_state(writer, id, state_def, def, waterlogged)?);
         infos.push(CustomStateInfo {
             block: block_id,
             client_state: state_def.client_state,

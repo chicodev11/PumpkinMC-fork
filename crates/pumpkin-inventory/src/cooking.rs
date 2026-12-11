@@ -70,12 +70,26 @@ pub fn find_cooking_recipe(input: &ItemStack, kind: CookingRecipeKind) -> Option
     if input.is_empty() {
         return None;
     }
+    // A custom item's own recipe wins over one it only fits as a stand-in for another item.
+    find_cooking_recipe_for(input, &[], &kind).or_else(|| {
+        let substitutes = pumpkin_data::custom_item::recipe_substitutes(input);
+        (!substitutes.is_empty())
+            .then(|| find_cooking_recipe_for(input, &substitutes, &kind))
+            .flatten()
+    })
+}
+
+fn find_cooking_recipe_for(
+    input: &ItemStack,
+    substitutes: &[&'static Item],
+    kind: &CookingRecipeKind,
+) -> Option<CookingMatch> {
     let dynamic = DYNAMIC_COOKING
         .read()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .iter()
-        .filter_map(|recipe| dynamic_of_kind(recipe, &kind))
-        .find(|recipe| recipe.ingredient.match_stack(input));
+        .filter_map(|recipe| dynamic_of_kind(recipe, kind))
+        .find(|recipe| recipe.ingredient.match_stack_or(input, substitutes));
     if let Some(recipe) = dynamic {
         let result = recipe.result.to_stack();
         if !result.is_empty() {
@@ -89,8 +103,8 @@ pub fn find_cooking_recipe(input: &ItemStack, kind: CookingRecipeKind) -> Option
     }
     let recipe = RECIPES_COOKING
         .iter()
-        .filter_map(|recipe| vanilla_of_kind(recipe, &kind))
-        .find(|recipe| recipe.ingredient.match_item(input.item))?;
+        .filter_map(|recipe| vanilla_of_kind(recipe, kind))
+        .find(|recipe| recipe.ingredient.match_item_or(input.item, substitutes))?;
     let item = Item::from_registry_key(
         recipe
             .result

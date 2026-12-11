@@ -248,6 +248,9 @@ pub trait InventoryPlayer: Send + Sync {
         false
     }
 
+    /// Lets plugins change what an anvil gives (Bukkit `PrepareAnvilEvent`).
+    fn prepare_anvil_result(&self, _result: &mut crate::anvil::AnvilResult) {}
+
     /// Closes the player's current handled screen.
     fn close_screen_handler(&self) {}
 

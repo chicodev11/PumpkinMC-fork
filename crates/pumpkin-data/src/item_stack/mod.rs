@@ -344,6 +344,23 @@ impl ItemStack {
     /// The stack returned to the crafting input after one item is consumed.
     #[must_use]
     pub fn crafting_remainder(&self) -> Option<Self> {
+        use crate::custom_item::CraftingRemainder;
+        match crate::custom_item::crafting_remainder(self) {
+            Some(CraftingRemainder::Item(stack)) => return Some(stack),
+            Some(CraftingRemainder::Nothing) => return None,
+            Some(CraftingRemainder::Damaged(amount)) => {
+                let mut used = self.copy_with_count(1);
+                let damage = self.get_damage().saturating_add(amount);
+                if used.is_damageable() {
+                    if damage >= self.get_max_damage().unwrap_or(0) {
+                        return None;
+                    }
+                    used.set_damage(damage);
+                }
+                return Some(used);
+            }
+            None => {}
+        }
         self.item.crafting_remainder.map(|item| Self::new(1, item))
     }
 

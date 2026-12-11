@@ -17,7 +17,7 @@ use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::recipes::{
     RECIPES_SMITHING_TRANSFORM, RECIPES_SMITHING_TRANSFORM_IDS, RECIPES_SMITHING_TRIM,
-    RECIPES_SMITHING_TRIM_IDS, get_smithing_transform_recipe, get_smithing_trim_recipe,
+    RECIPES_SMITHING_TRIM_IDS,
 };
 use pumpkin_data::screen::WindowType;
 use pumpkin_data::statistic::StatisticCategory;
@@ -34,51 +34,69 @@ pub enum SmithingInputSlotKind {
 }
 
 #[must_use]
-pub fn is_smithing_template_item(item: &Item, provider: Option<&dyn RecipeProvider>) -> bool {
+pub fn is_smithing_template_item(stack: &ItemStack, provider: Option<&dyn RecipeProvider>) -> bool {
+    let substitutes = pumpkin_data::custom_item::recipe_substitutes(stack);
+    let item = stack.item;
     RECIPES_SMITHING_TRANSFORM
         .iter()
-        .any(|r| r.template.match_item(item))
+        .any(|r| r.template.match_item_or(item, &substitutes))
         || RECIPES_SMITHING_TRIM
             .iter()
-            .any(|r| r.template.match_item(item))
+            .any(|r| r.template.match_item_or(item, &substitutes))
         || provider.is_some_and(|p| {
             p.get_dynamic_recipes().iter().any(|d| match d {
-                DynamicRecipe::SmithingTransform(r) => r.template.match_item(item),
-                DynamicRecipe::SmithingTrim(r) => r.template.match_item(item),
+                DynamicRecipe::SmithingTransform(r) => {
+                    r.template.match_item(item) || r.template.match_stack_or(stack, &substitutes)
+                }
+                DynamicRecipe::SmithingTrim(r) => {
+                    r.template.match_item(item) || r.template.match_stack_or(stack, &substitutes)
+                }
                 _ => false,
             })
         })
 }
 
 #[must_use]
-pub fn is_smithing_base_item(item: &Item, provider: Option<&dyn RecipeProvider>) -> bool {
+pub fn is_smithing_base_item(stack: &ItemStack, provider: Option<&dyn RecipeProvider>) -> bool {
+    let substitutes = pumpkin_data::custom_item::recipe_substitutes(stack);
+    let item = stack.item;
     RECIPES_SMITHING_TRANSFORM
         .iter()
-        .any(|r| r.base.match_item(item))
+        .any(|r| r.base.match_item_or(item, &substitutes))
         || RECIPES_SMITHING_TRIM
             .iter()
-            .any(|r| r.base.match_item(item))
+            .any(|r| r.base.match_item_or(item, &substitutes))
         || provider.is_some_and(|p| {
             p.get_dynamic_recipes().iter().any(|d| match d {
-                DynamicRecipe::SmithingTransform(r) => r.base.match_item(item),
-                DynamicRecipe::SmithingTrim(r) => r.base.match_item(item),
+                DynamicRecipe::SmithingTransform(r) => {
+                    r.base.match_item(item) || r.base.match_stack_or(stack, &substitutes)
+                }
+                DynamicRecipe::SmithingTrim(r) => {
+                    r.base.match_item(item) || r.base.match_stack_or(stack, &substitutes)
+                }
                 _ => false,
             })
         })
 }
 
 #[must_use]
-pub fn is_smithing_addition_item(item: &Item, provider: Option<&dyn RecipeProvider>) -> bool {
+pub fn is_smithing_addition_item(stack: &ItemStack, provider: Option<&dyn RecipeProvider>) -> bool {
+    let substitutes = pumpkin_data::custom_item::recipe_substitutes(stack);
+    let item = stack.item;
     RECIPES_SMITHING_TRANSFORM
         .iter()
-        .any(|r| r.addition.match_item(item))
+        .any(|r| r.addition.match_item_or(item, &substitutes))
         || RECIPES_SMITHING_TRIM
             .iter()
-            .any(|r| r.addition.match_item(item))
+            .any(|r| r.addition.match_item_or(item, &substitutes))
         || provider.is_some_and(|p| {
             p.get_dynamic_recipes().iter().any(|d| match d {
-                DynamicRecipe::SmithingTransform(r) => r.addition.match_item(item),
-                DynamicRecipe::SmithingTrim(r) => r.addition.match_item(item),
+                DynamicRecipe::SmithingTransform(r) => {
+                    r.addition.match_item(item) || r.addition.match_stack_or(stack, &substitutes)
+                }
+                DynamicRecipe::SmithingTrim(r) => {
+                    r.addition.match_item(item) || r.addition.match_stack_or(stack, &substitutes)
+                }
                 _ => false,
             })
         })
@@ -147,9 +165,9 @@ impl Slot for SmithingInputSlot {
     fn can_insert(&self, stack: &ItemStack) -> bool {
         let provider = self.recipe_provider.as_deref();
         match self.kind {
-            SmithingInputSlotKind::Template => is_smithing_template_item(stack.item, provider),
-            SmithingInputSlotKind::Base => is_smithing_base_item(stack.item, provider),
-            SmithingInputSlotKind::Addition => is_smithing_addition_item(stack.item, provider),
+            SmithingInputSlotKind::Template => is_smithing_template_item(stack, provider),
+            SmithingInputSlotKind::Base => is_smithing_base_item(stack, provider),
+            SmithingInputSlotKind::Addition => is_smithing_addition_item(stack, provider),
         }
     }
 
@@ -242,9 +260,17 @@ impl SmithingTableScreenHandler {
         template: &ItemStack,
         base: &ItemStack,
         addition: &ItemStack,
+        substitutes: &[Vec<&'static Item>; 3],
     ) -> Option<ItemStack> {
-        if let Some(recipe) = get_smithing_transform_recipe(template.item, base.item, addition.item)
-        {
+        if let Some(recipe) = RECIPES_SMITHING_TRANSFORM.iter().find(|recipe| {
+            recipe
+                .template
+                .match_item_or(template.item, &substitutes[0])
+                && recipe.base.match_item_or(base.item, &substitutes[1])
+                && recipe
+                    .addition
+                    .match_item_or(addition.item, &substitutes[2])
+        }) {
             self.set_recipe_used(vanilla_recipe_id(
                 RECIPES_SMITHING_TRANSFORM,
                 RECIPES_SMITHING_TRANSFORM_IDS,
@@ -272,9 +298,9 @@ impl SmithingTableScreenHandler {
         if let Some(provider) = &self.recipe_provider {
             for dynamic in provider.get_dynamic_recipes() {
                 if let DynamicRecipe::SmithingTransform(recipe) = dynamic
-                    && recipe.template.match_stack(template)
-                    && recipe.base.match_stack(base)
-                    && recipe.addition.match_stack(addition)
+                    && recipe.template.match_stack_or(template, &substitutes[0])
+                    && recipe.base.match_stack_or(base, &substitutes[1])
+                    && recipe.addition.match_stack_or(addition, &substitutes[2])
                 {
                     self.set_recipe_used(Some(recipe.recipe_id.clone()));
                     // A plugin result with components: vanilla `SmithingTransformRecipe`
@@ -306,8 +332,17 @@ impl SmithingTableScreenHandler {
         template: &ItemStack,
         base: &ItemStack,
         addition: &ItemStack,
+        substitutes: &[Vec<&'static Item>; 3],
     ) -> Option<String> {
-        if let Some(recipe) = get_smithing_trim_recipe(template.item, base.item, addition.item) {
+        if let Some(recipe) = RECIPES_SMITHING_TRIM.iter().find(|recipe| {
+            recipe
+                .template
+                .match_item_or(template.item, &substitutes[0])
+                && recipe.base.match_item_or(base.item, &substitutes[1])
+                && recipe
+                    .addition
+                    .match_item_or(addition.item, &substitutes[2])
+        }) {
             self.set_recipe_used(vanilla_recipe_id(
                 RECIPES_SMITHING_TRIM,
                 RECIPES_SMITHING_TRIM_IDS,
@@ -318,17 +353,14 @@ impl SmithingTableScreenHandler {
         let provider = self.recipe_provider.as_ref()?;
         provider.get_dynamic_recipes().iter().find_map(|d| {
             if let DynamicRecipe::SmithingTrim(recipe) = d
-                && recipe.template.match_item(template.item)
-                && recipe.base.match_item(base.item)
-                && recipe.addition.match_item(addition.item)
+                // Clients cannot be sent a trim whose pattern they do not know.
+                && pumpkin_data::dynamic_registry::raw_id("trim_pattern", &recipe.pattern).is_some()
+                && recipe.template.match_stack_or(template, &substitutes[0])
+                && recipe.base.match_stack_or(base, &substitutes[1])
+                && recipe.addition.match_stack_or(addition, &substitutes[2])
             {
                 self.set_recipe_used(Some(recipe.recipe_id.clone()));
-                let pattern = template
-                    .item
-                    .registry_key
-                    .strip_suffix("_armor_trim_smithing_template")
-                    .unwrap_or(template.item.registry_key);
-                Some(pattern.to_string())
+                Some(recipe.pattern.clone())
             } else {
                 None
             }
@@ -337,11 +369,10 @@ impl SmithingTableScreenHandler {
 
     fn can_move_into_input_slots(&self, stack: &ItemStack) -> bool {
         let provider = self.recipe_provider.as_deref();
-        (is_smithing_template_item(stack.item, provider)
-            && self.input_inventory.get_stack(0).is_empty())
-            || (is_smithing_base_item(stack.item, provider)
+        (is_smithing_template_item(stack, provider) && self.input_inventory.get_stack(0).is_empty())
+            || (is_smithing_base_item(stack, provider)
                 && self.input_inventory.get_stack(1).is_empty())
-            || (is_smithing_addition_item(stack.item, provider)
+            || (is_smithing_addition_item(stack, provider)
                 && self.input_inventory.get_stack(2).is_empty())
     }
 
@@ -366,16 +397,39 @@ impl SmithingTableScreenHandler {
             return;
         }
 
-        if let Some(result) =
-            self.find_transform_result(&template_stack, &base_stack, &addition_stack)
-        {
+        // The stacks' own recipes win over those a custom item only fits as a stand-in.
+        let find = |substitutes: &[Vec<&'static Item>; 3]| {
+            let result = self.find_transform_result(
+                &template_stack,
+                &base_stack,
+                &addition_stack,
+                substitutes,
+            );
+            let pattern = if result.is_none() {
+                self.find_trim_pattern(&template_stack, &base_stack, &addition_stack, substitutes)
+            } else {
+                None
+            };
+            (result, pattern)
+        };
+        let mut found = find(&<[Vec<&'static Item>; 3]>::default());
+        if matches!(found, (None, None)) {
+            let substitutes = [&template_stack, &base_stack, &addition_stack]
+                .map(pumpkin_data::custom_item::recipe_substitutes);
+            if substitutes.iter().any(|items| !items.is_empty()) {
+                found = find(&substitutes);
+            }
+        }
+        let (transformed, pattern) = found;
+
+        if let Some(result) = transformed {
             let err = i32::from(result.is_empty());
             self.output_inventory.set_stack(0, result);
             self.has_recipe_error.store(err, Ordering::Relaxed);
             return;
         }
 
-        if let Some(pattern) = self.find_trim_pattern(&template_stack, &base_stack, &addition_stack)
+        if let Some(pattern) = pattern
             && let Some(provides) = addition_stack.get_data_component::<ProvidesTrimMaterialImpl>()
         {
             let material = provides.material.as_ref();

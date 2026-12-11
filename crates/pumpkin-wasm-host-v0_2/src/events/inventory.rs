@@ -35,6 +35,7 @@ use pumpkin_core::plugin::inventory::{
     smith_item::SmithItemEvent,
     trade_select::TradeSelectEvent,
 };
+use pumpkin_data::item_stack::ItemStack;
 use pumpkin_wasm_host_common::state::PluginHostState;
 
 impl ToFromWasmEvent for InventoryOpenEvent {
@@ -404,20 +405,63 @@ impl ToFromWasmEvent for PrepareAnvilEvent {
             .add(self.player.clone())
             .expect("failed to add player resource");
 
+        let mut add_stack = |stack: &ItemStack| {
+            (!stack.is_empty()).then(|| {
+                state
+                    .add(std::sync::Arc::new(tokio::sync::Mutex::new(stack.clone())))
+                    .expect("failed to add item stack resource")
+            })
+        };
         Event::PrepareAnvilEvent(PrepareAnvilEventData {
             player,
             rename_text: self.rename_text.clone(),
             repair_cost: self.repair_cost,
+            first: add_stack(&self.first),
+            second: add_stack(&self.second),
+            result: add_stack(&self.result),
+            material_cost: self.material_cost,
         })
+    }
+
+    /// The inputs are read only.
+    fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {
+        let changed = Self::from_wasm_event(event, state);
+        self.repair_cost = changed.repair_cost;
+        self.result = changed.result;
+        self.material_cost = changed.material_cost;
     }
 
     fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
-            Event::PrepareAnvilEvent(data) => Self {
-                player: consume_player(state, &data.player),
-                rename_text: data.rename_text,
-                repair_cost: data.repair_cost,
-            },
+            Event::PrepareAnvilEvent(data) => {
+                let mut take = |stack: &Option<
+                    wasmtime::component::Resource<crate::pumpkin::plugin::item_stack::ItemStack>,
+                >| {
+                    stack
+                        .as_ref()
+                        .and_then(|stack| {
+                            state
+                                .resource_table
+                                .delete::<std::sync::Arc<tokio::sync::Mutex<ItemStack>>>(
+                                    wasmtime::component::Resource::new_own(stack.rep()),
+                                )
+                                .ok()
+                        })
+                        .and_then(|stack| stack.try_lock().ok().map(|stack| stack.clone()))
+                        .unwrap_or_else(|| ItemStack::EMPTY.clone())
+                };
+                let (first, second) = (take(&data.first), take(&data.second));
+                let result = take(&data.result);
+                Self {
+                    player: consume_player(state, &data.player),
+                    rename_text: data.rename_text,
+                    repair_cost: data.repair_cost,
+                    first,
+                    second,
+                    result,
+                    material_cost: data.material_cost,
+                }
+            }
             _ => panic!("unexpected event type"),
         }
     }

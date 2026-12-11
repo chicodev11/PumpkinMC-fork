@@ -398,6 +398,12 @@ pub fn cleanup_event(event: &Event, state: &mut PluginHostState) {
         Event::InventoryPickupItemEvent(_) => {}
         Event::PrepareAnvilEvent(data) => {
             cleanup_player(state, &data.player);
+            for stack in [&data.first, &data.second, &data.result]
+                .into_iter()
+                .flatten()
+            {
+                cleanup_item_stack(state, stack);
+            }
         }
         Event::PrepareGrindstoneEvent(data) => {
             cleanup_player(state, &data.player);

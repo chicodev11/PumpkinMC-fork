@@ -8258,18 +8258,6 @@ impl Player {
     pub fn on_rename_item(self: &Arc<Self>, packet: &SRenameItem<'_>) {
         self.update_last_action_time();
 
-        let mut prepare_event =
-            crate::plugin::api::events::inventory::prepare_anvil::PrepareAnvilEvent::new(
-                self.clone(),
-                packet.item_name.to_string(),
-                1,
-            );
-        if let Some(server) = self.world().server.upgrade() {
-            server
-                .plugin_manager
-                .fire_blocking(&server, &mut prepare_event);
-        }
-
         let screen_handler_arc = self
             .current_screen_handler
             .lock()
@@ -8283,7 +8271,7 @@ impl Player {
             .as_any_mut()
             .downcast_mut::<pumpkin_inventory::anvil::AnvilScreenHandler>()
         {
-            anvil_handler.set_item_name(packet.item_name, self.has_infinite_materials());
+            anvil_handler.rename(packet.item_name, self.as_ref());
         }
     }
 
@@ -10996,6 +10984,30 @@ impl InventoryPlayer for Player {
                 pitch,
             );
         }
+    }
+
+    fn prepare_anvil_result(&self, result: &mut pumpkin_inventory::anvil::AnvilResult) {
+        use crate::plugin::api::events::inventory::prepare_anvil::PrepareAnvilEvent;
+        let Some(player) = self.world().get_player_by_uuid(self.gameprofile.id) else {
+            return;
+        };
+        let Some(server) = self.world().server.upgrade() else {
+            return;
+        };
+        let [first, second] = result.inputs.clone();
+        let mut event = PrepareAnvilEvent {
+            player,
+            rename_text: result.rename_text.clone(),
+            repair_cost: result.cost.max(0) as u32,
+            first,
+            second,
+            result: result.result.clone(),
+            material_cost: result.repair_item_count_cost.max(0) as u32,
+        };
+        server.plugin_manager.fire_blocking(&server, &mut event);
+        result.result = event.result;
+        result.cost = i32::try_from(event.repair_cost).unwrap_or(i32::MAX);
+        result.repair_item_count_cost = i32::try_from(event.material_cost).unwrap_or(i32::MAX);
     }
 
     fn fire_prepare_item_enchant_event(

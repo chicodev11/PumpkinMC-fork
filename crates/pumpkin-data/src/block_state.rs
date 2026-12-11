@@ -218,8 +218,7 @@ impl BlockState {
     /// `isSuffocating()` in Java. Shulker boxes don't check whether their lid is open.
     #[must_use]
     pub fn is_suffocating(&self) -> bool {
-        if let Some(suffocates) =
-            custom_block::state_info(self.id).and_then(|info| info.suffocates)
+        if let Some(suffocates) = custom_block::state_info(self.id).and_then(|info| info.suffocates)
         {
             return suffocates;
         }

@@ -726,6 +726,7 @@ fn recipe_matches(
     top_y: usize,
     count: usize,
     inventory: &dyn RecipeInputInventory,
+    substitutes: &[Vec<&'static Item>],
 ) -> Option<RecipeResult> {
     match recipe {
         GenericRecipe::Vanilla(CraftingRecipeTypes::CraftingShaped {
@@ -756,8 +757,8 @@ fn recipe_matches(
             let mut matched = true;
             'outer: for (y, row_str) in pattern.iter().enumerate() {
                 for (x, current_key) in row_str.chars().enumerate() {
-                    let slot = inventory
-                        .get_stack((y + y_offset) * inventory.get_width() + (x + x_offset));
+                    let index = (y + y_offset) * inventory.get_width() + (x + x_offset);
+                    let slot = inventory.get_stack(index);
                     if current_key == ' ' {
                         if !slot.is_empty() {
                             matched = false;
@@ -774,7 +775,7 @@ fn recipe_matches(
                         break 'outer;
                     };
 
-                    if !ingredient.match_item(slot.item) {
+                    if !ingredient.match_item_or(slot.item, &substitutes[index]) {
                         matched = false;
                         break 'outer;
                     }
@@ -789,10 +790,9 @@ fn recipe_matches(
                             matched = false;
                             break 'outer;
                         };
-                        let slot = inventory.get_stack(
-                            (y + y_offset) * inventory.get_height()
-                                + (x_offset + input_width - 1 - x),
-                        );
+                        let index = (y + y_offset) * inventory.get_height()
+                            + (x_offset + input_width - 1 - x);
+                        let slot = inventory.get_stack(index);
                         if current_key == ' ' {
                             if !slot.is_empty() {
                                 matched = false;
@@ -807,7 +807,7 @@ fn recipe_matches(
                             matched = false;
                             break 'outer;
                         };
-                        if !ingredient.match_item(slot.item) {
+                        if !ingredient.match_item_or(slot.item, &substitutes[index]) {
                             matched = false;
                             break 'outer;
                         }
@@ -835,8 +835,9 @@ fn recipe_matches(
                 if slot.is_empty() {
                     continue 'next_slot;
                 }
+                let substitutes = &substitutes[i];
                 for i in 0..ingredients.len() {
-                    if !ingredient_used[i] && ingredients[i].match_item(slot.item) {
+                    if !ingredient_used[i] && ingredients[i].match_item_or(slot.item, substitutes) {
                         ingredient_used[i] = true;
                         continue 'next_slot;
                     }
@@ -868,12 +869,12 @@ fn recipe_matches(
                 if slot.is_empty() {
                     continue;
                 }
-                if input.match_item(slot.item) {
+                if input.match_item_or(slot.item, &substitutes[i]) {
                     if found_input.is_some() {
                         return None;
                     }
                     found_input = Some(slot);
-                } else if material.match_item(slot.item) {
+                } else if material.match_item_or(slot.item, &substitutes[i]) {
                     mat_seen = mat_seen.saturating_add(1);
                     if mat_seen > max_mat {
                         return None;
@@ -958,8 +959,8 @@ fn recipe_matches(
             let mut matched = true;
             'outer: for (y, row_str) in pattern.iter().enumerate() {
                 for (x, current_key) in row_str.chars().enumerate() {
-                    let slot = inventory
-                        .get_stack((y + y_offset) * inventory.get_width() + (x + x_offset));
+                    let index = (y + y_offset) * inventory.get_width() + (x + x_offset);
+                    let slot = inventory.get_stack(index);
                     if current_key == ' ' {
                         if !slot.is_empty() {
                             matched = false;
@@ -973,7 +974,7 @@ fn recipe_matches(
                         matched = false;
                         break 'outer;
                     };
-                    if !ingredient.match_stack(&slot) {
+                    if !ingredient.match_stack_or(&slot, &substitutes[index]) {
                         matched = false;
                         break 'outer;
                     }
@@ -995,8 +996,9 @@ fn recipe_matches(
                 if slot.is_empty() {
                     continue 'next_slot;
                 }
+                let substitutes = &substitutes[i];
                 for i in 0..ingredients.len() {
-                    if !ingredient_used[i] && ingredients[i].match_stack(&slot) {
+                    if !ingredient_used[i] && ingredients[i].match_stack_or(&slot, substitutes) {
                         ingredient_used[i] = true;
                         continue 'next_slot;
                     }
@@ -1057,30 +1059,37 @@ pub fn match_crafting_recipe(
             .then_some(result)
     };
 
-    for (index, recipe) in RECIPES_CRAFTING.iter().enumerate() {
-        if let Some(result) = recipe_matches(
-            GenericRecipe::Vanilla(recipe),
-            input_height,
-            input_width,
-            top_x,
-            top_y,
-            count,
-            inventory,
-        ) {
-            let special = match recipe {
-                CraftingRecipeTypes::CraftingDecoratedPot { .. } => true,
-                CraftingRecipeTypes::CraftingSpecial(special) => !matches!(
-                    special,
-                    SpecialCraftingRecipe::Dye { .. } | SpecialCraftingRecipe::Imbue { .. }
-                ),
-                _ => false,
-            };
-            return gate(result, RECIPES_CRAFTING_IDS.get(index).copied(), special);
+    // A custom item's own recipes win over those it only fits as a stand-in for another item.
+    let no_substitutes = vec![Vec::new(); inventory.size()];
+    let substitutes: Vec<_> = (0..inventory.size())
+        .map(|slot| pumpkin_data::custom_item::recipe_substitutes(&inventory.get_stack(slot)))
+        .collect();
+    let dynamic = provider.map_or_else(Vec::new, RecipeProvider::get_dynamic_recipes);
+    let passes = 1 + usize::from(substitutes.iter().any(|items| !items.is_empty()));
+    for substitutes in [&no_substitutes, &substitutes].into_iter().take(passes) {
+        for (index, recipe) in RECIPES_CRAFTING.iter().enumerate() {
+            if let Some(result) = recipe_matches(
+                GenericRecipe::Vanilla(recipe),
+                input_height,
+                input_width,
+                top_x,
+                top_y,
+                count,
+                inventory,
+                substitutes,
+            ) {
+                let special = match recipe {
+                    CraftingRecipeTypes::CraftingDecoratedPot { .. } => true,
+                    CraftingRecipeTypes::CraftingSpecial(special) => !matches!(
+                        special,
+                        SpecialCraftingRecipe::Dye { .. } | SpecialCraftingRecipe::Imbue { .. }
+                    ),
+                    _ => false,
+                };
+                return gate(result, RECIPES_CRAFTING_IDS.get(index).copied(), special);
+            }
         }
-    }
 
-    if let Some(provider) = provider {
-        let dynamic = provider.get_dynamic_recipes();
         for recipe in &dynamic {
             if let DynamicRecipe::Crafting(crafting) = recipe
                 && let Some(result) = recipe_matches(
@@ -1091,6 +1100,7 @@ pub fn match_crafting_recipe(
                     top_y,
                     count,
                     inventory,
+                    substitutes,
                 )
             {
                 return gate(result, recipe.recipe_id(), false);

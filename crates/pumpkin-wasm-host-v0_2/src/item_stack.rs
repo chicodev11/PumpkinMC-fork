@@ -92,6 +92,13 @@ impl ItemStackInterfaceHost for PluginHostState {
             .unwrap_or_default())
     }
 
+    fn list_vanilla_items(&mut self) -> wasmtime::Result<Vec<String>> {
+        Ok((1..)
+            .map_while(pumpkin_data::item::Item::from_id)
+            .map(|item| format!("minecraft:{}", item.registry_key))
+            .collect())
+    }
+
     fn get_item_tags(&mut self, item_name: String) -> wasmtime::Result<Vec<String>> {
         let key = item_name.strip_prefix("minecraft:").unwrap_or(&item_name);
         let Some(item) = pumpkin_data::item::Item::from_registry_key(key) else {
@@ -1145,6 +1152,22 @@ impl HostItemStackWithStore<PluginHostState> for HasSelf<PluginHostState> {
         let mut stack = stack.lock().await;
         let id = from_wit_data_component(component);
         stack.patch.retain(|(pid, _)| *pid != id);
+        Ok(())
+    }
+
+    async fn unset_component(
+        accessor: &Accessor<PluginHostState, Self>,
+        res: Resource<ItemStackHandle>,
+        component: WitDataComponent,
+    ) -> wasmtime::Result<()> {
+        let stack = accessor.get_res(&res)?;
+        let mut stack = stack.lock().await;
+        let id = from_wit_data_component(component);
+        stack.patch.retain(|(pid, _)| *pid != id);
+        // A removal of something the item lacks would only keep it from stacking.
+        if stack.item.components.iter().any(|(pid, _)| *pid == id) {
+            stack.patch.push((id, None));
+        }
         Ok(())
     }
 
