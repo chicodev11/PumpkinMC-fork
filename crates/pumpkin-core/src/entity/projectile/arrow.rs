@@ -761,6 +761,32 @@ impl ArrowEntity {
                     shooter
                         .try_send_client_packet(&CGameEvent::new(GameEvent::ArrowHitPlayer, 0.0));
                 }
+                // Vanilla `KILLED_BY_ARROW`: what a piercing arrow killed so far, or this kill.
+                let dead = living.dead.load(Ordering::Relaxed) || living.health.load() <= 0.0;
+                if let Some(shooter) = self.owner.get_player(&world) {
+                    let weapon = self.get_weapon_item();
+                    if pierce > 0 {
+                        let mut killed = self
+                            .flight
+                            .pierced_and_killed
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        if dead {
+                            killed.push(target.clone());
+                        }
+                        let killed = killed.clone();
+                        shooter.trigger_killed_by_arrow(&killed, weapon.as_ref());
+                    } else if dead {
+                        shooter
+                            .trigger_killed_by_arrow(std::slice::from_ref(target), weapon.as_ref());
+                    }
+                } else if dead && pierce > 0 {
+                    self.flight
+                        .pierced_and_killed
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .push(target.clone());
+                }
             }
             self.play_entity_sound(
                 self.hit_sound.load(),

@@ -63,9 +63,10 @@ fn entity_matches(
                     bounds
                         .iter()
                         .all(|(k, v)| match k.strip_prefix("minecraft:").unwrap_or(k) {
-                            "x" => float_matches(dx, v),
-                            "y" => float_matches(dy, v),
-                            "z" => float_matches(dz, v),
+                            // Vanilla `DistancePredicate`: absolute differences per axis.
+                            "x" => float_matches(dx.abs(), v),
+                            "y" => float_matches(dy.abs(), v),
+                            "z" => float_matches(dz.abs(), v),
                             "horizontal" => float_matches(horiz, v),
                             "absolute" => float_matches(abs, v),
                             _ => true,
@@ -292,6 +293,160 @@ fn entity_matches(
     )
 }
 
+/// Vanilla `PlayerPredicate.matches`.
+fn player_matches(
+    player: &crate::entity::player::Player,
+    obj: &serde_json::Map<String, Value>,
+) -> bool {
+    use crate::entity::player::advancement::predicate::looking_at;
+    obj.iter().all(|(key, expected)| match key.as_str() {
+        "level" => integer_matches(player.experience_level.load(Ordering::Relaxed), expected),
+        // Vanilla `GameTypePredicate`: a game mode or a list of them.
+        "gamemode" => {
+            let name = player.gamemode.load().name();
+            let is = |value: &Value| {
+                value
+                    .as_str()
+                    .is_some_and(|gm| name == gm.strip_prefix("minecraft:").unwrap_or(gm))
+            };
+            expected
+                .as_array()
+                .map_or_else(|| is(expected), |modes| modes.iter().any(is))
+        }
+        // Vanilla `InputPredicate`, against the last input the client sent.
+        "input" => expected.as_object().is_some_and(|keys| {
+            use pumpkin_protocol::java::server::play::SPlayerInput;
+            let input = player.last_input.load(Ordering::Relaxed);
+            keys.iter().all(|(key, value)| {
+                let bit = match key.as_str() {
+                    "forward" => SPlayerInput::FORWARD,
+                    "backward" => SPlayerInput::BACKWARD,
+                    "left" => SPlayerInput::LEFT,
+                    "right" => SPlayerInput::RIGHT,
+                    "jump" => SPlayerInput::JUMP,
+                    "sneak" => SPlayerInput::SNEAK,
+                    "sprint" => SPlayerInput::SPRINT,
+                    _ => return true,
+                };
+                value.as_bool().is_none_or(|v| (input & bit != 0) == v)
+            })
+        }),
+        "stats" => expected.as_array().is_some_and(|stats| {
+            stats.iter().all(|stat| {
+                let (Some(kind), Some(name)) = (
+                    stat.get("type").and_then(Value::as_str),
+                    stat.get("stat").and_then(Value::as_str),
+                ) else {
+                    return false;
+                };
+                stat_value(player, kind, name).is_some_and(|value| {
+                    stat.get("value")
+                        .is_none_or(|bounds| integer_matches(value, bounds))
+                })
+            })
+        }),
+        "recipes" => expected.as_object().is_some_and(|recipes| {
+            recipes.iter().all(|(id, known)| {
+                known
+                    .as_bool()
+                    .is_none_or(|known| player.has_discovered_recipe(id) == known)
+            })
+        }),
+        "advancements" => expected.as_object().is_some_and(|advancements| {
+            advancements
+                .iter()
+                .all(|(id, expected)| advancement_matches(player, id, expected))
+        }),
+        // Vanilla: the entity hit by a 100 block ray from the eyes, which the player can see.
+        "looking_at" => looking_at(player).is_some_and(|target| {
+            entity_matches(
+                target.as_ref(),
+                expected,
+                &LootContextParameters {
+                    world: Some(&player.world()),
+                    position: Some(player.position()),
+                    ..Default::default()
+                },
+            )
+        }),
+        _ => true,
+    })
+}
+
+/// A statistic of the player by its type and name, as `PlayerPredicate.StatMatcher` reads it.
+fn stat_value(player: &crate::entity::player::Player, kind: &str, name: &str) -> Option<i32> {
+    use pumpkin_data::statistic::{CustomStatistic, StatisticCategory};
+    let category = StatisticCategory::from_registry_key(kind)?;
+    let key = name.strip_prefix("minecraft:").unwrap_or(name);
+    let id = match category {
+        StatisticCategory::Mined => {
+            i32::from(pumpkin_data::Block::from_registry_key(key)?.id.as_u16())
+        }
+        StatisticCategory::Crafted
+        | StatisticCategory::Used
+        | StatisticCategory::Broken
+        | StatisticCategory::PickedUp
+        | StatisticCategory::Dropped => {
+            i32::from(pumpkin_data::item::Item::from_registry_key(key)?.id)
+        }
+        StatisticCategory::Killed | StatisticCategory::KilledBy => {
+            i32::from(pumpkin_data::entity::EntityType::from_name(key)?.id)
+        }
+        StatisticCategory::Custom => (0..256).find(|id| {
+            CustomStatistic::from_i32(*id)
+                .is_some_and(|stat| heck_snake(&format!("{stat:?}")) == key)
+        })?,
+    };
+    Some(player.get_stat(category, id))
+}
+
+fn heck_snake(name: &str) -> String {
+    let mut out = String::with_capacity(name.len() + 4);
+    for (i, c) in name.chars().enumerate() {
+        if c.is_ascii_uppercase() {
+            if i > 0 {
+                out.push('_');
+            }
+            out.push(c.to_ascii_lowercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// Vanilla `PlayerPredicate.AdvancementPredicate`: done or not, or criteria done or not.
+fn advancement_matches(player: &crate::entity::player::Player, id: &str, expected: &Value) -> bool {
+    let id = if id.contains(':') {
+        id.to_string()
+    } else {
+        format!("minecraft:{id}")
+    };
+    let Some(advancement) = pumpkin_data::ADVANCEMENT_TREE
+        .nodes_vector
+        .iter()
+        .map(|node| node.value)
+        .find(|advancement| advancement.id.to_string() == id)
+    else {
+        return false;
+    };
+    let Ok(advancements) = player.advancements.try_lock() else {
+        return false;
+    };
+    let progress = advancements.progress.map.get(advancement);
+    match expected {
+        Value::Bool(done) => {
+            progress.is_some_and(crate::entity::player::advancement::AdvancementProgress::is_done)
+                == *done
+        }
+        Value::Object(criteria) => criteria.iter().all(|(criterion, done)| {
+            done.as_bool()
+                .is_none_or(|done| progress.is_some_and(|p| p.is_criterion_done(criterion)) == done)
+        }),
+        _ => false,
+    }
+}
+
 fn match_type_specific(
     kind: &str,
     obj: &serde_json::Map<String, Value>,
@@ -323,28 +478,28 @@ fn match_type_specific(
             .is_none_or(|exp| {
                 get_fishing_hook_in_open_water(entity).is_some_and(|open| open == exp)
             }),
-        "player" => {
-            let Some(player) = entity.get_player() else {
+        "player" => entity
+            .get_player()
+            .is_some_and(|player| player_matches(player, obj)),
+        // Vanilla `LightningBoltPredicate`: the fires it started and any entity it struck.
+        "lightning" => {
+            let Some(bolt) = entity
+                .cast_any()
+                .downcast_ref::<crate::entity::lightning::LightningBoltEntity>()
+            else {
                 return false;
             };
-            let gm_ok = obj
-                .get("gamemode")
-                .and_then(Value::as_str)
-                .is_none_or(|gm| {
-                    player.gamemode.load().name() == gm.strip_prefix("minecraft:").unwrap_or(gm)
-                });
-            let lvl_ok = obj.get("level").is_none_or(|lvl| {
-                integer_matches(player.experience_level.load(Ordering::Relaxed), lvl)
-            });
-            let look_ok = obj.get("looking_at").is_none_or(|look_pred| {
-                let target = player.get_target_entity(&player.world(), 64.0);
-                target.is_some_and(|t| entity_matches(t.as_ref(), look_pred, params))
-            });
-            gm_ok && lvl_ok && look_ok
+            obj.get("blocks_set_on_fire")
+                .is_none_or(|b| integer_matches(bolt.get_blocks_set_on_fire(), b))
+                && obj.get("entity_struck").is_none_or(|expected| {
+                    let world = entity.get_entity().world.load();
+                    bolt.hit_entity_ids().into_iter().any(|id| {
+                        world
+                            .get_entity_by_id(id)
+                            .is_some_and(|struck| entity_matches(struck.as_ref(), expected, params))
+                    })
+                })
         }
-        "lightning" => obj
-            .get("blocks_set_on_fire")
-            .is_none_or(|b| integer_matches(0, b)),
         _ => true,
     }
 }
@@ -687,6 +842,42 @@ pub(super) fn matches_location(
                 });
                 expected.as_bool().is_some_and(|exp| is_smokey == exp)
             }
+            // Vanilla `getStructureWithPieceAt(pos, structures).isValid()`: a piece of one of
+            // the structures covers the position.
+            "structures" | "structure" => {
+                if !loaded {
+                    return false;
+                }
+                let mut names: Vec<&str> = Vec::new();
+                match expected {
+                    Value::String(name) => names.push(name),
+                    Value::Array(list) => names.extend(list.iter().filter_map(Value::as_str)),
+                    _ => return false,
+                }
+                let wanted: Vec<_> = names
+                    .into_iter()
+                    .flat_map(|name| {
+                        name.strip_prefix('#').map_or_else(
+                            || vec![name],
+                            |tag| {
+                                pumpkin_data::tag::get_tag_values(
+                                    pumpkin_data::tag::RegistryKey::WorldgenStructure,
+                                    tag,
+                                )
+                                .map(<[&str]>::to_vec)
+                                .unwrap_or_default()
+                            },
+                        )
+                    })
+                    .filter_map(pumpkin_data::structures::StructureKeys::from_name)
+                    .collect();
+                !wanted.is_empty()
+                    && world
+                        .level
+                        .world_gen
+                        .load()
+                        .has_structure_piece_at(position, &wanted)
+            }
             "dimension" => expected.as_str().is_some_and(|name| {
                 let dim_name = &world.dimension.minecraft_name;
                 name.strip_prefix("minecraft:").unwrap_or(name)
@@ -747,7 +938,9 @@ pub(super) fn matches_damage_source(predicate: &Value, params: &LootContextParam
                     (Some(direct), Some(killer)) => {
                         direct.get_entity().entity_id == killer.get_entity().entity_id
                     }
-                    (None, _) => true,
+                    // Vanilla `DamageSource.isDirect`: the causing and direct entities are
+                    // the same, both absent included.
+                    (None, None) => true,
                     _ => false,
                 };
                 is_direct == exp

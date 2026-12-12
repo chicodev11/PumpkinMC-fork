@@ -26,7 +26,6 @@ const IRON_GOLEM_BASE: [&str; 3] = ["~ ~", "###", "~#~"];
 const IRON_GOLEM_FULL: [&str; 3] = ["~^~", "###", "~#~"];
 
 pub struct GolemPattern {
-    entity_type: &'static EntityType,
     rows: &'static [&'static str],
     origin: BlockPos,
     forwards: BlockDirection,
@@ -78,7 +77,6 @@ fn find_pattern(
                             continue;
                         }
                         let pattern = GolemPattern {
-                            entity_type,
                             rows,
                             origin: test_pos,
                             forwards,
@@ -180,6 +178,8 @@ fn spawn_copper_golem(world: &Arc<World>, pattern: &CopperGolemPattern) {
     if !world.spawn_entity(golem.clone()) {
         return;
     }
+    // Vanilla `spawnGolemInWorld`, which the copper golem goes through as well.
+    summoned_nearby(world, golem_entity.as_ref(), 5.0);
     for (position, state) in [(*pumpkin, pumpkin_state.id), (*copper, copper_state)] {
         world.set_block_state(
             &position,
@@ -225,6 +225,14 @@ fn try_spawn_golem(world: &Arc<World>, top_pos: &BlockPos) {
     }
     if let Some(pattern) = find_copper_golem_pattern(world, top_pos) {
         spawn_copper_golem(world, &pattern);
+    }
+}
+
+/// Vanilla `SUMMONED_ENTITY` for every player within `range` of the summoned entity's box.
+pub(crate) fn summoned_nearby(world: &World, entity: &dyn EntityBase, range: f64) {
+    let area = entity.get_entity().bounding_box.load().expand_all(range);
+    for player in world.get_players_at_box(&area) {
+        player.trigger_summoned_entity(entity);
     }
 }
 
@@ -277,14 +285,7 @@ fn spawn_golem_in_world(
     ));
     world.spawn_entity(golem.clone());
 
-    let entity_type = format!("minecraft:{}", pattern.entity_type.resource_name);
-    for player in world.get_players_at_box(&entity.bounding_box.load().expand_all(5.0)) {
-        player.trigger_advancement(
-            crate::entity::player::advancement::trigger::AdvancementTrigger::SummonedEntity {
-                entity_type: entity_type.clone(),
-            },
-        );
-    }
+    summoned_nearby(world, golem.as_ref(), 5.0);
 
     for pos in pattern.cells() {
         world.update_neighbors(&pos, None);

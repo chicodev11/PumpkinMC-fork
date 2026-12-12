@@ -3429,7 +3429,15 @@ impl LivingEntity {
             .is_some_and(|mob| mob.mob_handle_killing_blow(damage_type))
         {
             let kill_credit = self.get_kill_credit();
-            self.update_death_stats(&*dyn_self, kill_credit.as_deref());
+            self.update_death_stats(
+                &*dyn_self,
+                kill_credit.as_deref(),
+                crate::entity::player::advancement::predicate::KillingBlow {
+                    damage_type,
+                    direct: source,
+                    attacker: cause,
+                },
+            );
             return;
         }
         if self
@@ -3457,7 +3465,15 @@ impl LivingEntity {
             let kill_credit = self.get_kill_credit();
             let killer = cause.or(source);
 
-            self.update_death_stats(&*dyn_self, kill_credit.as_deref());
+            self.update_death_stats(
+                &*dyn_self,
+                kill_credit.as_deref(),
+                crate::entity::player::advancement::predicate::KillingBlow {
+                    damage_type,
+                    direct: source,
+                    attacker: cause,
+                },
+            );
 
             if death_sound {
                 self.make_voice_sound(&*dyn_self, self.death_sound(&*dyn_self));
@@ -3793,7 +3809,24 @@ impl LivingEntity {
         }
     }
 
-    fn update_death_stats(&self, dyn_self: &dyn EntityBase, cause: Option<&dyn EntityBase>) {
+    fn update_death_stats(
+        &self,
+        dyn_self: &dyn EntityBase,
+        cause: Option<&dyn EntityBase>,
+        blow: crate::entity::player::advancement::predicate::KillingBlow<'_>,
+    ) {
+        // Vanilla `awardKillScore` on the kill credit: `ENTITY_KILLED_PLAYER` for a player
+        // victim, and `PLAYER_KILLED_ENTITY` for a player killer (not killing itself).
+        if let Some(killer) = cause {
+            if let Some(victim_player) = dyn_self.get_player() {
+                victim_player.trigger_entity_killed_player(killer, blow);
+            }
+            if let Some(killer_player) = killer.get_player()
+                && killer_player.entity_id() != self.entity.entity_id
+            {
+                killer_player.trigger_player_killed_entity(dyn_self, blow);
+            }
+        }
         if let Some(victim_player) = dyn_self.get_player() {
             victim_player.increment_custom_stat(CustomStatistic::Deaths, 1);
             victim_player.set_stat(
@@ -3832,39 +3865,6 @@ impl LivingEntity {
                     StatisticCategory::Custom,
                     CustomStatistic::MobKills as i32,
                     1,
-                );
-
-                let resource_name = self.entity.entity_type.resource_name;
-                let criterion_key = format!("minecraft:{resource_name}");
-                killer_player.trigger_advancement(
-                    crate::entity::player::advancement::trigger::AdvancementTrigger::PlayerKilledEntity {
-                        entity_type_resource: criterion_key,
-                    },
-                );
-
-                if resource_name == "skeleton" {
-                    let distance_sq = killer_player
-                        .position()
-                        .squared_distance_to_vec(&self.entity.pos.load());
-                    if distance_sq >= 2500.0 {
-                        killer_player.trigger_advancement(crate::entity::player::advancement::trigger::AdvancementTrigger::SniperDuel);
-                    }
-                }
-
-                if resource_name == "phantom" {
-                    killer_player.trigger_advancement(crate::entity::player::advancement::trigger::AdvancementTrigger::TwoBirdsOneArrow);
-                }
-
-                let held_item = killer_player.inventory().held_item();
-                let is_crossbow = held_item.item.registry_key == "crossbow";
-                if is_crossbow {
-                    killer_player.trigger_advancement(
-                        crate::entity::player::advancement::trigger::AdvancementTrigger::Arbalistic,
-                    );
-                }
-
-                killer_player.trigger_advancement(
-                    crate::entity::player::advancement::trigger::AdvancementTrigger::KillMobNearSculkCatalyst,
                 );
             }
         }
@@ -4048,7 +4048,7 @@ impl LivingEntity {
             player.increment_stat(StatisticCategory::Used, i32::from(totem.item.id), 1);
             player.trigger_advancement(
                 crate::entity::player::advancement::trigger::AdvancementTrigger::UsedTotem {
-                    item_id: totem.item.registry_key.to_string(),
+                    item: crate::entity::player::advancement::trigger::TriggerStack(totem.clone()),
                 },
             );
             // `causeUseVibration(ITEM_INTERACT_FINISH)` (the totem's default use effects)
@@ -5681,6 +5681,16 @@ impl EntityBase for LivingEntity {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .clone();
             if let Some(item) = item_in_use.as_ref() {
+                // Vanilla `ServerPlayer.updateUsingItem`: `USING_ITEM` every tick of the use.
+                if let Some(player) = caller.get_player() {
+                    player.trigger_advancement(
+                        crate::entity::player::advancement::trigger::AdvancementTrigger::UsingItem {
+                            item: crate::entity::player::advancement::trigger::TriggerStack(
+                                item.clone(),
+                            ),
+                        },
+                    );
+                }
                 server
                     .item_registry
                     .on_use_tick(item, caller, remaining_use_ticks);
@@ -5809,7 +5819,9 @@ impl EntityBase for LivingEntity {
                 if let Some(player) = caller.get_player() {
                     player.trigger_advancement(
                         crate::entity::player::advancement::trigger::AdvancementTrigger::ConsumeItem {
-                            item_id: format!("minecraft:{}", item.item.registry_key),
+                            item: crate::entity::player::advancement::trigger::TriggerStack(
+                                item.clone(),
+                            ),
                         },
                     );
 

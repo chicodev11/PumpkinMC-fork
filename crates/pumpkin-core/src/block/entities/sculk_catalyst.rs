@@ -1,6 +1,5 @@
 use super::BlockEntity;
 use crate::block::blocks::sculk::spreader::SculkSpreader;
-use crate::entity::player::advancement::trigger::AdvancementTrigger;
 use crate::world::World;
 use crate::world::game_event::{GameEventContext, GameEventListener};
 use pumpkin_data::block_properties::SculkCatalystLikeProperties;
@@ -75,7 +74,22 @@ impl GameEventListener for CatalystListener<'_> {
                 if let Some(killer) = living.get_kill_credit()
                     && let Some(player) = killer.get_player()
                 {
-                    player.trigger_advancement(AdvancementTrigger::KillMobNearSculkCatalyst);
+                    // With the victim's last damage source, as vanilla.
+                    let last = living.get_last_damage_source();
+                    let attacker = last
+                        .filter(|(_, id)| *id != 0)
+                        .and_then(|(_, id)| world.get_entity_by_id(id));
+                    player.trigger_kill_mob_near_sculk_catalyst(
+                        source,
+                        crate::entity::player::advancement::predicate::KillingBlow {
+                            damage_type: last.map_or(
+                                pumpkin_data::damage::DamageType::GENERIC,
+                                |(damage_type, _)| damage_type,
+                            ),
+                            direct: attacker.as_deref(),
+                            attacker: attacker.as_deref(),
+                        },
+                    );
                 }
             }
         }

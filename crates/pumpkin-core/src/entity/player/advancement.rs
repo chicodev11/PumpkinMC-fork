@@ -67,7 +67,7 @@ impl AdvancementProgress {
     }
 
     /// Check if a criterion his mark has complete
-    fn is_criterion_done(&self, criterion: &str) -> bool {
+    pub fn is_criterion_done(&self, criterion: &str) -> bool {
         self.criteria
             .get(criterion)
             .is_some_and(CriterionProgress::is_done)
@@ -207,6 +207,9 @@ pub struct ActiveCriterionListener {
     pub advancement: &'static Advancement,
     pub criterion: &'static str,
     pub conditions: Arc<predicate::CriterionConditions>,
+    /// The criterion's `player` condition from a datapack (vanilla `ContextAwarePredicate`),
+    /// tested with the player as `this` at their position whenever the trigger fires.
+    pub player: Option<Arc<serde_json::Value>>,
 }
 
 impl std::fmt::Debug for ActiveCriterionListener {
@@ -215,18 +218,39 @@ impl std::fmt::Debug for ActiveCriterionListener {
             .field("advancement", &self.advancement.id)
             .field("criterion", &self.criterion)
             .field("conditions", &self.conditions)
+            .field("player", &self.player)
             .finish()
     }
 }
 
+/// A vanilla criterion parsed from its JSON like a datapack's: its conditions and its `player`
+/// condition.
+type ParsedCriterion = (
+    Arc<predicate::CriterionConditions>,
+    Option<Arc<serde_json::Value>>,
+);
+
+fn parse_vanilla_criterion(criterion: &AdvancementCriterion) -> ParsedCriterion {
+    let player = serde_json::from_str::<serde_json::Value>(criterion.conditions_json)
+        .ok()
+        .and_then(|conditions| conditions.get("player").cloned())
+        .map(Arc::new);
+    (
+        Arc::new(predicate::CriterionConditions::parse(
+            criterion.trigger,
+            criterion.conditions_json,
+        )),
+        player,
+    )
+}
+
 static VANILLA_CONDITIONS_CACHE: std::sync::LazyLock<
-    HashMap<(&'static Advancement, &'static str), Arc<predicate::CriterionConditions>>,
+    HashMap<(&'static Advancement, &'static str), ParsedCriterion>,
 > = std::sync::LazyLock::new(|| {
     let mut map = HashMap::new();
     for node in &ADVANCEMENT_TREE.nodes_vector {
         for crit in node.value.criteria_definitions {
-            let parsed = Arc::new(predicate::CriterionConditions::from(crit.conditions));
-            map.insert((node.value, crit.name), parsed);
+            map.insert((node.value, crit.name), parse_vanilla_criterion(crit));
         }
     }
     map
@@ -243,6 +267,47 @@ pub fn set_datapack_conditions(conditions: DatapackConditions) {
     *DATAPACK_CONDITIONS
         .write()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = conditions;
+}
+
+/// The `player` conditions of datapack criteria, by (advancement id, criterion name).
+pub type DatapackPlayerConditions = HashMap<(String, String), Arc<serde_json::Value>>;
+
+static DATAPACK_PLAYER_CONDITIONS: std::sync::LazyLock<
+    std::sync::RwLock<DatapackPlayerConditions>,
+> = std::sync::LazyLock::new(|| std::sync::RwLock::new(HashMap::new()));
+
+/// Sets the `player` conditions of the datapack advancements (on every datapack load).
+pub fn set_datapack_player_conditions(conditions: DatapackPlayerConditions) {
+    *DATAPACK_PLAYER_CONDITIONS
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = conditions;
+}
+
+/// A criterion's `player` condition: a datapack's (when it defines the advancement), else
+/// vanilla's.
+fn player_condition(
+    advancement: &'static Advancement,
+    criterion: &'static AdvancementCriterion,
+) -> Option<Arc<serde_json::Value>> {
+    let datapack = DATAPACK_CONDITIONS
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let from_datapack = !datapack.is_empty()
+        && datapack.contains_key(&(advancement.id.to_string(), criterion.name.to_string()));
+    drop(datapack);
+    if from_datapack {
+        return DATAPACK_PLAYER_CONDITIONS
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&(advancement.id.to_string(), criterion.name.to_string()))
+            .cloned();
+    }
+    VANILLA_CONDITIONS_CACHE
+        .get(&(advancement, criterion.name))
+        .map_or_else(
+            || parse_vanilla_criterion(criterion).1,
+            |(_, player)| player.clone(),
+        )
 }
 
 /// The conditions a criterion's listener tests: a datapack's (which may override a vanilla
@@ -263,8 +328,10 @@ fn criterion_conditions(
     drop(datapack);
     VANILLA_CONDITIONS_CACHE
         .get(&(advancement, criterion.name))
-        .cloned()
-        .unwrap_or_else(|| Arc::new(predicate::CriterionConditions::from(criterion.conditions)))
+        .map_or_else(
+            || parse_vanilla_criterion(criterion).0,
+            |(conditions, _)| conditions.clone(),
+        )
 }
 
 /// Manages a player's collection of advancements.
@@ -282,7 +349,8 @@ pub struct PlayerAdvancement {
     /// A weak reference to the player who owns these advancements.
     pub player: Weak<Player>,
     /// Active criteria listeners keyed by trigger identifier (e.g. `minecraft:inventory_changed`).
-    pub active_listeners: HashMap<&'static str, Vec<ActiveCriterionListener>>,
+    /// Shared so a trigger can test them outside the advancement lock; changed copy-on-write.
+    pub active_listeners: HashMap<&'static str, Arc<Vec<ActiveCriterionListener>>>,
     /// Saved progress of advancements not in the tree (a plugin advancement not registered
     /// yet, or removed): kept and written back, and taken up again once it is registered.
     pub unknown_progress: HashMap<String, AdvancementProgress>,
@@ -366,14 +434,17 @@ impl PlayerAdvancement {
                 for criterion_def in advancement.criteria_definitions {
                     if !progress.is_criterion_done(criterion_def.name) {
                         let conditions = criterion_conditions(advancement, criterion_def);
-                        self.active_listeners
-                            .entry(criterion_def.trigger)
-                            .or_default()
-                            .push(ActiveCriterionListener {
-                                advancement,
-                                criterion: criterion_def.name,
-                                conditions,
-                            });
+                        Arc::make_mut(
+                            self.active_listeners
+                                .entry(criterion_def.trigger)
+                                .or_default(),
+                        )
+                        .push(ActiveCriterionListener {
+                            advancement,
+                            criterion: criterion_def.name,
+                            conditions,
+                            player: player_condition(advancement, criterion_def),
+                        });
                     }
                 }
             }
@@ -381,14 +452,17 @@ impl PlayerAdvancement {
             // Not in progress map means 0 criteria completed: register all criteria
             for criterion_def in advancement.criteria_definitions {
                 let conditions = criterion_conditions(advancement, criterion_def);
-                self.active_listeners
-                    .entry(criterion_def.trigger)
-                    .or_default()
-                    .push(ActiveCriterionListener {
-                        advancement,
-                        criterion: criterion_def.name,
-                        conditions,
-                    });
+                Arc::make_mut(
+                    self.active_listeners
+                        .entry(criterion_def.trigger)
+                        .or_default(),
+                )
+                .push(ActiveCriterionListener {
+                    advancement,
+                    criterion: criterion_def.name,
+                    conditions,
+                    player: player_condition(advancement, criterion_def),
+                });
             }
         }
     }
@@ -403,7 +477,7 @@ impl PlayerAdvancement {
             if (adv_done || progress.is_criterion_done(criterion_def.name))
                 && let Some(listeners) = self.active_listeners.get_mut(criterion_def.trigger)
             {
-                listeners.retain(|l| {
+                Arc::make_mut(listeners).retain(|l| {
                     !(l.advancement == advancement && l.criterion == criterion_def.name)
                 });
             }
@@ -418,11 +492,13 @@ impl PlayerAdvancement {
     ) {
         if let Some(criterion_def) = advancement.get_criterion(criterion) {
             if let Some(listeners) = self.active_listeners.get_mut(criterion_def.trigger) {
-                listeners.retain(|l| !(l.advancement == advancement && l.criterion == criterion));
+                Arc::make_mut(listeners)
+                    .retain(|l| !(l.advancement == advancement && l.criterion == criterion));
             }
         } else {
             for listeners in self.active_listeners.values_mut() {
-                listeners.retain(|l| !(l.advancement == advancement && l.criterion == criterion));
+                Arc::make_mut(listeners)
+                    .retain(|l| !(l.advancement == advancement && l.criterion == criterion));
             }
         }
     }
@@ -862,6 +938,30 @@ mod tests {
     use crate::data::advancement_data::AdvancementManager;
     use pumpkin_data::Advancement;
     use tempfile::tempdir;
+
+    /// Every vanilla criterion parses from its JSON to the same kind of condition the generated
+    /// data has (none falls back to an unconditional `Custom`).
+    #[test]
+    fn vanilla_criteria_parse_from_their_json() {
+        let mut mismatched = Vec::new();
+        for node in &ADVANCEMENT_TREE.nodes_vector {
+            for crit in node.value.criteria_definitions {
+                // The generated data has no conditions for an empty criterion.
+                if crit.conditions == pumpkin_data::advancement_data::AdvancementCondition::Empty {
+                    continue;
+                }
+                let typed = predicate::CriterionConditions::from(crit.conditions);
+                let parsed = parse_vanilla_criterion(crit).0;
+                if std::mem::discriminant(&typed) != std::mem::discriminant(parsed.as_ref()) {
+                    mismatched.push(format!(
+                        "{} {} {}: {typed:?} vs {parsed:?}",
+                        node.value.id, crit.name, crit.trigger
+                    ));
+                }
+            }
+        }
+        assert!(mismatched.is_empty(), "{}", mismatched.join("\n"));
+    }
 
     #[test]
     fn advancement_progress() {

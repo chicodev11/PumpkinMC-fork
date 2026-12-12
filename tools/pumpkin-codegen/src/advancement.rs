@@ -1971,11 +1971,17 @@ pub(crate) fn build() -> TokenStream {
         let criteria_defs = advancement.criteria.iter().map(|(name, crit)| {
             let trigger = &crit.trigger;
             let condition_tokens = generate_condition_tokens(trigger, &crit.conditions);
+            let conditions_json = if crit.conditions.is_null() {
+                "{}".to_string()
+            } else {
+                crit.conditions.to_string()
+            };
             quote! {
                 AdvancementCriterion {
                     name: #name,
                     trigger: #trigger,
                     conditions: #condition_tokens,
+                    conditions_json: #conditions_json,
                 }
             }
         });

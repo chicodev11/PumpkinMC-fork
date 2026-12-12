@@ -270,6 +270,7 @@ pub fn apply_advancements<S: std::hash::BuildHasher>(
     ids.sort();
     let mut definitions = Vec::with_capacity(ids.len());
     let mut conditions = HashMap::new();
+    let mut player_conditions = HashMap::new();
     for id in ids {
         let def = &registry[id];
         match to_datapack_advancement(def) {
@@ -277,12 +278,27 @@ pub fn apply_advancements<S: std::hash::BuildHasher>(
                 for (name, (_, parsed)) in &def.criteria {
                     conditions.insert((def.id.clone(), name.clone()), parsed.clone());
                 }
+                // Vanilla `ContextAwarePredicate`: the criterion's `player` condition.
+                if let Ok(value) = serde_json::from_str::<Value>(&def.json)
+                    && let Some(criteria) = value.get("criteria").and_then(Value::as_object)
+                {
+                    for (name, criterion) in criteria {
+                        if let Some(player) = criterion
+                            .get("conditions")
+                            .and_then(|conditions| conditions.get("player"))
+                        {
+                            player_conditions
+                                .insert((def.id.clone(), name.clone()), Arc::new(player.clone()));
+                        }
+                    }
+                }
                 definitions.push(advancement);
             }
             Err(error) => warn!("Couldn't load advancement {id}: {error}"),
         }
     }
     crate::entity::player::advancement::set_datapack_conditions(conditions);
+    crate::entity::player::advancement::set_datapack_player_conditions(player_conditions);
     let dropped = pumpkin_data::advancement_data::set_datapack_advancements(definitions);
     if !dropped.is_empty() {
         let dropped: Vec<String> = dropped.iter().map(ToString::to_string).collect();

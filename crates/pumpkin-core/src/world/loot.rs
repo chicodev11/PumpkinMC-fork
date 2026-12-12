@@ -698,6 +698,54 @@ pub fn evaluate_predicate_value(
     )
 }
 
+/// Whether `stack` matches a vanilla `ItemPredicate` given as JSON.
+#[must_use]
+pub fn item_predicate_matches(stack: &ItemStack, predicate: &serde_json::Value) -> bool {
+    predicates::item_matches(stack, predicate)
+}
+
+/// Whether a damage matches a vanilla `DamageSourcePredicate` given as JSON, seen from
+/// `origin` (vanilla `DamageSourcePredicate.matches(level, position, source)`).
+#[must_use]
+pub fn damage_source_predicate_matches(
+    predicate: &serde_json::Value,
+    world: &World,
+    origin: pumpkin_util::math::vector3::Vector3<f64>,
+    damage_type: DamageType,
+    direct: Option<&dyn EntityBase>,
+    attacker: Option<&dyn EntityBase>,
+) -> bool {
+    predicates::matches_damage_source(
+        predicate,
+        &LootContextParameters {
+            world: Some(world),
+            position: Some(origin),
+            damage_type: Some(damage_type),
+            killer_entity: attacker,
+            direct_killer_entity: direct,
+            ..Default::default()
+        },
+    )
+}
+
+/// Whether `position` in `world` matches a vanilla `LocationPredicate` given as JSON.
+#[must_use]
+pub fn location_predicate_matches(
+    world: &World,
+    position: pumpkin_util::math::vector3::Vector3<f64>,
+    predicate: &serde_json::Value,
+) -> bool {
+    predicates::matches_location(
+        [0, 0, 0],
+        predicate,
+        &LootContextParameters {
+            world: Some(world),
+            position: Some(position),
+            ..Default::default()
+        },
+    )
+}
+
 #[must_use]
 pub fn get_loot_table(key: &str) -> Option<LootTableHandle> {
     let full_key = if key.contains(':') {

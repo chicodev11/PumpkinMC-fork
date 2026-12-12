@@ -50,7 +50,6 @@ use crate::entity::mob::equipment::equip_on_target;
 use crate::entity::mob::spawn::{EntitySpawnReason, SpawnGroupData};
 use crate::entity::passive::animal::Animal;
 use crate::entity::player::Player;
-use crate::entity::player::advancement::trigger::AdvancementTrigger;
 use crate::entity::r#type::from_type;
 use crate::entity::{Entity, EntityBase};
 use crate::world::World;
@@ -618,9 +617,9 @@ pub trait AbstractHorse: Animal + AgeableMob {
         self.set_owner(Some(player.gameprofile.id));
         self.set_tamed(true);
         let entity = self.get_entity();
-        player.trigger_advancement(AdvancementTrigger::TameAnimal {
-            entity_type: format!("minecraft:{}", entity.entity_type.resource_name),
-        });
+        if let Some(animal) = entity.world.load().get_entity_by_id(entity.entity_id) {
+            player.trigger_tame_animal(animal.as_ref());
+        }
         entity.world.load().send_entity_status(
             entity,
             EntityStatus::TamingSucceeded,

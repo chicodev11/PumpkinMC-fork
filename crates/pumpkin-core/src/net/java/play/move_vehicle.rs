@@ -36,12 +36,9 @@ impl JavaClient {
                 if player.entered_lava_pos.load().is_none() {
                     player.entered_lava_pos.store(Some(pos));
                 }
-                let dx = pos.x - start_pos.x;
-                let dz = pos.z - start_pos.z;
-                let distance_horizontal = dx.hypot(dz);
                 player.trigger_advancement(
                     crate::entity::player::advancement::trigger::AdvancementTrigger::RideEntityInLava {
-                        distance_horizontal,
+                        start: start_pos,
                         dimension: world.dimension.minecraft_name.to_string(),
                         vehicle_type: Some(format!(
                             "minecraft:{}",

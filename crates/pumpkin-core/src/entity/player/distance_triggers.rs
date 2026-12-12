@@ -39,12 +39,7 @@ impl Player {
         if self.living_entity.health.load() > 0.0
             && let Some(start) = start
         {
-            let pos = self.living_entity.entity.pos.load();
-            self.trigger_advancement(AdvancementTrigger::FallFromHeight {
-                distance_y: (start.y - pos.y).abs(),
-                from_y: start.y,
-                to_y: pos.y,
-            });
+            self.trigger_advancement(AdvancementTrigger::FallFromHeight { start });
         }
     }
 
@@ -69,7 +64,7 @@ impl Player {
                     format!("minecraft:{}", cause.resource_name)
                 });
             self.trigger_advancement(AdvancementTrigger::FallAfterExplosion {
-                distance_y: (impact.y - pos.y).abs(),
+                start: impact,
                 cause,
             });
         }
@@ -99,10 +94,11 @@ impl Player {
     /// Vanilla `ServerPlayer.tick`: `LEVITATION` every tick while levitating, from where it
     /// started.
     pub(crate) fn tick_levitation_trigger(&self) {
-        if let Some((start, _start_tick)) = self.levitation_start.load() {
-            let pos = self.living_entity.entity.pos.load();
+        if let Some((start, start_tick)) = self.levitation_start.load() {
+            let tick = self.living_entity.entity.tick_count.load(Ordering::Relaxed);
             self.trigger_advancement(AdvancementTrigger::Levitation {
-                distance_y: (start.y - pos.y).abs(),
+                start,
+                duration: tick.wrapping_sub(start_tick),
             });
         }
     }
@@ -128,12 +124,7 @@ impl Player {
             && Self::is_level(to, &Dimension::OVERWORLD)
             && let Some(entered) = self.entered_nether_position.load()
         {
-            let pos = self.living_entity.entity.pos.load();
-            let dx = entered.x - pos.x;
-            let dz = entered.z - pos.z;
-            self.trigger_advancement(AdvancementTrigger::NetherTravel {
-                distance_horizontal: dx.hypot(dz),
-            });
+            self.trigger_advancement(AdvancementTrigger::NetherTravel { start: entered });
         }
         if !Self::is_level(to, &Dimension::THE_NETHER) {
             self.entered_nether_position.store(None);

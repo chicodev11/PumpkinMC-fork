@@ -12,7 +12,7 @@ use crate::block::entities::skull::SkullBlockEntity;
 use crate::{
     block::{
         BlockBehaviour, BlockMetadata, OnNeighborUpdateArgs, OnPlaceArgs, PathComputationType,
-        PlacedArgs, PlayerPlacedArgs, blocks::skull_block::SkullBlock,
+        PlacedArgs, blocks::skull_block::SkullBlock,
     },
     entity::{Entity, boss::wither::WitherEntity},
     world::World,
@@ -100,6 +100,7 @@ fn spawn_wither(world: &Arc<World>, pattern: &WitherPattern) {
     }
 
     wither.make_invulnerable();
+    super::carved_pumpkin::summoned_nearby(world, wither_entity.as_ref(), 50.0);
     world.spawn_entity(wither);
 
     for pos in pattern.blocks {
@@ -130,16 +131,6 @@ impl BlockBehaviour for WitherSkeletonSkullBlock {
 
         if let Some(pattern) = find_wither_pattern(args.world, args.position) {
             spawn_wither(args.world, &pattern);
-        }
-    }
-
-    fn player_placed(&self, args: PlayerPlacedArgs<'_>) {
-        if find_wither_pattern(args.world, args.position).is_some() {
-            args.player.trigger_advancement(
-                crate::entity::player::advancement::trigger::AdvancementTrigger::SummonedEntity {
-                    entity_type: "minecraft:wither".to_string(),
-                },
-            );
         }
     }
 

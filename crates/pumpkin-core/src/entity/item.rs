@@ -1,4 +1,3 @@
-use crate::entity::player::advancement::trigger::AdvancementTrigger;
 use crate::entity::player::statistics::StatisticCategory;
 use crate::server::Server;
 use crate::world::World;
@@ -888,7 +887,7 @@ impl EntityBase for ItemEntity {
         }
 
         // Inserted in place under the lock; an empty stack was already destroyed or merged away.
-        let (item_id, count_before, inserted, count_after, is_empty) = {
+        let (item_id, count_before, inserted, count_after, is_empty, picked_stack) = {
             let mut stack = self
                 .item_stack
                 .lock()
@@ -898,11 +897,17 @@ impl EntityBase for ItemEntity {
                 return;
             }
             let (item_id, count_before) = (stack.item.id, stack.item_count);
+            let mut picked_stack = stack.clone();
             let inserted = player.inventory.insert_stack_anywhere(&mut stack);
             // Vanilla `Inventory.add`: the loop ends on a pass that inserts nothing, so creative
             // voids whatever is left of a stack that did not fully fit, even after a partial insert.
             if !stack.is_empty() && player.is_creative() {
                 stack.set_count(0);
+            }
+            // Vanilla gives an emptied stack its count back; a partly picked up one keeps
+            // what is left.
+            if !stack.is_empty() {
+                picked_stack.set_count(stack.item_count);
             }
             (
                 item_id,
@@ -910,6 +915,7 @@ impl EntityBase for ItemEntity {
                 inserted,
                 stack.item_count,
                 stack.is_empty(),
+                picked_stack,
             )
         };
 
@@ -928,12 +934,7 @@ impl EntityBase for ItemEntity {
                 // Vanilla `ServerPlayer.onItemPickup` resolves the thrower with `getOwner`, so a
                 // player thrower counts too.
                 if inserted && let Some(thrower) = self.get_owner_entity() {
-                    player.trigger_advancement(AdvancementTrigger::ThrownItemPickedUpByPlayer {
-                        thrower_type: format!(
-                            "minecraft:{}",
-                            thrower.get_entity().entity_type.resource_name
-                        ),
-                    });
+                    player.trigger_thrown_item_picked_up(&picked_stack, thrower.as_ref());
                 }
                 player.increment_stat(
                     StatisticCategory::PickedUp,

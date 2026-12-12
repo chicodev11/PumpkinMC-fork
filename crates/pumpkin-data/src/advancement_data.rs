@@ -214,6 +214,8 @@ pub struct AdvancementCriterion {
     pub name: &'static str,
     pub trigger: &'static str,
     pub conditions: AdvancementCondition,
+    /// The criterion's `conditions` as vanilla wrote them, parsed like a datapack's.
+    pub conditions_json: &'static str,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
@@ -619,6 +621,7 @@ fn leak_datapack_advancement(def: DatapackAdvancement) -> &'static Advancement {
                 name,
                 trigger: leak_str(trigger),
                 conditions: AdvancementCondition::Empty,
+                conditions_json: "{}",
             })
             .collect::<Vec<_>>()
             .into_boxed_slice(),
@@ -674,6 +677,7 @@ fn leak_plugin_advancement(def: PluginAdvancement) -> &'static Advancement {
                 name,
                 trigger: "minecraft:impossible",
                 conditions: AdvancementCondition::Empty,
+                conditions_json: "{}",
             })
             .collect::<Vec<_>>()
             .into_boxed_slice(),

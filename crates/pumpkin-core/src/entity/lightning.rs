@@ -69,6 +69,14 @@ impl LightningBoltEntity {
             .and_then(|c| c.as_ref().and_then(Weak::upgrade))
     }
 
+    /// The ids of the entities this bolt struck (vanilla `getHitEntities`).
+    pub fn hit_entity_ids(&self) -> Vec<i32> {
+        self.hit_entities
+            .lock()
+            .map(|ids| ids.iter().copied().collect())
+            .unwrap_or_default()
+    }
+
     pub fn get_blocks_set_on_fire(&self) -> i32 {
         self.blocks_set_on_fire.load(Ordering::Relaxed)
     }

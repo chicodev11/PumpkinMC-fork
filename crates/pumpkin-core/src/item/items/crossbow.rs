@@ -286,7 +286,9 @@ impl CrossbowItem {
 
                 player.trigger_advancement(
                     crate::entity::player::advancement::trigger::AdvancementTrigger::ShotCrossbow {
-                        item_id: held.item.registry_key.to_string(),
+                        item: crate::entity::player::advancement::trigger::TriggerStack(
+                            held.clone(),
+                        ),
                     },
                 );
 
