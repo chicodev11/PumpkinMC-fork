@@ -553,6 +553,7 @@ impl Server {
         server
             .datapack_manager
             .load_all(&world_path, &enabled_packs, &server.recipe_manager);
+        server.datapack_manager.freeze_enchantments();
 
         crate::net::item_view::install(&server);
 

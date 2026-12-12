@@ -19,8 +19,6 @@ use pumpkin_world::chunk::io::Dirtiable;
 const DESCRIPTION: &str = "Changes biomes of an area.";
 const PERMISSION: &str = "minecraft:command.fillbiome";
 
-const MAX_BIOME_BLOCKS: i64 = 32768;
-
 static ERROR_TOOBIG: CommandErrorType<2> = CommandErrorType::new(
     translation::java::COMMANDS_FILLBIOME_TOOBIG,
     translation::java::COMMANDS_FILLBIOME_TOOBIG,
@@ -61,9 +59,11 @@ impl CommandExecutor for FillBiomeExecutor {
             * i64::from(max_y - min_y + 1)
             * i64::from(max_z - min_z + 1);
 
-        if volume > MAX_BIOME_BLOCKS {
+        // Vanilla `FillBiomeCommand.fill`: the `max_block_modifications` game rule.
+        let limit = world.level_info.load().game_rules.max_block_modifications;
+        if volume > limit {
             return Err(ERROR_TOOBIG.create_without_context_args_slice(&[
-                TextComponent::text(MAX_BIOME_BLOCKS.to_string()),
+                TextComponent::text(limit.to_string()),
                 TextComponent::text(volume.to_string()),
             ]));
         }

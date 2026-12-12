@@ -112,6 +112,9 @@ pub struct DatapackManager {
     enchantments: RwLock<HashMap<String, serde_json::Value>>,
     /// Enchantments plugins added with `register_plugin_registry_entry`.
     plugin_enchantments: RwLock<HashMap<String, serde_json::Value>>,
+    /// Set once the server has started: like vanilla, which loads registries only at startup,
+    /// `/reload` then keeps the enchantments (connected clients keep their registry data).
+    enchantments_frozen: std::sync::atomic::AtomicBool,
 }
 
 fn share_function_bodies(
@@ -275,6 +278,7 @@ impl DatapackManager {
             tags: RwLock::new(HashMap::new()),
             enchantments: RwLock::new(HashMap::new()),
             plugin_enchantments: RwLock::new(HashMap::new()),
+            enchantments_frozen: std::sync::atomic::AtomicBool::new(false),
         }
     }
 
@@ -396,6 +400,25 @@ impl DatapackManager {
                 .read()
                 .unwrap_or_else(std::sync::PoisonError::into_inner),
         );
+        let enchantments_frozen = self
+            .enchantments_frozen
+            .load(std::sync::atomic::Ordering::Relaxed);
+        if enchantments_frozen {
+            const ENCHANTMENT: &str = "minecraft:enchantment";
+            match self
+                .dynamic_registries
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get(ENCHANTMENT)
+            {
+                Some(entries) => {
+                    all_dynamic_registries.insert(ENCHANTMENT.to_string(), entries.clone());
+                }
+                None => {
+                    all_dynamic_registries.remove(ENCHANTMENT);
+                }
+            }
+        }
         self.dynamic_registry_manager
             .apply_custom_registries(&all_dynamic_registries);
 
@@ -438,11 +461,19 @@ impl DatapackManager {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = all_tags;
         self.apply_tags();
-        *self
-            .enchantments
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = all_enchantments;
-        self.apply_enchantments();
+        if !enchantments_frozen {
+            *self
+                .enchantments
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = all_enchantments;
+            self.apply_enchantments();
+        }
+    }
+
+    /// Ends the startup loads: later `load_all` calls (`/reload`) keep the enchantments.
+    pub fn freeze_enchantments(&self) {
+        self.enchantments_frozen
+            .store(true, std::sync::atomic::Ordering::Relaxed);
     }
 
     #[must_use]
