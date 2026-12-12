@@ -3364,6 +3364,7 @@ dependencies = [
 name = "pumpkin-wasm-host"
 version = "0.2.2+26.4-26.63"
 dependencies = [
+ "arc-swap",
  "pumpkin-core",
  "pumpkin-plugin-runtime",
  "pumpkin-wasm-host-common",

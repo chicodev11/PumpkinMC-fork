@@ -527,7 +527,7 @@ impl Player {
                         match equipment.equipment.get(&slot) {
                             Some(stack) => count(stack, &mut inventory_items),
                             None => count(
-                                &pumpkin_data::item_stack::ItemStack::EMPTY,
+                                pumpkin_data::item_stack::ItemStack::EMPTY,
                                 &mut inventory_items,
                             ),
                         }

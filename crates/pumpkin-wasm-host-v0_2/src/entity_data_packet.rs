@@ -20,9 +20,9 @@ fn put<T: MetadataSerializer>(
     buf: &mut Vec<u8>,
     data: TrackedData,
     value: T,
-    version: &JavaMinecraftVersion,
+    version: JavaMinecraftVersion,
 ) {
-    let _ = Metadata::new(data, value).write(&mut *buf, version);
+    let _ = Metadata::new(data, value).write(&mut *buf, &version);
 }
 
 fn parse_text(json: &str) -> Option<TextComponent> {
@@ -50,7 +50,8 @@ fn parse_item(tree: &crate::pumpkin::plugin::common::NbtTree) -> Option<ItemStac
     item
 }
 
-fn write_entry(buf: &mut Vec<u8>, entry: &EntityDataEntry, version: &JavaMinecraftVersion) {
+#[expect(clippy::too_many_lines)]
+fn write_entry(buf: &mut Vec<u8>, entry: &EntityDataEntry, version: JavaMinecraftVersion) {
     use tracked_data::{block_display, display, item_display, text_display};
     match entry {
         EntityDataEntry::SharedFlags(flags) => put(buf, display::SHARED_FLAGS, *flags, version),
@@ -128,7 +129,12 @@ fn write_entry(buf: &mut Vec<u8>, entry: &EntityDataEntry, version: &JavaMinecra
                 },
                 None => None,
             };
-            put(buf, item_display::ITEM, ItemStackSerializer::from(item), version);
+            put(
+                buf,
+                item_display::ITEM,
+                ItemStackSerializer::from(item),
+                version,
+            );
         }
         EntityDataEntry::ItemDisplayTransform(mode) => {
             put(buf, item_display::ITEM_DISPLAY, *mode, version);
@@ -158,7 +164,7 @@ fn write_entry(buf: &mut Vec<u8>, entry: &EntityDataEntry, version: &JavaMinecra
 pub fn serialize(data: &CSetEntityData, version: JavaMinecraftVersion) -> Option<Bytes> {
     let mut metadata = Vec::new();
     for entry in &data.entries {
-        write_entry(&mut metadata, entry, &version);
+        write_entry(&mut metadata, entry, version);
     }
     metadata.push(255);
     let packet = CSetEntityMetadata::new(VarInt(data.entity_id), metadata.into_boxed_slice());

@@ -1987,6 +1987,7 @@ fn current_plugin(
         .ok_or_else(|| wasmtime::Error::msg("Plugin has been dropped"))
 }
 
+#[expect(clippy::too_many_lines)]
 fn register_wasm_event(
     state: &PluginHostState,
     context: &Resource<WitContext>,
