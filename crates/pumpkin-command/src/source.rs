@@ -90,6 +90,23 @@ pub trait CommandSource: Clone + Send + Sync + 'static {
         usize::MAX
     }
 
+    /// Runs a command typed by a player, the console, a command block, ... (vanilla
+    /// `Commands.executeCommandInContext`). `run` executes it now; a source with an execution
+    /// context may queue it instead when another command is running.
+    fn perform_command(&self, _input: &str, run: &mut dyn FnMut()) {
+        run();
+    }
+
+    /// Vanilla `ExecutionContext.incrementCost`: one modifier stage, command or function call
+    /// spent from the command chain budget.
+    fn increment_command_cost(&self) {}
+
+    /// Whether the command chain budget is spent (vanilla `ExecutionContext.commandQuota`);
+    /// the remaining sources of a command are then not run.
+    fn command_quota_exhausted(&self) -> bool {
+        false
+    }
+
     /// Vanilla `FallthroughTask`: a `return run` chain produced no command to run, so the
     /// current function frame returns a failure and is discarded.
     fn return_fallthrough(&self) {}
@@ -218,6 +235,18 @@ impl<S: CommandSource> CommandSource for Arc<S> {
 
     fn return_fallthrough(&self) {
         (**self).return_fallthrough();
+    }
+
+    fn perform_command(&self, input: &str, run: &mut dyn FnMut()) {
+        (**self).perform_command(input, run);
+    }
+
+    fn increment_command_cost(&self) {
+        (**self).increment_command_cost();
+    }
+
+    fn command_quota_exhausted(&self) -> bool {
+        (**self).command_quota_exhausted()
     }
 
     fn with_frame_return_callback(&self) -> Self {

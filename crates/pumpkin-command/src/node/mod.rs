@@ -70,6 +70,10 @@ pub enum RedirectModifier<S: CommandSource = DummySource> {
     /// Returns multiple [`CommandSource`]s from one context via
     /// custom behavior.
     Custom(Arc<RedirectModifierExecutor<S>>),
+
+    /// Like [`Self::Custom`], for vanilla `CustomModifierExecutor`s (`return run`,
+    /// `execute if function`): they schedule their own work and cost no command themselves.
+    CustomExecutor(Arc<RedirectModifierExecutor<S>>),
 }
 
 impl<S: CommandSource> RedirectModifier<S> {
@@ -78,8 +82,14 @@ impl<S: CommandSource> RedirectModifier<S> {
     pub fn sources(&self, command_context: &CommandContext<S>) -> RedirectModifierResult<S> {
         match self {
             Self::KeepSource => Ok(vec![command_context.source.clone()]),
-            Self::Custom(function) => function(command_context),
+            Self::Custom(function) | Self::CustomExecutor(function) => function(command_context),
         }
+    }
+
+    /// Whether this is a vanilla `CustomModifierExecutor` ([`Self::CustomExecutor`]).
+    #[must_use]
+    pub const fn is_custom(&self) -> bool {
+        matches!(self, Self::CustomExecutor(_))
     }
 }
 

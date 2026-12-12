@@ -643,9 +643,15 @@ impl Server {
     /// permissions and no output, for tick/load functions.
     #[must_use]
     pub fn game_loop_source(self: &Arc<Self>) -> crate::command::CommandSource {
+        self.function_compilation_source()
+    }
+
+    /// Vanilla `createCommandSourceStack` with `function-permission-level` and no output: the
+    /// source of game loop functions and of function validation.
+    pub fn function_compilation_source(self: &Arc<Self>) -> crate::command::CommandSource {
         crate::command::CommandSender::Console
             .into_source(self)
-            .with_maximum_permission(pumpkin_util::permission::PermissionLvl::Two)
+            .with_maximum_permission(self.basic_config.function_permission_level)
             .with_silent()
     }
 

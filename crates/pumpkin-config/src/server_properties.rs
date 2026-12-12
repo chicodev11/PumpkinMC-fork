@@ -205,6 +205,15 @@ impl PumpkinConfig {
                 _ => None,
             }
             .map(|lvl| basic.op_permission_level = lvl),
+            // Vanilla clamps the number to 1..=4.
+            "function-permission-level" => value.trim().parse::<i32>().ok().map(|level| {
+                basic.function_permission_level = match level.clamp(1, 4) {
+                    1 => PermissionLvl::One,
+                    2 => PermissionLvl::Two,
+                    3 => PermissionLvl::Three,
+                    _ => PermissionLvl::Four,
+                };
+            }),
             "enforce-secure-profile" => parse_bool(value).map(|b| {
                 // Chat reports need online mode in Pumpkin.
                 basic.allow_chat_reports = b && net.java.online_mode;

@@ -269,6 +269,11 @@ impl<'a, S: CommandSource> ContextChain<'a, S> {
             .command
             .as_ref()
             .unwrap_or_else(|| panic!("Expected `executable` to be executable"));
+        if !command.is_custom() {
+            // Vanilla `ExecuteCommand.execute`; custom executors queue tasks that pay for
+            // themselves (`CallFunction`).
+            source.increment_command_cost();
+        }
         let mut result = command.execute(&context_to_use);
 
         if command.is_custom() {
@@ -311,6 +316,12 @@ impl<'a, S: CommandSource> ContextChain<'a, S> {
         for modifier in &self.modifiers {
             forked_mode |= modifier.forks;
             let keeps_source = matches!(modifier.modifier, RedirectModifier::KeepSource);
+            // Vanilla `BuildContexts.execute`: a stage with a plain redirect modifier costs one
+            // command for all its sources; a custom modifier (`CustomModifierExecutor`) and a
+            // stage without one cost nothing.
+            if !keeps_source && !modifier.modifier.is_custom() {
+                source.increment_command_cost();
+            }
 
             let mut next_sources = Vec::new();
             for source in current_sources {
@@ -351,7 +362,12 @@ impl<'a, S: CommandSource> ContextChain<'a, S> {
         }
 
         let mut result = 0;
-        for execution_source in current_sources {
+        for (index, execution_source) in current_sources.into_iter().enumerate() {
+            // Vanilla runs each source's command as its own queued task, and the queue stops
+            // once the command chain budget is spent.
+            if index > 0 && execution_source.command_quota_exhausted() {
+                break;
+            }
             result += Self::run_executable(
                 &self.execute,
                 &execution_source,

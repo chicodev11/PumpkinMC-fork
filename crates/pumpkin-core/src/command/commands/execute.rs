@@ -53,14 +53,13 @@ use crate::command::context::command_context::CommandContext;
 use crate::command::context::command_source::{ResultValueTaker, ReturnValue, ReturnValueCallable};
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
-use crate::command::frame::{self, FrameControl};
+use crate::command::frame;
 use crate::command::node::attached::{CommandNodeId, NodeId};
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::tree::Tree;
 use crate::command::node::{
     CommandExecutor, CommandExecutorResult, RedirectModifier, RedirectModifierResult, Redirection,
 };
-use crate::data::datapack::DatapackManager;
 use crate::entity::EntityBase;
 use crate::entity::r#type::from_type;
 use crate::world::scoreboard::Scoreboard;
@@ -1431,51 +1430,65 @@ fn store_branch(name: &'static str, requests_result: bool) -> LiteralArgumentBui
 }
 
 /// Vanilla `ExecuteCommand.scheduleFunctionConditionsAndTest` for one source: the functions
-/// run in an isolated frame with the source's callbacks cleared; the first one to return
-/// decides, none returning counts as a failure (0).
+/// run in an isolated frame (`IsolatedCall`) as the source with its callbacks cleared, output
+/// suppressed and at most game master permissions; the first one to return decides, none
+/// returning counts as a failure (0, `FallthroughTask`).
 fn function_condition_modifier(passes_if_nonzero: bool) -> RedirectModifier {
-    RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
+    RedirectModifier::CustomExecutor(Arc::new(move |context: &CommandContext| {
         let functions = function::get_functions(context, "name")?;
         if functions.is_empty() {
             return Ok(vec![]);
         }
         let server = context.server();
+        // A function that fails to instantiate is left out (the error is not shown: the
+        // condition is forked).
+        let instantiated: Vec<_> = functions
+            .iter()
+            .filter_map(|function| {
+                server
+                    .datapack_manager
+                    .instantiate(server, function, None)
+                    .ok()
+            })
+            .collect();
         let executor = context
             .source
             .as_ref()
             .clone()
-            .with_command_result_taker(ResultValueTaker::new());
+            .with_command_result_taker(ResultValueTaker::new())
+            .with_silent()
+            .with_maximum_permission(pumpkin_util::permission::PermissionLvl::Two);
         let result = Arc::new(std::sync::Mutex::new(None));
         let callback = ResultValueTaker(vec![Arc::new(ConditionResult(result.clone()))]);
-        let control = FrameControl::new();
-        frame::with_frame(callback, control.clone(), || {
-            for function in &functions {
-                DatapackManager::call_function(
-                    server,
-                    &executor,
-                    function,
-                    None,
-                    frame::return_value_consumer(),
-                    control.clone(),
-                )
-                .map_err(|error| function::function_error(&function.id, error))?;
-                if control.is_discarded() {
-                    return Ok(());
-                }
+        let finished = frame::run_isolated(callback, |isolated| {
+            for lines in instantiated {
+                frame::queue_call_function(
+                    isolated,
+                    server.clone(),
+                    executor.clone(),
+                    lines,
+                    return_value_consumer_of(isolated),
+                    true,
+                );
             }
-            frame::return_failure();
-            Ok::<(), CommandSyntaxError>(())
-        })?;
-        let value = result
+            frame::queue_fallthrough(isolated);
+        });
+        if !finished {
+            return Ok(vec![]);
+        }
+        let value = *result
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .unwrap_or(0);
-        Ok(if (value != 0) == passes_if_nonzero {
-            vec![context.source.clone()]
-        } else {
-            vec![]
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        Ok(match value {
+            Some(value) if (value != 0) == passes_if_nonzero => vec![context.source.clone()],
+            _ => vec![],
         })
     }))
+}
+
+/// `o.currentFrame().returnValueConsumer()` of an isolated call.
+fn return_value_consumer_of(isolated: &frame::Frame) -> ResultValueTaker {
+    isolated.return_value_consumer()
 }
 
 struct ConditionResult(Arc<std::sync::Mutex<Option<i32>>>);

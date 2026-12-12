@@ -78,7 +78,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
             .then(literal("fail").executes(ReturnFailExecutor))
             .then(literal("run").redirect_with_modifier(
                 Redirection::Root,
-                RedirectModifier::Custom(Arc::new(return_run_modifier)),
+                RedirectModifier::CustomExecutor(Arc::new(return_run_modifier)),
             )),
     );
 }

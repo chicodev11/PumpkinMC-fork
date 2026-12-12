@@ -17,7 +17,6 @@ pub mod tag_loader;
 pub mod test_loader;
 pub mod trade_loader;
 
-use std::cell::Cell;
 use std::collections::HashMap;
 use std::fmt;
 use std::fs;
@@ -33,7 +32,7 @@ use pumpkin_protocol::codec::recipe::DynamicRecipe;
 use pumpkin_util::loot_table::DynamicLootTable;
 
 use crate::command::context::command_source::{CommandSource, ResultValueTaker};
-use crate::command::frame::{self, FrameControl};
+use crate::command::frame;
 use crate::server::Server;
 use crate::server::recipe::RecipeManager;
 use crate::world::loot::LootTableHandle;
@@ -89,6 +88,9 @@ pub enum DatapackEnablePosition {
 pub struct DatapackManager {
     loaded_packs: RwLock<Vec<LoadedDatapack>>,
     functions: RwLock<HashMap<String, Arc<[String]>>>,
+    /// Vanilla `MacroFunction.cache`: the last 8 checked instantiations of each macro function,
+    /// least recently used first.
+    macro_cache: std::sync::Mutex<HashMap<String, std::collections::VecDeque<Arc<[String]>>>>,
     function_tags: RwLock<HashMap<String, Vec<String>>>,
     test_instances: RwLock<TestInstanceRegistry>,
     context_int_providers: RwLock<ContextProviderRegistry>,
@@ -126,36 +128,11 @@ fn share_function_bodies(
         .collect()
 }
 
-/// Maximum nested functions per command chain. Far below vanilla's `maxCommandChainLength`
-/// (65536): each level costs stack frames and a Rust stack overflow aborts the process.
-pub const MAX_FUNCTION_CHAIN_DEPTH: usize = 256;
-
-/// Maximum dispatched commands per chain (vanilla `maxCommandChainLength` default).
-/// Depth alone cannot bound a fanning chain, which grows exponentially without nesting deep.
-pub const MAX_FUNCTION_CHAIN_COMMANDS: usize = 65536;
-
-thread_local! {
-    /// How many functions the current thread is currently executing, nested.
-    static FUNCTION_CHAIN_DEPTH: Cell<usize> = const { Cell::new(0) };
-    /// How many command lines the current chain has dispatched so far.
-    static FUNCTION_CHAIN_COMMANDS: Cell<usize> = const { Cell::new(0) };
-    /// Depth limit tripped somewhere in the chain; tells every level to stop.
-    static FUNCTION_CHAIN_HIT_DEPTH_LIMIT: Cell<bool> = const { Cell::new(false) };
-    /// Command budget tripped somewhere in the chain; tells every level to stop.
-    static FUNCTION_CHAIN_HIT_COMMAND_LIMIT: Cell<bool> = const { Cell::new(false) };
-    /// Command budget of the current (or last) chain, from `max_command_sequence_length`.
-    static FUNCTION_CHAIN_COMMAND_LIMIT: Cell<usize> = const { Cell::new(MAX_FUNCTION_CHAIN_COMMANDS) };
-}
-
 /// Why a function could not be executed.
 #[derive(Debug, PartialEq, Eq)]
 pub enum FunctionRunError {
     /// The function or function tag does not exist, or could not be read.
     Unknown(String),
-    /// The command chain already nested [`MAX_FUNCTION_CHAIN_DEPTH`] functions.
-    ChainLimitExceeded,
-    /// The command chain dispatched [`MAX_FUNCTION_CHAIN_COMMANDS`] commands.
-    CommandChainLimitExceeded,
     /// A macro function could not be instantiated (vanilla `FunctionInstantiationException`).
     Instantiation {
         id: String,
@@ -174,15 +151,6 @@ impl fmt::Display for FunctionRunError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Unknown(reason) => f.write_str(reason),
-            Self::ChainLimitExceeded => write!(
-                f,
-                "Maximum number of nested function calls reached ({MAX_FUNCTION_CHAIN_DEPTH})"
-            ),
-            Self::CommandChainLimitExceeded => write!(
-                f,
-                "Maximum number of commands in a function chain reached ({})",
-                FUNCTION_CHAIN_COMMAND_LIMIT.with(Cell::get)
-            ),
             Self::Instantiation { id, message } => write!(
                 f,
                 "Failed to instantiate function {id}: {}",
@@ -190,58 +158,6 @@ impl fmt::Display for FunctionRunError {
             ),
         }
     }
-}
-
-/// Counts nested function entries on this thread; the guard releases its level on drop.
-struct FunctionChainGuard;
-
-impl FunctionChainGuard {
-    fn enter() -> Result<Self, FunctionRunError> {
-        FUNCTION_CHAIN_DEPTH.with(|depth| {
-            if depth.get() >= MAX_FUNCTION_CHAIN_DEPTH {
-                FUNCTION_CHAIN_HIT_DEPTH_LIMIT.with(|hit| hit.set(true));
-                return Err(FunctionRunError::ChainLimitExceeded);
-            }
-            depth.set(depth.get() + 1);
-            Ok(Self)
-        })
-    }
-
-    /// Records one dispatched line against the chain budget; false means stop the chain.
-    fn count_command() -> bool {
-        FUNCTION_CHAIN_COMMANDS.with(|commands| {
-            let count = commands.get() + 1;
-            commands.set(count);
-            if count > FUNCTION_CHAIN_COMMAND_LIMIT.with(Cell::get) {
-                FUNCTION_CHAIN_HIT_COMMAND_LIMIT.with(|hit| hit.set(true));
-                return false;
-            }
-            true
-        })
-    }
-}
-
-impl Drop for FunctionChainGuard {
-    fn drop(&mut self) {
-        // Only ever dropped after a successful `enter`, so the depth cannot underflow.
-        let outermost = FUNCTION_CHAIN_DEPTH.with(|depth| {
-            let outer = depth.get() - 1;
-            depth.set(outer);
-            outer
-        });
-        if outermost == 0 {
-            // Outermost chain ended; reset the budget and fail flags for the next chain.
-            FUNCTION_CHAIN_COMMANDS.with(|commands| commands.set(0));
-            FUNCTION_CHAIN_HIT_DEPTH_LIMIT.with(|hit| hit.set(false));
-            FUNCTION_CHAIN_HIT_COMMAND_LIMIT.with(|hit| hit.set(false));
-        }
-    }
-}
-
-/// True while inside a nested function call; nested calls must not report their own result.
-#[must_use]
-pub fn is_nested_function_call() -> bool {
-    FUNCTION_CHAIN_DEPTH.with(Cell::get) > 0
 }
 
 impl Default for DatapackManager {
@@ -256,6 +172,7 @@ impl DatapackManager {
         Self {
             loaded_packs: RwLock::new(Vec::new()),
             functions: RwLock::new(HashMap::new()),
+            macro_cache: std::sync::Mutex::new(HashMap::new()),
             function_tags: RwLock::new(HashMap::new()),
             test_instances: RwLock::new(HashMap::new()),
             context_int_providers: RwLock::new(HashMap::new()),
@@ -371,6 +288,10 @@ impl DatapackManager {
             .functions
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = all_functions;
+        self.macro_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
         *self
             .function_tags
             .write()
@@ -1279,10 +1200,7 @@ impl DatapackManager {
     /// function whose command does not parse (`Failed to load function`). Macro lines are
     /// parsed when they are instantiated. Runs once commands are registered (plugins included).
     pub fn validate_functions(&self, server: &Arc<Server>) {
-        let source = crate::command::CommandSender::Console
-            .into_source(server)
-            .with_silent()
-            .with_maximum_permission(pumpkin_util::permission::PermissionLvl::Two);
+        let source = server.function_compilation_source();
         let dispatcher = server.command_dispatcher.load();
         let mut functions = self
             .functions
@@ -1303,9 +1221,11 @@ impl DatapackManager {
         });
     }
 
-    /// Runs every function of a function or function tag in its own frame with no result
-    /// callback (vanilla `ServerFunctionManager.execute`: tick/load tags, advancement rewards,
-    /// `run_function` enchantment effects, the plugin API); also bounds the chain.
+    /// Vanilla `ServerFunctionManager.execute` for every function of a function or function
+    /// tag (tick/load tags, advancement rewards, `run_function` enchantment effects, the plugin
+    /// API): each function gets its own execution context with no result callback, or waits
+    /// behind the running command when one runs. A macro function without arguments fails to
+    /// instantiate and is skipped. Returns the commands run.
     pub fn execute_function(
         &self,
         server: &Arc<Server>,
@@ -1318,72 +1238,88 @@ impl DatapackManager {
             .with_command_result_taker(ResultValueTaker::new());
         let mut total_executed = 0;
         for function in &functions {
-            if let Some(error) = Self::boundary_limit() {
-                return Err(error);
-            }
-            total_executed += Self::call_function(
-                server,
-                &source,
-                function,
-                None,
-                ResultValueTaker::new(),
-                FrameControl::new(),
-            )?;
+            let Ok(lines) = self.instantiate(server, function, None) else {
+                continue;
+            };
+            total_executed +=
+                frame::execute_in_context(&source, ResultValueTaker::new(), |frame| {
+                    frame::queue_call_function(
+                        frame,
+                        server.clone(),
+                        source.clone(),
+                        lines,
+                        source.command_result_taker.clone(),
+                        false,
+                    );
+                });
         }
         Ok(total_executed)
     }
 
-    /// Vanilla `CallFunction`: instantiates `function` with the macro `args` and runs its lines
-    /// in a new frame whose return value goes to `callback`. Lines stop once `control` (the
-    /// frame, or the parent frame it returns for) is discarded.
-    pub fn call_function(
+    /// Vanilla `CommandFunction.instantiate`: the function's lines with the macro `args`
+    /// substituted. Like `MacroFunction`, a substituted line that does not parse fails the
+    /// instantiation (`commands.function.error.parse`), and the last 8 instantiations of each
+    /// macro function are kept so they are not checked again.
+    pub fn instantiate(
+        &self,
         server: &Arc<Server>,
-        source: &CommandSource,
         function: &ResolvedFunction,
         args: Option<&NbtCompound>,
-        callback: ResultValueTaker,
-        control: FrameControl,
-    ) -> Result<usize, FunctionRunError> {
-        if !is_nested_function_call() {
-            // Vanilla `Commands.executeCommandInContext`: a new context takes
-            // `max(1, max_command_sequence_length)` from the source's level.
-            let limit = source.world.as_ref().map_or_else(
-                || {
-                    server
-                        .level_info
-                        .load()
-                        .game_rules
-                        .max_command_sequence_length
-                },
-                |world| {
-                    world
-                        .level_info
-                        .load()
-                        .game_rules
-                        .max_command_sequence_length
-                },
-            );
-            FUNCTION_CHAIN_COMMAND_LIMIT
-                .with(|cell| cell.set(usize::try_from(limit.max(1)).unwrap_or(1)));
-        }
-        let Ok(_guard) = FunctionChainGuard::enter() else {
-            return Err(FunctionRunError::ChainLimitExceeded);
+    ) -> Result<Arc<[String]>, FunctionRunError> {
+        let lines = match function_loader::instantiate(&function.id, &function.lines, args)? {
+            std::borrow::Cow::Borrowed(_) => return Ok(function.lines.clone()),
+            std::borrow::Cow::Owned(lines) => lines,
         };
-        let lines = function_loader::instantiate(&function.id, &function.lines, args)?;
-        let stop = control.clone();
-        // Vanilla runs functions from a queue; nesting them here recurses, so the stack grows
-        // on demand instead of overflowing before the chain limits are reached.
-        stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
-            frame::with_frame(callback, control, || {
-                Self::run_lines(&lines, |line| {
-                    server
-                        .command_dispatcher
-                        .load()
-                        .handle_command(source, line);
-                    !stop.is_discarded()
-                })
-            })
-        })
+        let mut cache = self
+            .macro_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let entries = cache.entry(function.id.clone()).or_default();
+        if let Some(index) = entries.iter().position(|cached| **cached == *lines) {
+            // `getAndMoveToLast`
+            let cached = entries
+                .remove(index)
+                .unwrap_or_else(|| lines.clone().into());
+            entries.push_back(cached.clone());
+            return Ok(cached);
+        }
+        drop(cache);
+
+        let source = server.function_compilation_source();
+        let dispatcher = server.command_dispatcher.load();
+        for (template, line) in function.lines.iter().zip(lines.iter()) {
+            if !template.starts_with('$') {
+                continue;
+            }
+            let parsed = dispatcher.parse_input(line, &source);
+            if let Err(error) = dispatcher.validate(parsed) {
+                let key = pumpkin_data::translation::java::COMMANDS_FUNCTION_ERROR_PARSE;
+                return Err(FunctionRunError::Instantiation {
+                    id: function.id.clone(),
+                    message: pumpkin_util::text::TextComponent::translate_cross(
+                        key,
+                        key,
+                        [
+                            pumpkin_util::text::TextComponent::text(function.id.clone()),
+                            pumpkin_util::text::TextComponent::text(line.clone()),
+                            error.message,
+                        ],
+                    ),
+                });
+            }
+        }
+
+        let lines: Arc<[String]> = lines.into();
+        let mut cache = self
+            .macro_cache
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let entries = cache.entry(function.id.clone()).or_default();
+        if entries.len() >= 8 {
+            entries.pop_front();
+        }
+        entries.push_back(lines.clone());
+        Ok(lines)
     }
 
     /// Resolves a function id or `#tag` to the functions it runs, in order.
@@ -1425,7 +1361,7 @@ impl DatapackManager {
         Ok(functions)
     }
 
-    /// Runs `visit` on the lines of every function `name` resolves to, within the chain budget.
+    /// Runs `visit` on the lines of every function `name` resolves to.
     #[cfg(test)]
     fn visit_function_lines(
         &self,
@@ -1434,50 +1370,12 @@ impl DatapackManager {
     ) -> Result<usize, FunctionRunError> {
         let mut total_executed = 0;
         for function in self.resolve_functions(name)? {
-            if let Some(error) = Self::boundary_limit() {
-                return Err(error);
-            }
-            total_executed += Self::run_lines(&function.lines, |line| {
+            for line in function.lines.iter() {
                 visit(line);
-                true
-            })?;
+                total_executed += 1;
+            }
         }
         Ok(total_executed)
-    }
-
-    /// Dispatches lines while `visit` returns true, counting each against the chain budget.
-    fn run_lines(
-        lines: &[String],
-        mut visit: impl FnMut(&str) -> bool,
-    ) -> Result<usize, FunctionRunError> {
-        let mut executed = 0;
-        for line in lines {
-            if let Some(error) = Self::boundary_limit() {
-                return Err(error);
-            }
-            if !FunctionChainGuard::count_command() {
-                return Err(FunctionRunError::CommandChainLimitExceeded);
-            }
-            let keep_going = visit(line);
-            executed += 1;
-            if let Some(error) = Self::boundary_limit() {
-                return Err(error);
-            }
-            if !keep_going {
-                break;
-            }
-        }
-        Ok(executed)
-    }
-
-    fn boundary_limit() -> Option<FunctionRunError> {
-        if FUNCTION_CHAIN_HIT_COMMAND_LIMIT.with(Cell::get) {
-            return Some(FunctionRunError::CommandChainLimitExceeded);
-        }
-        if FUNCTION_CHAIN_HIT_DEPTH_LIMIT.with(Cell::get) {
-            return Some(FunctionRunError::ChainLimitExceeded);
-        }
-        None
     }
 
     #[must_use]
@@ -2580,75 +2478,7 @@ fn load_recipes_from_dir(
 }
 #[cfg(test)]
 mod tests {
-    use super::{
-        DatapackManager, FunctionChainGuard, FunctionRunError, MAX_FUNCTION_CHAIN_COMMANDS,
-        MAX_FUNCTION_CHAIN_DEPTH,
-    };
-
-    #[test]
-    fn function_chain_depth_is_bounded_instead_of_recursing_forever() {
-        // Unbounded entry is refused instead of overflowing the stack.
-        let mut guards = Vec::new();
-        let error = loop {
-            match FunctionChainGuard::enter() {
-                Ok(guard) => guards.push(guard),
-                Err(error) => break error,
-            }
-        };
-
-        assert_eq!(error, FunctionRunError::ChainLimitExceeded);
-        assert_eq!(guards.len(), MAX_FUNCTION_CHAIN_DEPTH);
-    }
-
-    #[test]
-    fn function_chain_depth_is_released_after_a_bounded_chain() {
-        // Bounded recursion still completes and releases the depth.
-        fn recurse(remaining: usize) -> Result<(), FunctionRunError> {
-            if remaining == 0 {
-                return Ok(());
-            }
-            let _guard = FunctionChainGuard::enter()?;
-            recurse(remaining - 1)
-        }
-
-        recurse(100).expect("bounded recursion must succeed");
-        // The depth has to be released again, or later chains would inherit it.
-        assert!(FunctionChainGuard::enter().is_ok());
-    }
-
-    #[test]
-    fn function_chain_commands_are_budgeted_per_chain() {
-        // An exhausted budget stops the chain; the next chain starts fresh.
-        let manager = DatapackManager::new();
-        manager
-            .functions
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(
-                "test:wide".to_string(),
-                vec!["say hi".to_string(); MAX_FUNCTION_CHAIN_COMMANDS + 10].into(),
-            );
-
-        {
-            let _guard = FunctionChainGuard::enter().expect("chain must start");
-            let mut visited = 0;
-            let error = manager
-                .visit_function_lines("test:wide", |_| visited += 1)
-                .expect_err("the budget must stop the chain with an error, not ok");
-            assert_eq!(error, FunctionRunError::CommandChainLimitExceeded);
-            assert_eq!(visited, MAX_FUNCTION_CHAIN_COMMANDS);
-        };
-        // Guard dropped above, so the budget was reset.
-        {
-            let _guard = FunctionChainGuard::enter().expect("next chain must start");
-            let mut visited = 0;
-            let error = manager
-                .visit_function_lines("test:wide", |_| visited += 1)
-                .expect_err("the budget must stop the chain with an error, not ok");
-            assert_eq!(error, FunctionRunError::CommandChainLimitExceeded);
-            assert_eq!(visited, MAX_FUNCTION_CHAIN_COMMANDS);
-        };
-    }
+    use super::{DatapackManager, FunctionRunError};
 
     #[test]
     fn function_dispatch_releases_the_functions_lock() {
@@ -2762,51 +2592,124 @@ mod tests {
         .expect("the test server must start")
     }
 
-    #[tokio::test]
-    async fn fans_out_through_dispatcher_and_hits_the_command_chain_limit() {
-        let world_dir = tempfile::tempdir().expect("tempdir");
-        let server = test_server(world_dir.path());
-
-        // Fan-out under the depth cap: each level spends its budget on leaf lines
-        // before the recursive call, so the command budget trips first.
-        let mut lines = vec!["say leaf".to_string(); 1024];
-        lines.push("function test:fanout".to_string());
+    fn add_function(server: &crate::server::Server, id: &str, lines: Vec<String>) {
         server
             .datapack_manager
             .functions
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert("test:fanout".to_string(), lines.into());
+            .insert(id.to_string(), lines.into());
+    }
 
-        let source = crate::command::CommandSender::Console.into_source(&server);
-        let error = server
-            .datapack_manager
-            .execute_function(&server, &source, "test:fanout")
-            .expect_err("a chain this wide must be stopped by the command budget");
-        assert_eq!(error, FunctionRunError::CommandChainLimitExceeded);
+    fn score(source: &crate::command::CommandSource, holder: &str) -> Option<i32> {
+        source
+            .world()
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_score_value(holder, "o")
     }
 
     #[tokio::test]
-    async fn recurse_through_dispatcher_and_hit_the_depth_limit() {
+    async fn fan_out_stops_at_the_command_quota() {
         let world_dir = tempfile::tempdir().expect("tempdir");
         let server = test_server(world_dir.path());
-
-        server
-            .datapack_manager
-            .functions
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(
-                "test:self".to_string(),
-                vec!["function test:self".to_string()].into(),
-            );
+        let mut lines = vec!["scoreboard players add c o 1".to_string(); 1024];
+        lines.push("function test:fanout".to_string());
+        add_function(&server, "test:fanout", lines);
 
         let source = crate::command::CommandSender::Console.into_source(&server);
-        let error = server
+        server
+            .command_dispatcher
+            .load()
+            .handle_command(&source, "scoreboard objectives add o dummy");
+        let executed = server
             .datapack_manager
-            .execute_function(&server, &source, "test:self")
-            .expect_err("self-recursion must be stopped by the depth limit");
-        assert_eq!(error, FunctionRunError::ChainLimitExceeded);
+            .execute_function(&server, &source, "test:fanout")
+            .expect("the function exists");
+        // Vanilla `max_command_sequence_length` (65536): every function call and every
+        // command costs one, then the context stops without an error.
+        assert_eq!(executed, 65_536);
+        assert_eq!(score(&source, "c"), Some(65_536 - 65_536 / 1025 - 1));
+    }
+
+    #[tokio::test]
+    async fn self_recursion_has_no_depth_limit_and_stops_at_the_quota() {
+        let world_dir = tempfile::tempdir().expect("tempdir");
+        let server = test_server(world_dir.path());
+        add_function(
+            &server,
+            "test:self",
+            vec![
+                "scoreboard players add c o 1".to_string(),
+                "function test:self".to_string(),
+            ],
+        );
+
+        let source = crate::command::CommandSender::Console.into_source(&server);
+        let run = |command: &str| {
+            server
+                .command_dispatcher
+                .load()
+                .handle_command(&source, command);
+        };
+        run("scoreboard objectives add o dummy");
+        run("gamerule max_command_sequence_length 1000");
+        // Each round costs the call and the scoreboard command (`function` itself is free):
+        // 500 rounds, far deeper than a recursive runner could nest.
+        run("function test:self");
+        assert_eq!(score(&source, "c"), Some(500));
+    }
+
+    #[tokio::test]
+    async fn a_command_started_inside_another_waits_for_it() {
+        let world_dir = tempfile::tempdir().expect("tempdir");
+        let server = test_server(world_dir.path());
+        let source = crate::command::CommandSender::Console.into_source(&server);
+        let dispatcher = server.command_dispatcher.load();
+        dispatcher.handle_command(&source, "scoreboard objectives add o dummy");
+
+        let mut seen_inside = Some(-1);
+        crate::command::frame::perform_command(&source, "outer", &mut || {
+            dispatcher.handle_command(&source, "scoreboard players set a o 2");
+            seen_inside = score(&source, "a");
+        });
+        // Vanilla `Commands.executeCommandInContext` queues the inner command behind the
+        // running one.
+        assert_eq!(seen_inside, None);
+        assert_eq!(score(&source, "a"), Some(2));
+    }
+
+    #[tokio::test]
+    async fn a_macro_line_that_does_not_parse_fails_the_instantiation() {
+        let world_dir = tempfile::tempdir().expect("tempdir");
+        let server = test_server(world_dir.path());
+        add_function(
+            &server,
+            "test:macro",
+            vec![
+                "scoreboard players set first o 1".to_string(),
+                "$scoreboard players set x o $(v)".to_string(),
+            ],
+        );
+        let source = crate::command::CommandSender::Console.into_source(&server);
+        let run = |command: &str| {
+            server
+                .command_dispatcher
+                .load()
+                .handle_command(&source, command);
+        };
+        run("scoreboard objectives add o dummy");
+        run("function test:macro {v:\"oops\"}");
+        assert_eq!(score(&source, "first"), None, "nothing runs");
+        run("function test:macro {v:3}");
+        assert_eq!(score(&source, "x"), Some(3));
+        run("function test:macro {v:3}");
+        assert_eq!(
+            score(&source, "x"),
+            Some(3),
+            "a cached instantiation still runs"
+        );
     }
 
     #[tokio::test]

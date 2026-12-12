@@ -201,6 +201,10 @@ pub struct BasicConfiguration {
     pub default_difficulty: Difficulty,
     /// The op level assigned by the /op command.
     pub op_permission_level: PermissionLvl,
+    /// Vanilla `function-permission-level`: the permission level of functions run by the game
+    /// loop (tick/load tags, `/schedule`, advancement rewards) and of their validation.
+    #[serde(alias = "function-permission-level")]
+    pub function_permission_level: PermissionLvl,
     /// Whether the Nether dimension is enabled.
     pub allow_nether: bool,
     /// Whether the End dimension is enabled.
@@ -247,6 +251,7 @@ impl Default for BasicConfiguration {
             seed: Seed(random::get_seed()),
             default_difficulty: Difficulty::Normal,
             op_permission_level: PermissionLvl::Four,
+            function_permission_level: PermissionLvl::Two,
             allow_nether: true,
             allow_end: true,
             hardcore: false,

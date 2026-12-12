@@ -579,6 +579,18 @@ impl pumpkin_command::source::CommandSource for CommandSource {
         crate::command::frame::discard();
     }
 
+    fn perform_command(&self, input: &str, run: &mut dyn FnMut()) {
+        crate::command::frame::perform_command(self, input, run);
+    }
+
+    fn increment_command_cost(&self) {
+        crate::command::frame::increment_cost();
+    }
+
+    fn command_quota_exhausted(&self) -> bool {
+        crate::command::frame::quota_exhausted()
+    }
+
     fn with_frame_return_callback(&self) -> Self {
         self.clone()
             .merge_command_result_taker(&crate::command::frame::return_value_consumer())

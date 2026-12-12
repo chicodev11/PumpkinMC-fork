@@ -17,13 +17,13 @@ use crate::command::context::command_source::{
     CommandSource, ResultValueTaker, ReturnValue, ReturnValueCallable,
 };
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
-use crate::command::errors::error_types::{CommandErrorType, LiteralCommandErrorType};
-use crate::command::frame::{self, FrameControl};
+use crate::command::errors::error_types::CommandErrorType;
+use crate::command::frame;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
 use crate::command::suggestion::provider::{SuggestionProvider, SuggestionProviderResult};
 use crate::command::suggestion::suggestions::SuggestionsBuilder;
-use crate::data::datapack::{DatapackManager, FunctionRunError, ResolvedFunction};
+use crate::data::datapack::{FunctionRunError, ResolvedFunction};
 
 const DESCRIPTION: &str = "Runs commands found in the corresponding function files.";
 const PERMISSION: &str = "minecraft:command.function";
@@ -52,12 +52,6 @@ static ERROR_ARGUMENT_NOT_COMPOUND: CommandErrorType<1> = CommandErrorType::new(
     translation::java::COMMANDS_FUNCTION_ERROR_ARGUMENT_NOT_COMPOUND,
     translation::java::COMMANDS_FUNCTION_ERROR_ARGUMENT_NOT_COMPOUND,
 );
-
-static ERROR_CHAIN_LIMIT_EXCEEDED: LiteralCommandErrorType =
-    LiteralCommandErrorType::new("Maximum number of nested function calls reached");
-
-static ERROR_COMMAND_CHAIN_LIMIT_EXCEEDED: LiteralCommandErrorType =
-    LiteralCommandErrorType::new("Maximum number of commands in a function chain reached");
 
 pub struct FunctionSuggestionProvider;
 
@@ -92,10 +86,6 @@ pub fn get_functions(
 /// Maps a function run error to the command error vanilla shows.
 pub fn function_error(name: &str, error: FunctionRunError) -> CommandSyntaxError {
     match error {
-        FunctionRunError::ChainLimitExceeded => ERROR_CHAIN_LIMIT_EXCEEDED.create_without_context(),
-        FunctionRunError::CommandChainLimitExceeded => {
-            ERROR_COMMAND_CHAIN_LIMIT_EXCEEDED.create_without_context()
-        }
         FunctionRunError::Unknown(_) => name.strip_prefix('#').map_or_else(
             || ERROR_UNKNOWN_FUNCTION.create_without_context(TextComponent::text(name.to_string())),
             |tag| ERROR_UNKNOWN_TAG.create_without_context(TextComponent::text(tag.to_string())),
@@ -186,8 +176,8 @@ impl ReturnValueCallable for Accumulator {
     }
 }
 
-/// Vanilla `FunctionCommand.queueFunctions`: runs `functions` for `original` with the lines
-/// executed by `executor` (callbacks cleared).
+/// Vanilla `FunctionCommand.queueFunctions`: queues `functions` for `original` with the lines
+/// executed by `executor` (callbacks cleared), behind the running command.
 pub fn queue_functions(
     context: &CommandContext,
     functions: &[ResolvedFunction],
@@ -196,39 +186,44 @@ pub fn queue_functions(
     executor: &CommandSource,
 ) -> Result<(), CommandSyntaxError> {
     let server = context.server();
+    let Some(frame) = frame::current() else {
+        return Ok(());
+    };
     let executor = executor
         .clone()
         .with_command_result_taker(ResultValueTaker::new());
-    let call = |function: &ResolvedFunction, callback: ResultValueTaker, control: FrameControl| {
-        DatapackManager::call_function(server, &executor, function, args, callback, control)
-            .map(|_| ())
-            .map_err(|error| function_error(&function.id, error))
+    // `instantiateAndQueueFunctions`
+    let queue = |function: &ResolvedFunction, callback: ResultValueTaker, return_parent: bool| {
+        let lines = server
+            .datapack_manager
+            .instantiate(server, function, args)
+            .map_err(|error| function_error(&function.id, error))?;
+        frame::queue_call_function(
+            &frame,
+            server.clone(),
+            executor.clone(),
+            lines,
+            callback,
+            return_parent,
+        );
+        Ok::<(), CommandSyntaxError>(())
     };
 
     if original.return_mode {
         // `queueFunctionsAsReturn`: the first function that returns ends the calling function
-        // with its value; none returning ends it with a failure (`FallthroughTask`). Calls for
-        // further sources are dropped either way.
-        if !frame::begin_return_call() {
-            return Ok(());
-        }
+        // with its value; none returning ends it with a failure (`FallthroughTask`).
         let callback = ResultValueTaker::merge(
             &original.command_result_taker,
             &frame::return_value_consumer(),
         );
-        let control = FrameControl::new();
         for function in functions {
-            call(
+            queue(
                 function,
                 decorate_output(original, &function.id, &callback),
-                control.clone(),
+                true,
             )?;
-            if control.is_discarded() {
-                return Ok(());
-            }
         }
-        frame::return_failure();
-        frame::discard();
+        frame::queue_fallthrough(&frame);
         return Ok(());
     }
 
@@ -236,10 +231,10 @@ pub fn queue_functions(
     let callback = &original.command_result_taker;
     if functions.len() == 1 || callback.0.is_empty() {
         for function in functions {
-            call(
+            queue(
                 function,
                 decorate_output(original, &function.id, callback),
-                FrameControl::new(),
+                false,
             )?;
         }
         return Ok(());
@@ -247,19 +242,25 @@ pub fn queue_functions(
     let accumulator = Arc::new(Accumulator::default());
     let accumulate = ResultValueTaker(vec![accumulator.clone()]);
     for function in functions {
-        call(
+        queue(
             function,
             decorate_output(original, &function.id, &accumulate),
-            FrameControl::new(),
+            false,
         )?;
     }
-    let (any_result, sum) = *accumulator
-        .0
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if any_result {
-        callback.call(ReturnValue::Success(sum));
-    }
+    let callback = callback.clone();
+    frame::queue_next(
+        &frame,
+        Box::new(move || {
+            let (any_result, sum) = *accumulator
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if any_result {
+                callback.call(ReturnValue::Success(sum));
+            }
+        }),
+    );
     Ok(())
 }
 

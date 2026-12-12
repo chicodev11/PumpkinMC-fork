@@ -544,7 +544,16 @@ impl<S: CommandSource> CommandDispatcher<S> {
     ///
     /// If the input starts with one slash (`/`), it is removed
     /// inside the call itself.
-    pub fn handle_command<'a>(&'a self, source: &S, mut input: &'a str) {
+    ///
+    /// Goes through the source's execution context (vanilla `Commands.executeCommandInContext`):
+    /// a command started while another one runs is queued behind it.
+    pub fn handle_command(&self, source: &S, input: &str) {
+        source.perform_command(input, &mut || self.run_command(source, input));
+    }
+
+    /// [`Self::handle_command`] without the execution context: runs the command now. Used for
+    /// function lines, which the context itself schedules.
+    pub fn run_command<'a>(&'a self, source: &S, mut input: &'a str) {
         // If input starts with '/', but the command with that leading slash is NOT
         // registered, while the stripped command IS registered (or if it's an unknown command
         // starting with a single slash, e.g. from console input), strip one leading slash.
