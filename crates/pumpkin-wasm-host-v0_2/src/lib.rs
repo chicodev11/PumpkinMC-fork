@@ -26,6 +26,7 @@ pub mod datapack;
 pub mod display;
 pub mod enchantment;
 pub mod entity;
+pub mod entity_data_packet;
 pub mod events;
 pub mod forms;
 pub mod gametest;

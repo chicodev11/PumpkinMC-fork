@@ -1,4 +1,5 @@
-use std::{any::Any, sync::Arc};
+use arc_swap::ArcSwap;
+use std::{any::Any, collections::HashMap, sync::Arc};
 use thiserror::Error;
 
 use crate::{concurrent_store::LegacyStore, scheduler::TaskScheduler};
@@ -232,9 +233,44 @@ pub struct WasmPlugin {
     pub name: String,
     /// The pool of generation worker instances (v0.2 plugins; the API version's own type).
     pub generation_pool: Option<Arc<dyn Any + Send + Sync>>,
+    /// Packet id filters of this plugin's packet event handlers, by handler id. A handler
+    /// with an entry only receives packets whose id is in its (sorted) list; the check runs
+    /// before the store is touched.
+    pub packet_filters: ArcSwap<HashMap<u32, Arc<[i32]>>>,
 }
 
 impl WasmPlugin {
+    /// Whether the handler `handler_id` wants packets with this id: always, unless the
+    /// plugin gave it a filter that leaves the id out.
+    #[must_use]
+    pub fn handler_wants_packet(&self, handler_id: u32, packet_id: i32) -> bool {
+        self.packet_filters
+            .load()
+            .get(&handler_id)
+            .is_none_or(|ids| ids.binary_search(&packet_id).is_ok())
+    }
+
+    /// Restricts the handler `handler_id` to these packet ids, or lifts its filter (`None`).
+    pub fn set_packet_filter(&self, handler_id: u32, ids: Option<Vec<i32>>) {
+        let ids: Option<Arc<[i32]>> = ids.map(|mut ids| {
+            ids.sort_unstable();
+            ids.dedup();
+            ids.into()
+        });
+        self.packet_filters.rcu(|current| {
+            let mut next = HashMap::clone(current);
+            match &ids {
+                Some(ids) => {
+                    next.insert(handler_id, Arc::clone(ids));
+                }
+                None => {
+                    next.remove(&handler_id);
+                }
+            }
+            next
+        });
+    }
+
     /// The guest exports of this plugin. Each API version's host only ever sees plugins of its own version.
     ///
     /// # Panics

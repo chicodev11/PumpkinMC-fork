@@ -3382,6 +3382,7 @@ dependencies = [
 name = "pumpkin-wasm-host-common"
 version = "0.2.2+26.4-26.63"
 dependencies = [
+ "arc-swap",
  "ed25519-dalek",
  "hex",
  "hyper",

@@ -2165,6 +2165,77 @@ interface java-packets {
     pitch: f32,
     seed: s64,
   }
+  /// One typed value of a `c-set-entity-data` packet. The server picks the data index and
+  /// serializer of each entry for the client, so the same entries work for every protocol
+  /// version it supports.
+  variant entity-data-entry {
+    /// Shared entity flags byte (index 0 on every entity): 0x01 on fire, 0x02 crouching,
+    /// 0x08 sprinting, 0x10 swimming, 0x20 invisible, 0x40 glowing, 0x80 elytra flying.
+    shared-flags(s8),
+    /// Custom name as a JSON text component, `none` to clear it.
+    custom-name(option<string>),
+    custom-name-visible(bool),
+    silent(bool),
+    no-gravity(bool),
+    /// Display: ticks until the transformation interpolation starts (vanilla
+    /// `start_interpolation`; 0 starts it on the next client tick).
+    interpolation-start-delay(s32),
+    /// Display: length of the transformation interpolation in ticks.
+    interpolation-duration(s32),
+    /// Display: length of the position/rotation interpolation in ticks
+    /// (`teleport_duration`, at most 59).
+    teleport-duration(s32),
+    /// Display transformation: translation.
+    translation(tuple<f32, f32, f32>),
+    /// Display transformation: scale.
+    scale(tuple<f32, f32, f32>),
+    /// Display transformation: left rotation quaternion (x, y, z, w).
+    left-rotation(tuple<f32, f32, f32, f32>),
+    /// Display transformation: right rotation quaternion (x, y, z, w).
+    right-rotation(tuple<f32, f32, f32, f32>),
+    /// Display: 0 fixed, 1 vertical, 2 horizontal, 3 center.
+    billboard(u8),
+    /// Display: packed brightness `block << 4 | sky << 20`, -1 for none.
+    brightness-override(s32),
+    /// Display: view range multiplier.
+    view-range(f32),
+    shadow-radius(f32),
+    shadow-strength(f32),
+    /// Display: culling box width.
+    width(f32),
+    /// Display: culling box height.
+    height(f32),
+    /// Display: glow color override (ARGB), -1 for the team color.
+    glow-color-override(s32),
+    /// Block display: the block state id.
+    block-state(s32),
+    /// Item display: the item as an item stack in vanilla codec NBT (`{id, count,
+    /// components}`), `none` for air.
+    item(option<nbt-tree>),
+    /// Item display: 0 none, 1 thirdperson left hand, 2 thirdperson right hand,
+    /// 3 firstperson left hand, 4 firstperson right hand, 5 head, 6 gui, 7 ground, 8 fixed,
+    /// 9 on shelf.
+    item-display-transform(u8),
+    /// Text display: the text as a JSON text component.
+    text(string),
+    /// Text display: maximum line width.
+    line-width(s32),
+    /// Text display: background color (ARGB).
+    background-color(s32),
+    /// Text display: text opacity, -1 is fully opaque.
+    text-opacity(s8),
+    /// Text display flags: 0x01 shadow, 0x02 see through, 0x04 default background,
+    /// 0x08 align left, 0x10 align right.
+    text-style-flags(s8),
+  }
+  /// Typed entity data update (`set_entity_data`), meant for packet-only entities such as
+  /// display entities a plugin renders itself. Unlike `c-set-entity-metadata`, which carries
+  /// already serialized bytes, the server serializes these entries with the data indices of
+  /// the receiving client's version.
+  record c-set-entity-data {
+    entity-id: s32,
+    entries: list<entity-data-entry>,
+  }
   record c-spawn-entity {
     entity-id: s32,
     entity-uuid: uuid,
@@ -3003,5 +3074,8 @@ interface java-packets {
     /// server in the multiplayer menu, including the MOTD, player count, and icon
     status-c-status-response(status-c-status-response),
     unknown,
+    /// Typed `set_entity_data`; only for `player.send-packet`, the server never reports
+    /// outgoing packets in this form (packet events carry `c-set-entity-metadata`).
+    c-set-entity-data(c-set-entity-data),
   }
 }

@@ -47,6 +47,19 @@ interface context {
         /// event is cancelled (Paper `ignoreCancelled = true`).
         register-event-with-options: func(handler-id: u32, event-type: event-type, event-priority: event-priority, ignore-cancelled: bool);
 
+        /// Restricts a packet event handler (`packet-sent-event`, `packet-received-event` and
+        /// the java/bedrock connection packet events) to packets whose id is in `ids`. Packets
+        /// with another id skip this handler without calling into the plugin at all, so a
+        /// handler that only rewrites a few packets no longer costs a guest call for every
+        /// packet of every player. Ids are the protocol ids the event's `packet-id` field
+        /// carries. An empty list makes the handler receive no packets. Can be called before
+        /// or after the handler is registered; calling it again replaces the filter.
+        register-packet-filter: func(handler-id: u32, ids: list<s32>);
+
+        /// Removes the filter `register-packet-filter` set: the handler receives every packet
+        /// again.
+        clear-packet-filter: func(handler-id: u32);
+
         /// Registers a new command.
         ///
         /// * `command`: The command definition.

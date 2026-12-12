@@ -178,4 +178,33 @@ impl Context {
         self.register_event_with_options(id, E::EVENT_TYPE, event_priority, true);
         Ok(id)
     }
+
+    /// Registers a packet event handler (packet sent/received, or a connection packet event)
+    /// that only runs for packets whose id is in `packet_ids`. Other packets skip it without
+    /// a call into the plugin. The filter is set before the handler is registered, so it
+    /// never sees an unfiltered packet; change it later with `register_packet_filter` /
+    /// `clear_packet_filter` and the returned id.
+    pub fn register_packet_event_handler<
+        E: FromIntoEvent + Send + Sync + 'static,
+        H: EventHandler<E> + Send + Sync + 'static,
+    >(
+        &self,
+        handler: H,
+        event_priority: EventPriority,
+        packet_ids: &[i32],
+    ) -> Result<u32> {
+        let id = NEXT_HANDLER_ID.fetch_add(1, Ordering::Relaxed);
+        let wrapped = HandlerWrapper {
+            handler,
+            _phantom: PhantomData::<E>,
+        };
+        EVENT_HANDLERS
+            .lock()
+            .map_err(|e| e.to_string())?
+            .insert(id, Arc::new(wrapped));
+
+        self.register_packet_filter(id, packet_ids);
+        self.register_event(id, E::EVENT_TYPE, event_priority, true);
+        Ok(id)
+    }
 }

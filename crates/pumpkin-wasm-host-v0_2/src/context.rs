@@ -1975,6 +1975,18 @@ fn register_hanging_event(
 impl pumpkin::plugin::context::Host for PluginHostState {}
 
 #[allow(clippy::too_many_lines)]
+/// The plugin this host state belongs to.
+fn current_plugin(
+    state: &PluginHostState,
+) -> wasmtime::Result<Arc<pumpkin_wasm_host_common::plugin::WasmPlugin>> {
+    state
+        .plugin
+        .as_ref()
+        .ok_or_else(|| wasmtime::Error::msg("Plugin state uninitialized"))?
+        .upgrade()
+        .ok_or_else(|| wasmtime::Error::msg("Plugin has been dropped"))
+}
+
 fn register_wasm_event(
     state: &PluginHostState,
     context: &Resource<WitContext>,
@@ -2276,6 +2288,25 @@ impl pumpkin::plugin::context::HostContext for PluginHostState {
             event_priority,
             ignore_cancelled,
         )
+    }
+
+    fn register_packet_filter(
+        &mut self,
+        _context: Resource<WitContext>,
+        handler_id: u32,
+        ids: Vec<i32>,
+    ) -> wasmtime::Result<()> {
+        current_plugin(self)?.set_packet_filter(handler_id, Some(ids));
+        Ok(())
+    }
+
+    fn clear_packet_filter(
+        &mut self,
+        _context: Resource<WitContext>,
+        handler_id: u32,
+    ) -> wasmtime::Result<()> {
+        current_plugin(self)?.set_packet_filter(handler_id, None);
+        Ok(())
     }
 
     fn register_command(

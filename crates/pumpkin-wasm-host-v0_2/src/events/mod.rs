@@ -62,6 +62,11 @@ pub trait ToFromWasmEvent {
     {
         *self = Self::from_wasm_event(event, state);
     }
+
+    /// The packet id of a packet event, which `register-packet-filter` filters on.
+    fn packet_id(&self) -> Option<i32> {
+        None
+    }
 }
 
 pub(super) const fn to_wasm_position(position: Vector3<f64>) -> pumpkin::plugin::common::Position {
@@ -319,10 +324,24 @@ impl WasmPluginEventHandler {
     }
 }
 
+impl WasmPluginEventHandler {
+    /// Whether this handler is called for `event` at all, decided without touching the
+    /// plugin's store: cancelled events skip `ignore-cancelled` handlers, and packets outside
+    /// the handler's packet filter skip it.
+    fn wants<E: Payload + ToFromWasmEvent>(&self, event: &E) -> bool {
+        if let Some(packet_id) = event.packet_id()
+            && !self.plugin.handler_wants_packet(self.handler_id, packet_id)
+        {
+            return false;
+        }
+        !(self.ignore_cancelled && event.is_cancelled())
+    }
+}
+
 impl<E: Payload + ToFromWasmEvent + Clone + 'static> EventHandler<E> for WasmPluginEventHandler {
     fn handle<'a>(&'a self, server: &'a Arc<Server>, event: &'a E) -> BoxFuture<'a, ()> {
         Box::pin(async {
-            if self.ignore_cancelled && event.is_cancelled() {
+            if !self.wants(event) {
                 return;
             }
             let pending = Box::new(NotifiedEvent(event.clone()));
@@ -344,7 +363,7 @@ impl<E: Payload + ToFromWasmEvent + Clone + 'static> EventHandler<E> for WasmPlu
         event: &'a mut E,
     ) -> BoxFuture<'a, ()> {
         Box::pin(async {
-            if self.ignore_cancelled && event.is_cancelled() {
+            if !self.wants(event) {
                 return;
             }
             let pending = Box::new(BlockingEvent(event.clone()));

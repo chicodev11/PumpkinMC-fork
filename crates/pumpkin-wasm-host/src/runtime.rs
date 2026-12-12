@@ -240,6 +240,7 @@ impl PluginRuntime {
             task_scheduler: Arc::clone(&self.task_scheduler),
             name: metadata.name.clone(),
             generation_pool,
+            packet_filters: Default::default(),
         });
         let weak_plugin = Arc::downgrade(&wasm_plugin);
         wasm_plugin

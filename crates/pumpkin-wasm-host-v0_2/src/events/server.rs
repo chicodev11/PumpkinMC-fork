@@ -30,6 +30,10 @@ use pumpkin_protocol::ConnectionState as ProtoConnectionState;
 use pumpkin_wasm_host_common::state::PluginHostState;
 
 impl ToFromWasmEvent for PacketReceivedEvent {
+    fn packet_id(&self) -> Option<i32> {
+        Some(self.packet_id)
+    }
+
     fn to_wasm_event(&self, state: &mut PluginHostState) -> Event {
         let player_res = state
             .add(self.player.clone())
@@ -86,6 +90,10 @@ impl ToFromWasmEvent for PacketReceivedEvent {
 }
 
 impl ToFromWasmEvent for PacketSentEvent {
+    fn packet_id(&self) -> Option<i32> {
+        Some(self.packet_id)
+    }
+
     fn to_wasm_event(&self, state: &mut PluginHostState) -> Event {
         let player_res = state
             .add(self.player.clone())
@@ -153,6 +161,10 @@ const fn to_wasm_java_connection_state(state: ProtoConnectionState) -> JavaConne
 }
 
 impl ToFromWasmEvent for JavaConnectionPacketReceivedEvent {
+    fn packet_id(&self) -> Option<i32> {
+        Some(self.packet_id)
+    }
+
     fn to_wasm_event(&self, _state: &mut PluginHostState) -> Event {
         Event::JavaConnectionPacketReceivedEvent(JavaConnectionPacketReceivedEventData {
             connection_id: self.connection_id,
@@ -186,6 +198,10 @@ impl ToFromWasmEvent for JavaConnectionPacketReceivedEvent {
 }
 
 impl ToFromWasmEvent for JavaConnectionPacketSentEvent {
+    fn packet_id(&self) -> Option<i32> {
+        Some(self.packet_id)
+    }
+
     fn to_wasm_event(&self, _state: &mut PluginHostState) -> Event {
         Event::JavaConnectionPacketSentEvent(JavaConnectionPacketSentEventData {
             connection_id: self.connection_id,
@@ -232,6 +248,10 @@ impl ToFromWasmEvent for JavaConnectionPacketSentEvent {
 }
 
 impl ToFromWasmEvent for BedrockConnectionPacketReceivedEvent {
+    fn packet_id(&self) -> Option<i32> {
+        Some(self.packet_id)
+    }
+
     fn to_wasm_event(&self, _state: &mut PluginHostState) -> Event {
         Event::BedrockConnectionPacketReceivedEvent(BedrockConnectionPacketReceivedEventData {
             connection_id: self.connection_id,
@@ -265,6 +285,10 @@ impl ToFromWasmEvent for BedrockConnectionPacketReceivedEvent {
 }
 
 impl ToFromWasmEvent for BedrockConnectionPacketSentEvent {
+    fn packet_id(&self) -> Option<i32> {
+        Some(self.packet_id)
+    }
+
     fn to_wasm_event(&self, _state: &mut PluginHostState) -> Event {
         Event::BedrockConnectionPacketSentEvent(BedrockConnectionPacketSentEventData {
             connection_id: self.connection_id,

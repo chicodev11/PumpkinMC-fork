@@ -4837,10 +4837,14 @@ impl pumpkin::plugin::player::HostJavaPlayerWithStore<PluginHostState>
             .client
             .java()
             .ok_or_else(|| wasmtime::Error::msg("Not a java player"))?;
-        if let Some(bytes) = crate::generated_packets::serialize_java_packet(
-            &packet,
-            pumpkin_data::packet::CURRENT_MC_VERSION,
-        ) {
+        let version = pumpkin_data::packet::CURRENT_MC_VERSION;
+        let bytes = match &packet {
+            pumpkin::plugin::java_packets::ClientboundPacket::CSetEntityData(data) => {
+                crate::entity_data_packet::serialize(data, version)
+            }
+            packet => crate::generated_packets::serialize_java_packet(packet, version),
+        };
+        if let Some(bytes) = bytes {
             client.try_enqueue_packet_data(bytes);
         }
         Ok(())
