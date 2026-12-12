@@ -2317,21 +2317,25 @@ impl LivingEntity {
         self.entity.last_pos.store(pos);
     }
 
-    fn tick_movement(&self, caller: &dyn EntityBase) {
-        if let Some(mob) = caller.get_mob() {
-            mob.before_mob_ai_step();
-            // Vanilla `Monster.updateNoActionTime` (+2 in bright light); `Raider` overrides it to
-            // always add 2.
-            if mob.as_raider().is_some()
-                || (mob.is_monster_class() && {
-                    let world = self.entity.world.load();
-                    world.get_light_level_dependent_magic_value(&self.entity.get_eye_pos().to_block_pos())
-                        > 0.5
-                })
-            {
-                self.no_action_time.fetch_add(2, Relaxed);
-            }
+    /// The mob part at the start of `aiStep`, then vanilla `Monster.updateNoActionTime`: +2 in
+    /// bright light; `Raider` overrides it to always add 2.
+    fn before_mob_ai_step(&self, caller: &dyn EntityBase) {
+        let Some(mob) = caller.get_mob() else {
+            return;
+        };
+        mob.before_mob_ai_step();
+        let bright = || {
+            let world = self.entity.world.load();
+            world.get_light_level_dependent_magic_value(&self.entity.get_eye_pos().to_block_pos())
+                > 0.5
+        };
+        if mob.as_raider().is_some() || (mob.is_monster_class() && bright()) {
+            self.no_action_time.fetch_add(2, Relaxed);
         }
+    }
+
+    fn tick_movement(&self, caller: &dyn EntityBase) {
+        self.before_mob_ai_step(caller);
         let client_controlled = caller.get_mob().is_some()
             && caller
                 .get_controlling_passenger()
@@ -6112,11 +6116,10 @@ impl LivingEntity {
             player
                 .hunger_manager
                 .eat(player, food.nutrition as u8, food.saturation);
-            self.entity.world.load().play_bedrock_level_sound(
-                "burp",
-                &self.entity.pos.load(),
-                -1,
-            );
+            self.entity
+                .world
+                .load()
+                .play_bedrock_level_sound("burp", &self.entity.pos.load(), -1);
         }
     }
 

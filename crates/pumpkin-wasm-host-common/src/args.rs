@@ -241,6 +241,9 @@ mod tests {
             silent: false,
             command_result_taker: ResultValueTaker(Vec::new()),
             entity_anchor: EntityAnchor::Feet,
+            return_mode: false,
+            max_permission: None,
+            signed_arguments: None,
         })
     }
 

@@ -1893,7 +1893,10 @@ fn parse_structure_resource_location(resource_location: &str) -> Result<(&str, &
         .split_once(':')
         .unwrap_or(("minecraft", resource_location));
 
+    // A component of dots alone (`.`, `..`, `...`) would walk out of the structure folder.
+    let dots_only = |component: &str| component.bytes().all(|byte| byte == b'.');
     if namespace.is_empty()
+        || dots_only(namespace)
         || !namespace.bytes().all(|byte| {
             byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'-' | b'.')
         })
@@ -1907,7 +1910,7 @@ fn parse_structure_resource_location(resource_location: &str) -> Result<(&str, &
     if path.is_empty()
         || path
             .split('/')
-            .any(|segment| segment.is_empty() || segment == "." || segment == "..")
+            .any(|segment| segment.is_empty() || dots_only(segment))
         || !path.bytes().all(|byte| {
             byte.is_ascii_lowercase()
                 || byte.is_ascii_digit()
@@ -3151,7 +3154,7 @@ mod tests {
                 assert_eq!(
                     chunk
                         .section
-                        .get_rough_biome_absolute_y(0, Dimension::OVERWORLD.min_y, 0),
+                        .get_biome_absolute_y(0, Dimension::OVERWORLD.min_y, 0),
                     Some(Biome::THE_VOID.id)
                 );
             })
@@ -3688,6 +3691,7 @@ mod tests {
         let mut item_modifiers = std::collections::HashMap::new();
         let mut slot_sources = std::collections::HashMap::new();
         let mut tags = std::collections::HashMap::new();
+        let mut enchantments = std::collections::HashMap::new();
         let mut acc = super::PackContentAccumulators {
             recipes: &mut recipes,
             functions: &mut functions,
@@ -3705,6 +3709,7 @@ mod tests {
             item_modifiers: &mut item_modifiers,
             slot_sources: &mut slot_sources,
             tags: &mut tags,
+            enchantments: &mut enchantments,
         };
         let mut loaded = Vec::new();
         let enabled = ["file/b".to_owned(), "file/a".to_owned()];

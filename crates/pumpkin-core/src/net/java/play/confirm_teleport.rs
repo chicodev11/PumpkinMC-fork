@@ -84,8 +84,7 @@ mod tests {
             TelemetryConfig::default(),
             VanillaData::default(),
             vec![],
-        )
-        .await?;
+        )?;
         let world = server.worlds.load().first().cloned().ok_or("No world")?;
         let (transport, _peer) = tokio::io::duplex(1 << 20);
         let (read, write) = tokio::io::split(transport);
