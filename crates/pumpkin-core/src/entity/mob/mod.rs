@@ -3475,6 +3475,9 @@ impl<T: Mob + Send + 'static> EntityBase for T {
         source: Option<&dyn EntityBase>,
         cause: Option<&dyn EntityBase>,
     ) -> bool {
+        if let Some(raider) = self.as_raider() {
+            crate::world::raid::raider_hurt(raider);
+        }
         if let Some(hurt) = self.mob_hurt_server(amount, damage_type, position, source, cause) {
             return hurt;
         }

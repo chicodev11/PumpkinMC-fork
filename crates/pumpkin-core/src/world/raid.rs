@@ -1176,6 +1176,29 @@ fn can_join_raid(raider: &dyn Raider) -> bool {
         && living.no_action_time.load(Ordering::Relaxed) <= Raid::MAX_NO_ACTION_TIME
 }
 
+/// Vanilla `Raider.hurtServer`: a raider in an active raid refreshes the raid bar before the
+/// damage is applied, so the bar shows the health from before this hit.
+pub fn raider_hurt(raider: &dyn Raider) {
+    let Some(id) = raider.get_raider_data().raid_id.load() else {
+        return;
+    };
+    let world = raider
+        .get_mob_entity()
+        .living_entity
+        .entity
+        .world
+        .load_full();
+    let mut raids = world
+        .raids
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(raid) = raids.get_mut(id)
+        && raid.is_active()
+    {
+        raid.update_bossbar(&world);
+    }
+}
+
 /// Vanilla `Raider.aiStep` before the patrolling monster step: a raider that may join
 /// raids looks for one around it every second; one in a raid stays busy while it targets a
 /// player or an iron golem.

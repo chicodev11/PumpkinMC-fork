@@ -2,10 +2,11 @@ use std::any::Any;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use crate::entity::Entity;
 use crate::entity::player::Player;
 use crate::entity::projectile::fishing_bobber::FishingBobberEntity;
+use crate::entity::{Entity, EntityBase};
 use crate::item::{ItemBehaviour, ItemMetadata};
+use crate::world::World;
 use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::game_event::GameEvent;
@@ -16,6 +17,23 @@ use pumpkin_util::Hand;
 use pumpkin_util::math::vector3::Vector3;
 
 pub struct FishingRodItem;
+
+/// The owner's hook if it still exists, in any world.
+fn find_bobber(world: &World, bobber_id: i32) -> Option<Arc<dyn EntityBase>> {
+    if bobber_id == -1 {
+        return None;
+    }
+    let found = world.get_entity_by_id(bobber_id).or_else(|| {
+        world
+            .server
+            .upgrade()?
+            .worlds
+            .load()
+            .iter()
+            .find_map(|other| other.get_entity_by_id(bobber_id))
+    })?;
+    (!found.get_entity().is_removed()).then_some(found)
+}
 
 impl ItemMetadata for FishingRodItem {
     fn ids() -> Box<[u16]> {
@@ -31,10 +49,40 @@ impl ItemBehaviour for FishingRodItem {
 
     fn normal_use_with_hand(&self, item: &Item, player: &Player, yaw: f32, pitch: f32, hand: Hand) {
         let world = player.world();
-        let bobber_id = player.fishing_bobber.load(Ordering::Relaxed);
         let rod = player.inventory().get_stack_in_hand(hand);
+        // Vanilla clears `player.fishing` whenever the hook is removed (`FishingHook.remove`),
+        // and the hook may be in another dimension than its owner.
+        let bobber = find_bobber(&world, player.fishing_bobber.load(Ordering::Relaxed));
 
-        if bobber_id == -1 {
+        if let Some(bobber_base) = bobber {
+            // Reel in
+            let dmg = bobber_base
+                .cast_any()
+                .downcast_ref::<FishingBobberEntity>()
+                .map_or(0, |bobber| bobber.reel_in(player, &rod));
+            bobber_base.get_entity().remove();
+            player.fishing_bobber.store(-1, Ordering::Relaxed);
+
+            if dmg > 0 {
+                let slot = if hand == Hand::Left {
+                    EquipmentSlot::OFF_HAND
+                } else {
+                    EquipmentSlot::MAIN_HAND
+                };
+                player.damage_item_in_slot(&slot, dmg);
+            }
+
+            world.play_sound_fine(
+                Sound::EntityFishingBobberRetrieve,
+                SoundCategory::Neutral,
+                &player.position(),
+                1.0,
+                0.4 / (rand::random::<f32>() * 0.4 + 0.8),
+            );
+            player
+                .living_entity
+                .cause_use_vibration(&rod, GameEvent::ItemInteractFinish);
+        } else {
             // Cast
             world.play_sound_fine(
                 Sound::EntityFishingBobberThrow,
@@ -93,36 +141,6 @@ impl ItemBehaviour for FishingRodItem {
             player
                 .living_entity
                 .cause_use_vibration(&rod, GameEvent::ItemInteractStart);
-        } else {
-            // Reel in
-            let mut dmg = 0;
-            if let Some(bobber_base) = world.get_entity_by_id(bobber_id) {
-                if let Some(bobber) = bobber_base.cast_any().downcast_ref::<FishingBobberEntity>() {
-                    dmg = bobber.reel_in(player, &rod);
-                }
-                bobber_base.get_entity().remove();
-            }
-            player.fishing_bobber.store(-1, Ordering::Relaxed);
-
-            if dmg > 0 {
-                let slot = if hand == Hand::Left {
-                    EquipmentSlot::OFF_HAND
-                } else {
-                    EquipmentSlot::MAIN_HAND
-                };
-                player.damage_item_in_slot(&slot, dmg);
-            }
-
-            world.play_sound_fine(
-                Sound::EntityFishingBobberRetrieve,
-                SoundCategory::Neutral,
-                &player.position(),
-                1.0,
-                0.4 / (rand::random::<f32>() * 0.4 + 0.8),
-            );
-            player
-                .living_entity
-                .cause_use_vibration(&rod, GameEvent::ItemInteractFinish);
         }
     }
 
