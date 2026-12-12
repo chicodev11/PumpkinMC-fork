@@ -341,6 +341,8 @@ use super::{Entity, EntityBase, GearDamage, NBTStorage, NBTStorageInit};
 use pumpkin_data::potion::Effect;
 const MAX_CACHED_SIGNATURES: u8 = 128; // Vanilla: 128
 const MAX_PREVIOUS_MESSAGES: u8 = 20; // Vanilla: 20
+/// Upper bound of Bedrock's `minecraft:player.level` attribute.
+const BEDROCK_MAX_LEVEL: i32 = 24_791;
 
 fn write_root_vehicle(nbt: &mut NbtCompound, uuid: Uuid) {
     let value = uuid.as_u128();
@@ -7733,7 +7735,11 @@ impl Player {
                     target_runtime_id: VarULong(self.entity_id() as u64),
                     attribute_list: vec![
                         attribute("minecraft:player.experience", progress.clamp(0.0, 1.0), 1.0),
-                        attribute("minecraft:player.level", level.max(0) as f32, 24_791.0),
+                        attribute(
+                            "minecraft:player.level",
+                            level.clamp(0, BEDROCK_MAX_LEVEL) as f32,
+                            BEDROCK_MAX_LEVEL as f32,
+                        ),
                     ],
                     tick: VarULong(0),
                 },
@@ -9901,7 +9907,7 @@ impl EntityBase for Player {
             .write_nbt(nbt);
 
         let total_exp = experience::points_to_level(self.experience_level.load(Ordering::Relaxed))
-            + self.experience_points.load(Ordering::Relaxed);
+            .saturating_add(self.experience_points.load(Ordering::Relaxed));
         nbt.put_float("XpP", self.experience_progress.load());
         nbt.put_int("XpLevel", self.experience_level.load(Ordering::Relaxed));
         nbt.put_int("XpTotal", total_exp);
@@ -10196,7 +10202,7 @@ impl EntityBase for Player {
     fn get_experience_reward(&self, _killer: Option<&dyn EntityBase>) -> u32 {
         // vanilla: min(level * 7, 100)
         let level = self.experience_level.load(Ordering::Relaxed);
-        (level * 7).min(100) as u32
+        level.saturating_mul(7).clamp(0, 100) as u32
     }
 
     fn tick_in_void(&self, dyn_self: &dyn EntityBase) {
