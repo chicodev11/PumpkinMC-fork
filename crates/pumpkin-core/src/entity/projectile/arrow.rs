@@ -675,6 +675,7 @@ impl ArrowEntity {
         self.set_pierce_level(0);
     }
 
+    #[expect(clippy::too_many_lines)]
     fn on_hit_entity(&self, target: &Arc<dyn EntityBase>, hit_pos: Vector3<f64>) {
         let entity = self.get_entity();
         let world = entity.world.load();

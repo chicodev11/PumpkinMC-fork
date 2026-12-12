@@ -620,9 +620,10 @@ pub fn drop_loot(
     spawn_after_break(world, block, pos, experience, params.tool.as_ref());
 }
 
-/// Vanilla `BlockState.spawnAfterBreak` with the breaking tool (none for explosions and
-/// fluids): silverfish from infested blocks unless the tool has an enchantment in
-/// `#prevents_infested_spawns`, and the block's XP (`DropExperienceBlock`) through the tool's
+/// Vanilla `BlockState.spawnAfterBreak` with the breaking tool (none for explosions and fluids).
+///
+/// Infested blocks spawn silverfish unless the tool has an enchantment in
+/// `#prevents_infested_spawns`; the block's XP (`DropExperienceBlock`) goes through the tool's
 /// `block_experience` effects (Silk Touch sets it to 0).
 pub fn spawn_after_break(
     world: &Arc<World>,

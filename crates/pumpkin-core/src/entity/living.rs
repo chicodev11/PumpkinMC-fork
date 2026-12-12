@@ -3466,21 +3466,18 @@ impl LivingEntity {
                 .and_then(EntityBase::get_mob)
                 .is_none_or(|mob| mob.killed_entity(&*dyn_self));
             world.send_entity_status(&self.entity, EntityStatus::Death, ActorEventID::Death);
-            let tool = if let Some(cause_ent) = cause {
-                if let Some(player) = cause_ent
-                    .cast_any()
-                    .downcast_ref::<crate::entity::player::Player>()
-                {
-                    let hand_stack = player
+            let tool = cause
+                .and_then(|cause_ent| {
+                    cause_ent
+                        .cast_any()
+                        .downcast_ref::<crate::entity::player::Player>()
+                })
+                .map(|player| {
+                    player
                         .inventory()
-                        .get_stack_in_hand(pumpkin_util::Hand::Right);
-                    (!hand_stack.is_empty()).then(|| hand_stack.clone())
-                } else {
-                    None
-                }
-            } else {
-                None
-            };
+                        .get_stack_in_hand(pumpkin_util::Hand::Right)
+                })
+                .filter(|hand_stack| !hand_stack.is_empty());
 
             let is_raining = world.is_raining();
             let is_thundering = world.is_thundering();
