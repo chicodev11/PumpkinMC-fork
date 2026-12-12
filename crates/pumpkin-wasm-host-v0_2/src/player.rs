@@ -4838,14 +4838,10 @@ impl pumpkin::plugin::player::HostJavaPlayerWithStore<PluginHostState>
             .java()
             .ok_or_else(|| wasmtime::Error::msg("Not a java player"))?;
         let version = pumpkin_data::packet::CURRENT_MC_VERSION;
-        let bytes = match &packet {
-            pumpkin::plugin::java_packets::ClientboundPacket::CSetEntityData(data) => {
-                crate::entity_data_packet::serialize(data, version)
-            }
-            packet => crate::generated_packets::serialize_java_packet(packet, version),
-        };
-        if let Some(bytes) = bytes {
-            client.try_enqueue_packet_data(bytes);
+        if let Some(bytes) = serialize_clientbound_java_packet(&packet, version) {
+            // Not observed: a plugin listening for the packet id it sends would otherwise be
+            // called again from inside its own host call and wait on itself, stopping the tick.
+            client.try_enqueue_packet_data_unobserved(bytes);
         }
         Ok(())
     }
@@ -5537,4 +5533,29 @@ fn take_wit_stack(
         .map(|stack| stack.clone())
         .map_err(|_| wasmtime::Error::msg("the item stack is in use"))?;
     Ok(cloned)
+}
+
+/// A plugin's clientbound packet as Java wire bytes for `version`, with the packets the
+/// generated mapping can't write: typed entity data and the field-less bundle delimiter.
+pub(crate) fn serialize_clientbound_java_packet(
+    packet: &pumpkin::plugin::java_packets::ClientboundPacket,
+    version: pumpkin_util::version::JavaMinecraftVersion,
+) -> Option<bytes::Bytes> {
+    use pumpkin::plugin::java_packets::ClientboundPacket;
+    match packet {
+        ClientboundPacket::CSetEntityData(data) => {
+            crate::entity_data_packet::serialize(data, version)
+        }
+        ClientboundPacket::CBundleDelimiter => {
+            let mut buf = Vec::new();
+            pumpkin_core::net::java::JavaClient::write_packet_for_version(
+                &pumpkin_protocol::java::client::play::CBundleDelimiter,
+                version,
+                &mut buf,
+            )
+            .ok()?;
+            Some(buf.into())
+        }
+        packet => crate::generated_packets::serialize_java_packet(packet, version),
+    }
 }

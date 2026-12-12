@@ -3670,11 +3670,25 @@ impl pumpkin::plugin::player::HostJavaPlayer for PluginHostState {
             .client
             .java()
             .ok_or_else(|| wasmtime::Error::msg("Not a java player"))?;
-        if let Some(bytes) = crate::generated_packets::serialize_java_packet(
-            &packet,
-            pumpkin_data::packet::CURRENT_MC_VERSION,
-        ) {
-            client.try_enqueue_packet_data(bytes);
+        let version = pumpkin_data::packet::CURRENT_MC_VERSION;
+        let bytes = match &packet {
+            // The generated mapping skips field-less packets.
+            pumpkin::plugin::java_packets::ClientboundPacket::CBundleDelimiter => {
+                let mut buf = Vec::new();
+                pumpkin_core::net::java::JavaClient::write_packet_for_version(
+                    &pumpkin_protocol::java::client::play::CBundleDelimiter,
+                    version,
+                    &mut buf,
+                )
+                .ok()
+                .map(|()| buf.into())
+            }
+            packet => crate::generated_packets::serialize_java_packet(packet, version),
+        };
+        if let Some(bytes) = bytes {
+            // Not observed: a plugin listening for the packet id it sends would otherwise be
+            // called again from inside its own host call and wait on itself.
+            client.try_enqueue_packet_data_unobserved(bytes);
         }
         Ok(())
     }

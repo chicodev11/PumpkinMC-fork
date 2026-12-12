@@ -582,6 +582,21 @@ mod tests {
     }
 
     #[test]
+    fn serializes_bundle_delimiter() {
+        use pumpkin_protocol::packet::MultiVersionJavaPacket;
+
+        let bytes = crate::player::serialize_clientbound_java_packet(
+            &ClientboundPacket::CBundleDelimiter,
+            JavaMinecraftVersion::V_26_4,
+        )
+        .expect("the bundle delimiter must be written");
+        let id = pumpkin_protocol::java::client::play::CBundleDelimiter::to_id(
+            JavaMinecraftVersion::V_26_4,
+        );
+        assert_eq!(bytes.as_ref(), [u8::try_from(id).unwrap()]);
+    }
+
+    #[test]
     fn converts_negative_destroy_stage_to_wit() {
         let packet = ProtocolCSetBlockDestroyStage {
             entity_id: VarInt(1),
