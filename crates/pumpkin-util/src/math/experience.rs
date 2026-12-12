@@ -38,8 +38,8 @@ const fn points_in_level_wide(level: i32) -> i64 {
     match level {
         0..=15 => 2 * level + 7,
         16..=30 => 5 * level - 38,
-        // Java `int` arithmetic wraps at absurd levels.
-        _ => 9i32.wrapping_mul(level).wrapping_sub(158),
+        // `points_in_level` truncates this to `i32`, wrapping like Java's `int` math.
+        _ => 9 * level - 158,
     }
 }
 
