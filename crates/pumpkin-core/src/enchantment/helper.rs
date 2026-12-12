@@ -14,7 +14,6 @@ use pumpkin_data::data_component_impl::{EnchantmentsImpl, EquipmentSlot};
 use pumpkin_data::enchantment::{Enchantment, EnchantmentEntityEffect, EnchantmentTarget};
 use pumpkin_data::enchantment_loader::EnchantmentCondition;
 use pumpkin_data::entity::EntityType;
-use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_inventory::Inventory;
@@ -336,69 +335,177 @@ impl EnchantmentHelper {
         }
     }
 
-    /// Computes projectile spread angle using data-driven projectile spread effects.
-    #[must_use]
-    pub fn process_projectile_spread(weapon: &ItemStack, base_spread: f32) -> f32 {
-        let mut spread = base_spread;
-        if let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_projectile_spread(*level, &mut spread);
+    /// Applies the `effects` whose requirements hold in `params` (vanilla
+    /// `Enchantment.applyEffects` for a value effect component).
+    fn process_value_effects(
+        effects: &[pumpkin_data::enchantment::ConditionalEffect<
+            pumpkin_data::enchantment::EnchantmentValueEffect,
+        >],
+        level: i32,
+        value: f32,
+        params: &LootContextParameters<'_>,
+    ) -> f32 {
+        effects.iter().fold(value, |value, effect| {
+            if Self::requirements_match(effect.requirements, params, level) {
+                effect.effect.process(level, value)
+            } else {
+                value
             }
-        }
-        spread
+        })
     }
 
-    /// Computes projectile count using data-driven projectile count effects.
-    #[must_use]
-    pub fn process_projectile_count(weapon: &ItemStack, base_count: usize) -> usize {
-        let mut count = base_count as f32;
-        if let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_projectile_count(*level, &mut count);
-            }
+    /// Vanilla `Enchantment.itemContext`: the stack as `TOOL`.
+    fn item_context<'a>(world: Option<&'a World>, stack: &ItemStack) -> LootContextParameters<'a> {
+        LootContextParameters {
+            world,
+            tool: Some(stack.clone()),
+            ..Default::default()
         }
-        count as usize
     }
 
-    /// Computes projectile piercing level using data-driven piercing effects.
-    #[must_use]
-    pub fn process_projectile_piercing(weapon: &ItemStack, base_piercing: u8) -> u8 {
-        let mut piercing = f32::from(base_piercing);
-        if let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_piercing_count(*level, &mut piercing);
-            }
+    /// Vanilla `Enchantment.entityContext`: `entity` as `THIS_ENTITY` at its position.
+    fn entity_context<'a>(
+        world: &'a World,
+        entity: &'a dyn EntityBase,
+    ) -> LootContextParameters<'a> {
+        LootContextParameters {
+            world: Some(world),
+            this_entity: Some(entity),
+            position: Some(entity.get_entity().pos.load()),
+            ..Default::default()
         }
-        piercing as u8
     }
 
-    /// Computes ammo use using data-driven ammo use effects (e.g. Infinity).
-    #[must_use]
-    pub fn process_ammo_use(weapon: &ItemStack, projectile: &ItemStack, base_ammo: i32) -> i32 {
-        let mut ammo = base_ammo as f32;
-        if projectile.item.id == Item::ARROW.id
-            && let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>()
-        {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_ammo_count(*level, &mut ammo);
-            }
+    /// Vanilla `Enchantment.damageContext`: the victim, its position and the damage source
+    /// (`source` is the direct attacker, `cause` the one responsible).
+    fn damage_context<'a>(
+        world: &'a World,
+        victim: &'a dyn EntityBase,
+        damage_type: DamageType,
+        source: Option<&'a dyn EntityBase>,
+        cause: Option<&'a dyn EntityBase>,
+    ) -> LootContextParameters<'a> {
+        LootContextParameters {
+            world: Some(world),
+            this_entity: Some(victim),
+            killer_entity: cause,
+            direct_killer_entity: source,
+            position: Some(victim.get_entity().pos.load()),
+            damage_type: Some(damage_type),
+            ..Default::default()
         }
-        ammo as i32
     }
 
-    /// Modifies damage using data-driven damage effects (e.g. Power / Sharpness).
-    #[must_use]
-    pub fn modify_damage(weapon: &ItemStack, base_damage: f64) -> f64 {
-        let mut damage = base_damage;
-        if let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_damage(*level, &mut damage);
-            }
-        }
-        damage
+    /// Folds one value effect component of every enchantment on `stack` with `params`.
+    fn process_item_value(
+        stack: &ItemStack,
+        value: f32,
+        params: &LootContextParameters<'_>,
+        effects: impl Fn(
+            &'static Enchantment,
+        ) -> &'static [pumpkin_data::enchantment::ConditionalEffect<
+            pumpkin_data::enchantment::EnchantmentValueEffect,
+        >],
+    ) -> f32 {
+        let mut value = value;
+        Self::run_iteration_on_item(stack, |enchantment, level| {
+            value = Self::process_value_effects(effects(enchantment), level, value, params);
+        });
+        value
     }
 
-    /// Modifies damage against a specific target type (e.g. Impaling, Smite, Bane of Arthropods, Sharpness).
+    /// Vanilla `EnchantmentHelper.hasTag`: whether any enchantment on `stack` is in the
+    /// enchantment tag `tag` (datapack tags included).
+    #[must_use]
+    pub fn has_enchantment_in_tag(stack: &ItemStack, tag: &str) -> bool {
+        let Some(values) =
+            pumpkin_data::tag::get_tag(pumpkin_data::tag::RegistryKey::Enchantment, tag)
+        else {
+            return false;
+        };
+        let mut found = false;
+        Self::run_iteration_on_item(stack, |enchantment, _| {
+            let name = enchantment
+                .name
+                .strip_prefix("minecraft:")
+                .unwrap_or(enchantment.name);
+            found |= values
+                .values()
+                .iter()
+                .any(|value| value.strip_prefix("minecraft:").unwrap_or(value) == name);
+        });
+        found
+    }
+
+    /// Lets `ItemStack::damage_item` (in `pumpkin-data`) test `item_damage` requirements in the
+    /// item context.
+    pub fn install_item_requirement_test() {
+        pumpkin_data::enchantment_loader::set_item_requirement_test(
+            |requirements, stack, level| {
+                let params = LootContextParameters {
+                    tool: Some(stack.clone()),
+                    enchantment_level: Some(level),
+                    ..Default::default()
+                };
+                crate::world::loot::test_enchantment_condition(requirements, &params)
+            },
+        );
+    }
+
+    /// Vanilla `EnchantmentHelper.processProjectileSpread` (entity context of the shooter).
+    #[must_use]
+    pub fn process_projectile_spread(
+        weapon: &ItemStack,
+        shooter: &dyn EntityBase,
+        base_spread: f32,
+    ) -> f32 {
+        let world = shooter.get_entity().world.load();
+        let params = Self::entity_context(&world, shooter);
+        Self::process_item_value(weapon, base_spread, &params, |e| {
+            e.effects.projectile_spread
+        })
+    }
+
+    /// Vanilla `EnchantmentHelper.processProjectileCount` (entity context of the shooter).
+    #[must_use]
+    pub fn process_projectile_count(
+        weapon: &ItemStack,
+        shooter: &dyn EntityBase,
+        base_count: usize,
+    ) -> usize {
+        let world = shooter.get_entity().world.load();
+        let params = Self::entity_context(&world, shooter);
+        let count = Self::process_item_value(weapon, base_count as f32, &params, |e| {
+            e.effects.projectile_count
+        });
+        (count as i32).max(0) as usize
+    }
+
+    /// Vanilla `EnchantmentHelper.getPiercingCount`: the weapon's piercing effects tested
+    /// against the ammo.
+    #[must_use]
+    pub fn process_projectile_piercing(world: &World, weapon: &ItemStack, ammo: &ItemStack) -> u8 {
+        let params = Self::item_context(Some(world), ammo);
+        let piercing =
+            Self::process_item_value(weapon, 0.0, &params, |e| e.effects.projectile_piercing);
+        (piercing as i32).clamp(0, i32::from(u8::MAX)) as u8
+    }
+
+    /// Vanilla `EnchantmentHelper.processAmmoUse`: the weapon's ammo use effects tested against
+    /// the ammo (Infinity requires an arrow).
+    #[must_use]
+    pub fn process_ammo_use(
+        world: Option<&World>,
+        weapon: &ItemStack,
+        projectile: &ItemStack,
+        base_ammo: i32,
+    ) -> i32 {
+        let params = Self::item_context(world, projectile);
+        Self::process_item_value(weapon, base_ammo as f32, &params, |e| e.effects.ammo_use) as i32
+    }
+
+    /// Modifies damage against a specific target type by enchantment identity. Only the unit
+    /// tests still use it; the server goes through `modify_damage_for_hit`.
     #[must_use]
     pub fn modify_damage_against(
         weapon: &ItemStack,
@@ -426,28 +533,14 @@ impl EnchantmentHelper {
         source: Option<&dyn EntityBase>,
         cause: Option<&dyn EntityBase>,
     ) -> f64 {
-        let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() else {
-            return base_damage;
-        };
         let world = victim.get_entity().world.load();
-        let params = LootContextParameters {
-            world: Some(world.as_ref()),
-            this_entity: Some(victim),
-            killer_entity: cause,
-            direct_killer_entity: source,
-            position: Some(victim.get_entity().pos.load()),
-            damage_type: Some(damage_type),
-            ..Default::default()
-        };
-        let mut damage = base_damage as f32;
-        for (enchantment, level) in enchantments.enchantment.iter() {
-            for effect in enchantment.effects.damage {
-                if Self::requirements_match(effect.requirements, &params, *level) {
-                    damage = effect.effect.process(*level, damage);
-                }
-            }
-        }
-        f64::from(damage)
+        let params = Self::damage_context(&world, victim, damage_type, source, cause);
+        f64::from(Self::process_item_value(
+            weapon,
+            base_damage as f32,
+            &params,
+            |e| e.effects.damage,
+        ))
     }
 
     /// Vanilla `EnchantmentHelper.getDamageProtection`: the `minecraft:damage_protection`
@@ -462,15 +555,7 @@ impl EnchantmentHelper {
         cause: Option<&dyn EntityBase>,
     ) -> f32 {
         let world = victim.get_entity().world.load();
-        let params = LootContextParameters {
-            world: Some(world.as_ref()),
-            this_entity: Some(victim),
-            killer_entity: cause,
-            direct_killer_entity: source,
-            position: Some(victim.get_entity().pos.load()),
-            damage_type: Some(damage_type),
-            ..Default::default()
-        };
+        let params = Self::damage_context(&world, victim, damage_type, source, cause);
         let mut protection = 0.0;
         for (slot, stack) in Self::equipped_stacks(living, victim.get_player()) {
             Self::run_iteration_on_item(&stack, |enchantment, level| {
@@ -567,43 +652,60 @@ impl EnchantmentHelper {
         });
     }
 
-    /// Modifies smash / fall-based damage using data-driven effects (e.g. Density).
+    /// Vanilla `EnchantmentHelper.modifyFallBasedDamage` (Density), in the damage context.
     #[must_use]
-    pub fn modify_fall_based_damage(weapon: &ItemStack, base_damage: f64) -> f64 {
-        let mut damage = base_damage;
-        if let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_fall_based_damage(*level, &mut damage);
-            }
-        }
-        damage
+    pub fn modify_fall_based_damage(
+        weapon: &ItemStack,
+        base_damage: f64,
+        victim: &dyn EntityBase,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) -> f64 {
+        let world = victim.get_entity().world.load();
+        let params = Self::damage_context(&world, victim, damage_type, source, cause);
+        f64::from(Self::process_item_value(
+            weapon,
+            base_damage as f32,
+            &params,
+            |e| e.effects.smash_damage_per_fallen_block,
+        ))
     }
 
-    /// Modifies knockback using data-driven knockback effects (e.g. Punch / Knockback).
+    /// Vanilla `EnchantmentHelper.modifyKnockback` (Knockback, Punch), in the damage context.
     #[must_use]
-    pub fn modify_knockback(weapon: &ItemStack, base_knockback: f32) -> f32 {
-        let mut knockback = base_knockback;
-        if let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_knockback(*level, &mut knockback);
-            }
-        }
-        knockback
+    pub fn modify_knockback(
+        weapon: &ItemStack,
+        base_knockback: f32,
+        victim: &dyn EntityBase,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) -> f32 {
+        let world = victim.get_entity().world.load();
+        let params = Self::damage_context(&world, victim, damage_type, source, cause);
+        Self::process_item_value(weapon, base_knockback, &params, |e| e.effects.knockback)
     }
 
-    /// Modifies armor effectiveness using data-driven effects (e.g. Breach).
+    /// Vanilla `EnchantmentHelper.modifyArmorEffectiveness` (Breach): changes the armor
+    /// fraction itself, in the damage context.
     #[must_use]
-    pub fn modify_armor_effectiveness(weapon: &ItemStack, base_effectiveness: f32) -> f32 {
-        let mut effectiveness = base_effectiveness;
-        if let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_armor_effectiveness(*level, &mut effectiveness);
-            }
-        }
-        effectiveness
+    pub fn modify_armor_effectiveness(
+        weapon: &ItemStack,
+        armor_fraction: f32,
+        victim: &dyn EntityBase,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) -> f32 {
+        let world = victim.get_entity().world.load();
+        let params = Self::damage_context(&world, victim, damage_type, source, cause);
+        Self::process_item_value(weapon, armor_fraction, &params, |e| {
+            e.effects.armor_effectiveness
+        })
     }
 
-    /// Modifies crossbow charge time using data-driven charge time effects (e.g. Quick Charge).
+    /// Vanilla `EnchantmentHelper.modifyCrossbowChargingTime` (Quick Charge; no requirements).
     #[must_use]
     pub fn modify_crossbow_charge_time(weapon: &ItemStack, base_ticks: i32) -> i32 {
         let mut charge_time = base_ticks as f32;
@@ -617,49 +719,22 @@ impl EnchantmentHelper {
         (charge_time as i32).max(0)
     }
 
-    /// Modifies durability change using data-driven item damage effects (e.g. Unbreaking).
+    /// Vanilla `EnchantmentHelper.processBlockExperience` (Silk Touch sets it to 0).
     #[must_use]
-    pub fn modify_durability_change(item: &ItemStack, base_change: f32) -> f32 {
-        let mut change = base_change;
-        if let Some(enchantments) = item.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                for effect in enchantment.effects.item_damage {
-                    change = effect.effect.process(*level, change);
-                }
-            }
-        }
-        change
-    }
-
-    /// Modifies block experience using data-driven block experience effects (e.g. Fortune).
-    #[must_use]
-    pub fn modify_block_experience(tool: &ItemStack, base_xp: i32) -> i32 {
-        let mut xp = base_xp as f32;
-        if let Some(enchantments) = tool.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_block_experience(*level, &mut xp);
-            }
-        }
-        (xp as i32).max(0)
-    }
-
-    /// Modifies mob experience using data-driven mob experience effects (e.g. Looting).
-    #[must_use]
-    pub fn modify_mob_experience(weapon: &ItemStack, base_xp: i32) -> i32 {
-        let mut xp = base_xp as f32;
-        if let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_mob_experience(*level, &mut xp);
-            }
-        }
-        (xp as i32).max(0)
+    pub fn process_block_experience(world: &World, tool: &ItemStack, base_xp: i32) -> i32 {
+        let params = Self::item_context(Some(world), tool);
+        Self::process_item_value(tool, base_xp as f32, &params, |e| {
+            e.effects.block_experience
+        }) as i32
     }
 
     /// Vanilla `EnchantmentHelper.processMobExperience`: `mob_experience` effects of every
-    /// item the killer has equipped, in the slots each enchantment is active in.
+    /// item the killer has equipped, in the slots each enchantment is active in, in the entity
+    /// context of the killed mob.
     #[must_use]
     pub fn process_mob_experience(
         killer: Option<&dyn crate::entity::EntityBase>,
+        killed: &dyn EntityBase,
         base_xp: i32,
     ) -> i32 {
         let Some(killer) = killer else {
@@ -668,62 +743,55 @@ impl EnchantmentHelper {
         let Some(living) = killer.get_living_entity() else {
             return base_xp;
         };
-        let mut stacks = living.snapshot_equipped_stacks();
-        if let Some(player) = killer.get_player() {
-            stacks.retain(|(slot, _)| {
-                !matches!(
-                    slot,
-                    pumpkin_data::data_component_impl::EquipmentSlot::MainHand(_)
-                )
-            });
-            stacks.push((
-                pumpkin_data::data_component_impl::EquipmentSlot::MAIN_HAND,
-                player.inventory.held_item(),
-            ));
-        }
+        let world = killed.get_entity().world.load();
+        let params = Self::entity_context(&world, killed);
         let mut xp = base_xp as f32;
-        for (slot, stack) in &stacks {
-            let Some(enchantments) = stack.get_data_component::<EnchantmentsImpl>() else {
-                continue;
-            };
-            for (enchantment, level) in enchantments.enchantment.iter() {
+        for (slot, stack) in Self::equipped_stacks(living, killer.get_player()) {
+            Self::run_iteration_on_item(&stack, |enchantment, level| {
                 if enchantment
                     .slots
                     .iter()
-                    .any(|s| crate::entity::living::attribute_modifier_slot_matches(s, slot))
+                    .any(|group| attribute_modifier_slot_matches(group, &slot))
                 {
-                    enchantment.modify_mob_experience(*level, &mut xp);
+                    xp = Self::process_value_effects(
+                        enchantment.effects.mob_experience,
+                        level,
+                        xp,
+                        &params,
+                    );
                 }
-            }
+            });
         }
         xp as i32
     }
 
-    /// Modifies durability to repair from experience using data-driven effects (e.g. Mending).
+    /// Vanilla `EnchantmentHelper.modifyDurabilityToRepairFromXp` (Mending), item context.
     #[must_use]
-    pub fn modify_durability_to_repair_from_xp(item: &ItemStack, base_repair: f32) -> f32 {
-        let mut repair = base_repair;
-        if let Some(enchantments) = item.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_durability_to_repair_from_xp(*level, &mut repair);
-            }
-        }
-        repair
+    pub fn modify_durability_to_repair_from_xp(
+        world: &World,
+        item: &ItemStack,
+        base_repair: f32,
+    ) -> f32 {
+        let params = Self::item_context(Some(world), item);
+        Self::process_item_value(item, base_repair, &params, |e| e.effects.repair_with_xp)
     }
 
-    /// Modifies trident return acceleration using data-driven effects (e.g. Loyalty).
+    /// Vanilla `EnchantmentHelper.getTridentReturnToOwnerAcceleration` (Loyalty), in the
+    /// entity context of the thrown trident.
     #[must_use]
-    pub fn modify_trident_return_acceleration(trident: &ItemStack, base_accel: f32) -> f32 {
-        let mut accel = base_accel;
-        if let Some(enchantments) = trident.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_trident_return_to_owner_acceleration(*level, &mut accel);
-            }
-        }
-        accel
+    pub fn modify_trident_return_acceleration(
+        trident_stack: &ItemStack,
+        trident: &dyn EntityBase,
+        base_accel: f32,
+    ) -> f32 {
+        let world = trident.get_entity().world.load();
+        let params = Self::entity_context(&world, trident);
+        Self::process_item_value(trident_stack, base_accel, &params, |e| {
+            e.effects.trident_return_acceleration
+        })
     }
 
-    /// Modifies trident spin attack strength using data-driven effects (e.g. Riptide).
+    /// Vanilla `EnchantmentHelper.getTridentSpinAttackStrength` (Riptide; no requirements).
     #[must_use]
     pub fn modify_trident_spin_attack_strength(trident: &ItemStack, base_strength: f32) -> f32 {
         let mut strength = base_strength;
@@ -735,47 +803,69 @@ impl EnchantmentHelper {
         strength
     }
 
-    /// Modifies fishing time reduction using data-driven effects (e.g. Lure).
+    /// Vanilla `EnchantmentHelper.getFishingTimeReduction` (Lure), entity context of the fisher.
     #[must_use]
-    pub fn modify_fishing_time_reduction(rod: &ItemStack, base_reduction: f32) -> f32 {
-        let mut reduction = base_reduction;
-        if let Some(enchantments) = rod.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_fishing_time_reduction(*level, &mut reduction);
-            }
-        }
-        reduction
+    pub fn modify_fishing_time_reduction(rod: &ItemStack, fisher: &dyn EntityBase) -> f32 {
+        let world = fisher.get_entity().world.load();
+        let params = Self::entity_context(&world, fisher);
+        Self::process_item_value(rod, 0.0, &params, |e| e.effects.fishing_time_reduction)
     }
 
-    /// Modifies fishing luck bonus using data-driven effects (e.g. Luck of the Sea).
+    /// Vanilla `EnchantmentHelper.getFishingLuckBonus` (Luck of the Sea): `max(0, (int) value)`.
     #[must_use]
-    pub fn modify_fishing_luck_bonus(rod: &ItemStack, base_luck: f32) -> f32 {
-        let mut luck = base_luck;
-        if let Some(enchantments) = rod.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                enchantment.modify_fishing_luck_bonus(*level, &mut luck);
-            }
-        }
-        luck
+    pub fn modify_fishing_luck_bonus(rod: &ItemStack, fisher: &dyn EntityBase) -> i32 {
+        let world = fisher.get_entity().world.load();
+        let params = Self::entity_context(&world, fisher);
+        (Self::process_item_value(rod, 0.0, &params, |e| e.effects.fishing_luck_bonus) as i32)
+            .max(0)
     }
 
-    /// Modifies damage protection across equipped armor items.
+    /// Vanilla `EnchantmentHelper.processEquipmentDropChance`: `equipment_drops` effects of
+    /// the dying entity's own equipment (enchanted victim) and then of the killer's (enchanted
+    /// attacker), each affecting the victim, in the damage context of the killing blow.
     #[must_use]
-    pub fn modify_damage_protection<'a>(
-        armor_items: impl IntoIterator<Item = &'a ItemStack>,
-        base_protection: f32,
+    pub fn process_equipment_drop_chance(
+        victim: &dyn EntityBase,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+        chance: f32,
     ) -> f32 {
-        let mut protection = base_protection;
-        for item in armor_items {
-            if let Some(enchantments) = item.get_data_component::<EnchantmentsImpl>() {
-                for (enchantment, level) in enchantments.enchantment.iter() {
-                    for effect in enchantment.effects.damage_protection {
-                        protection = effect.effect.process(*level, protection);
+        let world = victim.get_entity().world.load();
+        let params = Self::damage_context(&world, victim, damage_type, source, cause);
+        let mut chance = chance;
+        let mut apply = |holder: &dyn EntityBase, enchanted: EnchantmentTarget| {
+            let Some(living) = holder.get_living_entity() else {
+                return;
+            };
+            for (slot, stack) in Self::equipped_stacks(living, holder.get_player()) {
+                Self::run_iteration_on_item(&stack, |enchantment, level| {
+                    if !enchantment
+                        .slots
+                        .iter()
+                        .any(|group| attribute_modifier_slot_matches(group, &slot))
+                    {
+                        return;
                     }
-                }
+                    for effect in enchantment.effects.equipment_drops {
+                        // `equipment_drops` always affects the victim.
+                        if effect.enchanted == Some(enchanted)
+                            && effect
+                                .affected
+                                .is_none_or(|affected| affected == EnchantmentTarget::Victim)
+                            && Self::requirements_match(effect.requirements, &params, level)
+                        {
+                            chance = effect.effect.process(level, chance);
+                        }
+                    }
+                });
             }
+        };
+        apply(victim, EnchantmentTarget::Victim);
+        if let Some(attacker) = cause {
+            apply(attacker, EnchantmentTarget::Attacker);
         }
-        protection
+        chance
     }
 
     /// Vanilla `EnchantmentHelper.runLocationChangedEffects(ServerLevel, LivingEntity)`.

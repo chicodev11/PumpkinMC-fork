@@ -731,6 +731,7 @@ impl DatapackManager {
     /// built-in ones or replace them. Run after the registries and tags are applied: entries are
     /// looked up by network id and tags by name.
     fn apply_enchantments(&self) {
+        crate::enchantment::EnchantmentHelper::install_item_requirement_test();
         let datapacks = self
             .enchantments
             .read()

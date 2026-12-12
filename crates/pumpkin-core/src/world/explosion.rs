@@ -952,7 +952,7 @@ impl<'a> Explosion<'a> {
                             indirect
                                 .get()
                                 .is_some_and(|cause| cause.get_player().is_some()),
-                            false,
+                            None,
                         );
                         let params = LootContextParameters {
                             block_state: Some(state),

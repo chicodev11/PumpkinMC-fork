@@ -691,12 +691,27 @@ impl EnchantmentValueEffect {
             Self::Multiply(val) => current_value * val.calculate(level),
             Self::Set(val) => val.calculate(level),
             Self::RemoveBinomial(val) => {
-                let prob = val.calculate(level);
-                if rand::random::<f32>() < prob {
-                    0.0
+                let p = val.calculate(level);
+                let n = current_value;
+                let drop = if n > 128.0 && n * p >= 20.0 && n * (1.0 - p) >= 20.0 {
+                    let miu = f64::from(n * p).floor();
+                    let sigma = f64::from(n * p * (1.0 - p)).sqrt();
+                    let u1 = 1.0 - rand::random::<f64>();
+                    let u2 = rand::random::<f64>();
+                    let gaussian = (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos();
+                    ((miu + gaussian * sigma).round() as i64).clamp(0, n as i64) as f32
                 } else {
-                    current_value
-                }
+                    let mut drop = 0u32;
+                    let mut y = 0u32;
+                    while (y as f32) < n {
+                        if rand::random::<f32>() < p {
+                            drop += 1;
+                        }
+                        y += 1;
+                    }
+                    drop as f32
+                };
+                n - drop
             }
             Self::Other => current_value,
         }

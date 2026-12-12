@@ -816,6 +816,9 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     /// Vanilla `getSoundSource`.
     /// Vanilla `Entity.getWeaponItem`: what this entity hits with, if it hits with an item.
     fn weapon_item(&self) -> Option<ItemStack> {
+        if let Some(player) = self.get_player() {
+            return Some(player.inventory.held_item());
+        }
         let living = self.get_living_entity()?;
         Some(
             living

@@ -244,22 +244,21 @@ impl CombatRules {
 
     /// Calculates damage after armor reduction, mirroring vanilla `CombatRules.getDamageAfterAbsorb`.
     #[must_use]
+    /// `modify_armor_fraction` is the weapon's `modifyArmorEffectiveness` (Breach adds to the
+    /// fraction), clamped to `0..=1` afterwards; `None` without a weapon.
     pub fn get_damage_after_absorb(
         damage: f32,
         total_armor: f32,
         armor_toughness: f32,
-        breach_level: u32,
+        modify_armor_fraction: Option<&dyn Fn(f32) -> f32>,
     ) -> f32 {
         let toughness = Self::BASE_ARMOR_TOUGHNESS + armor_toughness / 4.0;
         let real_armor = (total_armor - damage / toughness)
             .clamp(total_armor * Self::MIN_ARMOR_RATIO, Self::MAX_ARMOR);
         let mut armor_fraction = real_armor / Self::ARMOR_PROTECTION_DIVIDER;
 
-        if breach_level > 0 {
-            let mut effectiveness = 1.0f32;
-            pumpkin_data::Enchantment::BREACH
-                .modify_armor_effectiveness(breach_level as i32, &mut effectiveness);
-            armor_fraction = (armor_fraction * effectiveness.clamp(0.0, 1.0)).clamp(0.0, 1.0);
+        if let Some(modify) = modify_armor_fraction {
+            armor_fraction = modify(armor_fraction).clamp(0.0, 1.0);
         }
 
         let damage_multiplier = 1.0 - armor_fraction;
@@ -731,6 +730,17 @@ impl CombatTracker {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn breach_adds_to_the_armor_fraction() {
+        // 20 armor, no toughness, 4 damage: 20 - 4 / 2 = 18 armor, a 0.72 fraction; Breach IV
+        // adds -0.6 to it (vanilla), leaving 0.12, not 0.72 * 0.4.
+        let breach = |fraction: f32| fraction - 0.6;
+        let damage = CombatRules::get_damage_after_absorb(4.0, 20.0, 0.0, Some(&breach));
+        assert!((damage - 4.0 * (1.0 - 0.12)).abs() < 1.0e-4);
+        let unchanged = CombatRules::get_damage_after_absorb(4.0, 20.0, 0.0, None);
+        assert!((unchanged - 4.0 * (1.0 - 0.72)).abs() < 1.0e-4);
+    }
+
     use super::*;
 
     #[test]

@@ -46,12 +46,11 @@ impl ItemBehaviour for FishingRodItem {
 
             let time_reduction =
                 (crate::enchantment::helper::EnchantmentHelper::modify_fishing_time_reduction(
-                    &rod, 0.0,
+                    &rod, player,
                 ) * 20.0) as i32;
-            // Vanilla `EnchantmentHelper.getFishingLuckBonus` returns an int.
-            let luck =
-                crate::enchantment::helper::EnchantmentHelper::modify_fishing_luck_bonus(&rod, 0.0)
-                    as i32;
+            let luck = crate::enchantment::helper::EnchantmentHelper::modify_fishing_luck_bonus(
+                &rod, player,
+            );
             let player_pos = player.position();
             let y_angle = -yaw.to_radians() - std::f32::consts::PI;
             let x_angle = -pitch.to_radians();

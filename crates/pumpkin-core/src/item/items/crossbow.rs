@@ -211,7 +211,7 @@ impl CrossbowItem {
             |slot| player.inventory().get_slot(slot).copy_with_count(1),
         );
 
-        let drawn = ProjectileWeaponItem::draw(stack, &projectile, is_creative);
+        let drawn = ProjectileWeaponItem::draw(player, stack, &projectile, is_creative);
         if drawn.is_empty() {
             return false;
         }
@@ -229,9 +229,17 @@ impl CrossbowItem {
         ));
         player.inventory().set_stack_in_hand(hand, stack.clone());
 
+        // Vanilla `useAmmo`: nothing is used when the ammo use effects bring it to 0 (the first
+        // drawn projectile is then intangible).
+        let ammo_used = drawn.first().is_some_and(|projectile| {
+            projectile
+                .get_data_component::<pumpkin_data::data_component_impl::IntangibleProjectileImpl>()
+                .is_none()
+        });
         if let Some(slot) = arrow_slot
             && !is_creative
             && consume
+            && ammo_used
         {
             player.consume_arrow(slot);
         }

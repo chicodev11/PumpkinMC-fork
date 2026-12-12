@@ -84,6 +84,24 @@ impl Enchantment {
     }
 }
 
+/// Tests enchantment requirements in vanilla's item context (`Enchantment.itemContext`: the
+/// stack as `TOOL` and the enchantment level). The server installs it at load; until then
+/// `ItemStack::damage_item` falls back to Unbreaking's armor split.
+pub type ItemRequirementTest = fn(EnchantmentCondition, &crate::item_stack::ItemStack, i32) -> bool;
+
+static ITEM_REQUIREMENT_TEST: std::sync::OnceLock<ItemRequirementTest> = std::sync::OnceLock::new();
+
+/// Installs the item context requirement test (once; later calls are ignored).
+pub fn set_item_requirement_test(test: ItemRequirementTest) {
+    let _ = ITEM_REQUIREMENT_TEST.set(test);
+}
+
+/// The installed item context requirement test.
+#[must_use]
+pub fn item_requirement_test() -> Option<ItemRequirementTest> {
+    ITEM_REQUIREMENT_TEST.get().copied()
+}
+
 /// Makes the registry the vanilla enchantments plus `definitions` (name and datapack JSON),
 /// which add entries or replace vanilla ones. `raw_id` gives the network id of an entry,
 /// `predicate` the JSON of a named predicate. Returns the entries that failed to load; they are

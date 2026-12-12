@@ -617,36 +617,40 @@ pub fn drop_loot(
         world.drop_stack(pos, stack);
     }
 
-    let has_silk_touch = params.tool.as_ref().is_some_and(|tool| {
-        pumpkin_data::Enchantment::from_name("silk_touch")
-            .is_some_and(|e| tool.get_enchantment_level(e) > 0)
-    });
-    spawn_after_break(world, block, pos, experience, has_silk_touch);
+    spawn_after_break(world, block, pos, experience, params.tool.as_ref());
 }
 
-/// Vanilla `BlockState.spawnAfterBreak`: silverfish from infested blocks and the block's XP
-/// (`DropExperienceBlock`), both skipped with Silk Touch.
+/// Vanilla `BlockState.spawnAfterBreak` with the breaking tool (none for explosions and
+/// fluids): silverfish from infested blocks unless the tool has an enchantment in
+/// `#prevents_infested_spawns`, and the block's XP (`DropExperienceBlock`) through the tool's
+/// `block_experience` effects (Silk Touch sets it to 0).
 pub fn spawn_after_break(
     world: &Arc<World>,
     block: &Block,
     pos: &BlockPos,
     experience: bool,
-    has_silk_touch: bool,
+    tool: Option<&ItemStack>,
 ) {
     // Vanilla `InfestedBlock.spawnAfterBreak`
     if blocks::infested::is_infested(block)
         && world.level_info.load().game_rules.block_drops
-        && !has_silk_touch
+        && !tool.is_some_and(|tool| {
+            crate::enchantment::EnchantmentHelper::has_enchantment_in_tag(
+                tool,
+                "minecraft:prevents_infested_spawns",
+            )
+        })
     {
         blocks::infested::spawn_infestation(world, pos);
     }
 
-    if experience
-        && !has_silk_touch
-        && let Some(experience) = &block.experience
-    {
+    if experience && let Some(experience) = &block.experience {
         let mut random = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(get_seed()));
         let amount = experience.experience.get(&mut random);
+        // Vanilla `Block.tryDropExperience`: `processBlockExperience` on the sample.
+        let amount = tool.map_or(amount, |tool| {
+            crate::enchantment::EnchantmentHelper::process_block_experience(world, tool, amount)
+        });
         if amount > 0 {
             let mut event = crate::plugin::block::block_exp::BlockExpEvent {
                 block_pos: *pos,

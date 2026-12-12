@@ -4,6 +4,7 @@ use std::sync::Arc;
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 
+use crate::enchantment::EnchantmentHelper;
 use crate::entity::projectile::ProjectileHit;
 use crate::entity::projectile::abstract_arrow::{self, AbstractArrow, ArrowFlight};
 use crate::entity::projectile_deflection::{ProjectileDeflection, deflect};
@@ -59,7 +60,6 @@ pub struct ArrowEntity {
     pub pickup: ArrowPickup,
     pub is_critical: AtomicBool,
     pub pierce_level: AtomicU8,
-    pub punch_level: AtomicU8,
     pub flight: ArrowFlight,
     pub weapon: RwLock<Option<ItemStack>>,
     /// Vanilla `AbstractArrow.soundEvent`: `CROSSBOW_HIT` for crossbow bolts.
@@ -93,7 +93,6 @@ impl ArrowEntity {
             pickup,
             is_critical: AtomicBool::new(false),
             pierce_level: AtomicU8::new(0),
-            punch_level: AtomicU8::new(0),
             flight: ArrowFlight::new(),
             weapon: RwLock::new(None),
             hit_sound: crossbeam::atomic::AtomicCell::new(Sound::EntityArrowHit),
@@ -140,7 +139,6 @@ impl ArrowEntity {
             pickup,
             is_critical: AtomicBool::new(false),
             pierce_level: AtomicU8::new(0),
-            punch_level: AtomicU8::new(0),
             flight: ArrowFlight::new(),
             weapon: RwLock::new(weapon),
             hit_sound: crossbeam::atomic::AtomicCell::new(Sound::EntityArrowHit),
@@ -403,6 +401,11 @@ impl ArrowEntity {
 }
 
 impl EntityBase for ArrowEntity {
+    /// Vanilla `AbstractArrow.getWeaponItem`: the weapon it was fired from.
+    fn weapon_item(&self) -> Option<ItemStack> {
+        self.get_weapon_item()
+    }
+
     fn projectile_item(&self) -> Option<ItemStack> {
         Some(
             self.item_stack
@@ -676,7 +679,25 @@ impl ArrowEntity {
         let entity = self.get_entity();
         let world = entity.world.load();
         let velocity = entity.velocity.load();
-        let mut damage = (velocity.length() * self.get_base_damage())
+        let owner = self.owner.get(&world);
+        // An ownerless arrow is its own cause.
+        let cause: &dyn EntityBase = owner.as_deref().unwrap_or(self);
+        // Vanilla `onHitEntity`: the weapon's damage effects (Power) on the base damage, in the
+        // damage context of this hit, before the speed.
+        let arrow_damage = self.get_weapon_item().map_or_else(
+            || self.get_base_damage(),
+            |weapon| {
+                EnchantmentHelper::modify_damage_for_hit(
+                    &weapon,
+                    self.get_base_damage(),
+                    target.as_ref(),
+                    DamageType::ARROW,
+                    Some(self),
+                    Some(cause),
+                )
+            },
+        );
+        let mut damage = (velocity.length() * arrow_damage)
             .clamp(0.0, f64::from(i32::MAX))
             .ceil() as i32;
 
@@ -715,15 +736,13 @@ impl ArrowEntity {
             );
         }
 
-        let owner = self.owner.get(&world);
         let hurt = target.damage_with_context(
             target.as_ref(),
             damage as f32,
             DamageType::ARROW,
             Some(hit_pos),
             Some(self),
-            // An ownerless arrow is its own cause.
-            Some(owner.as_deref().unwrap_or(self)),
+            Some(cause),
         );
 
         if hurt {
@@ -731,7 +750,7 @@ impl ArrowEntity {
                 if pierce == 0 {
                     living.set_arrow_count(living.get_arrow_count() + 1);
                 }
-                self.do_knockback(living);
+                self.do_knockback(target.as_ref(), living, cause);
                 self.do_post_hurt_effects(living);
                 if let Some(hit_player) = target.get_player()
                     && let Some(shooter) = self.owner.get_player(&world)
@@ -800,10 +819,20 @@ impl ArrowEntity {
         }
     }
 
-    /// Punch pushes the target along the arrow's flight, less for knockback resistant mobs.
-    fn do_knockback(&self, living: &LivingEntity) {
-        let punch = self.punch_level.load(Ordering::Relaxed);
-        if punch == 0 {
+    /// Vanilla `AbstractArrow.doKnockback`: the weapon's knockback effects (Punch) in the damage
+    /// context push the target along the arrow's flight, less for knockback resistant mobs.
+    fn do_knockback(&self, target: &dyn EntityBase, living: &LivingEntity, cause: &dyn EntityBase) {
+        let punch = self.get_weapon_item().map_or(0.0, |weapon| {
+            EnchantmentHelper::modify_knockback(
+                &weapon,
+                0.0,
+                target,
+                DamageType::ARROW,
+                Some(self),
+                Some(cause),
+            )
+        });
+        if punch <= 0.0 {
             return;
         }
         let resistance = (1.0

@@ -54,10 +54,11 @@ impl TridentEntity {
     const FLAG_CRIT: u8 = 0x01;
     const FLAG_NOPHYSICS: u8 = 0x02;
 
+    /// Vanilla `ThrownTrident.getLoyaltyFromItem`: Loyalty in the entity context of the trident.
     #[must_use]
-    pub fn loyalty_from_item(item_stack: &ItemStack) -> u8 {
-        EnchantmentHelper::modify_trident_return_acceleration(item_stack, 0.0).clamp(0.0, 127.0)
-            as u8
+    pub fn loyalty_from_item(item_stack: &ItemStack, trident: &dyn EntityBase) -> u8 {
+        EnchantmentHelper::modify_trident_return_acceleration(item_stack, trident, 0.0)
+            .clamp(0.0, 127.0) as u8
     }
 
     fn sanitize_pickup_stack(mut stack: ItemStack, pickup: &mut ArrowPickup) -> ItemStack {
@@ -135,7 +136,7 @@ impl TridentEntity {
         mut pickup: ArrowPickup,
     ) -> Self {
         let clean_stack = Self::sanitize_pickup_stack(item_stack, &mut pickup);
-        let loyalty = Self::loyalty_from_item(&clean_stack);
+        let loyalty = Self::loyalty_from_item(&clean_stack, &entity);
         let foil = clean_stack.has_foil();
         Self {
             entity,
@@ -271,7 +272,7 @@ impl TridentEntity {
 
     fn refresh_item_metadata(&self, sync: bool) {
         let stack = self.item();
-        let loyalty = Self::loyalty_from_item(&stack);
+        let loyalty = Self::loyalty_from_item(&stack, self);
         let foil = stack.has_foil();
         let old_loyalty = self.loyalty.swap(loyalty, Ordering::Relaxed);
         let old_foil = self.foil.swap(foil, Ordering::Relaxed);
@@ -478,6 +479,11 @@ impl AbstractArrow for TridentEntity {
 }
 
 impl EntityBase for TridentEntity {
+    /// Vanilla `ThrownTrident.getWeaponItem`: the trident itself.
+    fn weapon_item(&self) -> Option<ItemStack> {
+        Some(self.item())
+    }
+
     fn projectile_item(&self) -> Option<ItemStack> {
         Some(
             self.item_stack
@@ -757,14 +763,21 @@ mod tests {
         assert!((zombie_dmg - 8.0).abs() < 1.0e-6);
     }
 
-    #[test]
-    fn loyalty_and_foil_derived_from_item_components() {
+    #[tokio::test]
+    async fn loyalty_and_foil_derived_from_item_components() {
+        let folder = tempfile::tempdir().expect("temp dir");
+        let world = crate::entity::ai::test_support::world(&folder);
+        let trident = crate::entity::Entity::new(
+            world,
+            pumpkin_util::math::vector3::Vector3::new(0.5, 64.0, 0.5),
+            &pumpkin_data::entity::EntityType::TRIDENT,
+        );
         let plain = ItemStack::new(1, &Item::TRIDENT);
-        assert_eq!(TridentEntity::loyalty_from_item(&plain), 0);
+        assert_eq!(TridentEntity::loyalty_from_item(&plain, &trident), 0);
         assert!(!plain.has_foil());
 
         let loyalty_iii = enchanted_trident(&Enchantment::LOYALTY, 3);
-        assert_eq!(TridentEntity::loyalty_from_item(&loyalty_iii), 3);
+        assert_eq!(TridentEntity::loyalty_from_item(&loyalty_iii, &trident), 3);
         assert!(loyalty_iii.has_foil());
 
         let mut suppressed = loyalty_iii;

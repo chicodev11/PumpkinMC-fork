@@ -1184,6 +1184,10 @@ impl MobEntity {
                 &weapon,
                 self.living_entity
                     .get_attribute_value(&Attributes::ATTACK_KNOCKBACK) as f32,
+                target,
+                DamageType::MOB_ATTACK,
+                Some(caller),
+                Some(caller),
             );
             if knockback > 0.0 && target.get_living_entity().is_some() {
                 crate::entity::combat::handle_knockback(
@@ -3699,7 +3703,8 @@ impl<T: Mob + Send + 'static> EntityBase for T {
     /// Vanilla `LivingEntity.getExperienceReward`: `processMobExperience` over the base reward.
     fn get_experience_reward(&self, killer: Option<&dyn EntityBase>) -> u32 {
         let base = Mob::get_base_experience_reward(self) as i32;
-        crate::enchantment::EnchantmentHelper::process_mob_experience(killer, base).max(0) as u32
+        crate::enchantment::EnchantmentHelper::process_mob_experience(killer, self, base).max(0)
+            as u32
     }
 
     fn should_drop_loot(&self) -> bool {

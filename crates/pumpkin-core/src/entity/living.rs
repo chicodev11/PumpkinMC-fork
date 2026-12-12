@@ -36,6 +36,7 @@ use crate::server::Server;
 use crate::world::loot::LootContextParameters;
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::AttributeModifierSlot;
+use pumpkin_data::Block;
 use pumpkin_data::attributes::Attributes;
 use pumpkin_data::block_properties::{LadderLikeProperties, OakTrapdoorLikeProperties};
 use pumpkin_data::data_component_impl::Operation;
@@ -51,7 +52,6 @@ use pumpkin_data::fluid::Fluid;
 use pumpkin_data::game_rules::{GameRule, GameRuleValue};
 use pumpkin_data::item_stack::{DamageResult, ItemStack};
 use pumpkin_data::sound::SoundCategory;
-use pumpkin_data::{Block, Enchantment};
 use pumpkin_data::{damage::DamageType, sound::Sound};
 use pumpkin_inventory::entity_equipment::EntityEquipment;
 use pumpkin_nbt::compound::NbtCompound;
@@ -3466,7 +3466,6 @@ impl LivingEntity {
                 .and_then(EntityBase::get_mob)
                 .is_none_or(|mob| mob.killed_entity(&*dyn_self));
             world.send_entity_status(&self.entity, EntityStatus::Death, ActorEventID::Death);
-            let looting_level;
             let tool = if let Some(cause_ent) = cause {
                 if let Some(player) = cause_ent
                     .cast_any()
@@ -3475,16 +3474,11 @@ impl LivingEntity {
                     let hand_stack = player
                         .inventory()
                         .get_stack_in_hand(pumpkin_util::Hand::Right);
-                    looting_level = hand_stack
-                        .get_enchantment_level(&Enchantment::LOOTING)
-                        .max(0) as u32;
                     (!hand_stack.is_empty()).then(|| hand_stack.clone())
                 } else {
-                    looting_level = 0;
                     None
                 }
             } else {
-                looting_level = 0;
                 None
             };
 
@@ -3558,7 +3552,7 @@ impl LivingEntity {
             self.entity.pose.store(EntityPose::Dying);
 
             if should_drop_loot {
-                self.drop_equipment(looting_level);
+                self.drop_equipment(has_player_kill, damage_type, source, cause);
             }
             if perished && let Some(mob) = dyn_self.get_mob() {
                 mob.drop_inventory();
@@ -3621,7 +3615,16 @@ impl LivingEntity {
         }
     }
 
-    fn drop_equipment(&self, looting_level: u32) {
+    /// Vanilla `Mob.dropCustomDeathLoot`: each slot drops with its chance after
+    /// `processEquipmentDropChance` (Looting), only when a player killed it or the slot is
+    /// preserved.
+    fn drop_equipment(
+        &self,
+        killed_by_player: bool,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) {
         let drop_chances = self
             .equipment_drop_chances
             .lock()
@@ -3644,11 +3647,21 @@ impl LivingEntity {
                 .unwrap_or(DEFAULT_EQUIPMENT_DROP_CHANCE);
             // A chance above 1.0 marks a guaranteed, undamaged drop.
             let preserved = chance > 1.0;
-            // Vanilla approximation: EnchantmentHelper.processEquipmentDropChance
-            // adds lootingLevel * 0.01 to the per-slot equipment drop chance.
-            chance += looting_level as f32 * 0.01;
-            chance = chance.min(1.0);
-            if !preserved && rand::random::<f32>() >= chance {
+            if chance == 0.0 {
+                continue;
+            }
+            // Vanilla passes the living attacker as the entity whose equipment counts as the
+            // victim's (and as the context's this entity).
+            if let Some(attacker) = cause.filter(|cause| cause.get_living_entity().is_some()) {
+                chance = crate::enchantment::EnchantmentHelper::process_equipment_drop_chance(
+                    attacker,
+                    damage_type,
+                    source,
+                    cause,
+                    chance,
+                );
+            }
+            if !(killed_by_player || preserved) || rand::random::<f32>() >= chance {
                 continue;
             }
             let mut item = self
@@ -4643,7 +4656,8 @@ impl LivingEntity {
         caller: &dyn EntityBase,
         damage: f32,
         damage_type: &DamageType,
-        attacker: Option<&dyn EntityBase>,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
     ) -> f32 {
         if damage_type.has_tag(&tag::DamageType::MINECRAFT_BYPASSES_ARMOR) {
             return damage;
@@ -4657,18 +4671,27 @@ impl LivingEntity {
         let armor = self.get_attribute_value(&Attributes::ARMOR).floor() as f32;
         let toughness = self.get_attribute_value(&Attributes::ARMOR_TOUGHNESS) as f32;
 
-        let breach_level = attacker
-            .and_then(|att| {
-                let player = att.get_player()?;
-                let hand_stack = player
-                    .inventory()
-                    .get_stack_in_hand(pumpkin_util::Hand::Right);
-                let level = hand_stack.get_enchantment_level(&Enchantment::BREACH);
-                (level > 0).then_some(level as u32)
-            })
-            .unwrap_or(0);
-
-        CombatRules::get_damage_after_absorb(damage, armor, toughness, breach_level)
+        // Vanilla `CombatRules.getDamageAfterAbsorb`: the damage source's weapon (the direct
+        // attacker's) changes the armor fraction (Breach).
+        let weapon = source.and_then(EntityBase::weapon_item);
+        let modify = weapon.as_ref().map(|weapon| {
+            move |fraction: f32| {
+                crate::enchantment::EnchantmentHelper::modify_armor_effectiveness(
+                    weapon,
+                    fraction,
+                    caller,
+                    *damage_type,
+                    source,
+                    cause,
+                )
+            }
+        });
+        CombatRules::get_damage_after_absorb(
+            damage,
+            armor,
+            toughness,
+            modify.as_ref().map(|modify| modify as &dyn Fn(f32) -> f32),
+        )
     }
 
     /// Calculates damage after magic/resistance/enchantment reduction, mirroring vanilla `LivingEntity.getDamageAfterMagicAbsorb`.
@@ -4920,7 +4943,7 @@ impl LivingEntity {
 
         // Vanilla `actuallyHurt`: armor, then enchantments and effects
         let damage_after_armor =
-            self.get_damage_after_armor_absorb(caller, incoming, &damage_type, cause.or(source));
+            self.get_damage_after_armor_absorb(caller, incoming, &damage_type, source, cause);
         let effective_amount = self.get_damage_after_magic_absorb(
             damage_after_armor,
             &damage_type,

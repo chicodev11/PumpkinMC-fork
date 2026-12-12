@@ -1970,7 +1970,14 @@ impl Player {
         if is_mace_smash {
             let fall_distance = f64::from(self.living_entity.fall_distance.load());
             let smash_bonus_per_block =
-                crate::enchantment::EnchantmentHelper::modify_fall_based_damage(&item_stack, 0.0);
+                crate::enchantment::EnchantmentHelper::modify_fall_based_damage(
+                    &item_stack,
+                    0.0,
+                    victim.as_ref(),
+                    damage_type,
+                    Some(self),
+                    Some(self),
+                );
             damage += smash_bonus_per_block
                 .mul_add(fall_distance, mace_smash_damage_bonus(fall_distance))
                 as f32;
@@ -2009,6 +2016,10 @@ impl Player {
             &item_stack,
             self.living_entity
                 .get_attribute_value(&Attributes::ATTACK_KNOCKBACK) as f32,
+            victim.as_ref(),
+            damage_type,
+            Some(self),
+            Some(self),
         ) / 2.0
             + if knockback_attack { 0.5 } else { 0.0 };
         if config.knockback {
@@ -8101,8 +8112,11 @@ impl Player {
         let (slot_index, equipment_slot) = candidates.swap_remove(pick);
         let mut stack = self.inventory.get_slot(slot_index);
         // Vanilla `modifyDurabilityToRepairFromXp`: `max(0, (int) value)`.
-        let to_repair = (EnchantmentHelper::modify_durability_to_repair_from_xp(&stack, xp as f32)
-            as i32)
+        let to_repair = (EnchantmentHelper::modify_durability_to_repair_from_xp(
+            &self.world(),
+            &stack,
+            xp as f32,
+        ) as i32)
             .max(0);
         let repaired = to_repair.min(stack.get_damage());
 

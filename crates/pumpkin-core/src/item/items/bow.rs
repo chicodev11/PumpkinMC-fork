@@ -91,26 +91,16 @@ impl BowItem {
                 stack.copy_with_count(1)
             },
         );
-        let infinite_projectile = projectile.item.id == Item::ARROW.id;
 
         // Calculate power and fire
         let power = Self::get_power_for_time(use_ticks);
         let is_creative = gamemode == GameMode::Creative;
 
-        // Check for Infinity enchantment
-        let has_infinity = weapon
-            .get_data_component::<pumpkin_data::data_component_impl::EnchantmentsImpl>()
-            .is_some_and(|enchantments| {
-                enchantments
-                    .enchantment
-                    .iter()
-                    .any(|(e, _)| **e == pumpkin_data::Enchantment::INFINITY)
-            });
-
         if power < 0.1 {
             return;
         }
-        let fired_projectiles = ProjectileWeaponItem::draw(weapon, &projectile, is_creative);
+        let fired_projectiles =
+            ProjectileWeaponItem::draw(player, weapon, &projectile, is_creative);
 
         let is_crit = (power - 1.0).abs() < f32::EPSILON;
         // Vanilla `releaseUsing`: the shot (if any ammo was drawn), then the sound and the use
@@ -122,10 +112,16 @@ impl BowItem {
             return;
         }
 
-        // Consume arrow (if not creative and no Infinity)
+        // Vanilla `useAmmo`: no arrow is used when the weapon's ammo use effects (Infinity on an
+        // arrow) bring it to 0, which marks the drawn arrow intangible.
+        let ammo_used = fired_projectiles.first().is_some_and(|stack| {
+            stack
+                .get_data_component::<pumpkin_data::data_component_impl::IntangibleProjectileImpl>()
+                .is_none()
+        });
         if let Some(slot) = arrow_slot
             && !is_creative
-            && !(has_infinity && infinite_projectile)
+            && ammo_used
         {
             player.consume_arrow(slot);
         }

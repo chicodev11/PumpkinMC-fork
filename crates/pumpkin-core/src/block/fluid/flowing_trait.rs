@@ -634,7 +634,7 @@ fn drop_resources(world: &Arc<World>, from: &BlockPos, pos: &BlockPos, state_id:
     for stack in drops {
         world.drop_stack(pos, stack);
     }
-    crate::block::spawn_after_break(world, block, pos, true, false);
+    crate::block::spawn_after_break(world, block, pos, true, None);
 }
 
 /// `LavaFluid.fizz`: level event 1501.

@@ -541,6 +541,30 @@ impl ItemStack {
         damage > 0.0
     }
 
+    /// Vanilla `EnchantmentHelper.processDurabilityChange`: every `item_damage` effect whose
+    /// requirements hold in the item context (Unbreaking has one for armor and one for the
+    /// rest), then `(int) value`.
+    fn process_durability_change(
+        &self,
+        amount: i32,
+        test: crate::enchantment_loader::ItemRequirementTest,
+    ) -> i32 {
+        let mut value = amount as f32;
+        if let Some(enchantments) = self.get_data_component::<EnchantmentsImpl>() {
+            for (enchantment, level) in enchantments.enchantment.iter() {
+                for effect in enchantment.effects.item_damage {
+                    if effect
+                        .requirements
+                        .is_none_or(|requirements| test(requirements, self, *level))
+                    {
+                        value = effect.effect.process(*level, value);
+                    }
+                }
+            }
+        }
+        value as i32
+    }
+
     fn compute_durability_damage_applied(&self, amount: i32) -> Option<(i32, i32)> {
         if amount <= 0 || !self.is_damageable() || self.is_unbreakable() {
             return None;
@@ -552,16 +576,19 @@ impl ItemStack {
         }
 
         // Hoist armor check and enchantment level outside loop to avoid repeated lookups.
-        let is_armor = self.is_armor();
-        let unbreaking_level = self.get_enchantment_level(&Enchantment::UNBREAKING);
-        let mut applied = 0;
-        // TODO: Short-circuit once applied >= (max_damage - current_damage) to avoid
-        // iterating the full amount for high-damage hits on high-durability items.
-        for _ in 0..amount {
-            if Self::should_apply_durability_damage_with(is_armor, unbreaking_level) {
-                applied += 1;
+        let applied = if let Some(test) = crate::enchantment_loader::item_requirement_test() {
+            self.process_durability_change(amount, test)
+        } else {
+            let is_armor = self.is_armor();
+            let unbreaking_level = self.get_enchantment_level(&Enchantment::UNBREAKING);
+            let mut applied = 0;
+            for _ in 0..amount {
+                if Self::should_apply_durability_damage_with(is_armor, unbreaking_level) {
+                    applied += 1;
+                }
             }
-        }
+            applied
+        };
 
         (applied > 0).then_some((applied, max_damage))
     }

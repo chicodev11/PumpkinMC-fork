@@ -251,6 +251,10 @@ impl SpearItem {
                 player
                     .living_entity
                     .get_attribute_value(&Attributes::ATTACK_KNOCKBACK) as f32,
+                target.as_ref(),
+                damage_type,
+                Some(player),
+                Some(player),
             ) / 2.0;
             if knockback_enabled {
                 player.cause_extra_knockback(target.as_ref(), knockback, total_damage);
@@ -483,6 +487,10 @@ impl SpearItem {
             let knockback = EnchantmentHelper::modify_knockback(
                 stack,
                 living.get_attribute_value(&Attributes::ATTACK_KNOCKBACK) as f32,
+                target.as_ref(),
+                damage_type,
+                Some(user),
+                Some(user),
             ) / 2.0;
             if knockback > 0.0 {
                 combat::handle_knockback(

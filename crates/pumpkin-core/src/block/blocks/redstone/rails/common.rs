@@ -26,7 +26,7 @@ pub(super) fn drop_and_remove_rail(world: &Arc<World>, block: &Block, pos: &Bloc
     for stack in crate::block::collect_loot(world, block, pos, &params) {
         world.drop_stack(pos, stack);
     }
-    crate::block::spawn_after_break(world, block, pos, true, false);
+    crate::block::spawn_after_break(world, block, pos, true, None);
     let replacement = if RailProperties::new(state_id, block).is_waterlogged() {
         Block::WATER.default_state.id
     } else {
