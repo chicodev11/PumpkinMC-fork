@@ -194,10 +194,13 @@ impl SpearItem {
         let damage_type = player.attack_damage_type(stack);
         let mut base_damage = base_damage;
         // `getEnchantedDamage(target, damage, source) - damage`.
-        let mut magic_bonus = EnchantmentHelper::modify_damage_against(
+        let mut magic_bonus = EnchantmentHelper::modify_damage_for_hit(
             stack,
             f64::from(base_damage),
-            Some(target_entity.entity_type),
+            target.as_ref(),
+            damage_type,
+            Some(player),
+            Some(player),
         ) as f32
             - base_damage;
         if !Self::is_using_hand(player, hand) {
@@ -455,10 +458,13 @@ impl SpearItem {
         let damage_type = stack
             .get_data_component::<DamageTypeImpl>()
             .map_or(DamageType::MOB_ATTACK, |component| component.damage_type);
-        let damage = EnchantmentHelper::modify_damage_against(
+        let damage = EnchantmentHelper::modify_damage_for_hit(
             stack,
             f64::from(base_damage),
-            Some(target_entity.entity_type),
+            target.as_ref(),
+            damage_type,
+            Some(user),
+            Some(user),
         ) as f32;
         let was_hurt = effects.damage
             && target.damage_with_context(

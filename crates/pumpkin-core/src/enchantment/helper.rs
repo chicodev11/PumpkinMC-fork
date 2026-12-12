@@ -414,6 +414,83 @@ impl EnchantmentHelper {
         damage
     }
 
+    /// Vanilla `EnchantmentHelper.modifyDamage`: the weapon's `minecraft:damage` effects whose
+    /// requirements hold for this hit (`Enchantment.damageContext`: the victim, its position and
+    /// the damage source). `source` is the direct attacker, `cause` the one responsible.
+    #[must_use]
+    pub fn modify_damage_for_hit(
+        weapon: &ItemStack,
+        base_damage: f64,
+        victim: &dyn EntityBase,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) -> f64 {
+        let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() else {
+            return base_damage;
+        };
+        let world = victim.get_entity().world.load();
+        let params = LootContextParameters {
+            world: Some(world.as_ref()),
+            this_entity: Some(victim),
+            killer_entity: cause,
+            direct_killer_entity: source,
+            position: Some(victim.get_entity().pos.load()),
+            damage_type: Some(damage_type),
+            ..Default::default()
+        };
+        let mut damage = base_damage as f32;
+        for (enchantment, level) in enchantments.enchantment.iter() {
+            for effect in enchantment.effects.damage {
+                if Self::requirements_match(effect.requirements, &params, *level) {
+                    damage = effect.effect.process(*level, damage);
+                }
+            }
+        }
+        f64::from(damage)
+    }
+
+    /// Vanilla `EnchantmentHelper.getDamageProtection`: the `minecraft:damage_protection`
+    /// effects of everything `victim` has equipped in a slot of the enchantment, whose
+    /// requirements hold for the damage.
+    #[must_use]
+    pub fn damage_protection(
+        living: &LivingEntity,
+        victim: &dyn EntityBase,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) -> f32 {
+        let world = victim.get_entity().world.load();
+        let params = LootContextParameters {
+            world: Some(world.as_ref()),
+            this_entity: Some(victim),
+            killer_entity: cause,
+            direct_killer_entity: source,
+            position: Some(victim.get_entity().pos.load()),
+            damage_type: Some(damage_type),
+            ..Default::default()
+        };
+        let mut protection = 0.0;
+        for (slot, stack) in Self::equipped_stacks(living, victim.get_player()) {
+            Self::run_iteration_on_item(&stack, |enchantment, level| {
+                if !enchantment
+                    .slots
+                    .iter()
+                    .any(|group| attribute_modifier_slot_matches(group, &slot))
+                {
+                    return;
+                }
+                for effect in enchantment.effects.damage_protection {
+                    if Self::requirements_match(effect.requirements, &params, level) {
+                        protection = effect.effect.process(level, protection);
+                    }
+                }
+            });
+        }
+        protection
+    }
+
     /// Applies post-attack enchantment effects for a projectile with `weapon` hitting `victim`.
     pub fn on_projectile_post_attack(
         world: &Arc<World>,

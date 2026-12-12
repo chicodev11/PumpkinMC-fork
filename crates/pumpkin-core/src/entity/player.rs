@@ -1925,10 +1925,13 @@ impl Player {
         // Vanilla: the enchantment part of the damage scales linearly with the charge; the base
         // part by `baseDamageScaleFactor` (0.2 + 0.8 * charge^2).
         let base_damage = base_damage as f32;
-        let enchanted_damage = crate::enchantment::EnchantmentHelper::modify_damage_against(
+        let enchanted_damage = crate::enchantment::EnchantmentHelper::modify_damage_for_hit(
             &item_stack,
             f64::from(base_damage),
-            Some(victim_entity.entity_type),
+            victim.as_ref(),
+            damage_type,
+            Some(self),
+            Some(self),
         ) as f32;
         let magic_bonus = attack_strength * (enchanted_damage - base_damage);
         let mut damage = base_damage * attack_strength.mul_add(attack_strength * 0.8, 0.2);
@@ -2201,10 +2204,13 @@ impl Player {
             {
                 continue;
             }
-            let other_damage = crate::enchantment::EnchantmentHelper::modify_damage_against(
+            let other_damage = crate::enchantment::EnchantmentHelper::modify_damage_for_hit(
                 item_stack,
                 f64::from(sweep_damage),
-                Some(other_entity.entity_type),
+                other.as_ref(),
+                damage_type,
+                Some(self),
+                Some(self),
             ) as f32
                 * attack_strength;
             if other.damage_with_context(

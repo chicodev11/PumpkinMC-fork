@@ -365,13 +365,16 @@ impl TridentEntity {
     fn on_hit_entity(&self, target: &Arc<dyn EntityBase>, hit_pos: Vector3<f64>) {
         let world = self.entity.world.load();
         let weapon_stack = self.item();
-        let damage = EnchantmentHelper::modify_damage_against(
+        let owner = self.owner.get(&world);
+        let damage = EnchantmentHelper::modify_damage_for_hit(
             &weapon_stack,
             self.base_damage.load(),
-            Some(target.get_entity().entity_type),
+            target.as_ref(),
+            DamageType::TRIDENT,
+            Some(self),
+            Some(owner.as_deref().unwrap_or(self)),
         );
 
-        let owner = self.owner.get(&world);
         self.dealt_damage.store(true, Ordering::Relaxed);
         let hurt = target.damage_with_context(
             target.as_ref(),
