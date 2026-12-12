@@ -591,6 +591,10 @@ impl pumpkin_command::source::CommandSource for CommandSource {
         crate::command::frame::quota_exhausted()
     }
 
+    fn run_queued_commands(&self) {
+        crate::command::frame::run_queued_commands();
+    }
+
     fn with_frame_return_callback(&self) -> Self {
         self.clone()
             .merge_command_result_taker(&crate::command::frame::return_value_consumer())

@@ -491,3 +491,24 @@ pub fn run_isolated(callback: ResultValueTaker, queue: impl FnOnce(&Rc<Frame>)) 
     })
     .unwrap_or(false)
 }
+
+/// Runs the tasks the running task has queued so far, and everything they queue.
+///
+/// Vanilla runs them as the tasks after it, before the next source's command. Commands started
+/// from inside a task get a frame deeper than it, so nothing of the running frame runs early.
+pub fn run_queued_commands() {
+    let Some((depth, pending)) = with_context(|context| {
+        (
+            context.current_frame_depth + 1,
+            !context.new_top_commands.is_empty(),
+        )
+    }) else {
+        return;
+    };
+    if !pending {
+        return;
+    }
+    stacker::maybe_grow(256 * 1024, 4 * 1024 * 1024, || {
+        run_command_queue(Some(depth));
+    });
+}

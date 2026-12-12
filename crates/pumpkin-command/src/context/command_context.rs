@@ -358,15 +358,23 @@ impl<'a, S: CommandSource> ContextChain<'a, S> {
         if return_source.is_some() && !is_custom {
             // Only the first source runs, its result going to the frame being returned from.
             let first = Arc::new(current_sources[0].with_frame_return_callback());
+            first.run_queued_commands();
+            if first.command_quota_exhausted() {
+                return Ok(0);
+            }
             return Self::run_executable(&self.execute, &first, result_consumer, forked_mode);
         }
 
         let mut result = 0;
-        for (index, execution_source) in current_sources.into_iter().enumerate() {
-            // Vanilla runs each source's command as its own queued task, and the queue stops
-            // once the command chain budget is spent.
-            if index > 0 && execution_source.command_quota_exhausted() {
-                break;
+        for execution_source in current_sources {
+            if !is_custom {
+                // Vanilla `ContinuationTask`: each source's command is its own queued task, run
+                // after what was queued before it, and the queue stops once the command chain
+                // budget is spent. Custom executors run for every source at once.
+                execution_source.run_queued_commands();
+                if execution_source.command_quota_exhausted() {
+                    break;
+                }
             }
             result += Self::run_executable(
                 &self.execute,

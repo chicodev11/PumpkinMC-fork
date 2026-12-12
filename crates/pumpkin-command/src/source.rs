@@ -101,6 +101,11 @@ pub trait CommandSource: Clone + Send + Sync + 'static {
     /// spent from the command chain budget.
     fn increment_command_cost(&self) {}
 
+    /// Runs the commands queued so far by the running task (vanilla runs each source's
+    /// command as its own queued task, so commands started by an earlier source or by the
+    /// chain's modifiers come first).
+    fn run_queued_commands(&self) {}
+
     /// Whether the command chain budget is spent (vanilla `ExecutionContext.commandQuota`);
     /// the remaining sources of a command are then not run.
     fn command_quota_exhausted(&self) -> bool {
@@ -247,6 +252,10 @@ impl<S: CommandSource> CommandSource for Arc<S> {
 
     fn command_quota_exhausted(&self) -> bool {
         (**self).command_quota_exhausted()
+    }
+
+    fn run_queued_commands(&self) {
+        (**self).run_queued_commands();
     }
 
     fn with_frame_return_callback(&self) -> Self {

@@ -29,7 +29,7 @@ impl RunFunction {
         &self,
         world: &Arc<World>,
         position: Vector3<f64>,
-        owner: Option<&Arc<Player>>,
+        _owner: Option<&Arc<Player>>,
         entity: Option<&Entity>,
     ) {
         let Some(server) = world.server.upgrade() else {
@@ -40,29 +40,32 @@ impl RunFunction {
             Vector2::new(e.yaw.load(), e.pitch.load())
         });
 
-        let source = owner.map_or_else(
-            || {
-                let mut src = CommandSource::new(
-                    CommandSender::Console,
-                    world.clone(),
-                    None,
-                    position,
-                    rotation,
-                    "Enchantment".to_string(),
-                    TextComponent::text("Enchantment"),
-                    server.clone(),
-                );
-                src.silent = true;
-                src
-            },
-            |player| {
-                let mut src = player.get_command_source(&server);
-                src.position = position;
-                src.rotation = rotation;
-                src.silent = true;
-                src
-            },
-        );
+        // Vanilla `RunFunction.apply`: the server source of the level at permission level 2,
+        // output suppressed, as the affected entity at the effect position.
+        let mut source = CommandSource::new(
+            CommandSender::Console,
+            world.clone(),
+            None,
+            position,
+            rotation,
+            "Server".to_string(),
+            TextComponent::text("Server"),
+            server.clone(),
+        )
+        .with_maximum_permission(pumpkin_util::permission::PermissionLvl::Two)
+        .with_silent();
+        if let Some(target) = entity.and_then(|entity| {
+            world.get_entity_by_id(entity.entity_id).or_else(|| {
+                world
+                    .get_player_by_id(entity.entity_id)
+                    .map(|player| player as Arc<dyn crate::entity::EntityBase>)
+            })
+        }) {
+            source = source
+                .with_entity(target)
+                .with_position(position)
+                .with_rotation(rotation);
+        }
 
         if let Err(err) = server
             .datapack_manager

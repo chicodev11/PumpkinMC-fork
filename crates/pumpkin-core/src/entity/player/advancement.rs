@@ -605,11 +605,12 @@ impl PlayerAdvancement {
         if let Some(function) = reward.function
             && let Some(server) = player.world().server.upgrade()
         {
-            // Vanilla runs it as the player, output suppressed, at permission level 2; the
-            // console source's permissions stand in for the level (like `#minecraft:load`).
+            // Vanilla runs it as the player, output suppressed, at permission level 2
+            // (`withPermission(GAMEMASTER)`): the console source capped at level 2.
             let player_source = player.get_command_source(&server);
             let mut source = crate::command::CommandSender::Console
                 .into_source(&server)
+                .with_maximum_permission(pumpkin_util::permission::PermissionLvl::Two)
                 .with_silent();
             source.world = player_source.world;
             source.entity = player_source.entity;
