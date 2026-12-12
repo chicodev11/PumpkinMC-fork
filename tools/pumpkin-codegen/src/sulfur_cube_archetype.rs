@@ -218,6 +218,7 @@ pub fn build() -> TokenStream {
         use crate::enchantment::{
             ConditionalEffect, EnchantmentEntityEffect, LevelBasedValue, ReplaceDiskPredicate,
         };
+        use crate::enchantment_loader::EnchantmentCondition;
         use crate::sound::Sound;
         use crate::tag::Tag;
         use pumpkin_util::loot_table::{LootCondition, LootEntityTarget, LootPredicateValue};

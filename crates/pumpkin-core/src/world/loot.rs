@@ -379,6 +379,30 @@ fn check_condition(
     }
 }
 
+/// Tests the requirements of an enchantment effect, vanilla's or a datapack's.
+pub(crate) fn test_enchantment_condition(
+    condition: pumpkin_data::enchantment_loader::EnchantmentCondition,
+    params: &LootContextParameters<'_>,
+) -> bool {
+    use pumpkin_data::enchantment_loader::EnchantmentCondition;
+    match condition {
+        EnchantmentCondition::BuiltIn(condition) => test_loot_condition(condition, params),
+        EnchantmentCondition::Loaded(condition) => {
+            let has_silk_touch = params.tool.as_ref().is_some_and(|tool| {
+                tool.get_enchantment_level(&pumpkin_data::Enchantment::SILK_TOUCH) > 0
+            });
+            let has_shears = params
+                .tool
+                .as_ref()
+                .is_some_and(|tool| tool.item.id == pumpkin_data::item::Item::SHEARS.id);
+            let mut rng = RandomGenerator::Xoroshiro(
+                pumpkin_util::random::xoroshiro128::Xoroshiro::from_seed(rand::random()),
+            );
+            check_dynamic_condition(condition, has_silk_touch, has_shears, params, &mut rng)
+        }
+    }
+}
+
 pub(crate) fn test_loot_condition(
     condition: LootCondition,
     params: &LootContextParameters<'_>,

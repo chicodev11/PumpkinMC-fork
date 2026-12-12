@@ -106,7 +106,7 @@ impl HostEnchantmentManager for PluginHostState {
             .as_ref()
             .ok_or_else(|| wasmtime::Error::msg("Server not available"))?;
         let mut ids = server.enchantment_manager.get_all_ids().await;
-        for enc in Enchantment::ALL {
+        for enc in Enchantment::all() {
             ids.push(enc.name.to_string());
         }
         Ok(ids)

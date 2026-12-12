@@ -565,7 +565,7 @@ impl pumpkin::plugin::server::HostServer for PluginHostState {
             .as_ref()
             .ok_or_else(|| wasmtime::Error::msg("Server not available"))?;
         let mut ids = server.enchantment_manager.get_all_ids().await;
-        for enc in pumpkin_data::enchantment::Enchantment::ALL {
+        for enc in pumpkin_data::enchantment::Enchantment::all() {
             ids.push(enc.name.to_string());
         }
         Ok(ids)

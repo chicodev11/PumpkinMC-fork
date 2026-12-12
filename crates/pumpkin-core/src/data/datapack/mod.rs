@@ -23,7 +23,7 @@ use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, RwLock};
-use tracing::{info, warn};
+use tracing::{error, info, warn};
 
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::registry::RegistryEntryData;
@@ -108,6 +108,10 @@ pub struct DatapackManager {
     item_modifiers: RwLock<HashMap<String, serde_json::Value>>,
     slot_sources: RwLock<HashMap<String, serde_json::Value>>,
     tags: RwLock<HashMap<String, HashMap<String, tag_loader::DynamicTagEntry>>>,
+    /// The enchantment definitions of the datapacks (vanilla `Registries.ENCHANTMENT`), by id.
+    enchantments: RwLock<HashMap<String, serde_json::Value>>,
+    /// Enchantments plugins added with `register_plugin_registry_entry`.
+    plugin_enchantments: RwLock<HashMap<String, serde_json::Value>>,
 }
 
 fn share_function_bodies(
@@ -269,6 +273,8 @@ impl DatapackManager {
             item_modifiers: RwLock::new(HashMap::new()),
             slot_sources: RwLock::new(HashMap::new()),
             tags: RwLock::new(HashMap::new()),
+            enchantments: RwLock::new(HashMap::new()),
+            plugin_enchantments: RwLock::new(HashMap::new()),
         }
     }
 
@@ -319,6 +325,7 @@ impl DatapackManager {
         let mut all_slot_sources: HashMap<String, serde_json::Value> = HashMap::new();
         let mut all_tags: HashMap<String, HashMap<String, tag_loader::DynamicTagEntry>> =
             HashMap::new();
+        let mut all_enchantments: HashMap<String, serde_json::Value> = HashMap::new();
 
         let mut acc = PackContentAccumulators {
             recipes: &mut all_recipes,
@@ -336,6 +343,7 @@ impl DatapackManager {
             item_modifiers: &mut all_item_modifiers,
             slot_sources: &mut all_slot_sources,
             tags: &mut all_tags,
+            enchantments: &mut all_enchantments,
         };
 
         scan_datapacks_dir(
@@ -430,6 +438,11 @@ impl DatapackManager {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = all_tags;
         self.apply_tags();
+        *self
+            .enchantments
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = all_enchantments;
+        self.apply_enchantments();
     }
 
     #[must_use]
@@ -714,6 +727,31 @@ impl DatapackManager {
         Ok(())
     }
 
+    /// Gives the server the enchantments of the datapacks and plugins, which add entries to the
+    /// built-in ones or replace them. Run after the registries and tags are applied: entries are
+    /// looked up by network id and tags by name.
+    fn apply_enchantments(&self) {
+        let datapacks = self
+            .enchantments
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let plugins = self
+            .plugin_enchantments
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let errors = pumpkin_data::enchantment_loader::set_loaded(
+            datapacks
+                .iter()
+                .chain(plugins.iter())
+                .map(|(id, json)| (id.as_str(), json)),
+            &|id| pumpkin_data::dynamic_registry::raw_id("enchantment", id),
+            &|id| self.get_predicate(id),
+        );
+        for error in errors {
+            error!("Couldn't load enchantment {error}");
+        }
+    }
+
     fn merge_plugin_entries(
         into: &mut HashMap<String, HashMap<String, RegistryEntryData>>,
         plugin: &HashMap<String, HashMap<String, RegistryEntryData>>,
@@ -764,7 +802,7 @@ impl DatapackManager {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         plugin
-            .entry(registry)
+            .entry(registry.clone())
             .or_default()
             .insert(id.to_string(), entry);
         let mut all = self
@@ -773,9 +811,17 @@ impl DatapackManager {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
         Self::merge_plugin_entries(&mut all, &plugin);
+        drop(plugin);
         self.dynamic_registry_manager.apply_custom_registries(&all);
         // Datapack tags may name the new entry.
         self.apply_tags();
+        if registry == "minecraft:enchantment" {
+            self.plugin_enchantments
+                .write()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert(id.to_string(), value);
+            self.apply_enchantments();
+        }
         Ok(())
     }
 
@@ -1850,6 +1896,7 @@ struct PackContentAccumulators<'a> {
     item_modifiers: &'a mut HashMap<String, serde_json::Value>,
     slot_sources: &'a mut HashMap<String, serde_json::Value>,
     tags: &'a mut HashMap<String, HashMap<String, tag_loader::DynamicTagEntry>>,
+    enchantments: &'a mut HashMap<String, serde_json::Value>,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -2222,6 +2269,17 @@ fn load_pack_contents(
                 }
             }
 
+            // The server reads enchantments from their JSON.
+            let enchantment_dir = ns_path.join("enchantment");
+            if enchantment_dir.is_dir() {
+                load_json_dir(
+                    &namespace,
+                    &enchantment_dir,
+                    &enchantment_dir,
+                    acc.enchantments,
+                );
+            }
+
             // Load dynamic registry entries (wolf_variant, cat_variant, frog_variant, instrument,
             // trim_material, trim_pattern, banner_pattern, decorated_pot_pattern, chat_type, etc.)
             counts.dynamic_registries += dynamic_registry_loader::load_dynamic_registries_from_ns(
@@ -2399,6 +2457,48 @@ fn read_pack_mcmeta(pack_path: &Path) -> (String, u32, Vec<KnownPackData>) {
         return (description, pack_format, known_packs);
     }
     (String::new(), DATA_PACK_FORMAT, Vec::new())
+}
+
+/// Reads the JSON files under `dir` into `into`, by id (`<namespace>:<path below base>`).
+fn load_json_dir(
+    namespace: &str,
+    base: &Path,
+    dir: &Path,
+    into: &mut HashMap<String, serde_json::Value>,
+) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            load_json_dir(namespace, base, &path, into);
+            continue;
+        }
+        if !path
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("json"))
+        {
+            continue;
+        }
+        let Ok(relative) = path.strip_prefix(base) else {
+            continue;
+        };
+        let relative = relative.with_extension("");
+        let id = format!(
+            "{namespace}:{}",
+            relative.to_string_lossy().replace('\\', "/")
+        );
+        match fs::read_to_string(&path)
+            .map_err(|error| error.to_string())
+            .and_then(|text| serde_json::from_str(&text).map_err(|error| error.to_string()))
+        {
+            Ok(value) => {
+                into.insert(id, value);
+            }
+            Err(error) => error!("Couldn't read {id}: {error}"),
+        }
+    }
 }
 
 fn load_recipes_recursive(
@@ -2938,6 +3038,7 @@ mod tests {
         let mut item_modifiers = std::collections::HashMap::new();
         let mut slot_sources = std::collections::HashMap::new();
         let mut tags = std::collections::HashMap::new();
+        let mut enchantments = std::collections::HashMap::new();
 
         let mut acc = super::PackContentAccumulators {
             recipes: &mut recipes,
@@ -2955,6 +3056,7 @@ mod tests {
             item_modifiers: &mut item_modifiers,
             slot_sources: &mut slot_sources,
             tags: &mut tags,
+            enchantments: &mut enchantments,
         };
 
         let counts = super::load_pack_contents(&datapack_path, &mut acc);
@@ -3018,6 +3120,7 @@ mod tests {
             let mut item_modifiers = std::collections::HashMap::new();
             let mut slot_sources = std::collections::HashMap::new();
             let mut tags = std::collections::HashMap::new();
+            let mut enchantments = std::collections::HashMap::new();
 
             let mut acc = super::PackContentAccumulators {
                 recipes: &mut recipes,
@@ -3035,6 +3138,7 @@ mod tests {
                 item_modifiers: &mut item_modifiers,
                 slot_sources: &mut slot_sources,
                 tags: &mut tags,
+                enchantments: &mut enchantments,
             };
 
             let counts = super::load_pack_contents(&pack_path, &mut acc);

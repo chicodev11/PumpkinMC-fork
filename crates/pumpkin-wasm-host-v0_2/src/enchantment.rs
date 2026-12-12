@@ -103,7 +103,7 @@ impl HostEnchantmentManagerWithStore<PluginHostState> for HasSelf<PluginHostStat
     ) -> wasmtime::Result<Vec<String>> {
         let server = accessor.server()?;
         let mut ids = server.enchantment_manager.get_all_ids().await;
-        for enc in Enchantment::ALL {
+        for enc in Enchantment::all() {
             ids.push(enc.name.to_string());
         }
         Ok(ids)

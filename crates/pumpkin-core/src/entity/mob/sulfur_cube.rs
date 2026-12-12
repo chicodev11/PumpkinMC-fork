@@ -57,7 +57,7 @@ use crate::item::items::ignite::{fire_charge::FireChargeItem, flint_and_steel::F
 use crate::plugin::api::events::player::player_shear_entity::PlayerShearEntityEvent;
 use crate::world::ExplosionInteraction;
 use crate::world::World;
-use crate::world::loot::{LootContextParameters, test_loot_condition};
+use crate::world::loot::{LootContextParameters, test_enchantment_condition};
 
 const PASSENGER_SINK_PER_SIZE: f64 = 0.015_625;
 const PICKUP_TIMER_DURATION: i32 = 100;
@@ -430,7 +430,7 @@ impl SulfurCubeEntity {
                 };
                 let matches = effect
                     .requirements
-                    .is_none_or(|requirements| test_loot_condition(requirements, &params));
+                    .is_none_or(|requirements| test_enchantment_condition(requirements, &params));
                 if matches {
                     EnchantmentHelper::location_effect_changed(
                         world,

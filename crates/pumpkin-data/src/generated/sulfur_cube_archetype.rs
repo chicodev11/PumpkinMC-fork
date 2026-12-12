@@ -5,6 +5,7 @@ use crate::data_component_impl::Operation;
 use crate::enchantment::{
     ConditionalEffect, EnchantmentEntityEffect, LevelBasedValue, ReplaceDiskPredicate,
 };
+use crate::enchantment_loader::EnchantmentCondition;
 use crate::sound::Sound;
 use crate::tag::Tag;
 use pumpkin_util::loot_table::{LootCondition, LootEntityTarget, LootPredicateValue};
@@ -187,7 +188,7 @@ impl SulfurCubeArchetype {
                 block_state: crate::Block::FROSTED_ICE.default_state,
                 trigger_game_event: Some(crate::game_event::GameEvent::BlockPlace),
             },
-            requirements: Some(LootCondition::AllOf(&[
+            requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::AllOf(&[
                 LootCondition::EntityProperties {
                     target: LootEntityTarget::This,
                     predicate: &LOOT_PREDICATE_0,
@@ -196,7 +197,7 @@ impl SulfurCubeArchetype {
                     target: LootEntityTarget::This,
                     predicate: &LOOT_PREDICATE_1,
                 }),
-            ])),
+            ]))),
         }],
         knockback_modifiers: SulfurCubeKnockbackModifiers {
             horizontal_power: 0.6625f32,

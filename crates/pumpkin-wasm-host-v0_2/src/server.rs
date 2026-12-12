@@ -972,7 +972,7 @@ impl pumpkin::plugin::server::HostServerWithStore<PluginHostState> for HasSelf<P
     ) -> wasmtime::Result<Vec<String>> {
         let server = accessor.server()?;
         let mut ids = server.enchantment_manager.get_all_ids().await;
-        for enc in pumpkin_data::enchantment::Enchantment::ALL {
+        for enc in pumpkin_data::enchantment::Enchantment::all() {
             ids.push(enc.name.to_string());
         }
         Ok(ids)

@@ -784,7 +784,7 @@ fn parse_requirements(
             let condition = pumpkin_util::loot_table::parser::parse_condition(requirements)
                 .expect("unsupported enchantment requirement");
             let condition = generator.condition(&condition);
-            quote! { Some(#condition) }
+            quote! { Some(EnchantmentCondition::BuiltIn(#condition)) }
         },
     )
 }
@@ -1374,6 +1374,7 @@ pub fn build() -> TokenStream {
         use crate::tag::EntityType as EntityTypeTag;
         use crate::tag::{RegistryKey, Tag, Taggable};
         use crate::data_component_impl::EnchantmentsImpl;
+        use crate::enchantment_loader::EnchantmentCondition;
         use pumpkin_util::loot_table::{LootCondition, LootEntityTarget, LootPredicateValue};
         use pumpkin_util::text::TextComponent;
         use pumpkin_util::text::color::NamedColor;
@@ -1452,13 +1453,13 @@ pub fn build() -> TokenStream {
             pub enchanted: Option<EnchantmentTarget>,
             pub affected: Option<EnchantmentTarget>,
             pub effect: T,
-            pub requirements: Option<LootCondition>,
+            pub requirements: Option<EnchantmentCondition>,
         }
 
         #[derive(Clone, Debug)]
         pub struct ConditionalEffect<T> {
             pub effect: T,
-            pub requirements: Option<LootCondition>,
+            pub requirements: Option<EnchantmentCondition>,
         }
 
         #[derive(Clone, Debug, PartialEq)]
@@ -1834,19 +1835,22 @@ pub fn build() -> TokenStream {
         impl Enchantment {
             pub const ALL: &'static [&'static Self] = &[#all_variants];
 
-            pub fn all() -> Iter<'static, &'static Self> {
+            /// The vanilla enchantments, whatever the datapacks add (see `all`).
+            pub fn built_in_all() -> Iter<'static, &'static Self> {
                 Self::ALL.iter()
             }
 
             #variants
 
-            pub fn from_name(name: &str) -> Option<&'static Self> {
+            /// The vanilla enchantment `name`, whatever the datapacks say (see `from_name`).
+            pub fn built_in_from_name(name: &str) -> Option<&'static Self> {
                 match name {
                     #name_to_type
                     _ => None
                 }
             }
-            pub fn from_id(id: u8) -> Option<&'static Self> {
+            /// The vanilla enchantment with network id `id` (see `from_id`).
+            pub fn built_in_from_id(id: u8) -> Option<&'static Self> {
                 match id {
                     #id_to_type
                     _ => None

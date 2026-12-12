@@ -12,12 +12,12 @@ use pumpkin_data::damage::DamageType;
 use pumpkin_data::data_component_impl::Operation;
 use pumpkin_data::data_component_impl::{EnchantmentsImpl, EquipmentSlot};
 use pumpkin_data::enchantment::{Enchantment, EnchantmentEntityEffect, EnchantmentTarget};
+use pumpkin_data::enchantment_loader::EnchantmentCondition;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_inventory::Inventory;
-use pumpkin_util::loot_table::LootCondition;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::random::{RandomGenerator, get_seed, xoroshiro128::Xoroshiro};
@@ -159,7 +159,7 @@ impl EnchantmentHelper {
     }
 
     fn requirements_match(
-        requirements: Option<LootCondition>,
+        requirements: Option<EnchantmentCondition>,
         params: &LootContextParameters<'_>,
         level: i32,
     ) -> bool {
@@ -168,7 +168,7 @@ impl EnchantmentHelper {
                 enchantment_level: Some(level),
                 ..params.clone()
             };
-            crate::world::loot::test_loot_condition(requirements, &params)
+            crate::world::loot::test_enchantment_condition(requirements, &params)
         })
     }
 
@@ -833,7 +833,7 @@ impl EnchantmentHelper {
                 ..Default::default()
             };
             let matches = conditional.requirements.is_none_or(|requirements| {
-                crate::world::loot::test_loot_condition(requirements, &params)
+                crate::world::loot::test_enchantment_condition(requirements, &params)
             });
             if matches {
                 if !was_active {

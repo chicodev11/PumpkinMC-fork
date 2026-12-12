@@ -178,9 +178,7 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for ResourceArgument {
                 .filter_and_suggest_iter(entity_types)
                 .build()
         } else if self.0 == ENCHANTMENT_REGISTRY {
-            let enchantments = pumpkin_data::Enchantment::ALL
-                .iter()
-                .map(|e| format!("minecraft:{}", e.name));
+            let enchantments = pumpkin_data::Enchantment::all().map(|e| e.name.to_string());
             suggestions_builder
                 .filter_and_suggest_iter(enchantments)
                 .build()
