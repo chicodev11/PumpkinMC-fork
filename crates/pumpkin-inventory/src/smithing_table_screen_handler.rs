@@ -609,7 +609,11 @@ impl Slot for SmithingOutputSlot {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
         if let Some(recipe_id) = recipe_used {
-            player.trigger_recipe_crafted(&recipe_id);
+            // Vanilla `getRelevantItems`: template, base and addition.
+            let relevant: Vec<_> = (0..3)
+                .map(|slot| self.input_inventory.get_stack(slot))
+                .collect();
+            player.trigger_recipe_crafted(&recipe_id, &relevant);
             player.award_recipes(&[&recipe_id]);
         }
         self.input_inventory.remove_stack_specific(0, 1);

@@ -288,7 +288,9 @@ impl ZombieVillagerEntity {
         let entity = self.get_entity();
         let world = entity.world.load_full();
         let kept = self.drop_preserved_equipment();
-        convert_to(
+        let zombie = crate::entity::player::advancement::trigger::EntityRef::of(self);
+        let cured_by = std::cell::Cell::new(None);
+        let converted = convert_to(
             self,
             &EntityType::VILLAGER,
             ConversionParams::single(false, false),
@@ -323,7 +325,7 @@ impl ZombieVillagerEntity {
                 if let Some(starter) = self.conversion_starter.load()
                     && let Some(player) = world.get_player_by_uuid(starter)
                 {
-                    player.trigger_advancement(AdvancementTrigger::CuredZombieVillager);
+                    cured_by.set(Some(player));
                     villager.on_reputation_event_from(
                         ReputationEventType::ZombieVillagerCured,
                         starter,
@@ -348,6 +350,13 @@ impl ZombieVillagerEntity {
                 }
             },
         );
+        // Vanilla `ZombieVillager.finishConversion`: `CURED_ZOMBIE_VILLAGER` with both mobs.
+        if let (Some(player), Some(zombie), Some(villager)) = (cured_by.take(), zombie, converted) {
+            player.trigger_advancement(AdvancementTrigger::CuredZombieVillager {
+                zombie,
+                villager: crate::entity::player::advancement::trigger::EntityRef(villager),
+            });
+        }
     }
 }
 

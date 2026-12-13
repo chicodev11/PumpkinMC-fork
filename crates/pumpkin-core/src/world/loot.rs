@@ -728,6 +728,53 @@ pub fn damage_source_predicate_matches(
     )
 }
 
+/// Vanilla `EntityPredicate.matches(level, position, entity)`: a missing entity never matches.
+#[must_use]
+pub fn entity_predicate_matches(
+    predicate: &serde_json::Value,
+    entity: Option<&dyn EntityBase>,
+    world: &World,
+    origin: pumpkin_util::math::vector3::Vector3<f64>,
+) -> bool {
+    predicates::matches_entity(
+        LootEntityTarget::This,
+        predicate,
+        &LootContextParameters {
+            world: Some(world),
+            this_entity: entity,
+            position: Some(origin),
+            world_time: world.get_time_of_day() as u64,
+            is_raining: Some(world.is_raining()),
+            is_thundering: Some(world.is_thundering()),
+            ..Default::default()
+        },
+    )
+}
+
+/// Vanilla `state.is(blocks) && StatePropertiesPredicate.matches(state)` for the optional
+/// `blocks` holder set and `state` properties of a trigger.
+#[must_use]
+pub fn block_state_matches(
+    state: &'static BlockState,
+    blocks: Option<&serde_json::Value>,
+    properties: Option<&serde_json::Value>,
+) -> bool {
+    let mut predicate = serde_json::Map::new();
+    if let Some(blocks) = blocks {
+        predicate.insert("blocks".to_owned(), blocks.clone());
+    }
+    if let Some(properties) = properties {
+        predicate.insert("state".to_owned(), properties.clone());
+    }
+    predicates::matches_block(
+        &serde_json::Value::Object(predicate),
+        &LootContextParameters {
+            block_state: Some(state),
+            ..Default::default()
+        },
+    )
+}
+
 /// Whether `position` in `world` matches a vanilla `LocationPredicate` given as JSON.
 #[must_use]
 pub fn location_predicate_matches(

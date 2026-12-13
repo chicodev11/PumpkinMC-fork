@@ -215,7 +215,7 @@ impl BlockEntity for BeehiveBlockEntity {
             .map_or(0, Vec::len);
         player.trigger_advancement(
             crate::entity::player::advancement::trigger::AdvancementTrigger::BeeNestDestroyed {
-                block_id: Block::from_state_id(state).registry_name(),
+                state: pumpkin_data::BlockState::from_id(state),
                 tool: crate::entity::player::advancement::trigger::TriggerStack(tool.clone()),
                 num_bees_inside: i32::try_from(occupants).unwrap_or(i32::MAX),
             },

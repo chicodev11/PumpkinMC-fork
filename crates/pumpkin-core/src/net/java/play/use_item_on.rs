@@ -3,7 +3,6 @@ use super::*;
 use crate::item::ItemMetadata;
 use crate::item::items::bucket::FilledBucketItem;
 use crate::item::registry::should_try_block_placement;
-use pumpkin_data::block_properties::BlockProperties;
 
 /// The items other than blocks that vanilla `wasBlockPlacementAttempt` counts as placing one.
 fn places_without_block_item(stack: &ItemStack) -> bool {
@@ -167,13 +166,11 @@ impl JavaClient {
             );
             if result.consumes_action() {
                 if used_without_item {
-                    trigger_default_block_use_advancement(player, &world, &position, block);
+                    trigger_default_block_use_advancement(player, &position);
                 } else {
-                    trigger_item_used_on_block_advancement(
-                        player, &world, &position, block, &before,
-                    );
+                    trigger_item_used_on_block_advancement(player, &position, &before);
                 }
-                trigger_any_block_use_advancement(player, &world, &position, &item);
+                trigger_any_block_use_advancement(player, &position, &item);
                 sync_used_hand_item(player, hand, slot_index, &before, item);
 
                 if matches!(result, BlockActionResult::SuccessServer) {
@@ -235,12 +232,12 @@ impl JavaClient {
         }
 
         if item_result.consumes_action() || !item.are_equal(&before) {
-            trigger_item_used_on_block_advancement(player, &world, &position, block, &before);
+            trigger_item_used_on_block_advancement(player, &position, &before);
         }
 
         // Vanilla `gameMode.useItemOn(..).consumesAction()`: a placed block counts too.
         if item_result.consumes_action() || should_try_decrement {
-            trigger_any_block_use_advancement(player, &world, &position, &item);
+            trigger_any_block_use_advancement(player, &position, &item);
         }
 
         if matches!(item_result, BlockActionResult::SuccessServer) {
@@ -357,81 +354,36 @@ impl JavaClient {
 /// Vanilla `AnyBlockInteractionTrigger.trigger`, called by `handleUseItemOn` once
 /// `useItemOn` consumed the action: the block state is read again at the position (after the
 /// use) and the tool is the live hand stack (air once it was used up).
-fn trigger_any_block_use_advancement(
-    player: &Player,
-    world: &World,
-    position: &BlockPos,
-    item: &ItemStack,
-) {
-    let block = world.get_block(position);
-    let (state, smokey, biome) = block_use_location(world, position, block);
-    let item_id = if item.is_empty() {
-        pumpkin_data::item::Item::AIR.registry_key.to_string()
-    } else {
-        item.item.registry_key.to_string()
-    };
+fn trigger_any_block_use_advancement(player: &Player, position: &BlockPos, item: &ItemStack) {
     player.trigger_advancement(
         crate::entity::player::advancement::trigger::AdvancementTrigger::AnyBlockUse {
-            block_id: block.registry_name(),
-            item_id,
-            state,
-            smokey: Some(smokey),
-            biome,
+            pos: *position,
+            item: crate::entity::player::advancement::trigger::TriggerStack(item.clone()),
         },
     );
 }
 
 /// Vanilla `DefaultBlockInteractionTrigger`: the same location context as
 /// `ITEM_USED_ON_BLOCK`, without a tool.
-fn trigger_default_block_use_advancement(
-    player: &Player,
-    world: &World,
-    position: &BlockPos,
-    block: &Block,
-) {
-    let (state, smokey, biome) = block_use_location(world, position, block);
+fn trigger_default_block_use_advancement(player: &Player, position: &BlockPos) {
     player.trigger_advancement(
         crate::entity::player::advancement::trigger::AdvancementTrigger::DefaultBlockUse {
-            block_id: block.registry_name(),
-            state,
-            smokey: Some(smokey),
-            biome,
+            pos: *position,
         },
     );
 }
 
-type BlockUseLocation = (Option<(String, String)>, bool, Option<String>);
-
-fn block_use_location(world: &World, position: &BlockPos, block: &Block) -> BlockUseLocation {
-    let state = pumpkin_data::block_properties::CopperBulbLikeProperties::handles_block_id(
-        block.id,
-    )
-    .then(|| {
-        let props = pumpkin_data::block_properties::CopperBulbLikeProperties::from_state_id(
-            world.get_block_state(position).id,
-        );
-        ("lit".to_string(), props.r#lit.to_string())
-    });
-    let is_smokey = crate::block::blocks::campfire::CampfireBlock::is_smokey_pos(world, position);
-    let biome = Some(world.get_biome(position).registry_id.to_string());
-    (state, is_smokey, biome)
-}
-
+/// Vanilla `ItemUsedOnLocationTrigger`: the location conditions at the block with the stack
+/// as it was before the use.
 fn trigger_item_used_on_block_advancement(
     player: &Player,
-    world: &World,
     position: &BlockPos,
-    block: &Block,
     used_item: &ItemStack,
 ) {
-    let (state, is_smokey, biome) = block_use_location(world, position, block);
     player.trigger_advancement(
         crate::entity::player::advancement::trigger::AdvancementTrigger::ItemUsedOnBlock {
-            block_id: block.registry_name(),
-            item_id: used_item.item.registry_key.to_string(),
-            state,
-            smokey: Some(is_smokey),
-            biome,
+            pos: *position,
+            item: crate::entity::player::advancement::trigger::TriggerStack(used_item.clone()),
         },
     );
 }

@@ -616,140 +616,6 @@ impl LocationPredicate {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Default)]
-pub struct ItemUsedOnBlockPredicate {
-    pub blocks: Option<TagOrIdMatcher>,
-    pub items: Option<TagOrIdMatcher>,
-    pub state_key: Option<String>,
-    pub state_value: Option<String>,
-    pub smokey: Option<bool>,
-    pub biome: Option<String>,
-}
-
-impl ItemUsedOnBlockPredicate {
-    #[must_use]
-    pub fn matches(
-        &self,
-        block_id: &str,
-        item_id: &str,
-        block_state: Option<(&str, &str)>,
-        smokey: Option<bool>,
-        biome: Option<&str>,
-    ) -> bool {
-        if let Some(block_matcher) = &self.blocks
-            && !block_matcher.matches(RegistryKey::Block, block_id)
-        {
-            return false;
-        }
-        if let Some(item_matcher) = &self.items
-            && !item_matcher.matches(RegistryKey::Item, item_id)
-        {
-            return false;
-        }
-        if let Some(expected_key) = &self.state_key {
-            let Some((k, v)) = block_state else {
-                return false;
-            };
-            if expected_key != k {
-                return false;
-            }
-            if let Some(expected_val) = &self.state_value
-                && expected_val != v
-            {
-                return false;
-            }
-        }
-        if let Some(expected_smokey) = self.smokey
-            && smokey != Some(expected_smokey)
-        {
-            return false;
-        }
-        if let Some(expected_biome) = &self.biome {
-            let Some(b) = biome else {
-                return false;
-            };
-            if !matches_id(expected_biome, b) {
-                return false;
-            }
-        }
-        true
-    }
-
-    #[must_use]
-    pub fn from_value(val: &Value) -> Self {
-        let loc = val.get("location").unwrap_or(val);
-        let mut block_patterns = Vec::new();
-        let mut item_patterns = Vec::new();
-        let mut state_key = None;
-        let mut state_value = None;
-        let mut smokey = None;
-        let mut biome = None;
-
-        let mut terms = Vec::new();
-        if let Some(arr) = loc.get("terms").and_then(Value::as_array) {
-            terms.extend(arr.iter());
-        } else {
-            terms.push(loc);
-        }
-
-        for term in terms {
-            let pred = term.get("predicate").unwrap_or(term);
-            let blk = pred.get("block").unwrap_or(pred);
-            if let Some(b_val) = blk.get("blocks").or_else(|| blk.get("block")) {
-                if let Some(s) = b_val.as_str() {
-                    block_patterns.push(s.to_string());
-                } else if let Some(arr) = b_val.as_array() {
-                    for b in arr {
-                        if let Some(s) = b.as_str() {
-                            block_patterns.push(s.to_string());
-                        }
-                    }
-                }
-            }
-            if let Some(st) = blk.get("state").and_then(Value::as_object) {
-                for (k, v) in st {
-                    state_key = Some(k.clone());
-                    state_value = v.as_str().map(ToString::to_string);
-                }
-            }
-            if let Some(sm) = pred.get("smokey").and_then(Value::as_bool) {
-                smokey = Some(sm);
-            }
-            if let Some(b) = pred
-                .get("biomes")
-                .or_else(|| pred.get("biome"))
-                .and_then(Value::as_str)
-            {
-                biome = Some(b.to_string());
-            }
-            if let Some(i_val) = pred.get("items").or_else(|| pred.get("item")) {
-                if let Some(s) = i_val.as_str() {
-                    item_patterns.push(s.to_string());
-                } else if let Some(arr) = i_val.as_array() {
-                    for i in arr {
-                        if let Some(s) = i.as_str() {
-                            item_patterns.push(s.to_string());
-                        }
-                    }
-                }
-            }
-        }
-
-        Self {
-            blocks: (!block_patterns.is_empty()).then_some(TagOrIdMatcher {
-                patterns: block_patterns,
-            }),
-            items: (!item_patterns.is_empty()).then_some(TagOrIdMatcher {
-                patterns: item_patterns,
-            }),
-            state_key,
-            state_value,
-            smokey,
-            biome,
-        }
-    }
-}
-
 /// Strongly-typed entity condition.
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct EntityPredicate {
@@ -1182,156 +1048,6 @@ impl MobEffectsPredicate {
     }
 }
 
-/// Strongly-typed damage condition.
-#[derive(Clone, Debug, PartialEq, Default)]
-pub struct DamagePredicate {
-    pub blocked: Option<bool>,
-    pub deflector: Option<bool>,
-    pub is_mace_smash: Option<bool>,
-    pub direct_entity: Option<String>,
-    pub dealt: Option<FloatBounds>,
-    pub taken: Option<FloatBounds>,
-}
-
-impl DamagePredicate {
-    #[must_use]
-    pub fn matches(&self, is_blocked: bool, is_deflector: bool, damage: Option<f64>) -> bool {
-        self.matches_with_context(is_blocked, is_deflector, false, damage, None)
-    }
-
-    #[must_use]
-    pub fn matches_with_context(
-        &self,
-        is_blocked: bool,
-        is_deflector: bool,
-        is_mace_smash: bool,
-        damage: Option<f64>,
-        direct_entity_type: Option<&str>,
-    ) -> bool {
-        if let Some(blocked) = self.blocked
-            && blocked != is_blocked
-        {
-            return false;
-        }
-        if let Some(deflector) = self.deflector
-            && deflector != is_deflector
-        {
-            return false;
-        }
-        if let Some(expected_mace) = self.is_mace_smash
-            && expected_mace != is_mace_smash
-        {
-            return false;
-        }
-        if let Some(expected_direct) = &self.direct_entity {
-            let Some(actual_direct) = direct_entity_type else {
-                return false;
-            };
-            if !matches_tag_or_id(RegistryKey::EntityType, expected_direct, actual_direct) {
-                return false;
-            }
-        }
-        if (self.dealt.is_some() || self.taken.is_some()) && damage.is_none() {
-            return false;
-        }
-        damage.is_none_or(|d| self.matches_amounts(d, d))
-    }
-
-    /// Vanilla `DamagePredicate.matches`: `dealt` before and `taken` after the blocking.
-    #[must_use]
-    pub fn matches_damage(
-        &self,
-        is_blocked: bool,
-        is_projectile: bool,
-        is_mace_smash: bool,
-        dealt: f64,
-        taken: f64,
-        direct_entity_type: Option<&str>,
-    ) -> bool {
-        self.matches_with_context(
-            is_blocked,
-            is_projectile,
-            is_mace_smash,
-            None,
-            direct_entity_type,
-        ) && self.matches_amounts(dealt, taken)
-    }
-
-    fn matches_amounts(&self, dealt: f64, taken: f64) -> bool {
-        self.dealt
-            .as_ref()
-            .is_none_or(|bounds| bounds.matches(dealt))
-            && self
-                .taken
-                .as_ref()
-                .is_none_or(|bounds| bounds.matches(taken))
-    }
-
-    #[must_use]
-    pub fn from_value(val: &Value) -> Self {
-        let Value::Object(map) = val else {
-            return Self::default();
-        };
-
-        let damage_obj = map.get("damage").unwrap_or(val);
-        let blocked = damage_obj.get("blocked").and_then(Value::as_bool);
-        let type_tags = damage_obj
-            .get("type")
-            .and_then(|t| t.get("tags"))
-            .and_then(Value::as_array);
-        let deflector = damage_obj
-            .get("type")
-            .and_then(|t| t.get("is_projectile"))
-            .and_then(Value::as_bool)
-            .or_else(|| {
-                type_tags.and_then(|tags| {
-                    tags.iter()
-                        .find(|entry| {
-                            entry
-                                .get("id")
-                                .and_then(Value::as_str)
-                                .is_some_and(|id| id.contains("projectile"))
-                        })
-                        .map(|entry| {
-                            entry
-                                .get("expected")
-                                .and_then(Value::as_bool)
-                                .unwrap_or(true)
-                        })
-                })
-            });
-        let is_mace_smash = type_tags.and_then(|tags| {
-            tags.iter()
-                .find(|entry| {
-                    entry.get("id").and_then(Value::as_str) == Some("#minecraft:mace_smash")
-                })
-                .map(|entry| {
-                    entry
-                        .get("expected")
-                        .and_then(Value::as_bool)
-                        .unwrap_or(true)
-                })
-        });
-        let direct_entity = damage_obj
-            .get("type")
-            .and_then(|t| t.get("direct_entity"))
-            .and_then(|de| de.get("minecraft:entity_type"))
-            .and_then(Value::as_str)
-            .map(ToString::to_string);
-        let dealt = damage_obj.get("dealt").and_then(FloatBounds::from_value);
-        let taken = damage_obj.get("taken").and_then(FloatBounds::from_value);
-
-        Self {
-            blocked,
-            deflector,
-            is_mace_smash,
-            direct_entity,
-            dealt,
-            taken,
-        }
-    }
-}
-
 /// Strongly-typed dimension change condition.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
 pub struct DimensionPredicate {
@@ -1412,55 +1128,6 @@ impl PlacedBlockPredicate {
             .and_then(TagOrIdMatcher::from_value);
         let item = map.get("item").map(ItemPredicate::from_value);
         Self { block, item }
-    }
-}
-
-/// Strongly-typed target hit condition.
-#[derive(Clone, Debug, PartialEq, Default)]
-pub struct TargetHitPredicate {
-    pub signal_strength: Option<IntBounds>,
-    pub distance: Option<FloatBounds>,
-}
-
-impl TargetHitPredicate {
-    #[must_use]
-    pub fn matches(&self, signal: i32, distance: Option<f64>) -> bool {
-        if let Some(sig) = &self.signal_strength
-            && !sig.matches(i64::from(signal))
-        {
-            return false;
-        }
-        if let Some(dist) = &self.distance {
-            let Some(d) = distance else {
-                return false;
-            };
-            if !dist.matches(d) {
-                return false;
-            }
-        }
-        true
-    }
-
-    #[must_use]
-    pub fn from_value(val: &Value) -> Self {
-        let Value::Object(map) = val else {
-            return Self::default();
-        };
-        let signal_strength = map.get("signal_strength").and_then(IntBounds::from_value);
-        let mut distance = None;
-        if let Some(proj_val) = map.get("projectile") {
-            let pred = proj_val.get("predicate").unwrap_or(proj_val);
-            if let Some(dist_val) = pred
-                .get("minecraft:distance")
-                .or_else(|| pred.get("distance"))
-            {
-                distance = dist_val.get("horizontal").and_then(FloatBounds::from_value);
-            }
-        }
-        Self {
-            signal_strength,
-            distance,
-        }
     }
 }
 
@@ -1597,8 +1264,16 @@ pub enum CriterionConditions {
     SleptInBed,
     ConsumeItem(ItemPredicate),
     PlacedBlock(PlacedBlockPredicate),
-    EnterBlock(TagOrIdMatcher),
-    SlideDownBlock(TagOrIdMatcher),
+    /// Vanilla `EnterBlockTrigger`: `blocks` holder set and `state` properties.
+    EnterBlock {
+        blocks: Option<Value>,
+        state: Option<Value>,
+    },
+    /// Vanilla `SlideDownBlockTrigger`.
+    SlideDownBlock {
+        blocks: Option<Value>,
+        state: Option<Value>,
+    },
     FishingRodHooked(FishingRodHookedPredicate),
     FilledBucket(ItemPredicate),
     UsingItem {
@@ -1606,20 +1281,46 @@ pub enum CriterionConditions {
         looking_at: Option<TagOrIdMatcher>,
     },
     UsedTotem(ItemPredicate),
-    EntityHurtPlayer(DamagePredicate),
+    /// Vanilla `EntityHurtPlayerTrigger`: a `DamagePredicate`.
+    EntityHurtPlayer {
+        damage: Option<Arc<Value>>,
+    },
     /// Vanilla `KilledTrigger` (`entity_killed_player`): the killer.
     EntityKilledPlayer(KillPredicate),
-    PlayerHurtEntity(DamagePredicate),
+    /// Vanilla `PlayerHurtEntityTrigger`: a `DamagePredicate` and the hurt entity's condition.
+    PlayerHurtEntity {
+        damage: Option<Arc<Value>>,
+        entity: Option<Arc<Value>>,
+    },
     BredAnimals(BredAnimalsPredicate),
-    UsedEnderEye,
-    ItemUsedOnBlock(ItemUsedOnBlockPredicate),
-    DefaultBlockUse(ItemUsedOnBlockPredicate),
+    /// Vanilla `UsedEnderEyeTrigger`: the horizontal distance to the structure.
+    UsedEnderEye {
+        distance: Option<FloatBounds>,
+    },
+    /// Vanilla `ItemUsedOnLocationTrigger`: the `location` conditions, tested at the block
+    /// with its state and the tool.
+    ItemUsedOnBlock(Option<Arc<Value>>),
+    /// Vanilla `DefaultBlockInteractionTrigger`: like `item_used_on_block` without a tool.
+    DefaultBlockUse(Option<Arc<Value>>),
     /// Vanilla `AnyBlockInteractionTrigger` (`any_block_use`).
-    AnyBlockUse(ItemUsedOnBlockPredicate),
-    TargetHit(TargetHitPredicate),
-    CuredZombieVillager,
-    VillagerTrade,
-    AllayDropItemOnBlock(ItemUsedOnBlockPredicate),
+    AnyBlockUse(Option<Arc<Value>>),
+    /// Vanilla `TargetBlockTrigger`.
+    TargetHit {
+        signal_strength: Option<IntBounds>,
+        projectile: Option<Arc<Value>>,
+    },
+    /// Vanilla `CuredZombieVillagerTrigger`.
+    CuredZombieVillager {
+        zombie: Option<Arc<Value>>,
+        villager: Option<Arc<Value>>,
+    },
+    /// Vanilla `TradeTrigger`.
+    VillagerTrade {
+        villager: Option<Arc<Value>>,
+        item: Option<Arc<Value>>,
+    },
+    /// `ItemUsedOnLocationTrigger` for an allay's drop.
+    AllayDropItemOnBlock(Option<Arc<Value>>),
     /// Vanilla `PickedUpItemTrigger`: the stack and the thrower.
     ThrownItemPickedUpByPlayer {
         item: Option<Arc<Value>>,
@@ -1627,11 +1328,23 @@ pub enum CriterionConditions {
     },
     TameAnimal(EntityPredicate),
     ConstructBeacon(BeaconPredicate),
-    RecipeCrafted(RecipePredicate),
+    /// Vanilla `RecipeCraftedTrigger`: the `recipes` holder set and the used ingredients.
+    RecipeCrafted {
+        recipes: Option<Value>,
+        ingredients: Vec<Value>,
+    },
     RecipeUnlocked(RecipePredicate),
-    PlayerGeneratesContainerLoot(String),
-    EnchantedItem,
-    BrewedPotion,
+    /// Vanilla `LootTableTrigger`: the `loot_tables` holder set.
+    PlayerGeneratesContainerLoot(Value),
+    /// Vanilla `EnchantedItemTrigger`.
+    EnchantedItem {
+        item: Option<Arc<Value>>,
+        levels: Option<IntBounds>,
+    },
+    /// Vanilla `BrewedPotionTrigger`: a `PotionsPredicate` (potion holder set).
+    BrewedPotion {
+        potion: Option<Value>,
+    },
     /// Vanilla `ItemDurabilityTrigger`.
     ItemDurabilityChanged {
         item: ItemPredicate,
@@ -1658,7 +1371,8 @@ pub enum CriterionConditions {
     FallAfterExplosion {
         start_position: Option<Arc<Value>>,
         distance: Option<DistancePredicate>,
-        cause_entity: Option<String>,
+        /// The condition on the entity that caused the explosion.
+        cause: Option<Arc<Value>>,
     },
     /// Vanilla `DistanceTrigger` (`nether_travel`).
     NetherTravel {
@@ -1676,39 +1390,46 @@ pub enum CriterionConditions {
     AvoidVibration,
     /// Vanilla `BeeNestDestroyedTrigger`.
     BeeNestDestroyed {
-        block: Option<String>,
+        blocks: Option<Value>,
+        state: Option<Value>,
         item: Option<Arc<Value>>,
         num_bees_inside: Option<IntBounds>,
     },
+    /// Vanilla `ChanneledLightningTrigger`: every condition must match one of the victims.
     ChanneledLightning {
-        victim_type: Option<String>,
+        victims: Vec<Value>,
     },
+    /// Vanilla `LightningStrikeTrigger`: the bolt, and one bystander.
     LightningStrike {
-        bystander_type: Option<String>,
-        blocks_set_on_fire: Option<i32>,
-        distance_max: Option<f64>,
+        lightning: Option<Arc<Value>>,
+        bystander: Option<Arc<Value>>,
     },
     /// Vanilla `KilledTrigger` (`kill_mob_near_sculk_catalyst`): the victim.
     KillMobNearSculkCatalyst(KillPredicate),
     HeroOfTheVillage,
     RaidOmen,
+    /// Vanilla `PlayerInteractTrigger`: the item and the entity's condition.
     PlayerInteractedWithEntity {
-        entity: Option<EntityPredicate>,
-        item: Option<ItemPredicate>,
-        player: Option<EntityPredicate>,
+        item: Option<Arc<Value>>,
+        entity: Option<Arc<Value>>,
     },
+    /// Vanilla `PickedUpItemTrigger` (`thrown_item_picked_up_by_entity`).
     ThrownItemPickedUpByEntity {
-        entity: Option<EntityPredicate>,
-        item: Option<ItemPredicate>,
-        player: Option<EntityPredicate>,
+        item: Option<Arc<Value>>,
+        entity: Option<Arc<Value>>,
     },
+    /// Vanilla `PlayerInteractTrigger` (`player_sheared_equipment`).
     PlayerShearedEquipment {
-        entity: Option<EntityPredicate>,
-        item: Option<ItemPredicate>,
+        item: Option<Arc<Value>>,
+        entity: Option<Arc<Value>>,
     },
     StartedRiding(Option<EntityPredicate>),
     SummonedEntity(EntityPredicate),
-    CrafterRecipeCrafted(String),
+    /// `RecipeCraftedTrigger` for a crafter.
+    CrafterRecipeCrafted {
+        recipes: Option<Value>,
+        ingredients: Vec<Value>,
+    },
     EffectsChanged {
         effects: MobEffectsPredicate,
         source: Option<EntityPredicate>,
@@ -1722,537 +1443,6 @@ pub enum CriterionConditions {
         trigger: String,
         conditions: Value,
     },
-}
-
-#[expect(clippy::too_many_lines, reason = "converting from data enum")]
-impl From<pumpkin_data::advancement_data::AdvancementCondition> for CriterionConditions {
-    fn from(cond: pumpkin_data::advancement_data::AdvancementCondition) -> Self {
-        use pumpkin_data::advancement_data::AdvancementCondition as AC;
-        match cond {
-            AC::InventoryChanged(ic) => {
-                let items =
-                    ic.items
-                        .iter()
-                        .map(|item| ItemPredicate {
-                            items: if item.items.is_empty() && item.tag.is_none() {
-                                None
-                            } else {
-                                let mut patterns = Vec::new();
-                                if let Some(t) = item.tag {
-                                    patterns.push(format!("#{t}"));
-                                }
-                                for i in item.items {
-                                    patterns.push((*i).to_string());
-                                }
-                                Some(TagOrIdMatcher { patterns })
-                            },
-                            count: (item.count_min.is_some() || item.count_max.is_some())
-                                .then_some(IntBounds {
-                                    min: item.count_min,
-                                    max: item.count_max,
-                                }),
-                            durability: None,
-                            enchantments: item
-                                .enchantments
-                                .iter()
-                                .map(|e| EnchantmentPredicate {
-                                    enchantment: e.enchantment.to_string(),
-                                    min_level: e.min_level,
-                                })
-                                .collect(),
-                            raw: None,
-                        })
-                        .collect();
-                let slots = ic.slots.map(|s| InventorySlotsPredicate {
-                    empty: (s.empty_min.is_some() || s.empty_max.is_some()).then_some(IntBounds {
-                        min: s.empty_min,
-                        max: s.empty_max,
-                    }),
-                    full: (s.full_min.is_some() || s.full_max.is_some()).then_some(IntBounds {
-                        min: s.full_min,
-                        max: s.full_max,
-                    }),
-                    occupied: (s.occupied_min.is_some() || s.occupied_max.is_some()).then_some(
-                        IntBounds {
-                            min: s.occupied_min,
-                            max: s.occupied_max,
-                        },
-                    ),
-                });
-                Self::InventoryChanged(InventoryChangedPredicate { items, slots })
-            }
-            AC::RecipeUnlocked(r) => Self::RecipeUnlocked(RecipePredicate {
-                recipes: vec![r.to_string()],
-            }),
-            AC::RecipeCrafted(r) => Self::RecipeCrafted(RecipePredicate {
-                recipes: vec![r.to_string()],
-            }),
-            AC::PlayerGeneratesContainerLoot(lt) => {
-                Self::PlayerGeneratesContainerLoot(lt.to_string())
-            }
-            AC::ChangedDimension { from, to } => Self::ChangedDimension(DimensionPredicate {
-                from: from.map(ToString::to_string),
-                to: to.map(ToString::to_string),
-            }),
-            AC::ConsumeItem(item) => Self::ConsumeItem(ItemPredicate {
-                items: Some(TagOrIdMatcher {
-                    patterns: item.items.iter().map(ToString::to_string).collect(),
-                }),
-                count: None,
-                durability: None,
-                enchantments: Vec::new(),
-                raw: None,
-            }),
-            AC::PlacedBlock { block, item } => Self::PlacedBlock(PlacedBlockPredicate {
-                block: block.map(|b| TagOrIdMatcher {
-                    patterns: vec![b.to_string()],
-                }),
-                item: item.map(|i| ItemPredicate {
-                    items: Some(TagOrIdMatcher {
-                        patterns: vec![i.to_string()],
-                    }),
-                    count: None,
-                    durability: None,
-                    enchantments: Vec::new(),
-                    raw: None,
-                }),
-            }),
-            AC::EnterBlock(b) => Self::EnterBlock(TagOrIdMatcher {
-                patterns: vec![b.to_string()],
-            }),
-            AC::SlideDownBlock(b) => Self::SlideDownBlock(TagOrIdMatcher {
-                patterns: vec![b.to_string()],
-            }),
-            AC::PlayerKilledEntity(e) => Self::PlayerKilledEntity(KillPredicate {
-                entity: Some(from_entity_condition(&e)),
-                killing_blow: None,
-            }),
-            AC::BredAnimals(b) => Self::BredAnimals(BredAnimalsPredicate {
-                parent: b.parent.as_ref().map(from_entity_condition),
-                partner: b.partner.as_ref().map(from_entity_condition),
-                child: b.child.as_ref().map(from_entity_condition),
-            }),
-            AC::TameAnimal(e) => Self::TameAnimal(from_entity_condition(&e)),
-            AC::FilledBucket(item) => Self::FilledBucket(ItemPredicate {
-                items: Some(TagOrIdMatcher {
-                    patterns: vec![item.to_string()],
-                }),
-                count: None,
-                durability: None,
-                enchantments: Vec::new(),
-                raw: None,
-            }),
-            AC::FishingRodHooked(item) => Self::FishingRodHooked(FishingRodHookedPredicate {
-                rod: None,
-                entity: None,
-                item: Some(ItemPredicate {
-                    items: Some(TagOrIdMatcher {
-                        patterns: item.items.iter().map(ToString::to_string).collect(),
-                    }),
-                    count: None,
-                    durability: None,
-                    enchantments: Vec::new(),
-                    raw: None,
-                }),
-            }),
-            AC::UsingItem { item, looking_at } => Self::UsingItem {
-                item: ItemPredicate {
-                    items: (!item.items.is_empty() || item.tag.is_some()).then_some(
-                        TagOrIdMatcher {
-                            patterns: item
-                                .items
-                                .iter()
-                                .map(ToString::to_string)
-                                .chain(item.tag.map(|t| {
-                                    if t.starts_with('#') {
-                                        t.to_string()
-                                    } else {
-                                        format!("#{t}")
-                                    }
-                                }))
-                                .collect(),
-                        },
-                    ),
-                    count: None,
-                    durability: None,
-                    enchantments: Vec::new(),
-                    raw: None,
-                },
-                looking_at: looking_at.map(|l| TagOrIdMatcher {
-                    patterns: vec![l.to_string()],
-                }),
-            },
-            AC::UsedTotem(item) => Self::UsedTotem(ItemPredicate {
-                items: Some(TagOrIdMatcher {
-                    patterns: item.items.iter().map(ToString::to_string).collect(),
-                }),
-                count: None,
-                durability: None,
-                enchantments: Vec::new(),
-                raw: None,
-            }),
-            AC::EntityHurtPlayer(d) => Self::EntityHurtPlayer(DamagePredicate {
-                blocked: d.blocked,
-                deflector: d.is_projectile,
-                is_mace_smash: d.is_mace_smash,
-                direct_entity: d.direct_entity.map(ToString::to_string),
-                dealt: d.dealt_min.map(|min| FloatBounds {
-                    min: Some(min),
-                    max: None,
-                }),
-                taken: d.taken_min.map(|min| FloatBounds {
-                    min: Some(min),
-                    max: None,
-                }),
-            }),
-            AC::PlayerHurtEntity(d) => Self::PlayerHurtEntity(DamagePredicate {
-                blocked: d.blocked,
-                deflector: d.is_projectile,
-                is_mace_smash: d.is_mace_smash,
-                direct_entity: d.direct_entity.map(ToString::to_string),
-                dealt: d.dealt_min.map(|min| FloatBounds {
-                    min: Some(min),
-                    max: None,
-                }),
-                taken: d.taken_min.map(|min| FloatBounds {
-                    min: Some(min),
-                    max: None,
-                }),
-            }),
-            AC::TargetHit(th) => Self::TargetHit(TargetHitPredicate {
-                signal_strength: th.signal_strength.map(|sig| IntBounds {
-                    min: Some(i64::from(sig)),
-                    max: None,
-                }),
-                distance: th.distance_min.map(|dist| FloatBounds {
-                    min: Some(dist),
-                    max: None,
-                }),
-            }),
-            AC::ConstructBeacon(b) => Self::ConstructBeacon(BeaconPredicate {
-                level: b.level_min.map(|lvl| IntBounds {
-                    min: Some(i64::from(lvl)),
-                    max: None,
-                }),
-            }),
-            AC::AllayDropItemOnBlock(c) => {
-                Self::AllayDropItemOnBlock(from_item_used_on_block_condition(c))
-            }
-            AC::ThrownItemPickedUpByPlayer(e) => Self::ThrownItemPickedUpByPlayer {
-                item: None,
-                entity: Some(from_entity_condition(&e)),
-            },
-            AC::ItemUsedOnBlock(c) => Self::ItemUsedOnBlock(from_item_used_on_block_condition(c)),
-            AC::Location(l) => Self::Location(LocationPredicate {
-                x: None,
-                y: None,
-                z: None,
-                biome: l.biome.map(|b| TagOrIdMatcher {
-                    patterns: vec![b.to_string()],
-                }),
-                dimension: l.dimension.map(ToString::to_string),
-                block: l.block.map(|b| TagOrIdMatcher {
-                    patterns: vec![b.to_string()],
-                }),
-                can_see_sky: l.can_see_sky,
-                smokey: l.smokey,
-                structure: l.structure.map(ToString::to_string),
-                stepping_on: l.stepping_on.map(|b| TagOrIdMatcher {
-                    patterns: vec![b.to_string()],
-                }),
-                feet_item: l.feet_item.map(|f| TagOrIdMatcher {
-                    patterns: vec![f.to_string()],
-                }),
-            }),
-            AC::KilledByArrow => Self::KilledByArrow(KilledByArrowPredicate::default()),
-            AC::SleptInBed => Self::SleptInBed,
-            AC::EntityKilledPlayer => Self::EntityKilledPlayer(KillPredicate::default()),
-            AC::UsedEnderEye => Self::UsedEnderEye,
-            AC::CuredZombieVillager => Self::CuredZombieVillager,
-            AC::VillagerTrade => Self::VillagerTrade,
-            AC::EnchantedItem => Self::EnchantedItem,
-            AC::BrewedPotion => Self::BrewedPotion,
-            AC::ItemDurabilityChanged { item, vehicle_type } => Self::ItemDurabilityChanged {
-                item: ItemPredicate {
-                    items: (!item.items.is_empty() || item.tag.is_some()).then_some(
-                        TagOrIdMatcher {
-                            patterns: item
-                                .items
-                                .iter()
-                                .map(ToString::to_string)
-                                .chain(item.tag.map(|t| {
-                                    if t.starts_with('#') {
-                                        t.to_string()
-                                    } else {
-                                        format!("#{t}")
-                                    }
-                                }))
-                                .collect(),
-                        },
-                    ),
-                    count: None,
-                    durability: None,
-                    enchantments: Vec::new(),
-                    raw: None,
-                },
-                vehicle_type: vehicle_type.map(|v| TagOrIdMatcher {
-                    patterns: vec![v.to_string()],
-                }),
-                durability: None,
-                delta: None,
-            },
-            AC::Levitation { distance_y_min } => Self::Levitation {
-                distance: distance_y_min.map(DistancePredicate::min_y),
-                duration: None,
-            },
-            // The only vanilla user is `fall_from_world_height`: from y >= 319 to y <= -59.
-            AC::FallFromHeight { distance_y_min } => Self::FallFromHeight {
-                start_position: Some(Arc::new(
-                    serde_json::json!({"position": {"y": {"min": 319.0}}}),
-                )),
-                distance: distance_y_min.map(DistancePredicate::min_y),
-                end_y_max: Some(-59.0),
-            },
-            AC::FallAfterExplosion {
-                distance_y_min,
-                cause_entity,
-            } => Self::FallAfterExplosion {
-                start_position: None,
-                distance: distance_y_min.map(DistancePredicate::min_y),
-                cause_entity: cause_entity.map(ToString::to_string),
-            },
-            AC::NetherTravel {
-                distance_horizontal_min,
-            } => Self::NetherTravel {
-                start_position: None,
-                distance: distance_horizontal_min.map(DistancePredicate::min_horizontal),
-            },
-            AC::RideEntityInLava {
-                distance_horizontal_min,
-                dimension,
-                vehicle_type,
-            } => Self::RideEntityInLava {
-                start_position: None,
-                distance: distance_horizontal_min.map(DistancePredicate::min_horizontal),
-                dimension: dimension.map(ToString::to_string),
-                vehicle_type: vehicle_type.map(|v| TagOrIdMatcher {
-                    patterns: vec![v.to_string()],
-                }),
-            },
-            AC::ShotCrossbow(item) => Self::ShotCrossbow(ItemPredicate {
-                items: Some(TagOrIdMatcher {
-                    patterns: item.items.iter().map(ToString::to_string).collect(),
-                }),
-                count: None,
-                durability: None,
-                enchantments: Vec::new(),
-                raw: None,
-            }),
-            AC::AvoidVibration => Self::AvoidVibration,
-            AC::BeeNestDestroyed {
-                block,
-                num_bees_inside,
-            } => Self::BeeNestDestroyed {
-                block: block.map(ToString::to_string),
-                item: None,
-                num_bees_inside: num_bees_inside.map(|count| IntBounds {
-                    min: Some(i64::from(count)),
-                    max: None,
-                }),
-            },
-            AC::ChanneledLightning { victim_type } => Self::ChanneledLightning {
-                victim_type: victim_type.map(ToString::to_string),
-            },
-            AC::LightningStrike {
-                bystander_type,
-                blocks_set_on_fire,
-                distance_max,
-            } => Self::LightningStrike {
-                bystander_type: bystander_type.map(ToString::to_string),
-                blocks_set_on_fire,
-                distance_max,
-            },
-            AC::KillMobNearSculkCatalyst => {
-                Self::KillMobNearSculkCatalyst(KillPredicate::default())
-            }
-            AC::HeroOfTheVillage => Self::HeroOfTheVillage,
-            AC::PlayerInteractedWithEntity {
-                entity,
-                item,
-                player,
-            } => Self::PlayerInteractedWithEntity {
-                entity: entity.as_ref().map(from_entity_condition),
-                item: item.as_ref().map(from_item_condition),
-                player: player.as_ref().map(from_entity_condition),
-            },
-            AC::ThrownItemPickedUpByEntity {
-                entity,
-                item,
-                player,
-            } => Self::ThrownItemPickedUpByEntity {
-                entity: entity.as_ref().map(from_entity_condition),
-                item: item.as_ref().map(from_item_condition),
-                player: player.as_ref().map(from_entity_condition),
-            },
-            AC::PlayerShearedEquipment { entity, item } => Self::PlayerShearedEquipment {
-                entity: entity.as_ref().map(from_entity_condition),
-                item: item.as_ref().map(from_item_condition),
-            },
-            AC::StartedRiding(p) => Self::StartedRiding(p.as_ref().map(from_entity_condition)),
-            AC::SummonedEntity(e) => Self::SummonedEntity(from_entity_condition(&e)),
-            AC::CrafterRecipeCrafted(r) => Self::CrafterRecipeCrafted(r.to_string()),
-            AC::EffectsChanged { effects, source } => Self::EffectsChanged {
-                effects: MobEffectsPredicate {
-                    effects: effects
-                        .iter()
-                        .map(|effect| MobEffectPredicate {
-                            effect: effect.effect.to_string(),
-                            amplifier: int_bounds(effect.amplifier_min, effect.amplifier_max),
-                            duration: int_bounds(effect.duration_min, effect.duration_max),
-                            ambient: effect.ambient,
-                            visible: effect.visible,
-                        })
-                        .collect(),
-                },
-                source: source.as_ref().map(from_entity_condition),
-            },
-            AC::SpearMobs { count } => Self::SpearMobs { count },
-            AC::Impossible => Self::Impossible,
-            AC::Empty | AC::Tick => Self::Tick,
-            AC::Custom(raw) => Self::parse("", raw),
-        }
-    }
-}
-
-fn int_bounds(min: Option<i32>, max: Option<i32>) -> Option<IntBounds> {
-    (min.is_some() || max.is_some()).then_some(IntBounds {
-        min: min.map(i64::from),
-        max: max.map(i64::from),
-    })
-}
-
-fn from_entity_condition(e: &pumpkin_data::advancement_data::EntityCondition) -> EntityPredicate {
-    let mut patterns = Vec::new();
-    if let Some(t) = e.entity_type {
-        patterns.push(t.to_string());
-    }
-    if let Some(t) = e.tag {
-        let tag_str = if t.starts_with('#') {
-            t.to_string()
-        } else {
-            format!("#{t}")
-        };
-        patterns.push(tag_str);
-    }
-    let mut vpatterns = Vec::new();
-    if let Some(vt) = e.vehicle_type {
-        vpatterns.push(vt.to_string());
-    }
-    if let Some(vt) = e.vehicle_tag {
-        let tag_str = if vt.starts_with('#') {
-            vt.to_string()
-        } else {
-            format!("#{vt}")
-        };
-        vpatterns.push(tag_str);
-    }
-    let passenger_type = e.passenger_type.map(|pt| TagOrIdMatcher {
-        patterns: vec![pt.to_string()],
-    });
-    let looking_at = e.looking_at.map(|l| TagOrIdMatcher {
-        patterns: vec![l.to_string()],
-    });
-    let feet_item = e.feet_item.map(|f| TagOrIdMatcher {
-        patterns: vec![f.to_string()],
-    });
-
-    EntityPredicate {
-        entity_type: (!patterns.is_empty()).then_some(TagOrIdMatcher { patterns }),
-        distance_horizontal: float_bounds(e.distance_horizontal_min, e.distance_horizontal_max),
-        distance_absolute: float_bounds(e.distance_absolute_min, e.distance_absolute_max),
-        is_baby: e.is_baby,
-        vehicle_type: (!vpatterns.is_empty()).then_some(TagOrIdMatcher {
-            patterns: vpatterns,
-        }),
-        passenger_type,
-        stepping_on: e.stepping_on.map(ToString::to_string),
-        looking_at,
-        feet_item,
-        safe_armor_disallowed: e.safe_armor_disallowed,
-        all_of: Vec::new(),
-        any_of: None,
-        raw: None,
-    }
-}
-
-fn float_bounds(min: Option<f64>, max: Option<f64>) -> Option<FloatBounds> {
-    (min.is_some() || max.is_some()).then_some(FloatBounds { min, max })
-}
-
-fn from_item_used_on_block_condition(
-    c: &pumpkin_data::advancement_data::ItemUsedOnBlockCondition,
-) -> ItemUsedOnBlockPredicate {
-    let mut block_patterns: Vec<String> = c.blocks.iter().map(ToString::to_string).collect();
-    if let Some(tag) = c.block_tag {
-        let tag_str = if tag.starts_with('#') {
-            tag.to_string()
-        } else {
-            format!("#{tag}")
-        };
-        block_patterns.push(tag_str);
-    }
-    let mut item_patterns: Vec<String> = c.items.iter().map(ToString::to_string).collect();
-    if let Some(tag) = c.item_tag {
-        let tag_str = if tag.starts_with('#') {
-            tag.to_string()
-        } else {
-            format!("#{tag}")
-        };
-        item_patterns.push(tag_str);
-    }
-    ItemUsedOnBlockPredicate {
-        blocks: (!block_patterns.is_empty()).then_some(TagOrIdMatcher {
-            patterns: block_patterns,
-        }),
-        items: (!item_patterns.is_empty()).then_some(TagOrIdMatcher {
-            patterns: item_patterns,
-        }),
-        state_key: c.state_key.map(ToString::to_string),
-        state_value: c.state_value.map(ToString::to_string),
-        smokey: c.smokey,
-        biome: c.biome.map(ToString::to_string),
-    }
-}
-
-fn from_item_condition(i: &pumpkin_data::advancement_data::ItemCondition) -> ItemPredicate {
-    let mut patterns: Vec<String> = i.items.iter().map(ToString::to_string).collect();
-    if let Some(t) = i.tag {
-        let tag_str = if t.starts_with('#') {
-            t.to_string()
-        } else {
-            format!("#{t}")
-        };
-        patterns.push(tag_str);
-    }
-    ItemPredicate {
-        items: if patterns.is_empty() {
-            None
-        } else {
-            Some(TagOrIdMatcher { patterns })
-        },
-        count: (i.count_min.is_some() || i.count_max.is_some()).then_some(IntBounds {
-            min: i.count_min,
-            max: i.count_max,
-        }),
-        durability: (i.durability_min.is_some() || i.durability_max.is_some()).then_some(
-            IntBounds {
-                min: i.durability_min,
-                max: i.durability_max,
-            },
-        ),
-        enchantments: Vec::new(),
-        raw: None,
-    }
 }
 
 /// Vanilla `ContextAwarePredicate.matches` with `EntityPredicate.createContext`.
@@ -2275,15 +1465,111 @@ pub fn matches_context_aware(
         is_thundering: Some(world.is_thundering()),
         ..Default::default()
     };
+    test_conditions(condition, &params)
+}
+
+/// A vanilla `ContextAwarePredicate` (one condition or a list) tested in `params`.
+fn test_conditions(
+    condition: &Value,
+    params: &crate::world::loot::LootContextParameters<'_>,
+) -> bool {
     let test = |condition: &Value| match condition {
         // A reference to a predicate file.
-        Value::String(name) => crate::world::loot::evaluate_predicate(name, &params),
-        condition => crate::world::loot::evaluate_predicate_value(condition, &params),
+        Value::String(name) => crate::world::loot::evaluate_predicate(name, params),
+        condition => crate::world::loot::evaluate_predicate_value(condition, params),
     };
     match condition {
         Value::Array(conditions) => conditions.iter().all(test),
         condition => test(condition),
     }
+}
+
+/// Vanilla `ItemUsedOnLocationTrigger.trigger`: the `location` conditions with the player as
+/// `this`, the block's center as origin, its state and the tool.
+#[must_use]
+pub fn matches_location_context(
+    condition: &Value,
+    player: &dyn EntityBase,
+    pos: &pumpkin_util::math::position::BlockPos,
+    tool: Option<&pumpkin_data::item_stack::ItemStack>,
+) -> bool {
+    let world = player.get_entity().world.load_full();
+    let params = crate::world::loot::LootContextParameters {
+        world: Some(&world),
+        this_entity: Some(player),
+        position: Some(pos.to_centered_f64()),
+        block_state: Some(world.get_block_state(pos)),
+        tool: tool.cloned(),
+        world_time: world.get_time_of_day() as u64,
+        is_raining: Some(world.is_raining()),
+        is_thundering: Some(world.is_thundering()),
+        ..Default::default()
+    };
+    test_conditions(condition, &params)
+}
+
+/// A vanilla `HolderSet` given as an id, a `#tag` or a list of ids.
+#[must_use]
+pub fn holder_set_matches(set: &Value, registry: RegistryKey, id: &str) -> bool {
+    match set {
+        Value::String(expected) => matches_tag_or_id(registry, expected, id),
+        Value::Array(entries) => entries
+            .iter()
+            .filter_map(Value::as_str)
+            .any(|expected| matches_tag_or_id(registry, expected, id)),
+        _ => false,
+    }
+}
+
+/// A holder set of a registry without tags here (recipes, loot tables).
+#[must_use]
+pub fn id_set_matches(set: &Value, id: &str) -> bool {
+    match set {
+        Value::String(expected) => matches_id(expected, id),
+        Value::Array(entries) => entries
+            .iter()
+            .filter_map(Value::as_str)
+            .any(|expected| matches_id(expected, id)),
+        _ => false,
+    }
+}
+
+/// Vanilla `DamagePredicate.matches(player, source, dealt, taken, blocked)`.
+#[must_use]
+pub fn damage_matches(
+    damage: &Value,
+    info: &crate::entity::player::advancement::trigger::HurtInfo,
+    player: &dyn EntityBase,
+) -> bool {
+    let world = player.get_entity().world.load_full();
+    let origin = player.get_entity().pos.load();
+    let attacker = info.attacker.as_ref().map(|entity| entity.0.as_ref());
+    let direct = info.direct.as_ref().map(|entity| entity.0.as_ref());
+    damage
+        .get("dealt")
+        .and_then(FloatBounds::from_value)
+        .is_none_or(|bounds| bounds.matches(f64::from(info.dealt)))
+        && damage
+            .get("taken")
+            .and_then(FloatBounds::from_value)
+            .is_none_or(|bounds| bounds.matches(f64::from(info.taken)))
+        && damage.get("source_entity").is_none_or(|predicate| {
+            crate::world::loot::entity_predicate_matches(predicate, attacker, &world, origin)
+        })
+        && damage
+            .get("blocked")
+            .and_then(Value::as_bool)
+            .is_none_or(|blocked| blocked == info.blocked)
+        && damage.get("type").is_none_or(|predicate| {
+            crate::world::loot::damage_source_predicate_matches(
+                predicate,
+                &world,
+                origin,
+                info.damage_type,
+                direct,
+                attacker,
+            )
+        })
 }
 
 /// A criterion's entity condition under `key`, keeping the datapack's JSON for live entities.
@@ -2589,6 +1875,19 @@ fn parse_item_pred(val: &Value) -> ItemPredicate {
         .map_or_else(ItemPredicate::default, ItemPredicate::from_value)
 }
 
+/// A criterion field kept as the datapack wrote it.
+fn field(val: &Value, key: &str) -> Option<Arc<Value>> {
+    val.get(key).cloned().map(Arc::new)
+}
+
+/// A list field of a criterion (a missing one is empty).
+fn list(val: &Value, key: &str) -> Vec<Value> {
+    val.get(key)
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default()
+}
+
 impl CriterionConditions {
     #[must_use]
     #[expect(clippy::too_many_lines)]
@@ -2612,22 +1911,14 @@ impl CriterionConditions {
             "minecraft:slept_in_bed" => Self::SleptInBed,
             "minecraft:consume_item" => Self::ConsumeItem(parse_item_pred(&val)),
             "minecraft:placed_block" => Self::PlacedBlock(PlacedBlockPredicate::from_value(&val)),
-            "minecraft:enter_block" => {
-                let block = val
-                    .get("blocks")
-                    .or_else(|| val.get("block"))
-                    .and_then(TagOrIdMatcher::from_value)
-                    .unwrap_or_default();
-                Self::EnterBlock(block)
-            }
-            "minecraft:slide_down_block" => {
-                let block = val
-                    .get("blocks")
-                    .or_else(|| val.get("block"))
-                    .and_then(TagOrIdMatcher::from_value)
-                    .unwrap_or_default();
-                Self::SlideDownBlock(block)
-            }
+            "minecraft:enter_block" => Self::EnterBlock {
+                blocks: val.get("blocks").cloned(),
+                state: val.get("state").cloned(),
+            },
+            "minecraft:slide_down_block" => Self::SlideDownBlock {
+                blocks: val.get("blocks").cloned(),
+                state: val.get("state").cloned(),
+            },
             "minecraft:fishing_rod_hooked" => {
                 Self::FishingRodHooked(FishingRodHookedPredicate::from_value(&val))
             }
@@ -2648,31 +1939,37 @@ impl CriterionConditions {
                 }
             }
             "minecraft:used_totem" => Self::UsedTotem(parse_item_pred(&val)),
-            "minecraft:entity_hurt_player" => {
-                Self::EntityHurtPlayer(DamagePredicate::from_value(&val))
-            }
+            "minecraft:entity_hurt_player" => Self::EntityHurtPlayer {
+                damage: field(&val, "damage"),
+            },
             "minecraft:entity_killed_player" => {
                 Self::EntityKilledPlayer(KillPredicate::from_value(&val))
             }
-            "minecraft:player_hurt_entity" => {
-                Self::PlayerHurtEntity(DamagePredicate::from_value(&val))
-            }
+            "minecraft:player_hurt_entity" => Self::PlayerHurtEntity {
+                damage: field(&val, "damage"),
+                entity: field(&val, "entity"),
+            },
             "minecraft:bred_animals" => Self::BredAnimals(BredAnimalsPredicate::from_value(&val)),
-            "minecraft:used_ender_eye" => Self::UsedEnderEye,
-            "minecraft:item_used_on_block" => {
-                Self::ItemUsedOnBlock(ItemUsedOnBlockPredicate::from_value(&val))
-            }
-            "minecraft:default_block_use" => {
-                Self::DefaultBlockUse(ItemUsedOnBlockPredicate::from_value(&val))
-            }
-            "minecraft:any_block_use" => {
-                Self::AnyBlockUse(ItemUsedOnBlockPredicate::from_value(&val))
-            }
-            "minecraft:target_hit" => Self::TargetHit(TargetHitPredicate::from_value(&val)),
-            "minecraft:cured_zombie_villager" => Self::CuredZombieVillager,
-            "minecraft:villager_trade" => Self::VillagerTrade,
+            "minecraft:used_ender_eye" => Self::UsedEnderEye {
+                distance: val.get("distance").and_then(FloatBounds::from_value),
+            },
+            "minecraft:item_used_on_block" => Self::ItemUsedOnBlock(field(&val, "location")),
+            "minecraft:default_block_use" => Self::DefaultBlockUse(field(&val, "location")),
+            "minecraft:any_block_use" => Self::AnyBlockUse(field(&val, "location")),
+            "minecraft:target_hit" => Self::TargetHit {
+                signal_strength: val.get("signal_strength").and_then(IntBounds::from_value),
+                projectile: field(&val, "projectile"),
+            },
+            "minecraft:cured_zombie_villager" => Self::CuredZombieVillager {
+                zombie: field(&val, "zombie"),
+                villager: field(&val, "villager"),
+            },
+            "minecraft:villager_trade" => Self::VillagerTrade {
+                villager: field(&val, "villager"),
+                item: field(&val, "item"),
+            },
             "minecraft:allay_drop_item_on_block" => {
-                Self::AllayDropItemOnBlock(ItemUsedOnBlockPredicate::from_value(&val))
+                Self::AllayDropItemOnBlock(field(&val, "location"))
             }
             "minecraft:thrown_item_picked_up_by_player" => Self::ThrownItemPickedUpByPlayer {
                 item: val.get("item").cloned().map(Arc::new),
@@ -2682,16 +1979,21 @@ impl CriterionConditions {
             "minecraft:construct_beacon" => {
                 Self::ConstructBeacon(BeaconPredicate::from_value(&val))
             }
-            "minecraft:recipe_crafted" => Self::RecipeCrafted(RecipePredicate::from_value(&val)),
+            "minecraft:recipe_crafted" => Self::RecipeCrafted {
+                recipes: val.get("recipes").cloned(),
+                ingredients: list(&val, "ingredients"),
+            },
             "minecraft:recipe_unlocked" => Self::RecipeUnlocked(RecipePredicate::from_value(&val)),
             "minecraft:player_generates_container_loot" => Self::PlayerGeneratesContainerLoot(
-                val.get("loot_tables")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string(),
+                val.get("loot_tables").cloned().unwrap_or(Value::Null),
             ),
-            "minecraft:enchanted_item" => Self::EnchantedItem,
-            "minecraft:brewed_potion" => Self::BrewedPotion,
+            "minecraft:enchanted_item" => Self::EnchantedItem {
+                item: field(&val, "item"),
+                levels: val.get("levels").and_then(IntBounds::from_value),
+            },
+            "minecraft:brewed_potion" => Self::BrewedPotion {
+                potion: val.get("potion").cloned(),
+            },
             "minecraft:item_durability_changed" => {
                 let vehicle_type = val
                     .get("player")
@@ -2723,16 +2025,7 @@ impl CriterionConditions {
             "minecraft:fall_after_explosion" => Self::FallAfterExplosion {
                 start_position: val.get("start_position").cloned().map(Arc::new),
                 distance: val.get("distance").and_then(DistancePredicate::from_value),
-                cause_entity: val
-                    .get("cause")
-                    .and_then(|c| c.get("predicate").or(Some(c)))
-                    .and_then(|p| {
-                        p.get("minecraft:entity_type")
-                            .or_else(|| p.get("entity_type"))
-                            .or_else(|| p.get("type"))
-                    })
-                    .and_then(|v| v.as_str())
-                    .map(ToString::to_string),
+                cause: field(&val, "cause"),
             },
             "minecraft:nether_travel" => Self::NetherTravel {
                 start_position: val.get("start_position").cloned().map(Arc::new),
@@ -2771,86 +2064,42 @@ impl CriterionConditions {
             "minecraft:shot_crossbow" => Self::ShotCrossbow(parse_item_pred(&val)),
             "minecraft:avoid_vibration" => Self::AvoidVibration,
             "minecraft:bee_nest_destroyed" => Self::BeeNestDestroyed {
-                block: val
-                    .get("block")
-                    .or_else(|| val.get("blocks"))
-                    .and_then(|v| v.as_str())
-                    .map(ToString::to_string),
-                item: val.get("item").cloned().map(Arc::new),
+                blocks: val.get("blocks").cloned(),
+                state: val.get("state").cloned(),
+                item: field(&val, "item"),
                 num_bees_inside: val.get("num_bees_inside").and_then(IntBounds::from_value),
             },
             "minecraft:channeled_lightning" => Self::ChanneledLightning {
-                victim_type: val
-                    .get("victims")
-                    .and_then(|v| v.as_array())
-                    .and_then(|a| a.first())
-                    .and_then(|e| e.get("predicate"))
-                    .and_then(|p| {
-                        p.get("minecraft:entity_type")
-                            .or_else(|| p.get("entity_type"))
-                    })
-                    .and_then(|v| v.as_str())
-                    .map(ToString::to_string),
+                victims: list(&val, "victims"),
             },
-            "minecraft:lightning_strike" => {
-                let bystander_type = val
-                    .get("bystander")
-                    .and_then(|b| b.get("predicate"))
-                    .and_then(|p| {
-                        p.get("minecraft:entity_type")
-                            .or_else(|| p.get("entity_type"))
-                    })
-                    .and_then(Value::as_str)
-                    .map(ToString::to_string);
-                let blocks_set_on_fire = val
-                    .get("lightning")
-                    .and_then(|l| l.get("predicate"))
-                    .and_then(|p| p.get("minecraft:type_specific/lightning"))
-                    .and_then(|t| t.get("blocks_set_on_fire"))
-                    .and_then(Value::as_i64)
-                    .map(|v| v as i32);
-                let distance_max = val
-                    .get("lightning")
-                    .and_then(|l| l.get("predicate"))
-                    .and_then(|p| p.get("minecraft:distance"))
-                    .and_then(|d| d.get("absolute"))
-                    .and_then(|a| a.get("max"))
-                    .and_then(Value::as_f64);
-                Self::LightningStrike {
-                    bystander_type,
-                    blocks_set_on_fire,
-                    distance_max,
-                }
-            }
+            "minecraft:lightning_strike" => Self::LightningStrike {
+                lightning: field(&val, "lightning"),
+                bystander: field(&val, "bystander"),
+            },
             "minecraft:kill_mob_near_sculk_catalyst" => {
                 Self::KillMobNearSculkCatalyst(KillPredicate::from_value(&val))
             }
             "minecraft:hero_of_the_village" => Self::HeroOfTheVillage,
             "minecraft:raid_omen" => Self::RaidOmen,
             "minecraft:player_interacted_with_entity" => Self::PlayerInteractedWithEntity {
-                entity: val.get("entity").map(parse_entity_pred),
-                item: val.get("item").map(ItemPredicate::from_value),
-                player: None,
+                item: field(&val, "item"),
+                entity: field(&val, "entity"),
             },
             "minecraft:thrown_item_picked_up_by_entity" => Self::ThrownItemPickedUpByEntity {
-                entity: val.get("entity").map(parse_entity_pred),
-                item: val.get("item").map(ItemPredicate::from_value),
-                player: None,
+                item: field(&val, "item"),
+                entity: field(&val, "entity"),
             },
             "minecraft:player_sheared_equipment" => Self::PlayerShearedEquipment {
-                entity: val.get("entity").map(parse_entity_pred),
-                item: val.get("item").map(ItemPredicate::from_value),
+                item: field(&val, "item"),
+                entity: field(&val, "entity"),
             },
             // A player trigger: all of it is the `player` condition.
             "minecraft:started_riding" => Self::StartedRiding(None),
             "minecraft:summoned_entity" => Self::SummonedEntity(parse_entity_criterion(&val)),
-            "minecraft:crafter_recipe_crafted" => Self::CrafterRecipeCrafted(
-                val.get("recipes")
-                    .or_else(|| val.get("recipe"))
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string(),
-            ),
+            "minecraft:crafter_recipe_crafted" => Self::CrafterRecipeCrafted {
+                recipes: val.get("recipes").cloned(),
+                ingredients: list(&val, "ingredients"),
+            },
             "minecraft:effects_changed" => Self::EffectsChanged {
                 effects: MobEffectsPredicate::from_value(
                     val.get("effects").unwrap_or(&Value::Null),
@@ -2944,17 +2193,6 @@ pub fn matches_entity_condition(
     EntityPredicate::from_value(pred_val).matches(target_type, distance, is_baby)
 }
 
-/// Evaluates conditions for `minecraft:entity_hurt_player` and `minecraft:player_hurt_entity`.
-#[must_use]
-pub fn matches_damage_condition(
-    cond: &Value,
-    is_blocked: bool,
-    is_deflector: bool,
-    damage: Option<f64>,
-) -> bool {
-    DamagePredicate::from_value(cond).matches(is_blocked, is_deflector, damage)
-}
-
 /// Evaluates conditions for `minecraft:placed_block` and `minecraft:item_used_on_block`.
 #[must_use]
 pub fn matches_placed_block_condition(cond: &Value, block_id: &str, item_id: Option<&str>) -> bool {
@@ -2979,22 +2217,10 @@ pub fn matches_item_condition(cond: &Value, item_key: &str) -> bool {
     ItemPredicate::from_value(cond).matches(item_key, 1, &[])
 }
 
-/// Evaluates conditions for `minecraft:target_hit`.
-#[must_use]
-pub fn matches_target_hit_condition(cond: &Value, signal: i32, distance: Option<f64>) -> bool {
-    TargetHitPredicate::from_value(cond).matches(signal, distance)
-}
-
 /// Evaluates conditions for `minecraft:construct_beacon`.
 #[must_use]
 pub fn matches_beacon_condition(cond: &Value, level: i32) -> bool {
     BeaconPredicate::from_value(cond).matches(level)
-}
-
-/// Evaluates conditions for `minecraft:enter_block` and `minecraft:slide_down_block`.
-#[must_use]
-pub fn matches_enter_block_condition(cond: &Value, block_id: &str) -> bool {
-    TagOrIdMatcher::from_value(cond).is_none_or(|m| m.matches(RegistryKey::Block, block_id))
 }
 
 #[cfg(test)]
@@ -3115,23 +2341,6 @@ mod tests {
     }
 
     #[test]
-    fn matches_damage_condition_works() {
-        let cond = json!({
-            "damage": {
-                "blocked": true,
-                "type": {
-                    "tags": [
-                        {"id": "#minecraft:is_projectile", "expected": true}
-                    ]
-                }
-            }
-        });
-        assert!(matches_damage_condition(&cond, true, true, None));
-        assert!(!matches_damage_condition(&cond, false, true, None));
-        assert!(!matches_damage_condition(&cond, true, false, None));
-    }
-
-    #[test]
     fn location_structure_condition_does_not_match_everywhere() {
         for structures in [json!("minecraft:fortress"), json!(["minecraft:fortress"])] {
             let predicate = LocationPredicate::from_value(&json!({
@@ -3175,56 +2384,6 @@ mod tests {
                 assert!(!pred.matches(&inv_wood, 0, 35, 1));
             }
             _ => panic!("Expected InventoryChanged variant"),
-        }
-    }
-
-    #[test]
-    fn item_used_on_block_complex_predicate() {
-        let cond = CriterionConditions::parse(
-            "minecraft:item_used_on_block",
-            r#"{
-                "location": {
-                    "type": "minecraft:all_of",
-                    "terms": [
-                        {
-                            "type": "minecraft:location_check",
-                            "predicate": {
-                                "block": { "blocks": "minecraft:copper_bulb", "state": { "lit": "true" } }
-                            }
-                        },
-                        {
-                            "type": "minecraft:match_tool",
-                            "predicate": { "items": "minecraft:redstone_torch" }
-                        }
-                    ]
-                }
-            }"#,
-        );
-        match &cond {
-            CriterionConditions::ItemUsedOnBlock(pred) => {
-                assert!(pred.matches(
-                    "minecraft:copper_bulb",
-                    "minecraft:redstone_torch",
-                    Some(("lit", "true")),
-                    None,
-                    None
-                ));
-                assert!(!pred.matches(
-                    "minecraft:copper_bulb",
-                    "minecraft:redstone_torch",
-                    Some(("lit", "false")),
-                    None,
-                    None
-                ));
-                assert!(!pred.matches(
-                    "minecraft:tuff",
-                    "minecraft:redstone_torch",
-                    Some(("lit", "true")),
-                    None,
-                    None
-                ));
-            }
-            _ => panic!("Expected ItemUsedOnBlock variant"),
         }
     }
 
@@ -3373,81 +2532,5 @@ mod tests {
         assert!(any_of.matches("minecraft:dolphin", None, None));
         assert!(any_of.matches("minecraft:bee", None, None));
         assert!(!any_of.matches("minecraft:pufferfish", None, None));
-    }
-
-    #[test]
-    fn distract_piglin_safe_armor_predicate() {
-        let cond = CriterionConditions::parse(
-            "minecraft:player_interacted_with_entity",
-            r##"{
-                "entity": {
-                    "predicate": {
-                        "type": "minecraft:piglin",
-                        "flags": { "is_baby": false }
-                    }
-                },
-                "item": { "items": "minecraft:gold_ingot" },
-                "player": {
-                    "type": "minecraft:inverted",
-                    "term": {
-                        "type": "minecraft:any_of",
-                        "terms": [
-                            {
-                                "type": "minecraft:entity_properties",
-                                "predicate": {
-                                    "equipment": { "head": { "items": "#minecraft:piglin_safe_armor" } }
-                                }
-                            }
-                        ]
-                    }
-                }
-            }"##,
-        );
-        match &cond {
-            CriterionConditions::PlayerInteractedWithEntity {
-                entity,
-                item,
-                player,
-            } => {
-                assert!(
-                    entity
-                        .as_ref()
-                        .unwrap()
-                        .matches("minecraft:piglin", None, Some(false))
-                );
-                assert!(
-                    !entity
-                        .as_ref()
-                        .unwrap()
-                        .matches("minecraft:piglin", None, Some(true))
-                );
-                assert!(
-                    item.as_ref()
-                        .unwrap()
-                        .matches("minecraft:gold_ingot", 1, &[])
-                );
-                // Left to the generic `player` check of the listener.
-                assert!(player.is_none());
-            }
-            _ => panic!("Expected PlayerInteractedWithEntity variant"),
-        }
-
-        // The typed reading of a condition list (the trigger leaves `player` to the generic
-        // check of the listener).
-        let player = parse_entity_pred(
-            &serde_json::from_str::<Value>(
-                r##"[
-                    { "condition": "minecraft:entity_properties", "entity": "this",
-                      "predicate": { "flags": { "is_baby": false } } },
-                    { "condition": "minecraft:inverted", "term": {
-                        "condition": "minecraft:entity_properties", "entity": "this",
-                        "predicate": { "equipment": { "head": { "items": "#minecraft:piglin_safe_armor" } } }
-                    } }
-                ]"##,
-            )
-            .expect("valid json"),
-        );
-        assert_eq!(player.safe_armor_disallowed, None);
-        assert!(player.disallows_safe_armor());
     }
 }

@@ -45,22 +45,23 @@ impl BlockBehaviour for TargetBlock {
     }
 
     fn on_projectile_hit(&self, args: OnProjectileHitArgs<'_>) {
-        if let Some(player) = args
+        let owner = args
             .projectile
             .get_projectile_owner()
-            .and_then(|owner| owner.get_player(args.world))
-        {
+            .and_then(|owner| owner.get_player(args.world));
+        if let Some(player) = &owner {
             player.increment_stat(
                 pumpkin_data::statistic::StatisticCategory::Custom,
                 pumpkin_data::statistic::CustomStatistic::TargetHit as i32,
                 1,
             );
         }
+        // Vanilla `updateRedstoneOutput` returns the strength even while a tick is scheduled.
+        let mut power = get_redstone_strength(args.hit_pos);
         if !args
             .world
             .is_block_tick_scheduled(args.position, args.block)
         {
-            let mut power = get_redstone_strength(args.hit_pos);
             // Paper `TargetHitEvent`
             if let Some(event) = args
                 .world
@@ -96,6 +97,18 @@ impl BlockBehaviour for TargetBlock {
             };
             args.world
                 .schedule_block_tick(args.block, *args.position, delay, TickPriority::Normal);
+        }
+        // Vanilla `TargetBlock.onProjectileHit`: `TARGET_HIT` with the output strength.
+        if let Some(player) = owner
+            && let Some(projectile) =
+                crate::entity::player::advancement::trigger::EntityRef::of(args.projectile)
+        {
+            player.trigger_advancement(
+                crate::entity::player::advancement::trigger::AdvancementTrigger::TargetHit {
+                    projectile,
+                    signal_strength: i32::from(power),
+                },
+            );
         }
     }
 

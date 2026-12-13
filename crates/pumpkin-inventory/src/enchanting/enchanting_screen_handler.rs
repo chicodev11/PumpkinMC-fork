@@ -378,6 +378,7 @@ impl ScreenHandler for EnchantingTableScreenHandler {
         for (enchant, level) in enchantments {
             item_stack.add_enchantment(enchant, level as u16);
         }
+        let enchanted = item_stack.clone();
         self.inventory.set_stack(0, item_stack);
 
         // Update seed
@@ -397,7 +398,8 @@ impl ScreenHandler for EnchantingTableScreenHandler {
             1,
         );
 
-        player.on_enchanted_item(level_req);
+        // Vanilla `ENCHANTED_ITEM` with the cost in levels and lapis (`buttonId + 1`).
+        player.on_enchanted_item(&enchanted, i32::from(lapis_cost));
 
         true
     }

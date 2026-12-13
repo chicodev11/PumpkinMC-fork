@@ -659,17 +659,7 @@ impl EntityBase for ArrowEntity {
 }
 
 impl ArrowEntity {
-    fn on_hit_block(&self, pos: &BlockPos) {
-        let entity = self.get_entity();
-        let world = entity.world.load();
-        if world.get_block(pos) == &pumpkin_data::Block::TARGET
-            && let Some(player) = self.owner.get_player(&world)
-        {
-            player.trigger_advancement(
-                crate::entity::player::advancement::trigger::AdvancementTrigger::Bullseye,
-            );
-        }
-
+    fn on_hit_block(&self, _pos: &BlockPos) {
         abstract_arrow::stick_in_block(self, self.hit_sound.load());
         self.set_critical(false);
         self.set_pierce_level(0);

@@ -1178,7 +1178,10 @@ impl Slot for ResultSlot {
         // Vanilla `RecipeCraftingHolder.awardUsedRecipes`: the recipe_crafted trigger, then the
         // recipe is learned unless it is special.
         if let Some(recipe_id) = matched_recipe.as_ref().and_then(|m| m.recipe_id.as_deref()) {
-            player.trigger_recipe_crafted(recipe_id);
+            let grid: Vec<ItemStack> = (0..self.inventory.size())
+                .map(|slot| self.inventory.get_stack(slot))
+                .collect();
+            player.trigger_recipe_crafted(recipe_id, &grid);
             if matched_recipe.as_ref().is_some_and(|m| !m.special) {
                 player.award_recipes(&[recipe_id]);
             }

@@ -1082,12 +1082,16 @@ impl LivingEntity {
         let Some(player) = owner.get_player() else {
             return;
         };
-        player.trigger_advancement(crate::entity::player::advancement::trigger::AdvancementTrigger::ThrownItemPickedUpByEntity {
-            entity_type: format!("minecraft:{}", self.entity.entity_type.resource_name),
-            item_id: stack.item.registry_key.to_string(),
-            is_baby: self.is_baby(),
-            player_wearing_safe_armor: crate::entity::mob::piglin_ai::is_wearing_safe_armor(player),
-        });
+        let Some(entity) = crate::entity::player::advancement::trigger::EntityRef::of(&self.entity)
+        else {
+            return;
+        };
+        player.trigger_advancement(
+            crate::entity::player::advancement::trigger::AdvancementTrigger::ThrownItemPickedUpByEntity {
+                entity,
+                item: crate::entity::player::advancement::trigger::TriggerStack(stack.clone()),
+            },
+        );
     }
 
     /// `EntityPickupItemEvent` for a non-item entity (XP orb, arrow, trident): call it before
@@ -5220,34 +5224,34 @@ impl LivingEntity {
             }
         }
 
-        // Vanilla `hurtServer`: `ENTITY_HURT_PLAYER` for a hurt player.
-        if let Some(player) = caller.get_player() {
-            player.trigger_advancement(
-                crate::entity::player::advancement::trigger::AdvancementTrigger::EntityHurtPlayer {
-                    is_blocked: blocked,
-                    is_projectile: damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_PROJECTILE),
-                    is_mace_smash: damage_type.has_tag(&tag::DamageType::MINECRAFT_MACE_SMASH),
-                    dealt: f64::from(original_amount),
-                    taken: f64::from(amount),
-                    direct_entity_type: source
-                        .map(|s| s.get_entity().entity_type.resource_name.to_string()),
-                },
-            );
-        }
-
-        // Vanilla `hurtServer`: `PLAYER_HURT_ENTITY` for the player behind the damage
-        if let Some(attacker_player) = cause.or(source).and_then(EntityBase::get_player) {
-            attacker_player.trigger_advancement(
-                crate::entity::player::advancement::trigger::AdvancementTrigger::PlayerHurtEntity {
-                    is_blocked: blocked,
-                    is_projectile: damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_PROJECTILE),
-                    is_mace_smash: damage_type.has_tag(&tag::DamageType::MINECRAFT_MACE_SMASH),
-                    dealt: f64::from(original_amount),
-                    damage: f64::from(amount),
-                    direct_entity_type: source
-                        .map(|s| s.get_entity().entity_type.resource_name.to_string()),
-                },
-            );
+        // Vanilla `hurtServer`: `ENTITY_HURT_PLAYER` for a hurt player, then
+        // `PLAYER_HURT_ENTITY` for the player behind the damage.
+        let attacker_player = cause.or(source).and_then(EntityBase::get_player);
+        if caller.get_player().is_some() || attacker_player.is_some() {
+            use crate::entity::player::advancement::trigger::{
+                AdvancementTrigger, EntityRef, HurtInfo,
+            };
+            let hurt = HurtInfo {
+                damage_type,
+                direct: source.and_then(EntityRef::of),
+                attacker: cause.or(source).and_then(EntityRef::of),
+                dealt: original_amount,
+                taken: amount,
+                blocked,
+            };
+            if let Some(player) = caller.get_player() {
+                player.trigger_advancement(AdvancementTrigger::EntityHurtPlayer {
+                    damage: hurt.clone(),
+                });
+            }
+            if let Some(attacker_player) = attacker_player
+                && let Some(entity) = EntityRef::of(caller)
+            {
+                attacker_player.trigger_advancement(AdvancementTrigger::PlayerHurtEntity {
+                    entity,
+                    damage: hurt,
+                });
+            }
         }
 
         landed

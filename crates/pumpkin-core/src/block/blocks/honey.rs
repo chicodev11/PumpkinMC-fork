@@ -92,7 +92,7 @@ impl BlockBehaviour for HoneyBlock {
         {
             player.trigger_advancement(
                 crate::entity::player::advancement::trigger::AdvancementTrigger::SlideDownBlock {
-                    block_id: args.world.get_block(args.position).registry_name(),
+                    state: args.world.get_block_state(args.position),
                 },
             );
         }

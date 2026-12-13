@@ -31,8 +31,9 @@ pub enum AdvancementTrigger {
     PlacedBlock {
         block_id: String,
     },
+    /// Vanilla `ENTER_BLOCK`: the state the player is inside.
     EnterBlock {
-        block_id: String,
+        state: &'static pumpkin_data::BlockState,
     },
     /// Vanilla `FISHING_ROD_HOOKED`: once per reel-in, with every caught stack.
     FishingRodHooked {
@@ -44,12 +45,7 @@ pub enum AdvancementTrigger {
     },
     /// Vanilla `ENTITY_HURT_PLAYER`.
     EntityHurtPlayer {
-        is_blocked: bool,
-        is_projectile: bool,
-        is_mace_smash: bool,
-        dealt: f64,
-        taken: f64,
-        direct_entity_type: Option<String>,
+        damage: HurtInfo,
     },
     /// Vanilla `BRED_ANIMALS`: each entity is matched as its own loot context.
     BredAnimal {
@@ -57,48 +53,50 @@ pub enum AdvancementTrigger {
         partner: EntityRef,
         child: Option<EntityRef>,
     },
-    LaunchedEyeOfEnder,
-    GlowedSign,
-    DealtOverkillDamage,
-    PlayerHurtEntity {
-        is_blocked: bool,
-        is_projectile: bool,
-        is_mace_smash: bool,
-        dealt: f64,
-        damage: f64,
-        direct_entity_type: Option<String>,
+    /// Vanilla `USED_ENDER_EYE`: the structure the eye flies to.
+    LaunchedEyeOfEnder {
+        target: BlockPos,
     },
-    Bullseye,
-    CuredZombieVillager,
-    TradedWithVillager,
+    /// Vanilla `PLAYER_HURT_ENTITY`.
+    PlayerHurtEntity {
+        entity: EntityRef,
+        damage: HurtInfo,
+    },
+    /// Vanilla `TARGET_HIT`: the projectile and the target's output.
+    TargetHit {
+        projectile: EntityRef,
+        signal_strength: i32,
+    },
+    CuredZombieVillager {
+        zombie: EntityRef,
+        villager: EntityRef,
+    },
+    /// Vanilla `TRADE`: the villager and the offer's result.
+    TradedWithVillager {
+        villager: EntityRef,
+        item: TriggerStack,
+    },
+    /// `ItemUsedOnLocationTrigger` at the block under an allay's drop.
     AllayDropItemOnBlock {
-        block_id: String,
-        item_id: String,
+        pos: BlockPos,
+        item: TriggerStack,
     },
     Location,
     /// Vanilla `ANY_BLOCK_USE`: any use of a block that consumed the action
     /// (`ServerGamePacketListenerImpl.handleUseItemOn`), with the block as it is afterwards
     /// and the hand's stack as the tool.
     AnyBlockUse {
-        block_id: String,
-        item_id: String,
-        state: Option<(String, String)>,
-        smokey: Option<bool>,
-        biome: Option<String>,
+        pos: BlockPos,
+        item: TriggerStack,
     },
     /// Vanilla `DEFAULT_BLOCK_USE`: a block used with an empty-handed interaction.
     DefaultBlockUse {
-        block_id: String,
-        state: Option<(String, String)>,
-        smokey: Option<bool>,
-        biome: Option<String>,
+        pos: BlockPos,
     },
+    /// Vanilla `ITEM_USED_ON_BLOCK`.
     ItemUsedOnBlock {
-        block_id: String,
-        item_id: String,
-        state: Option<(String, String)>,
-        smokey: Option<bool>,
-        biome: Option<String>,
+        pos: BlockPos,
+        item: TriggerStack,
     },
     FilledBucket {
         item: TriggerStack,
@@ -111,10 +109,12 @@ pub enum AdvancementTrigger {
         level: i32,
     },
     SlideDownBlock {
-        block_id: String,
+        state: &'static pumpkin_data::BlockState,
     },
+    /// Vanilla `RECIPE_CRAFTED`: the recipe and the stacks it was crafted from.
     RecipeCrafted {
         recipe_id: String,
+        ingredients: Vec<TriggerStack>,
     },
     RecipeUnlocked {
         recipe_id: String,
@@ -122,10 +122,15 @@ pub enum AdvancementTrigger {
     PlayerGeneratesContainerLoot {
         loot_table_id: String,
     },
+    /// Vanilla `ENCHANTED_ITEM`: the enchanted stack and the levels spent.
     EnchantedItem {
+        item: TriggerStack,
         levels: i32,
     },
-    BrewedPotion,
+    /// Vanilla `BREWED_POTION`: the taken potion's base potion.
+    BrewedPotion {
+        potion: Option<String>,
+    },
     /// Vanilla `ItemDurabilityTrigger`: the stack before the change and its new damage.
     ItemDurabilityChanged {
         item: TriggerStack,
@@ -143,7 +148,7 @@ pub enum AdvancementTrigger {
     /// Vanilla `FallAfterExplosionTrigger` from the explosion's impact position.
     FallAfterExplosion {
         start: Vector3<f64>,
-        cause: String,
+        cause: Option<EntityRef>,
     },
     /// Vanilla `DistanceTrigger` from where the player entered the nether.
     NetherTravel {
@@ -160,36 +165,33 @@ pub enum AdvancementTrigger {
     },
     AvoidVibration,
     BeeNestDestroyed {
-        block_id: String,
+        state: &'static pumpkin_data::BlockState,
         tool: TriggerStack,
         num_bees_inside: i32,
     },
+    /// Vanilla `CHANNELED_LIGHTNING`: every entity the bolt struck.
     ChanneledLightning {
-        victim_type: String,
+        victims: Vec<EntityRef>,
     },
+    /// Vanilla `LIGHTNING_STRIKE`: the bolt and the entities around it.
     LightningStrike {
-        bystander_type: Option<String>,
-        blocks_set_on_fire: i32,
-        distance: f64,
+        lightning: EntityRef,
+        bystanders: Vec<EntityRef>,
     },
     HeroOfTheVillage,
     /// Vanilla `CriteriaTriggers.RAID_OMEN`: a raid absorbed the player's omen.
     RaidOmen,
     PlayerInteractedWithEntity {
-        entity_type: String,
-        item_id: String,
-        is_baby: bool,
-        player_wearing_safe_armor: bool,
+        entity: EntityRef,
+        item: TriggerStack,
     },
     ThrownItemPickedUpByEntity {
-        entity_type: String,
-        item_id: String,
-        is_baby: bool,
-        player_wearing_safe_armor: bool,
+        entity: EntityRef,
+        item: TriggerStack,
     },
     PlayerShearedEquipment {
-        entity_type: String,
-        item_id: String,
+        entity: EntityRef,
+        item: TriggerStack,
     },
     StartedRiding {
         vehicle_type: Option<String>,
@@ -197,6 +199,7 @@ pub enum AdvancementTrigger {
     },
     CrafterRecipeCrafted {
         recipe_id: String,
+        ingredients: Vec<TriggerStack>,
     },
     SpearMobs {
         count: i32,
@@ -205,6 +208,36 @@ pub enum AdvancementTrigger {
         item: TriggerStack,
     },
     Tick,
+}
+
+/// The damage of `ENTITY_HURT_PLAYER` and `PLAYER_HURT_ENTITY`, as vanilla `DamagePredicate`
+/// reads it.
+#[derive(Clone, Debug)]
+pub struct HurtInfo {
+    pub damage_type: pumpkin_data::damage::DamageType,
+    /// `DamageSource.getDirectEntity`.
+    pub direct: Option<EntityRef>,
+    /// `DamageSource.getEntity`.
+    pub attacker: Option<EntityRef>,
+    /// The damage before blocking.
+    pub dealt: f32,
+    /// The damage taken.
+    pub taken: f32,
+    pub blocked: bool,
+}
+
+impl EntityRef {
+    /// The live entity behind `entity`, looked up in its world.
+    #[must_use]
+    pub fn of(entity: &dyn crate::entity::EntityBase) -> Option<Self> {
+        let base = entity.get_entity();
+        let world = base.world.load();
+        world
+            .get_player_by_id(base.entity_id)
+            .map(|player| player as std::sync::Arc<dyn crate::entity::EntityBase>)
+            .or_else(|| world.get_entity_by_id(base.entity_id))
+            .map(Self)
+    }
 }
 
 /// An item stack a trigger tests, printed by its item.
@@ -621,10 +654,14 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::EnterBlock { block_id } => {
+            AdvancementTrigger::EnterBlock { state } => {
                 self.trigger_criterion_event("minecraft:enter_block", |cond| match cond {
-                    CriterionConditions::EnterBlock(pred) => {
-                        pred.matches(pumpkin_data::tag::RegistryKey::Block, &block_id)
+                    CriterionConditions::EnterBlock { blocks, state: req } => {
+                        crate::world::loot::block_state_matches(
+                            state,
+                            blocks.as_ref(),
+                            req.as_ref(),
+                        )
                     }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
@@ -646,23 +683,11 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::EntityHurtPlayer {
-                is_blocked,
-                is_projectile,
-                is_mace_smash,
-                dealt,
-                taken,
-                direct_entity_type,
-            } => {
+            AdvancementTrigger::EntityHurtPlayer { damage } => {
                 self.trigger_criterion_event("minecraft:entity_hurt_player", |cond| match cond {
-                    CriterionConditions::EntityHurtPlayer(pred) => pred.matches_damage(
-                        is_blocked,
-                        is_projectile,
-                        is_mace_smash,
-                        dealt,
-                        taken,
-                        direct_entity_type.as_deref(),
-                    ),
+                    CriterionConditions::EntityHurtPlayer { damage: req } => req
+                        .as_deref()
+                        .is_none_or(|req| predicate::damage_matches(req, &damage, self)),
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
@@ -686,72 +711,74 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::LaunchedEyeOfEnder => {
-                self.trigger_criterion_event("minecraft:used_ender_eye", |_cond| true);
-            }
-
-            AdvancementTrigger::GlowedSign => {
-                self.trigger_criterion_event("minecraft:item_used_on_block", |_cond| true);
-            }
-
-            AdvancementTrigger::DealtOverkillDamage => {
-                self.trigger_criterion_event("minecraft:player_hurt_entity", |cond| match cond {
-                    CriterionConditions::PlayerHurtEntity(pred) => pred.matches_with_context(
-                        false,
-                        false,
-                        true,
-                        Some(100.0),
-                        Some("minecraft:player"),
-                    ),
+            AdvancementTrigger::LaunchedEyeOfEnder { target } => {
+                // Vanilla `UsedEnderEyeTrigger.trigger`: the horizontal distance squared.
+                let pos = self.position();
+                let dx = pos.x - f64::from(target.0.x);
+                let dz = pos.z - f64::from(target.0.z);
+                let distance = dx.mul_add(dx, dz * dz).sqrt();
+                self.trigger_criterion_event("minecraft:used_ender_eye", |cond| match cond {
+                    CriterionConditions::UsedEnderEye { distance: req } => {
+                        req.as_ref().is_none_or(|req| req.matches(distance))
+                    }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
             }
 
-            AdvancementTrigger::PlayerHurtEntity {
-                is_blocked,
-                is_projectile,
-                is_mace_smash,
-                dealt,
-                damage,
-                direct_entity_type,
+            AdvancementTrigger::PlayerHurtEntity { entity, damage } => {
+                let origin = self.position();
+                self.trigger_criterion_event("minecraft:player_hurt_entity", |cond| match cond {
+                    CriterionConditions::PlayerHurtEntity {
+                        damage: req,
+                        entity: req_entity,
+                    } => {
+                        req.as_deref()
+                            .is_none_or(|req| predicate::damage_matches(req, &damage, self))
+                            && req_entity.as_deref().is_none_or(|req| {
+                                predicate::matches_context_aware(req, entity.0.as_ref(), origin)
+                            })
+                    }
+                    CriterionConditions::Custom { .. } => true,
+                    _ => false,
+                });
+            }
+
+            AdvancementTrigger::TargetHit {
+                projectile,
+                signal_strength,
             } => {
-                self.trigger_criterion_event("minecraft:player_hurt_entity", |cond| match cond {
-                    CriterionConditions::PlayerHurtEntity(pred) => pred.matches_damage(
-                        is_blocked,
-                        is_projectile,
-                        is_mace_smash,
-                        dealt,
-                        damage,
-                        direct_entity_type.as_deref(),
-                    ),
-                    CriterionConditions::Custom { .. } => true,
-                    _ => false,
-                });
-            }
-
-            AdvancementTrigger::Bullseye => {
+                let origin = self.position();
                 self.trigger_criterion_event("minecraft:target_hit", |cond| match cond {
-                    CriterionConditions::TargetHit(pred) => pred.matches(15, Some(30.0)),
+                    CriterionConditions::TargetHit {
+                        signal_strength: req,
+                        projectile: req_projectile,
+                    } => {
+                        req.as_ref()
+                            .is_none_or(|req| req.matches(i64::from(signal_strength)))
+                            && req_projectile.as_deref().is_none_or(|req| {
+                                predicate::matches_context_aware(req, projectile.0.as_ref(), origin)
+                            })
+                    }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
             }
 
-            AdvancementTrigger::CuredZombieVillager => {
-                self.trigger_criterion_event("minecraft:cured_zombie_villager", |_cond| true);
-            }
-
-            AdvancementTrigger::TradedWithVillager => {
-                self.trigger_criterion_event("minecraft:villager_trade", |_cond| true);
-            }
-
-            AdvancementTrigger::AllayDropItemOnBlock { block_id, item_id } => {
+            AdvancementTrigger::CuredZombieVillager { zombie, villager } => {
+                let origin = self.position();
                 self.trigger_criterion_event(
-                    "minecraft:allay_drop_item_on_block",
+                    "minecraft:cured_zombie_villager",
                     |cond| match cond {
-                        CriterionConditions::AllayDropItemOnBlock(pred) => {
-                            pred.matches(&block_id, &item_id, None, None, None)
+                        CriterionConditions::CuredZombieVillager {
+                            zombie: req_zombie,
+                            villager: req_villager,
+                        } => {
+                            req_zombie.as_deref().is_none_or(|req| {
+                                predicate::matches_context_aware(req, zombie.0.as_ref(), origin)
+                            }) && req_villager.as_deref().is_none_or(|req| {
+                                predicate::matches_context_aware(req, villager.0.as_ref(), origin)
+                            })
                         }
                         CriterionConditions::Custom { .. } => true,
                         _ => false,
@@ -759,61 +786,75 @@ impl Player {
                 );
             }
 
-            AdvancementTrigger::AnyBlockUse {
-                block_id,
-                item_id,
-                state,
-                smokey,
-                biome,
-            } => {
+            AdvancementTrigger::TradedWithVillager { villager, item } => {
+                let origin = self.position();
+                self.trigger_criterion_event("minecraft:villager_trade", |cond| match cond {
+                    CriterionConditions::VillagerTrade {
+                        villager: req_villager,
+                        item: req_item,
+                    } => {
+                        req_villager.as_deref().is_none_or(|req| {
+                            predicate::matches_context_aware(req, villager.0.as_ref(), origin)
+                        }) && req_item.as_deref().is_none_or(|req| {
+                            crate::world::loot::item_predicate_matches(&item.0, req)
+                        })
+                    }
+                    CriterionConditions::Custom { .. } => true,
+                    _ => false,
+                });
+            }
+
+            AdvancementTrigger::AllayDropItemOnBlock { pos, item } => {
+                self.trigger_criterion_event(
+                    "minecraft:allay_drop_item_on_block",
+                    |cond| match cond {
+                        CriterionConditions::AllayDropItemOnBlock(location) => {
+                            location.as_deref().is_none_or(|location| {
+                                predicate::matches_location_context(
+                                    location,
+                                    self,
+                                    &pos,
+                                    Some(&item.0),
+                                )
+                            })
+                        }
+                        CriterionConditions::Custom { .. } => true,
+                        _ => false,
+                    },
+                );
+            }
+
+            AdvancementTrigger::AnyBlockUse { pos, item } => {
                 self.trigger_criterion_event("minecraft:any_block_use", |cond| match cond {
-                    CriterionConditions::AnyBlockUse(pred) => pred.matches(
-                        &block_id,
-                        &item_id,
-                        state.as_ref().map(|(k, v)| (k.as_str(), v.as_str())),
-                        smokey,
-                        biome.as_deref(),
-                    ),
+                    CriterionConditions::AnyBlockUse(location) => {
+                        location.as_deref().is_none_or(|location| {
+                            predicate::matches_location_context(location, self, &pos, Some(&item.0))
+                        })
+                    }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
             }
 
-            AdvancementTrigger::DefaultBlockUse {
-                block_id,
-                state,
-                smokey,
-                biome,
-            } => {
+            AdvancementTrigger::DefaultBlockUse { pos } => {
                 self.trigger_criterion_event("minecraft:default_block_use", |cond| match cond {
-                    // The location predicate has no tool in this context, so item tests fail.
-                    CriterionConditions::DefaultBlockUse(pred) => pred.matches(
-                        &block_id,
-                        "",
-                        state.as_ref().map(|(k, v)| (k.as_str(), v.as_str())),
-                        smokey,
-                        biome.as_deref(),
-                    ),
+                    CriterionConditions::DefaultBlockUse(location) => {
+                        location.as_deref().is_none_or(|location| {
+                            predicate::matches_location_context(location, self, &pos, None)
+                        })
+                    }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
             }
 
-            AdvancementTrigger::ItemUsedOnBlock {
-                block_id,
-                item_id,
-                state,
-                smokey,
-                biome,
-            } => {
+            AdvancementTrigger::ItemUsedOnBlock { pos, item } => {
                 self.trigger_criterion_event("minecraft:item_used_on_block", |cond| match cond {
-                    CriterionConditions::ItemUsedOnBlock(pred) => pred.matches(
-                        &block_id,
-                        &item_id,
-                        state.as_ref().map(|(k, v)| (k.as_str(), v.as_str())),
-                        smokey,
-                        biome.as_deref(),
-                    ),
+                    CriterionConditions::ItemUsedOnBlock(location) => {
+                        location.as_deref().is_none_or(|location| {
+                            predicate::matches_location_context(location, self, &pos, Some(&item.0))
+                        })
+                    }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
@@ -845,19 +886,29 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::SlideDownBlock { block_id } => {
+            AdvancementTrigger::SlideDownBlock { state } => {
                 self.trigger_criterion_event("minecraft:slide_down_block", |cond| match cond {
-                    CriterionConditions::SlideDownBlock(pred) => {
-                        pred.matches(pumpkin_data::tag::RegistryKey::Block, &block_id)
+                    CriterionConditions::SlideDownBlock { blocks, state: req } => {
+                        crate::world::loot::block_state_matches(
+                            state,
+                            blocks.as_ref(),
+                            req.as_ref(),
+                        )
                     }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
             }
 
-            AdvancementTrigger::RecipeCrafted { recipe_id } => {
+            AdvancementTrigger::RecipeCrafted {
+                recipe_id,
+                ingredients,
+            } => {
                 self.trigger_criterion_event("minecraft:recipe_crafted", |cond| match cond {
-                    CriterionConditions::RecipeCrafted(pred) => pred.matches(&recipe_id),
+                    CriterionConditions::RecipeCrafted {
+                        recipes,
+                        ingredients: req,
+                    } => recipe_crafted_matches(recipes.as_ref(), req, &recipe_id, &ingredients),
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
@@ -874,8 +925,8 @@ impl Player {
             AdvancementTrigger::PlayerGeneratesContainerLoot { loot_table_id } => {
                 self.trigger_criterion_event("minecraft:player_generates_container_loot", |cond| {
                     match cond {
-                        CriterionConditions::PlayerGeneratesContainerLoot(lt) => {
-                            predicate::matches_id(lt, &loot_table_id)
+                        CriterionConditions::PlayerGeneratesContainerLoot(tables) => {
+                            predicate::id_set_matches(tables, &loot_table_id)
                         }
                         CriterionConditions::Custom { .. } => true,
                         _ => false,
@@ -883,12 +934,41 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::EnchantedItem { .. } => {
-                self.trigger_criterion_event("minecraft:enchanted_item", |_cond| true);
+            AdvancementTrigger::EnchantedItem { item, levels } => {
+                self.trigger_criterion_event("minecraft:enchanted_item", |cond| match cond {
+                    CriterionConditions::EnchantedItem {
+                        item: req_item,
+                        levels: req_levels,
+                    } => {
+                        req_item.as_deref().is_none_or(|req| {
+                            crate::world::loot::item_predicate_matches(&item.0, req)
+                        }) && req_levels
+                            .as_ref()
+                            .is_none_or(|req| req.matches(i64::from(levels)))
+                    }
+                    CriterionConditions::Custom { .. } => true,
+                    _ => false,
+                });
             }
 
-            AdvancementTrigger::BrewedPotion => {
-                self.trigger_criterion_event("minecraft:brewed_potion", |_cond| true);
+            AdvancementTrigger::BrewedPotion { potion } => {
+                self.trigger_criterion_event("minecraft:brewed_potion", |cond| match cond {
+                    // Vanilla `PotionsPredicate.matches`: the potion contents name a potion in
+                    // the set.
+                    CriterionConditions::BrewedPotion { potion: req } => {
+                        req.as_ref().is_none_or(|req| {
+                            potion.as_deref().is_some_and(|potion| {
+                                predicate::holder_set_matches(
+                                    req,
+                                    pumpkin_data::tag::RegistryKey::Potion,
+                                    potion,
+                                )
+                            })
+                        })
+                    }
+                    CriterionConditions::Custom { .. } => true,
+                    _ => false,
+                });
             }
 
             AdvancementTrigger::ItemDurabilityChanged { item, new_damage } => {
@@ -959,13 +1039,15 @@ impl Player {
                     CriterionConditions::FallAfterExplosion {
                         start_position,
                         distance,
-                        cause_entity,
+                        cause: req_cause,
                     } => {
                         start_matches(&world, start_position.as_deref(), start)
                             && distance.as_ref().is_none_or(|d| d.matches(start, pos))
-                            && cause_entity
-                                .as_ref()
-                                .is_none_or(|c| predicate::matches_id(c, &cause))
+                            && req_cause.as_deref().is_none_or(|req| {
+                                cause.as_ref().is_some_and(|cause| {
+                                    predicate::matches_context_aware(req, cause.0.as_ref(), pos)
+                                })
+                            })
                     }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
@@ -1040,71 +1122,65 @@ impl Player {
             }
 
             AdvancementTrigger::BeeNestDestroyed {
-                block_id,
+                state,
                 tool,
                 num_bees_inside,
             } => {
                 self.trigger_criterion_event("minecraft:bee_nest_destroyed", |cond| match cond {
                     CriterionConditions::BeeNestDestroyed {
-                        block,
+                        blocks,
+                        state: req_state,
                         item,
                         num_bees_inside: req_bees,
                     } => {
-                        block
+                        crate::world::loot::block_state_matches(
+                            state,
+                            blocks.as_ref(),
+                            req_state.as_ref(),
+                        ) && item.as_ref().is_none_or(|item| {
+                            crate::world::loot::item_predicate_matches(&tool.0, item)
+                        }) && req_bees
                             .as_ref()
-                            .is_none_or(|b| predicate::matches_id(b, &block_id))
-                            && item.as_ref().is_none_or(|item| {
-                                crate::world::loot::item_predicate_matches(&tool.0, item)
-                            })
-                            && req_bees
-                                .as_ref()
-                                .is_none_or(|r| r.matches(i64::from(num_bees_inside)))
+                            .is_none_or(|r| r.matches(i64::from(num_bees_inside)))
                     }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
             }
 
-            AdvancementTrigger::ChanneledLightning { victim_type } => {
+            AdvancementTrigger::ChanneledLightning { victims } => {
+                let origin = self.position();
                 self.trigger_criterion_event("minecraft:channeled_lightning", |cond| match cond {
-                    CriterionConditions::ChanneledLightning { victim_type: req } => req
-                        .as_ref()
-                        .is_none_or(|r| predicate::matches_id(r, &victim_type)),
+                    // Every condition needs a victim it matches.
+                    CriterionConditions::ChanneledLightning { victims: req } => {
+                        req.iter().all(|req| {
+                            victims.iter().any(|victim| {
+                                predicate::matches_context_aware(req, victim.0.as_ref(), origin)
+                            })
+                        })
+                    }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });
             }
 
             AdvancementTrigger::LightningStrike {
-                bystander_type,
-                blocks_set_on_fire,
-                distance,
+                lightning,
+                bystanders,
             } => {
+                let origin = self.position();
                 self.trigger_criterion_event("minecraft:lightning_strike", |cond| match cond {
                     CriterionConditions::LightningStrike {
-                        bystander_type: req_b,
-                        blocks_set_on_fire: req_fire,
-                        distance_max,
+                        lightning: req_lightning,
+                        bystander,
                     } => {
-                        if let Some(r) = req_b {
-                            let Some(b) = bystander_type.as_deref() else {
-                                return false;
-                            };
-                            if !predicate::matches_id(r, b) {
-                                return false;
-                            }
-                        }
-                        if let Some(f) = req_fire
-                            && blocks_set_on_fire != *f
-                        {
-                            return false;
-                        }
-                        if let Some(max_d) = distance_max
-                            && distance > *max_d
-                        {
-                            return false;
-                        }
-                        true
+                        req_lightning.as_deref().is_none_or(|req| {
+                            predicate::matches_context_aware(req, lightning.0.as_ref(), origin)
+                        }) && bystander.as_deref().is_none_or(|req| {
+                            bystanders.iter().any(|entity| {
+                                predicate::matches_context_aware(req, entity.0.as_ref(), origin)
+                            })
+                        })
                     }
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
@@ -1118,36 +1194,19 @@ impl Player {
                 self.trigger_criterion_event("minecraft:raid_omen", |_cond| true);
             }
 
-            AdvancementTrigger::PlayerInteractedWithEntity {
-                entity_type,
-                item_id,
-                is_baby,
-                player_wearing_safe_armor,
-            } => {
+            AdvancementTrigger::PlayerInteractedWithEntity { entity, item } => {
+                let origin = self.position();
                 self.trigger_criterion_event("minecraft:player_interacted_with_entity", |cond| {
                     match cond {
                         CriterionConditions::PlayerInteractedWithEntity {
-                            entity,
-                            item,
-                            player,
+                            item: req_item,
+                            entity: req_entity,
                         } => {
-                            if let Some(e) = entity
-                                && !e.matches(&entity_type, None, Some(is_baby))
-                            {
-                                return false;
-                            }
-                            if let Some(i) = item
-                                && !i.matches(&item_id, 1, &[])
-                            {
-                                return false;
-                            }
-                            if let Some(p) = player
-                                && p.disallows_safe_armor()
-                                && player_wearing_safe_armor
-                            {
-                                return false;
-                            }
-                            true
+                            req_item.as_deref().is_none_or(|req| {
+                                crate::world::loot::item_predicate_matches(&item.0, req)
+                            }) && req_entity.as_deref().is_none_or(|req| {
+                                predicate::matches_context_aware(req, entity.0.as_ref(), origin)
+                            })
                         }
                         CriterionConditions::Custom { .. } => true,
                         _ => false,
@@ -1155,36 +1214,19 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::ThrownItemPickedUpByEntity {
-                entity_type,
-                item_id,
-                is_baby,
-                player_wearing_safe_armor,
-            } => {
+            AdvancementTrigger::ThrownItemPickedUpByEntity { entity, item } => {
+                let origin = self.position();
                 self.trigger_criterion_event("minecraft:thrown_item_picked_up_by_entity", |cond| {
                     match cond {
                         CriterionConditions::ThrownItemPickedUpByEntity {
-                            entity,
-                            item,
-                            player,
+                            item: req_item,
+                            entity: req_entity,
                         } => {
-                            if let Some(e) = entity
-                                && !e.matches(&entity_type, None, Some(is_baby))
-                            {
-                                return false;
-                            }
-                            if let Some(i) = item
-                                && !i.matches(&item_id, 1, &[])
-                            {
-                                return false;
-                            }
-                            if let Some(p) = player
-                                && p.disallows_safe_armor()
-                                && player_wearing_safe_armor
-                            {
-                                return false;
-                            }
-                            true
+                            req_item.as_deref().is_none_or(|req| {
+                                crate::world::loot::item_predicate_matches(&item.0, req)
+                            }) && req_entity.as_deref().is_none_or(|req| {
+                                predicate::matches_context_aware(req, entity.0.as_ref(), origin)
+                            })
                         }
                         CriterionConditions::Custom { .. } => true,
                         _ => false,
@@ -1192,18 +1234,20 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::PlayerShearedEquipment {
-                entity_type,
-                item_id,
-            } => {
+            AdvancementTrigger::PlayerShearedEquipment { entity, item } => {
+                let origin = self.position();
                 self.trigger_criterion_event(
                     "minecraft:player_sheared_equipment",
                     |cond| match cond {
-                        CriterionConditions::PlayerShearedEquipment { entity, item } => {
-                            entity
-                                .as_ref()
-                                .is_none_or(|e| e.matches(&entity_type, None, None))
-                                && item.as_ref().is_none_or(|i| i.matches(&item_id, 1, &[]))
+                        CriterionConditions::PlayerShearedEquipment {
+                            item: req_item,
+                            entity: req_entity,
+                        } => {
+                            req_item.as_deref().is_none_or(|req| {
+                                crate::world::loot::item_predicate_matches(&item.0, req)
+                            }) && req_entity.as_deref().is_none_or(|req| {
+                                predicate::matches_context_aware(req, entity.0.as_ref(), origin)
+                            })
                         }
                         CriterionConditions::Custom { .. } => true,
                         _ => false,
@@ -1225,12 +1269,18 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::CrafterRecipeCrafted { recipe_id } => {
+            AdvancementTrigger::CrafterRecipeCrafted {
+                recipe_id,
+                ingredients,
+            } => {
                 self.trigger_criterion_event(
                     "minecraft:crafter_recipe_crafted",
                     |cond| match cond {
-                        CriterionConditions::CrafterRecipeCrafted(r) => {
-                            predicate::matches_id(r, &recipe_id)
+                        CriterionConditions::CrafterRecipeCrafted {
+                            recipes,
+                            ingredients: req,
+                        } => {
+                            recipe_crafted_matches(recipes.as_ref(), req, &recipe_id, &ingredients)
                         }
                         CriterionConditions::Custom { .. } => true,
                         _ => false,
@@ -1259,4 +1309,26 @@ impl Player {
             }
         }
     }
+}
+
+/// Vanilla `RecipeCraftedTrigger.TriggerInstance.matches`: the recipe is in the set and every
+/// ingredient predicate takes a different used stack.
+fn recipe_crafted_matches(
+    recipes: Option<&serde_json::Value>,
+    ingredients: &[serde_json::Value],
+    recipe_id: &str,
+    used: &[TriggerStack],
+) -> bool {
+    // An empty or missing set matches nothing in vanilla; the codec requires it.
+    if !recipes.is_some_and(|recipes| predicate::id_set_matches(recipes, recipe_id)) {
+        return false;
+    }
+    let mut remaining: Vec<&TriggerStack> = used.iter().collect();
+    ingredients.iter().all(|predicate| {
+        remaining
+            .iter()
+            .position(|stack| crate::world::loot::item_predicate_matches(&stack.0, predicate))
+            .map(|index| remaining.remove(index))
+            .is_some()
+    })
 }

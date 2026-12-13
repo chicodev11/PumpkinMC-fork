@@ -2158,14 +2158,16 @@ pub trait Mob: EntityBase + Send + Sync {
                 source_entity: Some(player.as_ref()),
             },
         );
-        let item_id = stack.item.registry_key.to_string();
+        let sheared = crate::entity::player::advancement::trigger::TriggerStack(stack.clone());
         entity.spawn_at_location_with_offset(stack, super::average_passenger_attachment(self));
-        player.trigger_advancement(
-            crate::entity::player::advancement::trigger::AdvancementTrigger::PlayerShearedEquipment {
-                entity_type: format!("minecraft:{}", entity.entity_type.resource_name),
-                item_id,
-            },
-        );
+        if let Some(target) = crate::entity::player::advancement::trigger::EntityRef::of(entity) {
+            player.trigger_advancement(
+                crate::entity::player::advancement::trigger::AdvancementTrigger::PlayerShearedEquipment {
+                    entity: target,
+                    item: sheared,
+                },
+            );
+        }
         if let Some(sound) = &shearing_sound
             && !entity.is_silent()
         {

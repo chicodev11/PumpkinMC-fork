@@ -62,6 +62,48 @@ impl LightningBoltEntity {
         }
     }
 
+    /// Vanilla `LightningBolt.tick` once the last flash ended: `LIGHTNING_STRIKE` for every
+    /// player within 256 blocks, with the living entities around that it did not strike.
+    fn trigger_lightning_strike(&self) {
+        use crate::entity::player::advancement::trigger::{AdvancementTrigger, EntityRef};
+        let world = self.entity.world.load();
+        let pos = self.entity.pos.load();
+        let players: Vec<_> = world
+            .players
+            .load()
+            .iter()
+            .filter(|player| player.position().squared_distance_to_vec(&pos) < 256.0 * 256.0)
+            .cloned()
+            .collect();
+        if players.is_empty() {
+            return;
+        }
+        let Some(lightning) = EntityRef::of(self) else {
+            return;
+        };
+        let hit = self.hit_entity_ids();
+        let viewers: Vec<EntityRef> = world
+            .get_all_at_box(&BoundingBox::new(
+                Vector3::new(pos.x - 15.0, pos.y - 15.0, pos.z - 15.0),
+                Vector3::new(pos.x + 15.0, pos.y + 21.0, pos.z + 15.0),
+            ))
+            .into_iter()
+            .filter(|viewer| {
+                let viewer = viewer.get_entity();
+                viewer.entity_id != self.entity.entity_id
+                    && viewer.is_alive()
+                    && !hit.contains(&viewer.entity_id)
+            })
+            .map(EntityRef)
+            .collect();
+        for player in players {
+            player.trigger_advancement(AdvancementTrigger::LightningStrike {
+                lightning: lightning.clone(),
+                bystanders: viewers.clone(),
+            });
+        }
+    }
+
     pub fn get_cause(&self) -> Option<Arc<Player>> {
         self.cause
             .lock()
@@ -243,6 +285,7 @@ impl EntityBase for LightningBoltEntity {
         if new_life < 0 {
             let flashes = self.flashes.load(Ordering::Relaxed);
             if flashes == 0 {
+                self.trigger_lightning_strike();
                 entity.remove();
                 return;
             } else if new_life < -rand::rng().random_range(0..10) {
@@ -264,39 +307,31 @@ impl EntityBase for LightningBoltEntity {
                 Vector3::new(pos.x + 3.0, pos.y + 9.0, pos.z + 3.0),
             );
 
-            let entities = world.get_all_at_box(&damage_box);
+            let entities: Vec<_> = world
+                .get_all_at_box(&damage_box)
+                .into_iter()
+                .filter(|hit| {
+                    hit.get_entity().entity_id != entity.entity_id && hit.get_entity().is_alive()
+                })
+                .collect();
             if let Ok(mut hit_guard) = self.hit_entities.lock() {
-                for hit_entity in entities {
-                    if hit_entity.get_entity().entity_id == entity.entity_id {
-                        continue;
-                    }
+                for hit_entity in &entities {
                     let hit_id = hit_entity.get_entity().entity_id;
                     if hit_guard.insert(hit_id) {
                         hit_entity.on_lightning_strike(hit_entity.as_ref(), self);
-                        if let Some(player) = self.get_cause() {
-                            let type_name = format!(
-                                "minecraft:{}",
-                                hit_entity.get_entity().entity_type.resource_name
-                            );
-                            player.trigger_advancement(
-                                crate::entity::player::advancement::trigger::AdvancementTrigger::ChanneledLightning {
-                                    victim_type: type_name.clone(),
-                                },
-                            );
-                            let distance = (player
-                                .position()
-                                .squared_distance_to_vec(&self.entity.pos.load()))
-                            .sqrt();
-                            player.trigger_advancement(
-                                crate::entity::player::advancement::trigger::AdvancementTrigger::LightningStrike {
-                                    bystander_type: Some(type_name),
-                                    blocks_set_on_fire: self.blocks_set_on_fire.load(Ordering::Relaxed),
-                                    distance,
-                                },
-                            );
-                        }
                     }
                 }
+            }
+            // Vanilla `CHANNELED_LIGHTNING` with every entity in the strike box.
+            if let Some(player) = self.get_cause() {
+                player.trigger_advancement(
+                    crate::entity::player::advancement::trigger::AdvancementTrigger::ChanneledLightning {
+                        victims: entities
+                            .into_iter()
+                            .map(crate::entity::player::advancement::trigger::EntityRef)
+                            .collect(),
+                    },
+                );
             }
         }
     }

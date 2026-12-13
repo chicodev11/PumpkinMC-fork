@@ -600,15 +600,8 @@ impl Mob for WolfEntity {
             }
 
             if owned {
-                if item == &Item::SHEARS {
-                    player.trigger_advancement(
-                        crate::entity::player::advancement::trigger::AdvancementTrigger::PlayerShearedEquipment {
-                            entity_type: "minecraft:wolf".to_string(),
-                            item_id: "minecraft:wolf_armor".to_string(),
-                        },
-                    );
-                }
-
+                // Shearing the armor is `Mob.attemptToShearEquipment`, which triggers
+                // `PLAYER_SHEARED_EQUIPMENT` itself.
                 let parent_interaction = self.animal_interact(player, item_stack);
                 if !parent_interaction {
                     if self.order_to_sit(!self.is_ordered_to_sit()) {

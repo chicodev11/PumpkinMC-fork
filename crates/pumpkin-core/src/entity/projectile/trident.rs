@@ -802,32 +802,30 @@ mod tests {
 
     #[test]
     fn throw_trident_and_shoot_arrow_advancements_do_not_cross_trigger() {
-        let trident_cond = CriterionConditions::from(
-            pumpkin_data::advancement::Advancement::ADVENTURE_THROW_TRIDENT.criteria_definitions[0]
-                .conditions,
-        );
-        let arrow_cond = CriterionConditions::from(
-            pumpkin_data::advancement::Advancement::ADVENTURE_SHOOT_ARROW.criteria_definitions[0]
-                .conditions,
-        );
-
-        let CriterionConditions::PlayerHurtEntity(trident_pred) = trident_cond else {
-            panic!("expected PlayerHurtEntity predicate for throw_trident");
+        let damage = |advancement: &pumpkin_data::advancement::Advancement| {
+            let criterion = &advancement.criteria_definitions[0];
+            let CriterionConditions::PlayerHurtEntity { damage, .. } =
+                CriterionConditions::parse(criterion.trigger, criterion.conditions_json)
+            else {
+                panic!("expected a player_hurt_entity criterion");
+            };
+            damage.expect("a damage predicate")
         };
-        let CriterionConditions::PlayerHurtEntity(arrow_pred) = arrow_cond else {
-            panic!("expected PlayerHurtEntity predicate for shoot_arrow");
+        let direct_type = |damage: &serde_json::Value| {
+            damage
+                .pointer("/type/direct_entity/minecraft:entity_type")
+                .cloned()
+                .expect("a direct entity type")
         };
-
-        assert!(trident_pred.matches_with_context(false, true, false, Some(8.0), Some("trident")));
-        assert!(!trident_pred.matches_with_context(false, true, false, Some(8.0), Some("arrow")));
-        assert!(arrow_pred.matches_with_context(false, true, false, Some(8.0), Some("arrow")));
-        assert!(arrow_pred.matches_with_context(
-            false,
-            true,
-            false,
-            Some(8.0),
-            Some("spectral_arrow")
+        // Each criterion names its own projectile as the direct entity.
+        let trident = direct_type(&damage(
+            &pumpkin_data::advancement::Advancement::ADVENTURE_THROW_TRIDENT,
         ));
-        assert!(!arrow_pred.matches_with_context(false, true, false, Some(8.0), Some("trident")));
+        let arrow = direct_type(&damage(
+            &pumpkin_data::advancement::Advancement::ADVENTURE_SHOOT_ARROW,
+        ));
+        assert_ne!(trident, arrow);
+        assert!(trident.to_string().contains("trident"));
+        assert!(arrow.to_string().contains("arrow"));
     }
 }

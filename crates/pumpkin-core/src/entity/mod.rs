@@ -3355,7 +3355,7 @@ impl Entity {
                 if let Some(player) = caller.get_player() {
                     player.trigger_advancement(
                         crate::entity::player::advancement::trigger::AdvancementTrigger::EnterBlock {
-                            block_id: block.registry_name(),
+                            state,
                         },
                     );
                 }

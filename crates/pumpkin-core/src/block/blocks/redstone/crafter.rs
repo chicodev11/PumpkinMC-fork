@@ -163,23 +163,14 @@ impl CrafterBlock {
                 }
                 result_stack = event.result;
             }
-            Self::dispense_item(world, pos, crafter, &mut result_stack, props.orientation);
-
-            let center_pos = pos.to_centered_f64();
-            let players = world.players.load();
-            for player in players.iter() {
-                let p = player.position();
-                if (p.x - center_pos.x).abs() <= 8.5
-                    && (p.y - center_pos.y).abs() <= 8.5
-                    && (p.z - center_pos.z).abs() <= 8.5
-                {
-                    player.trigger_advancement(
-                        crate::entity::player::advancement::trigger::AdvancementTrigger::CrafterRecipeCrafted {
-                            recipe_id: recipe_id.clone(),
-                        },
-                    );
-                }
-            }
+            Self::dispense_item(
+                world,
+                pos,
+                crafter,
+                &mut result_stack,
+                props.orientation,
+                &recipe_id,
+            );
 
             for i in 0..CrafterBlockEntity::INVENTORY_SIZE {
                 let stack = crafter.get_stack(i);
@@ -193,6 +184,7 @@ impl CrafterBlock {
                         crafter,
                         &mut remainder_stack,
                         props.orientation,
+                        &recipe_id,
                     );
                 }
             }
@@ -216,6 +208,7 @@ impl CrafterBlock {
         crafter: &CrafterBlockEntity,
         stack: &mut ItemStack,
         orientation: Orientation,
+        recipe_id: &str,
     ) {
         let direction = orientation_to_front(orientation);
         let opposite_dir = direction.opposite();
@@ -269,6 +262,37 @@ impl CrafterBlock {
             crate::block::blocks::redstone::dispense_behavior::spawn_dispensed_item(
                 world, drop_stack, 6, direction, spawn_pos,
             );
+
+            // Vanilla `CrafterBlock.dispenseItem`: `CRAFTER_RECIPE_CRAFTED` for the players in
+            // the 17-block box around it, with the crafter's items, once something is dropped.
+            let center = pos.to_centered_f64();
+            let area = pumpkin_util::math::boundingbox::BoundingBox::new(
+                center.add_raw(-8.5, -8.5, -8.5),
+                center.add_raw(8.5, 8.5, 8.5),
+            );
+            let ingredients: Vec<_> = (0..CrafterBlockEntity::INVENTORY_SIZE)
+                .map(|slot| {
+                    crate::entity::player::advancement::trigger::TriggerStack(
+                        crafter.get_stack(slot),
+                    )
+                })
+                .collect();
+            for player in world.players.load().iter() {
+                if player
+                    .living_entity
+                    .entity
+                    .bounding_box
+                    .load()
+                    .intersects(&area)
+                {
+                    player.trigger_advancement(
+                        crate::entity::player::advancement::trigger::AdvancementTrigger::CrafterRecipeCrafted {
+                            recipe_id: recipe_id.to_owned(),
+                            ingredients: ingredients.clone(),
+                        },
+                    );
+                }
+            }
 
             world.sync_world_event(WorldEvent::SoundCrafterCraft, *pos, 0);
             world.sync_world_event(

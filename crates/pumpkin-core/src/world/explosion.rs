@@ -743,7 +743,7 @@ impl<'a> Explosion<'a> {
                 } else {
                     self.source_type
                 };
-                player.on_explosion_hit(source_type);
+                player.on_explosion_hit(source_type, self.source);
             }
         }
     }

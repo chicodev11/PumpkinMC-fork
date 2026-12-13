@@ -795,8 +795,9 @@ pub struct Player {
     pub entered_nether_position: AtomicCell<Option<Vector3<f64>>>,
     /// Vanilla `ServerPlayer.currentExplosionImpactPos` (saved as `last_explosion_impact_pos`).
     pub current_explosion_impact_pos: AtomicCell<Option<Vector3<f64>>>,
-    /// The type of vanilla `ServerPlayer.currentExplosionCause`.
-    pub current_explosion_cause: AtomicCell<Option<&'static pumpkin_data::entity::EntityType>>,
+    /// Vanilla `ServerPlayer.currentExplosionCause`.
+    pub current_explosion_cause:
+        std::sync::Mutex<Option<crate::entity::player::advancement::trigger::EntityRef>>,
     /// Vanilla `ServerPlayer.levitationStartPos` and `levitationStartTime`.
     pub levitation_start: AtomicCell<Option<(Vector3<f64>, i32)>>,
     /// Paper `setAffectsSpawning`: false hides this player from natural spawning, mob caps,
@@ -1206,7 +1207,7 @@ impl Player {
             starting_to_fall_position: AtomicCell::new(None),
             entered_nether_position: AtomicCell::new(None),
             current_explosion_impact_pos: AtomicCell::new(None),
-            current_explosion_cause: AtomicCell::new(None),
+            current_explosion_cause: std::sync::Mutex::new(None),
             levitation_start: AtomicCell::new(None),
             affects_spawning: AtomicBool::new(true),
             flying_fall_damage: AtomicCell::new(None),
@@ -2022,10 +2023,6 @@ impl Player {
         ) {
             self.play_attack_sound(&world, Sound::EntityPlayerAttackNodamage);
             return;
-        }
-
-        if is_mace_smash && total_damage >= 100.0 {
-            self.trigger_advancement(crate::entity::player::advancement::trigger::AdvancementTrigger::DealtOverkillDamage);
         }
 
         // Vanilla `LivingEntity.getKnockback`: ATTACK_KNOCKBACK through the Knockback
@@ -4611,8 +4608,12 @@ impl Player {
     }
 
     /// Vanilla `ServerPlayer.onExplosionHit`: a wind charge blast spares the fall back down.
-    pub fn on_explosion_hit(&self, source_type: Option<&'static pumpkin_data::entity::EntityType>) {
-        self.record_explosion_hit(source_type);
+    pub fn on_explosion_hit(
+        &self,
+        source_type: Option<&'static pumpkin_data::entity::EntityType>,
+        source: Option<&dyn EntityBase>,
+    ) {
+        self.record_explosion_hit(source);
         self.living_entity
             .set_ignore_fall_damage_from_current_impulse(
                 source_type == Some(&pumpkin_data::entity::EntityType::WIND_CHARGE),
@@ -11239,9 +11240,10 @@ impl InventoryPlayer for Player {
         }
     }
 
-    fn on_enchanted_item(&self, levels: i32) {
+    fn on_enchanted_item(&self, item: &pumpkin_data::item_stack::ItemStack, levels: i32) {
         self.trigger_advancement(
             crate::entity::player::advancement::trigger::AdvancementTrigger::EnchantedItem {
+                item: crate::entity::player::advancement::trigger::TriggerStack(item.clone()),
                 levels,
             },
         );
@@ -11260,10 +11262,19 @@ impl InventoryPlayer for Player {
         );
     }
 
-    fn trigger_recipe_crafted(&self, recipe_id: &str) {
+    fn trigger_recipe_crafted(
+        &self,
+        recipe_id: &str,
+        ingredients: &[pumpkin_data::item_stack::ItemStack],
+    ) {
         self.trigger_advancement(
             crate::entity::player::advancement::trigger::AdvancementTrigger::RecipeCrafted {
                 recipe_id: recipe_id.to_string(),
+                ingredients: ingredients
+                    .iter()
+                    .cloned()
+                    .map(crate::entity::player::advancement::trigger::TriggerStack)
+                    .collect(),
             },
         );
     }
@@ -11272,9 +11283,18 @@ impl InventoryPlayer for Player {
         self.award_recipes_by_id(recipe_ids);
     }
 
-    fn on_brewed_potion(&self) {
+    fn on_brewed_potion(&self, potion: &pumpkin_data::item_stack::ItemStack) {
+        // Vanilla `BrewingStandMenu.PotionSlot.onTake`: the taken stack's potion contents.
+        let potion = potion
+            .get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
+            .and_then(|contents| contents.potion_id)
+            .and_then(|id| u8::try_from(id).ok())
+            .and_then(pumpkin_data::potion::Potion::from_id)
+            .map(|potion| format!("minecraft:{}", potion.name));
         self.trigger_advancement(
-            crate::entity::player::advancement::trigger::AdvancementTrigger::BrewedPotion,
+            crate::entity::player::advancement::trigger::AdvancementTrigger::BrewedPotion {
+                potion,
+            },
         );
     }
 

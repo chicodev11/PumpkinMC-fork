@@ -444,7 +444,7 @@ impl Slot for StonecutterOutputSlot {
                 .get(selected as usize)
                 .and_then(|choice| choice.recipe_id.clone())
         {
-            player.trigger_recipe_crafted(&recipe_id);
+            player.trigger_recipe_crafted(&recipe_id, &[self.state.input_inventory.get_stack(0)]);
             player.award_recipes(&[&recipe_id]);
         }
         let remaining = self.state.input_inventory.remove_stack_specific(0, 1);

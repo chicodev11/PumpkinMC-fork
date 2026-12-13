@@ -939,22 +939,20 @@ mod tests {
     use pumpkin_data::Advancement;
     use tempfile::tempdir;
 
-    /// Every vanilla criterion parses from its JSON to the same kind of condition the generated
-    /// data has (none falls back to an unconditional `Custom`).
+    /// Every vanilla criterion parses from its JSON to a typed condition (none falls back to
+    /// an unconditional `Custom`).
     #[test]
     fn vanilla_criteria_parse_from_their_json() {
         let mut mismatched = Vec::new();
         for node in &ADVANCEMENT_TREE.nodes_vector {
             for crit in node.value.criteria_definitions {
-                // The generated data has no conditions for an empty criterion.
-                if crit.conditions == pumpkin_data::advancement_data::AdvancementCondition::Empty {
-                    continue;
-                }
-                let typed = predicate::CriterionConditions::from(crit.conditions);
                 let parsed = parse_vanilla_criterion(crit).0;
-                if std::mem::discriminant(&typed) != std::mem::discriminant(parsed.as_ref()) {
+                if matches!(
+                    parsed.as_ref(),
+                    predicate::CriterionConditions::Custom { .. }
+                ) {
                     mismatched.push(format!(
-                        "{} {} {}: {typed:?} vs {parsed:?}",
+                        "{} {} {}: {parsed:?}",
                         node.value.id, crit.name, crit.trigger
                     ));
                 }

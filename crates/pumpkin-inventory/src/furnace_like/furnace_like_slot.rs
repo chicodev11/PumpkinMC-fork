@@ -156,8 +156,12 @@ impl Slot for FurnaceOutputSlot {
         if !used_recipes.is_empty() {
             let ids: Vec<&str> = used_recipes.iter().map(String::as_str).collect();
             player.award_recipes(&ids);
+            // Vanilla `triggerRecipeCrafted(recipe, this.items)`.
+            let items: Vec<_> = (0..self.inventory.size())
+                .map(|slot| self.inventory.get_stack(slot))
+                .collect();
             for recipe_id in &ids {
-                player.trigger_recipe_crafted(recipe_id);
+                player.trigger_recipe_crafted(recipe_id, &items);
             }
         }
         debug!("FurnaceOutputSlot: extracted experience = {experience}");

@@ -59,27 +59,30 @@ impl Player {
         {
             let cause = self
                 .current_explosion_cause
-                .load()
-                .map_or_else(String::new, |cause| {
-                    format!("minecraft:{}", cause.resource_name)
-                });
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone();
             self.trigger_advancement(AdvancementTrigger::FallAfterExplosion {
                 start: impact,
                 cause,
             });
         }
         self.current_explosion_impact_pos.store(None);
-        self.current_explosion_cause.store(None);
+        *self
+            .current_explosion_cause
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
     }
 
     /// Vanilla `ServerPlayer.onExplosionHit`: where the explosion hit and what caused it.
-    pub(crate) fn record_explosion_hit(
-        &self,
-        source_type: Option<&'static pumpkin_data::entity::EntityType>,
-    ) {
+    pub(crate) fn record_explosion_hit(&self, source: Option<&dyn crate::entity::EntityBase>) {
         self.current_explosion_impact_pos
             .store(Some(self.living_entity.entity.pos.load()));
-        self.current_explosion_cause.store(source_type);
+        *self
+            .current_explosion_cause
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+            source.and_then(crate::entity::player::advancement::trigger::EntityRef::of);
     }
 
     /// Vanilla `ServerPlayer.onEffectAdded` for levitation.

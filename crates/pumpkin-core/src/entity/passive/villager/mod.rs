@@ -53,10 +53,21 @@ pub use data::{
 pub use gossip::GossipContainer;
 pub use reputation::ReputationEventType;
 
-pub(crate) fn trigger_trade_advancement(player: &Player) {
-    player.trigger_advancement(
-        crate::entity::player::advancement::trigger::AdvancementTrigger::TradedWithVillager,
-    );
+/// Vanilla `AbstractVillager.notifyTrade`: `TRADE` with the merchant and the offer's result.
+pub(crate) fn trigger_trade_advancement(
+    player: &Player,
+    merchant: &dyn crate::entity::EntityBase,
+    result: pumpkin_data::item_stack::ItemStack,
+) {
+    use crate::entity::player::advancement::trigger::{
+        AdvancementTrigger, EntityRef, TriggerStack,
+    };
+    if let Some(villager) = EntityRef::of(merchant) {
+        player.trigger_advancement(AdvancementTrigger::TradedWithVillager {
+            villager,
+            item: TriggerStack(result),
+        });
+    }
 }
 
 pub(crate) fn apply_potion(stack: &mut ItemStack, potion_name: &str) {
@@ -433,7 +444,7 @@ impl VillagerEntity {
     }
 
     fn complete_trade(&self, offer_index: usize, world: &Arc<World>, player_uuid: Uuid) {
-        let (xp_gain, reward_exp) = {
+        let (xp_gain, reward_exp, result) = {
             let mut offers = self
                 .offers
                 .lock()
@@ -442,7 +453,11 @@ impl VillagerEntity {
                 return;
             };
             offer.uses += 1;
-            (offer.xp, offer.reward_exp)
+            (
+                offer.xp,
+                offer.reward_exp,
+                offer.output.0.clone().into_owned(),
+            )
         };
 
         let mut pop_xp = 3 + self.get_random().random_range(0..4);
@@ -487,6 +502,7 @@ impl VillagerEntity {
         }
 
         if let Some(player) = world.get_player_by_uuid(player_uuid) {
+            trigger_trade_advancement(&player, self, result);
             self.resend_offers_to_player(&player);
         }
     }
