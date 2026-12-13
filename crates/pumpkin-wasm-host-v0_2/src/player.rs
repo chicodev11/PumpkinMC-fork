@@ -5549,6 +5549,41 @@ pub(crate) fn serialize_clientbound_java_packet(
         ClientboundPacket::CSetEntityData(data) => {
             crate::entity_data_packet::serialize(data, version)
         }
+        ClientboundPacket::CMapItemData(data) => {
+            use pumpkin_protocol::java::client::play::{CMapItemData, MapIcon, MapPatch};
+            let icons: Option<Vec<MapIcon>> = data.icons.as_ref().map(|icons| {
+                icons
+                    .iter()
+                    .map(|icon| {
+                        MapIcon::new(
+                            pumpkin_protocol::VarInt(icon.icon_type),
+                            icon.x,
+                            icon.z,
+                            icon.direction,
+                            icon.display_name
+                                .clone()
+                                .map(pumpkin_util::text::TextComponent::text),
+                        )
+                    })
+                    .collect()
+            });
+            let packet = CMapItemData::new(
+                pumpkin_protocol::VarInt(data.map_id),
+                data.scale,
+                data.tracking_position,
+                data.locked,
+                icons.as_deref(),
+                data.data.as_ref().map(|patch| {
+                    MapPatch::new(patch.columns, patch.rows, patch.x, patch.z, &patch.data)
+                }),
+            );
+            let mut buf = Vec::new();
+            pumpkin_core::net::java::JavaClient::write_packet_for_version(
+                &packet, version, &mut buf,
+            )
+            .ok()?;
+            Some(buf.into())
+        }
         ClientboundPacket::CBundleDelimiter => {
             let mut buf = Vec::new();
             pumpkin_core::net::java::JavaClient::write_packet_for_version(

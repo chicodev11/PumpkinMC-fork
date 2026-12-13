@@ -49,6 +49,12 @@ world plugin {
     import block-entity;
     /// Provides 1 : 1 inter-plugin communication
     import ipc;
+    /// Starts external programs (needs `sys.process`).
+    import process;
+    /// Runs the plugin's own tasks on parallel worker instances.
+    import workers;
+    /// Native map screens for images and video.
+    import map-screen;
     /// Provides entity attribute types and modifiers.
     import attributes;
     /// Provides player management.
@@ -166,4 +172,8 @@ world plugin-with-generation-workers {
     /// parallel and never wait for the main instance. A worker instance has no context: only
     /// `chunk-buffer`, `logging` and other calls that need no plugin context work there.
     export init-generation-worker: func() -> list<u32>;
+
+    /// Runs one task of `workers.run` / `run-all` in a worker instance (see the `workers`
+    /// interface) and returns its output.
+    export handle-worker-task: async func(task: string, input: list<u8>) -> result<list<u8>, string>;
 }

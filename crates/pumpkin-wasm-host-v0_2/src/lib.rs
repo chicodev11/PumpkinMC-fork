@@ -40,14 +40,17 @@ pub mod item_stack;
 pub mod java_dialogs;
 pub mod living_entity;
 pub mod logging;
+pub mod map_screen;
 pub mod mob;
 pub mod permission;
 pub mod player;
+pub mod process;
 pub mod recipe;
 pub mod scheduler;
 pub mod scoreboard;
 pub mod server;
 pub mod status_effect;
+pub mod task_pool;
 pub mod text;
 pub mod uuid;
 mod wit_registry;
@@ -55,7 +58,7 @@ pub mod world;
 
 pub use crate::bindings::{Plugin, pumpkin};
 
-fn active_plugin(
+pub(crate) fn active_plugin(
     accessor: &Accessor<PluginHostState, HasSelf<PluginHostState>>,
 ) -> wasmtime::Result<std::sync::Arc<pumpkin_wasm_host_common::plugin::WasmPlugin>> {
     accessor.with(|mut host| {
@@ -237,6 +240,12 @@ mod resource_with {
     }
     impl FromResource for plugin::gui::Gui {
         type Internal = Arc<Mutex<PluginGui>>;
+    }
+    impl FromResource for plugin::process::Child {
+        type Internal = Arc<crate::process::PluginChild>;
+    }
+    impl FromResource for plugin::map_screen::Screen {
+        type Internal = Arc<Mutex<crate::map_screen::MapScreen>>;
     }
     impl FromResource for plugin::boss_bar::BossBar {
         type Internal = Arc<Mutex<crate::boss_bar::PluginBossBar>>;

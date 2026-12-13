@@ -3493,6 +3493,7 @@ dependencies = [
  "pumpkin-wasm-host-common",
  "pumpkin-world",
  "rand 0.10.3",
+ "rayon",
  "serde_json",
  "sysinfo",
  "time",

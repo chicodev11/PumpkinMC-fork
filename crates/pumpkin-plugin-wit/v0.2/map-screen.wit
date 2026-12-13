@@ -1,0 +1,40 @@
+/// Native video/image screens made of maps: the server turns RGB frames into map colors
+/// (with dithering, on several cores) and sends players only the parts of maps that changed.
+///
+/// The plugin places the maps (item frames holding filled maps with these ids, for example as
+/// client-side entities); the screen only sends map contents. Use map ids no real map uses.
+interface map-screen {
+    use uuid.{uuid};
+
+    /// How colors that are not in the map palette are approximated.
+    enum dither-mode {
+        /// The closest map color per pixel. Fastest, banding on gradients.
+        none,
+        /// A 4x4 ordered (Bayer) pattern: stable from frame to frame, good for video.
+        ordered,
+        /// Floyd-Steinberg error diffusion: the best still image, can shimmer in video.
+        floyd-steinberg,
+    }
+
+    /// A grid of `width` x `height` maps (128 x 128 pixels each).
+    resource screen {
+        /// `map-ids` lists the maps row by row from the top left: `width * height` ids.
+        constructor(width: u32, height: u32, map-ids: list<s32>, dither: dither-mode);
+
+        /// Changes the dithering from the next frame on.
+        set-dither: func(dither: dither-mode);
+
+        /// Shows a frame of `width * 128` x `height * 128` pixels, 3 bytes (red, green, blue)
+        /// per pixel, row by row from the top left. Each listed online player gets the changed
+        /// part of every changed map; a player who has not had a frame of this screen yet (or
+        /// whose connection could not keep up) gets every map in full. Returns how many maps
+        /// changed.
+        push-frame: async func(rgb: list<u8>, players: list<uuid>) -> result<u32, string>;
+
+        /// Sends every map in full to every player on the next frame.
+        reset: func();
+    }
+
+    /// The map color id (base color * 4 + shade) closest to an RGB color.
+    closest-color: func(red: u8, green: u8, blue: u8) -> u8;
+}

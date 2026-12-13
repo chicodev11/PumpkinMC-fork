@@ -148,9 +148,9 @@ pub use wit::pumpkin::plugin::{
     entity_types::EntityType,
     event::{self as events_wit, EventType},
     game_events as game_events_wit, gui, i18n, inventory as inventory_wit, ipc, item_stack,
-    java_dialogs, java_packets, particles, permission, player, potions as potions_wit,
-    recipe as recipe_wit, scoreboard, screens as screens_wit, server, statistics as statistics_wit,
-    text, uuid, world,
+    java_dialogs, java_packets, map_screen, particles, permission, player, potions as potions_wit,
+    process, recipe as recipe_wit, scoreboard, screens as screens_wit, server,
+    statistics as statistics_wit, text, uuid, workers, world,
 };
 
 // Convenience re-exports of commonly-used plugin types so plugin authors can
@@ -408,6 +408,12 @@ impl wit::Guest for Component {
         plugin().handle_ipc_message_erased(sender, message).await
     }
 
+    /// WIT entry point of a task worker instance — delegates to
+    /// [`Plugin::handle_worker_task`].
+    async fn handle_worker_task(task: String, input: Vec<u8>) -> Result<Vec<u8>, String> {
+        plugin().handle_worker_task_erased(task, input).await
+    }
+
     async fn handle_generate_phase(
         generator_id: u32,
         phase: wit::pumpkin::plugin::world::GenerationPhase,
@@ -521,6 +527,17 @@ pub trait Plugin: Send + Sync {
     /// instance has no context and never runs `on_load`, so a generator running there should
     /// only use its [`ChunkBuffer`](worldgen::ChunkBuffer) and logging.
     fn register_generators(&self) {}
+
+    /// Runs one task sent with [`workers::run`](wit::pumpkin::plugin::workers::run) or
+    /// `run_all`, in one of the server's task worker instances of the plugin, and returns its
+    /// output. Workers run in parallel on different cores.
+    ///
+    /// A worker is a separate instance: `on_load` never ran there and it shares no memory with
+    /// the main instance, so the task must get everything it needs from `input`. Call no host
+    /// functions that need a plugin context (players, worlds, ...); logging works.
+    async fn handle_worker_task(&self, task: String, _input: Vec<u8>) -> Result<Vec<u8>, String> {
+        Err(format!("This plugin has no worker task `{task}`."))
+    }
 }
 
 /// Object-safe form of [`Plugin`], implemented for every plugin type.
@@ -535,6 +552,11 @@ pub trait ErasedPlugin: Send + Sync {
         message: wit::IpcMessage,
     ) -> BoxFuture<'_, Result<wit::IpcMessage, String>>;
     fn register_generators(&self);
+    fn handle_worker_task_erased(
+        &self,
+        task: String,
+        input: Vec<u8>,
+    ) -> BoxFuture<'_, Result<Vec<u8>, String>>;
 }
 
 impl<P: Plugin> ErasedPlugin for P {
@@ -560,6 +582,14 @@ impl<P: Plugin> ErasedPlugin for P {
 
     fn register_generators(&self) {
         Plugin::register_generators(self);
+    }
+
+    fn handle_worker_task_erased(
+        &self,
+        task: String,
+        input: Vec<u8>,
+    ) -> BoxFuture<'_, Result<Vec<u8>, String>> {
+        Box::pin(Plugin::handle_worker_task(self, task, input))
     }
 }
 
