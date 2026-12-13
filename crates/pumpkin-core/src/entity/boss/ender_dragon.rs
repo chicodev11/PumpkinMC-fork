@@ -700,6 +700,47 @@ impl Mob for EnderDragonEntity {
         true
     }
 
+    /// Vanilla `EnderDragon.hurt`: a hit whose scaled damage is below 0.01 does nothing at
+    /// all. Dying, the burnt projectiles and `/kill` are left to the checks after this.
+    fn mob_hurt_server(
+        &self,
+        amount: f32,
+        damage_type: DamageType,
+        _position: Option<Vector3<f64>>,
+        source: Option<&dyn EntityBase>,
+        _cause: Option<&dyn EntityBase>,
+    ) -> Option<bool> {
+        if damage_type == DamageType::GENERIC_KILL {
+            return None;
+        }
+        let phase = self.phase_type();
+        if phase == EnderDragonPhase::Dying {
+            return None;
+        }
+        if phase.stops_projectiles()
+            && source.is_some_and(|direct| {
+                let kind = direct.get_entity().entity_type;
+                kind == &EntityType::ARROW
+                    || kind == &EntityType::SPECTRAL_ARROW
+                    || kind == &EntityType::TRIDENT
+                    || kind == &EntityType::WIND_CHARGE
+                    || kind == &EntityType::BREEZE_WIND_CHARGE
+            })
+        {
+            return None;
+        }
+        let scaled = if self.hit_in_full.load(Ordering::Relaxed) {
+            amount
+        } else {
+            amount / 4.0 + amount.min(1.0)
+        };
+        if scaled < 0.01 {
+            self.hit_in_full.store(false, Ordering::Relaxed);
+            return Some(false);
+        }
+        None
+    }
+
     /// Vanilla `EnderDragon.hurt`: a part other than the head or neck takes a quarter.
     fn modify_incoming_damage_with_context(
         &self,
