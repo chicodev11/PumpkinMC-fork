@@ -38,8 +38,8 @@ pub enum AdvancementTrigger {
     /// Vanilla `FISHING_ROD_HOOKED`: once per reel-in, with every caught stack.
     FishingRodHooked {
         rod: predicate::StackSummary,
-        /// The hooked entity's type, or `minecraft:fishing_bobber` when nothing is hooked.
-        entity_type: String,
+        /// The hooked entity, or the hook itself when nothing is hooked.
+        entity: EntityRef,
         hooked_item: Option<predicate::StackSummary>,
         caught: Vec<predicate::StackSummary>,
     },
@@ -670,14 +670,19 @@ impl Player {
 
             AdvancementTrigger::FishingRodHooked {
                 rod,
-                entity_type,
+                entity,
                 hooked_item,
                 caught,
             } => {
+                let origin = self.position();
                 self.trigger_criterion_event("minecraft:fishing_rod_hooked", |cond| match cond {
-                    CriterionConditions::FishingRodHooked(pred) => {
-                        pred.matches(&rod, &entity_type, hooked_item.as_ref(), &caught)
-                    }
+                    CriterionConditions::FishingRodHooked(pred) => pred.matches(
+                        &rod,
+                        entity.0.as_ref(),
+                        origin,
+                        hooked_item.as_ref(),
+                        &caught,
+                    ),
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });

@@ -161,6 +161,8 @@ pub struct LivingEntity {
     last_damage_type: std::sync::Mutex<Option<DamageType>>,
     /// Entity id of the last damage source's causing entity, 0 when it had none.
     last_damage_attacker: AtomicI32,
+    /// Entity id of the last damage source's direct entity, 0 when it had none.
+    last_damage_direct: AtomicI32,
     last_damage_stamp: std::sync::atomic::AtomicI64,
 
     /// The entity ID of the entity this living entity last attacked.
@@ -596,6 +598,7 @@ impl LivingEntity {
             last_hurt_by_mob_timestamp: AtomicI32::new(0),
             last_damage_type: std::sync::Mutex::new(None),
             last_damage_attacker: AtomicI32::new(0),
+            last_damage_direct: AtomicI32::new(0),
             last_damage_stamp: std::sync::atomic::AtomicI64::new(0),
             last_attacking_id: AtomicI32::new(0),
             last_attack_time: AtomicI32::new(0),
@@ -4248,6 +4251,12 @@ impl LivingEntity {
             .map(|damage_type| (damage_type, self.last_damage_attacker.load(Relaxed)))
     }
 
+    /// The direct entity of [`Self::get_last_damage_source`] (vanilla
+    /// `DamageSource.getDirectEntity`), 0 when it had none.
+    pub fn get_last_damage_direct_id(&self) -> i32 {
+        self.last_damage_direct.load(Relaxed)
+    }
+
     #[must_use]
     pub fn should_take_drowning_damage(&self) -> bool {
         self.entity.air_supply.load(Relaxed) <= -DROWNING_INTERVAL
@@ -4988,6 +4997,12 @@ impl LivingEntity {
                 cause
                     .or(source)
                     .map_or(0, |attacker| attacker.get_entity().entity_id),
+                Relaxed,
+            );
+            self.last_damage_direct.store(
+                source
+                    .or(cause)
+                    .map_or(0, |direct| direct.get_entity().entity_id),
                 Relaxed,
             );
             self.last_damage_stamp.store(world.get_world_age(), Relaxed);

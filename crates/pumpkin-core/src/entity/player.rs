@@ -2683,19 +2683,12 @@ impl Player {
         };
 
         let before = stack.clone();
-        let result = if allow_break {
-            stack.damage_item(amount)
-        } else {
-            stack.damage_item_without_breaking(amount)
-        };
-        if result != DamageResult::Untouched {
-            // Vanilla `applyDamage`: the stack as it was and its new damage (a broken stack
-            // reached its maximum).
-            let new_damage = if result == DamageResult::Broken {
-                before.get_max_damage().unwrap_or(0)
-            } else {
-                stack.get_damage()
-            };
+        let reported = stack.damage_item_reporting(amount, allow_break);
+        let result = reported.map_or(DamageResult::Untouched, |(result, _)| result);
+        // Vanilla `applyDamage` triggers before storing: the stack as it was and the new damage
+        // (`old + amount`, past the maximum when it breaks; also when a capped hit changes
+        // nothing).
+        if let Some((_, new_damage)) = reported {
             self.trigger_advancement(
                 crate::entity::player::advancement::trigger::AdvancementTrigger::ItemDurabilityChanged {
                     item: crate::entity::player::advancement::trigger::TriggerStack(before.clone()),

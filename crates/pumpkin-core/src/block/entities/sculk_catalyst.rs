@@ -79,6 +79,10 @@ impl GameEventListener for CatalystListener<'_> {
                     let attacker = last
                         .filter(|(_, id)| *id != 0)
                         .and_then(|(_, id)| world.get_entity_by_id(id));
+                    let direct = last
+                        .map(|_| living.get_last_damage_direct_id())
+                        .filter(|id| *id != 0)
+                        .and_then(|id| world.get_entity_by_id(id));
                     player.trigger_kill_mob_near_sculk_catalyst(
                         source,
                         crate::entity::player::advancement::predicate::KillingBlow {
@@ -86,7 +90,7 @@ impl GameEventListener for CatalystListener<'_> {
                                 pumpkin_data::damage::DamageType::GENERIC,
                                 |(damage_type, _)| damage_type,
                             ),
-                            direct: attacker.as_deref(),
+                            direct: direct.as_deref(),
                             attacker: attacker.as_deref(),
                         },
                     );

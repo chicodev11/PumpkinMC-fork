@@ -139,7 +139,7 @@ impl FishingBobberEntity {
             });
             player.trigger_advancement(AdvancementTrigger::FishingRodHooked {
                 rod: StackSummary::of(rod),
-                entity_type: format!("minecraft:{}", hooked_entity.entity_type.resource_name),
+                entity: crate::entity::player::advancement::trigger::EntityRef(hooked.clone()),
                 hooked_item,
                 caught: Vec::new(),
             });
@@ -180,12 +180,14 @@ impl FishingBobberEntity {
                     )
                 });
             let items = generate_loot_from_handle(&handle, 0, &params);
-            player.trigger_advancement(AdvancementTrigger::FishingRodHooked {
-                rod: StackSummary::of(rod),
-                entity_type: "minecraft:fishing_bobber".to_string(),
-                hooked_item: None,
-                caught: items.iter().map(StackSummary::of).collect(),
-            });
+            if let Some(hook) = world.get_entity_by_id(self.entity.entity_id) {
+                player.trigger_advancement(AdvancementTrigger::FishingRodHooked {
+                    rod: StackSummary::of(rod),
+                    entity: crate::entity::player::advancement::trigger::EntityRef(hook),
+                    hooked_item: None,
+                    caught: items.iter().map(StackSummary::of).collect(),
+                });
+            }
 
             for item_stack in items {
                 // Vanilla spawns an item entity for every stack the table returns.

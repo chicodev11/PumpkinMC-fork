@@ -597,26 +597,35 @@ impl ItemStack {
     /// Without this enforcement, the fix is incomplete vs vanilla break behavior.
     #[must_use]
     pub fn damage_item(&mut self, amount: i32) -> DamageResult {
-        let Some((applied, max_damage)) = self.compute_durability_damage_applied(amount) else {
-            return DamageResult::Untouched;
-        };
+        self.damage_item_reporting(amount, true)
+            .map_or(DamageResult::Untouched, |(result, _)| result)
+    }
 
-        let new_damage = self.get_damage().saturating_add(applied);
+    /// Vanilla `hurtAndBreak` (`allow_break`) or `hurtWithoutBreaking` with the new damage
+    /// `applyDamage` reports (`old + applied`, which may pass the maximum). `None` when
+    /// Unbreaking took all of it. Like `applyDamage`, the damage is stored clamped and a broken
+    /// stack loses one item; the rest keep the clamped damage.
+    pub fn damage_item_reporting(
+        &mut self,
+        amount: i32,
+        allow_break: bool,
+    ) -> Option<(DamageResult, i32)> {
+        let (applied, max_damage) = self.compute_durability_damage_applied(amount)?;
+        let old_damage = self.get_damage();
+        let mut new_damage = old_damage.saturating_add(applied);
+        if !allow_break {
+            new_damage = new_damage.min(max_damage - 1);
+        }
+        self.set_damage(new_damage.clamp(0, max_damage));
         if new_damage >= max_damage {
-            // Vanilla behavior: breaking consumes one item from the stack and resets
-            // durability to 0. A single damage call never breaks more than one item,
-            // regardless of the damage amount. This matches vanilla item stack behavior.
             if self.item_count > 1 {
-                self.item_count = self.item_count.saturating_sub(1);
-                self.set_damage(0);
+                self.item_count -= 1;
             } else {
                 *self = Self::EMPTY.clone();
             }
-            return DamageResult::Broken;
+            return Some((DamageResult::Broken, new_damage));
         }
-
-        self.set_damage(new_damage);
-        DamageResult::Damaged
+        Some((DamageResult::Damaged, new_damage))
     }
 
     /// Vanilla `ItemStack.hurtWithoutBreaking`: applies durability damage after Unbreaking,
@@ -1738,7 +1747,7 @@ mod tests {
     // ── stacked item breaking ────────────────────────────────────────
 
     #[test]
-    fn damage_stacked_item_breaks_one_and_resets_durability() {
+    fn damage_stacked_item_breaks_one_and_keeps_max_damage() {
         // Two Iron Swords (max_damage 250) at damage 249 — one hit away from breaking.
         // Without Unbreaking the damage roll is always applied, so this is deterministic.
         let mut stack = ItemStack::new(2, &Item::IRON_SWORD);
@@ -1752,10 +1761,11 @@ mod tests {
             "stacked item at max damage should return Broken"
         );
         assert_eq!(stack.item_count, 1, "stack count should drop from 2 to 1");
+        // Vanilla `applyDamage`: `setDamageValue(newDamage)` (clamped) before `shrink(1)`.
         assert_eq!(
             stack.get_damage(),
-            0,
-            "remaining sword's durability should reset to 0 after breaking"
+            250,
+            "the remaining sword keeps the clamped damage, like vanilla"
         );
         assert!(
             !stack.is_empty(),

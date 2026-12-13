@@ -1760,7 +1760,8 @@ impl KilledByArrowPredicate {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct FishingRodHookedPredicate {
     pub rod: Option<ItemPredicate>,
-    pub entity: Option<EntityPredicate>,
+    /// A `ContextAwarePredicate`, tested on the live entity.
+    pub entity: Option<Arc<Value>>,
     pub item: Option<ItemPredicate>,
 }
 
@@ -1839,7 +1840,7 @@ impl FishingRodHookedPredicate {
     pub fn from_value(val: &Value) -> Self {
         Self {
             rod: val.get("rod").map(ItemPredicate::from_value),
-            entity: val.get("entity").map(|_| parse_entity_pred(val)),
+            entity: field(val, "entity"),
             item: val.get("item").map(ItemPredicate::from_value),
         }
     }
@@ -1849,7 +1850,8 @@ impl FishingRodHookedPredicate {
     pub fn matches(
         &self,
         rod: &StackSummary,
-        entity_type: &str,
+        entity: &dyn EntityBase,
+        origin: Vector3<f64>,
         hooked_item: Option<&StackSummary>,
         caught: &[StackSummary],
     ) -> bool {
@@ -1858,8 +1860,8 @@ impl FishingRodHookedPredicate {
         }
         if self
             .entity
-            .as_ref()
-            .is_some_and(|pred| !pred.matches(entity_type, None, None))
+            .as_deref()
+            .is_some_and(|pred| !matches_context_aware(pred, entity, origin))
         {
             return false;
         }
