@@ -161,30 +161,38 @@ impl WorldGenerationCache {
         self.apply_contents();
     }
 
-    /// Places a structure's or a template's blocks, then updates the shapes once it stands.
+    /// Places a structure's or a template's blocks like vanilla's pieces on the running world.
     ///
-    /// Vanilla sets each block of a piece with `UPDATE_CLIENTS` and updates its neighbours'
-    /// shapes right away. The pieces run against a copy here, so the updates come after the last
-    /// block instead. `known_shape` leaves them out (`UPDATE_KNOWN_SHAPE`), and `strict` is
-    /// `/place template ... strict`, which also skips the blocks' placing and removal effects.
+    /// Every write is replayed in the order it was made, with `UPDATE_CLIENTS`, so each block
+    /// updates its neighbours' shapes as it lands; the blocks written straight into the chunk
+    /// follow. `known_shape` adds `UPDATE_KNOWN_SHAPE` (jigsaw pieces, `strict`), which leaves
+    /// the shape updates out, and `strict` is `/place template ... strict`, which also skips the
+    /// blocks' placing and removal effects. The marked positions then take their shapes.
     pub fn apply_structure(mut self, known_shape: bool, strict: bool) {
-        let mut seen = FxHashSet::default();
-        let mut changes = self.center_changes();
-        seen.extend(changes.iter().map(|(pos, _)| *pos));
-        for (pos, _) in std::mem::take(&mut self.pending) {
-            if !self.in_center(pos.0.x, pos.0.z) && seen.insert(pos) {
-                changes.push((pos, self.read(&pos)));
-            }
+        let mut flags = BlockFlags::NOTIFY_LISTENERS;
+        if known_shape {
+            flags |= BlockFlags::UPDATE_KNOWN_SHAPE;
         }
-
-        let mut flags = BlockFlags::NOTIFY_LISTENERS | BlockFlags::UPDATE_KNOWN_SHAPE;
         if strict {
             flags |= BlockFlags::SKIP_DROPS
                 | BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK
                 | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK;
         }
-        for (pos, state_id) in &changes {
-            self.world.set_block_state(pos, *state_id, flags);
+        let mut last: FxHashMap<BlockPos, BlockStateId> = FxHashMap::default();
+        let mut changes: Vec<BlockPos> = Vec::new();
+        for (pos, state_id) in std::mem::take(&mut self.pending) {
+            self.world.set_block_state(&pos, state_id, flags);
+            if last.insert(pos, state_id).is_none() {
+                changes.push(pos);
+            }
+        }
+        for (pos, state_id) in self.center_changes() {
+            if last.get(&pos) != Some(&state_id) {
+                self.world.set_block_state(&pos, state_id, flags);
+                if last.insert(pos, state_id).is_none() {
+                    changes.push(pos);
+                }
+            }
         }
 
         let marks = self.take_marks();
@@ -198,7 +206,7 @@ impl WorldGenerationCache {
         if known_shape {
             return;
         }
-        for (pos, _) in &changes {
+        for pos in &changes {
             if marked.contains(pos) {
                 world.update_neighbors(pos, None);
             } else {
