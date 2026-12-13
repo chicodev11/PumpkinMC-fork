@@ -142,7 +142,17 @@ impl BlockBehaviour for BellBlock {
         let direction = args
             .direction
             .unwrap_or_else(|| self.get_direction(args.state.id, args.block).opposite());
-        self.can_survive_dir(args.block_accessor, args.position, direction)
+        if self.can_survive_dir(args.block_accessor, args.position, direction) {
+            return true;
+        }
+        // Vanilla `getStateForPlacement`: a bell that cannot hang on the clicked wall goes on
+        // the floor, or else under the ceiling (`on_place` picks which).
+        args.player.is_some()
+            && args
+                .direction
+                .is_some_and(|direction| direction.to_axis() != Axis::Y)
+            && (self.can_survive_dir(args.block_accessor, args.position, BlockDirection::Down)
+                || self.can_survive_dir(args.block_accessor, args.position, BlockDirection::Up))
     }
 
     fn broken(&self, args: BrokenArgs<'_>) {
