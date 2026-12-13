@@ -5994,8 +5994,19 @@ impl Entity {
             });
         }
 
-        // Vanilla `teleportSpectators`: players watching through this entity go to the same
-        // place and get their own view back.
+        self.teleport_spectators(source, dest, position, yaw, pitch);
+    }
+
+    /// Vanilla `teleportSpectators`: players watching through this entity go to the same place
+    /// and get their own view back.
+    fn teleport_spectators(
+        &self,
+        source: &Arc<World>,
+        dest: &Arc<World>,
+        position: Vector3<f64>,
+        yaw: Option<f32>,
+        pitch: Option<f32>,
+    ) {
         let watchers: Vec<_> = source
             .players
             .load()

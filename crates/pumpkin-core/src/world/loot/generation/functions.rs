@@ -677,7 +677,7 @@ impl Generator<'_, '_> {
                     let Some(tool) = self.params.tool.as_ref() else {
                         return;
                     };
-                    Box::new(move |id| tool.get_data_component_by_id(id).map(|c| c.clone_dyn()))
+                    Box::new(move |id| tool.get_data_component_by_id(id).map(pumpkin_data::data_component_impl::DataComponentImpl::clone_dyn))
                 } else {
                     let Some(entity) =
                         crate::world::loot::predicates::context_entity(self.params, source)
@@ -686,7 +686,7 @@ impl Generator<'_, '_> {
                     };
                     Box::new(move |id| entity_component(entity, id))
                 };
-            let types: Vec<DataComponent> = include.clone().unwrap_or_else(|| {
+            let types: Vec<DataComponent> = include.unwrap_or_else(|| {
                 (0..=u8::MAX)
                     .filter_map(DataComponent::try_from_id)
                     .collect()

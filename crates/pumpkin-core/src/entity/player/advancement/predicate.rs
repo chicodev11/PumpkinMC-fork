@@ -1757,7 +1757,7 @@ impl KilledByArrowPredicate {
 
 /// Vanilla `FishingRodHookedTrigger.TriggerInstance`: `rod`, `entity` (the hooked entity, or
 /// the hook itself) and `item` (the hooked item entity's stack or any caught stack).
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FishingRodHookedPredicate {
     pub rod: Option<ItemPredicate>,
     /// A `ContextAwarePredicate`, tested on the live entity.
