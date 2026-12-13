@@ -47,6 +47,23 @@ pub struct PluginsConfig {
     pub overrides: HashMap<String, PluginOverride>,
     /// Whether Pumpkin should verify WASM plugin signatures before loading.
     pub verify_signatures: bool,
+    /// Plugins trusted fully, by name: the same as `trusted = true` in their override, in one
+    /// line (`trusted_plugins = ["lantern", "shade"]`).
+    pub trusted_plugins: Vec<String>,
+    /// Trust every plugin: no permission prompt and every permission, for servers that only run
+    /// plugins they would also run natively. `blocked_permissions` still apply.
+    pub trust_all: bool,
+}
+
+impl PluginsConfig {
+    /// Whether the plugin named `name` is trusted: `trust_all`, `trusted_plugins` or its
+    /// override's `trusted`.
+    #[must_use]
+    pub fn is_trusted(&self, name: &str) -> bool {
+        self.trust_all
+            || self.trusted_plugins.iter().any(|plugin| plugin == name)
+            || self.overrides.get(name).is_some_and(|o| o.trusted)
+    }
 }
 
 impl Default for PluginsConfig {
@@ -63,6 +80,8 @@ impl Default for PluginsConfig {
             max_memory_mb: None,
             overrides: HashMap::new(),
             verify_signatures: true,
+            trusted_plugins: Vec::new(),
+            trust_all: false,
         }
     }
 }
@@ -126,6 +145,28 @@ mod tests {
         assert_eq!(config.max_memory_mb, None);
         assert!(config.overrides.is_empty());
         assert!(config.verify_signatures);
+        assert!(config.trusted_plugins.is_empty());
+        assert!(!config.trust_all);
+    }
+
+    #[test]
+    fn trusted_by_list_override_or_all() {
+        let mut config = PluginsConfig {
+            trusted_plugins: vec!["lantern".to_string()],
+            ..PluginsConfig::default()
+        };
+        config.overrides.insert(
+            "shade".to_string(),
+            PluginOverride {
+                trusted: true,
+                ..PluginOverride::default()
+            },
+        );
+        assert!(config.is_trusted("lantern"));
+        assert!(config.is_trusted("shade"));
+        assert!(!config.is_trusted("other"));
+        config.trust_all = true;
+        assert!(config.is_trusted("other"));
     }
 
     #[test]

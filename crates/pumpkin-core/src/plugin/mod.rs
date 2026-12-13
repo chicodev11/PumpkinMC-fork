@@ -929,7 +929,7 @@ impl PluginManager {
         };
 
         // The admin trusted this plugin explicitly; there is nothing left to ask.
-        if plugin_override.is_some_and(|o| o.trusted) {
+        if plugin_config.is_trusted(&metadata.name) {
             info!(
                 "Plugin \"{}\" is trusted in the config; granting every permission",
                 metadata.name
