@@ -1022,6 +1022,13 @@ impl ToFromWasmEvent
         })
     }
 
+    fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {
+        // v0.1 has no stack or slot in the event; keep the server's.
+        let returned = Self::from_wasm_event(event, state);
+        self.damage = returned.damage;
+        self.cancelled = returned.cancelled;
+    }
+
     fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
             Event::PlayerItemDamageEvent(data) => Self {
@@ -1029,6 +1036,8 @@ impl ToFromWasmEvent
                 item_name: data.item_name,
                 damage: data.damage,
                 cancelled: data.cancelled,
+                item: pumpkin_data::item_stack::ItemStack::EMPTY.clone(),
+                slot: None,
             },
             _ => panic!("unexpected event type"),
         }
@@ -1681,11 +1690,18 @@ impl ToFromWasmEvent for PlayerItemBreakEvent {
         })
     }
 
+    fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {
+        // Read-only; v0.1 has no stack or slot in the event, so keep the server's.
+        let _ = Self::from_wasm_event(event, state);
+    }
+
     fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
         match event {
             Event::PlayerItemBreakEvent(data) => Self {
                 player: consume_player(state, &data.player),
                 item_name: data.item_name,
+                item: pumpkin_data::item_stack::ItemStack::EMPTY.clone(),
+                slot: None,
             },
             _ => panic!("unexpected event type"),
         }

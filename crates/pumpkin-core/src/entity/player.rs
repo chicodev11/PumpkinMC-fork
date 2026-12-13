@@ -2561,7 +2561,37 @@ impl Player {
 
     /// Damages a stack through the player's item events; the caller handles inventory and break updates.
     pub fn damage_item_stack(&self, stack: &mut ItemStack, amount: i32) -> DamageResult {
-        self.damage_item_stack_internal(stack, amount, true)
+        self.damage_item_stack_internal(stack, amount, true, None)
+    }
+
+    /// Like [`Self::damage_item_stack`] for a stack taken from `slot`, which the item events report.
+    pub fn damage_item_stack_in_slot(
+        &self,
+        stack: &mut ItemStack,
+        amount: i32,
+        slot: &EquipmentSlot,
+    ) -> DamageResult {
+        self.damage_item_stack_internal(stack, amount, true, Some(slot))
+    }
+
+    /// The equipment slot (hands first, then armor) whose stack equals `stack`, for item events
+    /// on a stack whose caller did not say where it came from.
+    #[must_use]
+    pub fn equipment_slot_holding(&self, stack: &ItemStack) -> Option<EquipmentSlot> {
+        [
+            EquipmentSlot::MAIN_HAND,
+            EquipmentSlot::OFF_HAND,
+            EquipmentSlot::HEAD,
+            EquipmentSlot::CHEST,
+            EquipmentSlot::LEGS,
+            EquipmentSlot::FEET,
+        ]
+        .into_iter()
+        .find(|slot| {
+            self.inventory
+                .equipment_slot_index(slot)
+                .is_some_and(|index| self.inventory.get_slot(index).are_equal(stack))
+        })
     }
 
     /// Vanilla `hurtAndBreak` on a held stack: also counts the break and plays it for `hand`.
@@ -2572,7 +2602,7 @@ impl Player {
         hand: Hand,
     ) -> DamageResult {
         let item_id = stack.item.id;
-        let result = self.damage_item_stack(stack, amount);
+        let result = self.damage_item_stack_in_slot(stack, amount, &super::hand_equipment_slot(hand));
         if result == DamageResult::Broken {
             self.increment_stat(statistics::StatisticCategory::Broken, i32::from(item_id), 1);
             self.world().send_entity_status(
@@ -2590,7 +2620,7 @@ impl Player {
         stack: &mut ItemStack,
         amount: i32,
     ) -> DamageResult {
-        self.damage_item_stack_internal(stack, amount, false)
+        self.damage_item_stack_internal(stack, amount, false, None)
     }
 
     fn damage_item_stack_internal(
@@ -2598,6 +2628,7 @@ impl Player {
         stack: &mut ItemStack,
         amount: i32,
         allow_break: bool,
+        slot: Option<&EquipmentSlot>,
     ) -> DamageResult {
         if matches!(
             self.gamemode.load(),
@@ -2609,17 +2640,23 @@ impl Player {
             return DamageResult::Untouched;
         }
 
-        let original_item = stack.item;
         let world = self.world();
         let player_context = world
             .server
             .upgrade()
             .zip(world.get_player_by_uuid(self.gameprofile.id));
+        // Item events name the stack's slot: the caller's, or the equipped stack equal to it.
+        let slot_name = player_context.as_ref().and_then(|_| {
+            slot.cloned()
+                .or_else(|| self.equipment_slot_holding(stack))
+                .map(|slot| Self::equipment_slot_name(&slot).to_string())
+        });
         let amount = if let Some((server, player)) = &player_context {
             let mut event =
                 crate::plugin::api::events::player::player_item_damage::PlayerItemDamageEvent::new(
                     player.clone(),
-                    original_item.registry_key.to_string(),
+                    stack,
+                    slot_name.clone(),
                     amount,
                 );
             server.plugin_manager.fire_blocking(server, &mut event);
@@ -2647,7 +2684,7 @@ impl Player {
             };
             self.trigger_advancement(
                 crate::entity::player::advancement::trigger::AdvancementTrigger::ItemDurabilityChanged {
-                    item: crate::entity::player::advancement::trigger::TriggerStack(before),
+                    item: crate::entity::player::advancement::trigger::TriggerStack(before.clone()),
                     new_damage,
                 },
             );
@@ -2658,7 +2695,8 @@ impl Player {
             let mut event =
                 crate::plugin::api::events::player::player_item_break::PlayerItemBreakEvent::new(
                     player,
-                    original_item.registry_key.to_string(),
+                    &before,
+                    slot_name,
                 );
             server.plugin_manager.fire_blocking(&server, &mut event);
         }
@@ -2680,7 +2718,7 @@ impl Player {
                 pumpkin_data::data_component_impl::IdOr::Id(s) => Some(s),
                 pumpkin_data::data_component_impl::IdOr::Value(_) => None,
             });
-        let result = self.damage_item_stack(&mut stack, amount);
+        let result = self.damage_item_stack_in_slot(&mut stack, amount, slot);
         let updated = (result != DamageResult::Untouched).then_some((result, stack.clone()));
 
         if let Some((result, updated_stack)) = updated {

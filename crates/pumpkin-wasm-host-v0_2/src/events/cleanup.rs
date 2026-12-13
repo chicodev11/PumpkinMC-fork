@@ -300,6 +300,7 @@ pub fn cleanup_event(event: &Event, state: &mut PluginHostState) {
         }
         Event::PlayerItemDamageEvent(data) => {
             cleanup_player(state, &data.player);
+            cleanup_item_stack(state, &data.item);
         }
         Event::PlayerDropItemEvent(data) => {
             cleanup_player(state, &data.player);
@@ -1166,6 +1167,7 @@ pub fn cleanup_event(event: &Event, state: &mut PluginHostState) {
         }
         Event::PlayerItemBreakEvent(data) => {
             cleanup_player(state, &data.player);
+            cleanup_item_stack(state, &data.item);
         }
         Event::PlayerItemMendEvent(data) => {
             cleanup_player(state, &data.player);

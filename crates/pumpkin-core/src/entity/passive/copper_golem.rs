@@ -374,7 +374,10 @@ impl CopperGolemEntity {
         let mut event =
             crate::plugin::api::events::player::player_item_damage::PlayerItemDamageEvent::new(
                 player.clone(),
-                item_stack.item.registry_key.to_owned(),
+                item_stack,
+                player
+                    .equipment_slot_holding(item_stack)
+                    .map(|slot| Player::equipment_slot_name(&slot).to_string()),
                 1,
             );
         let world = player.world();

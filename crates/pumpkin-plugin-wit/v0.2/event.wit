@@ -1089,7 +1089,13 @@ interface event {
         player: player,
         item-name: string,
         damage: s32,
-        cancelled: bool
+        cancelled: bool,
+        /// A copy of the stack before the damage. Changing it has no effect.
+        item: item-stack,
+        /// The equipment slot holding the stack (`HAND`, `OFF_HAND`, `FEET`, `LEGS`, `CHEST`,
+        /// `HEAD`): the one it was taken from, or else an equipped stack equal to it; none when
+        /// no equipped stack is.
+        slot: option<string>
     }
 
     record player-drop-item-event-data {
@@ -2263,7 +2269,11 @@ interface event {
 
     record player-item-break-event-data {
         player: player,
-        item-name: string
+        item-name: string,
+        /// A copy of the stack as it was before the damage that broke it.
+        item: item-stack,
+        /// The equipment slot that held the stack, as in `player-item-damage-event-data`.
+        slot: option<string>
     }
 
     record player-item-mend-event-data {

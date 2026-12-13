@@ -3,7 +3,8 @@ use crate::pumpkin::plugin::recipe::HostRecipeManagerWithStore;
 
 use crate::pumpkin::plugin::recipe::{
     BrewingRecipe as WitBrewingRecipe, CookingRecipe as WitCookingRecipe,
-    CookingType as WitCookingType, Host as RecipeHost, HostRecipeManager,
+    CookingResult as WitCookingResult, CookingType as WitCookingType, Host as RecipeHost,
+    HostRecipeManager,
     Ingredient as WitIngredient, RecipeCategory as WitRecipeCategory,
     RecipeManager as WitRecipeManager, ShapedRecipe as WitShapedRecipe,
     ShapelessRecipe as WitShapelessRecipe, SmithingRecipe as WitSmithingRecipe,
@@ -182,6 +183,31 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
         };
         accessor.server()?.recipe_manager.add_recipe(dynamic_recipe);
         Ok(Ok(()))
+    }
+
+    async fn find_cooking_result(
+        accessor: &Accessor<PluginHostState, Self>,
+        _res: Resource<WitRecipeManager>,
+        input: Resource<crate::pumpkin::plugin::item_stack::ItemStack>,
+        station: WitCookingType,
+    ) -> wasmtime::Result<Option<WitCookingResult>> {
+        let input = accessor.get_res(&input)?.lock().await.clone();
+        let kind = match station {
+            WitCookingType::Smelting => pumpkin_data::recipes::CookingRecipeKind::Smelting,
+            WitCookingType::Blasting => pumpkin_data::recipes::CookingRecipeKind::Blasting,
+            WitCookingType::Smoking => pumpkin_data::recipes::CookingRecipeKind::Smoking,
+            WitCookingType::Campfire => pumpkin_data::recipes::CookingRecipeKind::CampfireCooking,
+        };
+        let Some(found) = pumpkin_inventory::cooking::find_cooking_recipe(&input, kind) else {
+            return Ok(None);
+        };
+        let output = accessor.add_res(std::sync::Arc::new(tokio::sync::Mutex::new(found.result)))?;
+        Ok(Some(WitCookingResult {
+            recipe_id: found.recipe_id,
+            output,
+            experience: found.experience,
+            cooking_time: found.cooking_time.max(0) as u32,
+        }))
     }
 
     async fn register_stonecutting(

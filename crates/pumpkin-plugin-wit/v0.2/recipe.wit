@@ -119,6 +119,18 @@ interface recipe {
         campfire,
     }
 
+    /// What a cooking station makes from an input (`recipe-manager.find-cooking-result`).
+    record cooking-result {
+        /// The recipe's id (`minecraft:iron_ingot_from_smelting_raw_iron`, or a plugin's).
+        recipe-id: string,
+        /// The output for one input, with its components.
+        output: item-stack,
+        /// Experience per item.
+        experience: f32,
+        /// Cooking time in ticks.
+        cooking-time: u32,
+    }
+
     /// Common interface for registering recipes.
     /// The register functions return an error (an invalid pattern, an unknown item id) instead
     /// of skipping the recipe silently.
@@ -144,6 +156,12 @@ interface recipe {
 
         /// Registers a brewing recipe. Tag and one-of ingredients are not supported here.
         register-brewing: async func(id: string, recipe: brewing-recipe) -> result<_, string>;
+
+        /// What a station of `station` type makes from one `input`, as a furnace, smoker, blast
+        /// furnace or campfire would pick it: plugin and datapack recipes first, then vanilla.
+        /// None when no recipe takes the input. Recipes registered this tick count once the
+        /// tick ends.
+        find-cooking-result: async func(input: borrow<item-stack>, station: cooking-type) -> option<cooking-result>;
 
         /// Removes a recipe a plugin or datapack added. Returns whether it existed.
         remove-recipe: func(id: string) -> bool;

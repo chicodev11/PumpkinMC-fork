@@ -50,6 +50,20 @@ use crate::{
     uuid::UuidExt,
 };
 use bytes::Bytes;
+
+/// Takes an item stack resource an event carried out of the table.
+fn take_event_item(
+    state: &mut PluginHostState,
+    item: &wasmtime::component::Resource<crate::pumpkin::plugin::item_stack::ItemStack>,
+) -> pumpkin_data::item_stack::ItemStack {
+    let mutex = state
+        .resource_table
+        .delete::<Arc<Mutex<pumpkin_data::item_stack::ItemStack>>>(
+            wasmtime::component::Resource::new_own(item.rep()),
+        )
+        .expect("invalid item stack resource handle");
+    mutex.try_lock().expect("lock item stack").clone()
+}
 use pumpkin_core::plugin::player::{
     async_player_chat::AsyncPlayerChatEvent,
     async_player_pre_login::AsyncPlayerPreLoginEvent,
@@ -1010,12 +1024,27 @@ impl ToFromWasmEvent
             .add(self.player.clone())
             .expect("failed to add player resource");
 
+        let item = state
+            .add(Arc::new(Mutex::new(self.item.clone())))
+            .expect("failed to add item stack resource");
+
         Event::PlayerItemDamageEvent(PlayerItemDamageEventData {
             player,
             item_name: self.item_name.clone(),
             damage: self.damage,
             cancelled: self.cancelled,
+            item,
+            slot: self.slot.clone(),
         })
+    }
+
+    fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {
+        // Only the damage and the cancel flag are writable; the stack and slot are a copy.
+        if let Event::PlayerItemDamageEvent(data) = &event {
+            self.damage = data.damage;
+            self.cancelled = data.cancelled;
+        }
+        cleanup_event(&event, state);
     }
 
     fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
@@ -1025,6 +1054,8 @@ impl ToFromWasmEvent
                 item_name: data.item_name,
                 damage: data.damage,
                 cancelled: data.cancelled,
+                item: take_event_item(state, &data.item),
+                slot: data.slot,
             },
             _ => panic!("unexpected event type"),
         }
@@ -1671,10 +1702,19 @@ impl ToFromWasmEvent for PlayerItemBreakEvent {
         let player = state
             .add(self.player.clone())
             .expect("failed to add player resource");
+        let item = state
+            .add(Arc::new(Mutex::new(self.item.clone())))
+            .expect("failed to add item stack resource");
         Event::PlayerItemBreakEvent(PlayerItemBreakEventData {
             player,
             item_name: self.item_name.clone(),
+            item,
+            slot: self.slot.clone(),
         })
+    }
+
+    fn apply_wasm_event(&mut self, event: Event, state: &mut PluginHostState) {
+        cleanup_event(&event, state);
     }
 
     fn from_wasm_event(event: Event, state: &mut PluginHostState) -> Self {
@@ -1682,6 +1722,8 @@ impl ToFromWasmEvent for PlayerItemBreakEvent {
             Event::PlayerItemBreakEvent(data) => Self {
                 player: consume_player(state, &data.player),
                 item_name: data.item_name,
+                item: take_event_item(state, &data.item),
+                slot: data.slot,
             },
             _ => panic!("unexpected event type"),
         }
