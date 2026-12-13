@@ -372,7 +372,9 @@ impl<'de> Deserialize<'de> for ARGBColor {
                     let value: f32 = seq
                         .next_element()?
                         .ok_or_else(|| serde::de::Error::invalid_length(4, &self))?;
-                    *channel = (value * 255.0).floor().clamp(0.0, 255.0) as u8;
+                    // `ARGB.as8BitChannel` is `Mth.floor(v * 255)`; `ARGB.color` keeps the low
+                    // byte, so values outside 0..1 wrap instead of clamping.
+                    *channel = ((value * 255.0).floor() as i32 & 0xFF) as u8;
                 }
                 let [red, green, blue, alpha] = channels;
                 Ok(ARGBColor::new(alpha, red, green, blue))
