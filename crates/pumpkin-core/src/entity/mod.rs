@@ -1965,6 +1965,8 @@ pub struct Entity {
     pub fall_distance: AtomicCell<f64>,
     /// Vanilla `EntityFluidInteraction.Tracker.touchedWhileMoving` of water.
     pub touched_water_while_moving: AtomicBool,
+    /// Vanilla `Entity.movementThisTick`: each `move` of the tick, for the block effects.
+    pub movement_this_tick: std::sync::Mutex<std::collections::VecDeque<BlockMovement>>,
     /// When the next fire extinguished sound may play. Vanilla `extinguishSoundCooldown`.
     pub next_extinguish_sound_tick: AtomicI32,
 }
@@ -2178,6 +2180,7 @@ impl Entity {
             default_dimensions: AtomicCell::new(None),
             fall_distance: AtomicCell::new(0.0),
             touched_water_while_moving: AtomicBool::new(false),
+            movement_this_tick: std::sync::Mutex::new(std::collections::VecDeque::new()),
             next_extinguish_sound_tick: AtomicI32::new(0),
             scale: AtomicCell::new(1.0),
             invulnerable: AtomicBool::new(false),
@@ -3185,16 +3188,67 @@ impl Entity {
         self.velocity.store(motion);
     }
 
+    /// Vanilla `applyEffectsFromBlocks()`: the block effects of every `move` of this tick, then
+    /// of what is left to the current position.
     pub fn tick_block_collisions(&self, caller: &dyn EntityBase) -> bool {
-        self.tick_block_collisions_from(caller, self.last_pos.load(), true)
+        let to = self.pos.load();
+        let mut movements: Vec<BlockMovement> = self
+            .movement_this_tick
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .drain(..)
+            .collect();
+        match movements.last() {
+            None => {
+                let mut from = self.last_pos.load();
+                // A teleport is not a movement (vanilla resets the old position on teleporting)
+                if (to - from).length_squared() > 16.0 * 16.0 {
+                    from = to;
+                }
+                movements.push(BlockMovement::straight(from, to));
+            }
+            Some(last) if (last.to - to).length_squared() > f64::from(9.999_999_4e-11_f32) => {
+                movements.push(BlockMovement::straight(last.to, to));
+            }
+            Some(_) => {}
+        }
+        self.tick_block_collisions_along(caller, &movements, true)
     }
 
-    /// [`Self::tick_block_collisions`] for the movement from `from` to here; the fall only
-    /// counts with `accumulate_fall_distance`.
+    /// Vanilla `applyEffectsFromBlocks(from, to)`: the block effects of one straight movement
+    /// from `from` to here; the fall only counts with `accumulate_fall_distance`.
     pub fn tick_block_collisions_from(
         &self,
         caller: &dyn EntityBase,
         from: Vector3<f64>,
+        accumulate_fall_distance: bool,
+    ) -> bool {
+        let to = self.pos.load();
+        self.tick_block_collisions_along(
+            caller,
+            &[BlockMovement::straight(from, to)],
+            accumulate_fall_distance,
+        )
+    }
+
+    /// Vanilla `addMovementThisTick`: past 100 movements the first two merge.
+    fn add_movement_this_tick(&self, movement: BlockMovement) {
+        let mut movements = self
+            .movement_this_tick
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if movements.len() >= 100
+            && let (Some(first), Some(second)) = (movements.pop_front(), movements.pop_front())
+        {
+            movements.push_front(BlockMovement::straight(first.from, second.to));
+        }
+        movements.push_back(movement);
+    }
+
+    fn tick_block_collisions_along(
+        &self,
+        caller: &dyn EntityBase,
+        movements: &[BlockMovement],
         accumulate_fall_distance: bool,
     ) -> bool {
         if !self.is_affected_by_blocks() {
@@ -3243,56 +3297,41 @@ impl Entity {
             );
         }
 
-        self.apply_effects_from_blocks(
-            caller,
-            &world,
-            &bounding_box,
-            from,
-            accumulate_fall_distance,
-        );
+        self.apply_effects_from_blocks(caller, &world, movements, accumulate_fall_distance);
         suffocating
     }
 
-    /// Vanilla `checkInsideBlocks` for this tick's movement (`oldPosition` to `position`): every
-    /// block the box passed through acts on the entity once, not only those it ends in.
-    #[expect(clippy::too_many_lines)]
-    fn apply_effects_from_blocks(
+    /// Vanilla `checkInsideBlocks(from, to, ...)` for one straight part of a movement: the
+    /// blocks met on the way, at most `max_iterations` traversal steps. Returns the steps used.
+    #[expect(clippy::too_many_lines, clippy::too_many_arguments)]
+    fn check_inside_blocks(
         &self,
         caller: &dyn EntityBase,
         world: &Arc<World>,
-        bounding_box: &BoundingBox,
-        mut from: Vector3<f64>,
-        accumulate_fall_distance: bool,
-    ) {
-        let was_on_fire = self.fire_ticks.load(Ordering::Relaxed) > 0;
-        // Vanilla `applyEffectsFromBlocks` starts with `stepOn` (living entities do this in
-        // their own tick, with the player's client supporting block).
-        if caller.get_living_entity().is_none() && self.on_ground.load(Ordering::Relaxed) {
-            let (pos, block, state) = self.get_block_with_y_offset(0.2);
-            world
-                .block_registry
-                .on_entity_step(block, world, caller, &pos, state, false);
-        }
-        let to = self.pos.load();
-        // A teleport is not a movement (vanilla resets the old position on teleporting)
-        if (to - from).length_squared() > 16.0 * 16.0 {
-            from = to;
-        }
+        server: &Arc<crate::server::Server>,
+        from: Vector3<f64>,
+        to: Vector3<f64>,
+        visited: &mut std::collections::HashSet<BlockPos>,
+        max_iterations: i32,
+    ) -> i32 {
         let delta = to - from;
-        let start_box = bounding_box.shift(delta * -1.0);
-        let deflated = bounding_box.expand(-1.0e-5, -1.0e-5, -1.0e-5);
-        let Some(server) = world.server.upgrade() else {
-            return;
-        };
-        let mut visited = std::collections::HashSet::new();
+        // The box at `to` (vanilla `makeBoundingBox(to)`), and where it started from.
+        let target_box = self.bounding_box.load().shift(to - self.pos.load());
+        let start_box = target_box.shift(delta * -1.0);
+        let deflated = target_box.expand(-1.0e-5, -1.0e-5, -1.0e-5);
+        let mut iterations = 0;
         pumpkin_util::math::block_traversal::for_each_block_intersected_between(
             from,
             to,
             &deflated,
-            |pos, _step| {
+            |pos, step| {
                 if !self.is_alive() {
                     return false;
                 }
+                if i32::try_from(step).unwrap_or(i32::MAX) >= max_iterations {
+                    return false;
+                }
+                iterations = i32::try_from(step).unwrap_or(i32::MAX);
                 let (block, state) = world.get_block_and_state(&pos);
                 if state.is_air() {
                     return true;
@@ -3333,7 +3372,7 @@ impl Entity {
                             block: pos,
                             cancelled: false,
                         };
-                    server.plugin_manager.fire_blocking(&server, &mut event);
+                    server.plugin_manager.fire_blocking(server, &mut event);
                     if event.cancelled {
                         return true;
                     }
@@ -3343,7 +3382,7 @@ impl Entity {
                 }
                 world
                     .block_registry
-                    .on_entity_collision(block, world, caller, &pos, state, &server);
+                    .on_entity_collision(block, world, caller, &pos, state, server);
                 // Vanilla `Entity.onInsideBlock` (`ServerPlayer`: `ENTER_BLOCK`).
                 if (block.has_tag(&tag::Block::MINECRAFT_FALL_DAMAGE_RESETTING)
                     && center_passes_through(&collision_shape.at_pos(pos), from, to))
@@ -3362,6 +3401,90 @@ impl Entity {
                 true
             },
         );
+        iterations + 1
+    }
+
+    /// Vanilla `checkInsideBlocks` for this tick's movements: every block the box passed
+    /// through acts on the entity once, not only those it ends in.
+    fn apply_effects_from_blocks(
+        &self,
+        caller: &dyn EntityBase,
+        world: &Arc<World>,
+        movements: &[BlockMovement],
+        accumulate_fall_distance: bool,
+    ) {
+        let was_on_fire = self.fire_ticks.load(Ordering::Relaxed) > 0;
+        // Vanilla `applyEffectsFromBlocks` starts with `stepOn` (living entities do this in
+        // their own tick, with the player's client supporting block).
+        if caller.get_living_entity().is_none() && self.on_ground.load(Ordering::Relaxed) {
+            let (pos, block, state) = self.get_block_with_y_offset(0.2);
+            world
+                .block_registry
+                .on_entity_step(block, world, caller, &pos, state, false);
+        }
+        let Some(server) = world.server.upgrade() else {
+            return;
+        };
+        let mut visited = std::collections::HashSet::new();
+        for movement in movements {
+            let mut max_iterations = 16;
+            let delta = movement.to - movement.from;
+            match movement.axis_dependent {
+                Some(original) if delta.length_squared() > 0.0 => {
+                    // Vanilla `Direction.axisStepOrder`: Y, then the larger horizontal axis,
+                    // then the smaller one.
+                    let order: [usize; 3] = if original.x.abs() < original.z.abs() {
+                        [1, 2, 0]
+                    } else {
+                        [1, 0, 2]
+                    };
+                    let mut pos = movement.from;
+                    for axis in order {
+                        let axis_move = [delta.x, delta.y, delta.z][axis];
+                        if axis_move != 0.0 {
+                            let mut to = pos;
+                            match axis {
+                                0 => to.x += axis_move,
+                                1 => to.y += axis_move,
+                                _ => to.z += axis_move,
+                            }
+                            max_iterations -= self.check_inside_blocks(
+                                caller,
+                                world,
+                                &server,
+                                pos,
+                                to,
+                                &mut visited,
+                                max_iterations,
+                            );
+                            pos = to;
+                        }
+                    }
+                }
+                _ => {
+                    max_iterations -= self.check_inside_blocks(
+                        caller,
+                        world,
+                        &server,
+                        movement.from,
+                        movement.to,
+                        &mut visited,
+                        16,
+                    );
+                }
+            }
+            if max_iterations <= 0 {
+                self.check_inside_blocks(
+                    caller,
+                    world,
+                    &server,
+                    movement.to,
+                    movement.to,
+                    &mut visited,
+                    1,
+                );
+            }
+        }
         if self.is_removed() {
             return;
         }
@@ -3374,7 +3497,10 @@ impl Entity {
         {
             self.update_fall_distance_and_check_fall_damage(
                 caller,
-                to.y - from.y,
+                movements
+                    .iter()
+                    .map(|movement| movement.to.y - movement.from.y)
+                    .sum(),
                 self.on_ground.load(Ordering::SeqCst),
             );
         }
@@ -3752,6 +3878,17 @@ impl Entity {
 
         let final_move = self.adjust_movement_for_collisions(motion, caller);
 
+        // Vanilla `Entity.move`: `addMovementThisTick` for a movement that went somewhere (or
+        // was not cut short).
+        let moved = final_move.length_squared();
+        if moved > 1.0e-7 || motion.length_squared() - moved < 1.0e-7 {
+            let from = self.pos.load();
+            self.add_movement_this_tick(BlockMovement {
+                from,
+                to: from + final_move,
+                axis_dependent: Some(motion),
+            });
+        }
         self.move_pos(final_move);
 
         let (effect_pos, effect_block, effect_state) = self.get_block_with_y_offset(0.2);
@@ -4052,6 +4189,15 @@ impl Entity {
             self.velocity.store(Vector3::default());
         }
         let collided = self.adjust_movement_for_collisions(movement, caller);
+        let moved = collided.length_squared();
+        if moved > 1.0e-7 || movement.length_squared() - moved < 1.0e-7 {
+            let from = self.pos.load();
+            self.add_movement_this_tick(BlockMovement {
+                from,
+                to: from + collided,
+                axis_dependent: Some(movement),
+            });
+        }
         if collided.length_squared() > 1.0e-7 {
             self.move_pos(collided);
             self.record_predicted_movement(collided);
@@ -5821,6 +5967,11 @@ impl Entity {
     fn set_teleport_position(&self, position: Vector3<f64>, yaw: Option<f32>, pitch: Option<f32>) {
         self.set_pos(position);
         self.last_pos.store(position);
+        // Vanilla `teleportSetPosition`: `clearMovementThisTick`.
+        self.movement_this_tick
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clear();
         if let Some(yaw) = yaw {
             self.yaw.store(yaw);
             self.head_yaw.store(yaw);
@@ -8596,4 +8747,24 @@ pub fn combust_by_entity(entity: &Entity, seconds: f32, combuster_id: i32) -> Op
             cancelled: false,
         };
     (!entity.world.load().fire_plugin_event(&mut event)).then_some(event.duration)
+}
+
+/// Vanilla `Entity.Movement`: one movement of a tick, with the movement asked of `move` when the
+/// block effects follow its axes in order.
+#[derive(Clone, Copy, Debug)]
+pub struct BlockMovement {
+    pub from: Vector3<f64>,
+    pub to: Vector3<f64>,
+    pub axis_dependent: Option<Vector3<f64>>,
+}
+
+impl BlockMovement {
+    #[must_use]
+    pub const fn straight(from: Vector3<f64>, to: Vector3<f64>) -> Self {
+        Self {
+            from,
+            to,
+            axis_dependent: None,
+        }
+    }
 }
