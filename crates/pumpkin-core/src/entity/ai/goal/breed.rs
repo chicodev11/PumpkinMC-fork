@@ -112,9 +112,7 @@ impl BreedGoal {
         ) else {
             // Cancelled: end love mode with the usual cooldown, a plugin resets it if wanted.
             mob_entity.reset_love_ticks();
-            mob_entity
-                .breeding_cooldown
-                .store(6000, std::sync::atomic::Ordering::Relaxed);
+            mob.set_breeding_cooldown(6000);
             mate.reset_love();
             mate.set_breeding_cooldown(6000);
             return;
@@ -140,9 +138,7 @@ impl BreedGoal {
             }) {
                 Some(event) if event.cancelled => {
                     mob_entity.reset_love_ticks();
-                    mob_entity
-                        .breeding_cooldown
-                        .store(6000, std::sync::atomic::Ordering::Relaxed);
+                    mob.set_breeding_cooldown(6000);
                     mate.reset_love();
                     mate.set_breeding_cooldown(6000);
                     return;
@@ -188,9 +184,7 @@ impl BreedGoal {
         }
 
         mob_entity.reset_love_ticks();
-        mob_entity
-            .breeding_cooldown
-            .store(6000, std::sync::atomic::Ordering::Relaxed);
+        mob.set_breeding_cooldown(6000);
 
         mate.reset_love();
         mate.set_breeding_cooldown(6000);

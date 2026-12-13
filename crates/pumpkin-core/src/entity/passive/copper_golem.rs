@@ -476,6 +476,11 @@ impl CustomSound for CopperGolemEntity {
 }
 
 impl Mob for CopperGolemEntity {
+    /// Vanilla `AbstractGolem.getAmbientSoundInterval`.
+    fn get_ambient_sound_interval(&self) -> i32 {
+        super::abstract_golem::AMBIENT_SOUND_INTERVAL
+    }
+
     /// Vanilla `AbstractGolem.removeWhenFarAway`: never despawns for distance.
     fn remove_when_far_away(&self, _distance_sq: f64) -> bool {
         false

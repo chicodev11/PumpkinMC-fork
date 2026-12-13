@@ -178,10 +178,8 @@ impl FoxEntity {
                 Box::new(crate::entity::ai::goal::climb_on_top_of_powder_snow::ClimbOnTopOfPowderSnowGoal),
             );
             goal_selector.add_goal(1, Box::new(FaceplantGoal::default()));
-            goal_selector.add_goal(
-                2,
-                Box::new(FoxGoal::new(*EscapeDangerGoal::new(2.2)).start_if(not_defending)),
-            );
+            // Vanilla `FoxPanicGoal.shouldPanic`: `!isDefending() && super.shouldPanic()`.
+            goal_selector.add_goal(2, EscapeDangerGoal::new(2.2).when(is_not_defending));
             goal_selector.add_goal(
                 3,
                 Box::new(FoxGoal::new(*BreedGoal::new(1.0)).on_start(Self::clear_states)),

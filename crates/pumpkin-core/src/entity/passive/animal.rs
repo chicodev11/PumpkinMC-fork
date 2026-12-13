@@ -12,9 +12,13 @@ use pumpkin_inventory::crafting::recipe_provider::RecipeProvider;
 
 use crate::entity::{EntityBase, mob::Mob, player::Player, r#type::from_type};
 use crate::world::World;
+
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 use pumpkin_util::math::vector3::Vector3;
 use rand::RngExt;
+
+/// Vanilla `Animal.getAmbientSoundInterval`.
+pub const AMBIENT_SOUND_INTERVAL: i32 = 120;
 
 pub trait Animal: Mob {
     fn is_food(&self, item_stack: &ItemStack) -> bool;

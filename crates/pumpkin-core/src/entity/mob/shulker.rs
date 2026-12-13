@@ -412,6 +412,11 @@ impl ShulkerEntity {
 }
 
 impl Mob for ShulkerEntity {
+    /// Vanilla `AbstractGolem.getAmbientSoundInterval`.
+    fn get_ambient_sound_interval(&self) -> i32 {
+        crate::entity::passive::abstract_golem::AMBIENT_SOUND_INTERVAL
+    }
+
     fn as_custom_sound(&self) -> Option<&dyn crate::entity::custom_sound::CustomSound> {
         Some(self)
     }

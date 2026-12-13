@@ -503,6 +503,16 @@ impl Animal for HappyGhastEntity {
 }
 
 impl Mob for HappyGhastEntity {
+    /// Vanilla `HappyGhast.getAmbientSoundInterval`: six times `Animal`'s while ridden.
+    fn get_ambient_sound_interval(&self) -> i32 {
+        let interval = crate::entity::passive::animal::AMBIENT_SOUND_INTERVAL;
+        if self.get_entity().is_vehicle() {
+            interval * 6
+        } else {
+            interval
+        }
+    }
+
     fn as_custom_sound(&self) -> Option<&dyn crate::entity::custom_sound::CustomSound> {
         Some(self)
     }
