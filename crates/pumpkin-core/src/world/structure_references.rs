@@ -1,9 +1,10 @@
 //! Vanilla `StructureStart.references`: an exploration map (`skipKnownStructures`) takes a
 //! structure start only while it has fewer than `getMaxReferences` (1) references.
 //!
-//! Vanilla keeps the count in the start's chunk tag and loads that chunk to read it. Here the
-//! count is kept per dimension in `data/minecraft/pumpkin_structure_references.dat` and mirrored
-//! into the start tag of a loaded chunk, whose own count (from a vanilla world) is honoured too.
+//! Vanilla keeps the count in the start's chunk tag and loads that chunk to change it. Here a
+//! loaded chunk's start tag is changed the same way; for a chunk that is not loaded the new
+//! count waits per dimension in `data/minecraft/pumpkin_structure_references.dat` and moves into
+//! the chunk's start tag when the chunk loads.
 
 use std::collections::HashMap;
 
@@ -79,6 +80,40 @@ impl StructureReferences {
 }
 
 impl World {
+    /// The `references` of the start of `key` in a chunk's `structures` tag, `None` when the
+    /// chunk has no such start (a chunk saved before starts were kept regenerates them).
+    fn chunk_start_references(chunk: &pumpkin_world::chunk::ChunkData, id: &str) -> Option<i32> {
+        chunk
+            .structures
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_compound("starts")
+            .and_then(|starts| starts.get_compound(id))
+            .map(|start| start.get_int("references").unwrap_or(0))
+    }
+
+    /// Writes `references` into the start of `id` in the chunk's tag.
+    fn set_chunk_start_references(
+        chunk: &pumpkin_world::chunk::ChunkData,
+        id: &str,
+        references: i32,
+    ) {
+        let mut structures = chunk
+            .structures
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(mut starts) = structures.get_compound("starts").cloned()
+            && let Some(mut start) = starts.get_compound(id).cloned()
+        {
+            start.put_int("references", references);
+            starts.put_compound(id, start);
+            structures.put_compound("starts", starts);
+            chunk
+                .dirty
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
     /// Vanilla `ChunkGenerator.tryAddReference`: true (and one more reference) if the start of
     /// `key` in chunk `x`, `z` can still be referenced.
     pub fn try_add_structure_reference(&self, key: StructureKeys, x: i32, z: i32) -> bool {
@@ -88,44 +123,62 @@ impl World {
             .loaded_chunks
             .get(&Vector2::new(x, z))
             .map(|c| c.clone());
-        let chunk_count = chunk.as_ref().and_then(|chunk| {
-            chunk
-                .structures
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .get_compound("starts")
-                .and_then(|starts| starts.get_compound(&id))
-                .and_then(|start| start.get_int("references"))
-        });
+        let chunk_count = chunk
+            .as_ref()
+            .and_then(|chunk| Self::chunk_start_references(chunk, &id));
         let mut references = self
             .structure_references
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let count = references.counts.get(&(key, x, z)).copied().unwrap_or(0);
-        let count = count.max(chunk_count.unwrap_or(0));
+        let pending = references.counts.get(&(key, x, z)).copied().unwrap_or(0);
+        let count = pending.max(chunk_count.unwrap_or(0));
         if count >= MAX_REFERENCES {
             return false;
         }
-        references.counts.insert((key, x, z), count + 1);
-        references.dirty = true;
-        drop(references);
-        if let Some(chunk) = chunk {
-            let mut structures = chunk
-                .structures
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if let Some(mut starts) = structures.get_compound("starts").cloned()
-                && let Some(mut start) = starts.get_compound(&id).cloned()
-            {
-                start.put_int("references", count + 1);
-                starts.put_compound(&id, start);
-                structures.put_compound("starts", starts);
-                chunk
-                    .dirty
-                    .store(true, std::sync::atomic::Ordering::Relaxed);
+        if let (Some(chunk), Some(_)) = (&chunk, chunk_count) {
+            // The loaded chunk holds the count, like vanilla.
+            if references.counts.remove(&(key, x, z)).is_some() {
+                references.dirty = true;
             }
+            drop(references);
+            Self::set_chunk_start_references(chunk, &id, count + 1);
+        } else {
+            references.counts.insert((key, x, z), count + 1);
+            references.dirty = true;
         }
         true
+    }
+
+    /// Moves the waiting reference counts of starts in the chunk at `pos`, which just loaded,
+    /// into its start tags.
+    pub(crate) fn apply_pending_structure_references(&self, pos: Vector2<i32>) {
+        let mut references = self
+            .structure_references
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if references.counts.is_empty() {
+            return;
+        }
+        let pending: Vec<_> = references
+            .counts
+            .iter()
+            .filter(|((_, x, z), _)| *x == pos.x && *z == pos.y)
+            .map(|(&key, &count)| (key, count))
+            .collect();
+        if pending.is_empty() {
+            return;
+        }
+        let Some(chunk) = self.level.loaded_chunks.get(&pos).map(|c| c.clone()) else {
+            return;
+        };
+        for ((key, x, z), count) in pending {
+            let id = format!("minecraft:{}", key.to_name());
+            if let Some(chunk_count) = Self::chunk_start_references(&chunk, &id) {
+                Self::set_chunk_start_references(&chunk, &id, count.max(chunk_count));
+                references.counts.remove(&(key, x, z));
+                references.dirty = true;
+            }
+        }
     }
 
     /// Writes the reference counts when they changed.

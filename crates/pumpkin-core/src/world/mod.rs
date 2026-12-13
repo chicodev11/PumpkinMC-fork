@@ -863,6 +863,7 @@ impl World {
                     // with `LevelTicks` when it loads; without this they waited until some
                     // other tick was scheduled in the same chunk.
                     self.level.resume_scheduled_ticks(pos);
+                    self.apply_pending_structure_references(pos);
                     // A chunk starts ticking once it and its eight neighbours are loaded
                     // (vanilla `ChunkMap.prepareTickingChunk`), so a load is a chance for the
                     // chunk and the eight around it.
