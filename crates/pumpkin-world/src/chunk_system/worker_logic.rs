@@ -55,6 +55,27 @@ fn needs_relighting(chunk: &crate::chunk::ChunkData, config: LightingEngineConfi
     !has_complex_light
 }
 
+/// A chunk at the `biomes` status, fresh from the generator, for its noise biomes.
+fn generated_noise_biomes(
+    generator: &crate::generation::generator::WorldGenerator,
+    x: i32,
+    z: i32,
+) -> ProtoChunk {
+    use crate::generation::generator::WorldGenerator;
+    let mut proto = ProtoChunk::new(x, z, generator);
+    match generator {
+        WorldGenerator::Noise(noise_gen) => {
+            proto.step_to_biomes(noise_gen);
+            if let Some(populator) = &noise_gen.biome_populator {
+                populator.populate_biomes(&mut proto);
+            }
+        }
+        WorldGenerator::Flat(flat_gen) => flat_gen.step_to_biomes(&mut proto),
+        WorldGenerator::Custom(custom_gen) => custom_gen.step_to_biomes(&mut proto),
+    }
+    proto
+}
+
 fn load_proto_chunk(chunk: &crate::chunk::ChunkData, level: &Level) -> ProtoChunk {
     ProtoChunk::from_chunk_data(chunk, &level.world_gen.load())
 }
@@ -62,11 +83,25 @@ fn load_proto_chunk(chunk: &crate::chunk::ChunkData, level: &Level) -> ProtoChun
 fn process_loaded_chunk(chunk: Arc<crate::chunk::ChunkData>, level: &Level) -> Chunk {
     let pos = ChunkPos::new(chunk.x, chunk.z);
     if chunk.section.biomes_need_upscale.load(Relaxed) {
+        // Vanilla upgrades the chunk with its neighbours' noise biomes at hand; the ones the
+        // biome source gives them stand in here, each neighbour sampled once.
+        let generator = level.world_gen.load();
+        let mut neighbors: [Option<ProtoChunk>; 9] = std::array::from_fn(|_| None);
         chunk.section.upscale_saved_biomes(
             chunk.x,
             chunk.z,
             crate::biome::hash_seed(level.seed.0),
             StagedChunkEnum::from(chunk.status) < StagedChunkEnum::Features,
+            |x, y, z| {
+                let (dx, dz) = ((x >> 2) - chunk.x, (z >> 2) - chunk.z);
+                if !(-1..=1).contains(&dx) || !(-1..=1).contains(&dz) {
+                    return None;
+                }
+                let neighbor = neighbors[((dx + 1) * 3 + dz + 1) as usize].get_or_insert_with(
+                    || generated_noise_biomes(&generator, chunk.x + dx, chunk.z + dz),
+                );
+                Some(neighbor.get_biome_id(x, y, z))
+            },
         );
     }
     if chunk.status == ChunkStatus::Full {

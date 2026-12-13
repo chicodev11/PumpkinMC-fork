@@ -376,8 +376,8 @@ impl ChunkSections {
     }
 
     /// Fills the block biomes of a chunk saved before 26.4, like vanilla's `biomes` status does
-    /// when it upgrades one. Vanilla generates the status again with the neighbours at hand;
-    /// here the cells next to the chunk border stand in for theirs.
+    /// when it upgrades one: the chunk's saved noise biomes, and the neighbours' cells one
+    /// outside it from `neighbor_noise_biome` (by quart position).
     ///
     /// `keep_noise_biomes` for a chunk whose neighbours may still generate terrain.
     pub fn upscale_saved_biomes(
@@ -386,6 +386,7 @@ impl ChunkSections {
         chunk_z: i32,
         biome_zoom_seed: i64,
         keep_noise_biomes: bool,
+        mut neighbor_noise_biome: impl FnMut(i32, i32, i32) -> Option<u8>,
     ) {
         if !self
             .biomes_need_upscale
@@ -412,6 +413,15 @@ impl ChunkSections {
             noise_biomes.len(),
             biome_zoom_seed,
             |x, y, z| {
+                if (x >> 2 != chunk_x || z >> 2 != chunk_z)
+                    && let Some(id) = neighbor_noise_biome(
+                        x,
+                        y.clamp(min_quart.1, min_quart.1 + max_layer),
+                        z,
+                    )
+                {
+                    return id;
+                }
                 let layer = (y - min_quart.1).clamp(0, max_layer) as usize;
                 noise_biomes[layer / 4].get(
                     (x - min_quart.0).clamp(0, 3) as usize,
