@@ -5968,31 +5968,49 @@ impl Entity {
             .portal_manager
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = portal_process;
-        for entity in new_stack {
+        for entity in &new_stack {
             match entity.get_mob() {
                 Some(mob) => mob.mob_init_data_tracker(),
                 None => entity.init_data_tracker(),
             }
-            dest.add_entity_silent(entity);
         }
+        let Some(first_rider) = riders.first().map(|(player, _)| player.clone()) else {
+            for entity in new_stack {
+                dest.add_entity_silent(entity);
+            }
+            self.teleport_spectators(source, dest, position, yaw, pitch);
+            return;
+        };
 
-        for (player, vehicle_uuid) in riders {
-            let player_yaw = yaw_delta.map(|delta| player.get_entity().yaw.load() + delta);
-            let dest = dest.clone();
-            let task_player = player.clone();
-            let _ = player.spawn_task(async move {
-                task_player
+        // Vanilla moves the riding players within the same tick and mounts them before anyone
+        // sees the copy. A player's own world change runs as a task here, so the copy joins
+        // `dest` once its players stand there, and they are seated before its first tick:
+        // others never see it empty.
+        let task_dest = dest.clone();
+        let _ = first_rider.spawn_task(async move {
+            let dest = task_dest;
+            let mut arrived = Vec::new();
+            for (player, vehicle_uuid) in riders {
+                let player_yaw = yaw_delta.map(|delta| player.get_entity().yaw.load() + delta);
+                player
                     .teleport_world(dest.clone(), position, player_yaw, None)
                     .await;
-                if Arc::ptr_eq(&task_player.world(), &dest)
-                    && let Some(vehicle) = dest.get_entity_by_uuid(vehicle_uuid)
-                {
-                    vehicle
-                        .get_entity()
-                        .add_passenger(vehicle.clone(), task_player);
+                if Arc::ptr_eq(&player.world(), &dest) {
+                    arrived.push((player, vehicle_uuid));
                 }
-            });
-        }
+            }
+            for entity in &new_stack {
+                dest.add_entity_silent(entity.clone());
+            }
+            for (player, vehicle_uuid) in arrived {
+                if let Some(vehicle) = new_stack
+                    .iter()
+                    .find(|entity| entity.get_entity().entity_uuid == vehicle_uuid)
+                {
+                    vehicle.get_entity().add_passenger(vehicle.clone(), player);
+                }
+            }
+        });
 
         self.teleport_spectators(source, dest, position, yaw, pitch);
     }
