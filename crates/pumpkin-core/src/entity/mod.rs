@@ -446,6 +446,26 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         })
     }
 
+    /// Vanilla `Entity.canTeleport`: out of the End into the Overworld only when no player
+    /// riding it still has the credits to see.
+    fn can_teleport(&self, from: &World, to: &World) -> bool {
+        if from.dimension != pumpkin_data::dimension::Dimension::THE_END
+            || to.dimension != pumpkin_data::dimension::Dimension::OVERWORLD
+        {
+            return true;
+        }
+        self.get_entity()
+            .passengers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .all(|passenger| {
+                passenger
+                    .get_player()
+                    .is_none_or(|player| player.seen_credits.load(Ordering::Relaxed))
+            })
+    }
+
     /// Called after a portal moved this entity (vanilla `teleport(TeleportTransition)`
     /// overrides, such as `PrimedTnt.setUsedPortal`).
     fn on_portal_teleport(&self) {}
@@ -4578,6 +4598,12 @@ impl Entity {
                             {
                                 return;
                             }
+                            // `canTeleport` for a change of dimension.
+                            if !Arc::ptr_eq(&world_clone, &dest_world)
+                                && !entity_arc.can_teleport(&world_clone, &dest_world)
+                            {
+                                return;
+                            }
                             let yaw_val = transition.yaw;
                             let pitch = transition.pitch;
                             let teleport_pos = transition.position;
@@ -5965,6 +5991,26 @@ impl Entity {
                         .get_entity()
                         .add_passenger(vehicle.clone(), task_player);
                 }
+            });
+        }
+
+        // Vanilla `teleportSpectators`: players watching through this entity go to the same
+        // place and get their own view back.
+        let watchers: Vec<_> = source
+            .players
+            .load()
+            .iter()
+            .filter(|player| player.get_camera_entity_id() == self.entity_id)
+            .cloned()
+            .collect();
+        for watcher in watchers {
+            let dest = dest.clone();
+            let task_player = watcher.clone();
+            let _ = watcher.spawn_task(async move {
+                task_player
+                    .teleport_world(dest, position, yaw, pitch)
+                    .await;
+                task_player.reset_camera();
             });
         }
     }

@@ -101,6 +101,21 @@ impl EntityBase for EnderPearlEntity {
         Some(&self.thrown.owner)
     }
 
+    /// Vanilla `ThrownEnderpearl.canTeleport`: out of the End only once the owner saw the
+    /// credits.
+    fn can_teleport(&self, from: &crate::world::World, to: &crate::world::World) -> bool {
+        let end_to_overworld = from.dimension == pumpkin_data::dimension::Dimension::THE_END
+            && to.dimension == pumpkin_data::dimension::Dimension::OVERWORLD;
+        if end_to_overworld
+            && let Some(owner) = self.get_owner_entity()
+            && let Some(player) = owner.get_player()
+            && !player.seen_credits.load(std::sync::atomic::Ordering::Relaxed)
+        {
+            return false;
+        }
+        true
+    }
+
     fn tick(&self, caller: &dyn EntityBase, server: &Server) {
         // `ThrownEnderpearl.tick`: a dead player's pearls vanish with `ender_pearls_vanish_on_death`
         // (vanilla also spares a player who won the game; Pumpkin has no such state).
