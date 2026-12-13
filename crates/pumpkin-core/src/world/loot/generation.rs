@@ -717,17 +717,37 @@ impl LootSession<'_, '_> {
     /// Vanilla `LootItemFunction.apply` for an item modifier: one function, a list of them, or
     /// the id of a datapack item modifier. The result may be empty (`discard`).
     pub fn modify(&mut self, stack: ItemStack, modifier: &serde_json::Value) -> ItemStack {
+        let mut count = i32::from(stack.item_count);
+        let mut stack = stack;
+        self.0.apply_modifier(&mut stack, &mut count, modifier);
+        if count <= 0 || stack.item == &Item::AIR {
+            return ItemStack::EMPTY.clone();
+        }
+        stack.item_count = count.min(i32::from(u8::MAX)) as u8;
+        stack
+    }
+}
+
+impl Generator<'_, '_> {
+    /// Vanilla `LootItemFunction.apply` through a `Holder<LootItemFunction>`: each function's
+    /// own `conditions` are tested, lists run in order and a string names a datapack item
+    /// modifier. `count` is the loot count beside `stack`; a discarded stack ends at 0.
+    pub(super) fn apply_modifier(
+        &mut self,
+        stack: &mut ItemStack,
+        count: &mut i32,
+        modifier: &serde_json::Value,
+    ) {
         let resolved;
         let modifier = if let Some(id) = modifier.as_str() {
             let Some(found) = self
-                .0
                 .params
                 .world
                 .and_then(|world| world.server.upgrade())
                 .and_then(|server| server.datapack_manager.get_item_modifier(id))
             else {
                 tracing::warn!("Unknown item modifier {id}");
-                return stack;
+                return;
             };
             resolved = found;
             &resolved
@@ -739,26 +759,25 @@ impl LootSession<'_, '_> {
             &table.to_string(),
             &|name| pumpkin_data::loot_table::get_loot_predicate(name).cloned(),
         ) else {
-            return stack;
+            return;
         };
         let mut output = Vec::new();
-        self.0.emit(
+        self.emit(
             Stack {
                 item: stack.item,
-                count: i32::from(stack.item_count),
-                patch: stack.patch,
+                count: *count,
+                patch: std::mem::take(&mut stack.patch),
             },
             &[Functions::Dynamic(&table.functions)],
             &mut output,
         );
-        let Some(result) = output.pop() else {
-            return ItemStack::EMPTY.clone();
-        };
-        if result.count <= 0 || result.item == &Item::AIR {
-            return ItemStack::EMPTY.clone();
+        if let Some(result) = output.pop() {
+            stack.item = result.item;
+            stack.patch = result.patch;
+            *count = result.count;
+        } else {
+            *stack = ItemStack::EMPTY.clone();
+            *count = 0;
         }
-        let mut stack = ItemStack::new(result.count.min(i32::from(u8::MAX)) as u8, result.item);
-        stack.patch = result.patch;
-        stack
     }
 }

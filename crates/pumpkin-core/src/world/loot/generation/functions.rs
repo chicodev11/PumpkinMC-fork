@@ -489,16 +489,9 @@ impl Generator<'_, '_> {
         let Some(branch) = branch else {
             return;
         };
-        let branch = match branch {
-            Value::Array(functions) => functions.as_slice(),
-            function => std::slice::from_ref(function),
-        };
-        for function in branch {
-            if function.get("conditions").is_some() {
-                tracing::warn!("Unsupported conditions on a nested loot function");
-            }
-            self.run_json(stack, count, function);
-        }
+        // A `Holder<LootItemFunction>`: inline (one or a list, each with its own conditions)
+        // or a datapack item modifier's id.
+        self.apply_modifier(stack, count, branch);
     }
 }
 
@@ -658,14 +651,12 @@ impl Generator<'_, '_> {
         stack.set_data_component(contents);
     }
 
-    /// Vanilla `CopyComponentsFunction.run` from `block_entity`: the block entity's
-    /// `collectComponents` filtered by `include` / `exclude`, applied to the stack. Entity
-    /// sources are not modelled.
+    /// Vanilla `CopyComponentsFunction.run`: from `block_entity` the block entity's
+    /// `collectComponents` filtered by `include` / `exclude`; from an entity or the `tool`, each
+    /// included component type (all of them in registry order without `include`) the source
+    /// has is set on the stack.
     fn copy_components(&self, stack: &mut ItemStack, function: &Value) {
-        if function.get("source").and_then(Value::as_str) != Some("block_entity") {
-            return;
-        }
-        let Some(block_entity) = &self.params.block_entity else {
+        let Some(source) = function.get("source").and_then(Value::as_str) else {
             return;
         };
         let names = |field: &str| -> Option<Vec<DataComponent>> {
@@ -678,6 +669,47 @@ impl Generator<'_, '_> {
         };
         let include = names("include");
         let exclude = names("exclude").unwrap_or_default();
+        let source = source.trim_start_matches("minecraft:");
+        if source != "block_entity" {
+            // `DirectSource`: an entity's or the tool's `getTyped` for each type.
+            let get: Box<dyn Fn(DataComponent) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>>> =
+                if source == "tool" {
+                    let Some(tool) = self.params.tool.as_ref() else {
+                        return;
+                    };
+                    Box::new(move |id| tool.get_data_component_by_id(id).map(|c| c.clone_dyn()))
+                } else {
+                    let Some(entity) =
+                        crate::world::loot::predicates::context_entity(self.params, source)
+                    else {
+                        return;
+                    };
+                    Box::new(move |id| entity_component(entity, id))
+                };
+            let types: Vec<DataComponent> = include.clone().unwrap_or_else(|| {
+                (0..=u8::MAX)
+                    .filter_map(DataComponent::try_from_id)
+                    .collect()
+            });
+            for id in types {
+                if exclude.contains(&id) {
+                    continue;
+                }
+                if let Some(component) = get(id) {
+                    if let Some((_, old)) =
+                        stack.patch.iter_mut().find(|(patched, _)| *patched == id)
+                    {
+                        *old = Some(component);
+                    } else {
+                        stack.patch.push((id, Some(component)));
+                    }
+                }
+            }
+            return;
+        }
+        let Some(block_entity) = &self.params.block_entity else {
+            return;
+        };
         let mut collected = ItemStack::new(1, stack.item);
         block_entity.collect_item_components(&mut collected);
         for (id, component) in collected.patch {
@@ -697,6 +729,35 @@ impl Generator<'_, '_> {
                 stack.patch.push((id, Some(component)));
             }
         }
+    }
+}
+
+/// Vanilla `Entity.get(DataComponentType)`: the custom name, the custom data (always there,
+/// possibly empty), then the entity's own components (variants and such).
+fn entity_component(
+    entity: &dyn crate::entity::EntityBase,
+    id: DataComponent,
+) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>> {
+    use pumpkin_data::data_component_impl::{CustomDataImpl, CustomNameImpl, DataComponentImpl};
+    let base = entity.get_entity();
+    match id {
+        DataComponent::CustomName => base
+            .custom_name
+            .load()
+            .as_ref()
+            .as_ref()
+            .map(|name| CustomNameImpl { name: name.clone() }.to_dyn()),
+        DataComponent::CustomData => Some(
+            CustomDataImpl {
+                data: base
+                    .custom_data
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .clone(),
+            }
+            .to_dyn(),
+        ),
+        other => entity.get_component(other),
     }
 }
 
