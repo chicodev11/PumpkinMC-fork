@@ -819,10 +819,10 @@ mod tests {
         };
         // Each criterion names its own projectile as the direct entity.
         let trident = direct_type(&damage(
-            &pumpkin_data::advancement::Advancement::ADVENTURE_THROW_TRIDENT,
+            pumpkin_data::advancement::Advancement::ADVENTURE_THROW_TRIDENT,
         ));
         let arrow = direct_type(&damage(
-            &pumpkin_data::advancement::Advancement::ADVENTURE_SHOOT_ARROW,
+            pumpkin_data::advancement::Advancement::ADVENTURE_SHOOT_ARROW,
         ));
         assert_ne!(trident, arrow);
         assert!(trident.to_string().contains("trident"));

@@ -7007,6 +7007,7 @@ impl World {
         }
     }
 
+    #[expect(clippy::too_many_lines)]
     fn on_block_state_set(
         self: &Arc<Self>,
         position: &BlockPos,

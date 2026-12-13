@@ -1253,6 +1253,10 @@ impl RecipePredicate {
 
 /// Strongly-typed criterion conditions for all advancement trigger types.
 #[derive(Clone, Debug, PartialEq)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "parsed once at load; criteria are stored in a list"
+)]
 pub enum CriterionConditions {
     InventoryChanged(InventoryChangedPredicate),
     Location(LocationPredicate),

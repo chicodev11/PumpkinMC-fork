@@ -236,7 +236,7 @@ impl AllayEntity {
         if let Some(player) = liked_player {
             player.trigger_advancement(AdvancementTrigger::AllayDropItemOnBlock {
                 pos: BlockPos::floored_v(target).down(),
-                item: crate::entity::player::advancement::trigger::TriggerStack(stack.clone()),
+                item: crate::entity::player::advancement::trigger::TriggerStack(stack),
             });
         }
         let mut rng = self.get_random();

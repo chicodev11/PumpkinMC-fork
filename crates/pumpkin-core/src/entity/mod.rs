@@ -3207,7 +3207,7 @@ impl Entity {
                 }
                 movements.push(BlockMovement::straight(from, to));
             }
-            Some(last) if (last.to - to).length_squared() > f64::from(9.999_999_4e-11_f32) => {
+            Some(last) if (last.to - to).length_squared() > f64::from(9.999_999_4e-11f32) => {
                 movements.push(BlockMovement::straight(last.to, to));
             }
             Some(_) => {}
@@ -3303,7 +3303,7 @@ impl Entity {
 
     /// Vanilla `checkInsideBlocks(from, to, ...)` for one straight part of a movement: the
     /// blocks met on the way, at most `max_iterations` traversal steps. Returns the steps used.
-    #[expect(clippy::too_many_lines, clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments)]
     fn check_inside_blocks(
         &self,
         caller: &dyn EntityBase,
@@ -3328,10 +3328,10 @@ impl Entity {
                 if !self.is_alive() {
                     return false;
                 }
-                if i32::try_from(step).unwrap_or(i32::MAX) >= max_iterations {
+                if step >= max_iterations {
                     return false;
                 }
-                iterations = i32::try_from(step).unwrap_or(i32::MAX);
+                iterations = step;
                 let (block, state) = world.get_block_and_state(&pos);
                 if state.is_air() {
                     return true;

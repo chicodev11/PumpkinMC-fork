@@ -92,7 +92,7 @@ impl BlockBehaviour for RepeaterBlock {
         }
         let state = args.world.get_block_state(args.position);
         let props = RepeaterProperties::from_state_id(state.id);
-        self.on_use(props, args.world, *args.position, args.block);
+        Self::on_use(props, args.world, *args.position, args.block);
 
         BlockActionResult::Success
     }
@@ -211,13 +211,7 @@ impl RedstoneGateBlock<RepeaterProperties> for RepeaterBlock {
 }
 
 impl RepeaterBlock {
-    fn on_use(
-        &self,
-        props: RepeaterProperties,
-        world: &Arc<World>,
-        block_pos: BlockPos,
-        block: &Block,
-    ) {
+    fn on_use(props: RepeaterProperties, world: &Arc<World>, block_pos: BlockPos, block: &Block) {
         let mut props = props;
         props.delay = if props.delay == 4 { 1 } else { props.delay + 1 };
         let state = props.to_state_id(block);

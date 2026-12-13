@@ -1253,7 +1253,7 @@ impl Mob for SulfurCubeEntity {
                     player.trigger_advancement(AdvancementTrigger::PlayerShearedEquipment {
                         entity: target,
                         item: crate::entity::player::advancement::trigger::TriggerStack(
-                            sheared_item.clone(),
+                            sheared_item,
                         ),
                     });
                 }
