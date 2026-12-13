@@ -75,3 +75,8 @@ pub const SYS_INFO_RAM: &str = "sys.info.ram";
 
 /// Allows the plugin to read OS information.
 pub const SYS_INFO_OS: &str = "sys.info.os";
+
+/// Allows the plugin to start external programs (`process::spawn`) and use their standard
+/// streams. The programs run outside the WASM sandbox.
+/// **Warning:** This is as powerful as native code; servers grant it to trusted plugins.
+pub const SYS_PROCESS: &str = "sys.process";

@@ -1,0 +1,54 @@
+/// Starts external programs (ffmpeg, yt-dlp, ...) and talks to them through their standard
+/// streams. Every call needs the `sys.process` permission; trusted plugins have it.
+///
+/// A program runs until it exits, `kill` is called, or its `child` handle is dropped (also when
+/// the plugin unloads).
+interface process {
+    /// How to start a program.
+    record spawn-options {
+        /// The program: a path, or a name looked up in `PATH`.
+        program: string,
+        args: list<string>,
+        /// The working directory. Relative paths start at the server folder; none uses the
+        /// plugin's data folder (`plugins/data/<name>`).
+        working-dir: option<string>,
+        /// Variables set for the program, on top of the server's environment.
+        env: list<tuple<string, string>>,
+        /// Start from an empty environment instead of the server's.
+        clear-env: bool,
+        /// Give the program a stdin pipe (`write-stdin`); otherwise stdin is empty.
+        pipe-stdin: bool,
+        /// Keep stdout for `read-stdout`; otherwise it is discarded.
+        pipe-stdout: bool,
+        /// Keep stderr for `read-stderr`; otherwise it is discarded.
+        pipe-stderr: bool,
+    }
+
+    /// A started program.
+    resource child {
+        /// The operating system's process id.
+        id: func() -> option<u32>;
+        /// Writes all of `data` to stdin.
+        write-stdin: async func(data: list<u8>) -> result<_, string>;
+        /// Closes stdin, so the program sees the end of its input.
+        close-stdin: async func();
+        /// Reads up to `max-bytes` from stdout, waiting until some arrive. An empty list means
+        /// stdout ended.
+        read-stdout: async func(max-bytes: u32) -> result<list<u8>, string>;
+        /// Reads exactly `len` bytes from stdout (one raw video frame, say), or fewer if stdout
+        /// ends first.
+        read-stdout-exact: async func(len: u32) -> result<list<u8>, string>;
+        /// Reads up to `max-bytes` from stderr. An empty list means stderr ended.
+        read-stderr: async func(max-bytes: u32) -> result<list<u8>, string>;
+        /// The exit code if the program has exited, without waiting. A program stopped by a
+        /// signal exits with -1.
+        try-wait: async func() -> result<option<s32>, string>;
+        /// Waits for the program to exit and returns its exit code.
+        wait: async func() -> result<s32, string>;
+        /// Stops the program.
+        kill: async func() -> result<_, string>;
+    }
+
+    /// Starts a program.
+    spawn: func(options: spawn-options) -> result<child, string>;
+}

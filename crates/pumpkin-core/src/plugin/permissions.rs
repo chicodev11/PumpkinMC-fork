@@ -67,6 +67,12 @@ pub const SYS_ENV: &str = "sys.env";
 /// Used with a prefix like "sys.env.PATH".
 pub const SYS_ENV_PREFIX: &str = "sys.env.";
 
+/// Allows the plugin to start external programs (`process.spawn`) and use their standard
+/// streams. The programs run as the server's user, outside the WASM sandbox.
+///
+/// **Warning:** this is as powerful as running native code; grant it to trusted plugins only.
+pub const SYS_PROCESS: &str = "sys.process";
+
 /// Allows the plugin to read system information (CPU, Memory, OS).
 pub const SYS_INFO: &str = "sys.info";
 
@@ -101,6 +107,7 @@ pub const TRUSTED_PERMISSIONS: &[&str] = &[
     FS_WRITE_WORLDS,
     SYS_ENV,
     SYS_INFO,
+    SYS_PROCESS,
 ];
 
 /// The permissions a plugin runs with: what it asked for, or everything when the config trusts
