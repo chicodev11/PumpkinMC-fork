@@ -6,11 +6,11 @@ use crate::entity::decoration::cushion::CushionEntity;
 use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use crate::server::Server;
-use pumpkin_data::data_component_impl::CustomNameImpl;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_data::tag::Taggable;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::{Block, BlockDirection};
 use pumpkin_util::math::boundingbox::BoundingBox;
@@ -54,19 +54,43 @@ impl ItemBehaviour for CushionItem {
         _block: &Block,
         _server: &Server,
     ) -> BlockActionResult {
+        let world = player.world();
+        // `recalculateContextForSpecialCollisionShapes`: on a block whose collision shape is
+        // lower than its outline (cauldrons, ...), the click is traced again against the
+        // collision shape.
+        let mut click = location.0.to_f64() + cursor_pos.to_f64();
+        let mut face = face;
+        let (clicked_block, clicked_state) = world.get_block_and_state(&location);
+        if clicked_block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_CUSHION_USES_COLLISION_SHAPE)
+        {
+            let ray_from = player.eye_position();
+            let ray = click - ray_from;
+            let ray_to = click + ray.normalize() * 0.001;
+            if let Some(hit) = pumpkin_world::clip::clip_block_collision_shape(
+                clicked_state,
+                &location,
+                ray_from,
+                ray_to,
+            ) {
+                click = hit.location;
+                face = hit.direction;
+            }
+        }
         if face != BlockDirection::Up {
             return BlockActionResult::Fail;
         }
 
-        let world = player.world();
-        let target_pos = if world.get_block_state(&location).replaceable() {
+        // `BlockPlaceContext.getClickedPos`
+        let (block, state) = world.get_block_and_state(&location);
+        let target_pos = if crate::block::registry::can_replace_with_other_block(block, state) {
             location
         } else {
             location.offset(face.to_offset())
         };
+        // `Vec3.atCenterOfWithY(blockPos, clickLocation.y)`
         let bottom_center = Vector3::new(
             f64::from(target_pos.0.x) + 0.5,
-            f64::from(location.0.y) + f64::from(cursor_pos.y),
+            click.y,
             f64::from(target_pos.0.z) + 0.5,
         );
 
@@ -100,27 +124,29 @@ impl ItemBehaviour for CushionItem {
         let (player_yaw, _) = player.rotation();
         let rotation = (((player_yaw / 90.0 + 0.5).floor() as i32) & 3) as f32 * 90.0;
         let entity = Entity::new(world.clone(), bottom_center, &EntityType::CUSHION);
-        entity.set_rotation(rotation, 0.0);
-        // `EntityType.createDefaultStackConfig`: the item's name goes to the cushion
-        if let Some(custom_name) = item.get_data_component::<CustomNameImpl>() {
-            entity.set_custom_name(custom_name.name.clone());
-        }
-
         let cushion = Arc::new(CushionEntity::new(
             entity,
             CushionEntity::color_from_stack(item),
         ));
+        // `EntityType.createDefaultStackConfig`: the item's name and its `entity_data`.
+        crate::item::items::spawn_egg::apply_entity_variant(item, cushion.as_ref(), Some(player));
+        // `snapTo` after the stack config, like vanilla.
+        cushion.entity.set_pos(bottom_center);
+        cushion.entity.last_pos.store(bottom_center);
+        cushion.entity.set_rotation(rotation, 0.0);
         world.spawn_entity(cushion.clone());
         cushion.destroy_if_in_fire(cushion.as_ref());
 
         let pos = cushion.entity.pos.load();
-        world.play_sound_fine(
-            Sound::EntityCushionPlace,
-            SoundCategory::Blocks,
-            &pos,
-            0.75,
-            0.8,
-        );
+        if !cushion.entity.is_silent() {
+            world.play_sound_fine(
+                Sound::EntityCushionPlace,
+                SoundCategory::Blocks,
+                &pos,
+                0.75,
+                0.8,
+            );
+        }
         world.emit_game_event_with_context(
             GameEvent::EntityPlace.name(),
             pos,

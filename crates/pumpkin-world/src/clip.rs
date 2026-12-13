@@ -239,6 +239,49 @@ fn clip_block_shapes(
     closest_hit
 }
 
+/// Vanilla `VoxelShape.clip` on one block's collision shape (offset included): the nearest hit
+/// of the segment, `None` on a miss.
+#[must_use]
+pub fn clip_block_collision_shape(
+    state: &BlockState,
+    block_pos: &BlockPos,
+    from: Vector3<f64>,
+    to: Vector3<f64>,
+) -> Option<BlockHitResult> {
+    let diff = to.sub(&from);
+    if diff.length_squared() < 1.0e-7 {
+        return None;
+    }
+    // Vanilla: a start point inside the shape hits at once, on the face facing the ray.
+    let test = from + diff * 0.001;
+    let local = test.sub(&block_pos.0.to_f64());
+    if state.get_block_collision_shapes_at(block_pos).any(|shape| {
+        local.x >= shape.min.x
+            && local.x < shape.max.x
+            && local.y >= shape.min.y
+            && local.y < shape.max.y
+            && local.z >= shape.min.z
+            && local.z < shape.max.z
+    }) {
+        return Some(BlockHitResult::hit(
+            test,
+            BlockDirection::get_nearest(diff.x, diff.y, diff.z).opposite(),
+            *block_pos,
+            true,
+        ));
+    }
+    clip_block_shapes(
+        state.get_block_collision_shapes_at(block_pos),
+        state,
+        block_pos,
+        from,
+        to,
+    )
+    .map(|(_, direction, location, inside)| {
+        BlockHitResult::hit(location, direction, *block_pos, inside)
+    })
+}
+
 fn clip_fluid(
     state: &BlockState,
     block_pos: &BlockPos,
