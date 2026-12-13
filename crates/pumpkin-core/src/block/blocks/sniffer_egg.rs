@@ -66,6 +66,11 @@ impl SnifferEggBlock {
 }
 
 impl BlockBehaviour for SnifferEggBlock {
+    /// Vanilla `SnifferEggBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let props = SnifferEggLikeProperties::default(args.block);
         props.to_state_id(args.block)
@@ -88,8 +93,6 @@ impl BlockBehaviour for SnifferEggBlock {
                 props.to_state_id(args.block),
                 BlockFlags::NOTIFY_LISTENERS,
             );
-            // Pumpkin only runs `placed` for a new block; vanilla's `onPlace` runs here too.
-            Self::on_place_like(args.world, args.block, args.position);
         } else {
             Self::play_egg_sound(args.world, Sound::BlockSnifferEggHatch, args.position);
             args.world

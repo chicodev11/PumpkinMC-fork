@@ -64,6 +64,11 @@ impl AnvilBlock {
 }
 
 impl BlockBehaviour for AnvilBlock {
+    /// Vanilla `FallingBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
         if let Some(factory) = self.get_screen_handler_factory(GetScreenHandlerFactoryArgs {
             server: args.server,

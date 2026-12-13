@@ -100,6 +100,11 @@ impl TurtleEggBlock {
 }
 
 impl BlockBehaviour for TurtleEggBlock {
+    /// Vanilla `TurtleEggBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     /// Vanilla `TurtleEggBlock.onPlace`: eggs on sand show the placement particles (event 2012,
     /// 15 particles).
     fn placed(&self, args: crate::block::PlacedArgs<'_>) {

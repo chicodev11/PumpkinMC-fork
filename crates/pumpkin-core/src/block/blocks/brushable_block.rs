@@ -83,14 +83,21 @@ impl BrushableBlock {
 }
 
 impl BlockBehaviour for BrushableBlock {
+    /// Vanilla `BrushableBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let props = SuspiciousSandLikeProperties::default(args.block);
         props.to_state_id(args.block)
     }
 
     fn placed(&self, args: PlacedArgs<'_>) {
-        let entity = BrushableBlockBlockEntity::new(*args.position);
-        args.world.add_block_entity(Arc::new(entity));
+        if args.block_changed() {
+            let entity = BrushableBlockBlockEntity::new(*args.position);
+            args.world.add_block_entity(Arc::new(entity));
+        }
         FallingBlock::placed_with_delay(&args, 2);
     }
 

@@ -45,6 +45,11 @@ pub type CoralWallFanLikeProperties = LadderLikeProperties;
 pub type CoralFanLikeProperties = MangroveRootsLikeProperties;
 
 impl BlockBehaviour for CoralFanBlock {
+    /// Vanilla `CoralFanBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         // Vanilla `StandingAndWallBlockItem.getPlacementState` (attached DOWN): the wall state is
         // the first horizontal nearest looking direction that survives; walking the same order,

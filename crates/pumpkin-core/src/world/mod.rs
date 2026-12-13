@@ -7058,7 +7058,13 @@ impl World {
             );
         }
 
-        if !flags.contains(BlockFlags::SKIP_BLOCK_ADDED_CALLBACK) && is_new_block {
+        // Vanilla `LevelChunk.setBlockState` runs `onPlace` on every state change; the blocks
+        // whose `onPlace` returns early for the same block skip the call here.
+        let runs_on_place = is_new_block
+            || (replaced_block_state_id != block_state_id
+                && (self.block_registry.on_place_on_state_change(new_block)
+                    || Self::is_liquid_block(new_block)));
+        if !flags.contains(BlockFlags::SKIP_BLOCK_ADDED_CALLBACK) && runs_on_place {
             self.on_block_placed(
                 position,
                 new_block,
@@ -7129,6 +7135,12 @@ impl World {
         replaced_block_state_id
     }
 
+    /// Vanilla `LiquidBlock` (water and lava), whose `onPlace` schedules the fluid tick on
+    /// every state change.
+    fn is_liquid_block(block: &Block) -> bool {
+        block == &Block::WATER || block == &Block::LAVA
+    }
+
     /// Runs the placed callbacks for a block and its fluid, like vanilla `BlockState.onPlace`.
     pub(crate) fn on_block_placed(
         self: &Arc<Self>,
@@ -7138,14 +7150,20 @@ impl World {
         replaced_block_state_id: BlockStateId,
         moved: bool,
     ) {
-        self.block_registry.on_placed(
-            self,
-            new_block,
-            block_state_id,
-            position,
-            replaced_block_state_id,
-            moved,
-        );
+        let block_changed = Block::from_state_id(replaced_block_state_id) != new_block;
+        if block_changed || self.block_registry.on_place_on_state_change(new_block) {
+            self.block_registry.on_placed(
+                self,
+                new_block,
+                block_state_id,
+                position,
+                replaced_block_state_id,
+                moved,
+            );
+        }
+        if !block_changed && !Self::is_liquid_block(new_block) {
+            return;
+        }
         let new_fluid = self.get_fluid(position);
         self.block_registry.on_placed_fluid(
             self,

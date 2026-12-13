@@ -26,6 +26,11 @@ impl BlockMetadata for CoralPlantBlock {
 pub type CoralPlantLikeProperties = MangroveRootsLikeProperties;
 
 impl BlockBehaviour for CoralPlantBlock {
+    /// Vanilla `CoralPlantBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let mut props = CoralPlantLikeProperties::default(args.block);
         props.waterlogged = args.replacing.water_source();

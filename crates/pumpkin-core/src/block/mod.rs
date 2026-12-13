@@ -109,8 +109,16 @@ pub trait BlockBehaviour: Send + Sync {
         false
     }
 
-    /// onBlockAdded in source code
+    /// Vanilla `onPlace`. Called when the block itself changes, and on every other state
+    /// change too when [`Self::on_place_on_state_change`] says so.
     fn placed(&self, _args: PlacedArgs<'_>) {}
+
+    /// Whether vanilla's `onPlace` of this block acts on every state change
+    /// (`LevelChunk.setBlockState` calls it for each one), not only when the block changes.
+    /// Most vanilla blocks start with `if (oldState.is(this)) return;` and leave this false.
+    fn on_place_on_state_change(&self) -> bool {
+        false
+    }
 
     fn player_placed(&self, _args: PlayerPlacedArgs<'_>) {}
 
@@ -397,6 +405,14 @@ pub struct PlacedArgs<'a> {
     pub old_state_id: BlockStateId,
     pub position: &'a BlockPos,
     pub notify: bool,
+}
+
+impl PlacedArgs<'_> {
+    /// Vanilla `!oldState.is(this)`: the block itself changed, not only its state.
+    #[must_use]
+    pub fn block_changed(&self) -> bool {
+        Block::from_state_id(self.old_state_id) != self.block
+    }
 }
 
 pub struct PlayerPlacedArgs<'a> {

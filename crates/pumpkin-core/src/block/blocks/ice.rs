@@ -177,6 +177,11 @@ impl BlockMetadata for FrostedIceBlock {
 }
 
 impl BlockBehaviour for FrostedIceBlock {
+    /// Vanilla `FrostedIceBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn placed(&self, args: PlacedArgs<'_>) {
         {
             let delay = rand::rng().random_range(60..=120);

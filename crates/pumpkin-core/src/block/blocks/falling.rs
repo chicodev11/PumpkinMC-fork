@@ -130,6 +130,11 @@ impl BlockMetadata for FallingBlock {
 }
 
 impl BlockBehaviour for FallingBlock {
+    /// Vanilla `FallingBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         // Vanilla getPlacementState uses shouldSolidify (own position OR neighbors),
         // so powder placed directly into water hardens even without a water neighbor.

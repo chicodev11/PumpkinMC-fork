@@ -27,6 +27,11 @@ type RepeaterProperties = pumpkin_data::block_properties::RepeaterLikeProperties
 pub struct RepeaterBlock;
 
 impl BlockBehaviour for RepeaterBlock {
+    /// Vanilla `DiodeBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let state_id = RedstoneGateBlock::on_place(self, args.player, args.block);
 
@@ -50,21 +55,14 @@ impl BlockBehaviour for RepeaterBlock {
         let now_powered = props.powered;
         let should_be_powered = self.has_power(args.world, *args.position, state, block);
 
-        // Vanilla's `DiodeBlock.tick` just does `setBlock(..., 2)`, which still calls the neighbor
-        // in front. Pumpkin's `placed` only sets the block-type, so `update_target` below does it.
+        // Vanilla `DiodeBlock.tick`: `setBlock(..., 2)`, whose `onPlace` updates the neighbor in
+        // front.
         if now_powered && !should_be_powered {
             props.powered = false;
             args.world.set_block_state(
                 args.position,
                 props.to_state_id(block),
                 BlockFlags::NOTIFY_LISTENERS,
-            );
-            RedstoneGateBlock::update_target(
-                self,
-                args.world,
-                *args.position,
-                props.to_state_id(block),
-                block,
             );
         } else if !now_powered {
             props.powered = true;
@@ -85,13 +83,6 @@ impl BlockBehaviour for RepeaterBlock {
                     TickPriority::VeryHigh,
                 );
             }
-            RedstoneGateBlock::update_target(
-                self,
-                args.world,
-                *args.position,
-                props.to_state_id(block),
-                block,
-            );
         }
     }
 
@@ -230,8 +221,8 @@ impl RepeaterBlock {
         let mut props = props;
         props.delay = if props.delay == 4 { 1 } else { props.delay + 1 };
         let state = props.to_state_id(block);
+        // `onPlace` updates the neighbor in front.
         world.set_block_state(&block_pos, state, BlockFlags::NOTIFY_ALL);
-        RedstoneGateBlock::update_target(self, world, block_pos, state, block);
     }
 
     fn is_locked(

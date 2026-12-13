@@ -1486,6 +1486,14 @@ impl BlockRegistry {
         }
     }
 
+    /// Whether the block's `placed` runs on every state change (vanilla `onPlace` without an
+    /// `oldState.is(this)` check).
+    #[must_use]
+    pub fn on_place_on_state_change(&self, block: &Block) -> bool {
+        self.get_pumpkin_block(block.id)
+            .is_some_and(|pumpkin_block| pumpkin_block.on_place_on_state_change())
+    }
+
     pub fn on_placed(
         &self,
         world: &Arc<World>,

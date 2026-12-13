@@ -183,9 +183,20 @@ impl FireBlock {
 }
 
 impl BlockBehaviour for FireBlock {
+    /// Vanilla `FireBlock.onPlace` schedules the tick on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn placed(&self, args: PlacedArgs<'_>) {
-        if args.old_state_id == args.state_id {
-            // Already a fire
+        if !args.block_changed() {
+            // `BaseFireBlock.onPlace` skips an existing fire; `FireBlock` schedules the tick.
+            args.world.schedule_block_tick(
+                args.block,
+                *args.position,
+                Self::get_fire_tick_delay() as u8,
+                TickPriority::Normal,
+            );
             return;
         }
 

@@ -60,6 +60,11 @@ impl DragonEggBlock {
 }
 
 impl BlockBehaviour for DragonEggBlock {
+    /// Vanilla `FallingBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn placed(&self, args: PlacedArgs<'_>) {
         FallingBlock::placed_with_delay(&args, Self::DELAY_AFTER_PLACE);
     }

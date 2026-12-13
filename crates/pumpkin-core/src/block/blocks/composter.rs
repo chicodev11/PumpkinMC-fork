@@ -35,6 +35,11 @@ use rand::RngExt;
 pub struct ComposterBlock;
 
 impl BlockBehaviour for ComposterBlock {
+    /// Vanilla `ComposterBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn placed(&self, args: PlacedArgs<'_>) {
         if ComposterLikeProperties::from_state_id(args.state_id).level == 7 {
             args.world

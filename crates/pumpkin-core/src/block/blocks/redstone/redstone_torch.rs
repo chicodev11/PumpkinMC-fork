@@ -94,6 +94,11 @@ impl BlockMetadata for RedstoneTorchBlock {
 }
 
 impl BlockBehaviour for RedstoneTorchBlock {
+    /// Vanilla `RedstoneTorchBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let world = args.world;
         let block = args.block;
@@ -265,7 +270,6 @@ impl BlockBehaviour for RedstoneTorchBlock {
                         props.to_state_id(block),
                         BlockFlags::NOTIFY_ALL,
                     );
-                    update_neighbors(args.world, args.position);
                     if is_toggled_too_frequently(args.world, *args.position, true) {
                         args.world.sync_world_event(
                             WorldEvent::RedstoneTorchBurnout,
@@ -289,7 +293,6 @@ impl BlockBehaviour for RedstoneTorchBlock {
                     props.to_state_id(block),
                     BlockFlags::NOTIFY_ALL,
                 );
-                update_neighbors(args.world, args.position);
             }
         } else if block == &Block::REDSTONE_TORCH {
             let mut props = RTorchProps::from_state_id(state.id);
@@ -302,7 +305,6 @@ impl BlockBehaviour for RedstoneTorchBlock {
                         props.to_state_id(block),
                         BlockFlags::NOTIFY_ALL,
                     );
-                    update_neighbors(args.world, args.position);
                     if is_toggled_too_frequently(args.world, *args.position, true) {
                         args.world.sync_world_event(
                             WorldEvent::RedstoneTorchBurnout,
@@ -326,7 +328,6 @@ impl BlockBehaviour for RedstoneTorchBlock {
                     props.to_state_id(block),
                     BlockFlags::NOTIFY_ALL,
                 );
-                update_neighbors(args.world, args.position);
             }
         }
     }

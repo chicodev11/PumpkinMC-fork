@@ -27,6 +27,11 @@ use super::abstract_redstone_gate::{self, RedstoneGateBlock, RedstoneGateBlockPr
 pub struct ComparatorBlock;
 
 impl BlockBehaviour for ComparatorBlock {
+    /// Vanilla `DiodeBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         RedstoneGateBlock::on_place(self, args.player, args.block)
     }
@@ -83,8 +88,10 @@ impl BlockBehaviour for ComparatorBlock {
     }
 
     fn placed(&self, args: PlacedArgs<'_>) {
-        let comparator = ComparatorBlockEntity::new(*args.position);
-        args.world.add_block_entity(Arc::new(comparator));
+        if args.block_changed() {
+            let comparator = ComparatorBlockEntity::new(*args.position);
+            args.world.add_block_entity(Arc::new(comparator));
+        }
 
         RedstoneGateBlock::update_target(
             self,

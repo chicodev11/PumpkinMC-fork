@@ -254,8 +254,8 @@ impl PotentSulfurBlockEntity {
             };
             props.potent_sulfur_state = new_sulfur_state;
             let new_state_id: BlockStateId = props.to_state_id(&Block::POTENT_SULFUR);
+            // `onPlace` announces the eruption.
             world.set_block_state(&self.position, new_state_id, BlockFlags::NOTIFY_ALL);
-            PotentSulfurBlock::notify_eruption_started(world, &self.position, new_sulfur_state);
         }
     }
 

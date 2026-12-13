@@ -317,6 +317,11 @@ impl ShelfBlock {
 }
 
 impl BlockBehaviour for ShelfBlock {
+    /// Vanilla `ShelfBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let mut properties = AcaciaShelfLikeProperties::default(args.block);
 
@@ -344,8 +349,10 @@ impl BlockBehaviour for ShelfBlock {
     }
 
     fn placed(&self, args: PlacedArgs<'_>) {
-        let entity = ShelfBlockEntity::new(*args.position);
-        args.world.add_block_entity(Arc::new(entity));
+        if args.block_changed() {
+            let entity = ShelfBlockEntity::new(*args.position);
+            args.world.add_block_entity(Arc::new(entity));
+        }
 
         let props = AcaciaShelfLikeProperties::from_state_id(args.state_id);
         if props.powered {
@@ -380,20 +387,9 @@ impl BlockBehaviour for ShelfBlock {
             props.r#side_chain = SideChainPart::Unconnected;
         }
         let new_state_id = props.to_state_id(args.block);
+        // `onPlace` updates the shelf and its neighbors.
         args.world
             .set_block_state(args.position, new_state_id, BlockFlags::NOTIFY_ALL);
-
-        if signal {
-            let current_state_id = args.world.get_block_state_id(args.position);
-            Self::update_self_and_neighbors_on_powering_up(
-                args.world,
-                args.position,
-                current_state_id,
-                state_id,
-            );
-        } else {
-            Self::update_neighbors_after_powering_down(args.world, args.position, props.facing);
-        }
 
         let (sound, event) = if signal {
             (Sound::BlockShelfActivate, GameEvent::BlockActivate)

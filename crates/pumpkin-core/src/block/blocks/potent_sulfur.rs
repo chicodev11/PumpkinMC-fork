@@ -103,6 +103,11 @@ impl PotentSulfurBlock {
 }
 
 impl BlockBehaviour for PotentSulfurBlock {
+    /// Vanilla `PotentSulfurBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         Self::valid_block_state(args.world, args.position, args.block.default_state.id)
     }
@@ -121,16 +126,8 @@ impl BlockBehaviour for PotentSulfurBlock {
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
         if matches!(args.direction, BlockDirection::Up | BlockDirection::Down) {
-            let new_state_id = Self::valid_block_state(args.world, args.position, args.state_id);
-            if new_state_id != args.state_id {
-                let new_props = PotentSulfurLikeProperties::from_state_id(new_state_id);
-                Self::notify_eruption_started(
-                    args.world,
-                    args.position,
-                    new_props.potent_sulfur_state,
-                );
-            }
-            new_state_id
+            // The new state's `onPlace` announces an eruption.
+            Self::valid_block_state(args.world, args.position, args.state_id)
         } else {
             args.state_id
         }

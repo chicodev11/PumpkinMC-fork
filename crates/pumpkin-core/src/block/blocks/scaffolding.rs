@@ -48,6 +48,11 @@ impl ScaffoldingBlock {
 }
 
 impl BlockBehaviour for ScaffoldingBlock {
+    /// Vanilla `ScaffoldingBlock.onPlace` acts on every state change.
+    fn on_place_on_state_change(&self) -> bool {
+        true
+    }
+
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
         Self::get_distance(args.block_accessor, args.position) < 7
     }
