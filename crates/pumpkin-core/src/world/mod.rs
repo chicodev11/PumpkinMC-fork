@@ -1144,7 +1144,7 @@ impl World {
 
         for block_entity in block_entities {
             let nbt = self.saved_block_entity_nbt(block_entity.as_ref());
-            self.store_block_entity_nbt_if_changed(block_entity.get_position(), nbt);
+            self.store_block_entity_nbt_if_changed(block_entity.get_position(), &nbt);
         }
     }
 
@@ -1166,7 +1166,7 @@ impl World {
     /// Like [`Self::add_block_entity_nbt`], but leaves the chunk clean when the saved copy is
     /// already the same, so an autosave only rewrites chunks whose block entities changed
     /// (vanilla `BlockEntity.setChanged` marks the chunk unsaved).
-    fn store_block_entity_nbt_if_changed(&self, block_pos: BlockPos, nbt: NbtCompound) {
+    fn store_block_entity_nbt_if_changed(&self, block_pos: BlockPos, nbt: &NbtCompound) {
         // The entity is live already, so no migration is queued.
         self.level
             .read_chunk_sync(&block_pos.chunk_position(), |chunk| {
@@ -1174,7 +1174,7 @@ impl World {
                     .pending_block_entities
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if pending.get(&block_pos) != Some(&nbt) {
+                if pending.get(&block_pos) != Some(nbt) {
                     pending.insert(block_pos, nbt.clone());
                     chunk.mark_dirty(true);
                 }
@@ -8731,7 +8731,7 @@ impl World {
             chunk_block_entities.insert(block_pos, block_entity)
         };
 
-        self.store_block_entity_nbt_if_changed(block_pos, saved_nbt);
+        self.store_block_entity_nbt_if_changed(block_pos, &saved_nbt);
 
         self.level.read_chunk_sync(&chunk_pos, |chunk| {
             chunk.mark_dirty(true);
@@ -8853,7 +8853,7 @@ impl World {
         // The client copy above leaves out `Items` and `LootTable`, so the chunk keeps the
         // full one (an unopened structure chest stays unrolled).
         let saved_nbt = self.saved_block_entity_nbt(block_entity.as_ref());
-        self.store_block_entity_nbt_if_changed(block_pos, saved_nbt);
+        self.store_block_entity_nbt_if_changed(block_pos, &saved_nbt);
 
         let state = self.get_block_state(&block_pos);
         if let Some(data) = bedrock_chest_block_actor(state.id, block_pos)

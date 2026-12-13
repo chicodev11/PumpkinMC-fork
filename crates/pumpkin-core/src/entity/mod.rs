@@ -5694,7 +5694,6 @@ impl Entity {
     /// (`restoreFrom`, non-player passengers included) is added to `dest`, and this one leaves
     /// `source` with `RemovalReason::ChangedDimension`. Players riding in the stack travel on
     /// their own and mount the copy again. The copy keeps the UUID, so look it up by UUID.
-    #[expect(clippy::too_many_lines)]
     fn teleport_cross_dimension(
         &self,
         source: &Arc<World>,

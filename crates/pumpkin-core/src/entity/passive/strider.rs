@@ -420,7 +420,7 @@ impl Mob for StriderEntity {
 
         // Vanilla `Entity.getCollisionHorizontalEscapeVector`.
         let escape = |degrees: f32| {
-            let distance = (width + passenger_width + f64::from(1.0E-5_f32)) / 2.0;
+            let distance = (width + passenger_width + f64::from(1.0E-5f32)) / 2.0;
             let radians = degrees * (std::f32::consts::PI / 180.0);
             let x = -pumpkin_util::math::sin(radians);
             let z = pumpkin_util::math::cos(radians);
