@@ -343,8 +343,25 @@ fn parse_entity_effect(val: &serde_json::Value) -> TokenStream {
                 }
             }
             "minecraft:play_sound" => {
-                let sound = obj.get("sound").and_then(|s| s.as_str()).unwrap_or("");
-                quote! { EnchantmentEntityEffect::PlaySound { sound: #sound } }
+                // Vanilla `PlaySoundEffect`: one sound or a list (picked by enchantment level).
+                let sounds: Vec<&str> = match obj.get("sound") {
+                    Some(serde_json::Value::Array(list)) => {
+                        list.iter().filter_map(|s| s.as_str()).collect()
+                    }
+                    Some(serde_json::Value::String(s)) => vec![s.as_str()],
+                    _ => Vec::new(),
+                };
+                let volume =
+                    parse_float_provider(obj.get("volume").unwrap_or(&serde_json::Value::Null));
+                let pitch =
+                    parse_float_provider(obj.get("pitch").unwrap_or(&serde_json::Value::Null));
+                quote! {
+                    EnchantmentEntityEffect::PlaySound {
+                        sounds: &[#(#sounds),*],
+                        volume: #volume,
+                        pitch: #pitch,
+                    }
+                }
             }
             "minecraft:replace_block" => {
                 let offset_x = obj
@@ -1167,6 +1184,10 @@ pub fn build() -> TokenStream {
             effects_map.get("minecraft:projectile_spawned"),
             &mut requirements_generator,
         );
+        let post_piercing_attack = parse_conditional_entity_effects(
+            effects_map.get("minecraft:post_piercing_attack"),
+            &mut requirements_generator,
+        );
         let post_attack = parse_targeted_conditional_entity_effects(
             effects_map.get("minecraft:post_attack"),
             &mut requirements_generator,
@@ -1259,6 +1280,7 @@ pub fn build() -> TokenStream {
             EnchantmentEffects {
                 projectile_spawned: #projectile_spawned,
                 post_attack: #post_attack,
+                post_piercing_attack: #post_piercing_attack,
                 projectile_count: #projectile_count,
                 projectile_spread: #projectile_spread,
                 projectile_piercing: #projectile_piercing,
@@ -1497,7 +1519,9 @@ pub fn build() -> TokenStream {
                 amount: LevelBasedValue,
             },
             PlaySound {
-                sound: &'static str,
+                sounds: &'static [&'static str],
+                volume: pumpkin_util::math::float_provider::FloatProvider,
+                pitch: pumpkin_util::math::float_provider::FloatProvider,
             },
             ReplaceBlock {
                 offset_x: i32,
@@ -1744,6 +1768,9 @@ pub fn build() -> TokenStream {
         pub struct EnchantmentEffects {
             pub projectile_spawned: &'static [ConditionalEffect<EnchantmentEntityEffect>],
             pub post_attack: &'static [TargetedConditionalEffect<EnchantmentEntityEffect>],
+            /// Vanilla `minecraft:post_piercing_attack` (Lunge): runs on the attacker after a
+            /// piercing (spear) attack, with the main-hand weapon as the item in use.
+            pub post_piercing_attack: &'static [ConditionalEffect<EnchantmentEntityEffect>],
             pub projectile_count: &'static [ConditionalEffect<EnchantmentValueEffect>],
             pub projectile_spread: &'static [ConditionalEffect<EnchantmentValueEffect>],
             pub projectile_piercing: &'static [ConditionalEffect<EnchantmentValueEffect>],

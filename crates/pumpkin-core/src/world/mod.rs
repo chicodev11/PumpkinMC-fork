@@ -2401,6 +2401,8 @@ impl World {
 
             let base = entity.get_entity();
             base.tick_count.fetch_add(1, Relaxed);
+            // Vanilla `Entity.commonTick`.
+            base.tick_invulnerable_time();
             // Vanilla `rideTick`: a rider starts its tick without motion
             if base.has_vehicle() {
                 base.velocity.store(Vector3::default());

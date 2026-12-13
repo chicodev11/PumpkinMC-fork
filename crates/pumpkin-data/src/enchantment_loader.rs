@@ -578,7 +578,17 @@ fn entity_effect(value: &Value) -> Result<EnchantmentEntityEffect, String> {
             amount: level_based_at(value, "amount"),
         },
         "play_sound" => EnchantmentEntityEffect::PlaySound {
-            sound: leak_str(value.get("sound").and_then(Value::as_str).unwrap_or("")),
+            sounds: leak_slice(match value.get("sound") {
+                Some(Value::Array(list)) => list
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(leak_str)
+                    .collect(),
+                Some(Value::String(sound)) => vec![leak_str(sound)],
+                _ => Vec::new(),
+            }),
+            volume: float_provider(value.get("volume").unwrap_or(&Value::Null)),
+            pitch: float_provider(value.get("pitch").unwrap_or(&Value::Null)),
         },
         "replace_block" => {
             let (offset_x, offset_y, offset_z) = int_offset(value);
@@ -822,6 +832,7 @@ impl<P: Fn(&str) -> Option<Value>> Parser<'_, P> {
         Ok(EnchantmentEffects {
             projectile_spawned: self.conditional(get("projectile_spawned"), entity_effect)?,
             post_attack: self.targeted(get("post_attack"), entity_effect)?,
+            post_piercing_attack: self.conditional(get("post_piercing_attack"), entity_effect)?,
             projectile_count: values(self, "projectile_count")?,
             projectile_spread: values(self, "projectile_spread")?,
             projectile_piercing: values(self, "projectile_piercing")?,

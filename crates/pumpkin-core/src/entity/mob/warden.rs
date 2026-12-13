@@ -119,7 +119,7 @@ impl WardenEntity {
             && !this.is_allied_to(entity)
             && target.entity_type != &EntityType::ARMOR_STAND
             && target.entity_type != &EntityType::WARDEN
-            && !target.invulnerable.load(Ordering::Relaxed)
+            && !target.is_invulnerable()
             && !living.is_dead_or_dying()
             && world
                 .worldborder

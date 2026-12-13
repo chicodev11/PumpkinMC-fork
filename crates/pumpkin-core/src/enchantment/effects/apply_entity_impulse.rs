@@ -33,29 +33,37 @@ impl ApplyEntityImpulse {
         }
     }
 
-    /// Computes local coordinate rotation based on entity yaw, pitch, and local offset.
+    /// Vanilla `Entity.getLookQuaternion().transform(direction)`: the quaternion
+    /// `rotationY(-yRot).rotateX(xRot)` (float components, JOML `Quaternionf`) applied to
+    /// `local`.
     #[must_use]
     pub fn compute_local_direction(yaw: f32, pitch: f32, local: Vector3<f64>) -> Vector3<f64> {
-        let y_rot_rad = (yaw + 90.0).to_radians();
-        let x_rot_rad = (-pitch).to_radians();
-        let x_rot_90_rad = (-pitch + 90.0).to_radians();
-
-        let f = f64::from(y_rot_rad.cos());
-        let f1 = f64::from(y_rot_rad.sin());
-        let f2 = f64::from(x_rot_rad.cos());
-        let f3 = f64::from(x_rot_rad.sin());
-        let f4 = f64::from(x_rot_90_rad.cos());
-        let f5 = f64::from(x_rot_90_rad.sin());
-
-        let v1 = Vector3::new(f * f2, f3, f1 * f2);
-        let v2 = Vector3::new(f * f4, f5, f1 * f4);
-        let v3 = v1.cross(&v2) * -1.0;
-
-        let dx = v3.x * local.x + v2.x * local.y + v1.x * local.z;
-        let dy = v3.y * local.x + v2.x * local.y + v1.y * local.z;
-        let dz = v3.z * local.x + v2.x * local.y + v1.z * local.z;
-
-        Vector3::new(dx, dy, dz)
+        let half_y = -yaw.to_radians() * 0.5;
+        let half_x = pitch.to_radians() * 0.5;
+        let (sy, cy) = (half_y.sin(), half_y.cos());
+        let (sx, cx) = (half_x.sin(), half_x.cos());
+        // rotationY: (0, sy, 0, cy); rotateX multiplies by (sx, 0, 0, cx).
+        let (qx, qy, qz, qw) = (cy * sx, sy * cx, -sy * sx, cy * cx);
+        let (xx, yy, zz, ww) = (qx * qx, qy * qy, qz * qz, qw * qw);
+        let (xy, xz, yz, xw) = (qx * qy, qx * qz, qy * qz, qx * qw);
+        let (zw, yw) = (qz * qw, qy * qw);
+        let k = 1.0 / (xx + yy + zz + ww);
+        let c = |v: f32| f64::from(v);
+        let (x, y, z) = (local.x, local.y, local.z);
+        Vector3::new(
+            c((xx - yy - zz + ww) * k).mul_add(
+                x,
+                c(2.0 * (xy - zw) * k).mul_add(y, c(2.0 * (xz + yw) * k) * z),
+            ),
+            c(2.0 * (xy + zw) * k).mul_add(
+                x,
+                c((yy - xx - zz + ww) * k).mul_add(y, c(2.0 * (yz - xw) * k) * z),
+            ),
+            c(2.0 * (xz - yw) * k).mul_add(
+                x,
+                c(2.0 * (yz + xw) * k).mul_add(y, c((zz - xx - yy + ww) * k) * z),
+            ),
+        )
     }
 
     pub fn apply(

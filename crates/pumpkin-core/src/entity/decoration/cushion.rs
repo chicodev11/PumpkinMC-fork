@@ -304,7 +304,16 @@ impl CushionEntity {
         if let Some(name) = entity.custom_name.load().as_ref().as_ref() {
             stack.set_data_component(CustomNameImpl { name: name.clone() });
         }
-        entity.spawn_at_location(stack);
+        // An item knocked off by lightning is invulnerable for a second, so the same bolt does
+        // not burn it.
+        let struck_by_lightning = attacker.is_some_and(|attacker| {
+            attacker.get_entity().entity_type == &pumpkin_data::entity::EntityType::LIGHTNING_BOLT
+        });
+        entity.spawn_at_location_invulnerable(
+            stack,
+            pumpkin_util::math::vector3::Vector3::default(),
+            if struck_by_lightning { 20 } else { 0 },
+        );
     }
 
     /// Vanilla `Cushion.showBreakingParticles`.

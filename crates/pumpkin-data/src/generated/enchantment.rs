@@ -161,14 +161,104 @@ static LOOT_PREDICATE_13: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
-                "minecraft:entity_type".to_owned(),
-                LootPredicateValue::String("#minecraft:arrows".to_owned()),
+                "minecraft:vehicle".to_owned(),
+                LootPredicateValue::Object([].into_iter().collect()),
             )]
             .into_iter()
             .collect(),
         )
     });
 static LOOT_PREDICATE_14: std::sync::LazyLock<LootPredicateValue> =
+    std::sync::LazyLock::new(|| {
+        LootPredicateValue::Object(
+            [(
+                "minecraft:flags".to_owned(),
+                LootPredicateValue::Object(
+                    [("is_fall_flying".to_owned(), LootPredicateValue::Bool(false))]
+                        .into_iter()
+                        .collect(),
+                ),
+            )]
+            .into_iter()
+            .collect(),
+        )
+    });
+static LOOT_PREDICATE_15: std::sync::LazyLock<LootPredicateValue> =
+    std::sync::LazyLock::new(|| {
+        LootPredicateValue::Object(
+            [(
+                "minecraft:flags".to_owned(),
+                LootPredicateValue::Object(
+                    [("is_in_water".to_owned(), LootPredicateValue::Bool(false))]
+                        .into_iter()
+                        .collect(),
+                ),
+            )]
+            .into_iter()
+            .collect(),
+        )
+    });
+static LOOT_PREDICATE_16: std::sync::LazyLock<LootPredicateValue> =
+    std::sync::LazyLock::new(|| {
+        LootPredicateValue::Object(
+            [(
+                "minecraft:type_specific/player".to_owned(),
+                LootPredicateValue::Object([].into_iter().collect()),
+            )]
+            .into_iter()
+            .collect(),
+        )
+    });
+static LOOT_PREDICATE_17: std::sync::LazyLock<LootPredicateValue> =
+    std::sync::LazyLock::new(|| {
+        LootPredicateValue::Object(
+            [(
+                "minecraft:type_specific/player".to_owned(),
+                LootPredicateValue::Object(
+                    [(
+                        "gamemode".to_owned(),
+                        LootPredicateValue::Array(vec![LootPredicateValue::String(
+                            "creative".to_owned(),
+                        )]),
+                    )]
+                    .into_iter()
+                    .collect(),
+                ),
+            )]
+            .into_iter()
+            .collect(),
+        )
+    });
+static LOOT_PREDICATE_18: std::sync::LazyLock<LootPredicateValue> =
+    std::sync::LazyLock::new(|| {
+        LootPredicateValue::Object(
+            [(
+                "minecraft:type_specific/player".to_owned(),
+                LootPredicateValue::Object(
+                    [(
+                        "food".to_owned(),
+                        LootPredicateValue::Object(
+                            [(
+                                "level".to_owned(),
+                                LootPredicateValue::Object(
+                                    [("min".to_owned(), LootPredicateValue::from(7i64))]
+                                        .into_iter()
+                                        .collect(),
+                                ),
+                            )]
+                            .into_iter()
+                            .collect(),
+                        ),
+                    )]
+                    .into_iter()
+                    .collect(),
+                ),
+            )]
+            .into_iter()
+            .collect(),
+        )
+    });
+static LOOT_PREDICATE_19: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
@@ -179,7 +269,18 @@ static LOOT_PREDICATE_14: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_15: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_20: std::sync::LazyLock<LootPredicateValue> =
+    std::sync::LazyLock::new(|| {
+        LootPredicateValue::Object(
+            [(
+                "minecraft:entity_type".to_owned(),
+                LootPredicateValue::String("#minecraft:arrows".to_owned()),
+            )]
+            .into_iter()
+            .collect(),
+        )
+    });
+static LOOT_PREDICATE_21: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
@@ -190,7 +291,7 @@ static LOOT_PREDICATE_15: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_16: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_22: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
@@ -201,7 +302,7 @@ static LOOT_PREDICATE_16: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_17: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_23: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
@@ -216,7 +317,7 @@ static LOOT_PREDICATE_17: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_18: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_24: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
@@ -243,7 +344,7 @@ static LOOT_PREDICATE_18: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_19: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_25: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
@@ -258,7 +359,7 @@ static LOOT_PREDICATE_19: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_20: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_26: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [
@@ -295,7 +396,7 @@ static LOOT_PREDICATE_20: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_21: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_27: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [
@@ -332,7 +433,7 @@ static LOOT_PREDICATE_21: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_22: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_28: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
@@ -343,7 +444,7 @@ static LOOT_PREDICATE_22: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_23: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_29: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
@@ -354,7 +455,7 @@ static LOOT_PREDICATE_23: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_24: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_30: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [
@@ -494,7 +595,9 @@ pub enum EnchantmentEntityEffect {
         amount: LevelBasedValue,
     },
     PlaySound {
-        sound: &'static str,
+        sounds: &'static [&'static str],
+        volume: pumpkin_util::math::float_provider::FloatProvider,
+        pitch: pumpkin_util::math::float_provider::FloatProvider,
     },
     ReplaceBlock {
         offset_x: i32,
@@ -721,6 +824,9 @@ impl EnchantmentValueEffect {
 pub struct EnchantmentEffects {
     pub projectile_spawned: &'static [ConditionalEffect<EnchantmentEntityEffect>],
     pub post_attack: &'static [TargetedConditionalEffect<EnchantmentEntityEffect>],
+    #[doc = r" Vanilla `minecraft:post_piercing_attack` (Lunge): runs on the attacker after a"]
+    #[doc = r" piercing (spear) attack, with the main-hand weapon as the item in use."]
+    pub post_piercing_attack: &'static [ConditionalEffect<EnchantmentEntityEffect>],
     pub projectile_count: &'static [ConditionalEffect<EnchantmentValueEffect>],
     pub projectile_spread: &'static [ConditionalEffect<EnchantmentValueEffect>],
     pub projectile_piercing: &'static [ConditionalEffect<EnchantmentValueEffect>],
@@ -894,6 +1000,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -971,6 +1078,7 @@ impl Enchantment {
                     LootCondition::DamageSourceProperties(&LOOT_PREDICATE_1),
                 ]))),
             }],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1031,6 +1139,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1080,6 +1189,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1152,6 +1262,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1215,7 +1326,9 @@ impl Enchantment {
                         join_team: false,
                     },
                     EnchantmentEntityEffect::PlaySound {
-                        sound: "minecraft:item.trident.thunder",
+                        sounds: &["minecraft:item.trident.thunder"],
+                        volume: pumpkin_util::math::float_provider::FloatProvider::Constant(5f32),
+                        pitch: pumpkin_util::math::float_provider::FloatProvider::Constant(1f32),
                     },
                 ]),
                 requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::AllOf(&[
@@ -1233,6 +1346,7 @@ impl Enchantment {
                     },
                 ]))),
             }],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1248,7 +1362,9 @@ impl Enchantment {
                         join_team: false,
                     },
                     EnchantmentEntityEffect::PlaySound {
-                        sound: "minecraft:item.trident.thunder",
+                        sounds: &["minecraft:item.trident.thunder"],
+                        volume: pumpkin_util::math::float_provider::FloatProvider::Constant(5f32),
+                        pitch: pumpkin_util::math::float_provider::FloatProvider::Constant(1f32),
                     },
                 ]),
                 requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::AllOf(&[
@@ -1306,6 +1422,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1361,6 +1478,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1418,6 +1536,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1472,6 +1591,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1548,6 +1668,7 @@ impl Enchantment {
                     LootCondition::DamageSourceProperties(&LOOT_PREDICATE_7),
                 )),
             }],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1597,6 +1718,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1674,6 +1796,7 @@ impl Enchantment {
                 requirements: None,
             }],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1723,6 +1846,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1772,6 +1896,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1864,6 +1989,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1924,6 +2050,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -1978,6 +2105,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2033,6 +2161,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2095,6 +2224,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2150,6 +2280,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2205,6 +2336,66 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[ConditionalEffect {
+                effect: EnchantmentEntityEffect::AllOf(&[
+                    EnchantmentEntityEffect::ChangeItemDamage {
+                        amount: LevelBasedValue::Constant(1f32),
+                    },
+                    EnchantmentEntityEffect::ApplyExhaustion {
+                        amount: LevelBasedValue::Linear {
+                            base: 4f32,
+                            per_level_above_first: 4f32,
+                        },
+                    },
+                    EnchantmentEntityEffect::ApplyImpulse {
+                        direction: pumpkin_util::math::vector3::Vector3::new(0f64, 0f64, 1f64),
+                        coordinate_scale: pumpkin_util::math::vector3::Vector3::new(
+                            1f64, 0f64, 1f64,
+                        ),
+                        magnitude: LevelBasedValue::Linear {
+                            base: 0.458f32,
+                            per_level_above_first: 0.458f32,
+                        },
+                    },
+                    EnchantmentEntityEffect::PlaySound {
+                        sounds: &[
+                            "minecraft:item.spear.lunge_1",
+                            "minecraft:item.spear.lunge_2",
+                            "minecraft:item.spear.lunge_3",
+                        ],
+                        volume: pumpkin_util::math::float_provider::FloatProvider::Constant(1f32),
+                        pitch: pumpkin_util::math::float_provider::FloatProvider::Constant(1f32),
+                    },
+                ]),
+                requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::AllOf(&[
+                    LootCondition::Inverted(&LootCondition::EntityProperties {
+                        target: LootEntityTarget::This,
+                        predicate: &LOOT_PREDICATE_13,
+                    }),
+                    LootCondition::EntityProperties {
+                        target: LootEntityTarget::This,
+                        predicate: &LOOT_PREDICATE_14,
+                    },
+                    LootCondition::EntityProperties {
+                        target: LootEntityTarget::This,
+                        predicate: &LOOT_PREDICATE_15,
+                    },
+                    LootCondition::AnyOf(&[
+                        LootCondition::Inverted(&LootCondition::EntityProperties {
+                            target: LootEntityTarget::This,
+                            predicate: &LOOT_PREDICATE_16,
+                        }),
+                        LootCondition::EntityProperties {
+                            target: LootEntityTarget::This,
+                            predicate: &LOOT_PREDICATE_17,
+                        },
+                        LootCondition::EntityProperties {
+                            target: LootEntityTarget::This,
+                            predicate: &LOOT_PREDICATE_18,
+                        },
+                    ]),
+                ]))),
+            }],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2254,6 +2445,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2309,6 +2501,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2361,6 +2554,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[ConditionalEffect {
                 effect: EnchantmentValueEffect::Add(LevelBasedValue::Linear {
                     base: 2f32,
@@ -2422,6 +2616,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[ConditionalEffect {
@@ -2477,6 +2672,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2489,7 +2685,7 @@ impl Enchantment {
                 requirements: Some(EnchantmentCondition::BuiltIn(
                     LootCondition::EntityProperties {
                         target: LootEntityTarget::DirectAttacker,
-                        predicate: &LOOT_PREDICATE_13,
+                        predicate: &LOOT_PREDICATE_19,
                     },
                 )),
             }],
@@ -2537,6 +2733,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2601,6 +2798,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2661,6 +2859,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2674,7 +2873,7 @@ impl Enchantment {
                 requirements: Some(EnchantmentCondition::BuiltIn(
                     LootCondition::EntityProperties {
                         target: LootEntityTarget::DirectAttacker,
-                        predicate: &LOOT_PREDICATE_14,
+                        predicate: &LOOT_PREDICATE_20,
                     },
                 )),
             }],
@@ -2724,6 +2923,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2776,6 +2976,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2833,6 +3034,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2887,6 +3089,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2942,6 +3145,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -2994,6 +3198,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -3006,7 +3211,7 @@ impl Enchantment {
                 requirements: Some(EnchantmentCondition::BuiltIn(
                     LootCondition::EntityProperties {
                         target: LootEntityTarget::This,
-                        predicate: &LOOT_PREDICATE_15,
+                        predicate: &LOOT_PREDICATE_21,
                     },
                 )),
             }],
@@ -3054,6 +3259,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -3096,23 +3302,23 @@ impl Enchantment {
                     requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::AllOf(&[
                         LootCondition::Inverted(&LootCondition::EntityProperties {
                             target: LootEntityTarget::This,
-                            predicate: &LOOT_PREDICATE_16,
+                            predicate: &LOOT_PREDICATE_22,
                         }),
                         LootCondition::AnyOf(&[
                             LootCondition::AllOf(&[
                                 LootCondition::EnchantmentActiveCheck { active: true },
                                 LootCondition::EntityProperties {
                                     target: LootEntityTarget::This,
-                                    predicate: &LOOT_PREDICATE_17,
+                                    predicate: &LOOT_PREDICATE_23,
                                 },
                                 LootCondition::AnyOf(&[
                                     LootCondition::EntityProperties {
                                         target: LootEntityTarget::This,
-                                        predicate: &LOOT_PREDICATE_18,
+                                        predicate: &LOOT_PREDICATE_24,
                                     },
                                     LootCondition::EntityProperties {
                                         target: LootEntityTarget::This,
-                                        predicate: &LOOT_PREDICATE_19,
+                                        predicate: &LOOT_PREDICATE_25,
                                     },
                                 ]),
                             ]),
@@ -3120,7 +3326,7 @@ impl Enchantment {
                                 LootCondition::EnchantmentActiveCheck { active: false },
                                 LootCondition::EntityProperties {
                                     target: LootEntityTarget::This,
-                                    predicate: &LOOT_PREDICATE_20,
+                                    predicate: &LOOT_PREDICATE_26,
                                 },
                             ]),
                         ]),
@@ -3137,7 +3343,7 @@ impl Enchantment {
                         },
                         LootCondition::EntityProperties {
                             target: LootEntityTarget::This,
-                            predicate: &LOOT_PREDICATE_21,
+                            predicate: &LOOT_PREDICATE_27,
                         },
                     ]))),
                 },
@@ -3170,6 +3376,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -3233,6 +3440,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -3309,6 +3517,7 @@ impl Enchantment {
                     },
                 )),
             }],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -3358,6 +3567,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -3380,7 +3590,7 @@ impl Enchantment {
                         },
                     }),
                     requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::MatchTool(
-                        &LOOT_PREDICATE_22,
+                        &LOOT_PREDICATE_28,
                     ))),
                 },
                 ConditionalEffect {
@@ -3395,7 +3605,7 @@ impl Enchantment {
                         },
                     }),
                     requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::Inverted(
-                        &LootCondition::MatchTool(&LOOT_PREDICATE_23),
+                        &LootCondition::MatchTool(&LOOT_PREDICATE_29),
                     ))),
                 },
             ],
@@ -3438,6 +3648,7 @@ impl Enchantment {
         effects: EnchantmentEffects {
             projectile_spawned: &[],
             post_attack: &[],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],
@@ -3513,10 +3724,11 @@ impl Enchantment {
                 requirements: Some(EnchantmentCondition::BuiltIn(
                     LootCondition::EntityProperties {
                         target: LootEntityTarget::DirectAttacker,
-                        predicate: &LOOT_PREDICATE_24,
+                        predicate: &LOOT_PREDICATE_30,
                     },
                 )),
             }],
+            post_piercing_attack: &[],
             projectile_count: &[],
             projectile_spread: &[],
             projectile_piercing: &[],

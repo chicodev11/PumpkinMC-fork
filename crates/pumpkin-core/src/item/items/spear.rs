@@ -118,6 +118,8 @@ impl ItemBehaviour for SpearItem {
             );
         }
         player.last_attacked_ticks.store(0, Ordering::Relaxed);
+        // Vanilla `attacker.onAttack(); attacker.postPiercingAttack()` (Lunge).
+        crate::enchantment::EnchantmentHelper::do_post_piercing_attack(player);
 
         let position = player.position();
         if hit_something && let Some(sound) = piercing.hit_sound.as_ref() {
@@ -781,7 +783,7 @@ impl SpearItem {
             return false;
         }
         let invulnerable = target.get_mob().map_or_else(
-            || entity.invulnerable.load(Ordering::Relaxed),
+            || entity.is_invulnerable(),
             Mob::is_invulnerable_to_piercing_weapon,
         );
         let alive = target

@@ -893,6 +893,15 @@ fn decode_skin_png(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     Some((width, height, rgba))
 }
 
+/// Runs vanilla `LivingEntity.postPiercingAttack` when a player attack ends.
+struct PostPiercingAttack<'a>(&'a Player);
+
+impl Drop for PostPiercingAttack<'_> {
+    fn drop(&mut self) {
+        crate::enchantment::EnchantmentHelper::do_post_piercing_attack(self.0);
+    }
+}
+
 impl Player {
     pub const FULL_SLEEP_TICKS: u8 = 100;
     pub const SLEEP_TIMER_RESET_TICKS: u8 = 110;
@@ -1919,6 +1928,9 @@ impl Player {
                 return;
             }
         }
+        // Vanilla `Player.attack` ends every attack that passed `cannotAttack` with
+        // `postPiercingAttack()` (Lunge), whatever the early return below.
+        let _post_piercing = PostPiercingAttack(self);
         // Vanilla `getAttackStrengthScale(0.5F)`.
         let attack_strength = if is_bedrock {
             1.0
@@ -2602,7 +2614,8 @@ impl Player {
         hand: Hand,
     ) -> DamageResult {
         let item_id = stack.item.id;
-        let result = self.damage_item_stack_in_slot(stack, amount, &super::hand_equipment_slot(hand));
+        let result =
+            self.damage_item_stack_in_slot(stack, amount, &super::hand_equipment_slot(hand));
         if result == DamageResult::Broken {
             self.increment_stat(statistics::StatisticCategory::Broken, i32::from(item_id), 1);
             self.world().send_entity_status(
@@ -2694,9 +2707,7 @@ impl Player {
         {
             let mut event =
                 crate::plugin::api::events::player::player_item_break::PlayerItemBreakEvent::new(
-                    player,
-                    &before,
-                    slot_name,
+                    player, &before, slot_name,
                 );
             server.plugin_manager.fire_blocking(&server, &mut event);
         }
@@ -9848,7 +9859,7 @@ impl EntityBase for Player {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .invulnerable
-            && !self.get_entity().invulnerable.load(Ordering::Relaxed)
+            && !self.get_entity().is_invulnerable()
             && self.can_be_seen_by_anyone()
     }
 

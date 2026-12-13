@@ -640,7 +640,7 @@ pub trait EntityBase: Send + Sync + std::any::Any {
 
     fn is_visible_and_vulnerable(&self) -> bool {
         self.get_living_entity()
-            .is_some_and(|living| !living.entity.invulnerable.load(Ordering::Relaxed))
+            .is_some_and(|living| !living.entity.is_invulnerable())
             && self.can_be_seen_by_anyone()
     }
 
@@ -1831,8 +1831,13 @@ pub struct Entity {
     default_dimensions: AtomicCell<Option<EntityDimensions>>,
     /// Vanilla `LivingEntity.getScale` (`Attributes.SCALE`). 1.0 for non-living.
     pub scale: AtomicCell<f32>,
-    /// Whether this entity is invulnerable to all damage
+    /// Whether this entity is invulnerable to all damage (vanilla `permanentlyInvulnerable`,
+    /// saved as `Invulnerable`).
     pub invulnerable: AtomicBool,
+    /// Vanilla `Entity.invulnerableTime`: ticks of temporary invulnerability (skeleton trap
+    /// riders, an item dropped by a cushion struck by lightning), counted down in `commonTick`
+    /// and saved as `invulnerable_time`.
+    pub invulnerable_time: AtomicI32,
     /// List of damage types this entity is immune to
     pub damage_immunities: std::sync::Mutex<Vec<DamageType>>,
     // Whether the entity is immune to fire (to disable visual fire and fire damage)
@@ -2176,6 +2181,7 @@ impl Entity {
             next_extinguish_sound_tick: AtomicI32::new(0),
             scale: AtomicCell::new(1.0),
             invulnerable: AtomicBool::new(false),
+            invulnerable_time: AtomicI32::new(0),
             damage_immunities: std::sync::Mutex::new(Vec::new()),
             data: AtomicI32::new(0),
             flags: std::sync::atomic::AtomicI8::new(0),
@@ -5588,7 +5594,7 @@ impl Entity {
             .is_some_and(Player::is_creative);
 
         self.removed.load(Ordering::SeqCst)
-            || (self.invulnerable.load(Ordering::Relaxed) && !bypasses && !creative_cause)
+            || (self.is_invulnerable() && !bypasses && !creative_cause)
             || (damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_FIRE) && self.is_fire_immune())
             || (damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_FALL)
                 && self
@@ -5622,6 +5628,19 @@ impl Entity {
     /// Sets if the entity is invulnerable to all damage types (except `GENERIC_KILL` and `OUT_OF_WORLD`)
     pub fn set_invulnerable(&self, invulnerable: bool) {
         self.invulnerable.store(invulnerable, Relaxed);
+    }
+
+    /// Vanilla `Entity.isInvulnerable`: permanently or temporarily (`invulnerableTime`).
+    #[must_use]
+    pub fn is_invulnerable(&self) -> bool {
+        self.invulnerable.load(Relaxed) || self.invulnerable_time.load(Relaxed) > 0
+    }
+
+    /// The `invulnerableTime` countdown of vanilla `Entity.commonTick`.
+    pub fn tick_invulnerable_time(&self) {
+        if self.invulnerable_time.load(Relaxed) > 0 {
+            self.invulnerable_time.fetch_sub(1, Relaxed);
+        }
     }
 
     pub fn check_block_collision(entity: &dyn EntityBase, server: &Server) {
@@ -6649,6 +6668,16 @@ impl Entity {
     }
 
     pub fn spawn_at_location_with_offset(&self, stack: ItemStack, offset: Vector3<f64>) {
+        self.spawn_at_location_invulnerable(stack, offset, 0);
+    }
+
+    /// `spawnAtLocation`, then `setInvulnerableTime(invulnerable_time)` on the dropped item.
+    pub fn spawn_at_location_invulnerable(
+        &self,
+        stack: ItemStack,
+        offset: Vector3<f64>,
+        invulnerable_time: i32,
+    ) {
         if stack.is_empty() || stack.is_broken() {
             return;
         }
@@ -6667,6 +6696,7 @@ impl Entity {
         if !world.fire_item_spawn_event(&entity, &stack) {
             return;
         }
+        entity.invulnerable_time.store(invulnerable_time, Relaxed);
         let item_entity = ItemEntity::new(entity, stack);
         world.spawn_entity(Arc::new(item_entity));
     }
@@ -7552,6 +7582,10 @@ impl Entity {
         nbt.put_short("Fire", self.fire_ticks.load(Relaxed) as i16);
         nbt.put_bool("OnGround", self.on_ground.load(Relaxed));
         nbt.put_bool("Invulnerable", self.invulnerable.load(Relaxed));
+        let invulnerable_time = self.invulnerable_time.load(Relaxed);
+        if invulnerable_time > 0 {
+            nbt.put_int("invulnerable_time", invulnerable_time);
+        }
         nbt.put_int("PortalCooldown", self.portal_cooldown.load(Relaxed) as i32);
         if let Some(custom_name) = &**self.custom_name.load() {
             let mut tag = custom_name
@@ -7676,6 +7710,8 @@ impl Entity {
         }
         self.invulnerable
             .store(nbt.get_bool("Invulnerable").unwrap_or(false), Relaxed);
+        self.invulnerable_time
+            .store(nbt.get_int("invulnerable_time").unwrap_or(0), Relaxed);
         self.portal_cooldown
             .store(nbt.get_int("PortalCooldown").unwrap_or(0) as u32, Relaxed);
         if let Some(name) = nbt.get("CustomName") {

@@ -112,6 +112,76 @@ impl EnchantmentHelper {
         });
     }
 
+    /// Vanilla `LivingEntity.postPiercingAttack` / `EnchantmentHelper.doPostPiercingAttackEffects`:
+    /// the `post_piercing_attack` effects (Lunge) of the main-hand weapon, run on the user at its
+    /// position after every melee, stab or spear attack.
+    pub fn do_post_piercing_attack(user: &dyn EntityBase) {
+        let Some(living) = user.get_living_entity() else {
+            return;
+        };
+        let Some(weapon) = user.weapon_item() else {
+            return;
+        };
+        let entity = user.get_entity();
+        let world = entity.world.load_full();
+        let owner = world.get_player_by_id(entity.entity_id);
+        Self::run_iteration_on_item(&weapon, |enchantment, level| {
+            for conditional in enchantment.effects.post_piercing_attack {
+                // `entityContext(level, enchantmentLevel, user, user.position())`.
+                let position = entity.pos.load();
+                let params = LootContextParameters {
+                    world: Some(&world),
+                    this_entity: Some(user),
+                    position: Some(position),
+                    enchantment_level: Some(level),
+                    ..Default::default()
+                };
+                if conditional.requirements.is_none_or(|requirements| {
+                    crate::world::loot::test_enchantment_condition(requirements, &params)
+                }) {
+                    Self::apply_item_in_use_effect(
+                        &world,
+                        level,
+                        &conditional.effect,
+                        owner.as_ref(),
+                        entity,
+                        living,
+                        &EquipmentSlot::MAIN_HAND,
+                        position,
+                    );
+                }
+            }
+        });
+    }
+
+    /// An entity effect with an `EnchantedItemInUse` (the item in `slot` of `living`): item damage
+    /// goes to that slot, the rest act on `entity` at `position`.
+    #[allow(clippy::too_many_arguments)]
+    fn apply_item_in_use_effect(
+        world: &Arc<World>,
+        level: i32,
+        effect: &EnchantmentEntityEffect,
+        owner: Option<&Arc<Player>>,
+        entity: &Entity,
+        living: &LivingEntity,
+        slot: &EquipmentSlot,
+        position: Vector3<f64>,
+    ) {
+        match effect {
+            EnchantmentEntityEffect::AllOf(effects) => {
+                for effect in *effects {
+                    Self::apply_item_in_use_effect(
+                        world, level, effect, owner, entity, living, slot, position,
+                    );
+                }
+            }
+            EnchantmentEntityEffect::ChangeItemDamage { amount } => {
+                living.damage_equipped_item(world, slot, amount.calculate(level) as i32);
+            }
+            _ => effect.apply(world, level, owner, Some(entity), position),
+        }
+    }
+
     /// Applies the post-attack enchantment effects of the victim's equipment and the attacker's
     /// weapon, mirroring vanilla `doPostAttackEffectsWithItemSource`.
     pub fn on_post_attack(

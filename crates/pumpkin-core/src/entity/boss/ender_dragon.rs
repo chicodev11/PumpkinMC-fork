@@ -38,7 +38,6 @@ use phase::{EnderDragonPhase, PhaseManager};
 pub const DEATH_TIMER_MAX: i32 = 200;
 const CRYSTAL_RANGE: f64 = 32.0;
 /// Vanilla's `invulnerableTime` runs from 20 and its `hurtTime` from 10, so this is `hurtTime > 0`.
-const HURT_RECENTLY_COOLDOWN: i32 = 10;
 
 fn normalized(vector: Vector3<f64>) -> Vector3<f64> {
     if vector.length_squared() < 1.0E-10 {

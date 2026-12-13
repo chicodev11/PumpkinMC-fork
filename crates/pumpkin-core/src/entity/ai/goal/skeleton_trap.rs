@@ -125,9 +125,11 @@ fn create_horse(world: &Arc<World>, pos: Vector3<f64>) -> Arc<dyn EntityBase> {
 
 fn make_persistent_and_invulnerable(mob: &dyn Mob) {
     let mob_entity = mob.get_mob_entity();
+    // Vanilla `setInvulnerableTime(60)`.
     mob_entity
         .living_entity
-        .hurt_cooldown
+        .entity
+        .invulnerable_time
         .store(LIGHTNING_INVULNERABLE_TICKS, Relaxed);
     mob_entity.persistence_required.store(true, Relaxed);
 }

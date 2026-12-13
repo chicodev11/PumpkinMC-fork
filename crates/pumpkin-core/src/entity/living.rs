@@ -98,6 +98,9 @@ pub struct LivingEntity {
     /// Bukkit `maximumNoDamageTicks`: the hurt cooldown a full hit starts (vanilla 20); a
     /// weaker hit only lands its excess while the cooldown is above half of it.
     pub max_hurt_cooldown: AtomicI32,
+    /// Vanilla `LivingEntity.hurtTime`: set to 10 by a full hit, counted down in `baseTick`,
+    /// saved as `HurtTime`. `wasHurtRecently` while above zero.
+    pub hurt_time: AtomicI32,
     /// Bukkit `setCollidable`: false stops this entity pushing and being pushed by others.
     pub collides: AtomicBool,
     /// Arrows sticking out of the entity, synced so the client renders them.
@@ -555,6 +558,7 @@ impl LivingEntity {
             entity,
             hurt_cooldown: AtomicI32::new(0),
             max_hurt_cooldown: AtomicI32::new(20),
+            hurt_time: AtomicI32::new(0),
             collides: AtomicBool::new(true),
             arrow_count: AtomicI32::new(0),
             locator_bar_icon: std::sync::Mutex::new(
@@ -639,7 +643,7 @@ impl LivingEntity {
     /// Still inside the hurt animation of the last hit taken.
     #[must_use]
     pub fn was_hurt_recently(&self) -> bool {
-        self.hurt_cooldown.load(Relaxed) > HURT_DURATION
+        self.hurt_time.load(Relaxed) > 0
     }
 
     pub fn get_last_hurt_by_mob_timestamp(&self) -> i32 {
@@ -4315,6 +4319,7 @@ impl LivingEntity {
 
         // Fresh damage cooldown, as on a new vanilla player
         self.hurt_cooldown.store(0, Relaxed);
+        self.hurt_time.store(0, Relaxed);
         self.last_damage_taken.store(0f32);
 
         self.entity.portal_cooldown.store(0, Relaxed);
@@ -4425,11 +4430,8 @@ impl LivingEntity {
             self.fall_distance.load()
         };
         nbt.put_double("fall_distance", f64::from(fall_distance));
-        let invulnerable_time = self.hurt_cooldown.load(Relaxed);
-        if invulnerable_time > 0 {
-            nbt.put_int("invulnerable_time", invulnerable_time);
-        }
         nbt.put("Health", NbtTag::Float(self.health.load()));
+        nbt.put_short("HurtTime", self.hurt_time.load(Relaxed) as i16);
         nbt.put_short("DeathTime", i16::from(self.death_time.load(Relaxed)));
         nbt.put("AbsorptionAmount", NbtTag::Float(self.absorption.load()));
         nbt.put_list("attributes", pack_attributes(self));
@@ -4542,8 +4544,8 @@ impl LivingEntity {
         } else {
             self.fall_distance.store(fall_distance);
         }
-        self.hurt_cooldown
-            .store(nbt.get_int("invulnerable_time").unwrap_or(0), Relaxed);
+        self.hurt_time
+            .store(i32::from(nbt.get_short("HurtTime").unwrap_or(0)), Relaxed);
 
         self.absorption
             .store(nbt.get_float("AbsorptionAmount").unwrap_or(0.0));
@@ -4951,6 +4953,8 @@ impl LivingEntity {
             (amount - last_damage, false)
         } else {
             self.hurt_cooldown.store(max_hurt_cooldown, Relaxed);
+            // `hurtDuration = 10; hurtTime = hurtDuration`.
+            self.hurt_time.store(HURT_DURATION, Relaxed);
             (amount, true)
         };
         self.last_damage_taken.store(amount);
@@ -5901,6 +5905,10 @@ impl EntityBase for LivingEntity {
 
                 self.clear_active_hand();
             }
+        }
+
+        if self.hurt_time.load(Relaxed) > 0 {
+            self.hurt_time.fetch_sub(1, Relaxed);
         }
 
         if self.hurt_cooldown.load(Relaxed) > 0 {

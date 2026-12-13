@@ -1164,33 +1164,49 @@ impl MobEntity {
         Self::check_surface_water_animal_spawn_rules(world, pos)
     }
 
+    /// Vanilla `Mob.doHurtTarget`: the attack damage modified by the weapon's enchantments,
+    /// in the weapon's damage type (`ItemStack.getDamageSource`), then knockback, the
+    /// post-attack enchantment effects (Thorns, Fire Aspect, ...) and `postPiercingAttack`.
     pub fn try_attack(&self, caller: &dyn EntityBase, target: &dyn EntityBase) -> bool {
         if self.living_entity.dead.load(Relaxed) {
             return false;
         }
 
-        let attack_damage: f32 =
-            self.living_entity
-                .get_attribute_value(&Attributes::ATTACK_DAMAGE) as f32;
+        let base_damage = self
+            .living_entity
+            .get_attribute_value(&Attributes::ATTACK_DAMAGE);
+        let weapon = caller
+            .weapon_item()
+            .unwrap_or_else(|| ItemStack::EMPTY.clone());
+        let damage_type = weapon
+            .get_data_component::<pumpkin_data::data_component_impl::DamageTypeImpl>()
+            .map_or(DamageType::MOB_ATTACK, |dt| dt.damage_type);
+        let attack_damage = crate::enchantment::EnchantmentHelper::modify_damage_for_hit(
+            &weapon,
+            base_damage,
+            target,
+            damage_type,
+            Some(caller),
+            Some(caller),
+        ) as f32;
 
         let damaged = target.damage_with_context(
             target,
             attack_damage,
-            DamageType::MOB_ATTACK,
+            damage_type,
             None,
             Some(caller),
             Some(caller),
         );
 
         if damaged {
-            // Vanilla `Mob.doHurtTarget` then `LivingEntity.causeExtraKnockback`.
-            let weapon = self.living_entity.held_item(caller);
+            // `LivingEntity.causeExtraKnockback` with `getKnockback`.
             let knockback = crate::enchantment::EnchantmentHelper::modify_knockback(
                 &weapon,
                 self.living_entity
                     .get_attribute_value(&Attributes::ATTACK_KNOCKBACK) as f32,
                 target,
-                DamageType::MOB_ATTACK,
+                damage_type,
                 Some(caller),
                 Some(caller),
             );
@@ -1203,6 +1219,13 @@ impl MobEntity {
                 );
             }
 
+            crate::enchantment::EnchantmentHelper::on_post_attack(
+                caller,
+                target,
+                &weapon,
+                damage_type,
+            );
+            // `setLastHurtMob`.
             self.living_entity
                 .last_attacking_id
                 .store(target.get_entity().entity_id, Relaxed);
@@ -1211,6 +1234,7 @@ impl MobEntity {
                 .store(self.living_entity.entity.tick_count.load(Relaxed), Relaxed);
         }
 
+        crate::enchantment::EnchantmentHelper::do_post_piercing_attack(caller);
         damaged
     }
 
@@ -1981,7 +2005,7 @@ pub trait Mob: EntityBase + Send + Sync {
     }
 
     fn is_invulnerable_to_piercing_weapon(&self) -> bool {
-        self.get_entity().invulnerable.load(Ordering::Relaxed)
+        self.get_entity().is_invulnerable()
     }
 
     fn mob_max_up_step(&self) -> Option<f32> {
@@ -3322,7 +3346,7 @@ impl<T: Mob + Send + 'static> EntityBase for T {
         self.mob_can_be_seen_as_enemy()
             && self
                 .get_living_entity()
-                .is_some_and(|living| !living.entity.invulnerable.load(Relaxed))
+                .is_some_and(|living| !living.entity.is_invulnerable())
             && self.can_be_seen_by_anyone()
     }
 

@@ -14,7 +14,7 @@ use std::sync::atomic::Ordering;
 
 use super::part::{BODY, HEAD, NECK, TAIL, WING_1, WING_2};
 use super::phase::Phase;
-use super::{EnderDragonEntity, HURT_RECENTLY_COOLDOWN, normalized};
+use super::{EnderDragonEntity, normalized};
 use crate::entity::EntityBase;
 
 impl EnderDragonEntity {
@@ -98,12 +98,7 @@ impl EnderDragonEntity {
         self.set_part(WING_1, Vector3::new(cc1 * 4.5, 2.0, ss1 * 4.5));
         self.set_part(WING_2, Vector3::new(cc1 * -4.5, 2.0, ss1 * -4.5));
 
-        let hurt_recently = self
-            .mob_entity
-            .living_entity
-            .hurt_cooldown
-            .load(Ordering::Relaxed)
-            > HURT_RECENTLY_COOLDOWN;
+        let hurt_recently = self.mob_entity.living_entity.was_hurt_recently();
         if !hurt_recently {
             self.knock_back(self.wing_reach(WING_1));
             self.knock_back(self.wing_reach(WING_2));
