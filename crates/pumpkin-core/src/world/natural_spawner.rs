@@ -777,7 +777,8 @@ fn check_chunk_generation_spawn_rules(
             );
     }
     if entity_type == &EntityType::STRIDER {
-        let mut check = *pos;
+        // Vanilla `checkStriderSpawnRules`: a do-while, the first look is one block up.
+        let mut check = pos.up();
         while cache
             .get_fluid_and_fluid_state(&check.0)
             .0

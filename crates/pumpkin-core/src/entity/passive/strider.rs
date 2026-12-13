@@ -403,6 +403,91 @@ impl Mob for StriderEntity {
         *slot == EquipmentSlot::SADDLE || self.mob_entity.can_pick_up_loot()
     }
 
+    /// Vanilla `Strider.getDismountLocationForPassenger`: the first floor that is not lava,
+    /// looking ahead of the rider and up to 45 degrees to each side, else on top.
+    fn mob_custom_dismount_location(&self, passenger: &dyn EntityBase) -> Option<Vector3<f64>> {
+        use crate::entity::dismount_helper::{
+            block_floor_height, can_dismount_to, is_block_floor_valid,
+        };
+        let entity = self.get_entity();
+        let world = entity.world.load();
+        let pos = entity.pos.load();
+        let bounding_box = entity.bounding_box.load();
+        let passenger_entity = passenger.get_entity();
+        let width = f64::from(entity.width());
+        let passenger_width = f64::from(passenger_entity.width());
+        let yaw = passenger_entity.yaw.load();
+
+        // Vanilla `Entity.getCollisionHorizontalEscapeVector`.
+        let escape = |degrees: f32| {
+            let distance = (width + passenger_width + f64::from(1.0E-5_f32)) / 2.0;
+            let radians = degrees * (std::f32::consts::PI / 180.0);
+            let x = -pumpkin_util::math::sin(radians);
+            let z = pumpkin_util::math::cos(radians);
+            let scale = x.abs().max(z.abs());
+            (
+                f64::from(x) * distance / f64::from(scale),
+                f64::from(z) * distance / f64::from(scale),
+            )
+        };
+        let top = bounding_box.max.y;
+        let bottom = bounding_box.min.y - 0.5;
+        let mut targets: Vec<BlockPos> = Vec::new();
+        for degrees in [yaw, yaw - 22.5, yaw + 22.5, yaw - 45.0, yaw + 45.0] {
+            let (dx, dz) = escape(degrees);
+            let mut block = BlockPos::floored_v(Vector3::new(pos.x + dx, top, pos.z + dz));
+            let mut y = top;
+            while y > bottom {
+                if !targets.contains(&block) {
+                    targets.push(block);
+                }
+                block = block.down();
+                y -= 1.0;
+            }
+        }
+
+        let poses: &[pumpkin_data::entity::EntityPose] = if passenger.get_player().is_some() {
+            &[
+                pumpkin_data::entity::EntityPose::Standing,
+                pumpkin_data::entity::EntityPose::Crouching,
+                pumpkin_data::entity::EntityPose::Swimming,
+            ]
+        } else {
+            &[pumpkin_data::entity::EntityPose::Standing]
+        };
+        for target in targets {
+            if world
+                .get_fluid(&target)
+                .has_tag(&tag::Fluid::MINECRAFT_LAVA)
+            {
+                continue;
+            }
+            let floor = block_floor_height(&world, &target);
+            if !is_block_floor_valid(floor) {
+                continue;
+            }
+            let location = Vector3::new(
+                f64::from(target.0.x) + 0.5,
+                f64::from(target.0.y) + floor,
+                f64::from(target.0.z) + 0.5,
+            );
+            for &pose in poses {
+                let dimensions = passenger_entity.get_dimensions(pose);
+                let aabb = pumpkin_util::math::boundingbox::BoundingBox::new_from_pos(
+                    location.x,
+                    location.y,
+                    location.z,
+                    &dimensions,
+                );
+                if can_dismount_to(&world, &aabb) {
+                    passenger_entity.set_pose(pose);
+                    return Some(location);
+                }
+            }
+        }
+        Some(Vector3::new(pos.x, top, pos.z))
+    }
+
     fn mob_controlling_passenger(&self) -> Option<Arc<dyn EntityBase>> {
         self.saddled_controlling_passenger(Some(&Item::WARPED_FUNGUS_ON_A_STICK))
     }
@@ -486,7 +571,10 @@ impl Mob for StriderEntity {
         {
             let world = player.world();
             let ent = &self.mob_entity.living_entity.entity;
-            if let Some(vehicle) = world.get_entity_by_id(ent.entity_id)
+            // Vanilla `Strider.canAddPassenger`: not while its eyes are in lava (the click is
+            // still used up).
+            if !ent.is_eye_in_lava()
+                && let Some(vehicle) = world.get_entity_by_id(ent.entity_id)
                 && let Some(passenger) = world.get_player_by_id(player.entity_id())
             {
                 ent.add_passenger(vehicle, passenger as Arc<dyn EntityBase>);

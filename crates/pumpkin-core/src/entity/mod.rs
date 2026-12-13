@@ -4950,12 +4950,22 @@ impl Entity {
 
     #[must_use]
     pub fn is_submerged_in_water(&self) -> bool {
+        self.is_eye_in_fluid(&Fluid::WATER)
+    }
+
+    /// Vanilla `isEyeInFluid(FluidTags.LAVA)`.
+    #[must_use]
+    pub fn is_eye_in_lava(&self) -> bool {
+        self.is_eye_in_fluid(&Fluid::LAVA)
+    }
+
+    fn is_eye_in_fluid(&self, kind: &Fluid) -> bool {
         let pos = self.pos.load();
         let eye_y = pos.y + self.get_eye_height();
         let eye_pos = BlockPos::floored(pos.x, eye_y, pos.z);
         let world = self.world.load();
         let (fluid, state) = world.get_fluid_and_fluid_state(&eye_pos);
-        if !fluid.matches_type(&Fluid::WATER) {
+        if !fluid.matches_type(kind) {
             return false;
         }
         // Vanilla 26.3 `EntityFluidInteraction.update`: eyes inside when

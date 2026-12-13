@@ -617,7 +617,8 @@ pub fn check_spawn_rules(
 
     // Strider
     if id == EntityType::STRIDER.id {
-        let mut check_pos = *pos;
+        // Vanilla `checkStriderSpawnRules`: a do-while, the first look is one block up.
+        let mut check_pos = pos.up();
         while world
             .get_fluid(&check_pos)
             .has_tag(&pumpkin_data::tag::Fluid::MINECRAFT_LAVA)
