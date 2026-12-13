@@ -296,6 +296,14 @@ impl BlockState {
         base_shapes.chain(water_shape)
     }
 
+    /// The block's own outline boxes, without the waterlogged fluid box that
+    /// [`Self::get_block_outline_shapes`] adds: vanilla `getShape` at the origin.
+    pub fn get_block_base_outline_shapes(&self) -> impl Iterator<Item = BoundingBox> + '_ {
+        self.outline_shapes
+            .iter()
+            .map(|&id| custom_block::shape(id))
+    }
+
     /// Returns block-local outline shapes with vanilla's coordinate-derived offset applied.
     pub fn get_block_outline_shapes_at(
         &self,

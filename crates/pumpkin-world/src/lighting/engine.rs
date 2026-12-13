@@ -5,37 +5,150 @@ use crate::generation::height_limit::HeightLimitView;
 use crate::generation::proto_chunk::GenerationCache;
 use crate::lighting::storage::{get_block_light, get_sky_light, set_block_light, set_sky_light};
 use pumpkin_config::lighting::LightingEngineConfig;
-use pumpkin_data::{BlockDirection, BlockState, BlockStateId};
+use pumpkin_data::{BlockDirection, BlockId, BlockState, BlockStateId, tag};
 use pumpkin_util::HeightMap;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 use std::collections::VecDeque;
+use std::sync::LazyLock;
 
 use crate::ProtoChunk;
 
-/// The faces through which vanilla `LightEngine.shapeOccludes` stops light.
-///
-/// One bit per `BlockDirection`. Pumpkin keeps no occlusion shapes: a non-full block that can
-/// occlude stands in for `useShapeForLightOcclusion`, and its sturdy faces for full faces.
-#[must_use]
-pub fn occluding_faces(state: &BlockState) -> u8 {
-    if !state.can_occlude() || state.is_full_cube() {
-        return 0;
+/// A block's light occlusion shape, as handed to [`shape_occludes`]: the state id when vanilla
+/// `LightEngine.isEmptyShape` is false, else [`NO_OCCLUSION`].
+pub type OcclusionShape = u16;
+
+/// The empty occlusion shape (air's state id).
+pub const NO_OCCLUSION: OcclusionShape = 0;
+
+/// Vanilla `BlockBehaviour.useShapeForLightOcclusion`, one bit per vanilla state.
+static USES_SHAPE_FOR_LIGHT_OCCLUSION: LazyLock<Box<[u64]>> = LazyLock::new(|| {
+    let count = BlockStateId::COUNT as usize;
+    let mut bits = vec![0u64; count.div_ceil(64)].into_boxed_slice();
+    for raw in 0..BlockStateId::COUNT {
+        let Some(id) = BlockStateId::new_vanilla(raw) else {
+            continue;
+        };
+        if compute_uses_shape_for_light_occlusion(id) {
+            bits[raw as usize / 64] |= 1 << (raw % 64);
+        }
     }
-    BlockDirection::all()
-        .into_iter()
-        .filter(|dir| state.is_side_solid(*dir))
-        .fold(0, |faces, dir| faces | face_bit(dir))
+    bits
+});
+
+fn compute_uses_shape_for_light_occlusion(id: BlockStateId) -> bool {
+    let block = id.to_block_id();
+    if block.has_tag(&tag::Block::MINECRAFT_SLABS) {
+        // `SlabBlock`: every type but `double`, the only full one.
+        return !id.to_state().is_full_cube();
+    }
+    if block == BlockId::PISTON || block == BlockId::STICKY_PISTON {
+        // `PistonBaseBlock`: only while extended, when the base is no longer a full block.
+        return !id.to_state().is_full_cube();
+    }
+    block.has_tag(&tag::Block::MINECRAFT_STAIRS)
+        || block.has_tag(&tag::Block::MINECRAFT_WOODEN_SHELVES)
+        || [
+            BlockId::SNOW,
+            BlockId::FARMLAND,
+            BlockId::DIRT_PATH,
+            BlockId::LECTERN,
+            BlockId::PISTON_HEAD,
+            BlockId::SCULK_SENSOR,
+            BlockId::CALIBRATED_SCULK_SENSOR,
+            BlockId::SCULK_SHRIEKER,
+            BlockId::STONECUTTER,
+            BlockId::DAYLIGHT_DETECTOR,
+            BlockId::ENCHANTING_TABLE,
+            BlockId::END_PORTAL_FRAME,
+        ]
+        .contains(&block)
 }
 
-const fn face_bit(dir: BlockDirection) -> u8 {
-    1 << dir as u8
-}
-
-/// Vanilla `LightEngine.shapeOccludes` for light moving `dir` from a block into its neighbor.
+/// Vanilla `BlockBehaviour.useShapeForLightOcclusion`. Custom states never use it.
 #[must_use]
-pub const fn shape_occludes(from_faces: u8, to_faces: u8, dir: BlockDirection) -> bool {
-    from_faces & face_bit(dir) != 0 || to_faces & face_bit(dir.opposite()) != 0
+pub fn uses_shape_for_light_occlusion(state: &BlockState) -> bool {
+    let raw = state.id.as_u16();
+    raw < BlockStateId::COUNT
+        && USES_SHAPE_FOR_LIGHT_OCCLUSION[raw as usize / 64] & (1 << (raw % 64)) != 0
+}
+
+/// The shape vanilla `LightEngine` occludes light with, see [`OcclusionShape`].
+#[must_use]
+pub fn occluding_faces(state: &BlockState) -> OcclusionShape {
+    if LightEngine::is_empty_shape(state) {
+        NO_OCCLUSION
+    } else {
+        state.id.as_u16()
+    }
+}
+
+/// The face of a state's occlusion shape at `dir`, as 16 rows of 16 pixels: vanilla
+/// `BlockState.getFaceOcclusionShape` (`Shapes.getFaceShape` of `getOcclusionShape`).
+fn face_mask(shape: OcclusionShape, dir: BlockDirection) -> [u16; 16] {
+    let mut mask = [0u16; 16];
+    if shape == NO_OCCLUSION {
+        return mask;
+    }
+    let state = BlockStateId::new_or_air(shape).to_state();
+    let block = state.id.to_block_id();
+    // `LecternBlock` and `SculkShriekerBlock` occlude with their collision shape, every other
+    // block with its outline shape.
+    let boxes: Vec<_> = if block == BlockId::LECTERN || block == BlockId::SCULK_SHRIEKER {
+        state.get_block_collision_shapes().collect()
+    } else {
+        state.get_block_base_outline_shapes().collect()
+    };
+    let positive = matches!(
+        dir,
+        BlockDirection::Up | BlockDirection::South | BlockDirection::East
+    );
+    let px = |v: f64| (v * 16.0).round().clamp(0.0, 16.0) as u32;
+    for b in boxes {
+        let (depth_min, depth_max, (u0, u1), (v0, v1)) = match dir {
+            BlockDirection::Down | BlockDirection::Up => {
+                (b.min.y, b.max.y, (b.min.x, b.max.x), (b.min.z, b.max.z))
+            }
+            BlockDirection::North | BlockDirection::South => {
+                (b.min.z, b.max.z, (b.min.x, b.max.x), (b.min.y, b.max.y))
+            }
+            BlockDirection::West | BlockDirection::East => {
+                (b.min.x, b.max.x, (b.min.y, b.max.y), (b.min.z, b.max.z))
+            }
+        };
+        let touches = if positive {
+            (depth_max - 1.0).abs() < 1.0e-7
+        } else {
+            depth_min.abs() < 1.0e-7
+        };
+        if !touches {
+            continue;
+        }
+        let (u0, u1, v0, v1) = (px(u0), px(u1), px(v0), px(v1));
+        if u0 >= u1 || v0 >= v1 {
+            continue;
+        }
+        let row = (((1u32 << (u1 - u0)) - 1) << u0) as u16;
+        for r in &mut mask[v0 as usize..v1 as usize] {
+            *r |= row;
+        }
+    }
+    mask
+}
+
+/// Vanilla `LightEngine.shapeOccludes` (and `Shapes.mergedFaceOccludes`) for light moving `dir`
+/// from a block into its neighbor: whether the two touching faces together cover the whole face.
+#[must_use]
+pub fn shape_occludes(from: OcclusionShape, to: OcclusionShape, dir: BlockDirection) -> bool {
+    if from == NO_OCCLUSION && to == NO_OCCLUSION {
+        return false;
+    }
+    let from_face = face_mask(from, dir);
+    let to_face = face_mask(to, dir.opposite());
+    from_face
+        .iter()
+        .zip(to_face)
+        .all(|(a, b)| a | b == u16::MAX)
 }
 
 pub trait LightProvider {
@@ -325,7 +438,7 @@ impl<P: LightProvider> LightPropagator<P> {
 
         let mut last_id = BlockStateId::AIR;
         let mut last_op = 0u8;
-        let mut last_faces = 0u8;
+        let mut last_faces = NO_OCCLUSION;
 
         while let Some(entry) = self.queue.pop_front() {
             let pos = entry.pos;
@@ -670,7 +783,7 @@ impl SkyLightPropagator {
 
         let mut last_id = BlockStateId::AIR;
         let mut last_opacity = 0i32;
-        let mut last_faces = 0u8;
+        let mut last_faces = NO_OCCLUSION;
 
         for z in start_z..end_z {
             let chunk_z = z >> 4;
@@ -717,7 +830,7 @@ impl SkyLightPropagator {
                         }
 
                         let mut light: i32 = 15;
-                        let mut above_faces = 0u8;
+                        let mut above_faces = NO_OCCLUSION;
                         for y in (bottom_y..=top_y).rev() {
                             let local_y_proto = y - bottom_y;
                             let state_id = c.get_block_state_raw(
@@ -773,7 +886,7 @@ impl SkyLightPropagator {
                         }
 
                         let mut light: i32 = 15;
-                        let mut above_faces = 0u8;
+                        let mut above_faces = NO_OCCLUSION;
                         for y in (bottom_y..=top_y).rev() {
                             let section_idx = ((y - bottom_y) >> 4) as usize;
                             let local_y = (y & 15) as usize;
@@ -989,8 +1102,8 @@ impl LightEngine {
     /// Checks if a block state has an empty shape for light occlusion, matching vanilla `LightEngine.isEmptyShape`.
     #[inline]
     #[must_use]
-    pub const fn is_empty_shape(state: &BlockState) -> bool {
-        !state.can_occlude()
+    pub fn is_empty_shape(state: &BlockState) -> bool {
+        !state.can_occlude() || !uses_shape_for_light_occlusion(state)
     }
 
     /// Checks if two block states have different light properties, matching vanilla `LightEngine.hasDifferentLightProperties`.
@@ -1003,7 +1116,8 @@ impl LightEngine {
 
         old_state.opacity != new_state.opacity
             || old_state.luminance != new_state.luminance
-            || old_state.can_occlude() != new_state.can_occlude()
+            || uses_shape_for_light_occlusion(new_state)
+            || uses_shape_for_light_occlusion(old_state)
     }
 
     /// Returns the minimum light dampening for this block state, matching vanilla `LightEngine.getOpacity`.
@@ -1016,10 +1130,10 @@ impl LightEngine {
     /// Calculates the light dampening between two blocks, matching vanilla `LightEngine.getLightDampeningInto`.
     #[inline]
     #[must_use]
-    pub const fn get_light_dampening_into(
+    pub fn get_light_dampening_into(
         from_state: &BlockState,
         to_state: &BlockState,
-        _direction: BlockDirection,
+        direction: BlockDirection,
         simple_opacity: u8,
     ) -> u8 {
         let from_empty = Self::is_empty_shape(from_state);
@@ -1027,10 +1141,15 @@ impl LightEngine {
         if from_empty && to_empty {
             return simple_opacity;
         }
-        if to_state.can_occlude() && to_state.is_solid_render() {
-            return 16;
+        if shape_occludes(
+            occluding_faces(from_state),
+            occluding_faces(to_state),
+            direction,
+        ) {
+            16
+        } else {
+            simple_opacity
         }
-        simple_opacity
     }
 }
 
