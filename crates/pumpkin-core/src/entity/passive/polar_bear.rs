@@ -14,7 +14,7 @@ use crate::entity::ai::target_match::TargetMatch;
 use crate::entity::{
     Entity, EntityBase,
     ageable::{AgeableData, AgeableMob},
-    ai::behavior::neutral::apply_targets,
+    ai::goal::reset_universal_anger::ResetUniversalAngerGoal,
     ai::goal::{
         active_target::TargetCondition, escape_danger::EscapeDangerGoal,
         follow_parent::FollowParentGoal, look_around::RandomLookAroundGoal,
@@ -34,8 +34,11 @@ fn is_baby(mob: &dyn Mob) -> bool {
     mob.as_ageable().is_some_and(AgeableMob::is_baby)
 }
 
-const POLAR_BEAR_HUNTS: &[Hunt] =
-    &[Hunt::new(4, TargetMatch::Type(&EntityType::FOX), true).when(TargetCondition::Adult)];
+/// Vanilla's target goals 3 and 4, in that order: players it is angry at, then foxes.
+const POLAR_BEAR_HUNTS: &[Hunt] = &[
+    Hunt::new(3, TargetMatch::Type(&EntityType::PLAYER), true).when(TargetCondition::AngryAt),
+    Hunt::new(4, TargetMatch::Type(&EntityType::FOX), true).when(TargetCondition::Adult),
+];
 
 pub struct PolarBearEntity {
     pub mob_entity: MobEntity,
@@ -74,7 +77,17 @@ impl PolarBearEntity {
                         .checking(polar_bear_check_and_perform_attack, polar_bear_stop_attack),
                 ),
             );
-            goal_selector.add_goal(1, EscapeDangerGoal::new(2.0));
+            // Vanilla: cubs flee from `panic_causes`, adults only from the environmental ones.
+            goal_selector.add_goal(
+                1,
+                EscapeDangerGoal::new(2.0).with_panic_tag(|bear| {
+                    if is_baby(bear) {
+                        &pumpkin_data::tag::DamageType::MINECRAFT_PANIC_CAUSES
+                    } else {
+                        &pumpkin_data::tag::DamageType::MINECRAFT_PANIC_ENVIRONMENTAL_CAUSES
+                    }
+                }),
+            );
             goal_selector.add_goal(4, Box::new(FollowParentGoal::new(1.25)));
             goal_selector.add_goal(5, Box::new(WanderAroundGoal::new(1.0)));
             goal_selector.add_goal(
@@ -96,8 +109,9 @@ impl PolarBearEntity {
                 ),
             );
             target_selector.add_goal(2, PolarBearAttackPlayersGoal::new(&mob_arc.mob_entity));
-            apply_targets(target_selector, &mob_arc.mob_entity, 3, 5, false);
+            // Goals start in the order they were added, so the reset comes last as in vanilla.
             hunting::apply(target_selector, &mob_arc.mob_entity, POLAR_BEAR_HUNTS);
+            target_selector.add_goal(5, ResetUniversalAngerGoal::new(false));
         };
 
         mob_arc
