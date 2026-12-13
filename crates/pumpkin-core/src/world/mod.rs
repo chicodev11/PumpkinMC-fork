@@ -1143,17 +1143,70 @@ impl World {
         };
 
         for block_entity in block_entities {
-            let mut nbt = NbtCompound::new();
-            block_entity.write_internal(&mut nbt);
-            if let Some(custom_data) = self
-                .custom_block_entity_data
-                .get(&block_entity.get_position())
-                && !custom_data.is_empty()
-            {
-                nbt.put_compound("PumpkinCustomData", custom_data.clone());
-            }
-            self.add_block_entity_nbt(block_entity.get_position(), &nbt);
+            let nbt = self.saved_block_entity_nbt(block_entity.as_ref());
+            self.store_block_entity_nbt_if_changed(block_entity.get_position(), nbt);
         }
+    }
+
+    /// The chunk's saved copy of a live block entity: vanilla `saveWithFullMetadata`, so it
+    /// keeps what the client never sees (`Items`, `LootTable`, `LootTableSeed`), plus the
+    /// plugin data.
+    fn saved_block_entity_nbt(&self, block_entity: &dyn BlockEntity) -> NbtCompound {
+        let mut nbt = block_entity_nbt(block_entity);
+        if let Some(custom_data) = self
+            .custom_block_entity_data
+            .get(&block_entity.get_position())
+            && !custom_data.is_empty()
+        {
+            nbt.put_compound("PumpkinCustomData", custom_data.clone());
+        }
+        nbt
+    }
+
+    /// Like [`Self::add_block_entity_nbt`], but leaves the chunk clean when the saved copy is
+    /// already the same, so an autosave only rewrites chunks whose block entities changed
+    /// (vanilla `BlockEntity.setChanged` marks the chunk unsaved).
+    fn store_block_entity_nbt_if_changed(&self, block_pos: BlockPos, nbt: NbtCompound) {
+        // The entity is live already, so no migration is queued.
+        self.level
+            .read_chunk_sync(&block_pos.chunk_position(), |chunk| {
+                let mut pending = chunk
+                    .pending_block_entities
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if pending.get(&block_pos) != Some(&nbt) {
+                    pending.insert(block_pos, nbt.clone());
+                    chunk.mark_dirty(true);
+                }
+            });
+    }
+
+    /// Vanilla `MinecraftServer.saveEverything(true, false, false)` from the autosave: writes
+    /// the live block entities and entities into their chunks before the chunk system saves
+    /// the dirty chunks, so a crash loses at most what happened since the last autosave.
+    fn autosave_live_data(self: &Arc<Self>) {
+        let chunks: Vec<Vector2<i32>> = self
+            .block_entities
+            .iter()
+            .map(|chunk_block_entities| *chunk_block_entities.key())
+            .collect();
+        for chunk_pos in chunks {
+            self.save_block_entities(chunk_pos);
+        }
+        let Some(server) = self.server.upgrade() else {
+            self.level.should_save.store(true, Relaxed);
+            self.level.level_channel.notify();
+            return;
+        };
+        let world = self.clone();
+        server.spawn_task(async move {
+            let entities = world.entities.load_full();
+            world
+                .save_entities_by_chunk(&entities, world.level.live_entity_chunk_positions())
+                .await;
+            world.level.should_save.store(true, Relaxed);
+            world.level.level_channel.notify();
+        });
     }
 
     /// Broadcasts an entity status update / event to all players tracking the specified entity,
@@ -2710,8 +2763,7 @@ impl World {
             if self.level.autosave_ticks > 0 && self.level.save_enabled.load(Relaxed) {
                 let autosave = self.level.autosave_ticks as i64;
                 if autosave > 0 && level_time.world_age % autosave == 0 {
-                    self.level.should_save.store(true, Relaxed);
-                    self.level.level_channel.notify();
+                    self.autosave_live_data();
                 }
             }
             level_time.time_of_day
@@ -8620,7 +8672,7 @@ impl World {
         let block_pos = block_entity.get_position();
         let chunk_pos = block_pos.chunk_position();
         let block_entity_nbt = block_entity.chunk_data_nbt();
-        let entity_id = block_entity.resource_location().to_string();
+        let saved_nbt = self.saved_block_entity_nbt(block_entity.as_ref());
 
         if let Some(nbt) = &block_entity_nbt {
             let bytes = pumpkin_nbt::Nbt::from(nbt.clone()).write_unnamed();
@@ -8648,14 +8700,7 @@ impl World {
             chunk_block_entities.insert(block_pos, block_entity)
         };
 
-        if let Some(nbt) = block_entity_nbt {
-            let mut full_nbt = nbt;
-            full_nbt.put_string("id", entity_id);
-            full_nbt.put_int("x", block_pos.0.x);
-            full_nbt.put_int("y", block_pos.0.y);
-            full_nbt.put_int("z", block_pos.0.z);
-            self.add_block_entity_nbt(block_pos, &full_nbt);
-        }
+        self.store_block_entity_nbt_if_changed(block_pos, saved_nbt);
 
         self.level.read_chunk_sync(&chunk_pos, |chunk| {
             chunk.mark_dirty(true);
@@ -8773,14 +8818,11 @@ impl World {
                     bytes.as_ref().into(),
                 ),
             );
-            let mut full_nbt = nbt.clone();
-            full_nbt.put_string("id", block_entity.resource_location().to_string());
-            let pos = block_entity.get_position();
-            full_nbt.put_int("x", pos.0.x);
-            full_nbt.put_int("y", pos.0.y);
-            full_nbt.put_int("z", pos.0.z);
-            self.add_block_entity_nbt(block_pos, &full_nbt);
         }
+        // The client copy above leaves out `Items` and `LootTable`, so the chunk keeps the
+        // full one (an unopened structure chest stays unrolled).
+        let saved_nbt = self.saved_block_entity_nbt(block_entity.as_ref());
+        self.store_block_entity_nbt_if_changed(block_pos, saved_nbt);
 
         let state = self.get_block_state(&block_pos);
         if let Some(data) = bedrock_chest_block_actor(state.id, block_pos)
