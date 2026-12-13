@@ -7059,6 +7059,22 @@ impl World {
             );
         }
 
+        // Vanilla `LevelChunk.setBlockState`: when the removal side effects already put another
+        // block here, the set ends (no `onPlace`, no block entity, and `Level.setBlock` returns
+        // before its updates).
+        if Block::from_state_id(self.get_block_state_id(position)) != new_block {
+            let old_state = replaced_block_state_id.to_state();
+            let new_state = block_state_id.to_state();
+            if pumpkin_world::lighting::LightEngine::has_different_light_properties(
+                old_state, new_state,
+            ) {
+                self.level
+                    .light_engine
+                    .update_lighting_at(&self.level, *position);
+            }
+            return replaced_block_state_id;
+        }
+
         // Vanilla `LevelChunk.setBlockState` runs `onPlace` on every state change; the blocks
         // whose `onPlace` returns early for the same block skip the call here.
         let runs_on_place = is_new_block
