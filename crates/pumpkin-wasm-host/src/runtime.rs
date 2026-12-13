@@ -166,7 +166,7 @@ impl PluginRuntime {
         let engine = self.engine(api_version);
         let component = load_component(engine, &wasm_bytes, &self.cache_dir)?;
 
-        let (plugin_instance, store, metadata, generation_pool) = match api_version {
+        let (plugin_instance, store, metadata, generation_pool, task_pool) = match api_version {
             PluginApiVersion::V0_1 => {
                 let instance_pre = self
                     .linker_v0_1
@@ -187,6 +187,7 @@ impl PluginRuntime {
                     store,
                     metadata,
                     None,
+                    None,
                 )
             }
             #[cfg(feature = "v0_2")]
@@ -205,6 +206,11 @@ impl PluginRuntime {
                     &self.legacy_sync_reentry,
                 )
                 .await?;
+                let task_pool = pumpkin_wasm_host_v0_2::task_pool::TaskPool::new(
+                    engine.clone(),
+                    instance_pre.clone(),
+                    self.legacy_sync_reentry.clone(),
+                );
                 let generation_pool = pumpkin_wasm_host_v0_2::generation_pool::GenerationPool::new(
                     engine.clone(),
                     instance_pre,
@@ -215,6 +221,7 @@ impl PluginRuntime {
                     store,
                     metadata,
                     Some(Arc::new(generation_pool) as Arc<dyn Any + Send + Sync>),
+                    Some(Arc::new(task_pool) as Arc<dyn Any + Send + Sync>),
                 )
             }
             #[cfg(not(feature = "v0_2"))]
@@ -240,6 +247,7 @@ impl PluginRuntime {
             task_scheduler: Arc::clone(&self.task_scheduler),
             name: metadata.name.clone(),
             generation_pool,
+            task_pool,
             packet_filters: arc_swap::ArcSwap::default(),
         });
         let weak_plugin = Arc::downgrade(&wasm_plugin);
@@ -429,7 +437,7 @@ pub async fn on_load(
             || plugin_override.is_some_and(|o| o.blocked_permissions.iter().any(|b| b == p))
     };
 
-    let trusted = plugin_override.is_some_and(|o| o.trusted);
+    let trusted = plugin_config.is_trusted(&metadata.name);
     let filtered_permissions =
         permissions::effective_permissions(&metadata.permissions, trusted, is_blocked);
 
@@ -585,7 +593,7 @@ pub async fn on_load(
         .await
 }
 
-/// Lets the plugin's generation workers start, each with a store set up like the main one:
+/// Lets the plugin's generation and task workers start, each with a store set up like the main one:
 /// the same server, permissions, name and memory limit, stdout and stderr, and the plugin's data
 /// folder read-only (workers run side by side, so they get no write access).
 #[cfg(feature = "v0_2")]
@@ -605,26 +613,35 @@ fn enable_generation_pool(
     let name = context.get_metadata().name.clone();
     let permissions = permissions.to_vec();
     let data_folder = may_read_data.then(|| context.get_data_folder());
-    pool.enable(Arc::new(move |state: &mut PluginHostState| {
-        let mut builder = WasiCtxBuilder::new();
-        builder.inherit_stdout();
-        builder.inherit_stderr();
-        if let Some(data_folder) = &data_folder
-            && let Err(error) = builder.preopened_dir(data_folder, "data", FsPerms::ReadOnly)
-        {
-            tracing::warn!("Plugin generation worker gets no data folder: {error:#}");
-        }
-        state.wasi_ctx = builder.build();
-        if let Some(mb) = max_memory_mb {
-            let limit_bytes = (mb as usize).saturating_mul(1024 * 1024);
-            state.limits = wasmtime::StoreLimitsBuilder::new()
-                .memory_size(limit_bytes)
-                .build();
-        }
-        state.permissions.clone_from(&permissions);
-        state.server = Some(server.clone());
-        state.name = Some(name.clone());
-    }));
+    let prepare: pumpkin_wasm_host_v0_2::generation_pool::PrepareWorkerState =
+        Arc::new(move |state: &mut PluginHostState| {
+            let mut builder = WasiCtxBuilder::new();
+            builder.inherit_stdout();
+            builder.inherit_stderr();
+            if let Some(data_folder) = &data_folder
+                && let Err(error) = builder.preopened_dir(data_folder, "data", FsPerms::ReadOnly)
+            {
+                tracing::warn!("Plugin generation worker gets no data folder: {error:#}");
+            }
+            state.wasi_ctx = builder.build();
+            if let Some(mb) = max_memory_mb {
+                let limit_bytes = (mb as usize).saturating_mul(1024 * 1024);
+                state.limits = wasmtime::StoreLimitsBuilder::new()
+                    .memory_size(limit_bytes)
+                    .build();
+            }
+            state.permissions.clone_from(&permissions);
+            state.server = Some(server.clone());
+            state.name = Some(name.clone());
+        });
+    pool.enable(Arc::clone(&prepare));
+    if let Some(task_pool) = wasm_plugin
+        .task_pool
+        .as_ref()
+        .and_then(|pool| pool.downcast_ref::<pumpkin_wasm_host_v0_2::task_pool::TaskPool>())
+    {
+        task_pool.enable(prepare);
+    }
 }
 
 pub async fn on_unload(

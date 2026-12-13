@@ -233,6 +233,9 @@ pub struct WasmPlugin {
     pub name: String,
     /// The pool of generation worker instances (v0.2 plugins; the API version's own type).
     pub generation_pool: Option<Arc<dyn Any + Send + Sync>>,
+    /// The pool of task worker instances for the `workers` interface (v0.2 plugins; the API
+    /// version's own type).
+    pub task_pool: Option<Arc<dyn Any + Send + Sync>>,
     /// Packet id filters of this plugin's packet event handlers, by handler id. A handler
     /// with an entry only receives packets whose id is in its (sorted) list; the check runs
     /// before the store is touched.

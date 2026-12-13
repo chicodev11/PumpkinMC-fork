@@ -1,0 +1,21 @@
+/// Runs a plugin's own work on several copies of it at once, so heavy computation (image
+/// dithering, pathfinding, compression, ...) uses more than one core.
+///
+/// A worker is a fresh instance of the plugin with its own memory: `init-plugin` runs in it,
+/// `on-load` does not, and it has no plugin context. It shares nothing with the main instance,
+/// so everything it needs travels in `input` and comes back in the output. Only host calls
+/// that need no context work there (logging, text, ...). The plugin handles tasks in the
+/// `handle-worker-task` export of the `plugin-with-generation-workers` world (the Rust SDK's
+/// `Plugin::handle_worker_task`).
+interface workers {
+    /// Runs one task on a worker and returns its output. Calls from several guest tasks at once
+    /// run in parallel.
+    run: async func(task: string, input: list<u8>) -> result<list<u8>, string>;
+
+    /// Runs every job in parallel (as many at once as there are workers) and returns their
+    /// outputs in the same order.
+    run-all: async func(jobs: list<tuple<string, list<u8>>>) -> list<result<list<u8>, string>>;
+
+    /// The most workers that run at once (the number of cores).
+    max-workers: func() -> u32;
+}
