@@ -699,6 +699,11 @@ impl FishingBobberEntity {
 }
 
 impl EntityBase for FishingBobberEntity {
+    /// Vanilla `FishingHook.canUsePortal`: never.
+    fn can_use_portal(&self) -> bool {
+        false
+    }
+
     fn should_bounce_on_world_border(&self) -> bool {
         true
     }

@@ -596,6 +596,11 @@ impl WitherEntity {
 }
 
 impl Mob for WitherEntity {
+    /// Vanilla `WitherBoss.canUsePortal`: never.
+    fn mob_can_use_portal(&self) -> bool {
+        false
+    }
+
     fn on_removed(&self) {
         self.remove_all_bossbar(&self.get_entity().world.load());
     }

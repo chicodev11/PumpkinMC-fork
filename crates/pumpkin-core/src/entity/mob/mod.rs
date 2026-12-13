@@ -2225,6 +2225,20 @@ pub trait Mob: EntityBase + Send + Sync {
         false
     }
 
+    /// See [`EntityBase::can_use_portal`]: vanilla `LivingEntity.canUsePortal`.
+    fn default_can_use_portal(&self) -> bool {
+        let entity = self.get_entity();
+        !entity.is_removed()
+            && !entity.has_vehicle()
+            && !self.get_mob_entity().living_entity.dead.load(Relaxed)
+            && entity.pose.load() != pumpkin_data::entity::EntityPose::Sleeping
+    }
+
+    /// See [`EntityBase::can_use_portal`].
+    fn mob_can_use_portal(&self) -> bool {
+        self.default_can_use_portal()
+    }
+
     /// See [`EntityBase::on_flap`].
     fn mob_on_flap(&self) {}
 
@@ -3288,6 +3302,10 @@ pub trait Mob: EntityBase + Send + Sync {
     }
 }
 impl<T: Mob + Send + 'static> EntityBase for T {
+    fn can_use_portal(&self) -> bool {
+        self.mob_can_use_portal()
+    }
+
     fn is_stepping_carefully(&self) -> bool {
         self.mob_is_stepping_carefully()
     }

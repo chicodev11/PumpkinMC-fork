@@ -607,6 +607,11 @@ impl EnderDragonEntity {
 }
 
 impl Mob for EnderDragonEntity {
+    /// Vanilla `EnderDragon.canUsePortal`: never.
+    fn mob_can_use_portal(&self) -> bool {
+        false
+    }
+
     fn get_mob_entity(&self) -> &MobEntity {
         &self.mob_entity
     }

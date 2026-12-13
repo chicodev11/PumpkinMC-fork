@@ -6743,6 +6743,37 @@ impl World {
         }
     }
 
+    /// Vanilla `removeAfterChangingDimensions`: takes an entity out of this world for good
+    /// because a copy of it went to another one. Nothing drops, and the passengers stay as
+    /// they are (the caller moved them along).
+    pub(crate) fn remove_entity_changed_dimension(&self, entity: &dyn EntityBase) {
+        let registered = self.get_entity_by_id(entity.get_entity().entity_id);
+        let entity = registered.as_deref().unwrap_or(entity);
+        let base_entity = entity.get_entity();
+        if base_entity
+            .removal_reason
+            .compare_exchange(None, Some(RemovalReason::ChangedDimension))
+            .is_err()
+        {
+            return;
+        }
+        base_entity.removed.store(true, Ordering::Release);
+        self.fire_entity_remove(entity, "CHANGED_DIMENSION");
+        self.spawn_state.load().remove_entity(self, entity);
+        self.entity_tracker.remove_entity(entity, self);
+        self.entities.rcu(|current_entities| {
+            let mut new_entities = (**current_entities).clone();
+            new_entities.retain(|e| e.get_entity().entity_uuid != base_entity.entity_uuid);
+            new_entities
+        });
+        if let Some(mob) = entity.get_mob() {
+            mob.get_mob_entity().finish_removal(mob);
+        }
+        if let Some(registered) = &registered {
+            self.fire_entity_remove_from_world(registered);
+        }
+    }
+
     pub async fn remove_entities_in_chunks(
         self: &Arc<Self>,
         chunks: impl IntoIterator<Item = impl std::borrow::Borrow<Vector2<i32>>>,

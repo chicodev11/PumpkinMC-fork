@@ -747,10 +747,15 @@ impl EntityBase for ItemEntity {
         pitch: Option<f32>,
         world: Arc<World>,
     ) {
-        self.entity.teleport(position, yaw, pitch, &world);
-        // Vanilla `ItemEntity.teleport`: merge at the destination, if the item lives in that world.
-        if Arc::ptr_eq(&self.entity.world.load(), &world) {
+        let changes_world = !Arc::ptr_eq(&self.entity.world.load(), &world);
+        self.entity.teleport_to_world(position, yaw, pitch, &world);
+        // Vanilla `ItemEntity.teleport`: the item that arrived merges at the destination.
+        if !changes_world {
             self.merge_with_neighbours();
+        } else if let Some(arrived) = world.get_entity_by_uuid(self.entity.entity_uuid)
+            && let Some(item) = arrived.cast_any().downcast_ref::<Self>()
+        {
+            item.merge_with_neighbours();
         }
     }
 

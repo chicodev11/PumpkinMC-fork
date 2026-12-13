@@ -437,6 +437,11 @@ impl CreakingEntity {
 }
 
 impl Mob for CreakingEntity {
+    /// Vanilla `Creaking.canUsePortal`: not while bound to a heart.
+    fn mob_can_use_portal(&self) -> bool {
+        !self.is_heart_bound() && self.default_can_use_portal()
+    }
+
     /// Vanilla `Creaking.tickDeath`: a heart-bound creaking tearing down twitches for 45 ticks
     /// and crumbles.
     fn mob_tick_death(&self) -> bool {

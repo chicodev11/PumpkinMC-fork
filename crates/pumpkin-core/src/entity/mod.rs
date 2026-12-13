@@ -430,7 +430,20 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         pitch: Option<f32>,
         world: Arc<World>,
     ) {
-        self.get_entity().teleport(position, yaw, pitch, &world);
+        self.get_entity()
+            .teleport_to_world(position, yaw, pitch, &world);
+    }
+
+    /// Vanilla `Entity.canUsePortal(false)`: not riding and alive (`LivingEntity` adds
+    /// "not sleeping").
+    fn can_use_portal(&self) -> bool {
+        let entity = self.get_entity();
+        if entity.is_removed() || entity.has_vehicle() {
+            return false;
+        }
+        self.get_living_entity().is_none_or(|living| {
+            !living.dead.load(Ordering::Relaxed) && entity.pose.load() != EntityPose::Sleeping
+        })
     }
 
     /// Called after a portal moved this entity (vanilla `teleport(TeleportTransition)`
@@ -4340,7 +4353,11 @@ impl Entity {
         let mut should_remove = false;
         let mut started = None;
         if let Some(portal_processor) = manager_guard.as_mut() {
-            if portal_processor.process_portal_teleportation(&self.world.load(), caller, true)
+            if portal_processor.process_portal_teleportation(
+                &self.world.load(),
+                caller,
+                caller.can_use_portal(),
+            )
                 && !(portal_processor.portal_type == crate::world::portal::PortalType::Nether
                     && self
                         .world
@@ -4377,6 +4394,9 @@ impl Entity {
                         let Some(entity_arc) = world_clone.get_entity_by_id(entity_id) else {
                             return;
                         };
+                        if !entity_arc.can_use_portal() {
+                            return;
+                        }
                         let transition = portal_type
                             .get_portal_destination(
                                 &world_clone,
@@ -4432,7 +4452,17 @@ impl Entity {
                             } else {
                                 entity_arc.teleport(teleport_pos, yaw_val, pitch, dest_world.clone());
                             }
-                            entity_arc.on_portal_teleport();
+                            // Another world holds a copy now (vanilla `teleportCrossDimension`
+                            // returns it), which took the non-player passengers along.
+                            let changed_world = !Arc::ptr_eq(&world_clone, &dest_world);
+                            let arrived = if changed_world && player.is_none() {
+                                dest_world.get_entity_by_uuid(entity_arc.get_entity().entity_uuid)
+                            } else {
+                                Some(entity_arc.clone())
+                            };
+                            if let Some(arrived) = &arrived {
+                                arrived.on_portal_teleport();
+                            }
                             // Vanilla `TeleportTransition.PLAY_PORTAL_SOUND` (nether portals, and end
                             // portals into the End): level event 1032 to the player alone.
                             if let Some(player) = &player
@@ -4451,13 +4481,15 @@ impl Entity {
                             }
 
                             // Teleport all passengers recursively along with the vehicle
-                            let yaw_delta = yaw_val.map(|y| y - yaw);
-                            Self::teleport_passengers_recursive(
-                                entity_arc.get_entity(),
-                                teleport_pos,
-                                yaw_delta,
-                                &dest_world,
-                            );
+                            if player.is_some() || !changed_world {
+                                let yaw_delta = yaw_val.map(|y| y - yaw);
+                                Self::teleport_passengers_recursive(
+                                    entity_arc.get_entity(),
+                                    teleport_pos,
+                                    yaw_delta,
+                                    &dest_world,
+                                );
+                            }
 
                             // Bukkit `EntityPortalExitEvent` once it came out.
                             let mut exit = crate::plugin::api::events::entity::entity_portal_exit::EntityPortalExitEvent {
@@ -4517,7 +4549,11 @@ impl Entity {
         }
     }
 
-    pub fn try_use_portal(&self, portal_world: Arc<World>, pos: BlockPos) {
+    pub fn try_use_portal(&self, caller: &dyn EntityBase, portal_world: Arc<World>, pos: BlockPos) {
+        // Vanilla `setAsInsidePortal` only for an entity that `canUsePortal(false)`.
+        if !caller.can_use_portal() {
+            return;
+        }
         // Bukkit `EntityPortalEnterEvent`: the entity touches a portal block.
         let mut enter =
             crate::plugin::api::events::entity::entity_portal_enter::EntityPortalEnterEvent {
@@ -5624,6 +5660,145 @@ impl Entity {
                     }
                 }
             }
+        }
+    }
+
+    /// Vanilla `Entity.teleport(TeleportTransition)`: into another world through
+    /// `teleportCrossDimension`, else a move inside this one. Players have their own.
+    pub fn teleport_to_world(
+        &self,
+        position: Vector3<f64>,
+        yaw: Option<f32>,
+        pitch: Option<f32>,
+        world: &Arc<World>,
+    ) {
+        let current = self.world.load_full();
+        if !Arc::ptr_eq(&current, world) && self.entity_type != &EntityType::PLAYER {
+            self.teleport_cross_dimension(&current, world, position, yaw, pitch);
+            return;
+        }
+        self.teleport(position, yaw, pitch, world);
+    }
+
+    /// Vanilla `Entity.teleportCrossDimension`: a copy made from this entity's saved data
+    /// (`restoreFrom`, non-player passengers included) is added to `dest`, and this one leaves
+    /// `source` with `RemovalReason::ChangedDimension`. Players riding in the stack travel on
+    /// their own and mount the copy again. The copy keeps the UUID, so look it up by UUID.
+    #[expect(clippy::too_many_lines)]
+    fn teleport_cross_dimension(
+        &self,
+        source: &Arc<World>,
+        dest: &Arc<World>,
+        position: Vector3<f64>,
+        yaw: Option<f32>,
+        pitch: Option<f32>,
+    ) {
+        if self.is_removed() {
+            return;
+        }
+        let Some(old) = source.get_entity_by_id(self.entity_id) else {
+            return;
+        };
+        // Vanilla `stopRiding` (the transition is not a passenger's); a plugin that cancels
+        // the dismount keeps the entity here.
+        if let Some(vehicle) = self.get_vehicle() {
+            vehicle
+                .get_entity()
+                .remove_passenger_before_teleport(self.entity_id);
+            if self.has_vehicle() {
+                return;
+            }
+        }
+
+        let stack = crate::entity::r#type::self_and_passengers(&old);
+        let mut riders = Vec::new();
+        for entity in &stack {
+            if let Some(player) = entity.get_player()
+                && let Some(vehicle) = entity.get_entity().get_vehicle()
+                && let Some(player) = source.get_player_by_id(player.entity_id())
+            {
+                vehicle
+                    .get_entity()
+                    .remove_passenger_on_disconnect(player.entity_id());
+                riders.push((player, vehicle.get_entity().entity_uuid));
+            }
+        }
+
+        let mut nbt = NbtCompound::new();
+        old.write_nbt(&mut nbt);
+        let portal_process = self
+            .portal_manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        for entity in stack.iter().filter(|entity| entity.get_player().is_none()) {
+            source.remove_entity_changed_dimension(entity.as_ref());
+        }
+        // Vanilla `removeAfterChangingDimensions`: the lead comes off without an item. The
+        // copy reads `leash` back and drops the lead once the holder never turns up.
+        self.remove_leash();
+
+        let Some(new) = crate::entity::r#type::load_entity_from_nbt(&nbt, position, dest) else {
+            return;
+        };
+        // Vanilla `calculatePassengerTransition`: passengers keep their turn relative to the
+        // vehicle; the vehicle's next tick puts them on their seats.
+        let yaw_delta = yaw.map(|yaw| yaw - self.yaw.load());
+        let pitch_delta = pitch.map(|pitch| pitch - self.pitch.load());
+        let new_stack = crate::entity::r#type::self_and_passengers(&new);
+        for entity in &new_stack {
+            let base = entity.get_entity();
+            if Arc::ptr_eq(entity, &new) {
+                base.set_teleport_position(position, yaw, pitch);
+            } else {
+                base.set_teleport_position(
+                    position,
+                    yaw_delta.map(|delta| base.yaw.load() + delta),
+                    pitch_delta.map(|delta| base.pitch.load() + delta),
+                );
+            }
+        }
+        *new.get_entity()
+            .portal_manager
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = portal_process;
+        for entity in new_stack {
+            match entity.get_mob() {
+                Some(mob) => mob.mob_init_data_tracker(),
+                None => entity.init_data_tracker(),
+            }
+            dest.add_entity_silent(entity);
+        }
+
+        for (player, vehicle_uuid) in riders {
+            let player_yaw = yaw_delta.map(|delta| player.get_entity().yaw.load() + delta);
+            let dest = dest.clone();
+            let task_player = player.clone();
+            let _ = player.spawn_task(async move {
+                task_player
+                    .teleport_world(dest.clone(), position, player_yaw, None)
+                    .await;
+                if Arc::ptr_eq(&task_player.world(), &dest)
+                    && let Some(vehicle) = dest.get_entity_by_uuid(vehicle_uuid)
+                {
+                    vehicle
+                        .get_entity()
+                        .add_passenger(vehicle.clone(), task_player);
+                }
+            });
+        }
+    }
+
+    /// The position and rotation part of a teleport, without telling anyone.
+    fn set_teleport_position(&self, position: Vector3<f64>, yaw: Option<f32>, pitch: Option<f32>) {
+        self.set_pos(position);
+        self.last_pos.store(position);
+        if let Some(yaw) = yaw {
+            self.yaw.store(yaw);
+            self.head_yaw.store(yaw);
+        }
+        if let Some(pitch) = pitch {
+            self.set_pitch(pitch);
         }
     }
 
