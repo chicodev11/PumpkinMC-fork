@@ -1178,10 +1178,17 @@ impl MobEntity {
         let weapon = caller
             .weapon_item()
             .unwrap_or_else(|| ItemStack::EMPTY.clone());
-        let damage_type = weapon
-            .get_data_component::<pumpkin_data::data_component_impl::DamageTypeImpl>()
-            .map_or(DamageType::MOB_ATTACK, |dt| dt.damage_type);
-        let attack_damage = crate::enchantment::EnchantmentHelper::modify_damage_for_hit(
+        // `MaceItem.getItemDamageSource`: a falling mob smashes with a mace like a player.
+        let is_mace_smash = weapon.item.id == Item::MACE.id
+            && crate::entity::combat::can_smash_attack(&self.living_entity);
+        let damage_type = if is_mace_smash {
+            DamageType::MACE_SMASH
+        } else {
+            weapon
+                .get_data_component::<pumpkin_data::data_component_impl::DamageTypeImpl>()
+                .map_or(DamageType::MOB_ATTACK, |dt| dt.damage_type)
+        };
+        let mut attack_damage = crate::enchantment::EnchantmentHelper::modify_damage_for_hit(
             &weapon,
             base_damage,
             target,
@@ -1189,6 +1196,22 @@ impl MobEntity {
             Some(caller),
             Some(caller),
         ) as f32;
+        // `Item.getAttackDamageBonus` (the mace's fall bonus with Density).
+        if is_mace_smash {
+            let fall_distance = f64::from(self.living_entity.fall_distance.load());
+            let per_block = crate::enchantment::EnchantmentHelper::modify_fall_based_damage(
+                &weapon,
+                0.0,
+                target,
+                damage_type,
+                Some(caller),
+                Some(caller),
+            );
+            attack_damage += per_block.mul_add(
+                fall_distance,
+                crate::entity::combat::mace_smash_damage_bonus(fall_distance),
+            ) as f32;
+        }
 
         let damaged = target.damage_with_context(
             target,
@@ -1219,6 +1242,15 @@ impl MobEntity {
                 );
             }
 
+            // `ItemStack.hurtEnemy` -> `MaceItem.hurtEnemy` (mobs skip `postHurtEnemy`: no
+            // durability loss and the fall distance stays).
+            if target.get_living_entity().is_some()
+                && weapon.item.id == Item::MACE.id
+                && crate::entity::combat::can_smash_attack(&self.living_entity)
+            {
+                self.mace_hurt_enemy(caller, target);
+            }
+
             crate::enchantment::EnchantmentHelper::on_post_attack(
                 caller,
                 target,
@@ -1236,6 +1268,30 @@ impl MobEntity {
 
         crate::enchantment::EnchantmentHelper::do_post_piercing_attack(caller);
         damaged
+    }
+
+    /// Vanilla `MaceItem.hurtEnemy` for a mob attacker.
+    fn mace_hurt_enemy(&self, caller: &dyn EntityBase, target: &dyn EntityBase) {
+        let living = &self.living_entity;
+        let entity = &living.entity;
+        let world = entity.world.load();
+        let velocity = entity.velocity.load();
+        entity.set_velocity(Vector3::new(velocity.x, f64::from(0.01f32), velocity.z));
+        living
+            .set_ignore_fall_damage_from_current_impulse(true, living.calculate_impact_position());
+        let sound = if target.get_entity().on_ground.load(Relaxed) {
+            if living.fall_distance.load() > 5.0 {
+                Sound::ItemMaceSmashGroundHeavy
+            } else {
+                Sound::ItemMaceSmashGround
+            }
+        } else {
+            Sound::ItemMaceSmashAir
+        };
+        if !entity.is_silent() {
+            world.play_sound(sound, caller.sound_source(), &entity.pos.load());
+        }
+        crate::entity::combat::mace_smash_knockback(&world, caller, target);
     }
 
     fn get_attack_box(&self, attack_range: f64) -> BoundingBox {
@@ -1308,6 +1364,8 @@ impl MobEntity {
                 SoundCategory::Neutral,
                 &entity.pos.load(),
             );
+            // `SUCCESS_SERVER.withoutItem()`
+            player.interaction_without_item.store(true, Relaxed);
         }
         any_leashed
     }
@@ -1337,6 +1395,8 @@ impl MobEntity {
                 SoundCategory::Neutral,
                 &entity.pos.load(),
             );
+            // `SUCCESS.withoutItem()`
+            player.interaction_without_item.store(true, Relaxed);
             return Some(true);
         }
 

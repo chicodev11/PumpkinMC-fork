@@ -5915,7 +5915,8 @@ impl EntityBase for LivingEntity {
             self.hurt_time.fetch_sub(1, Relaxed);
         }
 
-        if self.hurt_cooldown.load(Relaxed) > 0 {
+        // Players count theirs down in `ServerPlayer.tick` (`Player::tick`).
+        if caller.get_player().is_none() && self.hurt_cooldown.load(Relaxed) > 0 {
             self.hurt_cooldown.fetch_sub(1, Relaxed);
         }
 

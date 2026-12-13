@@ -314,13 +314,12 @@ impl EntityBase for LightningBoltEntity {
                     hit.get_entity().entity_id != entity.entity_id && hit.get_entity().is_alive()
                 })
                 .collect();
+            // Vanilla strikes everything in the box on every tick the bolt lives.
+            for hit_entity in &entities {
+                hit_entity.on_lightning_strike(hit_entity.as_ref(), self);
+            }
             if let Ok(mut hit_guard) = self.hit_entities.lock() {
-                for hit_entity in &entities {
-                    let hit_id = hit_entity.get_entity().entity_id;
-                    if hit_guard.insert(hit_id) {
-                        hit_entity.on_lightning_strike(hit_entity.as_ref(), self);
-                    }
-                }
+                hit_guard.extend(entities.iter().map(|hit| hit.get_entity().entity_id));
             }
             // Vanilla `CHANNELED_LIGHTNING` with every entity in the strike box.
             if let Some(player) = self.get_cause() {

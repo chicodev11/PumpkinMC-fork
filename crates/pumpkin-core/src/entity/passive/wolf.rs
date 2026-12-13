@@ -607,6 +607,10 @@ impl Mob for WolfEntity {
                     if self.order_to_sit(!self.is_ordered_to_sit()) {
                         self.stop_and_forget_target();
                     }
+                    // `SUCCESS.withoutItem()`
+                    player
+                        .interaction_without_item
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
                     return true;
                 }
                 return parent_interaction;

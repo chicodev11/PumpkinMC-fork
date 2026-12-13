@@ -588,8 +588,14 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         caller: &dyn EntityBase,
         lightning: &lightning::LightningBoltEntity,
     ) {
-        // Vanilla `Entity.thunderHit` hits entities with 5 damage and sets them on fire for 8 seconds.
-        self.set_on_fire_for_cause(8.0, CombustCause::Lightning);
+        // Vanilla `Entity.thunderHit`, every tick the bolt lives: one more fire tick, 8 seconds
+        // of fire when that lit it (it was at -1), and 5 damage.
+        let fire_ticks = &self.get_entity().fire_ticks;
+        let remaining = fire_ticks.load(Ordering::Relaxed) + 1;
+        fire_ticks.store(remaining, Ordering::Relaxed);
+        if remaining == 0 {
+            self.set_on_fire_for_cause(8.0, CombustCause::Lightning);
+        }
         let cause = lightning.get_cause();
         self.damage_with_context(
             caller,

@@ -789,6 +789,9 @@ pub struct Player {
     pub warden_spawn_tracker: std::sync::Mutex<WardenSpawnTracker>,
     pub score: AtomicI32,
     pub spawn_extra_particles_on_fall: AtomicBool,
+    /// Set by an entity interaction that succeeded without using the held item (vanilla
+    /// `InteractionResult.Success.withoutItem`); the interaction trigger then gets an empty stack.
+    pub interaction_without_item: AtomicBool,
     /// Vanilla `ServerPlayer.startingToFallPosition`.
     pub starting_to_fall_position: AtomicCell<Option<Vector3<f64>>>,
     /// Vanilla `ServerPlayer.enteredNetherPosition` (saved as `entered_nether_pos`).
@@ -1204,6 +1207,7 @@ impl Player {
             warden_spawn_tracker: std::sync::Mutex::new(WardenSpawnTracker::default()),
             score: AtomicI32::new(0),
             spawn_extra_particles_on_fall: AtomicBool::new(false),
+            interaction_without_item: AtomicBool::new(false),
             starting_to_fall_position: AtomicCell::new(None),
             entered_nether_position: AtomicCell::new(None),
             current_explosion_impact_pos: AtomicCell::new(None),
@@ -4033,6 +4037,11 @@ impl Player {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .tick();
+        // Vanilla `ServerPlayer.tick`: `damageCooldownTime`, skipped in the living tick.
+        let hurt_cooldown = &self.living_entity.hurt_cooldown;
+        if hurt_cooldown.load(Ordering::Relaxed) > 0 {
+            hurt_cooldown.fetch_sub(1, Ordering::Relaxed);
+        }
         if let Ok(listener) = self.chunk_listener.try_lock()
             && let Ok(mut sender) = self.chunk_sender.try_lock()
         {

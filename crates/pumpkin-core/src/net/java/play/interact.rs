@@ -115,6 +115,7 @@ impl JavaClient {
                                 return;
                             }
                             let before = stack.clone();
+                            player.interaction_without_item.store(false, std::sync::atomic::Ordering::Relaxed);
                             let native_interaction = interact
                                 .target_position
                                 .and_then(|location| {
@@ -133,10 +134,19 @@ impl JavaClient {
                                 use crate::entity::player::advancement::trigger::{
                                     AdvancementTrigger, EntityRef, TriggerStack,
                                 };
+                                // `success.wasItemInteraction() ? usedItemStack : EMPTY`
+                                let awarded = if player
+                                    .interaction_without_item
+                                    .swap(false, std::sync::atomic::Ordering::Relaxed)
+                                {
+                                    pumpkin_data::item_stack::ItemStack::EMPTY.clone()
+                                } else {
+                                    before.clone()
+                                };
                                 player.trigger_advancement(
                                     AdvancementTrigger::PlayerInteractedWithEntity {
                                         entity: EntityRef(event.target.clone()),
-                                        item: TriggerStack(before.clone()),
+                                        item: TriggerStack(awarded),
                                     },
                                 );
                             }
