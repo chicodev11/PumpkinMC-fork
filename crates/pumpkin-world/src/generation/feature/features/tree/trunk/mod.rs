@@ -1,5 +1,6 @@
 use fancy::FancyTrunkPlacer;
 use pumpkin_data::BlockState;
+use pumpkin_util::math::int_provider::IntProvider;
 use pumpkin_util::{
     math::position::BlockPos,
     random::{RandomGenerator, RandomImpl},
@@ -108,6 +109,8 @@ impl TrunkPlacer {
 
 pub enum TrunkType {
     Straight(StraightTrunkPlacer),
+    /// A straight trunk with a `trunk_width` other than 1 (no vanilla tree has one).
+    StraightWide(IntProvider),
     Forking(ForkingTrunkPlacer),
     Giant(GiantTrunkPlacer),
     MegaJungle(MegaJungleTrunkPlacer),
@@ -134,6 +137,16 @@ impl TrunkType {
         trunk_state: &BlockState,
     ) -> (Vec<TreeNode>, Vec<BlockPos>) {
         match self {
+            Self::StraightWide(trunk_width) => StraightTrunkPlacer::generate_wide(
+                block_registry,
+                trunk_width,
+                height,
+                start_pos,
+                chunk,
+                random,
+                below_trunk_provider,
+                trunk_state,
+            ),
             Self::Straight(_) => StraightTrunkPlacer::generate(
                 block_registry,
                 placer,

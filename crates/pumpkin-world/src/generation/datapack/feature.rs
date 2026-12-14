@@ -1832,7 +1832,12 @@ fn value_to_trunk_placer(v: &Value) -> Result<TrunkPlacer> {
         let rand_b = v["height_rand_b"].as_u64().unwrap_or(0) as u8;
         let type_str = v["type"].as_str().unwrap_or("");
         let trunk_type = match type_str {
-            "minecraft:straight_trunk_placer" => TrunkType::Straight(StraightTrunkPlacer),
+            "minecraft:straight_trunk_placer" => match v.get("trunk_width") {
+                Some(width) if *width != Value::from(1) => {
+                    TrunkType::StraightWide(value_to_int_provider(width)?)
+                }
+                _ => TrunkType::Straight(StraightTrunkPlacer),
+            },
             "minecraft:forking_trunk_placer" => TrunkType::Forking(ForkingTrunkPlacer),
             "minecraft:giant_trunk_placer" => TrunkType::Giant(GiantTrunkPlacer),
             "minecraft:mega_jungle_trunk_placer" => TrunkType::MegaJungle(MegaJungleTrunkPlacer),
