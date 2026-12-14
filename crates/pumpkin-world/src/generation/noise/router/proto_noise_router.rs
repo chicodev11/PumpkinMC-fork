@@ -21,7 +21,7 @@ use super::{
         NoiseFunctionComponentRange, PassThrough, StaticIndependentChunkNoiseFunctionComponentImpl,
         Wrapper,
         beardifier::Beardifier,
-        math::{Binary, Clamp, Constant, Lerp, Linear, Rounding, Unary},
+        math::{Binary, Clamp, Constant, DomainWarp, Lerp, Linear, Rounding, Unary},
         misc::{
             ClampedYGradient, DistanceToPoint, EndIsland, Gradient, IntervalSelect, RangeChoice,
             Slice,
@@ -123,6 +123,7 @@ pub enum DependentProtoNoiseFunctionComponent {
     RangeChoice(RangeChoice),
     Spline(SplineFunction),
     Lerp(Lerp),
+    DomainWarp(DomainWarp),
     Rounding(Rounding),
     Slice(Slice),
 }
@@ -141,6 +142,7 @@ impl NoiseFunctionComponentRange for DependentProtoNoiseFunctionComponent {
             Self::RangeChoice(r) => r.min(),
             Self::Spline(s) => s.min(),
             Self::Lerp(l) => l.min(),
+            Self::DomainWarp(d) => d.min(),
             Self::Rounding(r) => r.min(),
             Self::Slice(s) => s.min(),
         }
@@ -159,6 +161,7 @@ impl NoiseFunctionComponentRange for DependentProtoNoiseFunctionComponent {
             Self::RangeChoice(r) => r.max(),
             Self::Spline(s) => s.max(),
             Self::Lerp(l) => l.max(),
+            Self::DomainWarp(d) => d.max(),
             Self::Rounding(r) => r.max(),
             Self::Slice(s) => s.max(),
         }
@@ -183,6 +186,7 @@ impl StaticChunkNoiseFunctionComponentImpl for DependentProtoNoiseFunctionCompon
             Self::RangeChoice(r) => r.sample(component_stack, pos),
             Self::Spline(s) => s.sample(component_stack, pos),
             Self::Lerp(l) => l.sample(component_stack, pos),
+            Self::DomainWarp(d) => d.sample(component_stack, pos),
             Self::Rounding(r) => r.sample(component_stack, pos),
             Self::Slice(s) => s.sample(component_stack, pos),
         }
@@ -214,6 +218,7 @@ impl StaticChunkNoiseFunctionComponentImpl for DependentProtoNoiseFunctionCompon
             }
             Self::Spline(s) => s.sample_volume(component_stack, buffer, volume),
             Self::Lerp(l) => l.sample_volume(component_stack, buffer, volume),
+            Self::DomainWarp(d) => d.sample_volume(component_stack, buffer, volume),
             Self::Rounding(r) => r.sample_volume(component_stack, buffer, volume),
             Self::Slice(s) => s.sample_volume(component_stack, buffer, volume),
         }
@@ -582,6 +587,23 @@ impl ProtoNoiseRouters {
                         ),
                     )
                 }
+                BaseNoiseFunctionComponent::DomainWarp {
+                    input_index,
+                    offset_x_index,
+                    offset_y_index,
+                    offset_z_index,
+                    flat_xz,
+                } => ProtoNoiseFunctionComponent::Dependent(
+                    DependentProtoNoiseFunctionComponent::DomainWarp(DomainWarp::new(
+                        *input_index,
+                        *offset_x_index,
+                        *offset_y_index,
+                        *offset_z_index,
+                        *flat_xz,
+                        stack[*input_index].min(),
+                        stack[*input_index].max(),
+                    )),
+                ),
                 BaseNoiseFunctionComponent::Lerp {
                     alpha_index,
                     first_index,

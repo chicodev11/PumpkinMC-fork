@@ -184,6 +184,12 @@ enum Df {
         first: Box<Self>,
         second: Box<Self>,
     },
+    DomainWarp {
+        input: Box<Self>,
+        offset_x: Box<Self>,
+        offset_y: Box<Self>,
+        offset_z: Box<Self>,
+    },
     Rounding {
         input: Box<Self>,
         multiple: Box<Self>,
@@ -698,7 +704,25 @@ impl<'a> Parser<'a> {
                 y_factor: F64(number_field(object, "y_factor")?),
                 smear_scale_multiplier: F64(number_field(object, "smear_scale_multiplier")?),
             },
-            "domain_warp" => return Err("domain_warp is not supported yet".into()),
+            "domain_warp" => {
+                let input = self.parse_box(object, "input")?;
+                let offset_x = self.parse_optional(object, "offset_x", 0.0)?;
+                let offset_y = self.parse_optional(object, "offset_y", 0.0)?;
+                let offset_z = self.parse_optional(object, "offset_z", 0.0)?;
+                // `DomainWarpFunction.validate`: `DensityFunctions.zero()` is the constant 0.
+                let is_zero = |f: &Df| matches!(f, Df::Constant(F32(value)) if *value == 0.0);
+                if is_zero(&offset_x) && is_zero(&offset_y) && is_zero(&offset_z) {
+                    return Err(
+                        "At least one of offset_x, offset_y, or offset_z must be specified".into(),
+                    );
+                }
+                Df::DomainWarp {
+                    input,
+                    offset_x,
+                    offset_y,
+                    offset_z,
+                }
+            }
             other => return Err(format!("unknown density function type \"{other}\"")),
         })
     }
@@ -820,6 +844,17 @@ impl Df {
                 first,
                 second,
             } => alpha.domain_axes() | first.domain_axes() | second.domain_axes(),
+            Self::DomainWarp {
+                input,
+                offset_x,
+                offset_y,
+                offset_z,
+            } => {
+                input.domain_axes()
+                    | offset_x.domain_axes()
+                    | offset_y.domain_axes()
+                    | offset_z.domain_axes()
+            }
             Self::Rounding {
                 input, multiple, ..
             } => input.domain_axes() | multiple.domain_axes(),
@@ -893,6 +928,17 @@ impl Df {
                 f(alpha);
                 f(first);
                 f(second);
+            }
+            Self::DomainWarp {
+                input,
+                offset_x,
+                offset_y,
+                offset_z,
+            } => {
+                f(input);
+                f(offset_x);
+                f(offset_y);
+                f(offset_z);
             }
             Self::Rounding {
                 input, multiple, ..
@@ -1009,6 +1055,17 @@ impl Df {
                 alpha.optimize();
                 first.optimize();
                 second.optimize();
+            }
+            Self::DomainWarp {
+                input,
+                offset_x,
+                offset_y,
+                offset_z,
+            } => {
+                input.optimize();
+                offset_x.optimize();
+                offset_y.optimize();
+                offset_z.optimize();
             }
             Self::Rounding {
                 input, multiple, ..
@@ -1282,6 +1339,18 @@ impl<'n> StackBuilder<'n> {
                     point: *point,
                     metric: METRICS[*metric as usize].1,
                 }),
+            },
+            Df::DomainWarp {
+                input,
+                offset_x,
+                offset_y,
+                offset_z,
+            } => BaseNoiseFunctionComponent::DomainWarp {
+                input_index: self.push(input)?,
+                offset_x_index: self.push(offset_x)?,
+                offset_y_index: self.push(offset_y)?,
+                offset_z_index: self.push(offset_z)?,
+                flat_xz: input.domain_axes() & AXIS_Y == 0,
             },
             Df::Lerp {
                 alpha,

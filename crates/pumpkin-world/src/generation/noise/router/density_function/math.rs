@@ -534,6 +534,106 @@ impl StaticChunkNoiseFunctionComponentImpl for Lerp {
     }
 }
 
+/// Vanilla 26.4 `DomainWarpFunction`: the input sampled at the position moved by the offsets,
+/// each cast to an integer. An input without a y axis is sampled at y 0 (`FlatXzSampler`).
+pub struct DomainWarp {
+    pub(crate) input_index: usize,
+    pub(crate) offset_x_index: usize,
+    pub(crate) offset_y_index: usize,
+    pub(crate) offset_z_index: usize,
+    flat_xz: bool,
+    min_value: f32,
+    max_value: f32,
+}
+
+impl DomainWarp {
+    #[expect(clippy::too_many_arguments)]
+    pub const fn new(
+        input_index: usize,
+        offset_x_index: usize,
+        offset_y_index: usize,
+        offset_z_index: usize,
+        flat_xz: bool,
+        min_value: f32,
+        max_value: f32,
+    ) -> Self {
+        Self {
+            input_index,
+            offset_x_index,
+            offset_y_index,
+            offset_z_index,
+            flat_xz,
+            min_value,
+            max_value,
+        }
+    }
+}
+
+impl NoiseFunctionComponentRange for DomainWarp {
+    #[inline]
+    fn min(&self) -> f32 {
+        self.min_value
+    }
+
+    #[inline]
+    fn max(&self) -> f32 {
+        self.max_value
+    }
+}
+
+impl StaticChunkNoiseFunctionComponentImpl for DomainWarp {
+    fn sample(
+        &self,
+        component_stack: &mut [ChunkNoiseFunctionComponent],
+        pos: &Vector3<i32>,
+    ) -> f32 {
+        // Java's `(int)` cast: toward zero, saturating, NaN to 0, like `as i32`.
+        let offset_x = ChunkNoiseFunctionComponent::sample_from_stack(
+            &mut component_stack[..=self.offset_x_index],
+            pos,
+        ) as i32;
+        let offset_z = ChunkNoiseFunctionComponent::sample_from_stack(
+            &mut component_stack[..=self.offset_z_index],
+            pos,
+        ) as i32;
+        let y = if self.flat_xz {
+            0
+        } else {
+            pos.y
+                .wrapping_add(ChunkNoiseFunctionComponent::sample_from_stack(
+                    &mut component_stack[..=self.offset_y_index],
+                    pos,
+                ) as i32)
+        };
+        ChunkNoiseFunctionComponent::sample_from_stack(
+            &mut component_stack[..=self.input_index],
+            &Vector3::new(
+                pos.x.wrapping_add(offset_x),
+                y,
+                pos.z.wrapping_add(offset_z),
+            ),
+        )
+    }
+
+    fn sample_volume(
+        &self,
+        component_stack: &mut [ChunkNoiseFunctionComponent],
+        buffer: &mut [f32],
+        volume: &DensityVolume,
+    ) {
+        // Vanilla samples the input over the box the moved positions span when that is small;
+        // the values are the same point by point.
+        for x in 0..volume.size_x {
+            for z in 0..volume.size_z {
+                for y in 0..volume.size_y {
+                    let pos = Vector3::new(volume.block_x(x), volume.block_y(y), volume.block_z(z));
+                    buffer[volume.index_unchecked(x, y, z)] = self.sample(component_stack, &pos);
+                }
+            }
+        }
+    }
+}
+
 pub struct Rounding {
     pub(crate) input_index: usize,
     pub(crate) multiple_index: usize,

@@ -6617,6 +6617,13 @@ pub enum BaseNoiseFunctionComponent {
         first_index: usize,
         second_index: usize,
     },
+    DomainWarp {
+        input_index: usize,
+        offset_x_index: usize,
+        offset_y_index: usize,
+        offset_z_index: usize,
+        flat_xz: bool,
+    },
     Rounding {
         input_index: usize,
         multiple_index: usize,

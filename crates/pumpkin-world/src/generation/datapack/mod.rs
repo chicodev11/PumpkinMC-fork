@@ -541,6 +541,60 @@ pub fn inline_noise_settings(json: &Value) -> Result<String, String> {
 
 #[cfg(test)]
 mod test {
+    #[test]
+    fn domain_warp_samples_the_input_at_the_moved_position() {
+        use super::{AnchorContext, compile_density_function};
+        use crate::generation::GlobalRandomConfig;
+        use crate::generation::noise::router::chunk_noise_router::ChunkVeinRouter;
+        use crate::generation::noise::router::proto_noise_router::{
+            ProtoNoiseRouters, ProtoVeinRouter,
+        };
+        use pumpkin_util::math::vector3::Vector3;
+        let anchors = AnchorContext {
+            min_y: -64,
+            height: 384,
+            sea_level: 63,
+        };
+        let x_gradient = serde_json::json!({
+            "type": "minecraft:gradient", "axis": "x",
+            "from_coordinate": -1000, "to_coordinate": 1000,
+            "from_value": -1000.0, "to_value": 1000.0
+        });
+        let random_config = GlobalRandomConfig::new(5, false);
+        let sample = |function: serde_json::Value, pos: Vector3<i32>| {
+            let router = compile_density_function(&function, anchors).unwrap();
+            let proto = ProtoVeinRouter {
+                full_component_stack: ProtoNoiseRouters::generate_proto_stack(
+                    router.full_component_stack,
+                    &random_config,
+                ),
+                vein_toggle: router.vein_toggle,
+                vein_ridged: router.vein_ridged,
+                vein_gap: router.vein_gap,
+            };
+            ChunkVeinRouter::generate(&proto).vein_toggle(&pos)
+        };
+        let constant = serde_json::json!({
+            "type": "minecraft:domain_warp", "input": x_gradient, "offset_x": 7
+        });
+        assert!((sample(constant, Vector3::new(10, 0, 0)) - 17.0).abs() < 1e-3);
+        // Offsets are cast toward zero: y 3 gives 1.5, so 1.
+        let by_y = serde_json::json!({
+            "type": "minecraft:domain_warp", "input": x_gradient,
+            "offset_x": {"type": "minecraft:mul", "left": 0.5, "right": {
+                "type": "minecraft:gradient", "axis": "y",
+                "from_coordinate": 0, "to_coordinate": 100,
+                "from_value": 0.0, "to_value": 100.0
+            }}
+        });
+        assert!((sample(by_y.clone(), Vector3::new(10, 3, 0)) - 11.0).abs() < 1e-3);
+        assert!((sample(by_y, Vector3::new(10, 40, 0)) - 30.0).abs() < 1e-3);
+        let no_offsets = serde_json::json!({
+            "type": "minecraft:domain_warp", "input": x_gradient, "offset_y": 0.0
+        });
+        assert!(compile_density_function(&no_offsets, anchors).is_err());
+    }
+
     use pumpkin_data::{
         noise_router::{
             AMPLIFIED_BASE_NOISE_ROUTER, END_BASE_NOISE_ROUTER, LARGE_BIOMES_BASE_NOISE_ROUTER,
@@ -723,8 +777,9 @@ mod test {
             .clone();
         overworld["noise_router"]["final_density"] = json!("test:a");
         data.insert("noise_settings", "test:cycle", overworld.clone());
+        // `DomainWarpFunction.validate`: some offset must be given.
         overworld["noise_router"]["final_density"] = json!({
-            "type": "minecraft:domain_warp", "input": 0.0, "offset_x": 1.0
+            "type": "minecraft:domain_warp", "input": 0.0
         });
         data.insert("noise_settings", "test:warp", overworld);
 
@@ -732,7 +787,7 @@ mod test {
         let cycle = data.compile_noise_settings("test:cycle", &mut noises).err();
         assert!(cycle.is_some_and(|err| err.contains("references itself")));
         let warp = data.compile_noise_settings("test:warp", &mut noises).err();
-        assert!(warp.is_some_and(|err| err.contains("domain_warp")));
+        assert!(warp.is_some_and(|err| err.contains("offset_x")));
     }
 
     #[test]
