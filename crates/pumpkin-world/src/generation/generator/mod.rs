@@ -361,6 +361,7 @@ impl VanillaGenerator {
     }
 
     #[must_use]
+    #[expect(clippy::too_many_lines)]
     pub fn new_with_all_settings(
         seed: Seed,
         dimension: Dimension,

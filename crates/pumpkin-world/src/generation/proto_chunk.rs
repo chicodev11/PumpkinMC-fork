@@ -399,7 +399,7 @@ impl ProtoChunk {
             super::generator::WorldGenerator::Custom(custom_gen) => custom_gen.biome_mixer_seed(),
         };
 
-        let default_heightmap = [(bottom_y as i16) - 1; CHUNK_AREA];
+        let default_heightmap = [bottom_y - 1; CHUNK_AREA];
         let unprimed_wg_heightmap = [i16::MIN; CHUNK_AREA];
         Self {
             x,
@@ -1492,6 +1492,7 @@ impl ProtoChunk {
         self.stage = StagedChunkEnum::Carvers;
     }
 
+    #[expect(clippy::too_many_lines)]
     pub fn populate_biomes(
         &mut self,
         generator: &super::generator::VanillaGenerator,

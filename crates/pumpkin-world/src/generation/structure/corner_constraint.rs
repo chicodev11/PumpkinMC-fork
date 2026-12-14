@@ -113,8 +113,7 @@ impl DensityPredicate {
                 .ok_or("padding must be 0 to 8")? as i32,
         };
         let corners = match value.get("corners").map(Value::as_str) {
-            None => CornersToCheck::All,
-            Some(Some("all")) => CornersToCheck::All,
+            None | Some(Some("all")) => CornersToCheck::All,
             Some(Some("top")) => CornersToCheck::Top,
             Some(Some("bottom")) => CornersToCheck::Bottom,
             Some(_) => return Err("corners must be top, bottom or all".to_string()),

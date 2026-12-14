@@ -291,6 +291,7 @@ pub struct RuinedPortalGenerator {
 }
 
 impl StructureGenerator for RuinedPortalGenerator {
+    #[expect(clippy::too_many_lines)]
     fn get_structure_position(
         &self,
         mut context: StructureGeneratorContext<'_>,

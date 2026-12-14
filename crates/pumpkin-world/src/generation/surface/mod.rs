@@ -599,12 +599,12 @@ pub fn test_vertical_gradient(
     context: &MaterialRuleContext,
 ) -> bool {
     let true_at = condition.true_at_and_below.resolve_y(
-        i16::from(context.min_y),
+        context.min_y,
         context.height,
         context.sea_level,
     );
     let false_at = condition.false_at_and_above.resolve_y(
-        i16::from(context.min_y),
+        context.min_y,
         context.height,
         context.sea_level,
     );

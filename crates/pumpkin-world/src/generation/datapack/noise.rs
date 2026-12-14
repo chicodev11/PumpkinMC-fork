@@ -22,7 +22,9 @@ pub const fn copy(parameters: &DoublePerlinNoiseParameters) -> DoublePerlinNoise
     )
 }
 
-/// Resolves noise ids for the router compiler. Parameters a data pack changed are parsed once
+/// Resolves noise ids for the router compiler.
+///
+/// Parameters a data pack changed are parsed once
 /// and keep the vanilla id of the key they override (vanilla special-cases noises by key, such
 /// as the legacy nether biome noises); new keys get ids from `DoublePerlinNoiseParameters::COUNT`.
 pub struct NoiseResolver {

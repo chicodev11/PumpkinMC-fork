@@ -368,12 +368,9 @@ fn unchanged_closure(data: &WorldgenData, id: &str) -> bool {
                 if data.is_entry_changed("noise", &id) {
                     return false;
                 }
-                match data.get("density_function", &id) {
-                    Some(entry) => {
-                        !data.is_entry_changed("density_function", &id) && walk(data, entry, seen)
-                    }
-                    None => true,
-                }
+                data.get("density_function", &id).is_none_or(|entry| {
+                    !data.is_entry_changed("density_function", &id) && walk(data, entry, seen)
+                })
             }
             Value::Array(values) => values.iter().all(|value| walk(data, value, seen)),
             Value::Object(object) => object.values().all(|value| walk(data, value, seen)),

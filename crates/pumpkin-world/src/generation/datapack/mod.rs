@@ -1,5 +1,6 @@
-//! World generation data from data packs, compiled at startup the way vanilla 26.4 loads its
-//! worldgen registries. Vanilla's own JSON is bundled by `pumpkin-data`; a data pack's entries
+//! World generation data from data packs.
+//!
+//! It is compiled at startup the way vanilla 26.4 loads its worldgen registries. Vanilla's own JSON is bundled by `pumpkin-data`; a data pack's entries
 //! replace or add to it. When nothing changes, the generated statics keep running.
 
 pub mod biome;
@@ -59,6 +60,7 @@ pub struct WorldgenData {
     changed: HashSet<(String, String)>,
 }
 
+#[expect(clippy::panic, reason = "the bundled JSON is generated with the crate")]
 fn vanilla_registries() -> &'static HashMap<String, HashMap<String, Value>> {
     static VANILLA: OnceLock<HashMap<String, HashMap<String, Value>>> = OnceLock::new();
     VANILLA.get_or_init(|| {

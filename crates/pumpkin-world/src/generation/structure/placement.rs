@@ -54,7 +54,7 @@ pub struct GlobalStructureCache {
     ring_biomes: ActiveBiomeSupplier,
     /// Ring positions of concentric-ring sets a data pack adds whose rings differ from the
     /// strongholds', by their parameters.
-    other_rings: Mutex<Vec<(RingKey, Arc<[(i32, i32)]>)>>,
+    other_rings: Mutex<Vec<OtherRing>>,
     /// Memoized structure starts, keyed by (structure, start chunk x, start chunk z).
     ///
     /// A jigsaw structure's placement is fully determined by its start chunk and the
@@ -80,6 +80,8 @@ struct StrongholdRingBounds {
 
 /// What decides a concentric-ring set's positions (the salt does not).
 type RingKey = (i32, i32, i32, &'static str);
+/// A concentric-ring set's positions, by its ring parameters.
+type OtherRing = (RingKey, Arc<[(i32, i32)]>);
 
 const fn ring_key(placement: &ConcentricRingsStructurePlacement) -> RingKey {
     (

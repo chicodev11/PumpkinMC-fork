@@ -1,5 +1,7 @@
 //! Compiles vanilla 26.4 density function JSON into the component stacks the noise routers
-//! run (`BaseNoiseRouters`). This is the runtime twin of the code generator in
+//! run (`BaseNoiseRouters`).
+//!
+//! This is the runtime twin of the code generator in
 //! `tools/pumpkin-codegen/src/noise_router.rs`: the same rewrites (constant folding, `add`/`mul`
 //! by a constant as a linear operation, uniform-axis slicing) and the same stack order, so vanilla
 //! data compiles to exactly the generated routers.
@@ -89,7 +91,7 @@ enum Wrap {
     Upscale([i32; 3], [u8; 3]),
 }
 
-fn upscale_mode_code(mode: UpscaleMode) -> u8 {
+const fn upscale_mode_code(mode: UpscaleMode) -> u8 {
     match mode {
         UpscaleMode::NearestNeighbor => 0,
         UpscaleMode::InterpolateLinear => 1,
@@ -449,6 +451,7 @@ impl<'a> Parser<'a> {
         }
     }
 
+    #[expect(clippy::too_many_lines)]
     fn parse_object(&mut self, object: &serde_json::Map<String, Value>) -> Result<Df> {
         let kind = string_field(object, "type")?;
         let kind = kind.strip_prefix("minecraft:").unwrap_or(kind);
@@ -1016,6 +1019,7 @@ impl Df {
     }
 
     /// Folds constant subtrees (the code generator's `optimize`).
+    #[expect(clippy::too_many_lines)]
     fn optimize(&mut self) {
         match self {
             Self::BlendDensity(input) | Self::Slice { input, .. } | Self::Wrapper { input, .. } => {
@@ -1227,6 +1231,7 @@ impl<'n> StackBuilder<'n> {
         }))
     }
 
+    #[expect(clippy::too_many_lines)]
     fn component(&mut self, function: &Df) -> Result<BaseNoiseFunctionComponent> {
         Ok(match function {
             Df::Spline(spline) => BaseNoiseFunctionComponent::Spline {
@@ -1486,7 +1491,7 @@ struct RouterRoots {
 }
 
 impl RouterRoots {
-    fn each(&mut self) -> [&mut Df; 15] {
+    const fn each(&mut self) -> [&mut Df; 15] {
         [
             &mut self.barrier,
             &mut self.fluid_level_floodedness,
@@ -1514,9 +1519,11 @@ pub struct CompiledRouter {
     pub cell_size: Option<[i32; 3]>,
 }
 
-/// Compiles the `noise_router` (and `aquifers`) of a noise settings JSON object, the way
-/// `load_vanilla_noise_router` in the code generator does. `ore_veins` picks the overworld ore
+/// Compiles the `noise_router` (and `aquifers`) of a noise settings JSON object.
+///
+/// It works the way `load_vanilla_noise_router` in the code generator does. `ore_veins` picks the overworld ore
 /// vein functions (26.4 moved them into the material rules, which do not run at runtime yet).
+#[expect(clippy::too_many_lines)]
 pub fn compile_router(
     data: &WorldgenData,
     settings: &serde_json::Map<String, Value>,

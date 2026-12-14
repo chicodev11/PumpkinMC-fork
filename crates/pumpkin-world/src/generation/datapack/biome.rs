@@ -1,6 +1,8 @@
-//! Biomes, carvers and multi-noise biome sources from data packs (vanilla 26.4 `worldgen/biome`,
-//! `worldgen/carver` and `worldgen/multi_noise_biome_source_parameter_list`), read the way
-//! `pumpkin-codegen` reads vanilla's.
+//! Biomes, carvers and multi-noise biome sources from data packs.
+//!
+//! Vanilla 26.4 `worldgen/biome`, `worldgen/carver` and
+//! `worldgen/multi_noise_biome_source_parameter_list`, read the way `pumpkin-codegen` reads
+//! vanilla's.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
@@ -245,8 +247,7 @@ const ALLOWED_FEATURE_DOMAIN_XZ: (i32, i32) = (-16, 31);
 
 fn int_provider_range(v: &Value) -> (i32, i32) {
     super::feature::value_to_int_provider(v)
-        .map(|provider| (provider.get_min(), provider.get_max()))
-        .unwrap_or((0, 0))
+        .map_or((0, 0), |provider| (provider.get_min(), provider.get_max()))
 }
 
 /// `PlacementModifier.modifyXzDomain` of a placement modifier's JSON.
@@ -361,10 +362,7 @@ fn compile_biome(
         else {
             continue;
         };
-        match EnvironmentAttribute::from_name(name) {
-            Some(attribute) => boolean_attributes.push((attribute, flag)),
-            None => tracing::warn!("Biome {registry_id}: unknown environment attribute {name}"),
-        }
+        if let Some(attribute) = EnvironmentAttribute::from_name(name) { boolean_attributes.push((attribute, flag)) } else { tracing::warn!("Biome {registry_id}: unknown environment attribute {name}") }
     }
 
     let carvers = string_list(&v["carvers"])
@@ -404,8 +402,7 @@ fn compile_biome(
         .and_then(|spawns| spawns.get("spawn_costs"))
         .or_else(|| v.get("spawn_costs"))
         .and_then(Value::as_object)
-        .map(spawn_costs)
-        .unwrap_or(SpawnCostMap(&[]));
+        .map_or(SpawnCostMap(&[]), spawn_costs);
     let creature_spawn_probability = v["creature_spawn_probability"]
         .as_f64()
         .or_else(|| {
@@ -457,6 +454,7 @@ fn mentions(value: &Value, ids: &HashSet<String>) -> bool {
 /// Compiles the biomes and carvers a data pack adds or changes and installs every biome:
 /// vanilla's ids stay, new biomes follow in id order (the client registry's order). A vanilla
 /// biome using a changed carver is compiled again too.
+#[expect(clippy::too_many_lines)]
 pub(super) fn install(data: &WorldgenData) {
     let changed_carvers: HashSet<String> = data.changed_ids("carver").map(str::to_string).collect();
     let mut changed: HashSet<String> = data.changed_ids("biome").map(str::to_string).collect();
@@ -543,10 +541,10 @@ pub(super) fn install(data: &WorldgenData) {
         };
         // Bedrock has no id for it; plains stands in, as for vanilla biomes Bedrock lacks.
         let be_network_id = Biome::PLAINS.be_network_id;
-        let compiled_biome = match domain_errors.get(id) {
-            Some(error) => Err(error.clone()),
-            None => compile_biome(leak_str(id), numeric, be_network_id, &biomes[id], &carvers),
-        };
+        let compiled_biome = domain_errors.get(id).map_or_else(
+            || compile_biome(leak_str(id), numeric, be_network_id, &biomes[id], &carvers),
+            |error| Err(error.clone()),
+        );
         match compiled_biome {
             Ok(biome) => {
                 all.push(leak(biome));
@@ -601,7 +599,7 @@ enum Node {
     },
     SubTree {
         space: [Parameter; 7],
-        children: Vec<Node>,
+        children: Vec<Self>,
     },
 }
 
@@ -628,9 +626,9 @@ impl Node {
     }
 }
 
-fn center(parameter: Parameter) -> i64 {
+const fn center(parameter: Parameter) -> i64 {
     // Java's long division truncates like Rust's.
-    (parameter.min + parameter.max) / 2
+    i64::midpoint(parameter.min, parameter.max)
 }
 
 fn span(children: &[Node]) -> [Parameter; 7] {
@@ -675,7 +673,7 @@ fn bucket_sizes(len: usize) -> Vec<usize> {
         .powf(((len as f64 - 0.01).ln() / per_node.ln()).floor())
         .max(1.0) as usize;
     let mut sizes = vec![expected; len / expected];
-    if len % expected != 0 {
+    if !len.is_multiple_of(expected) {
         sizes.push(len % expected);
     }
     sizes

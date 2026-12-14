@@ -9,6 +9,7 @@ pub enum FeatureSizeType {
 }
 
 impl FeatureSizeType {
+    #[must_use]
     pub const fn get_radius(&self, height: u32, y: i32) -> i32 {
         match self {
             Self::ThreeLayersFeatureSize(three) => three.get_radius(height, y),
@@ -24,6 +25,7 @@ pub struct TwoLayersFeatureSize {
 }
 
 impl TwoLayersFeatureSize {
+    #[must_use]
     pub const fn get_radius(&self, y: i32) -> i32 {
         if y < self.limit as i32 {
             self.lower_size as i32
@@ -42,6 +44,7 @@ pub struct ThreeLayersFeatureSize {
 }
 
 impl ThreeLayersFeatureSize {
+    #[must_use]
     pub const fn get_radius(&self, height: u32, y: i32) -> i32 {
         if y < self.limit as i32 {
             self.lower_size as i32

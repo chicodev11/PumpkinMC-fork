@@ -1,5 +1,7 @@
 //! Vanilla `UpscaleFunction` for every mode (`Upscaler`, `PolymorphicUpscaler`,
-//! `UpscaleFunction.Axis.planUpsample`, `NearestNeighborSampler`). Vanilla's own data only uses
+//! `UpscaleFunction.Axis.planUpsample`, `NearestNeighborSampler`).
+//!
+//! Vanilla's own data only uses
 //! `interpolate_linear`, which keeps its specialised path in `chunk_density_function`; this
 //! module serves data packs that pick another mode.
 
@@ -102,7 +104,7 @@ impl Coefficients {
         }
     }
 
-    fn as_slice(&self) -> &[f32] {
+    const fn as_slice(&self) -> &[f32] {
         match self {
             Self::Nearest => &[1.0],
             Self::Linear(c) => c,
@@ -127,7 +129,7 @@ impl Coefficients {
 fn modify_axis_range(range: (f32, f32), cell_size: i32, mode: UpscaleMode) -> (f32, f32) {
     let mut min = f32::INFINITY;
     let mut max = f32::NEG_INFINITY;
-    for coefficients in Coefficients::table(cell_size, mode).iter() {
+    for coefficients in &Coefficients::table(cell_size, mode) {
         let (low, high) = coefficients.modify_range(range);
         if !low.is_nan() && !high.is_nan() {
             min = min.min(low);
@@ -487,7 +489,7 @@ impl PolymorphicUpscaler {
 
 /// Vanilla `NearestNeighborSampler.getCellSampleVolume`.
 #[must_use]
-pub fn nearest_cell_volume(volume: &DensityVolume, [cx, cy, cz]: [i32; 3]) -> DensityVolume {
+pub const fn nearest_cell_volume(volume: &DensityVolume, [cx, cy, cz]: [i32; 3]) -> DensityVolume {
     let min_x = volume.min_block_x.div_euclid(cx);
     let min_y = volume.min_block_y.div_euclid(cy);
     let min_z = volume.min_block_z.div_euclid(cz);

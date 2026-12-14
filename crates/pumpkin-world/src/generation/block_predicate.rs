@@ -148,12 +148,12 @@ pub struct HeightRangeBlockPredicate {
 impl HeightRangeBlockPredicate {
     pub fn test<T: GenerationCache>(&self, chunk: &T, pos: &BlockPos) -> bool {
         let min = self.min_inclusive.resolve_y(
-            chunk.bottom_y() as i16,
+            chunk.bottom_y(),
             chunk.height(),
             chunk.get_sea_level(),
         );
         let max = self.max_inclusive.resolve_y(
-            chunk.bottom_y() as i16,
+            chunk.bottom_y(),
             chunk.height(),
             chunk.get_sea_level(),
         );

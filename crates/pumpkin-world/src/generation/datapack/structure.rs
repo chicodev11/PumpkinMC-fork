@@ -155,10 +155,10 @@ fn height_provider(v: &Value) -> Result<HeightProvider> {
 }
 
 fn y_offset(v: &Value) -> Result<YOffset> {
-    match v.as_i64() {
-        Some(y) => Ok(YOffset::Absolute(Absolute { absolute: y as i32 })),
-        None => value_to_y_offset(v),
-    }
+    v.as_i64().map_or_else(
+        || value_to_y_offset(v),
+        |y| Ok(YOffset::Absolute(Absolute { absolute: y as i32 })),
+    )
 }
 
 fn pool_alias(v: &Value) -> Result<PoolAliasBinding> {
@@ -331,13 +331,12 @@ fn compile_structure(v: &Value, context: &mut Context<'_>) -> Result<Structure> 
             .map(|p| p as f32),
         structure_type: kind,
     })
-    .map(|structure| {
+    .inspect(|structure| {
         if kind == StructureType::Jigsaw
             && (structure.start_pool.is_none() || structure.size.is_none())
         {
             tracing::warn!("A jigsaw structure without start_pool or size never generates");
         }
-        structure
     })
 }
 
@@ -492,7 +491,7 @@ pub(super) fn install(data: &WorldgenData) {
         let json = &structures[*id];
         let structure = compile_structure(json, &mut context).and_then(|structure| {
             if structure.structure_type == StructureType::RuinedPortal {
-                setups.insert(key, &*leak_slice(parse_ruined_portal_setups(json)?));
+                setups.insert(key, leak_slice(parse_ruined_portal_setups(json)?));
             }
             Ok(structure)
         });
@@ -514,7 +513,7 @@ pub(super) fn install(data: &WorldgenData) {
             match compile_set(&sets[id], &mut context) {
                 Ok(set) => {
                     compiled += 1;
-                    Some(&*leak(set))
+                    Some(leak(set))
                 }
                 Err(err) => {
                     tracing::error!("Failed to compile structure set {id}: {err}");

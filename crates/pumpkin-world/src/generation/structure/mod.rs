@@ -140,10 +140,10 @@ fn generate_structure_position_checked(
 /// The biomes of a holder set from structure data: `#tag`, or ids a data pack listed.
 #[must_use]
 pub fn holder_set_biomes(holder_set: &str) -> Option<&'static [u16]> {
-    match holder_set.strip_prefix('#') {
-        Some(tag) => get_tag_ids(RegistryKey::WorldgenBiome, tag),
-        None => pumpkin_data::structure_registry::biome_list(holder_set),
-    }
+    holder_set.strip_prefix('#').map_or_else(
+        || pumpkin_data::structure_registry::biome_list(holder_set),
+        |tag| get_tag_ids(RegistryKey::WorldgenBiome, tag),
+    )
 }
 
 #[must_use]

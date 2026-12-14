@@ -547,7 +547,6 @@ pub struct DomainWarp {
 }
 
 impl DomainWarp {
-    #[expect(clippy::too_many_arguments)]
     pub const fn new(
         input_index: usize,
         offset_x_index: usize,

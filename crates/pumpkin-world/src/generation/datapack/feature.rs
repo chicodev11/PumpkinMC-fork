@@ -439,6 +439,7 @@ fn value_to_fossil_processor(value: &Value) -> Result<FossilProcessor> {
     )
 }
 
+#[expect(clippy::too_many_lines)]
 fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
     Ok({
         let type_str = v["type"].as_str().unwrap_or("");
@@ -459,7 +460,7 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
         }
         "minecraft:sea_pickle" => {
             let count = value_to_int_provider(&config["count"])?;
-            ConfiguredFeature::SeaPickle(SeaPickleFeature { count: count })
+            ConfiguredFeature::SeaPickle(SeaPickleFeature { count })
         }
         "minecraft:nether_forest_vegetation" => {
             let provider = value_to_block_state_provider(&config["state_provider"])?;
@@ -476,21 +477,19 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let state = value_to_block_state(&config["state"])?;
             let radius = value_to_int_provider(&config["radius"])?;
             ConfiguredFeature::NetherrackReplaceBlobs(ReplaceBlobsFeature {
-                    target: target,
-                    state: state,
-                    radius: radius,
+                    target,
+                    state,
+                    radius,
                 })
         }
         "minecraft:simple_block" => {
             let to_place = value_to_block_state_provider(&config["to_place"])?;
-            let schedule = if config["schedule_tick"].is_boolean() {
-                let b = config["schedule_tick"].as_bool().unwrap_or(false);
-                Some(b)
-            } else {
-                None
-            };
+            let schedule = config["schedule_tick"].is_boolean().then(|| {
+                
+                config["schedule_tick"].as_bool().unwrap_or(false)
+            });
             ConfiguredFeature::SimpleBlock(SimpleBlockFeature {
-                    to_place: to_place,
+                    to_place,
                     schedule_tick: schedule,
                 })
         }
@@ -502,19 +501,19 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let targets: Vec<_> = list(&config["targets"], |t| Ok({
                             let rule = value_to_rule_test(&t["target"])?;
                             let state = value_to_block_state(&t["state"])?;
-                            OreTarget { target: rule, state: state }
+                            OreTarget { target: rule, state }
                         }))?;
             if type_str == "minecraft:scattered_ore" {
                 ConfiguredFeature::ScatteredOre(crate::generation::feature::features::scattered_ore::ScatteredOreFeature {
-                        size: size,
+                        size,
                         discard_chance_on_air_exposure: discard,
-                        targets: targets,
+                        targets,
                     })
             } else {
                 ConfiguredFeature::Ore(OreFeature {
-                        size: size,
+                        size,
                         discard_chance_on_air_exposure: discard,
-                        targets: targets,
+                        targets,
                     })
             }
         }
@@ -525,7 +524,7 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let hole = config["hole_count"].as_i64().unwrap_or(1) as i32;
             let valid = value_to_block_wrapper(&config["valid_blocks"])?;
             ConfiguredFeature::SpringFeature(SpringFeatureFeature {
-                    state: state,
+                    state,
                     requires_block_below: req,
                     rock_count: rock,
                     hole_count: hole,
@@ -542,7 +541,7 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let allowed = value_to_block_predicate(&config["allowed_placement"])?;
             let tip = config["prioritize_tip"].as_bool().unwrap_or(false);
             ConfiguredFeature::BlockColumn(BlockColumnFeature {
-                    layers: layers,
+                    layers,
                     direction: dir,
                     allowed_placement: allowed,
                     prioritize_tip: tip,
@@ -555,9 +554,9 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let log_decorators: Vec<_> = list(&config["log_decorators"], value_to_tree_decorator)?.into_iter().flatten().collect();
             ConfiguredFeature::FallenTree(FallenTreeFeature {
                     trunk_provider: trunk,
-                    log_length: log_length,
-                    stump_decorators: stump_decorators,
-                    log_decorators: log_decorators,
+                    log_length,
+                    stump_decorators,
+                    log_decorators,
                 })
         }
         "minecraft:random_patch" | "minecraft:flower" | "minecraft:no_bonemeal_flower" => {
@@ -571,7 +570,7 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
                 _ => ConfiguredFeature::RandomPatch,
             };
             variant(RandomPatchFeature {
-                    tries: tries,
+                    tries,
                     xz_spread: xz,
                     y_spread: y,
                     feature: Box::new(feature),
@@ -581,7 +580,7 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let entries: Vec<_> = list(&config["features"], |e| Ok({
                             let feat = value_to_placed_feature_wrapper(&e["feature"])?;
                             let chance = e["chance"].as_f64().unwrap_or(0.1) as f32;
-                            RandomFeatureEntry { feature: feat, chance: chance }
+                            RandomFeatureEntry { feature: feat, chance }
                         }))?;
             let default = value_to_placed_feature_wrapper(&config["default"])?;
             ConfiguredFeature::RandomSelector(RandomFeature {
@@ -609,13 +608,13 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
                 .unwrap_or_default();
             ConfiguredFeature::WeightedRandomSelector(WeightedRandomFeature {
                     features: entries,
-                    total_weight: total_weight,
+                    total_weight,
                 })
         }
         "minecraft:simple_random_selector" => {
             let features: Vec<_> = list(&config["features"], value_to_inline_placed_feature)?;
             ConfiguredFeature::SimpleRandomSelector(SimpleRandomFeature {
-                    features: features,
+                    features,
                 })
         }
         "minecraft:random_boolean_selector" => {
@@ -638,7 +637,7 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
                 }))?;
             ConfiguredFeature::EndSpike(EndSpikeFeature {
                     crystal_invulnerable: inv,
-                    spikes: spikes,
+                    spikes,
                 })
         }
         "minecraft:tree" => {
@@ -659,9 +658,9 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let r2 = config["chance_of_spread_radius2"].as_f64().unwrap_or(0.5) as f32;
             let r3 = config["chance_of_spread_radius3"].as_f64().unwrap_or(0.5) as f32;
             ConfiguredFeature::Speleothem(SpeleothemFeature {
-                    base_block: base_block,
-                    pointed_block: pointed_block,
-                    replaceable_blocks: replaceable_blocks,
+                    base_block,
+                    pointed_block,
+                    replaceable_blocks,
                     chance_of_taller_generation: taller,
                     chance_of_directional_spread: dir_spread,
                     chance_of_spread_radius2: r2,
@@ -721,31 +720,31 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
                 config["invalid_blocks_threshold"].as_i64().unwrap_or(0) as i32;
 
             ConfiguredFeature::Geode(Box::new(GeodeFeature {
-                    filling_provider: filling_provider,
-                    inner_layer_provider: inner_layer_provider,
-                    alternate_inner_layer_provider: alternate_inner_layer_provider,
-                    middle_layer_provider: middle_layer_provider,
-                    outer_layer_provider: outer_layer_provider,
-                    inner_placements: inner_placements,
-                    cannot_replace: cannot_replace,
-                    invalid_blocks: invalid_blocks,
-                    filling: filling,
-                    inner_layer: inner_layer,
-                    middle_layer: middle_layer,
-                    outer_layer: outer_layer,
-                    generate_crack_chance: generate_crack_chance,
-                    base_crack_size: base_crack_size,
-                    crack_point_offset: crack_point_offset,
-                    use_potential_placements_chance: use_potential_placements_chance,
-                    use_alternate_layer0_chance: use_alternate_layer0_chance,
-                    placements_require_layer0_alternate: placements_require_layer0_alternate,
-                    outer_wall_distance: outer_wall_distance,
-                    distribution_points: distribution_points,
-                    point_offset: point_offset,
-                    min_gen_offset: min_gen_offset,
-                    max_gen_offset: max_gen_offset,
-                    noise_multiplier: noise_multiplier,
-                    invalid_blocks_threshold: invalid_blocks_threshold,
+                    filling_provider,
+                    inner_layer_provider,
+                    alternate_inner_layer_provider,
+                    middle_layer_provider,
+                    outer_layer_provider,
+                    inner_placements,
+                    cannot_replace,
+                    invalid_blocks,
+                    filling,
+                    inner_layer,
+                    middle_layer,
+                    outer_layer,
+                    generate_crack_chance,
+                    base_crack_size,
+                    crack_point_offset,
+                    use_potential_placements_chance,
+                    use_alternate_layer0_chance,
+                    placements_require_layer0_alternate,
+                    outer_wall_distance,
+                    distribution_points,
+                    point_offset,
+                    min_gen_offset,
+                    max_gen_offset,
+                    noise_multiplier,
+                    invalid_blocks_threshold,
                 }))
         }
         "minecraft:monster_room" => {
@@ -762,7 +761,7 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             ConfiguredFeature::UnderwaterMagma(
                     crate::generation::feature::features::underwater_magma::UnderwaterMagmaFeature {
                         floor_search_range: floor_range,
-                        placement_radius: placement_radius,
+                        placement_radius,
                         placement_probability: placement_prob,
                     }
                 )
@@ -788,11 +787,11 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
 
             if type_str == "minecraft:vegetation_patch" {
                 ConfiguredFeature::VegetationPatch(vegetation_patch::VegetationPatchFeature {
-                        replaceable: replaceable,
-                        ground_state: ground_state,
+                        replaceable,
+                        ground_state,
                         vegetation_feature: Box::new(vegetation_feature),
-                        surface: surface,
-                        depth: depth,
+                        surface,
+                        depth,
                         extra_bottom_block_chance: extra_bottom,
                         vertical_range: vert_range,
                         vegetation_chance: veg_chance,
@@ -802,11 +801,11 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             } else {
                 ConfiguredFeature::WaterloggedVegetationPatch(waterlogged_vegetation_patch::WaterloggedVegetationPatchFeature {
                         base: vegetation_patch::VegetationPatchFeature {
-                            replaceable: replaceable,
-                            ground_state: ground_state,
+                            replaceable,
+                            ground_state,
                             vegetation_feature: Box::new(vegetation_feature),
-                            surface: surface,
-                            depth: depth,
+                            surface,
+                            depth,
                             extra_bottom_block_chance: extra_bottom,
                             vertical_range: vert_range,
                             vegetation_chance: veg_chance,
@@ -825,18 +824,18 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let radius = value_to_int_provider(&config["radius"])?;
             let half_height = config["half_height"].as_i64().unwrap_or(1) as i32;
             ConfiguredFeature::Disk(crate::generation::feature::features::disk::DiskFeature {
-                    state_provider: state_provider,
-                    target: target,
-                    radius: radius,
-                    half_height: half_height,
+                    state_provider,
+                    target,
+                    radius,
+                    half_height,
                 })
         }
         "minecraft:basalt_columns" => {
             let height = value_to_int_provider(&config["height"])?;
             let reach = value_to_int_provider(&config["reach"])?;
             ConfiguredFeature::BasaltColumns(crate::generation::feature::features::basalt_columns::BasaltColumnsFeature {
-                    height: height,
-                    reach: reach,
+                    height,
+                    reach,
                 })
         }
         "minecraft:basalt_pillar" => {
@@ -846,8 +845,8 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let state = value_to_block_state(&config["state"])?;
             let can_place_on = value_to_block_predicate(&config["can_place_on"])?;
             ConfiguredFeature::ForestRock(crate::generation::feature::features::forest_rock::ForestRockFeature {
-                    state: state,
-                    can_place_on: can_place_on,
+                    state,
+                    can_place_on,
                 })
         }
         "minecraft:freeze_top_layer" => {
@@ -858,9 +857,9 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let can_place_on = value_to_block_predicate(&config["can_place_on"])?;
             let can_replace = value_to_block_predicate(&config["can_replace"])?;
             ConfiguredFeature::IceSpike(crate::generation::feature::features::ice_spike::IceSpikeFeature {
-                    state: state,
-                    can_place_on: can_place_on,
-                    can_replace: can_replace,
+                    state,
+                    can_place_on,
+                    can_replace,
                 })
         }
         "minecraft:iceberg" => {
@@ -876,7 +875,7 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
         "minecraft:end_podium" => {
             let active = config
                 .get("active")
-                .and_then(|v| v.as_bool())
+                .and_then(serde_json::Value::as_bool)
                 .unwrap_or(false);
             ConfiguredFeature::EndPodium(crate::generation::feature::features::end_podium::EndPodiumFeature::new(active))
         }
@@ -899,11 +898,11 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
 
             ConfiguredFeature::Fossil(
                     crate::generation::feature::features::fossil::FossilFeature {
-                        fossil_structures: fossil_structures,
-                        overlay_structures: overlay_structures,
-                        fossil_processor: fossil_processor,
-                        overlay_processor: overlay_processor,
-                        max_empty_corners_allowed: max_empty_corners_allowed,
+                        fossil_structures,
+                        overlay_structures,
+                        fossil_processor,
+                        overlay_processor,
+                        max_empty_corners_allowed,
                     }
                 )
         }
@@ -916,11 +915,11 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let can_replace_with_barrier =
                 value_to_block_predicate(&config["can_replace_with_barrier"])?;
             ConfiguredFeature::Lake(crate::generation::feature::features::lake::LakeFeature {
-                    fluid: fluid,
-                    barrier: barrier,
-                    can_place_feature: can_place_feature,
-                    can_replace_with_air_or_fluid: can_replace_with_air_or_fluid,
-                    can_replace_with_barrier: can_replace_with_barrier,
+                    fluid,
+                    barrier,
+                    can_place_feature,
+                    can_replace_with_air_or_fluid,
+                    can_replace_with_barrier,
                 })
         }
         "minecraft:huge_brown_mushroom" => {
@@ -969,20 +968,20 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
 
             ConfiguredFeature::RootSystem(crate::generation::feature::features::root_system::RootSystemFeature {
                     feature: Box::new(feature),
-                    required_vertical_space_for_tree: required_vertical_space_for_tree,
-                    level_test_distance: level_test_distance,
-                    max_level_deviation: max_level_deviation,
-                    root_radius: root_radius,
-                    root_replaceable: root_replaceable,
-                    root_state_provider: root_state_provider,
-                    root_placement_attempts: root_placement_attempts,
-                    root_column_max_height: root_column_max_height,
-                    hanging_root_radius: hanging_root_radius,
-                    hanging_roots_vertical_span: hanging_roots_vertical_span,
-                    hanging_root_state_provider: hanging_root_state_provider,
-                    hanging_root_placement_attempts: hanging_root_placement_attempts,
-                    allowed_vertical_water_for_tree: allowed_vertical_water_for_tree,
-                    allowed_tree_position: allowed_tree_position,
+                    required_vertical_space_for_tree,
+                    level_test_distance,
+                    max_level_deviation,
+                    root_radius,
+                    root_replaceable,
+                    root_state_provider,
+                    root_placement_attempts,
+                    root_column_max_height,
+                    hanging_root_radius,
+                    hanging_roots_vertical_span,
+                    hanging_root_state_provider,
+                    hanging_root_placement_attempts,
+                    allowed_vertical_water_for_tree,
+                    allowed_tree_position,
                 })
         }
         "minecraft:multiface_growth" => {
@@ -1000,30 +999,28 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
                 .unwrap_or_default();
             ConfiguredFeature::MultifaceGrowth(crate::generation::feature::features::multiface_growth::MultifaceGrowthFeature {
                     place_block,
-                    search_range: search_range,
-                    can_place_on_floor: can_place_on_floor,
-                    can_place_on_ceiling: can_place_on_ceiling,
-                    can_place_on_wall: can_place_on_wall,
-                    chance_of_spreading: chance_of_spreading,
-                    can_be_placed_on: can_be_placed_on,
+                    search_range,
+                    can_place_on_floor,
+                    can_place_on_ceiling,
+                    can_place_on_wall,
+                    chance_of_spreading,
+                    can_be_placed_on,
                 })
         }
         "minecraft:blue_ice" => {
             ConfiguredFeature::BlueIce(crate::generation::feature::features::blue_ice::BlueIceFeature {})
         }
         "minecraft:end_gateway" => {
-            let exit = if let Some(exit_arr) = config["exit"].as_array() {
+            let exit = config["exit"].as_array().map(|exit_arr| {
                 let x = exit_arr[0].as_i64().unwrap_or(0) as i32;
                 let y = exit_arr[1].as_i64().unwrap_or(0) as i32;
                 let z = exit_arr[2].as_i64().unwrap_or(0) as i32;
-                Some(pumpkin_util::math::position::BlockPos::new(x, y, z))
-            } else {
-                None
-            };
+                pumpkin_util::math::position::BlockPos::new(x, y, z)
+            });
             let exact = config["exact"].as_bool().unwrap_or(false);
             ConfiguredFeature::EndGateway(crate::generation::feature::features::end_gateway::EndGatewayFeature {
-                    exit: exit,
-                    exact: exact,
+                    exit,
+                    exact,
                 })
         }
         "minecraft:coral_tree" => {
@@ -1049,12 +1046,12 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let replaceable_blocks = value_to_block_predicate(&config["replaceable_blocks"])?;
             let planted = config["planted"].as_bool().unwrap_or(false);
             ConfiguredFeature::HugeFungus(crate::generation::feature::features::huge_fungus::HugeFungusFeature {
-                    valid_base_block: valid_base_block,
-                    stem_state: stem_state,
-                    hat_state: hat_state,
-                    decor_state: decor_state,
-                    replaceable_blocks: replaceable_blocks,
-                    planted: planted,
+                    valid_base_block,
+                    stem_state,
+                    hat_state,
+                    decor_state,
+                    replaceable_blocks,
+                    planted,
                 })
         }
         "minecraft:weeping_vines" => {
@@ -1065,9 +1062,9 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let spread_height = config["spread_height"].as_i64().unwrap_or(0) as i32;
             let max_height = config["max_height"].as_i64().unwrap_or(0) as i32;
             ConfiguredFeature::TwistingVines(crate::generation::feature::features::twisting_vines::TwistingVinesFeature {
-                    spread_width: spread_width,
-                    spread_height: spread_height,
-                    max_height: max_height,
+                    spread_width,
+                    spread_height,
+                    max_height,
                 })
         }
         "minecraft:delta_feature" => {
@@ -1076,18 +1073,18 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let size = value_to_int_provider(&config["size"])?;
             let rim_size = value_to_int_provider(&config["rim_size"])?;
             ConfiguredFeature::DeltaFeature(crate::generation::feature::features::delta_feature::DeltaFeatureFeature {
-                    contents: contents,
-                    rim: rim,
-                    size: size,
-                    rim_size: rim_size,
+                    contents,
+                    rim,
+                    size,
+                    rim_size,
                 })
         }
         "minecraft:fill_layer" => {
             let height = config["height"].as_i64().unwrap_or(0) as i32;
             let state = value_to_block_state(&config["state"])?;
             ConfiguredFeature::FillLayer(crate::generation::feature::features::fill_layer::FillLayerFeature {
-                    height: height,
-                    state: state,
+                    height,
+                    state,
                 })
         }
         "minecraft:bonus_chest" => {
@@ -1116,21 +1113,21 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
                 config["max_distance_from_center_affecting_height_bias"].as_i64().ok_or_else(|| missing("max_distance_from_center_affecting_height_bias"))? as i32;
             let placement_options = value_to_placement_options(config.get("placement_options"))?;
             ConfiguredFeature::SpeleothemCluster(SpeleothemClusterFeature {
-                    base_block: base_block,
-                    pointed_block: pointed_block,
-                    replaceable_blocks: replaceable_blocks,
-                    floor_to_ceiling_search_range: floor_to_ceiling_search_range,
-                    height: height,
-                    radius: radius,
-                    max_stalagmite_stalactite_height_diff: max_stalagmite_stalactite_height_diff,
-                    height_deviation: height_deviation,
-                    speleothem_block_layer_thickness: speleothem_block_layer_thickness,
-                    density: density,
-                    wetness: wetness,
-                    chance_of_speleothem_at_max_distance_from_center: chance_of_speleothem_at_max_distance_from_center,
-                    max_distance_from_edge_affecting_chance_of_speleothem: max_distance_from_edge_affecting_chance_of_speleothem,
-                    max_distance_from_center_affecting_height_bias: max_distance_from_center_affecting_height_bias,
-                    placement_options: placement_options,
+                    base_block,
+                    pointed_block,
+                    replaceable_blocks,
+                    floor_to_ceiling_search_range,
+                    height,
+                    radius,
+                    max_stalagmite_stalactite_height_diff,
+                    height_deviation,
+                    speleothem_block_layer_thickness,
+                    density,
+                    wetness,
+                    chance_of_speleothem_at_max_distance_from_center,
+                    max_distance_from_edge_affecting_chance_of_speleothem,
+                    max_distance_from_center_affecting_height_bias,
+                    placement_options,
                 })
         }
         "minecraft:sequence" => {
@@ -1141,7 +1138,7 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
                 .map(value_to_placed_feature_wrapper)
                 .collect::<Result<_>>()?;
             ConfiguredFeature::Sequence(crate::generation::feature::features::sequence::SequenceFeature {
-                    features: features,
+                    features,
                 })
         }
         "minecraft:stepped_column_cluster" => {
@@ -1163,14 +1160,14 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let height = value_to_int_provider(&config["height"])?;
             ConfiguredFeature::SteppedColumnCluster(
                     crate::generation::feature::features::stepped_column_cluster::SteppedColumnClusterFeature {
-                        block: block,
-                        continue_through: continue_through,
-                        can_replace: can_replace,
+                        block,
+                        continue_through,
+                        can_replace,
                         cannot_place_on,
-                        cluster_reach: cluster_reach,
-                        column_count: column_count,
-                        column_reach: column_reach,
-                        height: height,
+                        cluster_reach,
+                        column_count,
+                        column_reach,
+                        height,
                     }
                 )
         }
@@ -1191,17 +1188,17 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let min_radius_for_wind = config["min_radius_for_wind"].as_i64().ok_or_else(|| missing("min_radius_for_wind"))? as i32;
             let min_bluntness_for_wind = config["min_bluntness_for_wind"].as_f64().ok_or_else(|| missing("min_bluntness_for_wind"))? as f32;
             ConfiguredFeature::LargeSpeleothem(LargeSpeleothemFeature {
-                    base_block: base_block,
-                    replaceable_blocks: replaceable_blocks,
-                    floor_to_ceiling_search_range: floor_to_ceiling_search_range,
-                    column_radius: column_radius,
-                    height_scale: height_scale,
-                    max_column_radius_to_cave_height_ratio: max_column_radius_to_cave_height_ratio,
-                    stalactite_bluntness: stalactite_bluntness,
-                    stalagmite_bluntness: stalagmite_bluntness,
-                    wind_speed: wind_speed,
-                    min_radius_for_wind: min_radius_for_wind,
-                    min_bluntness_for_wind: min_bluntness_for_wind,
+                    base_block,
+                    replaceable_blocks,
+                    floor_to_ceiling_search_range,
+                    column_radius,
+                    height_scale,
+                    max_column_radius_to_cave_height_ratio,
+                    stalactite_bluntness,
+                    stalagmite_bluntness,
+                    wind_speed,
+                    min_radius_for_wind,
+                    min_bluntness_for_wind,
                 })
         }
         "minecraft:sculk_patch" => {
@@ -1211,11 +1208,11 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let growth_rounds = config["growth_rounds"].as_u64().ok_or_else(|| missing("growth_rounds"))? as i32;
             let spread_rounds = config["spread_rounds"].as_u64().ok_or_else(|| missing("spread_rounds"))? as i32;
             ConfiguredFeature::SculkPatch(crate::generation::feature::features::sculk_patch::SculkPatchFeature {
-                    charge_count: charge_count,
-                    amount_per_charge: amount_per_charge,
-                    spread_attempts: spread_attempts,
-                    growth_rounds: growth_rounds,
-                    spread_rounds: spread_rounds,
+                    charge_count,
+                    amount_per_charge,
+                    spread_attempts,
+                    growth_rounds,
+                    spread_rounds,
                 })
         }
         "minecraft:block_pile" => {
@@ -1228,10 +1225,10 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let targets: Vec<_> = list(&config["targets"], |t| Ok({
                             let rule = value_to_rule_test(&t["target"])?;
                             let state = value_to_block_state(&t["state"])?;
-                            OreTarget { target: rule, state: state }
+                            OreTarget { target: rule, state }
                         }))?;
             ConfiguredFeature::ReplaceSingleBlock(crate::generation::feature::features::replace_single_block::ReplaceSingleBlockFeature {
-                    targets: targets,
+                    targets,
                 })
         }
         "minecraft:void_start_platform" => {
@@ -1243,14 +1240,13 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
         "minecraft:overlay" => {
             let features_arr = config["features"]
                 .as_array()
-                .map(|a| a.as_slice())
-                .unwrap_or(&[]);
+                .map_or(&[][..], std::vec::Vec::as_slice);
             let features: Vec<_> = features_arr
                 .iter()
                 .map(value_to_placed_feature_wrapper)
                 .collect::<Result<_>>()?;
             ConfiguredFeature::Overlay(crate::generation::feature::features::overlay::OverlayFeature {
-                    features: features,
+                    features,
                 })
         }
         "minecraft:random_neighbor_spread" => {
@@ -1261,12 +1257,12 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let xz_offset = value_to_int_provider(&config["xz_offset"])?;
             let y_offset = value_to_int_provider(&config["y_offset"])?;
             ConfiguredFeature::RandomNeighborSpread(crate::generation::feature::features::random_neighbor_spread::RandomNeighborSpreadFeature {
-                    block: block,
-                    accepted_neighbors: accepted_neighbors,
-                    can_replace: can_replace,
-                    attempts: attempts,
-                    xz_offset: xz_offset,
-                    y_offset: y_offset,
+                    block,
+                    accepted_neighbors,
+                    can_replace,
+                    attempts,
+                    xz_offset,
+                    y_offset,
                 })
         }
         "minecraft:single_block_pillar" => {
@@ -1287,11 +1283,11 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
                     None
                 };
             ConfiguredFeature::SingleBlockPillar(crate::generation::feature::features::single_block_pillar::SingleBlockPillarFeature {
-                    block: block,
-                    can_replace: can_replace,
-                    direction: direction,
-                    chance_to_continue: chance_to_continue,
-                    cap_feature: cap_feature,
+                    block,
+                    can_replace,
+                    direction,
+                    chance_to_continue,
+                    cap_feature,
                 })
         }
         "minecraft:projected_random_patchy_square" => {
@@ -1301,10 +1297,10 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let max_projection_height =
                 config["max_projection_height"].as_i64().unwrap_or(0) as i32;
             ConfiguredFeature::ProjectedRandomPatchySquare(crate::generation::feature::features::projected_random_patchy_square::ProjectedRandomPatchySquareFeature {
-                    block: block,
-                    project_through: project_through,
-                    size: size,
-                    max_projection_height: max_projection_height,
+                    block,
+                    project_through,
+                    size,
+                    max_projection_height,
                 })
         }
         "minecraft:template" => {
@@ -1354,8 +1350,8 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
                 }
             };
             ConfiguredFeature::Template(crate::generation::feature::features::template::TemplateFeature {
-                    templates: templates,
-                    processors: processors,
+                    templates,
+                    processors,
                 })
         }
         "minecraft:crevasse" => {
@@ -1383,20 +1379,20 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
             let carvable_blocks = value_to_block_predicate(&config["carvable_blocks"])?;
             let acceptable_barrier = value_to_block_predicate(&config["acceptable_barrier"])?;
             ConfiguredFeature::Crevasse(crate::generation::feature::features::crevasse::CrevasseFeature {
-                    max_width: max_width,
-                    max_length: max_length,
-                    min_footprint: min_footprint,
-                    cursor_surface_search_range: cursor_surface_search_range,
-                    column_surface_search_range: column_surface_search_range,
-                    twistiness: twistiness,
-                    tapering: tapering,
-                    turn_factor: turn_factor,
-                    carve_depth: carve_depth,
-                    fill_depth: fill_depth,
-                    surface_block: surface_block,
-                    fill_block: fill_block,
-                    carvable_blocks: carvable_blocks,
-                    acceptable_barrier: acceptable_barrier,
+                    max_width,
+                    max_length,
+                    min_footprint,
+                    cursor_surface_search_range,
+                    column_surface_search_range,
+                    twistiness,
+                    tapering,
+                    turn_factor,
+                    carve_depth,
+                    fill_depth,
+                    surface_block,
+                    fill_block,
+                    carvable_blocks,
+                    acceptable_barrier,
                 })
         }
         other => {
@@ -1443,6 +1439,7 @@ fn fluid_legacy_block(fluid: &Value) -> Result<Value> {
     Ok(serde_json::json!({ "id": fluid["id"], "properties": { "level": level.to_string() } }))
 }
 
+#[expect(clippy::too_many_lines)]
 fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
     Ok({
         // 26.4 names shared providers in the `worldgen/block_state_provider` registry.
@@ -1456,7 +1453,7 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
         if v.get("type").is_none() && (v.get("id").is_some() || v.get("Name").is_some()) {
             let state = value_to_block_state(v)?;
             return Ok(BlockStateProvider::Simple(SimpleStateProvider {
-                state: state,
+                state,
             }));
         }
         let type_str = v["type"].as_str().unwrap_or("");
@@ -1467,7 +1464,7 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                 } else {
                     value_to_block_state(&v["state"])?
                 };
-                BlockStateProvider::Simple(SimpleStateProvider { state: state })
+                BlockStateProvider::Simple(SimpleStateProvider { state })
             }
             "minecraft:weighted_state_provider" | "minecraft:weighted" => {
                 let entries: Vec<_> = list(&v["entries"], |e| {
@@ -1475,12 +1472,12 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                         let data = value_to_block_state(&e["data"])?;
                         let weight = e["weight"].as_i64().unwrap_or(1) as i32;
                         Weighted {
-                            data: data,
-                            weight: weight,
+                            data,
+                            weight,
                         }
                     })
                 })?;
-                BlockStateProvider::Weighted(WeightedBlockStateProvider { entries: entries })
+                BlockStateProvider::Weighted(WeightedBlockStateProvider { entries })
             }
             "minecraft:rotated_block_provider" | "minecraft:rotated" => {
                 let state = value_to_block_state_provider(&v["state"])?;
@@ -1492,19 +1489,19 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                 };
                 BlockStateProvider::Rotated(RotatedBlockStateProvider {
                     state: Box::new(state),
-                    direction: direction,
+                    direction,
                 })
             }
             "minecraft:random_block" => {
                 let blocks = value_to_block_list(&v["blocks"])?;
-                BlockStateProvider::RandomBlock(RandomBlockStateProvider { blocks: blocks })
+                BlockStateProvider::RandomBlock(RandomBlockStateProvider { blocks })
             }
             "minecraft:noise_provider" | "minecraft:noise" => {
                 let base = value_to_noise_base(v)?;
                 let states: Vec<_> = list(&v["states"], value_to_block_state)?;
                 BlockStateProvider::NoiseProvider(NoiseBlockStateProvider {
-                    base: base,
-                    states: states,
+                    base,
+                    states,
                 })
             }
             "minecraft:dual_noise_provider" | "minecraft:dual_noise" => {
@@ -1512,7 +1509,7 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                 let states: Vec<_> = list(&v["states"], value_to_block_state)?;
                 let base_noise_provider = NoiseBlockStateProvider {
                     base: base_provider,
-                    states: states,
+                    states,
                 };
                 let v0 = v["variety"][0].as_u64().unwrap_or(2) as u32;
                 let v1 = v["variety"][1].as_u64().unwrap_or(4) as u32;
@@ -1521,8 +1518,8 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                 BlockStateProvider::DualNoise(DualNoiseBlockStateProvider {
                     base: base_noise_provider,
                     variety: [v0, v1],
-                    slow_noise: slow_noise,
-                    slow_scale: slow_scale,
+                    slow_noise,
+                    slow_scale,
                 })
             }
             "minecraft:noise_threshold_provider" | "minecraft:noise_threshold" => {
@@ -1533,9 +1530,9 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                 let low: Vec<_> = list(&v["low_states"], value_to_block_state)?;
                 let high: Vec<_> = list(&v["high_states"], value_to_block_state)?;
                 BlockStateProvider::NoiseThreshold(NoiseThresholdBlockStateProvider {
-                    base: base,
-                    threshold: threshold,
-                    high_chance: high_chance,
+                    base,
+                    threshold,
+                    high_chance,
                     default_state: default,
                     low_states: low,
                     high_states: high,
@@ -1554,11 +1551,11 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                 })
             }
             "minecraft:rule_based_state_provider" | "minecraft:rule_based" => {
-                let fallback = if !v["fallback"].is_null() {
+                let fallback = if v["fallback"].is_null() {
+                    None
+                } else {
                     let provider = value_to_block_state_provider(&v["fallback"])?;
                     Some(Box::new(provider))
-                } else {
-                    None
                 };
 
                 let rules: Vec<_> = list(&v["rules"], |rule| {
@@ -1566,14 +1563,14 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                         let if_true = value_to_block_predicate(&rule["if_true"])?;
                         let then = value_to_block_state_provider(&rule["then"])?;
                         BlockStateRule {
-                            if_true: if_true,
-                            then: then,
+                            if_true,
+                            then,
                         }
                     })
                 })?;
                 BlockStateProvider::Rule(RuleBasedBlockStateProvider {
-                    fallback: fallback,
-                    rules: rules,
+                    fallback,
+                    rules,
                 })
             }
             _ => {
@@ -1592,13 +1589,14 @@ fn value_to_noise_base(v: &Value) -> Result<NoiseBlockStateProviderBase> {
         let noise = value_to_dpnp(&v["noise"])?;
         let scale = v["scale"].as_f64().unwrap_or(1.0) as f32;
         NoiseBlockStateProviderBase {
-            seed: seed,
-            noise: noise,
-            scale: scale,
+            seed,
+            noise,
+            scale,
         }
     })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
 fn value_to_dpnp(v: &Value) -> Result<DoublePerlinNoiseParametersCodec> {
     let first_octave = v["firstOctave"]
         .as_i64()
@@ -1716,6 +1714,7 @@ fn value_to_rule_test(v: &Value) -> Result<RuleTest> {
     })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
 fn value_to_block_wrapper(v: &Value) -> Result<BlockWrapper> {
     Ok(match v {
         Value::String(s) => BlockWrapper::Single(s.clone()),
@@ -1750,14 +1749,14 @@ fn value_to_tree_feature(config: &Value) -> Result<TreeFeature> {
         };
         TreeFeature {
             trunk_provider: trunk,
-            trunk_placer: trunk_placer,
+            trunk_placer,
             foliage_provider: foliage,
-            foliage_placer: foliage_placer,
+            foliage_placer,
             minimum_size: min_size,
-            ignore_vines: ignore_vines,
-            below_trunk_provider: below_trunk_provider,
-            decorators: decorators,
-            root_placer: root_placer,
+            ignore_vines,
+            below_trunk_provider,
+            decorators,
+            root_placer,
         }
     })
 }
@@ -1790,16 +1789,16 @@ fn value_to_root_placer(v: &Value) -> Result<RootPlacer> {
                 let max_root_length = mrp["max_root_length"].as_i64().unwrap_or(15) as i32;
                 let random_skew_chance = mrp["random_skew_chance"].as_f64().unwrap_or(0.0) as f32;
                 RootPlacer::Mangrove(MangroveRootPlacer {
-                    trunk_offset_y: trunk_offset_y,
-                    root_provider: root_provider,
+                    trunk_offset_y,
+                    root_provider,
                     above_root_placement: above,
                     mangrove_root_placement: MangroveRootPlacement {
-                        can_grow_through: can_grow_through,
-                        muddy_roots_in: muddy_roots_in,
-                        muddy_roots_provider: muddy_roots_provider,
-                        max_root_width: max_root_width,
-                        max_root_length: max_root_length,
-                        random_skew_chance: random_skew_chance,
+                        can_grow_through,
+                        muddy_roots_in,
+                        muddy_roots_provider,
+                        max_root_width,
+                        max_root_length,
+                        random_skew_chance,
                     },
                 })
             }
@@ -1833,7 +1832,7 @@ fn value_to_trunk_placer(v: &Value) -> Result<TrunkPlacer> {
         let type_str = v["type"].as_str().unwrap_or("");
         let trunk_type = match type_str {
             "minecraft:straight_trunk_placer" => match v.get("trunk_width") {
-                Some(width) if *width != Value::from(1) => {
+                Some(width) if width.as_i64() != Some(1) => {
                     TrunkType::StraightWide(value_to_int_provider(width)?)
                 }
                 _ => TrunkType::Straight(StraightTrunkPlacer),
@@ -1859,10 +1858,10 @@ fn value_to_trunk_placer(v: &Value) -> Result<TrunkPlacer> {
                 let extra_branch_length = value_to_int_provider(&v["extra_branch_length"])?;
                 let can_grow_through = value_to_block_list(&v["can_grow_through"])?;
                 TrunkType::UpwardsBranching(UpwardsBranchingTrunkPlacer {
-                    extra_branch_steps: extra_branch_steps,
-                    place_branch_per_log_probability: place_branch_per_log_probability,
-                    extra_branch_length: extra_branch_length,
-                    can_grow_through: can_grow_through,
+                    extra_branch_steps,
+                    place_branch_per_log_probability,
+                    extra_branch_length,
+                    can_grow_through,
                 })
             }
             "minecraft:cherry_trunk_placer" => {
@@ -1909,10 +1908,6 @@ fn value_to_foliage_placer(v: &Value) -> Result<FoliagePlacer> {
         let offset = value_to_int_provider(&v["offset"])?;
         let type_str = v["type"].as_str().unwrap_or("");
         let foliage_type = match type_str {
-            "minecraft:blob_foliage_placer" => {
-                let h = v["height"].as_i64().unwrap_or(3) as i32;
-                FoliageType::Blob(BlobFoliagePlacer { height: h })
-            }
             "minecraft:spruce_foliage_placer" => {
                 let th = value_to_int_provider(&v["trunk_height"])?;
                 FoliageType::Spruce(SpruceFoliagePlacer { trunk_height: th })
@@ -1965,31 +1960,31 @@ fn value_to_foliage_placer(v: &Value) -> Result<FoliagePlacer> {
                 let height = value_to_int_provider(&v["height"])?;
                 let side_hole_chance = v["side_hole_chance"].as_f64().unwrap_or(0.0) as f32;
                 FoliageType::Poplar(PoplarFoliagePlacer {
-                    height: height,
-                    side_hole_chance: side_hole_chance,
+                    height,
+                    side_hole_chance,
                 })
             }
+            // `minecraft:blob_foliage_placer`, and the fallback for unknown placers.
             _ => {
                 let h = v["height"].as_i64().unwrap_or(3) as i32;
                 FoliageType::Blob(BlobFoliagePlacer { height: h })
             }
         };
         FoliagePlacer {
-            radius: radius,
-            offset: offset,
+            radius,
+            offset,
             r#type: foliage_type,
         }
     })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
 fn value_to_feature_size(v: &Value) -> Result<FeatureSize> {
     Ok({
-        let min_clipped = if v["min_clipped_height"].is_number() {
-            let val = v["min_clipped_height"].as_u64().unwrap_or(0) as u8;
-            Some(val)
-        } else {
-            None
-        };
+        let min_clipped = v["min_clipped_height"].is_number().then(|| {
+            
+            v["min_clipped_height"].as_u64().unwrap_or(0) as u8
+        });
         let type_str = v["type"].as_str().unwrap_or("");
         let size_type = match type_str {
             "minecraft:two_layers_feature_size" => {
@@ -1997,7 +1992,7 @@ fn value_to_feature_size(v: &Value) -> Result<FeatureSize> {
                 let lower = v["lower_size"].as_u64().unwrap_or(0) as u8;
                 let upper = v["upper_size"].as_u64().unwrap_or(1) as u8;
                 FeatureSizeType::TwoLayersFeatureSize(TwoLayersFeatureSize {
-                    limit: limit,
+                    limit,
                     lower_size: lower,
                     upper_size: upper,
                 })
@@ -2009,8 +2004,8 @@ fn value_to_feature_size(v: &Value) -> Result<FeatureSize> {
                 let middle = v["middle_size"].as_u64().unwrap_or(1) as u8;
                 let upper = v["upper_size"].as_u64().unwrap_or(1) as u8;
                 FeatureSizeType::ThreeLayersFeatureSize(ThreeLayersFeatureSize {
-                    limit: limit,
-                    upper_limit: upper_limit,
+                    limit,
+                    upper_limit,
                     lower_size: lower,
                     middle_size: middle,
                     upper_size: upper,
@@ -2048,7 +2043,7 @@ fn value_to_tree_decorator(v: &Value) -> Result<Option<TreeDecorator>> {
             }
             "minecraft:alter_ground" => {
                 let provider = value_to_block_state_provider(&v["provider"])?;
-                TreeDecorator::AlterGround(AlterGroundTreeDecorator { provider: provider })
+                TreeDecorator::AlterGround(AlterGroundTreeDecorator { provider })
             }
             "minecraft:attached_to_logs" => {
                 let prob = v["probability"].as_f64().unwrap_or(0.0) as f32;
@@ -2087,10 +2082,10 @@ fn value_to_tree_decorator(v: &Value) -> Result<Option<TreeDecorator>> {
                     .unwrap_or_default();
                 TreeDecorator::AttachedToLeaves(AttachedToLeavesTreeDecorator {
                     probability: prob,
-                    exclusion_radius_xz: exclusion_radius_xz,
-                    exclusion_radius_y: exclusion_radius_y,
+                    exclusion_radius_xz,
+                    exclusion_radius_y,
                     block_provider: bp,
-                    required_empty_blocks: required_empty_blocks,
+                    required_empty_blocks,
                     directions: dirs,
                 })
             }
@@ -2100,9 +2095,9 @@ fn value_to_tree_decorator(v: &Value) -> Result<Option<TreeDecorator>> {
                 let height = v["height"].as_i64().unwrap_or(1) as i32;
                 let bsp = value_to_block_state_provider(&v["block_state_provider"])?;
                 TreeDecorator::PlaceOnGround(PlaceOnGroundTreeDecorator {
-                    tries: tries,
-                    radius: radius,
-                    height: height,
+                    tries,
+                    radius,
+                    height,
                     block_state_provider: bsp,
                 })
             }
@@ -2115,9 +2110,9 @@ fn value_to_tree_decorator(v: &Value) -> Result<Option<TreeDecorator>> {
                 let trunk_probability = v["trunk_probability"].as_f64().unwrap_or(0.0) as f32;
                 let ground_probability = v["ground_probability"].as_f64().unwrap_or(0.0) as f32;
                 TreeDecorator::PaleMoss(PaleMossTreeDecorator {
-                    leaves_probability: leaves_probability,
-                    trunk_probability: trunk_probability,
-                    ground_probability: ground_probability,
+                    leaves_probability,
+                    trunk_probability,
+                    ground_probability,
                 })
             }
             "minecraft:shelf_mushroom" => {
@@ -2137,15 +2132,14 @@ fn value_to_inline_placed_feature(v: &Value) -> Result<PlacedFeature> {
         let feature = value_to_feature_ref(&v["feature"])?;
         let placement_arr = v["placement"]
             .as_array()
-            .map(|a| a.as_slice())
-            .unwrap_or(&[]);
+            .map_or(&[][..], std::vec::Vec::as_slice);
         let placement: Vec<_> = placement_arr
             .iter()
             .map(value_to_placement_modifier_cf)
             .collect::<Result<_>>()?;
         PlacedFeature {
-            feature: feature,
-            placement: placement,
+            feature,
+            placement,
         }
     })
 }
@@ -2168,6 +2162,7 @@ fn value_to_feature_ref(v: &Value) -> Result<Feature> {
     }
 }
 
+#[expect(clippy::too_many_lines)]
 fn value_to_placement_modifier_cf(v: &Value) -> Result<PlacementModifier> {
     Ok({
         let type_str = v["type"].as_str().unwrap_or("");
@@ -2258,7 +2253,7 @@ fn value_to_placement_modifier_cf(v: &Value) -> Result<PlacementModifier> {
                 let x = value_to_int_provider(&v["x"])?;
                 let y = value_to_int_provider(&v["y"])?;
                 let z = value_to_int_provider(&v["z"])?;
-                PlacementModifier::Offset(OffsetPlacementModifier { x: x, y: y, z: z })
+                PlacementModifier::Offset(OffsetPlacementModifier { x, y, z })
             }
             "minecraft:noise_based_count" => {
                 let r = v["noise_to_count_ratio"].as_i64().unwrap_or(0) as i32;
@@ -2308,15 +2303,14 @@ fn value_to_placed_feature(v: &Value) -> Result<PlacedFeature> {
         let feature = value_to_feature(&v["feature"])?;
         let placement_arr = v["placement"]
             .as_array()
-            .map(|a| a.as_slice())
-            .unwrap_or(&[]);
+            .map_or(&[][..], std::vec::Vec::as_slice);
         let placement: Vec<_> = placement_arr
             .iter()
             .map(value_to_placement_modifier)
             .collect::<Result<_>>()?;
         PlacedFeature {
-            feature: feature,
-            placement: placement,
+            feature,
+            placement,
         }
     })
 }
@@ -2325,6 +2319,7 @@ fn value_to_feature(v: &Value) -> Result<Feature> {
     value_to_feature_ref(v)
 }
 
+#[expect(clippy::too_many_lines)]
 fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
     Ok({
         let type_str = v["type"].as_str().unwrap_or("");
@@ -2347,26 +2342,26 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
                         .ok_or_else(|| missing("heightmap"))?,
                 )?;
                 PlacementModifier::Heightmap(HeightmapPlacementModifier {
-                    heightmap: heightmap,
+                    heightmap,
                 })
             }
             "minecraft:height_range" => {
                 let height = value_to_height_provider(&v["height"])?;
-                PlacementModifier::HeightRange(HeightRangePlacementModifier { height: height })
+                PlacementModifier::HeightRange(HeightRangePlacementModifier { height })
             }
             "minecraft:count" => {
                 let count = value_to_int_provider(&v["count"])?;
-                PlacementModifier::Count(CountPlacementModifier { count: count })
+                PlacementModifier::Count(CountPlacementModifier { count })
             }
             "minecraft:count_on_every_layer" => {
                 let count = value_to_int_provider(&v["count"])?;
                 PlacementModifier::CountOnEveryLayer(CountOnEveryLayerPlacementModifier {
-                    count: count,
+                    count,
                 })
             }
             "minecraft:rarity_filter" => {
                 let chance = v["chance"].as_u64().unwrap_or(1) as u32;
-                PlacementModifier::RarityFilter(RarityFilterPlacementModifier { chance: chance })
+                PlacementModifier::RarityFilter(RarityFilterPlacementModifier { chance })
             }
             "minecraft:random_chance" => {
                 let chance = v["chance"]
@@ -2375,7 +2370,7 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
                     as f32;
                 PlacementModifier::RandomChance(
                     crate::generation::feature::placed_features::RandomChancePlacementModifier {
-                        chance: chance,
+                        chance,
                     },
                 )
             }
@@ -2396,17 +2391,17 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
                 let include_interior = v["include_interior"].as_bool().unwrap_or(true);
                 PlacementModifier::Cuboid(
                     crate::generation::feature::placed_features::CuboidPlacementModifier {
-                        xz_size: xz_size,
-                        y_size: y_size,
-                        include_edges: include_edges,
-                        include_interior: include_interior,
+                        xz_size,
+                        y_size,
+                        include_edges,
+                        include_interior,
                     },
                 )
             }
             "minecraft:block_predicate_filter" => {
                 let predicate = value_to_block_predicate(&v["predicate"])?;
                 PlacementModifier::BlockPredicateFilter(BlockFilterPlacementModifier {
-                    predicate: predicate,
+                    predicate,
                 })
             }
             "minecraft:surface_relative_threshold_filter" => {
@@ -2416,7 +2411,7 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
                 let max_inc = value_to_option_i32(&v["max_inclusive"])?;
                 PlacementModifier::SurfaceRelativeThresholdFilter(
                     SurfaceThresholdFilterPlacementModifier {
-                        heightmap: heightmap,
+                        heightmap,
                         min_inclusive: min_inc,
                         max_inclusive: max_inc,
                     },
@@ -2436,8 +2431,8 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
                 let offset = v["noise_offset"].as_f64().unwrap_or(0.0);
                 PlacementModifier::NoiseBasedCount(NoiseBasedCountPlacementModifier {
                     to_count_ratio: ratio,
-                    factor: factor,
-                    offset: offset,
+                    factor,
+                    offset,
                 })
             }
             "minecraft:noise_threshold_count" => {
@@ -2487,7 +2482,7 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
                 let x = value_to_int_provider(&v["x"])?;
                 let y = value_to_int_provider(&v["y"])?;
                 let z = value_to_int_provider(&v["z"])?;
-                PlacementModifier::Offset(OffsetPlacementModifier { x: x, y: y, z: z })
+                PlacementModifier::Offset(OffsetPlacementModifier { x, y, z })
             }
             other => {
                 let msg = format!("unknown placement modifier: {other}");
@@ -2497,6 +2492,7 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
     })
 }
 
+#[expect(clippy::too_many_lines)]
 fn value_to_block_predicate(v: &Value) -> Result<BlockPredicate> {
     Ok({
         // Handle bare string values: "#minecraft:some_tag" is a block-tag predicate,
@@ -2535,8 +2531,8 @@ fn value_to_block_predicate(v: &Value) -> Result<BlockPredicate> {
                 let predicate = value_to_block_predicate(&v["match"])?;
                 BlockPredicate::VolumeMatch(
                     crate::generation::block_predicate::VolumeMatchBlockPredicate {
-                        min: min,
-                        max: max,
+                        min,
+                        max,
                         predicate: Box::new(predicate),
                     },
                 )
@@ -2545,15 +2541,15 @@ fn value_to_block_predicate(v: &Value) -> Result<BlockPredicate> {
                 let offset = value_to_offset_predicate(&v["offset"])?;
                 let blocks = value_to_matching_blocks_wrapper(&v["blocks"])?;
                 BlockPredicate::MatchingBlocks(MatchingBlocksBlockPredicate {
-                    offset: offset,
-                    blocks: blocks,
+                    offset,
+                    blocks,
                 })
             }
             "minecraft:matching_block_tag" => {
                 let offset = value_to_offset_predicate(&v["offset"])?;
                 let tag = v["tag"].as_str().unwrap_or("");
                 BlockPredicate::MatchingBlockTag(MatchingBlockTagPredicate {
-                    offset: offset,
+                    offset,
                     tag: block_tag(tag)?,
                 })
             }
@@ -2576,33 +2572,33 @@ fn value_to_block_predicate(v: &Value) -> Result<BlockPredicate> {
                     }
                 };
                 BlockPredicate::MatchingFluids(MatchingFluidsBlockPredicate {
-                    offset: offset,
-                    fluids: fluids,
-                    source: source,
+                    offset,
+                    fluids,
+                    source,
                 })
             }
             "minecraft:has_sturdy_face" => {
                 let offset = value_to_offset_predicate(&v["offset"])?;
                 let dir = value_to_block_direction(v["direction"].as_str().unwrap_or("down"))?;
                 BlockPredicate::HasSturdyFace(HasSturdyFacePredicate {
-                    offset: offset,
+                    offset,
                     direction: dir,
                 })
             }
             "minecraft:solid" => {
                 let offset = value_to_offset_predicate(&v["offset"])?;
-                BlockPredicate::Solid(SolidBlockPredicate { offset: offset })
+                BlockPredicate::Solid(SolidBlockPredicate { offset })
             }
             "minecraft:replaceable" => {
                 let offset = value_to_offset_predicate(&v["offset"])?;
-                BlockPredicate::Replaceable(ReplaceableBlockPredicate { offset: offset })
+                BlockPredicate::Replaceable(ReplaceableBlockPredicate { offset })
             }
             "minecraft:would_survive" => {
                 let offset = value_to_offset_predicate(&v["offset"])?;
                 let state = value_to_block_state_codec(&v["state"])?;
                 BlockPredicate::WouldSurvive(WouldSurviveBlockPredicate {
-                    offset: offset,
-                    state: state,
+                    offset,
+                    state,
                 })
             }
             "minecraft:inside_world_bounds" => {
@@ -2616,19 +2612,19 @@ fn value_to_block_predicate(v: &Value) -> Result<BlockPredicate> {
                     Vector3::new(0, 0, 0)
                 };
                 BlockPredicate::InsideWorldBounds(InsideWorldBoundsBlockPredicate {
-                    offset: offset,
+                    offset,
                 })
             }
             "minecraft:any_of" => {
                 let predicates: Vec<_> = list(&v["predicates"], value_to_block_predicate)?;
                 BlockPredicate::AnyOf(AnyOfBlockPredicate {
-                    predicates: predicates,
+                    predicates,
                 })
             }
             "minecraft:all_of" => {
                 let predicates: Vec<_> = list(&v["predicates"], value_to_block_predicate)?;
                 BlockPredicate::AllOf(AllOfBlockPredicate {
-                    predicates: predicates,
+                    predicates,
                 })
             }
             "minecraft:not" => {
@@ -2680,7 +2676,7 @@ fn value_to_height_provider(v: &Value) -> Result<HeightProvider> {
                 HeightProvider::Trapezoid(TrapezoidHeightProvider {
                     min_inclusive: min,
                     max_inclusive: max,
-                    plateau: plateau,
+                    plateau,
                 })
             }
             "minecraft:very_biased_to_bottom" => {
@@ -2695,7 +2691,7 @@ fn value_to_height_provider(v: &Value) -> Result<HeightProvider> {
                 HeightProvider::VeryBiasedToBottom(VeryBiasedToBottomHeightProvider {
                     min_inclusive: min,
                     max_inclusive: max,
-                    inner: inner,
+                    inner,
                 })
             }
             "minecraft:constant" => {
@@ -2715,6 +2711,11 @@ fn value_to_height_provider(v: &Value) -> Result<HeightProvider> {
     })
 }
 
+#[expect(
+    clippy::unnecessary_wraps,
+    clippy::option_if_let_else,
+    reason = "every value_to_* reader returns Result; the key chain reads like the codec"
+)]
 pub(super) fn value_to_y_offset(v: &Value) -> Result<YOffset> {
     Ok({
         if let Some(abs) = v.get("absolute") {
@@ -2789,7 +2790,7 @@ pub(super) fn value_to_int_provider(v: &Value) -> Result<IntProvider> {
                         IntProvider::Object(NormalIntProvider::Trapezoid(TrapezoidIntProvider {
                             min_inclusive: min,
                             max_inclusive: max,
-                            plateau: plateau,
+                            plateau,
                         }))
                     }
                     "minecraft:clamped_normal" => {
@@ -2799,7 +2800,7 @@ pub(super) fn value_to_int_provider(v: &Value) -> Result<IntProvider> {
                         let max = v["max_inclusive"].as_i64().unwrap_or(0) as i32;
                         IntProvider::Object(NormalIntProvider::ClampedNormal(
                             ClampedNormalIntProvider {
-                                mean: mean,
+                                mean,
                                 deviation: dev,
                                 min_inclusive: min,
                                 max_inclusive: max,
@@ -2812,8 +2813,8 @@ pub(super) fn value_to_int_provider(v: &Value) -> Result<IntProvider> {
                                 let data = value_to_int_provider(&e["data"])?;
                                 let weight = e["weight"].as_i64().unwrap_or(1) as i32;
                                 WeightedEntry {
-                                    data: data,
-                                    weight: weight,
+                                    data,
+                                    weight,
                                 }
                             })
                         })?;
@@ -2825,16 +2826,14 @@ pub(super) fn value_to_int_provider(v: &Value) -> Result<IntProvider> {
                     }
                     _ => {
                         return Err(format!(
-                            "Unknown Int Provider, Seems like Mojang added a new one: {:?}",
-                            v
+                            "Unknown Int Provider, Seems like Mojang added a new one: {v:?}"
                         ));
                     }
                 }
             }
             _ => {
                 return Err(format!(
-                    "Unknown Int Provider, Seems like Mojang added a new one: {:?}",
-                    v
+                    "Unknown Int Provider, Seems like Mojang added a new one: {v:?}"
                 ));
             }
         }
@@ -2879,8 +2878,7 @@ pub(super) fn value_to_float_provider(v: &Value) -> Result<FloatProvider> {
                 }
                 _ => {
                     return Err(format!(
-                        "Unknown Float Provider, Seems like Mojang added a new one: {:?}",
-                        v
+                        "Unknown Float Provider, Seems like Mojang added a new one: {v:?}"
                     ));
                 }
             }
@@ -2897,7 +2895,7 @@ fn value_to_height_map(s: &str) -> Result<HeightMap> {
             "OCEAN_FLOOR" => HeightMap::OceanFloor,
             "MOTION_BLOCKING" => HeightMap::MotionBlocking,
             "MOTION_BLOCKING_NO_LEAVES" => HeightMap::MotionBlockingNoLeaves,
-            _ => return Err(format!("Unknown Height map")),
+            _ => return Err("Unknown Height map".to_string()),
         }
     })
 }
@@ -2911,14 +2909,15 @@ fn value_to_block_direction(s: &str) -> Result<BlockDirection> {
             "south" => BlockDirection::South,
             "west" => BlockDirection::West,
             "east" => BlockDirection::East,
-            _ => return Err(format!("Unknown Block direction")),
+            _ => return Err("Unknown Block direction".to_string()),
         }
     })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
 fn value_to_offset_predicate(v: &Value) -> Result<OffsetBlocksBlockPredicate> {
     Ok({
-        if v.is_null() || v.is_object() && v.as_object().is_none_or(|o| o.is_empty()) {
+        if v.is_null() || v.is_object() && v.as_object().is_none_or(serde_json::Map::is_empty) {
             OffsetBlocksBlockPredicate { offset: None }
         } else if v.is_array() {
             let x = v[0].as_i64().unwrap_or(0) as i32;
@@ -2933,6 +2932,7 @@ fn value_to_offset_predicate(v: &Value) -> Result<OffsetBlocksBlockPredicate> {
     })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
 fn value_to_matching_blocks_wrapper(v: &Value) -> Result<MatchingBlocksWrapper> {
     Ok(match v {
         Value::String(s) => MatchingBlocksWrapper::Single(s.clone()),
@@ -2988,6 +2988,7 @@ fn value_to_block_state(v: &Value) -> Result<&'static BlockState> {
     })
 }
 
+#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
 fn value_to_option_i32(v: &Value) -> Result<Option<i32>> {
     Ok({
         if v.is_null() {

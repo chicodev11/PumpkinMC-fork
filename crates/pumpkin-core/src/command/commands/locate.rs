@@ -264,7 +264,7 @@ pub fn locate_structure(
             structures: scans
                 .iter()
                 .flat_map(|(_, keys)| keys.iter())
-                .map(|key| key.full_name())
+                .map(pumpkin_data::structures::StructureKeys::full_name)
                 .collect(),
             radius: search_radius,
             find_unexplored: false,
