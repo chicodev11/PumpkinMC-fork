@@ -29,6 +29,7 @@ impl OverlayFeature {
             let (target_feature_name, placed_feature) = match feature_wrapper {
                 PlacedFeatureWrapper::Named(name) => (*name, PLACED_FEATURES.get(name)),
                 PlacedFeatureWrapper::Direct(feature) => (feature_name, Some(feature)),
+                PlacedFeatureWrapper::Dynamic(feature) => (feature_name, Some(*feature)),
             };
             if let Some(placed_feature) = placed_feature {
                 placed_any |= placed_feature.generate(

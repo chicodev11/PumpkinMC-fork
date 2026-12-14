@@ -18,13 +18,25 @@ use crate::world::WorldPortalExt;
 
 use super::configured_features::{CONFIGURED_FEATURES, ConfiguredFeature};
 
-pub static PLACED_FEATURES: LazyLock<
-    HashMap<pumpkin_data::placed_feature::PlacedFeature, PlacedFeature>,
-> = LazyLock::new(build_placed_features);
+/// Vanilla's placed features, with the ones a data pack redefines in their place.
+pub static PLACED_FEATURES: PlacedFeatures = PlacedFeatures(LazyLock::new(build_placed_features));
+
+pub struct PlacedFeatures(
+    LazyLock<HashMap<pumpkin_data::placed_feature::PlacedFeature, PlacedFeature>>,
+);
+
+impl PlacedFeatures {
+    #[must_use]
+    pub fn get(&self, key: &pumpkin_data::placed_feature::PlacedFeature) -> Option<&PlacedFeature> {
+        crate::generation::datapack::feature::placed_override(*key).or_else(|| self.0.get(key))
+    }
+}
 
 pub enum PlacedFeatureWrapper {
     Direct(PlacedFeature),
     Named(pumpkin_data::placed_feature::PlacedFeature),
+    /// A placed feature only a data pack defines.
+    Dynamic(&'static PlacedFeature),
 }
 
 impl PlacedFeatureWrapper {
@@ -33,6 +45,7 @@ impl PlacedFeatureWrapper {
         match self {
             Self::Named(name) => PLACED_FEATURES.get(name),
             Self::Direct(feature) => Some(feature),
+            Self::Dynamic(feature) => Some(feature),
         }
     }
 }
@@ -46,6 +59,8 @@ pub struct PlacedFeature {
 pub enum Feature {
     Named(pumpkin_data::configured_feature::ConfiguredFeature),
     Inlined(Box<ConfiguredFeature>),
+    /// A configured feature only a data pack defines.
+    Dynamic(&'static ConfiguredFeature),
 }
 
 impl PlacedFeature {
@@ -63,6 +78,7 @@ impl PlacedFeature {
         let feature = match &self.feature {
             Feature::Named(name) => CONFIGURED_FEATURES.get(name),
             Feature::Inlined(feature) => Some(feature.as_ref()),
+            Feature::Dynamic(feature) => Some(*feature),
         };
 
         generate_with_modifiers(

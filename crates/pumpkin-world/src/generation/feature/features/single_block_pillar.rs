@@ -50,6 +50,7 @@ impl SingleBlockPillarFeature {
             let (cap_feature_name, placed_feature) = match cap {
                 PlacedFeatureWrapper::Named(name) => (*name, PLACED_FEATURES.get(name)),
                 PlacedFeatureWrapper::Direct(feature) => (feature_name, Some(feature)),
+                PlacedFeatureWrapper::Dynamic(feature) => (feature_name, Some(*feature)),
             };
             if let Some(feature) = placed_feature {
                 feature.generate(

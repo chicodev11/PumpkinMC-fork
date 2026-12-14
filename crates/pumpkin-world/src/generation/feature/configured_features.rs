@@ -83,9 +83,24 @@ use super::features::{
 use crate::generation::proto_chunk::GenerationCache;
 use crate::world::WorldPortalExt;
 
-pub static CONFIGURED_FEATURES: LazyLock<
-    HashMap<pumpkin_data::configured_feature::ConfiguredFeature, ConfiguredFeature>,
-> = LazyLock::new(build_configured_features);
+/// Vanilla's configured features, with the ones a data pack redefines in their place.
+pub static CONFIGURED_FEATURES: ConfiguredFeatures =
+    ConfiguredFeatures(LazyLock::new(build_configured_features));
+
+pub struct ConfiguredFeatures(
+    LazyLock<HashMap<pumpkin_data::configured_feature::ConfiguredFeature, ConfiguredFeature>>,
+);
+
+impl ConfiguredFeatures {
+    #[must_use]
+    pub fn get(
+        &self,
+        key: &pumpkin_data::configured_feature::ConfiguredFeature,
+    ) -> Option<&ConfiguredFeature> {
+        crate::generation::datapack::feature::configured_override(*key)
+            .or_else(|| self.0.get(key))
+    }
+}
 
 pub static BONE_MEAL_FEATURES: LazyLock<
     HashSet<pumpkin_data::configured_feature::ConfiguredFeature>,

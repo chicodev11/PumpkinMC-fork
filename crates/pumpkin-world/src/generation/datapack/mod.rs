@@ -3,6 +3,7 @@
 //! replace or add to it. When nothing changes, the generated statics keep running.
 
 pub mod density_function;
+pub mod feature;
 pub mod material_rule;
 pub mod noise;
 
@@ -22,7 +23,19 @@ use density_function::{AnchorContext, compile_router, full_id};
 use noise::NoiseResolver;
 
 /// Worldgen registries this module compiles.
-pub const REGISTRIES: [&str; 5] = [
+pub const REGISTRIES: [&str; 8] = [
+    "density_function",
+    "noise",
+    "noise_settings",
+    "material_rule",
+    "material_condition",
+    "feature",
+    "placed_feature",
+    "block_state_provider",
+];
+
+/// The registries the noise settings read.
+const NOISE_REGISTRIES: [&str; 5] = [
     "density_function",
     "noise",
     "noise_settings",
@@ -116,7 +129,23 @@ impl WorldgenData {
     /// Whether a data pack changed anything the noise routers depend on.
     #[must_use]
     pub fn is_changed(&self) -> bool {
-        !self.changed.is_empty()
+        self.changed
+            .iter()
+            .any(|(registry, _)| NOISE_REGISTRIES.contains(&registry.as_str()))
+    }
+
+    /// Every entry of a registry.
+    #[must_use]
+    pub fn registry(&self, registry: &str) -> Option<&HashMap<String, Value>> {
+        self.registries.get(registry)
+    }
+
+    /// Ids of a registry's entries a data pack added or changed.
+    pub fn changed_ids<'a>(&'a self, registry: &'a str) -> impl Iterator<Item = &'a str> + 'a {
+        self.changed
+            .iter()
+            .filter(move |(name, _)| name == registry)
+            .map(|(_, id)| id.as_str())
     }
 
     #[must_use]
@@ -373,6 +402,7 @@ pub fn install(data: WorldgenData) {
     if INSTALLED.get().is_some() {
         return;
     }
+    feature::install(feature::compile(&data));
     let compile_all = data.is_changed();
     let mut noises = data.noise_resolver();
     let mut settings = HashMap::new();
