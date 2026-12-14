@@ -263,6 +263,9 @@ impl DatapackManager {
         let mut all_tags: HashMap<String, HashMap<String, tag_loader::DynamicTagEntry>> =
             HashMap::new();
         let mut all_enchantments: HashMap<String, serde_json::Value> = HashMap::new();
+        let mut all_worldgen: HashMap<&'static str, HashMap<String, serde_json::Value>> =
+            HashMap::new();
+        let installs_worldgen = dimension_definitions.is_some();
 
         let mut acc = PackContentAccumulators {
             recipes: &mut all_recipes,
@@ -282,6 +285,7 @@ impl DatapackManager {
             slot_sources: &mut all_slot_sources,
             tags: &mut all_tags,
             enchantments: &mut all_enchantments,
+            worldgen: &mut all_worldgen,
         };
 
         load_enabled_packs(
@@ -290,6 +294,18 @@ impl DatapackManager {
             &mut acc,
             &mut loaded_packs_vec,
         );
+
+        // Worldgen registries are read once, before the worlds load (vanilla needs a restart to
+        // change them too).
+        if installs_worldgen {
+            let mut worldgen = pumpkin_world::generation::datapack::WorldgenData::vanilla();
+            for (registry, entries) in all_worldgen {
+                for (id, value) in entries {
+                    worldgen.insert(registry, &id, value);
+                }
+            }
+            pumpkin_world::generation::datapack::install(worldgen);
+        }
 
         let damage_type_registry = build_damage_type_registry(all_damage_type_defs);
 
@@ -1995,6 +2011,9 @@ struct PackContentAccumulators<'a> {
     slot_sources: &'a mut HashMap<String, serde_json::Value>,
     tags: &'a mut HashMap<String, HashMap<String, tag_loader::DynamicTagEntry>>,
     enchantments: &'a mut HashMap<String, serde_json::Value>,
+    /// Worldgen JSON the noise routers compile from, by registry (`density_function`, `noise`,
+    /// `noise_settings`) and id.
+    worldgen: &'a mut HashMap<&'static str, HashMap<String, serde_json::Value>>,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -2322,6 +2341,17 @@ fn load_pack_contents(
                 if proc_dir.is_dir() {
                     counts.processor_lists +=
                         structure_loader::load_processor_lists_from_dir(&namespace, &proc_dir);
+                }
+                for registry in pumpkin_world::generation::datapack::REGISTRIES {
+                    let dir = worldgen_dir.join(registry);
+                    if dir.is_dir() {
+                        load_json_dir(
+                            &namespace,
+                            &dir,
+                            &dir,
+                            acc.worldgen.entry(registry).or_default(),
+                        );
+                    }
                 }
             }
 
@@ -3710,6 +3740,7 @@ mod tests {
             slot_sources: &mut slot_sources,
             tags: &mut tags,
             enchantments: &mut enchantments,
+            worldgen: &mut std::collections::HashMap::new(),
         };
         let mut loaded = Vec::new();
         let enabled = ["file/b".to_owned(), "file/a".to_owned()];
@@ -3774,6 +3805,7 @@ mod tests {
             slot_sources: &mut slot_sources,
             tags: &mut tags,
             enchantments: &mut enchantments,
+            worldgen: &mut std::collections::HashMap::new(),
         };
 
         let counts = super::load_pack_contents(&datapack_path, &mut acc);
@@ -3861,6 +3893,7 @@ mod tests {
                 slot_sources: &mut slot_sources,
                 tags: &mut tags,
                 enchantments: &mut enchantments,
+                worldgen: &mut std::collections::HashMap::new(),
             };
 
             let counts = super::load_pack_contents(&pack_path, &mut acc);

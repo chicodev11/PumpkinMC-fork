@@ -558,7 +558,15 @@ impl World {
         server: Weak<Server>,
         scoreboard: Arc<std::sync::Mutex<Scoreboard>>,
     ) -> Self {
-        let generation_settings = NoiseSettings::from_dimension(&dimension);
+        // Vanilla `ChunkGenerator.getSeaLevel`: a noise generator's settings decide.
+        let generation_settings = match &**level.world_gen.load() {
+            pumpkin_world::generation::generator::WorldGenerator::Noise(generator) => {
+                generator.settings
+            }
+            _ => NoiseSettings::from_dimension(&dimension),
+        };
+        // Vanilla `Level.getMinY` comes from the dimension type.
+        let min_y = i32::from(NoiseSettings::from_dimension(&dimension).shape.min_y);
 
         // Load portal POI from disk (PoiStorage::new automatically loads from disk if files exist)
         let portal_poi = portal::PortalPoiStorage::new(level.level_folder.poi_folder.clone());
@@ -619,7 +627,7 @@ impl World {
             sleep_status: std::sync::Mutex::new((0, 0)),
             block_registry,
             sea_level: generation_settings.sea_level,
-            min_y: i32::from(generation_settings.shape.min_y),
+            min_y,
             synced_block_event_queue: std::sync::Mutex::new(Vec::new()),
             unsent_block_changes: std::sync::Mutex::new(HashMap::new()),
             portal_poi: std::sync::Mutex::new(portal_poi),

@@ -395,6 +395,16 @@ impl Level {
                 &generator.settings
             {
                 generator_settings_name = Some(s.clone());
+            } else if let Some(crate::world_info::GeneratorSettings::Compound(settings)) =
+                &generator.settings
+            {
+                match crate::generation::datapack::inline_noise_settings(settings) {
+                    Ok(id) => generator_settings_name = Some(id),
+                    Err(err) => error!(
+                        "Failed to compile the inline noise settings of {}: {err}; using the dimension's default",
+                        dimension.minecraft_name
+                    ),
+                }
             }
         }
 

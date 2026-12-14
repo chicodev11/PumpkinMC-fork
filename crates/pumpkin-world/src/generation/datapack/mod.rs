@@ -6,7 +6,7 @@ pub mod density_function;
 pub mod noise;
 
 use std::collections::{HashMap, HashSet};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 use pumpkin_data::{
     Block, BlockState,
@@ -323,6 +323,102 @@ fn compile_settings(
     })
 }
 
+/// The worldgen data the server started with and what it compiled from it.
+struct Installed {
+    data: WorldgenData,
+    settings: HashMap<String, CompiledNoiseSettings>,
+    /// Inline `generator.settings` objects from dimension JSON, compiled on demand.
+    inline: Mutex<Vec<(Value, CompiledNoiseSettings)>>,
+    noises: Mutex<NoiseResolver>,
+}
+
+static INSTALLED: OnceLock<Installed> = OnceLock::new();
+
+/// Installs the data packs' worldgen data before the worlds load. Vanilla keeps its worldgen
+/// registries for the server's lifetime, so only the first call counts.
+///
+/// When a data pack changed noise settings, density functions or noises, every noise settings
+/// entry is compiled from data; otherwise only the ones without generated routers are (vanilla
+/// `caves` and `floating_islands`, and new ones a data pack adds without other changes).
+pub fn install(data: WorldgenData) {
+    if INSTALLED.get().is_some() {
+        return;
+    }
+    let compile_all = data.is_changed();
+    let mut noises = data.noise_resolver();
+    let mut settings = HashMap::new();
+    for id in data.noise_settings_ids() {
+        let has_generated = id
+            .strip_prefix("minecraft:")
+            .is_some_and(|path| BaseNoiseRouters::from_name(path).is_some());
+        if has_generated && !compile_all {
+            continue;
+        }
+        match data.compile_noise_settings(&id, &mut noises) {
+            Ok(compiled) => {
+                settings.insert(id, compiled);
+            }
+            Err(err) => tracing::error!(
+                "Failed to compile noise settings {err}; worlds using them fall back to vanilla"
+            ),
+        }
+    }
+    if compile_all {
+        tracing::info!("Compiled {} noise settings from data packs", settings.len());
+    }
+    let _ = INSTALLED.set(Installed {
+        data,
+        settings,
+        inline: Mutex::new(Vec::new()),
+        noises: Mutex::new(noises),
+    });
+}
+
+const INLINE_PREFIX: &str = "pumpkin:inline_settings/";
+
+/// Compiled noise settings for an id, when the installed data defines them differently from (or
+/// in addition to) the generated statics, or for an id `inline_noise_settings` handed out.
+#[must_use]
+pub fn noise_settings(id: &str) -> Option<CompiledNoiseSettings> {
+    let installed = INSTALLED.get()?;
+    if let Some(index) = id.strip_prefix(INLINE_PREFIX) {
+        let index: usize = index.parse().ok()?;
+        return installed
+            .inline
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(index)
+            .map(|(_, compiled)| *compiled);
+    }
+    installed.settings.get(&full_id(id)).copied()
+}
+
+/// Compiles an inline `generator.settings` object from a dimension's JSON (vanilla's direct
+/// `Holder<NoiseGeneratorSettings>`) and returns an id `noise_settings` resolves. An equal
+/// object gets the same id.
+pub fn inline_noise_settings(json: &Value) -> Result<String, String> {
+    if INSTALLED.get().is_none() {
+        install(WorldgenData::vanilla());
+    }
+    let installed = INSTALLED.get().ok_or("worldgen data is not installed")?;
+    let mut inline = installed
+        .inline
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let index = if let Some(index) = inline.iter().position(|(value, _)| value == json) {
+        index
+    } else {
+        let mut noises = installed
+            .noises
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let compiled = compile_settings(&installed.data, "inline", json, &mut noises)?;
+        inline.push((json.clone(), compiled));
+        inline.len() - 1
+    };
+    Ok(format!("{INLINE_PREFIX}{index}"))
+}
+
 #[cfg(test)]
 mod test {
     use pumpkin_data::{
@@ -372,5 +468,85 @@ mod test {
                 assert_eq!(compiled.settings, generated, "{id} settings");
             }
         }
+    }
+
+    #[test]
+    fn data_pack_entries_change_the_compiled_router() {
+        use pumpkin_data::{
+            chunk::DoublePerlinNoiseParameters, noise_router::BaseNoiseFunctionComponent,
+        };
+        use serde_json::json;
+
+        let mut data = WorldgenData::vanilla();
+        let temperature = data.noises["minecraft:temperature"].clone();
+        data.insert("noise", "minecraft:temperature", temperature);
+        assert!(
+            !data.is_changed(),
+            "an entry equal to vanilla is not a change"
+        );
+
+        data.insert(
+            "noise",
+            "test:custom",
+            json!({"base_octave": -4, "octave_count": 2, "amplitude_modifiers": [1.0, 0.5]}),
+        );
+        let mut overworld = data.noise_settings["minecraft:overworld"].clone();
+        overworld["noise_router"]["final_density"] = json!({"type": "minecraft:noise", "noise": "test:custom", "xz_scale": 1.0, "y_scale": 1.0});
+        data.insert("noise_settings", "minecraft:overworld", overworld);
+        assert!(data.is_changed());
+
+        let mut noises = data.noise_resolver();
+        let compiled = data
+            .compile_noise_settings("overworld", &mut noises)
+            .unwrap_or_else(|err| panic!("{err}"));
+        let router = &compiled.routers.noise;
+        let BaseNoiseFunctionComponent::Noise { data: noise } =
+            &router.full_component_stack[router.final_density]
+        else {
+            panic!("final density is not the data pack's noise");
+        };
+        assert!(noise.noise_id.id >= DoublePerlinNoiseParameters::COUNT);
+        assert_eq!(noise.noise_id.amplitudes, &[1.0, 0.5]);
+        assert_eq!(noise.noise_id.first_octave, -4);
+    }
+
+    #[test]
+    fn invalid_data_is_reported() {
+        use serde_json::json;
+
+        let mut data = WorldgenData::vanilla();
+        data.insert("density_function", "test:a", json!("test:b"));
+        data.insert(
+            "density_function",
+            "test:b",
+            json!({"type": "minecraft:abs", "input": "test:a"}),
+        );
+        let mut overworld = data.noise_settings["minecraft:overworld"].clone();
+        overworld["noise_router"]["final_density"] = json!("test:a");
+        data.insert("noise_settings", "test:cycle", overworld.clone());
+        overworld["noise_router"]["final_density"] = json!({
+            "type": "minecraft:domain_warp", "input": 0.0, "offset_x": 1.0
+        });
+        data.insert("noise_settings", "test:warp", overworld);
+
+        let mut noises = data.noise_resolver();
+        let cycle = data.compile_noise_settings("test:cycle", &mut noises).err();
+        assert!(cycle.is_some_and(|err| err.contains("references itself")));
+        let warp = data.compile_noise_settings("test:warp", &mut noises).err();
+        assert!(warp.is_some_and(|err| err.contains("domain_warp")));
+    }
+
+    #[test]
+    fn caves_and_floating_islands_compile_their_own_routers() {
+        let data = WorldgenData::vanilla();
+        let mut noises = data.noise_resolver();
+        let caves = data
+            .compile_noise_settings("caves", &mut noises)
+            .unwrap_or_else(|err| panic!("{err}"));
+        let overworld = data
+            .compile_noise_settings("overworld", &mut noises)
+            .unwrap_or_else(|err| panic!("{err}"));
+        assert_ne!(caves.routers, overworld.routers);
+        assert_eq!(caves.settings.shape.height, 192);
     }
 }

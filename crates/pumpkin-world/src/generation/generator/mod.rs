@@ -360,8 +360,11 @@ impl VanillaGenerator {
         biome_source: Option<&crate::world_info::BiomeSource>,
         structure_overrides: Option<&[String]>,
     ) -> Self {
-        let settings = settings_name
-            .and_then(NoiseSettings::from_name)
+        // Settings a data pack changed or added compile from data; the rest are generated.
+        let compiled = settings_name.and_then(crate::generation::datapack::noise_settings);
+        let settings = compiled
+            .map(|compiled| compiled.settings)
+            .or_else(|| settings_name.and_then(NoiseSettings::from_name))
             .unwrap_or_else(|| NoiseSettings::from_dimension(&dimension));
         let surface_rule = settings_name
             .and_then(MaterialRule::from_name)
@@ -370,8 +373,9 @@ impl VanillaGenerator {
             crate::biome::ActiveBiomeSupplier::from_biome_source(biome_source, &dimension);
         let random_config = GlobalRandomConfig::new(seed.0, settings.legacy_random_source);
 
-        let base = settings_name
-            .and_then(BaseNoiseRouters::from_name)
+        let base = compiled
+            .map(|compiled| compiled.routers)
+            .or_else(|| settings_name.and_then(BaseNoiseRouters::from_name))
             .unwrap_or_else(|| BaseNoiseRouters::from_dimension(&dimension));
         let terrain_cache = TerrainCache::from_random(&random_config);
 
