@@ -38,7 +38,9 @@ impl WeightedRandomFeature {
                 if let Some(feature) = entry.feature.get() {
                     let sub_name = match entry.feature {
                         PlacedFeatureWrapper::Named(name) => name,
-                        PlacedFeatureWrapper::Direct(_) | PlacedFeatureWrapper::Dynamic(_) => feature_name,
+                        PlacedFeatureWrapper::Direct(_) | PlacedFeatureWrapper::Dynamic(_) => {
+                            feature_name
+                        }
                     };
                     return feature.generate(
                         chunk,

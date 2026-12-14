@@ -276,6 +276,14 @@ pub enum BiomeSource {
         #[serde(rename = "type")]
         biome_type: String,
     },
+    /// A multi-noise source listing its biomes, or a checkerboard source.
+    Inline {
+        biomes: serde_json::Value,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        scale: Option<i32>,
+        #[serde(rename = "type")]
+        biome_type: String,
+    },
     Simple {
         #[serde(rename = "type")]
         biome_type: String,

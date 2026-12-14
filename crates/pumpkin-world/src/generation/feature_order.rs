@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock, RwLock};
 
 use pumpkin_data::chunk::Biome;
 use pumpkin_data::placed_feature::PlacedFeature;
@@ -119,7 +119,41 @@ static END_FEATURES_PER_STEP: LazyLock<Vec<Vec<PlacedFeature>>> =
 static END_BIOME_IDS: LazyLock<HashSet<u8>> =
     LazyLock::new(|| END_BIOMES.iter().map(|biome| biome.id).collect());
 
+type FeaturesPerStep = Arc<Vec<Vec<PlacedFeature>>>;
+
+/// Biome sources built from data packs: their biomes and the feature order vanilla sorts from
+/// them (`ChunkGenerator.featuresPerStep` over `BiomeSource.possibleBiomes`).
+static DATA_PACK_SOURCES: LazyLock<RwLock<Vec<(HashSet<u8>, FeaturesPerStep)>>> =
+    LazyLock::new(RwLock::default);
+
+/// Orders the features of a biome source a data pack defines, its biomes in the order the
+/// source lists them.
+pub fn register_biome_source(biomes: &[&'static Biome]) {
+    let mut seen = HashSet::new();
+    let biomes: Vec<&Biome> = biomes
+        .iter()
+        .copied()
+        .filter(|biome| seen.insert(biome.id))
+        .collect();
+    let mut sources = DATA_PACK_SOURCES
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if sources.iter().any(|(ids, _)| *ids == seen) {
+        return;
+    }
+    sources.push((seen, Arc::new(sort_features_per_step(&biomes))));
+}
+
 pub fn select_features(biome_ids: &[u8], step: usize) -> Vec<(usize, PlacedFeature)> {
+    let data_pack_source = DATA_PACK_SOURCES
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .iter()
+        .find(|(ids, _)| biome_ids.iter().any(|id| ids.contains(id)))
+        .cloned();
+    if let Some((ids, features_per_step)) = data_pack_source {
+        return select_features_for_dimension(biome_ids, step, &ids, &features_per_step);
+    }
     if biome_ids.iter().any(|b| NETHER_BIOME_IDS.contains(b)) {
         select_features_for_dimension(
             biome_ids,
@@ -173,6 +207,8 @@ fn sort_features_per_step(biomes: &[&Biome]) -> Vec<Vec<PlacedFeature>> {
     let mut max_steps = 0;
 
     for biome in biomes {
+        // A data pack's redefinition of the biome, once installed.
+        let biome = Biome::from_id(biome.id).unwrap_or(biome);
         max_steps = max_steps.max(biome.features.len());
         let mut biome_features = Vec::new();
 
@@ -242,7 +278,7 @@ mod tests {
     /// A biome the list lacks gets no features and shifts the indices of the others.
     #[test]
     fn every_overworld_biome_is_ordered() {
-        for biome in Biome::ALL {
+        for biome in Biome::all() {
             if biome.has_tag(&pumpkin_data::tag::WorldgenBiome::MINECRAFT_IS_OVERWORLD) {
                 assert!(
                     OVERWORLD_BIOME_IDS.contains(&biome.id),

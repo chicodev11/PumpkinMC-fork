@@ -2,6 +2,7 @@
 //! worldgen registries. Vanilla's own JSON is bundled by `pumpkin-data`; a data pack's entries
 //! replace or add to it. When nothing changes, the generated statics keep running.
 
+pub mod biome;
 pub mod density_function;
 pub mod feature;
 pub mod material_rule;
@@ -23,7 +24,7 @@ use density_function::{AnchorContext, compile_router, full_id};
 use noise::NoiseResolver;
 
 /// Worldgen registries this module compiles.
-pub const REGISTRIES: [&str; 8] = [
+pub const REGISTRIES: [&str; 11] = [
     "density_function",
     "noise",
     "noise_settings",
@@ -32,6 +33,9 @@ pub const REGISTRIES: [&str; 8] = [
     "feature",
     "placed_feature",
     "block_state_provider",
+    "biome",
+    "carver",
+    "multi_noise_biome_source_parameter_list",
 ];
 
 /// The registries the noise settings read.
@@ -403,6 +407,7 @@ pub fn install(data: WorldgenData) {
         return;
     }
     feature::install(feature::compile(&data));
+    biome::install(&data);
     let compile_all = data.is_changed();
     let mut noises = data.noise_resolver();
     let mut settings = HashMap::new();
@@ -431,6 +436,18 @@ pub fn install(data: WorldgenData) {
         inline: Mutex::new(Vec::new()),
         noises: Mutex::new(noises),
     });
+}
+
+/// The built-in preset a `multi_noise_biome_source_parameter_list` entry names.
+#[must_use]
+pub fn parameter_list_preset(id: &str) -> Option<String> {
+    let installed = INSTALLED.get()?;
+    installed
+        .data
+        .get("multi_noise_biome_source_parameter_list", &full_id(id))?
+        .get("preset")?
+        .as_str()
+        .map(full_id)
 }
 
 const INLINE_PREFIX: &str = "pumpkin:inline_settings/";

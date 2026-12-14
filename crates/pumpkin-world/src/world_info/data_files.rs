@@ -472,6 +472,12 @@ fn read_world_gen_settings_file(path: &Path) -> Option<WorldGenSettings> {
                                             biome: biome.to_string(),
                                             biome_type,
                                         }
+                                    } else if let Some(biomes) = bs_c.get("biomes") {
+                                        crate::world_info::BiomeSource::Inline {
+                                            biomes: nbt_tag_to_json(biomes),
+                                            scale: bs_c.get_int("scale"),
+                                            biome_type,
+                                        }
                                     } else {
                                         crate::world_info::BiomeSource::Simple { biome_type }
                                     }
@@ -557,6 +563,17 @@ pub fn write_world_gen_settings(
                 }
                 crate::world_info::BiomeSource::Fixed { biome, biome_type } => {
                     bs_comp.put_string("biome", biome.clone());
+                    bs_comp.put_string("type", biome_type.clone());
+                }
+                crate::world_info::BiomeSource::Inline {
+                    biomes,
+                    scale,
+                    biome_type,
+                } => {
+                    bs_comp.put("biomes", json_to_nbt_tag(biomes));
+                    if let Some(scale) = scale {
+                        bs_comp.put_int("scale", *scale);
+                    }
                     bs_comp.put_string("type", biome_type.clone());
                 }
                 crate::world_info::BiomeSource::Simple { biome_type } => {

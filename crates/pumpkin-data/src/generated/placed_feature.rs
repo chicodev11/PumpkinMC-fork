@@ -300,6 +300,8 @@ pub enum PlacedFeature {
     WildflowersMeadow,
     YellowPoplar,
     YellowPoplarLeafLitter,
+    /// A placed feature only a data pack defines: its index among those.
+    Dynamic(u16),
 }
 impl PlacedFeature {
     pub fn from_name(name: &str) -> Option<Self> {
@@ -908,6 +910,7 @@ impl PlacedFeature {
             Self::WildflowersMeadow => "wildflowers_meadow",
             Self::YellowPoplar => "yellow_poplar",
             Self::YellowPoplarLeafLitter => "yellow_poplar_leaf_litter",
+            Self::Dynamic(_) => "",
         }
     }
     #[must_use]

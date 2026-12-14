@@ -59,6 +59,9 @@ const BUNDLED_WORLDGEN: &[&str] = &[
     "feature",
     "placed_feature",
     "block_state_provider",
+    "biome",
+    "carver",
+    "multi_noise_biome_source_parameter_list",
 ];
 
 /// Writes the bundled registries as one compact JSON object to `OUT_DIR`:

@@ -474,7 +474,7 @@ pub fn build() -> TokenStream {
                 let cost_token = cost.to_tokens();
                 let entity_type = name.strip_prefix("minecraft:").unwrap();
                 quote! {
-                    #entity_type => #cost_token
+                    (#entity_type, #cost_token)
                 }
             })
             .collect();
@@ -501,9 +501,7 @@ pub fn build() -> TokenStream {
                 carvers: &[#(#carvers),*],
                 creature_spawn_probability: #creature_spawn_probability,
                 spawners: #spawners,
-                spawn_costs: phf::phf_map! {
-                    #(#spawn_costs),*
-                },
+                spawn_costs: SpawnCostMap(&[#(#spawn_costs),*]),
             };
         }]);
 
@@ -534,7 +532,7 @@ pub fn build() -> TokenStream {
             pub features: &'static [&'static [crate::placed_feature::PlacedFeature]],
             pub creature_spawn_probability: f32,
             pub spawners: SpawnGroups,
-            pub spawn_costs: phf::Map<&'static str, SpawnCosts>,
+            pub spawn_costs: SpawnCostMap,
         }
 
         impl PartialEq<u8> for Biome {
@@ -589,6 +587,20 @@ pub fn build() -> TokenStream {
             pub charge: f64,
         }
 
+        /// Spawn costs by entity type name (without the `minecraft` namespace).
+        #[derive(Debug, Clone, Copy)]
+        pub struct SpawnCostMap(pub &'static [(&'static str, SpawnCosts)]);
+
+        impl SpawnCostMap {
+            #[must_use]
+            pub fn get(&self, entity_type: &str) -> Option<&'static SpawnCosts> {
+                self.0
+                    .iter()
+                    .find(|(name, _)| *name == entity_type)
+                    .map(|(_, costs)| costs)
+            }
+        }
+
         impl<'de> Deserialize<'de> for &'static Biome {
             fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
                 struct BiomeVisitor;
@@ -619,18 +631,37 @@ pub fn build() -> TokenStream {
 
             pub const ALL: &'static [&'static Self] = &[#all_variants];
 
+            /// A biome by name: a vanilla path (`plains`) or a data pack's full id. Data pack
+            /// biomes, and their redefinitions of vanilla ones, come first once installed.
             pub fn from_name(name: &str) -> Option<&'static Self> {
+                if let Some(installed) = crate::biome_registry::by_name(name) {
+                    return installed;
+                }
                 match name {
                     #name_to_type
                     _ => None
                 }
             }
 
-            pub const fn from_id(id: u8) -> Option<&'static Self> {
+            /// A biome by its registry (network) id.
+            pub fn from_id(id: u8) -> Option<&'static Self> {
+                if let Some(installed) = crate::biome_registry::by_id(id) {
+                    return installed;
+                }
+                Self::vanilla_from_id(id)
+            }
+
+            /// A vanilla biome by id, ignoring data packs.
+            pub const fn vanilla_from_id(id: u8) -> Option<&'static Self> {
                 match id {
                     #id_to_type
                     _ => None
                 }
+            }
+
+            /// Every biome in id order: vanilla's, then the ones data packs add.
+            pub fn all() -> &'static [&'static Self] {
+                crate::biome_registry::all().unwrap_or(Self::ALL)
             }
         }
 

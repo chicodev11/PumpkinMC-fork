@@ -101,12 +101,10 @@ impl FlatBiomeTree {
             start
         }
 
-        let BiomeTree::Branch {
-            nodes: root_children,
-            ..
-        } = root
-        else {
-            unreachable!()
+        let root_children: &'static [BiomeTree] = match root {
+            BiomeTree::Branch { nodes, .. } => nodes,
+            // A single biome: search it as the only child.
+            BiomeTree::Leaf { .. } => std::slice::from_ref(root),
         };
         let mut nodes = Vec::with_capacity(8192);
         let mut leaves = Vec::with_capacity(8192);
@@ -208,6 +206,8 @@ impl FlatBiomeTree {
 enum FlatTreeKind {
     Overworld,
     Nether,
+    /// A tree built from a data pack's biome list, by its address.
+    Custom(usize),
 }
 
 static OVERWORLD_FLAT_TREE: LazyLock<FlatBiomeTree> =
@@ -234,6 +234,7 @@ pub trait BiomeSupplier {
 pub struct MultiNoiseBiomeSupplier {
     source: &'static BiomeTree,
     flat_kind: FlatTreeKind,
+    custom_flat: Option<&'static FlatBiomeTree>,
 }
 
 impl MultiNoiseBiomeSupplier {
@@ -251,7 +252,22 @@ impl MultiNoiseBiomeSupplier {
     }
 
     const fn new(source: &'static BiomeTree, flat_kind: FlatTreeKind) -> Self {
-        Self { source, flat_kind }
+        Self {
+            source,
+            flat_kind,
+            custom_flat: None,
+        }
+    }
+
+    /// A source searching a tree built at runtime (a data pack's multi-noise biome list).
+    #[must_use]
+    pub fn from_tree(source: &'static BiomeTree) -> Self {
+        let flat: &'static FlatBiomeTree = Box::leak(Box::new(FlatBiomeTree::from_tree(source)));
+        Self {
+            source,
+            flat_kind: FlatTreeKind::Custom(std::ptr::from_ref(flat) as usize),
+            custom_flat: Some(flat),
+        }
     }
 }
 
@@ -259,9 +275,10 @@ impl BiomeSupplier for MultiNoiseBiomeSupplier {
     fn biome(&self, x: i32, y: i32, z: i32, noise: &mut MultiNoiseSampler<'_>) -> &'static Biome {
         let point = noise.sample(x, y, z);
         let point_list = point.convert_to_list();
-        let flat_tree = match self.flat_kind {
-            FlatTreeKind::Overworld => &*OVERWORLD_FLAT_TREE,
-            FlatTreeKind::Nether => &*NETHER_FLAT_TREE,
+        let flat_tree = match (self.flat_kind, self.custom_flat) {
+            (_, Some(custom)) => custom,
+            (FlatTreeKind::Nether, None) => &*NETHER_FLAT_TREE,
+            (FlatTreeKind::Overworld | FlatTreeKind::Custom(_), None) => &*OVERWORLD_FLAT_TREE,
         };
         LAST_FLAT_LEAF
             .with_borrow_mut(|last_result| flat_tree.get(self.flat_kind, &point_list, last_result))
@@ -292,11 +309,28 @@ impl BiomeSupplier for FixedBiomeSupplier {
     }
 }
 
+/// Vanilla `CheckerboardColumnBiomeSource`: squares of `2^(scale + 2)` blocks cycling through
+/// the biomes.
+#[derive(Clone, Copy)]
+pub struct CheckerboardBiomeSupplier {
+    pub biomes: &'static [&'static Biome],
+    /// `scale + 2`, in quarts.
+    pub shift: u32,
+}
+
+impl BiomeSupplier for CheckerboardBiomeSupplier {
+    fn biome(&self, x: i32, _y: i32, z: i32, _noise: &mut MultiNoiseSampler<'_>) -> &'static Biome {
+        let index = ((x >> self.shift) + (z >> self.shift)).rem_euclid(self.biomes.len() as i32);
+        self.biomes[index as usize]
+    }
+}
+
 #[derive(Clone, Copy)]
 pub enum ActiveBiomeSupplier {
     MultiNoise(MultiNoiseBiomeSupplier),
     End(end::TheEndBiomeSupplier),
     Fixed(FixedBiomeSupplier),
+    Checkerboard(CheckerboardBiomeSupplier),
 }
 
 impl BiomeSupplier for ActiveBiomeSupplier {
@@ -305,6 +339,7 @@ impl BiomeSupplier for ActiveBiomeSupplier {
             Self::MultiNoise(supplier) => supplier.biome(x, y, z, noise),
             Self::End(supplier) => supplier.biome(x, y, z, noise),
             Self::Fixed(supplier) => supplier.biome(x, y, z, noise),
+            Self::Checkerboard(supplier) => supplier.biome(x, y, z, noise),
         }
     }
 }
@@ -336,6 +371,11 @@ impl ActiveBiomeSupplier {
                 .map(|biome| u16::from(biome.id))
                 .collect(),
             Self::Fixed(supplier) => std::iter::once(u16::from(supplier.biome.id)).collect(),
+            Self::Checkerboard(supplier) => supplier
+                .biomes
+                .iter()
+                .map(|biome| u16::from(biome.id))
+                .collect(),
         }
     }
 
@@ -352,12 +392,33 @@ impl ActiveBiomeSupplier {
                 Self::Fixed(FixedBiomeSupplier::new(resolved))
             }
             Some(crate::world_info::BiomeSource::WithPreset { preset, .. }) => {
-                let clean = preset.strip_prefix("minecraft:").unwrap_or(preset);
+                // A parameter list names one of vanilla's built-in presets.
+                let preset = crate::generation::datapack::parameter_list_preset(preset)
+                    .unwrap_or_else(|| preset.clone());
+                let clean = preset.strip_prefix("minecraft:").unwrap_or(&preset);
                 if clean == "nether" {
                     Self::MultiNoise(MultiNoiseBiomeSupplier::NETHER)
                 } else {
                     Self::MultiNoise(MultiNoiseBiomeSupplier::OVERWORLD)
                 }
+            }
+            Some(crate::world_info::BiomeSource::Inline {
+                biomes,
+                scale,
+                biome_type,
+            }) => {
+                let built = if biome_type.ends_with("checkerboard") {
+                    checkerboard(biomes, scale.unwrap_or(2))
+                } else {
+                    crate::generation::datapack::biome::biome_tree(biomes)
+                        .map(|tree| Self::MultiNoise(MultiNoiseBiomeSupplier::from_tree(tree)))
+                };
+                built.unwrap_or_else(|err| {
+                    tracing::error!(
+                        "Invalid {biome_type} biome source: {err}; using the dimension's default"
+                    );
+                    Self::from_dimension(dimension)
+                })
             }
             Some(crate::world_info::BiomeSource::Simple { biome_type }) => {
                 let clean = biome_type.strip_prefix("minecraft:").unwrap_or(biome_type);
@@ -383,6 +444,50 @@ impl ActiveBiomeSupplier {
             Self::MultiNoise(MultiNoiseBiomeSupplier::OVERWORLD)
         }
     }
+}
+
+/// A checkerboard source's biomes: a biome id, a list of them or a `#tag`.
+fn checkerboard(biomes: &serde_json::Value, scale: i32) -> Result<ActiveBiomeSupplier, String> {
+    if !(0..=62).contains(&scale) {
+        return Err(format!("scale {scale} is outside [0, 62]"));
+    }
+    let lookup = |name: &str| {
+        Biome::from_name(name.strip_prefix("minecraft:").unwrap_or(name))
+            .ok_or_else(|| format!("unknown biome {name}"))
+    };
+    let list: Vec<&'static Biome> = match biomes {
+        serde_json::Value::String(tag) if tag.starts_with('#') => {
+            pumpkin_data::tag::get_tag_values(
+                pumpkin_data::tag::RegistryKey::WorldgenBiome,
+                tag.trim_start_matches('#'),
+            )
+            .ok_or_else(|| format!("unknown biome tag {tag}"))?
+            .iter()
+            .map(|name| lookup(name))
+            .collect::<Result<_, _>>()?
+        }
+        serde_json::Value::String(name) => vec![lookup(name)?],
+        serde_json::Value::Array(names) => names
+            .iter()
+            .map(|name| {
+                name.as_str()
+                    .ok_or("biome ids are strings")
+                    .map_err(String::from)
+                    .and_then(lookup)
+            })
+            .collect::<Result<_, _>>()?,
+        _ => return Err("biomes are an id, a list or a tag".to_string()),
+    };
+    if list.is_empty() {
+        return Err("no biomes".to_string());
+    }
+    crate::generation::feature_order::register_biome_source(&list);
+    Ok(ActiveBiomeSupplier::Checkerboard(
+        CheckerboardBiomeSupplier {
+            biomes: Box::leak(list.into_boxed_slice()),
+            shift: scale as u32 + 2,
+        },
+    ))
 }
 
 #[must_use]

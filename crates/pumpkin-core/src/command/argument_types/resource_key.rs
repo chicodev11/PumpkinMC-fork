@@ -64,9 +64,9 @@ impl ArgumentType<CommandSource> for ResourceKeyArgument {
                 .filter_and_suggest_iter(advancements.iter().map(ToString::to_string))
                 .build()
         } else if self.0 == BIOME_REGISTRY {
-            let biomes = pumpkin_data::biome::Biome::ALL
+            let biomes = pumpkin_data::biome::Biome::all()
                 .iter()
-                .map(|biome| format!("minecraft:{}", biome.registry_id));
+                .map(|biome| pumpkin_data::dynamic_registry::full_name(biome.registry_id));
             suggestions_builder.filter_and_suggest_iter(biomes).build()
         } else {
             Suggestions::empty()

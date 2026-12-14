@@ -92,9 +92,9 @@ fn suggest_for_registry(registry: &Identifier, builder: SuggestionsBuilder) -> S
             .filter_and_suggest_iter(structures)
             .build()
     } else if *registry == BIOME_REGISTRY {
-        let biomes = pumpkin_data::biome::Biome::ALL
+        let biomes = pumpkin_data::biome::Biome::all()
             .iter()
-            .map(|biome| format!("minecraft:{}", biome.registry_id));
+            .map(|biome| pumpkin_data::dynamic_registry::full_name(biome.registry_id));
         builder
             .filter_and_suggest_tags(tags(RegistryKey::WorldgenBiome))
             .filter_and_suggest_iter(biomes)

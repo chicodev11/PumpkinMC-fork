@@ -97,8 +97,7 @@ impl ConfiguredFeatures {
         &self,
         key: &pumpkin_data::configured_feature::ConfiguredFeature,
     ) -> Option<&ConfiguredFeature> {
-        crate::generation::datapack::feature::configured_override(*key)
-            .or_else(|| self.0.get(key))
+        crate::generation::datapack::feature::configured_override(*key).or_else(|| self.0.get(key))
     }
 }
 

@@ -1513,6 +1513,24 @@ impl ProtoChunk {
                 let biome = end.biome(start_biome_x, 0, start_biome_z, multi_noise_sampler);
                 self.flat_biome_map.fill(biome.id);
             }
+            crate::biome::ActiveBiomeSupplier::Checkerboard(checkerboard) => {
+                let biome_height = biome_coords::from_block(self.height() as i32);
+                let biomes_per_chunk = biome_coords::from_block(CHUNK_DIM as i32);
+                for x in 0..biomes_per_chunk {
+                    for z in 0..biomes_per_chunk {
+                        let biome = checkerboard.biome(
+                            start_biome_x + x,
+                            0,
+                            start_biome_z + z,
+                            multi_noise_sampler,
+                        );
+                        for y in 0..biome_height {
+                            let index = self.local_biome_pos_to_biome_index(x, y, z);
+                            self.flat_biome_map[index] = biome.id;
+                        }
+                    }
+                }
+            }
             crate::biome::ActiveBiomeSupplier::MultiNoise(multi) if generator.warp.is_some() => {
                 let warp = generator
                     .warp

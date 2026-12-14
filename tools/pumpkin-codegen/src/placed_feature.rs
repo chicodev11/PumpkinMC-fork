@@ -58,6 +58,8 @@ pub fn build_enum() -> TokenStream {
         #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
         pub enum PlacedFeature {
             #(#variants)*
+            /// A placed feature only a data pack defines: its index among those.
+            Dynamic(u16),
         }
 
         impl PlacedFeature {
@@ -72,6 +74,7 @@ pub fn build_enum() -> TokenStream {
             pub const fn to_name(&self) -> &'static str {
                 match self {
                     #(#to_name_arms)*
+                    Self::Dynamic(_) => "",
                 }
             }
 

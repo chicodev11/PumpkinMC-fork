@@ -231,6 +231,8 @@ pub struct Features {
     placed: HashMap<PlacedFeatureKey, &'static PlacedFeature>,
     new_configured: HashMap<String, &'static ConfiguredFeature>,
     new_placed: HashMap<String, &'static PlacedFeature>,
+    /// New placed features in id order; `PlacedFeatureKey::Dynamic` indexes this.
+    new_placed_order: Vec<(String, &'static PlacedFeature)>,
 }
 
 static INSTALLED: OnceLock<Features> = OnceLock::new();
@@ -325,6 +327,13 @@ pub(super) fn compile(data: &WorldgenData) -> Features {
         }
     });
     CONTEXT.take();
+    let mut order: Vec<_> = features
+        .new_placed
+        .iter()
+        .map(|(id, feature)| (id.clone(), *feature))
+        .collect();
+    order.sort_by(|a, b| a.0.cmp(&b.0));
+    features.new_placed_order = order;
     tracing::info!(
         "Compiled {} configured and {} placed features from data packs",
         features.configured.len() + features.new_configured.len(),
@@ -346,7 +355,29 @@ pub fn configured_override(key: ConfiguredFeatureKey) -> Option<&'static Configu
 /// A data pack's redefinition of a vanilla placed feature.
 #[must_use]
 pub fn placed_override(key: PlacedFeatureKey) -> Option<&'static PlacedFeature> {
-    INSTALLED.get()?.placed.get(&key).copied()
+    let installed = INSTALLED.get()?;
+    if let PlacedFeatureKey::Dynamic(index) = key {
+        return installed
+            .new_placed_order
+            .get(usize::from(index))
+            .map(|(_, feature)| *feature);
+    }
+    installed.placed.get(&key).copied()
+}
+
+/// The key a biome lists a placed feature by: vanilla's, or the index of one a data pack adds.
+#[must_use]
+pub fn placed_feature_key(id: &str) -> Option<PlacedFeatureKey> {
+    let id = full_id(id);
+    if let Some(key) = vanilla_placed_key(&id) {
+        return Some(key);
+    }
+    let index = INSTALLED
+        .get()?
+        .new_placed_order
+        .binary_search_by(|(other, _)| other.as_str().cmp(id.as_str()))
+        .ok()?;
+    u16::try_from(index).ok().map(PlacedFeatureKey::Dynamic)
 }
 
 /// A configured feature only a data pack defines, by full id.
@@ -2679,7 +2710,7 @@ fn value_to_height_provider(v: &Value) -> Result<HeightProvider> {
     })
 }
 
-fn value_to_y_offset(v: &Value) -> Result<YOffset> {
+pub(super) fn value_to_y_offset(v: &Value) -> Result<YOffset> {
     Ok({
         if let Some(abs) = v.get("absolute") {
             let val = abs.as_i64().unwrap_or(0) as i32;
@@ -2701,7 +2732,7 @@ fn value_to_y_offset(v: &Value) -> Result<YOffset> {
     })
 }
 
-fn value_to_int_provider(v: &Value) -> Result<IntProvider> {
+pub(super) fn value_to_int_provider(v: &Value) -> Result<IntProvider> {
     Ok({
         match v {
             Value::Null => IntProvider::Constant(0),
@@ -2805,7 +2836,7 @@ fn value_to_int_provider(v: &Value) -> Result<IntProvider> {
     })
 }
 
-fn value_to_float_provider(v: &Value) -> Result<FloatProvider> {
+pub(super) fn value_to_float_provider(v: &Value) -> Result<FloatProvider> {
     Ok({
         if v.is_number() {
             let f = v.as_f64().unwrap_or(0.0) as f32;
