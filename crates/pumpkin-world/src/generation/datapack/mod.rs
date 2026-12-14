@@ -443,6 +443,29 @@ pub fn install(data: WorldgenData) {
     });
 }
 
+/// A density function a jigsaw corner constraint names (a reference or an inline one), compiled
+/// with the installed data packs, else vanilla's data. Its three router slots all hold it.
+pub fn compile_density_function(
+    function: &Value,
+    anchors: AnchorContext,
+) -> Result<&'static pumpkin_data::noise_router::BaseVeinRouter, String> {
+    if let Some(installed) = INSTALLED.get() {
+        let mut noises = installed
+            .noises
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        return density_function::compile_vein_router(
+            &installed.data,
+            anchors,
+            [function; 3],
+            &mut noises,
+        );
+    }
+    let data = WorldgenData::vanilla();
+    let mut noises = data.noise_resolver();
+    density_function::compile_vein_router(&data, anchors, [function; 3], &mut noises)
+}
+
 /// A world preset by id: a data pack's, else vanilla's built-in one.
 #[must_use]
 pub fn world_preset(id: &str) -> Option<crate::world_info::WorldPreset> {

@@ -313,6 +313,7 @@ mod tests {
         };
         let position = EndCityGenerator
             .get_structure_position(StructureGeneratorContext {
+                random_config: None,
                 seed: seed as i64,
                 chunk_x: 3,
                 chunk_z: -2,
@@ -348,6 +349,7 @@ mod tests {
         assert!(
             EndCityGenerator
                 .get_structure_position(StructureGeneratorContext {
+                    random_config: None,
                     seed: 0,
                     chunk_x: 0,
                     chunk_z: 0,

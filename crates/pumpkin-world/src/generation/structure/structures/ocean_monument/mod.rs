@@ -541,6 +541,7 @@ mod tests {
     fn structure_start_uses_the_ocean_floor_heightmap() {
         let mut height_sampler = OceanFloorSampler;
         let context = StructureGeneratorContext {
+            random_config: None,
             seed: 0,
             chunk_x: 2,
             chunk_z: -3,

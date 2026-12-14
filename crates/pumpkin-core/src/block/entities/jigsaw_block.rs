@@ -97,6 +97,7 @@ impl JigsawBlockEntity {
 
         let structure = {
             let mut context = StructureGeneratorContext {
+                random_config: None,
                 seed: world.level_info.load().world_gen_settings.seed,
                 chunk_x: position.chunk_position().x,
                 chunk_z: position.chunk_position().y,

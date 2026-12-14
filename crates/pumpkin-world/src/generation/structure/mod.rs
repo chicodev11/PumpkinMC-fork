@@ -40,6 +40,7 @@ use crate::{
 use height_sampler::NoiseHeightSampler;
 use pumpkin_util::math::position::BlockPos;
 
+pub mod corner_constraint;
 pub(crate) mod height_sampler;
 pub mod piece;
 pub mod placement;
@@ -157,6 +158,7 @@ pub fn try_generate_structure(
     let biomes = holder_set_biomes(structure.biomes)?;
     let random = create_chunk_random(seed, chunk.x, chunk.z);
     let context = StructureGeneratorContext {
+        random_config: None,
         seed,
         chunk_x: chunk.x,
         chunk_z: chunk.z,
@@ -205,6 +207,7 @@ fn with_start_context<R>(
         _ => None,
     };
     run(StructureGeneratorContext {
+        random_config: None,
         seed,
         chunk_x,
         chunk_z,
@@ -342,6 +345,7 @@ fn generate_with_biome_source(
     });
     let mut biome_at = |x: i32, y: i32, z: i32| (lookup.borrow_mut())(x, y, z);
     let context = StructureGeneratorContext {
+        random_config: None,
         seed: context.seed,
         chunk_x: context.chunk_x,
         chunk_z: context.chunk_z,

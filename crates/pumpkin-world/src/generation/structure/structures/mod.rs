@@ -1132,6 +1132,9 @@ pub fn lowest_corner_y(
 
 pub struct StructureGeneratorContext<'a> {
     pub seed: i64,
+    /// The generator's `RandomState`, for density functions (jigsaw corner constraints).
+    /// `None` where no generator is at hand; the seed's non-legacy one is used then.
+    pub random_config: Option<&'a crate::generation::GlobalRandomConfig>,
     pub chunk_x: i32,
     pub chunk_z: i32,
     pub random: RandomGenerator,
@@ -1204,6 +1207,7 @@ mod structure_random_tests {
 
     fn context(height_sampler: Option<&mut dyn HeightSampler>) -> StructureGeneratorContext<'_> {
         StructureGeneratorContext {
+            random_config: None,
             seed: 0,
             chunk_x: 2,
             chunk_z: -1,

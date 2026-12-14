@@ -295,6 +295,7 @@ mod tests {
         for seed in 0..100 {
             let mut sampler = MockColumnSampler { ground_y: 60 };
             let context = StructureGeneratorContext {
+                random_config: None,
                 seed,
                 chunk_x: 0,
                 chunk_z: 0,
@@ -325,6 +326,7 @@ mod tests {
     fn nether_fossil_rejects_when_no_ground_above_sea_level() {
         let mut sampler = MockColumnSampler { ground_y: 20 }; // below sea_level (32)
         let context = StructureGeneratorContext {
+            random_config: None,
             seed: 42,
             chunk_x: 0,
             chunk_z: 0,

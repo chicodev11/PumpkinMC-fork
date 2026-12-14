@@ -264,6 +264,7 @@ fn search_structure_starts(
                             let biome_supplier: &dyn BiomeSupplier =
                                 &noise_generator.biome_supplier;
                             let context = StructureGeneratorContext {
+                                random_config: Some(&noise_generator.random_config),
                                 seed: world_seed,
                                 chunk_x,
                                 chunk_z,

@@ -327,7 +327,11 @@ mod tests {
     #[test]
     fn selection_deduplicates_biomes_from_neighbor_chunks() {
         let once = select_features(&[Biome::DESERT.id], 9, None);
-        let repeated = select_features(&[Biome::DESERT.id, Biome::DESERT.id, Biome::DESERT.id], 9, None);
+        let repeated = select_features(
+            &[Biome::DESERT.id, Biome::DESERT.id, Biome::DESERT.id],
+            9,
+            None,
+        );
         assert_eq!(once, repeated);
     }
 

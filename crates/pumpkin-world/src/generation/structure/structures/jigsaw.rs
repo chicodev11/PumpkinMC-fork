@@ -3,6 +3,7 @@ use super::jigsaw_placement::{
 };
 use crate::generation::feature::placed_features::PLACED_FEATURES;
 use crate::generation::proto_chunk::GenerationCache;
+use crate::generation::structure::corner_constraint::CornerConstraint;
 use crate::generation::structure::structures::{
     StructureGenerator, StructureGeneratorContext, StructurePieceBase, StructurePosition,
 };
@@ -46,11 +47,29 @@ pub fn register_dynamic_template_pool_json(
         .elements
         .into_iter()
         .filter_map(|weighted| {
-            weighted.element.into_element().map(|(kind, projection)| {
+            let corner_constraint = match weighted.element.get("corner_constraint") {
+                None => None,
+                Some(value) => match CornerConstraint::parse(value) {
+                    Ok(constraint) => Some(Arc::new(constraint)),
+                    Err(err) => {
+                        tracing::error!("Template pool {id}: corner_constraint: {err}");
+                        return None;
+                    }
+                },
+            };
+            let element = match RawPoolElement::deserialize(&weighted.element) {
+                Ok(element) => element,
+                Err(err) => {
+                    tracing::error!("Template pool {id}: {err}");
+                    return None;
+                }
+            };
+            element.into_element().map(|(kind, projection)| {
                 Arc::new(PoolElement {
                     weight: weighted.weight,
                     projection,
                     kind,
+                    corner_constraint,
                 })
             })
         })
@@ -86,6 +105,8 @@ pub struct PoolElement {
     pub weight: u32,
     pub projection: JigsawProjection,
     pub kind: PoolElementKind,
+    /// Vanilla `StructurePoolElement.cornerConstraint`; no vanilla pool sets one.
+    pub corner_constraint: Option<Arc<CornerConstraint>>,
 }
 
 pub enum PoolElementKind {
@@ -116,7 +137,7 @@ struct RawTemplatePool {
 
 #[derive(Deserialize)]
 struct RawWeightedPoolElement {
-    element: RawPoolElement,
+    element: serde_json::Value,
     weight: u32,
 }
 
@@ -573,6 +594,7 @@ impl TemplatePool {
                     weight: e.weight,
                     projection,
                     kind,
+                    corner_constraint: None,
                 })
             })
             .collect();
@@ -1412,6 +1434,7 @@ mod tests {
         let generator = JigsawGenerator::new("minecraft:ancient_city/city_center", 7)
             .with_start_jigsaw("minecraft:city_anchor");
         let context = StructureGeneratorContext {
+            random_config: None,
             seed: 0,
             chunk_x: 0,
             chunk_z: 0,
@@ -1525,6 +1548,7 @@ mod tests {
             .with_expansion_hack(true);
 
         let context = StructureGeneratorContext {
+            random_config: None,
             seed: SEED,
             chunk_x: 75,
             chunk_z: -82,

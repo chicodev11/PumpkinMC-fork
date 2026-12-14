@@ -1,3 +1,5 @@
+use crate::generation::datapack::density_function::AnchorContext;
+use crate::generation::structure::corner_constraint::ConstraintEnv;
 use pumpkin_data::{Mirror, Rotation};
 
 use crate::generation::structure::{
@@ -290,6 +292,7 @@ impl Placer {
         random: &mut RandomGenerator,
         pool_alias_lookup: &PoolAliasLookup,
         liquid_settings: LiquidSettings,
+        constraint_env: &ConstraintEnv,
     ) {
         let source_element = self.pieces[source_piece_idx].element.clone();
         let source_box_position = self.pieces[source_piece_idx].pos;
@@ -452,7 +455,11 @@ impl Placer {
                                 target_bb.max.y = target_bb.min.y + new_size;
                             }
 
-                            if children_free.borrow().can_fit(&target_bb) {
+                            if children_free.borrow().can_fit(&target_bb)
+                                && target_element.corner_constraint.as_ref().is_none_or(
+                                    |constraint| constraint.test(&target_bb, constraint_env),
+                                )
+                            {
                                 children_free.borrow_mut().occupy(target_bb);
 
                                 let source_ground_level_delta =
@@ -665,6 +672,22 @@ impl JigsawPlacement {
 
         let center_y = bottom_y + local_anchor_position.y;
         let start_pos = BlockPos::new(center_x, center_y, center_z);
+        let constraint_env = ConstraintEnv::new(
+            context.seed,
+            context.random_config,
+            AnchorContext {
+                min_y: context.min_y,
+                height: i32::from(context.height),
+                sea_level: context.sea_level,
+            },
+        );
+        if center_element
+            .corner_constraint
+            .as_ref()
+            .is_some_and(|constraint| !constraint.test(&box_, &constraint_env))
+        {
+            return None;
+        }
         if !is_valid_biome(start_pos) {
             return None;
         }
@@ -708,6 +731,7 @@ impl JigsawPlacement {
                 &mut context.random,
                 pool_alias_lookup,
                 liquid_settings,
+                &constraint_env,
             );
 
             while placer.placing.has_next() {
@@ -721,6 +745,7 @@ impl JigsawPlacement {
                         &mut context.random,
                         pool_alias_lookup,
                         liquid_settings,
+                        &constraint_env,
                     );
                 }
             }
@@ -914,6 +939,7 @@ mod tests {
                 weight: 1,
                 projection,
                 kind: super::super::jigsaw::PoolElementKind::Empty,
+                corner_constraint: None,
             });
             let piece = center_piece(
                 element,

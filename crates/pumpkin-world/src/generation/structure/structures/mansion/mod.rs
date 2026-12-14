@@ -632,6 +632,7 @@ mod tests {
         };
         let position = MansionGenerator
             .get_structure_position(StructureGeneratorContext {
+                random_config: None,
                 seed: seed as i64,
                 chunk_x: 3,
                 chunk_z: -2,
