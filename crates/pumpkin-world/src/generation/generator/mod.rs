@@ -102,7 +102,7 @@ impl WorldGenerator {
                 .iter()
                 .map(|&(x, y, z)| {
                     let cell = crate::generation::biome::get_biome_blend(
-                        generator.dimension.min_y as i8,
+                        generator.dimension.min_y as i16,
                         generator.dimension.height as u16,
                         generator.biome_mixer_seed,
                         x,
@@ -263,7 +263,7 @@ impl VanillaGenerator {
         crate::generation::structure::structures::StructurePosition,
     )> {
         let shape = self.settings.shape.trim_height(
-            self.dimension.min_y as i8,
+            self.dimension.min_y as i16,
             (self.dimension.min_y + self.dimension.height) as u16,
         );
         let min_y = i32::from(shape.min_y).max(self.dimension.min_y);
@@ -287,7 +287,7 @@ impl VanillaGenerator {
         (i32, i32),
     )> {
         let shape = self.settings.shape.trim_height(
-            self.dimension.min_y as i8,
+            self.dimension.min_y as i16,
             (self.dimension.min_y + self.dimension.height) as u16,
         );
         let min_y = i32::from(shape.min_y).max(self.dimension.min_y);
@@ -314,7 +314,7 @@ impl VanillaGenerator {
         wanted: &[StructureKeys],
     ) -> bool {
         let dimension = &self.dimension;
-        let bottom_y = dimension.min_y as i8;
+        let bottom_y = dimension.min_y as i16;
         let shape = self
             .settings
             .shape

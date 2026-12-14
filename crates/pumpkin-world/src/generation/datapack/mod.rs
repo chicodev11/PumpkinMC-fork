@@ -312,8 +312,6 @@ fn compile_settings(
     if min_y + height > 2032 || min_y < -2032 {
         return Err("noise height has to be within [-2032, 2031]".into());
     }
-    let min_y_i8 = i8::try_from(min_y)
-        .map_err(|_| format!("noise min_y {min_y} is below -128 (not supported yet)"))?;
     let height_u16 = u16::try_from(height).map_err(|_| "noise height is too large")?;
     let sea_level = int_field(object, "sea_level")?;
     let legacy_random_source = bool_field(object, "legacy_random_source")?;
@@ -375,7 +373,7 @@ fn compile_settings(
         sea_level,
         default_fluid,
         shape: GenerationShapeConfig {
-            min_y: min_y_i8,
+            min_y: min_y as i16,
             height: height_u16,
             size_horizontal,
             size_vertical,
@@ -541,6 +539,24 @@ pub fn inline_noise_settings(json: &Value) -> Result<String, String> {
 
 #[cfg(test)]
 mod test {
+    #[test]
+    fn noise_settings_reach_below_y_minus_128() {
+        let mut data = WorldgenData::vanilla();
+        let mut deep = data
+            .get("noise_settings", "minecraft:overworld")
+            .unwrap()
+            .clone();
+        deep["noise"]["min_y"] = serde_json::json!(-512);
+        deep["noise"]["height"] = serde_json::json!(1024);
+        data.insert("noise_settings", "test:deep", deep);
+        let mut noises = data.noise_resolver();
+        let compiled = data
+            .compile_noise_settings("test:deep", &mut noises)
+            .unwrap();
+        assert_eq!(compiled.settings.shape.min_y, -512);
+        assert_eq!(compiled.settings.shape.height, 1024);
+    }
+
     #[test]
     fn domain_warp_samples_the_input_at_the_moved_position() {
         use super::{AnchorContext, compile_density_function};

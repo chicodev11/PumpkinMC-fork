@@ -7792,7 +7792,7 @@ impl World {
         loaded.map_or_else(
             || {
                 self.level.uncached_noise_biome(get_biome_blend(
-                    i8::try_from(self.min_y).unwrap_or(i8::MIN),
+                    i16::try_from(self.min_y).unwrap_or(i16::MIN),
                     u16::try_from(self.dimension.height).unwrap_or(u16::MAX),
                     pumpkin_world::biome::hash_seed(self.level.seed.0),
                     position.0.x,

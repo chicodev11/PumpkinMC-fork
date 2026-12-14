@@ -47,7 +47,7 @@ impl FossilFeature {
         &self,
         chunk: &mut T,
         _block_registry: &dyn WorldPortalExt,
-        min_y: i8,
+        min_y: i16,
         height: u16,
         random: &mut RandomGenerator,
         pos: BlockPos,
