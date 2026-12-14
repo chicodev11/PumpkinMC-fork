@@ -109,7 +109,9 @@ impl EntityBase for EnderPearlEntity {
         if end_to_overworld
             && let Some(owner) = self.get_owner_entity()
             && let Some(player) = owner.get_player()
-            && !player.seen_credits.load(std::sync::atomic::Ordering::Relaxed)
+            && !player
+                .seen_credits
+                .load(std::sync::atomic::Ordering::Relaxed)
         {
             return false;
         }

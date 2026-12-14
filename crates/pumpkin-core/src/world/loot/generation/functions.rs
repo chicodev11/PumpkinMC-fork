@@ -672,20 +672,27 @@ impl Generator<'_, '_> {
         let source = source.trim_start_matches("minecraft:");
         if source != "block_entity" {
             // `DirectSource`: an entity's or the tool's `getTyped` for each type.
-            let get: Box<dyn Fn(DataComponent) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>>> =
-                if source == "tool" {
-                    let Some(tool) = self.params.tool.as_ref() else {
-                        return;
-                    };
-                    Box::new(move |id| tool.get_data_component_by_id(id).map(pumpkin_data::data_component_impl::DataComponentImpl::clone_dyn))
-                } else {
-                    let Some(entity) =
-                        crate::world::loot::predicates::context_entity(self.params, source)
-                    else {
-                        return;
-                    };
-                    Box::new(move |id| entity_component(entity, id))
+            let get: Box<
+                dyn Fn(
+                    DataComponent,
+                )
+                    -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>>,
+            > = if source == "tool" {
+                let Some(tool) = self.params.tool.as_ref() else {
+                    return;
                 };
+                Box::new(move |id| {
+                    tool.get_data_component_by_id(id)
+                        .map(pumpkin_data::data_component_impl::DataComponentImpl::clone_dyn)
+                })
+            } else {
+                let Some(entity) =
+                    crate::world::loot::predicates::context_entity(self.params, source)
+                else {
+                    return;
+                };
+                Box::new(move |id| entity_component(entity, id))
+            };
             let types: Vec<DataComponent> = include.unwrap_or_else(|| {
                 (0..=u8::MAX)
                     .filter_map(DataComponent::try_from_id)

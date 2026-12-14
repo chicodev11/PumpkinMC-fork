@@ -6036,9 +6036,7 @@ impl Entity {
             let dest = dest.clone();
             let task_player = watcher.clone();
             let _ = watcher.spawn_task(async move {
-                task_player
-                    .teleport_world(dest, position, yaw, pitch)
-                    .await;
+                task_player.teleport_world(dest, position, yaw, pitch).await;
                 task_player.reset_camera();
             });
         }
