@@ -2067,6 +2067,23 @@ impl ProtoChunk {
         }
     }
 
+    /// The feature stage of a generator whose biome source a data pack defines.
+    pub fn generate_features_and_structure_ordered<T: GenerationCache>(
+        cache: &mut T,
+        block_registry: &dyn WorldPortalExt,
+        random_config: &GlobalRandomConfig,
+        feature_order: Option<&crate::generation::feature_order::FeatureOrder>,
+    ) {
+        Self::generate_features_and_structure_filtered(
+            cache,
+            block_registry,
+            random_config,
+            true,
+            true,
+            feature_order,
+        );
+    }
+
     pub fn generate_features_and_structure<T: GenerationCache>(
         cache: &mut T,
         block_registry: &dyn WorldPortalExt,
@@ -2078,6 +2095,7 @@ impl ProtoChunk {
             random_config,
             true,
             true,
+            None,
         );
     }
 
@@ -2089,6 +2107,7 @@ impl ProtoChunk {
         random_config: &GlobalRandomConfig,
         features: bool,
         structures: bool,
+        feature_order: Option<&crate::generation::feature_order::FeatureOrder>,
     ) {
         let (center_x, center_z, min_y, generation_min_y, generation_height) = {
             let chunk = cache.get_center_chunk();
@@ -2159,7 +2178,7 @@ impl ProtoChunk {
                 continue;
             }
 
-            let selected = select_features(&possible_biomes, step);
+            let selected = select_features(&possible_biomes, step, feature_order);
 
             for (global_index, feature_enum) in selected {
                 if let Some(feature) = PLACED_FEATURES.get(&feature_enum) {

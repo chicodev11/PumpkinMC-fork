@@ -4105,6 +4105,7 @@ impl pumpkin_world::generation::generator::CustomChunkGenerator for WasmChunkGen
                 &vanilla.random_config,
                 parts.features,
                 parts.structures,
+                vanilla.feature_order.as_deref(),
             );
         }
         self.invoke_region_phase(

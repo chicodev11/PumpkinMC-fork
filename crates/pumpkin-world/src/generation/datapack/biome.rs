@@ -665,14 +665,15 @@ fn parameter_point(value: &Value) -> Result<ParameterPoint> {
 
 /// The search tree of an inline `biomes` list of a multi-noise biome source. An equal list
 /// gets the same tree.
-pub fn biome_tree(biomes: &Value) -> Result<&'static BiomeTree> {
-    static TREES: OnceLock<Mutex<Vec<(Value, &'static BiomeTree)>>> = OnceLock::new();
+pub fn biome_tree(biomes: &Value) -> Result<(&'static BiomeTree, &'static [&'static Biome])> {
+    type Built = (&'static BiomeTree, &'static [&'static Biome]);
+    static TREES: OnceLock<Mutex<Vec<(Value, Built)>>> = OnceLock::new();
     let trees = TREES.get_or_init(Mutex::default);
     let mut trees = trees
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((_, tree)) = trees.iter().find(|(list, _)| list == biomes) {
-        return Ok(tree);
+    if let Some((_, built)) = trees.iter().find(|(list, _)| list == biomes) {
+        return Ok(*built);
     }
     let entries = biomes
         .as_array()
@@ -699,10 +700,10 @@ pub fn biome_tree(biomes: &Value) -> Result<&'static BiomeTree> {
             Node::SubTree { .. } => None,
         })
         .collect();
-    crate::generation::feature_order::register_biome_source(&order);
+    let order = leak_slice(order);
     let tree: &'static BiomeTree = leak(build(leaves).into_tree());
-    trees.push((biomes.clone(), tree));
-    Ok(tree)
+    trees.push((biomes.clone(), (tree, order)));
+    Ok((tree, order))
 }
 
 #[cfg(test)]
@@ -763,7 +764,7 @@ mod test {
             }));
         }
         let list = serde_json::Value::Array(entries.clone());
-        let tree = super::biome_tree(&list).unwrap_or_else(|err| panic!("{err}"));
+        let (tree, _) = super::biome_tree(&list).unwrap_or_else(|err| panic!("{err}"));
         let points: Vec<_> = entries
             .iter()
             .map(|entry| super::parameter_point(&entry["parameters"]).expect("valid"))

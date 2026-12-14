@@ -741,10 +741,11 @@ impl Cache {
             },
             StagedChunkEnum::Features => match generator {
                 generator::WorldGenerator::Noise(noise_gen) => {
-                    ProtoChunk::generate_features_and_structure(
+                    ProtoChunk::generate_features_and_structure_ordered(
                         self,
                         block_registry,
                         &noise_gen.random_config,
+                        noise_gen.feature_order.as_deref(),
                     );
                     crate::generation::populator::run(
                         noise_gen.dimension.minecraft_name,

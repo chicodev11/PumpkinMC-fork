@@ -243,6 +243,9 @@ pub struct VanillaGenerator {
     pub enabled_structure_sets: FxHashSet<usize>,
     pub uniform_carvers: Option<&'static [&'static pumpkin_data::carver::CarverConfig]>,
     pub possible_biomes: FxHashSet<u16>,
+    /// The feature order of a biome source a data pack defines; vanilla's sources use the
+    /// built-in orders.
+    pub feature_order: Option<Arc<crate::generation::feature_order::FeatureOrder>>,
 }
 
 impl VanillaGenerator {
@@ -482,6 +485,11 @@ impl VanillaGenerator {
             enabled_structure_sets,
             uniform_carvers,
             possible_biomes,
+            feature_order: biome_supplier.data_pack_biome_order().map(|biomes| {
+                Arc::new(crate::generation::feature_order::FeatureOrder::for_biomes(
+                    biomes,
+                ))
+            }),
         }
     }
 }

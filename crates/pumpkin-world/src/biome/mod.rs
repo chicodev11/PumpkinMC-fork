@@ -235,6 +235,8 @@ pub struct MultiNoiseBiomeSupplier {
     source: &'static BiomeTree,
     flat_kind: FlatTreeKind,
     custom_flat: Option<&'static FlatBiomeTree>,
+    /// A data pack source's biomes in the order it lists them.
+    order: Option<&'static [&'static Biome]>,
 }
 
 impl MultiNoiseBiomeSupplier {
@@ -256,17 +258,19 @@ impl MultiNoiseBiomeSupplier {
             source,
             flat_kind,
             custom_flat: None,
+            order: None,
         }
     }
 
     /// A source searching a tree built at runtime (a data pack's multi-noise biome list).
     #[must_use]
-    pub fn from_tree(source: &'static BiomeTree) -> Self {
+    pub fn from_tree(source: &'static BiomeTree, order: &'static [&'static Biome]) -> Self {
         let flat: &'static FlatBiomeTree = Box::leak(Box::new(FlatBiomeTree::from_tree(source)));
         Self {
             source,
             flat_kind: FlatTreeKind::Custom(std::ptr::from_ref(flat) as usize),
             custom_flat: Some(flat),
+            order: Some(order),
         }
     }
 }
@@ -345,6 +349,17 @@ impl BiomeSupplier for ActiveBiomeSupplier {
 }
 
 impl ActiveBiomeSupplier {
+    /// The biomes of a source a data pack defines, in its order: its generator sorts its own
+    /// features from them.
+    #[must_use]
+    pub const fn data_pack_biome_order(&self) -> Option<&'static [&'static Biome]> {
+        match self {
+            Self::MultiNoise(supplier) => supplier.order,
+            Self::Checkerboard(supplier) => Some(supplier.biomes),
+            Self::End(_) | Self::Fixed(_) => None,
+        }
+    }
+
     #[must_use]
     pub fn possible_biomes(&self) -> FxHashSet<u16> {
         fn collect(tree: &BiomeTree, biomes: &mut FxHashSet<u16>) {
@@ -410,8 +425,9 @@ impl ActiveBiomeSupplier {
                 let built = if biome_type.ends_with("checkerboard") {
                     checkerboard(biomes, scale.unwrap_or(2))
                 } else {
-                    crate::generation::datapack::biome::biome_tree(biomes)
-                        .map(|tree| Self::MultiNoise(MultiNoiseBiomeSupplier::from_tree(tree)))
+                    crate::generation::datapack::biome::biome_tree(biomes).map(|(tree, order)| {
+                        Self::MultiNoise(MultiNoiseBiomeSupplier::from_tree(tree, order))
+                    })
                 };
                 built.unwrap_or_else(|err| {
                     tracing::error!(
@@ -481,7 +497,6 @@ fn checkerboard(biomes: &serde_json::Value, scale: i32) -> Result<ActiveBiomeSup
     if list.is_empty() {
         return Err("no biomes".to_string());
     }
-    crate::generation::feature_order::register_biome_source(&list);
     Ok(ActiveBiomeSupplier::Checkerboard(
         CheckerboardBiomeSupplier {
             biomes: Box::leak(list.into_boxed_slice()),
