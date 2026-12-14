@@ -50,7 +50,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 /// The vanilla worldgen registries the server compiles at runtime when data packs change
 /// world generation (`pumpkin_world::generation::datapack`).
-const BUNDLED_WORLDGEN: &[&str] = &["density_function", "noise", "noise_settings"];
+const BUNDLED_WORLDGEN: &[&str] = &[
+    "density_function",
+    "noise",
+    "noise_settings",
+    "material_rule",
+    "material_condition",
+];
 
 /// Writes the bundled registries as one compact JSON object to `OUT_DIR`:
 /// `{"<registry>": {"<path>": <file>, ...}, ...}`, paths without the `minecraft:` namespace.

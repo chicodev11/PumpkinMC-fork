@@ -266,7 +266,14 @@ pub fn build() -> TokenStream {
 
         let aquifers_enabled =
             noise_settings.aquifers.is_some() || noise_settings.aquifers_enabled.unwrap_or(false);
-        let ore_veins_enabled = noise_settings.ore_veins_enabled.unwrap_or(aquifers_enabled);
+        // 26.4 ore veins are material rules; the router's vein functions are only needed when
+        // the material rule uses one.
+        let ore_veins_enabled = noise_settings.ore_veins_enabled.unwrap_or_else(|| {
+            noise_settings
+                .material_rule
+                .as_ref()
+                .is_some_and(uses_ore_veins)
+        });
 
         let spawn_target: Vec<ParameterPointStruct> = noise_settings
             .spawn_target
@@ -415,4 +422,24 @@ pub fn build() -> TokenStream {
             }
         }
     )
+}
+
+/// Whether a material rule (an id or inline JSON) reaches an `ore_vein` rule.
+fn uses_ore_veins(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::String(id) => {
+            let path = id.strip_prefix("minecraft:").unwrap_or(id);
+            let file = format!("../../assets/datapack/data/minecraft/worldgen/material_rule/{path}.json");
+            fs::read_to_string(file)
+                .ok()
+                .and_then(|content| serde_json::from_str(&content).ok())
+                .is_some_and(|rule: serde_json::Value| uses_ore_veins(&rule))
+        }
+        serde_json::Value::Object(object) => {
+            object.get("type").and_then(serde_json::Value::as_str) == Some("minecraft:ore_vein")
+                || object.values().any(uses_ore_veins)
+        }
+        serde_json::Value::Array(values) => values.iter().any(uses_ore_veins),
+        _ => false,
+    }
 }

@@ -4,7 +4,7 @@ use pumpkin_data::material_rule::MaterialRule;
 use pumpkin_data::noise_router::BaseNoiseRouters;
 use pumpkin_data::noise_settings::NoiseSettings;
 
-use super::noise::router::proto_noise_router::ProtoNoiseRouters;
+use super::noise::router::proto_noise_router::{ProtoNoiseRouters, ProtoVeinRouter};
 use crate::generation::proto_chunk::TerrainCache;
 use crate::generation::{GlobalRandomConfig, Seed};
 
@@ -225,6 +225,11 @@ pub struct VanillaGenerator {
     pub dimension: Dimension,
     pub settings: &'static NoiseSettings,
     pub surface_rule: &'static MaterialRule,
+    /// Ore vein rules with data pack density functions, ready to sample.
+    pub custom_ore_veins: Vec<(
+        &'static pumpkin_data::noise_router::BaseVeinRouter,
+        ProtoVeinRouter,
+    )>,
     pub biome_supplier: crate::biome::ActiveBiomeSupplier,
     pub biome_mixer_seed: i64,
 
@@ -366,8 +371,9 @@ impl VanillaGenerator {
             .map(|compiled| compiled.settings)
             .or_else(|| settings_name.and_then(NoiseSettings::from_name))
             .unwrap_or_else(|| NoiseSettings::from_dimension(&dimension));
-        let surface_rule = settings_name
-            .and_then(MaterialRule::from_name)
+        let surface_rule = compiled
+            .map(|compiled| compiled.surface_rule)
+            .or_else(|| settings_name.and_then(MaterialRule::from_name))
             .unwrap_or_else(|| MaterialRule::from_dimension(&dimension));
         let biome_supplier =
             crate::biome::ActiveBiomeSupplier::from_biome_source(biome_source, &dimension);
@@ -382,6 +388,21 @@ impl VanillaGenerator {
         // 26.4 noise only says "solid" (`NoiseColumn.SOLID`); the material rule picks the block.
         let default_block = pumpkin_data::Block::STONE.default_state;
         let base_router = ProtoNoiseRouters::generate(base, &random_config);
+        let custom_ore_veins = crate::generation::surface::rule::custom_ore_veins(surface_rule)
+            .into_iter()
+            .map(|router| {
+                let proto = ProtoVeinRouter {
+                    full_component_stack: ProtoNoiseRouters::generate_proto_stack(
+                        router.full_component_stack,
+                        &random_config,
+                    ),
+                    vein_toggle: router.vein_toggle,
+                    vein_ridged: router.vein_ridged,
+                    vein_gap: router.vein_gap,
+                };
+                (router, proto)
+            })
+            .collect();
         let biome_mixer_seed = crate::biome::hash_seed(seed.0);
 
         let mut structure_allowed_biomes = FxHashMap::default();
@@ -448,6 +469,7 @@ impl VanillaGenerator {
             dimension,
             settings,
             surface_rule,
+            custom_ore_veins,
             biome_supplier,
             biome_mixer_seed,
             terrain_cache,

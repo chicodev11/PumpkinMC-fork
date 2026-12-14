@@ -69,8 +69,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 6i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 30i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 6i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 30i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -178,8 +178,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -199,8 +199,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::BlockPredicateFilter(BlockFilterPlacementModifier {
@@ -367,8 +367,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -389,15 +389,15 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 30i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 61i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 30i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 61i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
             ],
         },
     );
-    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomDappledForest , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 2u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomDappledForest , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 2u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
     map.insert(
         pumpkin_data::placed_feature::PlacedFeature::BrownMushroomNether,
         PlacedFeature {
@@ -409,8 +409,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -443,10 +443,10 @@ fn build_placed_features()
             ],
         },
     );
-    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomNormal , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 256u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
-    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomOldGrowth , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (3i32) , }) , PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 4u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
-    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomSwamp , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (2i32) , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
-    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomTaiga , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 4u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomNormal , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 256u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomOldGrowth , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (3i32) , }) , PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 4u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomSwamp , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (2i32) , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: BrownMushroomTaiga , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: BrownMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 4u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
     map.insert(
         pumpkin_data::placed_feature::PlacedFeature::CaveVines,
         PlacedFeature {
@@ -458,8 +458,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier {
@@ -553,8 +553,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -851,8 +851,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -908,8 +908,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 55i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 70i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 55i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 70i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -1584,8 +1584,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: -8i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: -8i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -1603,8 +1603,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -1635,8 +1635,8 @@ fn build_placed_features()
                 }),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::InSquare(SquarePlacementModifier),
@@ -1664,8 +1664,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::BlockPredicateFilter(BlockFilterPlacementModifier {
@@ -1710,8 +1710,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i32 }),
                     }),
                 }),
                 PlacementModifier::BlockPredicateFilter(BlockFilterPlacementModifier {
@@ -1765,8 +1765,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -1784,8 +1784,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -1805,8 +1805,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 192i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 192i32 }),
                         plateau: None,
                     }),
                 }),
@@ -1827,8 +1827,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 136i16 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 136i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -1848,8 +1848,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -16i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 112i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -16i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 112i32 }),
                         plateau: None,
                     }),
                 }),
@@ -1871,9 +1871,11 @@ fn build_placed_features()
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
                         min_inclusive: YOffset::AboveBottom(AboveBottom {
-                            above_bottom: -80i8,
+                            above_bottom: -80i32,
                         }),
-                        max_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 80i8 }),
+                        max_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 80i32,
+                        }),
                         plateau: None,
                     }),
                 }),
@@ -1895,9 +1897,11 @@ fn build_placed_features()
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
                         min_inclusive: YOffset::AboveBottom(AboveBottom {
-                            above_bottom: -80i8,
+                            above_bottom: -80i32,
                         }),
-                        max_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 80i8 }),
+                        max_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 80i32,
+                        }),
                         plateau: None,
                     }),
                 }),
@@ -1917,9 +1921,11 @@ fn build_placed_features()
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
                         min_inclusive: YOffset::AboveBottom(AboveBottom {
-                            above_bottom: -80i8,
+                            above_bottom: -80i32,
                         }),
-                        max_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 80i8 }),
+                        max_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 80i32,
+                        }),
                         plateau: None,
                     }),
                 }),
@@ -1940,8 +1946,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: -4i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: -4i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -1961,8 +1967,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -1980,8 +1986,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2001,8 +2007,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 32i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 32i32 }),
                         plateau: None,
                     }),
                 }),
@@ -2026,8 +2032,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: -48i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: -48i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2047,8 +2053,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2068,8 +2074,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -24i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 56i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -24i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 56i32 }),
                         plateau: None,
                     }),
                 }),
@@ -2090,8 +2096,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 72i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 72i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2111,8 +2117,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 80i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 384i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 80i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 384i32 }),
                         plateau: None,
                     }),
                 }),
@@ -2133,8 +2139,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -32i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 32i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -32i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 32i32 }),
                         plateau: None,
                     }),
                 }),
@@ -2155,8 +2161,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 64i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 64i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2176,8 +2182,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 15i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 15i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2198,9 +2204,11 @@ fn build_placed_features()
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
                         min_inclusive: YOffset::AboveBottom(AboveBottom {
-                            above_bottom: -32i8,
+                            above_bottom: -32i32,
                         }),
-                        max_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 32i8 }),
+                        max_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 32i32,
+                        }),
                         plateau: None,
                     }),
                 }),
@@ -2221,8 +2229,10 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 24i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 64i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 24i32,
+                        }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 64i32 }),
                     }),
                 }),
                 PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier {
@@ -2259,8 +2269,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Count(CountPlacementModifier {
@@ -2395,8 +2405,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2441,116 +2451,8 @@ fn build_placed_features()
             )],
         },
     );
-    map.insert(
-        pumpkin_data::placed_feature::PlacedFeature::KelpCold,
-        PlacedFeature {
-            feature: Feature::Named(pumpkin_data::configured_feature::ConfiguredFeature::Kelp),
-            placement: vec![
-                PlacementModifier::NoiseBasedCount(NoiseBasedCountPlacementModifier {
-                    to_count_ratio: 120i32,
-                    factor: 80f64,
-                    offset: 0f64,
-                }),
-                PlacementModifier::InSquare(SquarePlacementModifier),
-                PlacementModifier::Heightmap(HeightmapPlacementModifier {
-                    heightmap: HeightMap::OceanFloor,
-                }),
-                PlacementModifier::BlockPredicateFilter(BlockFilterPlacementModifier {
-                    predicate: BlockPredicate::AllOf(AllOfBlockPredicate {
-                        predicates: vec![
-                            BlockPredicate::MatchingBlocks(MatchingBlocksBlockPredicate {
-                                offset: OffsetBlocksBlockPredicate { offset: None },
-                                blocks: MatchingBlocksWrapper::Single(
-                                    "minecraft:water".to_string(),
-                                ),
-                            }),
-                            BlockPredicate::MatchingBlocks(MatchingBlocksBlockPredicate {
-                                offset: OffsetBlocksBlockPredicate {
-                                    offset: Some(Vector3::new(0i32, 1i32, 0i32)),
-                                },
-                                blocks: MatchingBlocksWrapper::Single(
-                                    "minecraft:water".to_string(),
-                                ),
-                            }),
-                            BlockPredicate::HasSturdyFace(HasSturdyFacePredicate {
-                                offset: OffsetBlocksBlockPredicate {
-                                    offset: Some(Vector3::new(0i32, -1i32, 0i32)),
-                                },
-                                direction: BlockDirection::Up,
-                            }),
-                            BlockPredicate::Not(NotBlockPredicate {
-                                predicate: Box::new(BlockPredicate::MatchingBlockTag(
-                                    MatchingBlockTagPredicate {
-                                        offset: OffsetBlocksBlockPredicate {
-                                            offset: Some(Vector3::new(0i32, -1i32, 0i32)),
-                                        },
-                                        tag:
-                                            &pumpkin_data::tag::Block::MINECRAFT_CANNOT_SUPPORT_KELP,
-                                    },
-                                )),
-                            }),
-                        ],
-                    }),
-                }),
-                PlacementModifier::Biome(BiomePlacementModifier),
-            ],
-        },
-    );
-    map.insert(
-        pumpkin_data::placed_feature::PlacedFeature::KelpWarm,
-        PlacedFeature {
-            feature: Feature::Named(pumpkin_data::configured_feature::ConfiguredFeature::Kelp),
-            placement: vec![
-                PlacementModifier::NoiseBasedCount(NoiseBasedCountPlacementModifier {
-                    to_count_ratio: 80i32,
-                    factor: 80f64,
-                    offset: 0f64,
-                }),
-                PlacementModifier::InSquare(SquarePlacementModifier),
-                PlacementModifier::Heightmap(HeightmapPlacementModifier {
-                    heightmap: HeightMap::OceanFloor,
-                }),
-                PlacementModifier::BlockPredicateFilter(BlockFilterPlacementModifier {
-                    predicate: BlockPredicate::AllOf(AllOfBlockPredicate {
-                        predicates: vec![
-                            BlockPredicate::MatchingBlocks(MatchingBlocksBlockPredicate {
-                                offset: OffsetBlocksBlockPredicate { offset: None },
-                                blocks: MatchingBlocksWrapper::Single(
-                                    "minecraft:water".to_string(),
-                                ),
-                            }),
-                            BlockPredicate::MatchingBlocks(MatchingBlocksBlockPredicate {
-                                offset: OffsetBlocksBlockPredicate {
-                                    offset: Some(Vector3::new(0i32, 1i32, 0i32)),
-                                },
-                                blocks: MatchingBlocksWrapper::Single(
-                                    "minecraft:water".to_string(),
-                                ),
-                            }),
-                            BlockPredicate::HasSturdyFace(HasSturdyFacePredicate {
-                                offset: OffsetBlocksBlockPredicate {
-                                    offset: Some(Vector3::new(0i32, -1i32, 0i32)),
-                                },
-                                direction: BlockDirection::Up,
-                            }),
-                            BlockPredicate::Not(NotBlockPredicate {
-                                predicate: Box::new(BlockPredicate::MatchingBlockTag(
-                                    MatchingBlockTagPredicate {
-                                        offset: OffsetBlocksBlockPredicate {
-                                            offset: Some(Vector3::new(0i32, -1i32, 0i32)),
-                                        },
-                                        tag:
-                                            &pumpkin_data::tag::Block::MINECRAFT_CANNOT_SUPPORT_KELP,
-                                    },
-                                )),
-                            }),
-                        ],
-                    }),
-                }),
-                PlacementModifier::Biome(BiomePlacementModifier),
-            ],
-        },
-    );
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: KelpCold , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: Kelp) , placement : vec ! [PlacementModifier :: NoiseBasedCount (NoiseBasedCountPlacementModifier { to_count_ratio : 120i32 , factor : 80f64 , offset : 0f64 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: OceanFloor , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , blocks : MatchingBlocksWrapper :: Single ("minecraft:water" . to_string ()) , }) , BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , 1i32 , 0i32)) } , blocks : MatchingBlocksWrapper :: Single ("minecraft:water" . to_string ()) , }) , BlockPredicate :: HasSturdyFace (HasSturdyFacePredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , direction : BlockDirection :: Up , }) , BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_CANNOT_SUPPORT_KELP , })) , })] , }) , }) , PlacementModifier :: Biome (BiomePlacementModifier)] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: KelpWarm , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: Kelp) , placement : vec ! [PlacementModifier :: NoiseBasedCount (NoiseBasedCountPlacementModifier { to_count_ratio : 80i32 , factor : 80f64 , offset : 0f64 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: OceanFloor , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , blocks : MatchingBlocksWrapper :: Single ("minecraft:water" . to_string ()) , }) , BlockPredicate :: MatchingBlocks (MatchingBlocksBlockPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , 1i32 , 0i32)) } , blocks : MatchingBlocksWrapper :: Single ("minecraft:water" . to_string ()) , }) , BlockPredicate :: HasSturdyFace (HasSturdyFacePredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , direction : BlockDirection :: Up , }) , BlockPredicate :: Not (NotBlockPredicate { predicate : Box :: new (BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_CANNOT_SUPPORT_KELP , })) , })] , }) , }) , PlacementModifier :: Biome (BiomePlacementModifier)] , }) ;
     map.insert(
         pumpkin_data::placed_feature::PlacedFeature::LakeLavaSurface,
         PlacedFeature {
@@ -2574,8 +2476,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier {
@@ -2639,8 +2541,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2663,8 +2565,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2684,8 +2586,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier {
@@ -2723,8 +2625,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier {
@@ -2760,8 +2662,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier {
@@ -2871,8 +2773,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -2892,8 +2794,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 6i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: -1i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 6i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: -1i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3102,8 +3004,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 8i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 24i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 8i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 24i32 }),
                         plateau: None,
                     }),
                 }),
@@ -3124,8 +3026,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3143,8 +3045,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3164,8 +3066,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 5i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 31i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 5i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 31i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3183,8 +3085,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3204,8 +3106,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 192i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 192i32 }),
                         plateau: None,
                     }),
                 }),
@@ -3224,8 +3126,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 136i16 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 136i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3245,8 +3147,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -16i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 112i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -16i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 112i32 }),
                         plateau: None,
                     }),
                 }),
@@ -3267,8 +3169,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -16i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 112i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -16i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 112i32 }),
                         plateau: None,
                     }),
                 }),
@@ -3286,8 +3188,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 8i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 8i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 8i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 8i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3308,9 +3210,11 @@ fn build_placed_features()
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
                         min_inclusive: YOffset::AboveBottom(AboveBottom {
-                            above_bottom: -80i8,
+                            above_bottom: -80i32,
                         }),
-                        max_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 80i8 }),
+                        max_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 80i32,
+                        }),
                         plateau: None,
                     }),
                 }),
@@ -3332,9 +3236,11 @@ fn build_placed_features()
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
                         min_inclusive: YOffset::AboveBottom(AboveBottom {
-                            above_bottom: -80i8,
+                            above_bottom: -80i32,
                         }),
-                        max_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 80i8 }),
+                        max_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 80i32,
+                        }),
                         plateau: None,
                     }),
                 }),
@@ -3354,9 +3260,11 @@ fn build_placed_features()
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
                         min_inclusive: YOffset::AboveBottom(AboveBottom {
-                            above_bottom: -80i8,
+                            above_bottom: -80i32,
                         }),
-                        max_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 80i8 }),
+                        max_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 80i32,
+                        }),
                         plateau: None,
                     }),
                 }),
@@ -3377,8 +3285,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: -4i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: -4i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3398,8 +3306,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3417,8 +3325,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3436,8 +3344,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 160i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 160i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3457,8 +3365,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -16i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 480i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -16i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 480i32 }),
                         plateau: None,
                     }),
                 }),
@@ -3479,8 +3387,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 32i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 32i32 }),
                         plateau: None,
                     }),
                 }),
@@ -3501,8 +3409,10 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 10i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 10i32,
+                        }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3520,8 +3430,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 32i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 32i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3544,8 +3454,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: -48i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: -48i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3565,8 +3475,10 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 10i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 10i32,
+                        }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3586,8 +3498,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 60i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3605,8 +3517,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 128i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3624,8 +3536,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3645,8 +3557,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 5i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 41i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 5i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 41i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3666,8 +3578,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 63i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 63i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3685,8 +3597,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -24i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 56i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -24i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 56i32 }),
                         plateau: None,
                     }),
                 }),
@@ -3707,8 +3619,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 72i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 72i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3726,8 +3638,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 80i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 384i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 80i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 384i32 }),
                         plateau: None,
                     }),
                 }),
@@ -3746,8 +3658,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: -32i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 32i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: -32i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 32i32 }),
                         plateau: None,
                     }),
                 }),
@@ -3768,8 +3680,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 64i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 64i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3787,8 +3699,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 27i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 36i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 27i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 36i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3806,8 +3718,10 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 10i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 10i32,
+                        }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3825,8 +3739,10 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 10i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 10i32,
+                        }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3846,8 +3762,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 15i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 15i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3868,9 +3784,11 @@ fn build_placed_features()
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Trapezoid(TrapezoidHeightProvider {
                         min_inclusive: YOffset::AboveBottom(AboveBottom {
-                            above_bottom: -32i8,
+                            above_bottom: -32i32,
                         }),
-                        max_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 32i8 }),
+                        max_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 32i32,
+                        }),
                         plateau: None,
                     }),
                 }),
@@ -3891,8 +3809,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 31i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 31i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -3910,8 +3828,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -4383,8 +4301,8 @@ fn build_placed_features()
             placement: vec![
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -4634,8 +4552,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -5641,8 +5559,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -6374,8 +6292,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Count(CountPlacementModifier {
@@ -6425,8 +6343,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -6459,10 +6377,10 @@ fn build_placed_features()
             ],
         },
     );
-    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: RedMushroomNormal , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: RedMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 512u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
-    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: RedMushroomOldGrowth , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: RedMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 171u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
-    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: RedMushroomSwamp , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: RedMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 64u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
-    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: RedMushroomTaiga , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: RedMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 256u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : &pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: RedMushroomNormal , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: RedMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 512u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: RedMushroomOldGrowth , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: RedMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 171u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: RedMushroomSwamp , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: RedMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 64u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
+    map . insert (pumpkin_data :: placed_feature :: PlacedFeature :: RedMushroomTaiga , PlacedFeature { feature : Feature :: Named (pumpkin_data :: configured_feature :: ConfiguredFeature :: RedMushroom) , placement : vec ! [PlacementModifier :: RarityFilter (RarityFilterPlacementModifier { chance : 256u32 , }) , PlacementModifier :: InSquare (SquarePlacementModifier) , PlacementModifier :: Heightmap (HeightmapPlacementModifier { heightmap : HeightMap :: MotionBlocking , }) , PlacementModifier :: Biome (BiomePlacementModifier) , PlacementModifier :: Count (CountPlacementModifier { count : IntProvider :: Constant (96i32) , }) , PlacementModifier :: Offset (OffsetPlacementModifier { x : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , y : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 3i32 , max_inclusive : 3i32 , plateau : 0i32 })) , z : IntProvider :: Object (NormalIntProvider :: Trapezoid (TrapezoidIntProvider { min_inclusive : - 7i32 , max_inclusive : 7i32 , plateau : 0i32 })) , }) , PlacementModifier :: BlockPredicateFilter (BlockFilterPlacementModifier { predicate : BlockPredicate :: AllOf (AllOfBlockPredicate { predicates : vec ! [BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : None } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_AIR , }) , BlockPredicate :: AnyOf (AnyOfBlockPredicate { predicates : vec ! [BlockPredicate :: BelowHeightmap (HeightMap :: MotionBlocking) , BlockPredicate :: MatchingBlockTag (MatchingBlockTagPredicate { offset : OffsetBlocksBlockPredicate { offset : Some (Vector3 :: new (0i32 , - 1i32 , 0i32)) } , tag : & pumpkin_data :: tag :: Block :: MINECRAFT_OVERRIDES_MUSHROOM_LIGHT_REQUIREMENT , })] , })] , }) , })] , }) ;
     map.insert(
         pumpkin_data::placed_feature::PlacedFeature::RedPoplar,
         PlacedFeature {
@@ -6515,8 +6433,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier {
@@ -6557,8 +6475,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier {
@@ -6605,8 +6523,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -6627,8 +6545,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -7031,8 +6949,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Count(CountPlacementModifier {
@@ -7090,8 +7008,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::EnvironmentScan(EnvironmentScanPlacementModifier {
@@ -7129,8 +7047,10 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 10i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 10i32,
+                        }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -7150,8 +7070,10 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 10i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom {
+                            above_bottom: 10i32,
+                        }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 10i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -7171,8 +7093,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -7192,8 +7114,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::VeryBiasedToBottom(VeryBiasedToBottomHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 8i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 8i32 }),
                         inner: std::num::NonZero::new(8u32),
                     }),
                 }),
@@ -7214,8 +7136,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::VeryBiasedToBottom(VeryBiasedToBottomHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 8i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 8i32 }),
                         inner: std::num::NonZero::new(8u32),
                     }),
                 }),
@@ -7236,8 +7158,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 4i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 4i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -7257,8 +7179,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 192i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 192i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -7346,8 +7268,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::BlockPredicateFilter(BlockFilterPlacementModifier {
@@ -7395,8 +7317,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Count(CountPlacementModifier {
@@ -7451,8 +7373,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -8332,8 +8254,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -8436,8 +8358,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i16 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 256i32 }),
                     }),
                 }),
                 PlacementModifier::SurfaceRelativeThresholdFilter(
@@ -8462,8 +8384,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i16 }),
-                        max_inclusive: YOffset::Absolute(Absolute { absolute: 100i16 }),
+                        min_inclusive: YOffset::Absolute(Absolute { absolute: 64i32 }),
+                        max_inclusive: YOffset::Absolute(Absolute { absolute: 100i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),
@@ -8574,8 +8496,8 @@ fn build_placed_features()
                 PlacementModifier::InSquare(SquarePlacementModifier),
                 PlacementModifier::HeightRange(HeightRangePlacementModifier {
                     height: HeightProvider::Uniform(UniformHeightProvider {
-                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i8 }),
-                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i8 }),
+                        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 0i32 }),
+                        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 0i32 }),
                     }),
                 }),
                 PlacementModifier::Biome(BiomePlacementModifier),

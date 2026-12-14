@@ -1589,3 +1589,36 @@ pub fn compile_router(
         cell_size,
     })
 }
+
+/// Compiles the density, richness and filler gap functions of a data pack ore vein rule into a
+/// vein router (`vein_toggle`, `vein_ridged` and `vein_gap` hold them, in that order).
+pub fn compile_vein_router(
+    data: &WorldgenData,
+    anchors: AnchorContext,
+    functions: [&Value; 3],
+    noises: &mut NoiseResolver,
+) -> Result<&'static BaseVeinRouter> {
+    let mut parser = Parser::new(data, anchors);
+    let mut roots = Vec::with_capacity(3);
+    for (function, name) in functions
+        .into_iter()
+        .zip(["density", "richness", "filler_gap"])
+    {
+        let mut root = parser
+            .parse(function)
+            .map_err(|err| format!("{name}: {err}"))?;
+        root.optimize();
+        root.slice_uniform_axes(AXES_ALL);
+        roots.push(root);
+    }
+    let mut stack = StackBuilder::new(noises);
+    let vein_toggle = stack.push(&roots[0])?;
+    let vein_ridged = stack.push(&roots[1])?;
+    let vein_gap = stack.push(&roots[2])?;
+    Ok(leak(BaseVeinRouter {
+        full_component_stack: stack.finish(),
+        vein_toggle,
+        vein_ridged,
+        vein_gap,
+    }))
+}

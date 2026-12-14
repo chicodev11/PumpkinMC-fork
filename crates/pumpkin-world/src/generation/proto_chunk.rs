@@ -1846,6 +1846,17 @@ impl ProtoChunk {
             }
         });
         context.vein_context = vein_context.as_mut();
+        let mut custom_veins = (!generator.custom_ore_veins.is_empty()).then(|| {
+            crate::generation::surface::CustomVeinContext {
+                routers: generator
+                    .custom_ore_veins
+                    .iter()
+                    .map(|(base, proto)| (*base, ChunkVeinRouter::generate(proto)))
+                    .collect(),
+                ore_random_deriver: &random_config.ore_random_deriver,
+            }
+        });
+        context.custom_veins = custom_veins.as_mut();
         let has_eroded_badlands = possible_biomes.contains(Biome::ERODED_BADLANDS.id);
         let has_frozen_ocean = possible_biomes.contains(Biome::FROZEN_OCEAN.id)
             || possible_biomes.contains(Biome::DEEP_FROZEN_OCEAN.id);

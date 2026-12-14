@@ -2,9 +2,10 @@ use pumpkin_data::{
     chunk::Biome,
     material_rule::{
         AboveYMaterialCondition, MaterialCondition, NoiseThresholdMaterialCondition,
-        NotMaterialCondition, StoneDepthMaterialCondition, VerticalGradientMaterialCondition,
-        WaterMaterialCondition,
+        NotMaterialCondition, OreVeinKind, OreVeinMaterialRule, StoneDepthMaterialCondition,
+        VerticalGradientMaterialCondition, WaterMaterialCondition,
     },
+    noise_router::BaseVeinRouter,
 };
 use pumpkin_util::{
     math::{lerp2, vertical_surface_type::VerticalSurfaceType},
@@ -71,6 +72,51 @@ pub struct MaterialRuleContext<'a> {
     /// distinct noises, so a linear scan beats hashing here.
     noise_threshold_samplers: Vec<(usize, DoublePerlinNoiseSampler)>,
     pub vein_context: Option<&'a mut VeinContext<'a>>,
+    /// Ore veins with data pack density functions.
+    pub custom_veins: Option<&'a mut CustomVeinContext<'a>>,
+}
+
+/// Samples the density functions of ore vein rules that are not vanilla's iron or copper veins
+/// (vanilla `OreVeinRule.compile`), one chunk router per rule.
+pub struct CustomVeinContext<'a> {
+    pub routers: Vec<(&'static BaseVeinRouter, ChunkVeinRouter<'a>)>,
+    pub ore_random_deriver: &'a XoroshiroSplitter,
+}
+
+impl CustomVeinContext<'_> {
+    fn apply(
+        &mut self,
+        rule: &OreVeinMaterialRule,
+        router: &'static BaseVeinRouter,
+        x: i32,
+        y: i32,
+        z: i32,
+    ) -> Option<&'static pumpkin_data::BlockState> {
+        let chunk_router = &mut self
+            .routers
+            .iter_mut()
+            .find(|(base, _)| std::ptr::eq(*base, router))?
+            .1;
+        let pos = pumpkin_util::math::vector3::Vector3::new(x, y, z);
+        let density = chunk_router.vein_toggle(&pos);
+        if density <= 0.0 {
+            return None;
+        }
+        let mut random = self.ore_random_deriver.split_pos(x, y, z);
+        if random.next_f32() > density {
+            return None;
+        }
+        let richness = chunk_router.vein_ridged(&pos);
+        if random.next_f32() < richness && chunk_router.vein_gap(&pos) < 0.0 {
+            Some(if random.next_f32() < rule.raw_ore_chance {
+                rule.raw_ore_block
+            } else {
+                rule.ore_block
+            })
+        } else {
+            Some(rule.filler_block)
+        }
+    }
 }
 
 pub struct VeinContext<'a> {
@@ -173,22 +219,37 @@ impl<'a> MaterialRuleContext<'a> {
             sea_level,
             steep_material_condition: None,
             noise_threshold_samplers: Vec::new(),
+            custom_veins: None,
             vein_context: None,
         }
     }
 
     pub fn try_apply_ore_vein(
         &mut self,
-        rule: &pumpkin_data::material_rule::OreVeinMaterialRule,
+        rule: &OreVeinMaterialRule,
     ) -> Option<&'static pumpkin_data::BlockState> {
         let block_y = self.block_pos_y;
-        if block_y < rule.min_y || block_y >= rule.max_y {
+        let is_iron = match rule.kind {
+            OreVeinKind::Iron => true,
+            OreVeinKind::Copper => false,
+            OreVeinKind::Custom(router) => {
+                return self.custom_veins.as_deref_mut()?.apply(
+                    rule,
+                    router,
+                    self.block_pos_x,
+                    block_y,
+                    self.block_pos_z,
+                );
+            }
+        };
+        let (min_y, max_y) = if is_iron { (-60, -8) } else { (0, 50) };
+        if block_y < min_y || block_y >= max_y {
             return None;
         }
 
         let vein_context = self.vein_context.as_deref_mut()?;
         let density =
-            vein_context.get_density(rule.is_iron, self.block_pos_x, block_y, self.block_pos_z);
+            vein_context.get_density(is_iron, self.block_pos_x, block_y, self.block_pos_z);
         if density <= 0.0 {
             return None;
         }
@@ -366,7 +427,9 @@ pub const fn test_above_y_material(
         } else {
             0
         }
-        >= condition.anchor.get_y(context.min_y as i16, context.height)
+        >= condition
+            .anchor
+            .resolve_y(context.min_y as i16, context.height, context.sea_level)
             + context.run_depth * condition.surface_depth_multiplier
 }
 
@@ -535,12 +598,16 @@ pub fn test_vertical_gradient(
     condition: &VerticalGradientMaterialCondition,
     context: &MaterialRuleContext,
 ) -> bool {
-    let true_at = condition
-        .true_at_and_below
-        .get_y(context.min_y as i16, context.height);
-    let false_at = condition
-        .false_at_and_above
-        .get_y(context.min_y as i16, context.height);
+    let true_at = condition.true_at_and_below.resolve_y(
+        i16::from(context.min_y),
+        context.height,
+        context.sea_level,
+    );
+    let false_at = condition.false_at_and_above.resolve_y(
+        i16::from(context.min_y),
+        context.height,
+        context.sea_level,
+    );
 
     let block_y = context.block_pos_y;
     if block_y <= true_at {
@@ -552,12 +619,7 @@ pub fn test_vertical_gradient(
     let mapped = pumpkin_util::math::map(block_y as f32, true_at as f32, false_at as f32, 1.0, 0.0);
     if context.legacy_random_source {
         use pumpkin_util::random::{RandomImpl, hash_block_pos, legacy_rand::LegacyRand};
-        let name_hash = match condition.random_lo {
-            13544455532117611141 => 2042456806i32, // minecraft:bedrock_floor
-            10285458612719284684 => 343340730i32,  // minecraft:bedrock_roof
-            10411719568726253007 => -112689504i32, // minecraft:deepslate
-            _ => 0i32,
-        };
+        let name_hash = condition.name_hash;
         let mut root = LegacyRand::from_seed(context.world_seed);
         let root_seed = root.next_i64();
         let mut derived = LegacyRand::from_seed((name_hash as i64 ^ root_seed) as u64);

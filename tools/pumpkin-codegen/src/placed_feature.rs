@@ -656,16 +656,16 @@ pub fn value_to_height_provider(v: &Value) -> TokenStream {
 /// A `YOffset` variant token stream; defaults to `YOffset::Absolute(0)` when unrecognized.
 pub fn value_to_y_offset(v: &Value) -> TokenStream {
     if let Some(abs) = v.get("absolute") {
-        let val = abs.as_i64().unwrap_or(0) as i16;
+        let val = abs.as_i64().unwrap_or(0) as i32;
         quote! { YOffset::Absolute(Absolute { absolute: #val }) }
     } else if let Some(ab) = v.get("above_bottom") {
-        let val = ab.as_i64().unwrap_or(0) as i8;
+        let val = ab.as_i64().unwrap_or(0) as i32;
         quote! { YOffset::AboveBottom(AboveBottom { above_bottom: #val }) }
     } else if let Some(bt) = v.get("below_top") {
-        let val = bt.as_i64().unwrap_or(0) as i8;
+        let val = bt.as_i64().unwrap_or(0) as i32;
         quote! { YOffset::BelowTop(BelowTop { below_top: #val }) }
     } else if let Some(sl) = v.get("relative_to_sea_level") {
-        let val = sl.as_i64().unwrap_or(0) as i16;
+        let val = sl.as_i64().unwrap_or(0) as i32;
         quote! { YOffset::RelativeToSeaLevel(RelativeToSeaLevel { relative_to_sea_level: #val }) }
     } else {
         quote! { YOffset::Absolute(Absolute { absolute: 0 }) }

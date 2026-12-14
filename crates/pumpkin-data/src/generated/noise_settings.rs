@@ -97,7 +97,7 @@ impl NoiseSettings {
     };
     pub const CAVES: NoiseSettings = NoiseSettings {
         aquifers_enabled: false,
-        ore_veins_enabled: false,
+        ore_veins_enabled: true,
         legacy_random_source: true,
         sea_level: 32i32,
         default_fluid: crate::Block::WATER.default_state,
@@ -125,7 +125,7 @@ impl NoiseSettings {
     };
     pub const FLOATING_ISLANDS: NoiseSettings = NoiseSettings {
         aquifers_enabled: false,
-        ore_veins_enabled: false,
+        ore_veins_enabled: true,
         legacy_random_source: true,
         sea_level: -64i32,
         default_fluid: crate::Block::WATER.default_state,

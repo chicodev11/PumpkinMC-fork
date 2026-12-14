@@ -87,8 +87,8 @@ use super::*;
 pub const CANYON: CarverConfig = CarverConfig {
     probability: 0.01f32,
     y: HeightProvider::Uniform(UniformHeightProvider {
-        min_inclusive: YOffset::Absolute(Absolute { absolute: 10i16 }),
-        max_inclusive: YOffset::Absolute(Absolute { absolute: 67i16 }),
+        min_inclusive: YOffset::Absolute(Absolute { absolute: 10i32 }),
+        max_inclusive: YOffset::Absolute(Absolute { absolute: 67i32 }),
     }),
     additional: CarverAdditionalConfig::Canyon(CanyonCarverConfig {
         vertical_rotation: FloatProvider::Object(NormalFloatProvider::Uniform(
@@ -114,8 +114,8 @@ pub const CANYON: CarverConfig = CarverConfig {
 pub const CAVE: CarverConfig = CarverConfig {
     probability: 0.15f32,
     y: HeightProvider::Uniform(UniformHeightProvider {
-        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 8i8 }),
-        max_inclusive: YOffset::Absolute(Absolute { absolute: 180i16 }),
+        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 8i32 }),
+        max_inclusive: YOffset::Absolute(Absolute { absolute: 180i32 }),
     }),
     additional: CarverAdditionalConfig::Cave(CaveCarverConfig {
         count: IntProvider::Object(NormalIntProvider::VeryBiasedToBottom(
@@ -143,8 +143,8 @@ pub const CAVE: CarverConfig = CarverConfig {
 pub const CAVE_EXTRA_UNDERGROUND: CarverConfig = CarverConfig {
     probability: 0.07f32,
     y: HeightProvider::Uniform(UniformHeightProvider {
-        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 8i8 }),
-        max_inclusive: YOffset::Absolute(Absolute { absolute: 47i16 }),
+        min_inclusive: YOffset::AboveBottom(AboveBottom { above_bottom: 8i32 }),
+        max_inclusive: YOffset::Absolute(Absolute { absolute: 47i32 }),
     }),
     additional: CarverAdditionalConfig::Cave(CaveCarverConfig {
         count: IntProvider::Object(NormalIntProvider::VeryBiasedToBottom(
@@ -172,8 +172,8 @@ pub const CAVE_EXTRA_UNDERGROUND: CarverConfig = CarverConfig {
 pub const NETHER_CAVE: CarverConfig = CarverConfig {
     probability: 0.2f32,
     y: HeightProvider::Uniform(UniformHeightProvider {
-        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i16 }),
-        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 1i8 }),
+        min_inclusive: YOffset::Absolute(Absolute { absolute: 0i32 }),
+        max_inclusive: YOffset::BelowTop(BelowTop { below_top: 1i32 }),
     }),
     additional: CarverAdditionalConfig::Cave(CaveCarverConfig {
         count: IntProvider::Object(NormalIntProvider::VeryBiasedToBottom(

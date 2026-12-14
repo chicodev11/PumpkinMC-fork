@@ -31,6 +31,37 @@ pub fn try_apply_material_rule(
     }
 }
 
+/// The ore vein routers of rules with data pack density functions, each once.
+#[must_use]
+pub fn custom_ore_veins(
+    rule: &'static MaterialRule,
+) -> Vec<&'static pumpkin_data::noise_router::BaseVeinRouter> {
+    fn walk(
+        rule: &'static MaterialRule,
+        found: &mut Vec<&'static pumpkin_data::noise_router::BaseVeinRouter>,
+    ) {
+        match rule {
+            MaterialRule::Sequence(sequence) => {
+                for rule in sequence.sequence {
+                    walk(rule, found);
+                }
+            }
+            MaterialRule::Condition(condition) => walk(condition.then_run, found),
+            MaterialRule::OreVein(vein) => {
+                if let pumpkin_data::material_rule::OreVeinKind::Custom(router) = vein.kind
+                    && !found.iter().any(|known| std::ptr::eq(*known, router))
+                {
+                    found.push(router);
+                }
+            }
+            MaterialRule::Block(_) | MaterialRule::Badlands(_) => {}
+        }
+    }
+    let mut found = Vec::new();
+    walk(rule, &mut found);
+    found
+}
+
 pub struct BadLandsMaterialRule;
 
 impl BadLandsMaterialRule {

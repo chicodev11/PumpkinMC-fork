@@ -4,6 +4,13 @@ use quote::{ToTokens, format_ident, quote};
 use serde::Deserialize;
 use std::{collections::BTreeMap, fs};
 
+/// Java `String.hashCode`.
+fn java_string_hash(string: &str) -> i32 {
+    string
+        .encode_utf16()
+        .fold(0i32, |hash, c| hash.wrapping_mul(31).wrapping_add(i32::from(c)))
+}
+
 /// Deserialized block reference used in material rules.
 #[derive(Deserialize, Clone)]
 #[serde(untagged)]
@@ -37,9 +44,10 @@ impl ToTokens for BlockStateCodecStruct {
 #[derive(Deserialize, Clone)]
 #[serde(untagged)]
 pub enum YOffsetStruct {
-    Absolute { absolute: i16 },
-    AboveBottom { above_bottom: i8 },
-    BelowTop { below_top: i8 },
+    Absolute { absolute: i32 },
+    AboveBottom { above_bottom: i32 },
+    BelowTop { below_top: i32 },
+    RelativeToSeaLevel { relative_to_sea_level: i32 },
 }
 
 impl ToTokens for YOffsetStruct {
@@ -53,6 +61,9 @@ impl ToTokens for YOffsetStruct {
             }
             Self::BelowTop { below_top } => {
                 tokens.extend(quote!(YOffset::BelowTop(pumpkin_util::y_offset::BelowTop { below_top: #below_top })));
+            }
+            Self::RelativeToSeaLevel { relative_to_sea_level } => {
+                tokens.extend(quote!(YOffset::RelativeToSeaLevel(pumpkin_util::y_offset::RelativeToSeaLevel { relative_to_sea_level: #relative_to_sea_level })));
             }
         }
     }
@@ -293,10 +304,12 @@ impl ToTokens for MaterialConditionStruct {
                 let bytes = md5::compute(random_name.as_bytes());
                 let lo = u64::from_be_bytes(bytes[0..8].try_into().expect("incorrect length"));
                 let hi = u64::from_be_bytes(bytes[8..16].try_into().expect("incorrect length"));
+                let name_hash = java_string_hash(random_name);
                 tokens.extend(quote!(
                     MaterialCondition::VerticalGradient(VerticalGradientMaterialCondition {
                         random_lo: #lo,
                         random_hi: #hi,
+                        name_hash: #name_hash,
                         true_at_and_below: #true_at_and_below,
                         false_at_and_above: #false_at_and_above,
                     })
@@ -399,8 +412,6 @@ pub enum MaterialRuleStruct {
         raw_ore_block: BlockStateCodecStruct,
         filler_block: BlockStateCodecStruct,
         raw_ore_chance: f32,
-        min_y: i32,
-        max_y: i32,
         is_iron: bool,
     },
 }
@@ -438,19 +449,20 @@ impl ToTokens for MaterialRuleStruct {
                 raw_ore_block,
                 filler_block,
                 raw_ore_chance,
-                min_y,
-                max_y,
                 is_iron,
             } => {
+                let kind = if *is_iron {
+                    quote!(OreVeinKind::Iron)
+                } else {
+                    quote!(OreVeinKind::Copper)
+                };
                 tokens.extend(quote!(
                     MaterialRule::OreVein(OreVeinMaterialRule {
                         ore_block: #ore_block,
                         raw_ore_block: #raw_ore_block,
                         filler_block: #filler_block,
                         raw_ore_chance: #raw_ore_chance,
-                        min_y: #min_y,
-                        max_y: #max_y,
-                        is_iron: #is_iron,
+                        kind: #kind,
                     })
                 ));
             }
@@ -581,17 +593,23 @@ pub fn resolve_rule(
                 filler_block,
                 raw_ore_chance,
                 density,
-                ..
+                richness,
+                filler_gap,
             } => {
-                let is_iron = density.contains("iron");
-                let (min_y, max_y) = if is_iron { (-60, -8) } else { (0, 50) };
+                // The generated rules only know vanilla's two vein shapes; data packs with other
+                // density functions compile at runtime.
+                let is_iron = match density.as_str() {
+                    "minecraft:overworld/ore_vein/iron_density" => true,
+                    "minecraft:overworld/ore_vein/copper_density" => false,
+                    other => panic!("unknown ore vein density {other}"),
+                };
+                assert_eq!(richness, "minecraft:overworld/ore_vein/richness");
+                assert_eq!(filler_gap, "minecraft:overworld/ore_vein/gap");
                 Some(MaterialRuleStruct::OreVein {
                     ore_block: ore_block.clone(),
                     raw_ore_block: raw_ore_block.clone(),
                     filler_block: filler_block.clone(),
                     raw_ore_chance: *raw_ore_chance,
-                    min_y,
-                    max_y,
                     is_iron,
                 })
             }
@@ -637,31 +655,47 @@ pub fn build() -> TokenStream {
         use pumpkin_util::y_offset::YOffset;
         use pumpkin_util::y_offset::Absolute;
 
+        #[derive(Debug, PartialEq)]
         pub struct BlockMaterialRule {
             pub result_state: &'static BlockState,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct SequenceMaterialRule {
             pub sequence: &'static [MaterialRule],
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct ConditionMaterialRule {
             pub if_true: MaterialCondition,
             pub then_run: &'static MaterialRule,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct BadLandsMaterialRule;
 
+        /// Which densities an ore vein samples.
+        #[derive(Debug, PartialEq)]
+        pub enum OreVeinKind {
+            /// Vanilla `overworld/ore_vein/iron_density` (y -60..-8), with vanilla's richness and gap.
+            Iron,
+            /// Vanilla `overworld/ore_vein/copper_density` (y 0..50), with vanilla's richness and gap.
+            Copper,
+            /// Other density functions from a data pack: `vein_toggle` is the density,
+            /// `vein_ridged` the richness and `vein_gap` the filler gap.
+            Custom(&'static crate::noise_router::BaseVeinRouter),
+        }
+
+        #[derive(Debug, PartialEq)]
         pub struct OreVeinMaterialRule {
             pub ore_block: &'static BlockState,
             pub raw_ore_block: &'static BlockState,
             pub filler_block: &'static BlockState,
             pub raw_ore_chance: f32,
-            pub min_y: i32,
-            pub max_y: i32,
-            pub is_iron: bool,
+            pub kind: OreVeinKind,
         }
 
+        #[derive(Debug, PartialEq)]
         pub enum MaterialRule {
             Block(BlockMaterialRule),
             Sequence(SequenceMaterialRule),
@@ -698,10 +732,12 @@ pub fn build() -> TokenStream {
             }
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct BiomeMaterialCondition {
             pub biome_is: &'static [&'static Biome],
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct NoiseThresholdMaterialCondition {
             pub noise: DoublePerlinNoiseParameters,
             pub min_threshold: f64,
@@ -710,33 +746,42 @@ pub fn build() -> TokenStream {
             pub is_3d: bool,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct VerticalGradientMaterialCondition {
             pub random_lo: u64,
             pub random_hi: u64,
+            /// Java `String.hashCode` of `random_name`, for legacy random sources.
+            pub name_hash: i32,
             pub true_at_and_below: YOffset,
             pub false_at_and_above: YOffset,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct AboveYMaterialCondition {
             pub anchor: YOffset,
             pub surface_depth_multiplier: i32,
             pub add_stone_depth: bool,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct WaterMaterialCondition {
             pub offset: i32,
             pub surface_depth_multiplier: i32,
             pub add_stone_depth: bool,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct HoleMaterialCondition;
 
+        #[derive(Debug, PartialEq)]
         pub struct NotMaterialCondition {
             pub invert: &'static MaterialCondition,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct SurfaceMaterialCondition;
 
+        #[derive(Debug, PartialEq)]
         pub struct StoneDepthMaterialCondition {
             pub offset: i32,
             pub add_surface_depth: bool,
@@ -744,6 +789,7 @@ pub fn build() -> TokenStream {
             pub surface_type: pumpkin_util::math::vertical_surface_type::VerticalSurfaceType,
         }
 
+        #[derive(Debug, PartialEq)]
         pub enum MaterialCondition {
             Biome(BiomeMaterialCondition),
             NoiseThreshold(NoiseThresholdMaterialCondition),

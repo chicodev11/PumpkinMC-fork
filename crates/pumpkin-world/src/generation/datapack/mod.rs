@@ -3,6 +3,7 @@
 //! replace or add to it. When nothing changes, the generated statics keep running.
 
 pub mod density_function;
+pub mod material_rule;
 pub mod noise;
 
 use std::collections::{HashMap, HashSet};
@@ -11,6 +12,7 @@ use std::sync::{Mutex, OnceLock};
 use pumpkin_data::{
     Block, BlockState,
     biome::{Parameter, ParameterPoint},
+    material_rule::MaterialRule,
     noise_router::BaseNoiseRouters,
     noise_settings::{GenerationShapeConfig, NoiseSettings},
 };
@@ -20,14 +22,18 @@ use density_function::{AnchorContext, compile_router, full_id};
 use noise::NoiseResolver;
 
 /// Worldgen registries this module compiles.
-pub const REGISTRIES: [&str; 3] = ["density_function", "noise", "noise_settings"];
+pub const REGISTRIES: [&str; 5] = [
+    "density_function",
+    "noise",
+    "noise_settings",
+    "material_rule",
+    "material_condition",
+];
 
 /// Worldgen JSON by registry and full id: vanilla's, then a data pack's on top.
 #[derive(Clone)]
 pub struct WorldgenData {
-    density_functions: HashMap<String, Value>,
-    noises: HashMap<String, Value>,
-    noise_settings: HashMap<String, Value>,
+    registries: HashMap<String, HashMap<String, Value>>,
     /// `(registry, id)` of entries a data pack added or changed.
     changed: HashSet<(String, String)>,
 }
@@ -56,22 +62,35 @@ impl WorldgenData {
     #[must_use]
     pub fn vanilla() -> Self {
         let vanilla = vanilla_registries();
-        let registry = |name: &str| vanilla.get(name).cloned().unwrap_or_default();
         Self {
-            density_functions: registry("density_function"),
-            noises: registry("noise"),
-            noise_settings: registry("noise_settings"),
+            registries: REGISTRIES
+                .iter()
+                .map(|name| {
+                    (
+                        (*name).to_string(),
+                        vanilla.get(*name).cloned().unwrap_or_default(),
+                    )
+                })
+                .collect(),
             changed: HashSet::new(),
         }
     }
 
     fn registry_mut(&mut self, registry: &str) -> Option<&mut HashMap<String, Value>> {
-        match registry {
-            "density_function" => Some(&mut self.density_functions),
-            "noise" => Some(&mut self.noises),
-            "noise_settings" => Some(&mut self.noise_settings),
-            _ => None,
-        }
+        self.registries.get_mut(registry)
+    }
+
+    /// An entry of a registry, by full id.
+    #[must_use]
+    pub fn get(&self, registry: &str, id: &str) -> Option<&Value> {
+        self.registries.get(registry)?.get(id)
+    }
+
+    /// Whether a data pack added or changed this entry.
+    #[must_use]
+    pub fn is_entry_changed(&self, registry: &str, id: &str) -> bool {
+        self.changed
+            .contains(&(registry.to_string(), id.to_string()))
     }
 
     /// Adds or replaces an entry from a data pack. Returns `false` for a registry this module
@@ -102,13 +121,17 @@ impl WorldgenData {
 
     #[must_use]
     pub fn density_function(&self, id: &str) -> Option<&Value> {
-        self.density_functions.get(id)
+        self.get("density_function", id)
     }
 
     /// Ids of every noise settings entry, sorted.
     #[must_use]
     pub fn noise_settings_ids(&self) -> Vec<String> {
-        let mut ids: Vec<String> = self.noise_settings.keys().cloned().collect();
+        let mut ids: Vec<String> = self
+            .registries
+            .get("noise_settings")
+            .map(|entries| entries.keys().cloned().collect())
+            .unwrap_or_default();
         ids.sort();
         ids
     }
@@ -117,7 +140,7 @@ impl WorldgenData {
         self.changed
             .iter()
             .filter(|(registry, _)| registry == "noise")
-            .filter_map(|(_, id)| self.noises.get(id).map(|v| (id.clone(), v.clone())))
+            .filter_map(|(_, id)| self.get("noise", id).map(|v| (id.clone(), v.clone())))
             .collect()
     }
 
@@ -135,8 +158,7 @@ impl WorldgenData {
     ) -> Result<CompiledNoiseSettings, String> {
         let id = full_id(id);
         let json = self
-            .noise_settings
-            .get(&id)
+            .get("noise_settings", &id)
             .ok_or_else(|| format!("unknown noise settings {id}"))?;
         compile_settings(self, &id, json, noises).map_err(|err| format!("{id}: {err}"))
     }
@@ -147,6 +169,7 @@ impl WorldgenData {
 pub struct CompiledNoiseSettings {
     pub settings: &'static NoiseSettings,
     pub routers: &'static BaseNoiseRouters,
+    pub surface_rule: &'static MaterialRule,
 }
 
 fn bool_field(object: &serde_json::Map<String, Value>, name: &str) -> Result<bool, String> {
@@ -165,7 +188,7 @@ fn int_field(object: &serde_json::Map<String, Value>, name: &str) -> Result<i32,
 }
 
 /// Vanilla `BlockState.CODEC`: `{Name, Properties}` (or a bare block id).
-fn block_state(value: &Value) -> Result<&'static BlockState, String> {
+pub(crate) fn block_state(value: &Value) -> Result<&'static BlockState, String> {
     if let Some(name) = value.as_str() {
         return Block::from_name(name)
             .map(|block| block.default_state)
@@ -263,12 +286,6 @@ fn compile_settings(
             .ok_or("missing \"default_fluid\"")?,
     )?;
     let aquifers_enabled = object.contains_key("aquifers");
-    // 26.4 moved ore veins into the material rules; until those run from data, ore veins follow
-    // aquifers like the code generator's settings.
-    let ore_veins_enabled = object
-        .get("ore_veins_enabled")
-        .and_then(Value::as_bool)
-        .unwrap_or(aquifers_enabled);
     let spawn_targets = object
         .get("spawn_target")
         .and_then(Value::as_array)
@@ -282,6 +299,17 @@ fn compile_settings(
         height,
         sea_level,
     };
+    let surface_rule = material_rule::compile(
+        data,
+        object
+            .get("material_rule")
+            .ok_or("missing \"material_rule\"")?,
+        anchors,
+        noises,
+    )
+    .map_err(|err| format!("material_rule: {err}"))?;
+    // Vanilla's iron and copper veins run on the router's ore vein functions.
+    let ore_veins_enabled = material_rule::has_vanilla_ore_veins(surface_rule);
     let router = compile_router(data, object, anchors, ore_veins_enabled, noises)?;
     let path = id.strip_prefix("minecraft:").unwrap_or(id);
     let (size_horizontal, size_vertical) = match router.cell_size {
@@ -320,6 +348,7 @@ fn compile_settings(
     Ok(CompiledNoiseSettings {
         settings: Box::leak(Box::new(settings)),
         routers: router.routers,
+        surface_rule,
     })
 }
 
@@ -452,7 +481,80 @@ mod test {
                 NoiseSettings::from_name(name),
                 "{name} settings"
             );
+            assert_eq!(
+                Some(compiled.surface_rule),
+                pumpkin_data::material_rule::MaterialRule::from_name(name),
+                "{name} material rule"
+            );
         }
+    }
+
+    /// Every vanilla material rule compiles to the generated one.
+    #[test]
+    fn vanilla_material_rules_compile_to_the_generated_ones() {
+        use pumpkin_data::material_rule::MaterialRule;
+
+        let data = WorldgenData::vanilla();
+        let mut noises = data.noise_resolver();
+        let anchors = super::density_function::AnchorContext {
+            min_y: -64,
+            height: 384,
+            sea_level: 63,
+        };
+        for name in [
+            "overworld",
+            "nether",
+            "end",
+            "bedrock_floor",
+            "bedrock_roof",
+            "overworld_caves",
+            "overworld_floating_islands",
+        ] {
+            let compiled = super::material_rule::compile(
+                &data,
+                &serde_json::Value::String(format!("minecraft:{name}")),
+                anchors,
+                &mut noises,
+            )
+            .unwrap_or_else(|err| panic!("{name}: {err}"));
+            assert_eq!(Some(compiled), MaterialRule::from_name(name), "{name}");
+        }
+    }
+
+    /// An ore vein whose density functions a data pack changed runs on its own router.
+    #[test]
+    fn changed_ore_vein_functions_compile_a_custom_router() {
+        use pumpkin_data::material_rule::{MaterialRule, OreVeinKind};
+        use serde_json::json;
+
+        let mut data = WorldgenData::vanilla();
+        data.insert(
+            "density_function",
+            "minecraft:overworld/ore_vein/toggle",
+            json!(0.5),
+        );
+        let mut noises = data.noise_resolver();
+        let compiled = data
+            .compile_noise_settings("overworld", &mut noises)
+            .unwrap_or_else(|err| panic!("{err}"));
+        assert!(!compiled.settings.ore_veins_enabled);
+        let MaterialRule::Sequence(sequence) = compiled.surface_rule else {
+            panic!("overworld rule is not a sequence");
+        };
+        let kinds: Vec<_> = sequence
+            .sequence
+            .iter()
+            .filter_map(|rule| match rule {
+                MaterialRule::OreVein(vein) => Some(&vein.kind),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(kinds.len(), 2);
+        assert!(
+            kinds
+                .iter()
+                .all(|kind| matches!(kind, OreVeinKind::Custom(_)))
+        );
     }
 
     /// Every vanilla noise settings entry compiles, including the ones without generated routers.
@@ -478,7 +580,7 @@ mod test {
         use serde_json::json;
 
         let mut data = WorldgenData::vanilla();
-        let temperature = data.noises["minecraft:temperature"].clone();
+        let temperature = data.get("noise", "minecraft:temperature").unwrap().clone();
         data.insert("noise", "minecraft:temperature", temperature);
         assert!(
             !data.is_changed(),
@@ -490,7 +592,10 @@ mod test {
             "test:custom",
             json!({"base_octave": -4, "octave_count": 2, "amplitude_modifiers": [1.0, 0.5]}),
         );
-        let mut overworld = data.noise_settings["minecraft:overworld"].clone();
+        let mut overworld = data
+            .get("noise_settings", "minecraft:overworld")
+            .unwrap()
+            .clone();
         overworld["noise_router"]["final_density"] = json!({"type": "minecraft:noise", "noise": "test:custom", "xz_scale": 1.0, "y_scale": 1.0});
         data.insert("noise_settings", "minecraft:overworld", overworld);
         assert!(data.is_changed());
@@ -521,7 +626,10 @@ mod test {
             "test:b",
             json!({"type": "minecraft:abs", "input": "test:a"}),
         );
-        let mut overworld = data.noise_settings["minecraft:overworld"].clone();
+        let mut overworld = data
+            .get("noise_settings", "minecraft:overworld")
+            .unwrap()
+            .clone();
         overworld["noise_router"]["final_density"] = json!("test:a");
         data.insert("noise_settings", "test:cycle", overworld.clone());
         overworld["noise_router"]["final_density"] = json!({
