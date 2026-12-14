@@ -666,55 +666,84 @@ pub fn legacy_fbm(
     NoiseStack::new(layers)
 }
 
+/// Vanilla `NormalNoise.Normalization`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NoiseNormalization {
+    Disabled,
+    Enabled,
+    /// Deprecated in vanilla; keeps the pre-26.4 normalization factor.
+    Legacy,
+}
+
+/// Vanilla `NormalNoise.Parameters`. `amplitudes` holds the amplitude modifiers, one per octave
+/// (all 1.0 when the data gives none).
+#[derive(Clone, Copy, Debug)]
+pub struct NormalNoiseParameters<'a> {
+    pub base_octave: i32,
+    pub base_amplitude: f64,
+    pub normalization: NoiseNormalization,
+    pub amplitudes: &'a [f64],
+}
+
+impl<'a> NormalNoiseParameters<'a> {
+    /// Vanilla `NormalNoise.createParity`: the pre-26.4 `firstOctave` and `amplitudes` form.
+    #[must_use]
+    pub fn parity(first_octave: i32, amplitudes: &'a [f64]) -> Self {
+        Self {
+            base_octave: first_octave,
+            base_amplitude: parity_base_amplitude(first_octave, amplitudes),
+            normalization: NoiseNormalization::Enabled,
+            amplitudes,
+        }
+    }
+
+    /// The octaves, the normalization factor and the target amplitude, as the vanilla
+    /// `NormalNoise` constructor computes them.
+    fn normalized_octaves(&self) -> (Vec<OctaveInfo>, f64, f64) {
+        let octave_count = self.amplitudes.len();
+        let octaves = build_octaves(
+            self.base_octave,
+            self.base_amplitude,
+            octave_count,
+            self.normalization != NoiseNormalization::Disabled,
+            self.amplitudes,
+        );
+        let mut target_amplitude: f64 = octaves.iter().map(|o| o.amplitude.abs()).sum();
+        let mut normalization_factor = compute_normalization_factor(target_amplitude, &octaves);
+        if self.normalization == NoiseNormalization::Legacy && normalization_factor != 0.0 {
+            let parity =
+                parity_normalization_factor(self.base_amplitude, octave_count, self.amplitudes);
+            target_amplitude *= parity / normalization_factor;
+            normalization_factor = parity;
+        }
+        (octaves, normalization_factor, target_amplitude)
+    }
+}
+
 pub struct NormalNoise {
     stack: NoiseStack<PerlinNoise>,
     max_value: f32,
 }
 
 impl NormalNoise {
+    /// `legacy` picks vanilla `createForLegacyNetherBiome` over `create`.
     pub fn new(
         random: &mut impl RandomImpl,
         first_octave: i32,
         amplitudes: &[f64],
         legacy: bool,
     ) -> Self {
-        let octave_count = amplitudes.len();
+        let parameters = NormalNoiseParameters::parity(first_octave, amplitudes);
         if legacy {
-            let octaves = build_octaves(first_octave, 1.0, octave_count, true, amplitudes);
-            let mut target_amplitude: f64 = octaves.iter().map(|o| o.amplitude.abs()).sum();
-            let mut normalization_factor = compute_normalization_factor(target_amplitude, &octaves);
-            if normalization_factor != 0.0 {
-                let parity = parity_normalization_factor(1.0, octave_count, amplitudes);
-                target_amplitude *= parity / normalization_factor;
-                normalization_factor = parity;
-            }
-            let first = legacy_fbm(random, first_octave, amplitudes);
-            let second = legacy_fbm(random, first_octave, amplitudes);
-            let value_factor = normalization_factor as f32;
-            let mut layers = Vec::new();
-            for layer in first.layers {
-                layers.push(Layer {
-                    noise: layer.noise,
-                    frequency: layer.frequency,
-                    amplitude: layer.amplitude * value_factor,
-                });
-            }
-            for layer in second.layers {
-                layers.push(Layer {
-                    noise: layer.noise,
-                    frequency: layer.frequency * INPUT_FACTOR,
-                    amplitude: layer.amplitude * value_factor,
-                });
-            }
-            return Self {
-                stack: NoiseStack::new(layers),
-                max_value: (target_amplitude * TARGET_DEVIATION * 6.0) as f32,
-            };
+            Self::create_for_legacy_nether_biome(random, &parameters)
+        } else {
+            Self::create(random, &parameters)
         }
-        let base_amplitude = parity_base_amplitude(first_octave, amplitudes);
-        let octaves = build_octaves(first_octave, base_amplitude, octave_count, true, amplitudes);
-        let target_amplitude: f64 = octaves.iter().map(|o| o.amplitude.abs()).sum();
-        let normalization_factor = compute_normalization_factor(target_amplitude, &octaves);
+    }
+
+    /// Vanilla `NormalNoise.create`.
+    pub fn create(random: &mut impl RandomImpl, parameters: &NormalNoiseParameters) -> Self {
+        let (octaves, normalization_factor, target_amplitude) = parameters.normalized_octaves();
         let first_random = random.next_splitter();
         let second_random = random.next_splitter();
         let mut layers = Vec::with_capacity(octaves.len() * 2);
@@ -730,6 +759,36 @@ impl NormalNoise {
                 noise: PerlinNoise::new(&mut second_random.split_string(&seed)),
                 frequency: octave.frequency * INPUT_FACTOR,
                 amplitude: value_factor,
+            });
+        }
+        Self {
+            stack: NoiseStack::new(layers),
+            max_value: (target_amplitude * TARGET_DEVIATION * 6.0) as f32,
+        }
+    }
+
+    /// Vanilla `NormalNoise.createForLegacyNetherBiome`.
+    pub fn create_for_legacy_nether_biome(
+        random: &mut impl RandomImpl,
+        parameters: &NormalNoiseParameters,
+    ) -> Self {
+        let (_, normalization_factor, target_amplitude) = parameters.normalized_octaves();
+        let first = legacy_fbm(random, parameters.base_octave, parameters.amplitudes);
+        let second = legacy_fbm(random, parameters.base_octave, parameters.amplitudes);
+        let value_factor = (normalization_factor * parameters.base_amplitude) as f32;
+        let mut layers = Vec::new();
+        for layer in first.layers {
+            layers.push(Layer {
+                noise: layer.noise,
+                frequency: layer.frequency,
+                amplitude: layer.amplitude * value_factor,
+            });
+        }
+        for layer in second.layers {
+            layers.push(Layer {
+                noise: layer.noise,
+                frequency: layer.frequency * INPUT_FACTOR,
+                amplitude: layer.amplitude * value_factor,
             });
         }
         Self {

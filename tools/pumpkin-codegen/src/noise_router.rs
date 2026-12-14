@@ -2803,13 +2803,27 @@ fn parse_vanilla_df(base_df_dir: &std::path::Path, val: &serde_json::Value) -> D
                     }
                 }
                 "shift" => {
+                    // Vanilla `ShiftNoiseFunction.Shift` compiles to
+                    // `ConstMulSampler(NoiseFunction(noise, 0.25, 0.25), 4)`.
                     let offset_noise = obj
                         .get("noise")
                         .or_else(|| obj.get("argument"))
                         .and_then(|v| v.as_str())
                         .expect("Missing noise");
-                    DensityFunctionRepr::ShiftA {
-                        noise_id: clean_noise_name(offset_noise),
+                    DensityFunctionRepr::Linear {
+                        input: Box::new(DensityFunctionRepr::Noise {
+                            data: NoiseData {
+                                noise_id: clean_noise_name(offset_noise),
+                                xz_scale: HashableF64(0.25),
+                                y_scale: HashableF64(0.25),
+                            },
+                        }),
+                        data: LinearData {
+                            operation: LinearOperation::Mul,
+                            argument: HashableF32(4.0),
+                            min_value: HashableF32(f32::NEG_INFINITY),
+                            max_value: HashableF32(f32::INFINITY),
+                        },
                     }
                 }
                 "blend_alpha" => DensityFunctionRepr::BlendAlpha,

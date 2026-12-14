@@ -303,6 +303,14 @@ pub mod tag;
 #[path = "generated/noise_router.rs"]
 pub mod noise_router;
 
+/// Vanilla's worldgen JSON (`density_function`, `noise`, `noise_settings`) bundled by the
+/// build script, for compiling world generation that data packs change.
+#[cfg(feature = "noise_router")]
+pub mod vanilla_worldgen {
+    /// `{"<registry>": {"<path>": <file>, ...}, ...}`, paths without the `minecraft:` namespace.
+    pub static JSON: &str = include_str!(concat!(env!("OUT_DIR"), "/vanilla_worldgen.json"));
+}
+
 
 #[cfg(feature = "flower_pot")]
 #[rustfmt::skip]

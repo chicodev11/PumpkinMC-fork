@@ -22,7 +22,13 @@ impl DoublePerlinNoiseSampler {
         parameters: &DoublePerlinNoiseParameters,
         legacy: bool,
     ) -> Self {
-        Self::new(rand, parameters.first_octave, parameters.amplitudes, legacy)
+        let parameters = parameters.normal_noise();
+        let noise = if legacy {
+            NormalNoise::create_for_legacy_nether_biome(rand, &parameters)
+        } else {
+            NormalNoise::create(rand, &parameters)
+        };
+        Self { noise }
     }
 
     pub fn new(

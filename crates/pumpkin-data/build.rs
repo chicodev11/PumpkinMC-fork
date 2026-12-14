@@ -25,6 +25,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     if mc_data_dir.is_dir() {
         copy_conventional_tags(&assets_dir, &datapack_dir);
+        bundle_worldgen(&mc_data_dir)?;
         return Ok(());
     }
 
@@ -42,7 +43,59 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )
         .into());
     }
+    bundle_worldgen(&mc_data_dir)?;
 
+    Ok(())
+}
+
+/// The vanilla worldgen registries the server compiles at runtime when data packs change
+/// world generation (`pumpkin_world::generation::datapack`).
+const BUNDLED_WORLDGEN: &[&str] = &["density_function", "noise", "noise_settings"];
+
+/// Writes the bundled registries as one compact JSON object to `OUT_DIR`:
+/// `{"<registry>": {"<path>": <file>, ...}, ...}`, paths without the `minecraft:` namespace.
+fn bundle_worldgen(mc_data_dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let worldgen = mc_data_dir.join("worldgen");
+    println!("cargo:rerun-if-changed={}", worldgen.display());
+    let mut bundle = serde_json::Map::new();
+    for registry in BUNDLED_WORLDGEN {
+        let dir = worldgen.join(registry);
+        let mut entries = serde_json::Map::new();
+        collect_json(&dir, &dir, &mut entries)?;
+        bundle.insert((*registry).to_string(), serde_json::Value::Object(entries));
+    }
+    let out = PathBuf::from(std::env::var("OUT_DIR")?).join("vanilla_worldgen.json");
+    fs::write(
+        out,
+        serde_json::to_string(&serde_json::Value::Object(bundle))?,
+    )?;
+    Ok(())
+}
+
+fn collect_json(
+    base: &Path,
+    dir: &Path,
+    entries: &mut serde_json::Map<String, serde_json::Value>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let mut paths: Vec<PathBuf> = fs::read_dir(dir)?
+        .map(|entry| entry.map(|entry| entry.path()))
+        .collect::<Result<_, _>>()?;
+    paths.sort();
+    for path in paths {
+        if path.is_dir() {
+            collect_json(base, &path, entries)?;
+        } else if path.extension().is_some_and(|ext| ext == "json") {
+            let name = path
+                .strip_prefix(base)?
+                .with_extension("")
+                .components()
+                .map(|c| c.as_os_str().to_string_lossy().into_owned())
+                .collect::<Vec<_>>()
+                .join("/");
+            let value: serde_json::Value = serde_json::from_str(&fs::read_to_string(&path)?)?;
+            entries.insert(name, value);
+        }
+    }
     Ok(())
 }
 
