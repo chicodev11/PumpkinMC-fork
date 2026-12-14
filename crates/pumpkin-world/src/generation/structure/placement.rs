@@ -12,7 +12,7 @@ use pumpkin_util::{
 };
 use rayon::prelude::*;
 use std::f64::consts::PI;
-use std::sync::{Arc, Once, OnceLock};
+use std::sync::{Arc, Mutex, Once, OnceLock};
 
 use crate::biome::{BiomeSupplier, MultiNoiseBiomeSupplier};
 use crate::generation::noise::router::{
@@ -47,6 +47,11 @@ pub struct GlobalStructureCache {
     stronghold_job: Option<StrongholdJob>,
     stronghold_job_started: Once,
     stronghold_bounds: OnceLock<StrongholdRingBounds>,
+    /// The router other concentric-ring sets search their biomes with.
+    ring_router: Option<Arc<ProtoMultiNoiseRouter>>,
+    /// Ring positions of concentric-ring sets a data pack adds whose rings differ from the
+    /// strongholds', by their parameters.
+    other_rings: Mutex<Vec<(RingKey, Arc<[(i32, i32)]>)>>,
     /// Memoized structure starts, keyed by (structure, start chunk x, start chunk z).
     ///
     /// A jigsaw structure's placement is fully determined by its start chunk and the
@@ -70,6 +75,18 @@ struct StrongholdRingBounds {
     fallback_router: OnceLock<Arc<ProtoMultiNoiseRouter>>,
 }
 
+/// What decides a concentric-ring set's positions (the salt does not).
+type RingKey = (i32, i32, i32, &'static str);
+
+const fn ring_key(placement: &ConcentricRingsStructurePlacement) -> RingKey {
+    (
+        placement.spread,
+        placement.distance,
+        placement.count,
+        placement.preferred_biomes,
+    )
+}
+
 #[derive(Clone, Copy)]
 struct RingTask {
     initial_x: i32,
@@ -86,8 +103,50 @@ impl GlobalStructureCache {
             stronghold_job: None,
             stronghold_job_started: Once::new(),
             stronghold_bounds: OnceLock::new(),
+            ring_router: None,
+            other_rings: Mutex::new(Vec::new()),
             structure_starts: OnceLock::new(),
         }
+    }
+
+    /// Lets concentric-ring sets other than the strongholds search their rings' biomes.
+    #[must_use]
+    pub fn with_ring_router(mut self, multi_noise: &Arc<ProtoMultiNoiseRouter>) -> Self {
+        self.ring_router = Some(multi_noise.clone());
+        self
+    }
+
+    /// Whether the chunk holds a ring position of a set whose rings differ from the
+    /// strongholds'. Vanilla computes every concentric-ring set's positions
+    /// (`ChunkGeneratorStructureState.generateRingPositions`).
+    fn is_other_ring_chunk(
+        &self,
+        seed: i64,
+        placement: &ConcentricRingsStructurePlacement,
+        chunk_x: i32,
+        chunk_z: i32,
+    ) -> bool {
+        let Some(router) = &self.ring_router else {
+            return false;
+        };
+        let key = ring_key(placement);
+        let found = self
+            .other_rings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .find(|(other, _)| *other == key)
+            .map(|(_, rings)| rings.clone());
+        let rings = found.unwrap_or_else(|| {
+            let rings: Arc<[(i32, i32)]> =
+                Self::calculate_strongholds_sequential(seed, placement, router).into();
+            self.other_rings
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push((key, rings.clone()));
+            rings
+        });
+        rings.contains(&(chunk_x, chunk_z))
     }
 
     /// Creates a cache whose stronghold ring positions are computed on a background thread
@@ -251,14 +310,9 @@ impl GlobalStructureCache {
         let mut spread = placement.spread;
         let count = placement.count;
 
-        let preferred_biomes = pumpkin_data::tag::get_tag_ids(
-            pumpkin_data::tag::RegistryKey::WorldgenBiome,
-            placement
-                .preferred_biomes
-                .strip_prefix('#')
-                .unwrap_or(placement.preferred_biomes),
-        )
-        .unwrap_or(&[]);
+        let preferred_biomes =
+            crate::generation::structure::holder_set_biomes(placement.preferred_biomes)
+                .unwrap_or(&[]);
 
         let mut random = LegacyRand::from_seed(seed as u64);
         let mut angle = random.next_f64() * PI * 2.0;
@@ -403,6 +457,16 @@ impl GlobalStructureCache {
         chunk_x: i32,
         chunk_z: i32,
     ) -> bool {
+        let main = self.stronghold_job.as_ref().map_or_else(
+            || match StructureSet::get("strongholds").map(|set| &set.placement.placement_type) {
+                Some(StructurePlacementType::ConcentricRings(rings)) => Some(ring_key(rings)),
+                _ => None,
+            },
+            |job| Some(ring_key(job.placement)),
+        );
+        if main.is_some_and(|main| main != ring_key(placement)) {
+            return self.is_other_ring_chunk(seed, placement, chunk_x, chunk_z);
+        }
         if let Some(Some(chunks)) = self.stronghold_chunks.get() {
             return chunks.contains(&(chunk_x, chunk_z));
         }

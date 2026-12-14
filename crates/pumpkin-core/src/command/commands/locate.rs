@@ -160,15 +160,15 @@ pub fn structure_keys_for(name: &str) -> Option<Vec<StructureKeys>> {
     }
 }
 
-/// Index into [`StructureSet::ALL`] of the set a structure belongs to, whose
+/// Index into [`StructureSet::all`] of the set a structure belongs to, whose
 /// placement decides where it may generate. Vanilla keeps this as a prepared
 /// reverse map (`ChunkGeneratorStructureState.placementsForStructure`); there
 /// are ~21 sets, so a scan is cheap enough for a command. An index rather than
 /// a reference because the sets are consts, whose addresses are not stable.
 fn structure_set_containing(key: StructureKeys) -> Option<usize> {
-    StructureSet::ALL
+    StructureSet::all()
         .iter()
-        .position(|set| set.structures.iter().any(|entry| entry.structure == key))
+        .position(|(_, set)| set.structures.iter().any(|entry| entry.structure == key))
 }
 
 /// Unfloored horizontal distance, for picking the nearest of several hits
@@ -264,7 +264,7 @@ pub fn locate_structure(
             structures: scans
                 .iter()
                 .flat_map(|(_, keys)| keys.iter())
-                .map(|key| format!("minecraft:{}", key.to_name()))
+                .map(|key| key.full_name())
                 .collect(),
             radius: search_radius,
             find_unexplored: false,
@@ -280,7 +280,7 @@ pub fn locate_structure(
                 event
                     .structures
                     .iter()
-                    .any(|name| name.strip_prefix("minecraft:").unwrap_or(name) == key.to_name())
+                    .any(|name| pumpkin_data::dynamic_registry::full_name(name) == key.full_name())
             });
         }
         scans.retain(|(_, keys)| !keys.is_empty());
@@ -288,7 +288,7 @@ pub fn locate_structure(
 
     let mut found: Option<(BlockPos, StructureKeys)> = None;
     for (set_index, keys) in scans {
-        let set = &StructureSet::ALL[set_index];
+        let set = StructureSet::all()[set_index].1;
         let nearest = match &set.placement.placement_type {
             // Strongholds come out of the pre-computed ring cache, which
             // already holds positions they really occupy. A concentric-ring
@@ -416,7 +416,7 @@ impl CommandExecutor for LocateStructureExecutor {
             context,
             translation::java::COMMANDS_LOCATE_STRUCTURE_SUCCESS,
             translation::bedrock::COMMANDS_LOCATE_STRUCTURE_SUCCESS,
-            result_name(searched, &format!("minecraft:{}", key.to_name())),
+            result_name(searched, &key.full_name()),
             &target,
             false,
             distance,
@@ -605,7 +605,7 @@ mod tests {
         let fortress_set = structure_set_containing(StructureKeys::Fortress).unwrap();
         let bastion_set = structure_set_containing(StructureKeys::BastionRemnant).unwrap();
         assert_eq!(fortress_set, bastion_set);
-        assert_eq!(StructureSet::NAMES[fortress_set], "nether_complexes");
+        assert_eq!(StructureSet::all()[fortress_set].0, "nether_complexes");
     }
 
     /// Set names are not structure ids and must no longer be accepted.

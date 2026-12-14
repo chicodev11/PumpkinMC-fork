@@ -1271,7 +1271,7 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
                             y: pos.0.y,
                             z: pos.0.z,
                         },
-                        format!("minecraft:{}", key.to_name()),
+                        key.full_name(),
                     )
                 }),
         )
@@ -1310,7 +1310,7 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
                     y: pos.0.y,
                     z: pos.0.z,
                 },
-                format!("minecraft:{}", biome.registry_id),
+                pumpkin_data::dynamic_registry::full_name(biome.registry_id),
             )
         }))
     }

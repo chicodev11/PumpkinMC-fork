@@ -295,7 +295,8 @@ impl StructureGenerator for RuinedPortalGenerator {
         &self,
         mut context: StructureGeneratorContext<'_>,
     ) -> Option<StructurePosition> {
-        let setups = RuinedPortalSetup::setups_for_variant(self.variant);
+        let setups = crate::generation::datapack::structure::ruined_portal_setups(self.variant)
+            .unwrap_or_else(|| RuinedPortalSetup::setups_for_variant(self.variant));
         let chosen_setup = if setups.len() > 1 {
             let mut total = 0.0;
             for s in setups {

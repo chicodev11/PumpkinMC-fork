@@ -7,6 +7,7 @@ pub mod density_function;
 pub mod feature;
 pub mod material_rule;
 pub mod noise;
+pub mod structure;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Mutex, OnceLock};
@@ -24,7 +25,7 @@ use density_function::{AnchorContext, compile_router, full_id};
 use noise::NoiseResolver;
 
 /// Worldgen registries this module compiles.
-pub const REGISTRIES: [&str; 11] = [
+pub const REGISTRIES: [&str; 13] = [
     "density_function",
     "noise",
     "noise_settings",
@@ -36,6 +37,8 @@ pub const REGISTRIES: [&str; 11] = [
     "biome",
     "carver",
     "multi_noise_biome_source_parameter_list",
+    "structure",
+    "structure_set",
 ];
 
 /// The registries the noise settings read.
@@ -408,6 +411,7 @@ pub fn install(data: WorldgenData) {
     }
     feature::install(feature::compile(&data));
     biome::install(&data);
+    structure::install(&data);
     let compile_all = data.is_changed();
     let mut noises = data.noise_resolver();
     let mut settings = HashMap::new();

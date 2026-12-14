@@ -7,7 +7,6 @@ use pumpkin_data::fluid::{Fluid, FluidState};
 use pumpkin_data::structures::{
     Structure, StructureKeys, StructurePlacementType, StructureSet, WeightedEntry,
 };
-use pumpkin_data::tag::RegistryKey;
 use pumpkin_data::{Block, BlockState, block_properties::blocks_movement, chunk::Biome};
 use pumpkin_data::{BlockId, BlockStateId, tag};
 use pumpkin_util::random::xoroshiro128::XoroshiroSplitter;
@@ -63,7 +62,6 @@ use crate::{
     generation::{biome, positions::chunk_pos},
     world::{BlockAccessor, WorldPortalExt},
 };
-use pumpkin_data::tag::get_tag_ids;
 use pumpkin_nbt::compound::NbtCompound;
 
 use crate::generation::structure::template::BlockPlacer;
@@ -2344,15 +2342,8 @@ impl ProtoChunk {
     /// The biomes a structure may start in (vanilla `Structure.biomes()`).
     #[must_use]
     pub fn structure_biomes(key: StructureKeys) -> &'static [u16] {
-        let structure = Structure::get(&key);
-        get_tag_ids(
-            RegistryKey::WorldgenBiome,
-            structure
-                .biomes
-                .strip_prefix('#')
-                .unwrap_or(structure.biomes),
-        )
-        .unwrap_or_default()
+        crate::generation::structure::holder_set_biomes(Structure::get(&key).biomes)
+            .unwrap_or_default()
     }
 
     /// Returns the deterministic weighted fallback order for structures in a set.
@@ -2403,7 +2394,7 @@ impl ProtoChunk {
         > = None;
         let mut multi_noise_sampler: Option<MultiNoiseSampler<'_>> = None;
 
-        for (i, set) in StructureSet::ALL.iter().enumerate() {
+        for (i, &(_, set)) in StructureSet::all().iter().enumerate() {
             if !generator.enabled_structure_sets.contains(&i) {
                 continue;
             }
@@ -2519,7 +2510,7 @@ impl ProtoChunk {
                 if collector.is_empty() {
                     continue;
                 }
-                let id = format!("minecraft:{}", key.to_name());
+                let id = key.full_name();
                 let start = collector.start_tag(self.x, self.z);
                 starts.put_compound(&id, start);
             }
@@ -2536,7 +2527,7 @@ impl ProtoChunk {
         let mut references = NbtCompound::new();
         for (key, chunks) in grouped {
             references.put(
-                &format!("minecraft:{}", key.to_name()),
+                &key.full_name(),
                 pumpkin_nbt::tag::NbtTag::LongArray(chunks),
             );
         }
@@ -2609,7 +2600,7 @@ impl ProtoChunk {
         let mut references = Vec::new();
         let mut candidate_chunks = Vec::with_capacity(4);
 
-        for (set_index, set) in StructureSet::ALL.iter().enumerate() {
+        for (set_index, &(_, set)) in StructureSet::all().iter().enumerate() {
             if !generator.enabled_structure_sets.contains(&set_index)
                 || !set.structures.iter().any(|entry| wanted(entry.structure))
             {

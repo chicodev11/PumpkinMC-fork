@@ -59,7 +59,7 @@ impl StructureReferences {
             .iter()
             .map(|(&(key, x, z), &references)| {
                 let mut start = NbtCompound::new();
-                start.put_string("id", format!("minecraft:{}", key.to_name()));
+                start.put_string("id", key.full_name());
                 start.put_int("ChunkX", x);
                 start.put_int("ChunkZ", z);
                 start.put_int("references", references);
@@ -117,7 +117,7 @@ impl World {
     /// Vanilla `ChunkGenerator.tryAddReference`: true (and one more reference) if the start of
     /// `key` in chunk `x`, `z` can still be referenced.
     pub fn try_add_structure_reference(&self, key: StructureKeys, x: i32, z: i32) -> bool {
-        let id = format!("minecraft:{}", key.to_name());
+        let id = key.full_name();
         let chunk = self
             .level
             .loaded_chunks
@@ -172,7 +172,7 @@ impl World {
             return;
         };
         for ((key, x, z), count) in pending {
-            let id = format!("minecraft:{}", key.to_name());
+            let id = key.full_name();
             if let Some(chunk_count) = Self::chunk_start_references(&chunk, &id) {
                 Self::set_chunk_start_references(&chunk, &id, count.max(chunk_count));
                 references.counts.remove(&(key, x, z));

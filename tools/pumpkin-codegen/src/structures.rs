@@ -903,6 +903,8 @@ pub fn build() -> TokenStream {
             AbandonedCampTaiga,
             AbandonedCampWindsweptForest,
             AbandonedCampWoodedBadlands,
+            /// A structure only a data pack defines: its index among those.
+            Dynamic(u16),
         }
 
         impl StructureKeys {
@@ -910,19 +912,34 @@ pub fn build() -> TokenStream {
                 let name = name.strip_prefix("minecraft:").unwrap_or(name);
                 match name {
                     #(#structure_from_name_arms)*
-                    _ => None,
+                    _ => crate::structure_registry::dynamic_key(name),
+                }
+            }
+
+            /// The full id, with its namespace.
+            #[must_use]
+            pub fn full_name(&self) -> String {
+                let name = self.to_name();
+                if name.contains(':') {
+                    name.to_string()
+                } else {
+                    format!("minecraft:{name}")
                 }
             }
 
             #[must_use]
-            pub const fn to_name(&self) -> &'static str {
+            pub fn to_name(&self) -> &'static str {
                 match self {
+                    Self::Dynamic(index) => crate::structure_registry::dynamic_name(*index),
                     #(#structure_to_name_arms)*
                 }
             }
 
             #[must_use]
-            pub const fn all_names() -> &'static [&'static str] {
+            pub fn all_names() -> &'static [&'static str] {
+                if let Some(names) = crate::structure_registry::all_names() {
+                    return names;
+                }
                 &[#(#structure_all_names_tokens),*]
             }
         }
@@ -1222,9 +1239,37 @@ pub fn build() -> TokenStream {
         impl Structure {
             #structure_const_defs
 
+            /// A data-pack-only structure that is not installed: it never generates.
+            pub const UNKNOWN: Self = Structure {
+                biomes: "",
+                step: GenerationStep::SurfaceStructures,
+                start_pool: None,
+                start_jigsaw_name: None,
+                size: None,
+                terrain_adaptation: TerrainAdaptation::None,
+                start_height: None,
+                project_start_to_heightmap: None,
+                max_distance_from_center: None,
+                liquid_settings: None,
+                dimension_padding: None,
+                use_expansion_hack: None,
+                pool_aliases: &[],
+                spawn_overrides: &[],
+                is_beached: None,
+                mineshaft_type: None,
+                biome_temp: None,
+                cluster_probability: None,
+                large_probability: None,
+                structure_type: StructureType::Unknown,
+            };
+
             #[must_use]
-            pub const fn get(key: &StructureKeys) -> &'static Self {
+            pub fn get(key: &StructureKeys) -> &'static Self {
+                if let Some(structure) = crate::structure_registry::structure(key) {
+                    return structure;
+                }
                 match *key {
+                    StructureKeys::Dynamic(_) => &Self::UNKNOWN,
                     #structure_lookup_arms
                 }
             }
@@ -1237,6 +1282,12 @@ pub fn build() -> TokenStream {
                 #(Self::#all_structure_set_idents),*
             ];
 
+            /// Every structure set by name (the path for vanilla's), with the data packs' ones.
+            #[must_use]
+            pub fn all() -> &'static [(&'static str, &'static StructureSet)] {
+                crate::structure_registry::sets()
+            }
+
             /// The registry names of all structure sets, in the same order as [`Self::ALL`].
             pub const NAMES: &'static [&'static str] = &[
                 #(#all_structure_set_names),*
@@ -1244,7 +1295,10 @@ pub fn build() -> TokenStream {
 
             #[must_use]
             pub fn get(name: &str) -> Option<&'static Self> {
-                match name {
+                if let Some(set) = crate::structure_registry::set(name) {
+                    return set;
+                }
+                match name.strip_prefix("minecraft:").unwrap_or(name) {
                     #structure_set_lookup_arms
                     _ => None,
                 }

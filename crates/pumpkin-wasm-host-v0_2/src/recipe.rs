@@ -4,8 +4,7 @@ use crate::pumpkin::plugin::recipe::HostRecipeManagerWithStore;
 use crate::pumpkin::plugin::recipe::{
     BrewingRecipe as WitBrewingRecipe, CookingRecipe as WitCookingRecipe,
     CookingResult as WitCookingResult, CookingType as WitCookingType, Host as RecipeHost,
-    HostRecipeManager,
-    Ingredient as WitIngredient, RecipeCategory as WitRecipeCategory,
+    HostRecipeManager, Ingredient as WitIngredient, RecipeCategory as WitRecipeCategory,
     RecipeManager as WitRecipeManager, ShapedRecipe as WitShapedRecipe,
     ShapelessRecipe as WitShapelessRecipe, SmithingRecipe as WitSmithingRecipe,
     SmithingTrimRecipe as WitSmithingTrimRecipe, StonecuttingRecipe as WitStonecuttingRecipe,
@@ -201,7 +200,8 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
         let Some(found) = pumpkin_inventory::cooking::find_cooking_recipe(&input, kind) else {
             return Ok(None);
         };
-        let output = accessor.add_res(std::sync::Arc::new(tokio::sync::Mutex::new(found.result)))?;
+        let output =
+            accessor.add_res(std::sync::Arc::new(tokio::sync::Mutex::new(found.result)))?;
         Ok(Some(WitCookingResult {
             recipe_id: found.recipe_id,
             output,

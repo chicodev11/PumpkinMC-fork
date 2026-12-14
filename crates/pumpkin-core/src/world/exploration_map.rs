@@ -38,9 +38,9 @@ pub fn find_nearest(
 ) -> Option<BlockPos> {
     let mut scans: Vec<(usize, Vec<StructureKeys>)> = Vec::new();
     for key in structures(destination) {
-        let Some(index) = StructureSet::ALL
+        let Some(index) = StructureSet::all()
             .iter()
-            .position(|set| set.structures.iter().any(|entry| entry.structure == key))
+            .position(|(_, set)| set.structures.iter().any(|entry| entry.structure == key))
         else {
             continue;
         };
@@ -52,7 +52,7 @@ pub fn find_nearest(
     }
     let searches: Vec<_> = scans
         .iter()
-        .map(|(index, keys)| (&StructureSet::ALL[*index], keys.as_slice()))
+        .map(|(index, keys)| (StructureSet::all()[*index].1, keys.as_slice()))
         .collect();
     let generator = world.level.world_gen();
     find_nearest_structure_start_in_sets_accepting(

@@ -406,7 +406,7 @@ impl VanillaGenerator {
         let biome_mixer_seed = crate::biome::hash_seed(seed.0);
 
         let mut structure_allowed_biomes = FxHashMap::default();
-        for (i, set) in StructureSet::ALL.iter().enumerate() {
+        for (i, (_, set)) in StructureSet::all().iter().enumerate() {
             structure_allowed_biomes.insert(
                 i,
                 crate::generation::proto_chunk::ProtoChunk::get_allowed_biomes(set),
@@ -430,10 +430,10 @@ impl VanillaGenerator {
                 .then_some(first)
             })
         };
-        let enabled_structure_sets = StructureSet::NAMES
+        let enabled_structure_sets = StructureSet::all()
             .iter()
             .enumerate()
-            .filter_map(|(index, &name)| {
+            .filter_map(|(index, &(name, _))| {
                 let has_biomes = structure_allowed_biomes[&index]
                     .iter()
                     .any(|biome| possible_biomes.contains(biome));
@@ -447,19 +447,21 @@ impl VanillaGenerator {
             .collect();
 
         let global_structure_cache = if dimension == Dimension::OVERWORLD {
-            let pumpkin_data::structures::StructurePlacementType::ConcentricRings(rings) =
-                &StructureSet::STRONGHOLDS.placement.placement_type
-            else {
-                unreachable!()
-            };
-            crate::generation::structure::placement::GlobalStructureCache::with_background_strongholds(
-                seed.0 as i64,
-                rings,
-                &base_router.multi_noise,
-            )
+            // A data pack may change the strongholds' rings.
+            match StructureSet::get("strongholds").map(|set| &set.placement.placement_type) {
+                Some(pumpkin_data::structures::StructurePlacementType::ConcentricRings(rings)) => {
+                    crate::generation::structure::placement::GlobalStructureCache::with_background_strongholds(
+                        seed.0 as i64,
+                        rings,
+                        &base_router.multi_noise,
+                    )
+                }
+                _ => crate::generation::structure::placement::GlobalStructureCache::new(),
+            }
         } else {
             crate::generation::structure::placement::GlobalStructureCache::new()
-        };
+        }
+        .with_ring_router(&base_router.multi_noise);
 
         Self {
             random_config,
@@ -551,13 +553,13 @@ mod tests {
             Some(&village_overrides),
         );
         let enabled = filtered_gen.enabled_structure_sets;
-        let village_idx = StructureSet::NAMES
+        let village_idx = StructureSet::all()
             .iter()
-            .position(|&n| n == "villages")
+            .position(|&(n, _)| n == "villages")
             .unwrap();
-        let mineshaft_idx = StructureSet::NAMES
+        let mineshaft_idx = StructureSet::all()
             .iter()
-            .position(|&n| n == "mineshafts")
+            .position(|&(n, _)| n == "mineshafts")
             .unwrap();
         assert!(enabled.contains(&village_idx));
         assert!(!enabled.contains(&mineshaft_idx));
