@@ -246,10 +246,11 @@ fn generate_chunk_stack<'a>(
                 let max_value = component_stack[wrapper.input_index].max();
 
                 match wrapper.wrapper_type {
-                    WrapperType::Upscale { cell_size } => ChunkNoiseFunctionComponent::Chunk(
+                    WrapperType::Upscale { cell_size, mode } => ChunkNoiseFunctionComponent::Chunk(
                         ChunkSpecificNoiseFunctionComponent::Upscale(Upscale::new(
                             wrapper.input_index,
                             cell_size,
+                            mode,
                             min_value,
                             max_value,
                         )),

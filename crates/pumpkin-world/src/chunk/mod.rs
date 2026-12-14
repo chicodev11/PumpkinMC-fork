@@ -414,11 +414,8 @@ impl ChunkSections {
             biome_zoom_seed,
             |x, y, z| {
                 if (x >> 2 != chunk_x || z >> 2 != chunk_z)
-                    && let Some(id) = neighbor_noise_biome(
-                        x,
-                        y.clamp(min_quart.1, min_quart.1 + max_layer),
-                        z,
-                    )
+                    && let Some(id) =
+                        neighbor_noise_biome(x, y.clamp(min_quart.1, min_quart.1 + max_layer), z)
                 {
                     return id;
                 }

@@ -2,7 +2,7 @@ use pumpkin_data::{
     chunk::DoublePerlinNoiseParameters,
     noise_router::{
         BaseNoiseFunctionComponent, BaseNoiseRouters, BinaryOperation, LinearOperation,
-        UnaryOperation,
+        UnaryOperation, WrapperType,
     },
 };
 use pumpkin_util::random::{legacy_rand::LegacyRand, xoroshiro128::XoroshiroSplitter};
@@ -645,8 +645,12 @@ impl ProtoNoiseRouters {
                     input_index,
                     wrapper,
                 } => {
-                    let min_value = stack[*input_index].min();
-                    let max_value = stack[*input_index].max();
+                    let mut min_value = stack[*input_index].min();
+                    let mut max_value = stack[*input_index].max();
+                    if let WrapperType::Upscale { cell_size, mode } = wrapper {
+                        (min_value, max_value) =
+                            super::upscale::upscale_range(min_value, max_value, *cell_size, *mode);
+                    }
 
                     ProtoNoiseFunctionComponent::Wrapper(Wrapper::new(
                         *input_index,

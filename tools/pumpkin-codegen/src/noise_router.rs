@@ -306,12 +306,46 @@ impl Tiling {
     }
 }
 
+/// Vanilla `UpscaleFunction.Mode`.
+#[derive(Copy, Clone, Deserialize, PartialEq, Eq, Hash)]
+enum UpscaleMode {
+    NearestNeighbor,
+    InterpolateLinear,
+    InterpolateCosine,
+    InterpolateCubic,
+    BSplineCubic,
+}
+
+impl UpscaleMode {
+    fn parse(name: &str) -> Self {
+        match name {
+            "nearest_neighbor" => Self::NearestNeighbor,
+            "interpolate_linear" => Self::InterpolateLinear,
+            "interpolate_cosine" => Self::InterpolateCosine,
+            "interpolate_cubic" => Self::InterpolateCubic,
+            "b_spline_cubic" => Self::BSplineCubic,
+            other => panic!("Unknown upscale mode: {other}"),
+        }
+    }
+
+    fn into_token_stream(self) -> TokenStream {
+        match self {
+            Self::NearestNeighbor => quote! { UpscaleMode::NearestNeighbor },
+            Self::InterpolateLinear => quote! { UpscaleMode::InterpolateLinear },
+            Self::InterpolateCosine => quote! { UpscaleMode::InterpolateCosine },
+            Self::InterpolateCubic => quote! { UpscaleMode::InterpolateCubic },
+            Self::BSplineCubic => quote! { UpscaleMode::BSplineCubic },
+        }
+    }
+}
+
 /// Caching or interpolation wrapper applied around an inner density function.
 #[derive(Copy, Clone, Deserialize, PartialEq, Eq, Hash)]
 enum WrapperType {
-    /// `upscale` with `interpolate_linear` on the x, y and z axes.
+    /// `upscale` with a mode and cell size for each of the x, y and z axes.
     Upscale {
         cell_size: [i32; 3],
+        mode: [UpscaleMode; 3],
     },
     Cache,
 }
@@ -321,9 +355,13 @@ impl WrapperType {
         match self {
             Self::Upscale {
                 cell_size: [x, y, z],
-            } => quote! {
-                WrapperType::Upscale { cell_size: [#x, #y, #z] }
-            },
+                mode,
+            } => {
+                let [mx, my, mz] = mode.map(UpscaleMode::into_token_stream);
+                quote! {
+                    WrapperType::Upscale { cell_size: [#x, #y, #z], mode: [#mx, #my, #mz] }
+                }
+            }
             Self::Cache => quote! { WrapperType::Cache },
         }
     }
@@ -2800,18 +2838,21 @@ fn parse_vanilla_df(base_df_dir: &std::path::Path, val: &serde_json::Value) -> D
                     let wrapper = if clean_type == "upscale" {
                         let axis = |name: &str| {
                             let axis = obj.get(name).expect("Missing upscale axis");
-                            let mode = axis.get("mode").and_then(|v| v.as_str());
-                            assert_eq!(
-                                mode,
-                                Some("interpolate_linear"),
-                                "Upscale mode is not implemented"
-                            );
-                            axis.get("cell_size")
+                            let mode = axis
+                                .get("mode")
+                                .and_then(|v| v.as_str())
+                                .expect("Missing upscale mode");
+                            let cell_size = axis
+                                .get("cell_size")
                                 .and_then(|v| v.as_i64())
-                                .expect("Missing cell_size") as i32
+                                .expect("Missing cell_size")
+                                as i32;
+                            (cell_size, UpscaleMode::parse(mode))
                         };
+                        let [(x, mx), (y, my), (z, mz)] = [axis("x"), axis("y"), axis("z")];
                         WrapperType::Upscale {
-                            cell_size: [axis("x"), axis("y"), axis("z")],
+                            cell_size: [x, y, z],
+                            mode: [mx, my, mz],
                         }
                     } else {
                         WrapperType::Cache
@@ -3048,23 +3089,27 @@ pub fn build() -> TokenStream {
         #nether_compiled
         #end_compiled
 
+        #[derive(Debug, PartialEq)]
         pub struct NoiseData {
             pub noise_id: DoublePerlinNoiseParameters,
             pub xz_scale: f64,
             pub y_scale: f64,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct FindTopSurfaceData {
             pub lower_bound: i32,
             pub cell_height: i32,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct ShiftedNoiseData {
             pub xz_scale: f64,
             pub y_scale: f64,
             pub noise_id: DoublePerlinNoiseParameters,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct InterpolatedNoiseSamplerData {
             pub xz_scale: f64,
             pub y_scale: f64,
@@ -3073,6 +3118,7 @@ pub fn build() -> TokenStream {
             pub smear_scale_multiplier: f64,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct ClampedYGradientData {
             pub from_y: f32,
             pub to_y: f32,
@@ -3080,20 +3126,21 @@ pub fn build() -> TokenStream {
             pub to_value: f32,
         }
 
-        #[derive(Copy, Clone)]
+        #[derive(Copy, Clone, Debug, PartialEq, Eq)]
         pub enum Axis {
             X,
             Y,
             Z,
         }
 
-        #[derive(Copy, Clone)]
+        #[derive(Copy, Clone, Debug, PartialEq, Eq)]
         pub enum Tiling {
             ClampToEdge,
             Repeat,
             MirroredRepeat,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct GradientData {
             pub axis: Axis,
             pub tiling: Tiling,
@@ -3103,7 +3150,7 @@ pub fn build() -> TokenStream {
             pub to_value: f32,
         }
 
-        #[derive(Copy, Clone)]
+        #[derive(Copy, Clone, Debug, PartialEq, Eq)]
         pub enum DistanceMetric {
             Euclidean,
             EuclideanSquared,
@@ -3111,12 +3158,13 @@ pub fn build() -> TokenStream {
             Chebyshev,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct DistanceToPointData {
             pub point: [i32; 3],
             pub metric: DistanceMetric,
         }
 
-        #[derive(Copy, Clone)]
+        #[derive(Copy, Clone, Debug, PartialEq, Eq)]
         pub enum RoundingOperation {
             Floor,
             Round,
@@ -3124,11 +3172,12 @@ pub fn build() -> TokenStream {
             Truncate,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct RoundingData {
             pub operation: RoundingOperation,
         }
 
-        #[derive(Copy, Clone)]
+        #[derive(Copy, Clone, Debug, PartialEq, Eq)]
         pub enum BinaryOperation {
             Add,
             Mul,
@@ -3139,6 +3188,7 @@ pub fn build() -> TokenStream {
             Pow,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct BinaryData {
             pub operation: BinaryOperation,
         }
@@ -3159,12 +3209,13 @@ pub fn build() -> TokenStream {
             }
         }
 
-        #[derive(Copy, Clone)]
+        #[derive(Copy, Clone, Debug, PartialEq, Eq)]
         pub enum LinearOperation {
             Add,
             Mul,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct LinearData {
             pub operation: LinearOperation,
             pub argument: f32,
@@ -3181,7 +3232,7 @@ pub fn build() -> TokenStream {
             }
         }
 
-        #[derive(Copy, Clone)]
+        #[derive(Copy, Clone, Debug, PartialEq, Eq)]
         pub enum UnaryOperation {
             Abs,
             Square,
@@ -3196,6 +3247,7 @@ pub fn build() -> TokenStream {
             Sign,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct UnaryData {
             pub operation: UnaryOperation,
         }
@@ -3239,6 +3291,7 @@ pub fn build() -> TokenStream {
             }
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct ClampData {
             pub min_value: f32,
             pub max_value: f32,
@@ -3252,17 +3305,20 @@ pub fn build() -> TokenStream {
             }
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct RangeChoiceData {
             pub min_inclusive: f32,
             pub max_exclusive: f32,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct SplinePoint {
             pub location: f32,
             pub value: &'static SplineRepr,
             pub derivative: f32,
         }
 
+        #[derive(Debug, PartialEq)]
         pub enum SplineRepr {
             Standard {
                 location_function_index: usize,
@@ -3271,12 +3327,24 @@ pub fn build() -> TokenStream {
             Fixed { value: f32 },
         }
 
-        #[derive(Copy, Clone, PartialEq, Eq)]
+        /// Vanilla `UpscaleFunction.Mode`.
+        #[derive(Copy, Clone, Debug, PartialEq, Eq)]
+        pub enum UpscaleMode {
+            NearestNeighbor,
+            InterpolateLinear,
+            InterpolateCosine,
+            InterpolateCubic,
+            BSplineCubic,
+        }
+
+        #[derive(Copy, Clone, Debug, PartialEq, Eq)]
         pub enum WrapperType {
-            Upscale { cell_size: [i32; 3] },
+            /// Vanilla `UpscaleFunction`: a cell size and mode per axis, x, y, z.
+            Upscale { cell_size: [i32; 3], mode: [UpscaleMode; 3] },
             Cache,
         }
 
+        #[derive(Debug, PartialEq)]
         pub enum BaseNoiseFunctionComponent {
             Beardifier,
             BlendAlpha,
@@ -3372,6 +3440,7 @@ pub fn build() -> TokenStream {
             },
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct BaseNoiseRouter {
             pub full_component_stack: &'static [BaseNoiseFunctionComponent],
             pub barrier_noise: usize,
@@ -3386,10 +3455,12 @@ pub fn build() -> TokenStream {
             pub vein_gap: usize,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct BaseSurfaceEstimator {
             pub full_component_stack: &'static [BaseNoiseFunctionComponent],
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct BaseMultiNoiseRouter {
             pub full_component_stack: &'static [BaseNoiseFunctionComponent],
             pub temperature: usize,
@@ -3400,6 +3471,7 @@ pub fn build() -> TokenStream {
             pub ridges: usize,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct BaseVeinRouter {
             pub full_component_stack: &'static [BaseNoiseFunctionComponent],
             pub vein_toggle: usize,
@@ -3407,6 +3479,7 @@ pub fn build() -> TokenStream {
             pub vein_gap: usize,
         }
 
+        #[derive(Debug, PartialEq)]
         pub struct BaseNoiseRouters {
             pub noise: BaseNoiseRouter,
             pub surface_estimator: BaseSurfaceEstimator,

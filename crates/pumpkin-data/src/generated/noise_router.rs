@@ -1499,6 +1499,11 @@ pub mod overworld_compiled {
             163usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_overworld_162,
@@ -1563,6 +1568,11 @@ pub mod overworld_compiled {
             169usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_overworld_168,
@@ -1623,6 +1633,11 @@ pub mod overworld_compiled {
             175usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_overworld_174,
@@ -1661,6 +1676,11 @@ pub mod overworld_compiled {
             178usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_overworld_177,
@@ -1706,6 +1726,11 @@ pub mod overworld_compiled {
             182usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_overworld_181,
@@ -1805,6 +1830,11 @@ pub mod overworld_compiled {
             193usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_overworld_192,
@@ -1866,6 +1896,11 @@ pub mod overworld_compiled {
             199usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_overworld_198,
@@ -1911,6 +1946,11 @@ pub mod overworld_compiled {
             203usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_overworld_202,
@@ -3423,6 +3463,11 @@ pub mod amplified_compiled {
             163usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_amplified_162,
@@ -3487,6 +3532,11 @@ pub mod amplified_compiled {
             169usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_amplified_168,
@@ -3547,6 +3597,11 @@ pub mod amplified_compiled {
             175usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_amplified_174,
@@ -3585,6 +3640,11 @@ pub mod amplified_compiled {
             178usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_amplified_177,
@@ -3630,6 +3690,11 @@ pub mod amplified_compiled {
             182usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_amplified_181,
@@ -3729,6 +3794,11 @@ pub mod amplified_compiled {
             193usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_amplified_192,
@@ -3790,6 +3860,11 @@ pub mod amplified_compiled {
             199usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_amplified_198,
@@ -3835,6 +3910,11 @@ pub mod amplified_compiled {
             203usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_amplified_202,
@@ -5347,6 +5427,11 @@ pub mod large_biomes_compiled {
             163usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_large_biomes_162,
@@ -5411,6 +5496,11 @@ pub mod large_biomes_compiled {
             169usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_large_biomes_168,
@@ -5471,6 +5561,11 @@ pub mod large_biomes_compiled {
             175usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_large_biomes_174,
@@ -5509,6 +5604,11 @@ pub mod large_biomes_compiled {
             178usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_large_biomes_177,
@@ -5554,6 +5654,11 @@ pub mod large_biomes_compiled {
             182usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_large_biomes_181,
@@ -5653,6 +5758,11 @@ pub mod large_biomes_compiled {
             193usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_large_biomes_192,
@@ -5714,6 +5824,11 @@ pub mod large_biomes_compiled {
             199usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_large_biomes_198,
@@ -5759,6 +5874,11 @@ pub mod large_biomes_compiled {
             203usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_large_biomes_202,
@@ -5929,6 +6049,11 @@ pub mod nether_compiled {
             10usize,
             WrapperType::Upscale {
                 cell_size: [4i32, 8i32, 4i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_nether_9,
@@ -6153,6 +6278,11 @@ pub mod end_compiled {
             23usize,
             WrapperType::Upscale {
                 cell_size: [8i32, 4i32, 8i32],
+                mode: [
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                    UpscaleMode::InterpolateLinear,
+                ],
             },
             pos,
             &eval_end_22,
@@ -6181,20 +6311,24 @@ pub mod end_compiled {
         eval_end_24(pos, ctx) + eval_end_25(pos, ctx)
     }
 }
+#[derive(Debug, PartialEq)]
 pub struct NoiseData {
     pub noise_id: DoublePerlinNoiseParameters,
     pub xz_scale: f64,
     pub y_scale: f64,
 }
+#[derive(Debug, PartialEq)]
 pub struct FindTopSurfaceData {
     pub lower_bound: i32,
     pub cell_height: i32,
 }
+#[derive(Debug, PartialEq)]
 pub struct ShiftedNoiseData {
     pub xz_scale: f64,
     pub y_scale: f64,
     pub noise_id: DoublePerlinNoiseParameters,
 }
+#[derive(Debug, PartialEq)]
 pub struct InterpolatedNoiseSamplerData {
     pub xz_scale: f64,
     pub y_scale: f64,
@@ -6202,24 +6336,26 @@ pub struct InterpolatedNoiseSamplerData {
     pub y_factor: f64,
     pub smear_scale_multiplier: f64,
 }
+#[derive(Debug, PartialEq)]
 pub struct ClampedYGradientData {
     pub from_y: f32,
     pub to_y: f32,
     pub from_value: f32,
     pub to_value: f32,
 }
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Axis {
     X,
     Y,
     Z,
 }
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Tiling {
     ClampToEdge,
     Repeat,
     MirroredRepeat,
 }
+#[derive(Debug, PartialEq)]
 pub struct GradientData {
     pub axis: Axis,
     pub tiling: Tiling,
@@ -6228,28 +6364,30 @@ pub struct GradientData {
     pub from_value: f32,
     pub to_value: f32,
 }
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum DistanceMetric {
     Euclidean,
     EuclideanSquared,
     Manhattan,
     Chebyshev,
 }
+#[derive(Debug, PartialEq)]
 pub struct DistanceToPointData {
     pub point: [i32; 3],
     pub metric: DistanceMetric,
 }
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum RoundingOperation {
     Floor,
     Round,
     Ceil,
     Truncate,
 }
+#[derive(Debug, PartialEq)]
 pub struct RoundingData {
     pub operation: RoundingOperation,
 }
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum BinaryOperation {
     Add,
     Mul,
@@ -6259,6 +6397,7 @@ pub enum BinaryOperation {
     Div,
     Pow,
 }
+#[derive(Debug, PartialEq)]
 pub struct BinaryData {
     pub operation: BinaryOperation,
 }
@@ -6283,11 +6422,12 @@ impl BinaryData {
         }
     }
 }
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum LinearOperation {
     Add,
     Mul,
 }
+#[derive(Debug, PartialEq)]
 pub struct LinearData {
     pub operation: LinearOperation,
     pub argument: f32,
@@ -6302,7 +6442,7 @@ impl LinearData {
         }
     }
 }
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum UnaryOperation {
     Abs,
     Square,
@@ -6316,6 +6456,7 @@ pub enum UnaryOperation {
     Log,
     Sign,
 }
+#[derive(Debug, PartialEq)]
 pub struct UnaryData {
     pub operation: UnaryOperation,
 }
@@ -6367,6 +6508,7 @@ impl UnaryData {
         }
     }
 }
+#[derive(Debug, PartialEq)]
 pub struct ClampData {
     pub min_value: f32,
     pub max_value: f32,
@@ -6378,15 +6520,18 @@ impl ClampData {
         density.clamp(self.min_value, self.max_value)
     }
 }
+#[derive(Debug, PartialEq)]
 pub struct RangeChoiceData {
     pub min_inclusive: f32,
     pub max_exclusive: f32,
 }
+#[derive(Debug, PartialEq)]
 pub struct SplinePoint {
     pub location: f32,
     pub value: &'static SplineRepr,
     pub derivative: f32,
 }
+#[derive(Debug, PartialEq)]
 pub enum SplineRepr {
     Standard {
         location_function_index: usize,
@@ -6396,11 +6541,25 @@ pub enum SplineRepr {
         value: f32,
     },
 }
-#[derive(Copy, Clone, PartialEq, Eq)]
+#[doc = r" Vanilla `UpscaleFunction.Mode`."]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum UpscaleMode {
+    NearestNeighbor,
+    InterpolateLinear,
+    InterpolateCosine,
+    InterpolateCubic,
+    BSplineCubic,
+}
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum WrapperType {
-    Upscale { cell_size: [i32; 3] },
+    #[doc = r" Vanilla `UpscaleFunction`: a cell size and mode per axis, x, y, z."]
+    Upscale {
+        cell_size: [i32; 3],
+        mode: [UpscaleMode; 3],
+    },
     Cache,
 }
+#[derive(Debug, PartialEq)]
 pub enum BaseNoiseFunctionComponent {
     Beardifier,
     BlendAlpha,
@@ -6495,6 +6654,7 @@ pub enum BaseNoiseFunctionComponent {
         spline: &'static SplineRepr,
     },
 }
+#[derive(Debug, PartialEq)]
 pub struct BaseNoiseRouter {
     pub full_component_stack: &'static [BaseNoiseFunctionComponent],
     pub barrier_noise: usize,
@@ -6508,9 +6668,11 @@ pub struct BaseNoiseRouter {
     pub vein_ridged: usize,
     pub vein_gap: usize,
 }
+#[derive(Debug, PartialEq)]
 pub struct BaseSurfaceEstimator {
     pub full_component_stack: &'static [BaseNoiseFunctionComponent],
 }
+#[derive(Debug, PartialEq)]
 pub struct BaseMultiNoiseRouter {
     pub full_component_stack: &'static [BaseNoiseFunctionComponent],
     pub temperature: usize,
@@ -6520,12 +6682,14 @@ pub struct BaseMultiNoiseRouter {
     pub depth: usize,
     pub ridges: usize,
 }
+#[derive(Debug, PartialEq)]
 pub struct BaseVeinRouter {
     pub full_component_stack: &'static [BaseNoiseFunctionComponent],
     pub vein_toggle: usize,
     pub vein_ridged: usize,
     pub vein_gap: usize,
 }
+#[derive(Debug, PartialEq)]
 pub struct BaseNoiseRouters {
     pub noise: BaseNoiseRouter,
     pub surface_estimator: BaseSurfaceEstimator,
@@ -10370,6 +10534,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 162usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -10409,6 +10578,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 168usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Constant { value: 64f32 },
@@ -10446,6 +10620,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 174usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Noise {
@@ -10468,6 +10647,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 177usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -10496,6 +10680,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 181usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -10569,6 +10758,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 192usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Wrapper {
@@ -10597,6 +10791,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 198usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -10625,6 +10824,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 202usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -13468,6 +13672,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 48usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [16i32, 1i32, 16i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Slice {
@@ -15293,6 +15502,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 3usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Wrapper {
@@ -15322,6 +15536,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 10usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -15350,6 +15569,11 @@ pub const OVERWORLD_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 14usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -19340,6 +19564,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 162usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -19379,6 +19608,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 168usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Constant { value: 64f32 },
@@ -19416,6 +19650,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 174usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Noise {
@@ -19438,6 +19677,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 177usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -19466,6 +19710,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 181usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -19539,6 +19788,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 192usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Wrapper {
@@ -19567,6 +19821,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 198usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -19595,6 +19854,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 202usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -22534,6 +22798,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 48usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [16i32, 1i32, 16i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Slice {
@@ -24359,6 +24628,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 3usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Wrapper {
@@ -24388,6 +24662,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 10usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -24416,6 +24695,11 @@ pub const AMPLIFIED_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 14usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -28310,6 +28594,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 162usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -28349,6 +28638,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 168usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Constant { value: 64f32 },
@@ -28386,6 +28680,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 174usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Noise {
@@ -28408,6 +28707,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 177usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -28436,6 +28740,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 181usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -28509,6 +28818,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 192usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Wrapper {
@@ -28537,6 +28851,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 198usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -28565,6 +28884,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 202usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -31408,6 +31732,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 48usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [16i32, 1i32, 16i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Slice {
@@ -33233,6 +33562,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 3usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Wrapper {
@@ -33262,6 +33596,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 10usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -33290,6 +33629,11 @@ pub const LARGE_BIOMES_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 14usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -33405,6 +33749,11 @@ pub const NETHER_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 9usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [4i32, 8i32, 4i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {
@@ -33604,6 +33953,11 @@ pub const END_BASE_NOISE_ROUTER: BaseNoiseRouters = BaseNoiseRouters {
                 input_index: 22usize,
                 wrapper: WrapperType::Upscale {
                     cell_size: [8i32, 4i32, 8i32],
+                    mode: [
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                        UpscaleMode::InterpolateLinear,
+                    ],
                 },
             },
             BaseNoiseFunctionComponent::Unary {

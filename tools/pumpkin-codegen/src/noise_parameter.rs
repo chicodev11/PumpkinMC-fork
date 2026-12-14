@@ -102,6 +102,7 @@ pub fn build() -> TokenStream {
     let count = json.len();
 
     quote! {
+        #[derive(Debug, PartialEq)]
         pub struct DoublePerlinNoiseParameters {
             pub id: usize,
             pub first_octave: i32,

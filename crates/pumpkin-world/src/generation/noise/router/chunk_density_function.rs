@@ -1,5 +1,7 @@
 use pumpkin_util::math::{block_box::BlockBox, vector3::Vector3};
 
+use pumpkin_data::noise_router::UpscaleMode;
+
 use super::{
     chunk_noise_router::{ChunkNoiseFunctionComponent, MutableChunkNoiseFunctionComponentImpl},
     density_function::{
@@ -7,6 +9,7 @@ use super::{
         beardifier::{Beardifier, BeardifierJunction, BeardifierStructure},
     },
     density_volume::{DensityBuffer, DensityVolume},
+    upscale,
 };
 
 pub struct ChunkNoiseFunctionBuilderOptions {
@@ -189,33 +192,234 @@ fn linear_coefficients(in_cell: i32, cell_size: i32) -> [f32; 2] {
     [1.0 - alpha, alpha]
 }
 
-/// Vanilla `UpscaleFunction` with `interpolate_linear` on every axis, the only mode the
-/// vanilla data uses (the code generator rejects the others).
+/// How an `Upscale` samples: vanilla compiles all-nearest upscales to a
+/// `NearestNeighborSampler`, everything else to `UpscaleFunction.Sampler`.
+enum UpscaleKind {
+    /// `interpolate_linear` on every axis, the only mode vanilla's data uses (specialised).
+    Linear,
+    NearestNeighbor,
+    /// Any other mix of modes, through vanilla's `PolymorphicUpscaler`.
+    General(Box<upscale::PolymorphicUpscaler>),
+}
+
+/// Vanilla `UpscaleFunction`.
 pub struct Upscale {
     pub(crate) input_index: usize,
     cell_size_x: i32,
     cell_size_y: i32,
     cell_size_z: i32,
+    modes: [UpscaleMode; 3],
+    kind: UpscaleKind,
     min_value: f32,
     max_value: f32,
 }
 
 impl Upscale {
+    /// `min_value` and `max_value` are the input's range; the upscale's own range follows
+    /// vanilla `UpscaleFunction.range`.
     #[must_use]
-    pub const fn new(
+    pub fn new(
         input_index: usize,
-        [cell_size_x, cell_size_y, cell_size_z]: [i32; 3],
+        cell_size: [i32; 3],
+        modes: [UpscaleMode; 3],
         min_value: f32,
         max_value: f32,
     ) -> Self {
+        let kind = if modes == [UpscaleMode::InterpolateLinear; 3] {
+            UpscaleKind::Linear
+        } else if modes == [UpscaleMode::NearestNeighbor; 3] {
+            UpscaleKind::NearestNeighbor
+        } else {
+            UpscaleKind::General(Box::new(upscale::PolymorphicUpscaler::new(
+                modes, cell_size,
+            )))
+        };
+        let (min_value, max_value) = upscale::upscale_range(min_value, max_value, cell_size, modes);
+        let [cell_size_x, cell_size_y, cell_size_z] = cell_size;
         Self {
             input_index,
             cell_size_x,
             cell_size_y,
             cell_size_z,
+            modes,
+            kind,
             min_value,
             max_value,
         }
+    }
+
+    const fn cell_size(&self) -> [i32; 3] {
+        [self.cell_size_x, self.cell_size_y, self.cell_size_z]
+    }
+
+    /// Vanilla `UpscaleFunction.Sampler.sampleValue` for modes other than linear.
+    fn sample_general(
+        &self,
+        upscaler: &upscale::PolymorphicUpscaler,
+        component_stack: &mut [ChunkNoiseFunctionComponent],
+        pos: &Vector3<i32>,
+    ) -> f32 {
+        let [mode_x, mode_y, mode_z] = self.modes;
+        let x_in_cell = pos.x.rem_euclid(self.cell_size_x);
+        let y_in_cell = pos.y.rem_euclid(self.cell_size_y);
+        let z_in_cell = pos.z.rem_euclid(self.cell_size_z);
+        if x_in_cell == 0
+            && upscale::exact_value_on_vertex(mode_x)
+            && y_in_cell == 0
+            && upscale::exact_value_on_vertex(mode_y)
+            && z_in_cell == 0
+            && upscale::exact_value_on_vertex(mode_z)
+        {
+            return ChunkNoiseFunctionComponent::sample_from_stack(
+                &mut component_stack[..=self.input_index],
+                pos,
+            );
+        }
+        let cell_volume = DensityVolume::new(
+            upscale::sample_count(mode_x),
+            upscale::sample_count(mode_y),
+            upscale::sample_count(mode_z),
+            pos.x - x_in_cell - upscale::samples_before(mode_x) * self.cell_size_x,
+            pos.y - y_in_cell - upscale::samples_before(mode_y) * self.cell_size_y,
+            pos.z - z_in_cell - upscale::samples_before(mode_z) * self.cell_size_z,
+            self.cell_size_x,
+            self.cell_size_y,
+            self.cell_size_z,
+        );
+        let mut cells = DensityBuffer::acquire(&cell_volume);
+        ChunkNoiseFunctionComponent::sample_volume_from_stack(
+            &mut component_stack[..=self.input_index],
+            &mut cells,
+            &cell_volume,
+        );
+        upscaler.upscale_value([x_in_cell, y_in_cell, z_in_cell], &cells, &cell_volume)
+    }
+
+    /// Vanilla `UpscaleFunction.Sampler.sampleVolume` for modes other than linear.
+    fn sample_volume_general(
+        &self,
+        component_stack: &mut [ChunkNoiseFunctionComponent],
+        buffer: &mut [f32],
+        volume: &DensityVolume,
+    ) {
+        if let Some(plans) = self.general_plan(volume) {
+            self.sample_and_upscale_general(component_stack, buffer, volume, &plans);
+            return;
+        }
+        // Vanilla `UpscaleFunction.Sampler.sampleAndUpscaleFallback`.
+        let block_volume = DensityVolume::with_block_step(
+            (volume.size_x - 1) * volume.step_block_x as usize + 1,
+            (volume.size_y - 1) * volume.step_block_y as usize + 1,
+            (volume.size_z - 1) * volume.step_block_z as usize + 1,
+            volume.min_block_x,
+            volume.min_block_y,
+            volume.min_block_z,
+        );
+        #[expect(clippy::expect_used)]
+        let plans = self
+            .general_plan(&block_volume)
+            .expect("a block-step volume always divides the cell");
+        let mut blocks = DensityBuffer::acquire(&block_volume);
+        self.sample_and_upscale_general(component_stack, &mut blocks, &block_volume, &plans);
+        for z in 0..volume.size_z {
+            for x in 0..volume.size_x {
+                for y in 0..volume.size_y {
+                    buffer[volume.index_unchecked(x, y, z)] = blocks[block_volume.index_unchecked(
+                        x * volume.step_block_x as usize,
+                        y * volume.step_block_y as usize,
+                        z * volume.step_block_z as usize,
+                    )];
+                }
+            }
+        }
+    }
+
+    fn general_plan(&self, volume: &DensityVolume) -> Option<[upscale::AxisPlan; 3]> {
+        let [mode_x, mode_y, mode_z] = self.modes;
+        Some([
+            upscale::plan_upsample(
+                mode_x,
+                self.cell_size_x,
+                volume.min_block_x,
+                volume.size_x,
+                volume.step_block_x,
+            )?,
+            upscale::plan_upsample(
+                mode_y,
+                self.cell_size_y,
+                volume.min_block_y,
+                volume.size_y,
+                volume.step_block_y,
+            )?,
+            upscale::plan_upsample(
+                mode_z,
+                self.cell_size_z,
+                volume.min_block_z,
+                volume.size_z,
+                volume.step_block_z,
+            )?,
+        ])
+    }
+
+    /// Vanilla `UpscaleFunction.Sampler.sampleAndUpscale`.
+    fn sample_and_upscale_general(
+        &self,
+        component_stack: &mut [ChunkNoiseFunctionComponent],
+        buffer: &mut [f32],
+        volume: &DensityVolume,
+        [x, y, z]: &[upscale::AxisPlan; 3],
+    ) {
+        if x.exactly_aligned && y.exactly_aligned && z.exactly_aligned {
+            ChunkNoiseFunctionComponent::sample_volume_from_stack(
+                &mut component_stack[..=self.input_index],
+                buffer,
+                volume,
+            );
+            return;
+        }
+        let cell_volume = DensityVolume::new(
+            x.cell_sample_count,
+            y.cell_sample_count,
+            z.cell_sample_count,
+            x.cell_sample_min_block,
+            y.cell_sample_min_block,
+            z.cell_sample_min_block,
+            x.cell_sample_step,
+            y.cell_sample_step,
+            z.cell_sample_step,
+        );
+        let mut cells = DensityBuffer::acquire(&cell_volume);
+        ChunkNoiseFunctionComponent::sample_volume_from_stack(
+            &mut component_stack[..=self.input_index],
+            &mut cells,
+            &cell_volume,
+        );
+        upscale::PolymorphicUpscaler::upscale([x, y, z], buffer, volume, &cells, &cell_volume);
+    }
+
+    /// Vanilla `NearestNeighborSampler.sampleVolume`.
+    fn sample_volume_nearest(
+        &self,
+        component_stack: &mut [ChunkNoiseFunctionComponent],
+        buffer: &mut [f32],
+        volume: &DensityVolume,
+    ) {
+        if upscale::fits_on_grid(volume, self.cell_size()) {
+            ChunkNoiseFunctionComponent::sample_volume_from_stack(
+                &mut component_stack[..=self.input_index],
+                buffer,
+                volume,
+            );
+            return;
+        }
+        let cell_volume = upscale::nearest_cell_volume(volume, self.cell_size());
+        let mut cells = DensityBuffer::acquire(&cell_volume);
+        ChunkNoiseFunctionComponent::sample_volume_from_stack(
+            &mut component_stack[..=self.input_index],
+            &mut cells,
+            &cell_volume,
+        );
+        upscale::nearest_upscale(buffer, volume, &cell_volume, &cells, self.cell_size());
     }
 
     const fn plan(&self, volume: &DensityVolume) -> Option<[AxisPlan; 3]> {
@@ -393,6 +597,24 @@ impl MutableChunkNoiseFunctionComponentImpl for Upscale {
         component_stack: &mut [ChunkNoiseFunctionComponent],
         pos: &Vector3<i32>,
     ) -> f32 {
+        match &self.kind {
+            UpscaleKind::Linear => {}
+            UpscaleKind::NearestNeighbor => {
+                // Vanilla `NearestNeighborSampler.sampleValue`.
+                let corner = Vector3::new(
+                    pos.x.div_euclid(self.cell_size_x) * self.cell_size_x,
+                    pos.y.div_euclid(self.cell_size_y) * self.cell_size_y,
+                    pos.z.div_euclid(self.cell_size_z) * self.cell_size_z,
+                );
+                return ChunkNoiseFunctionComponent::sample_from_stack(
+                    &mut component_stack[..=self.input_index],
+                    &corner,
+                );
+            }
+            UpscaleKind::General(upscaler) => {
+                return self.sample_general(upscaler, component_stack, pos);
+            }
+        }
         let x_in_cell = pos.x.rem_euclid(self.cell_size_x);
         let y_in_cell = pos.y.rem_euclid(self.cell_size_y);
         let z_in_cell = pos.z.rem_euclid(self.cell_size_z);
@@ -434,6 +656,17 @@ impl MutableChunkNoiseFunctionComponentImpl for Upscale {
         buffer: &mut [f32],
         volume: &DensityVolume,
     ) {
+        match self.kind {
+            UpscaleKind::Linear => {}
+            UpscaleKind::NearestNeighbor => {
+                self.sample_volume_nearest(component_stack, buffer, volume);
+                return;
+            }
+            UpscaleKind::General(_) => {
+                self.sample_volume_general(component_stack, buffer, volume);
+                return;
+            }
+        }
         if let Some(plans) = self.plan(volume) {
             self.sample_and_upscale(component_stack, buffer, volume, &plans);
             return;

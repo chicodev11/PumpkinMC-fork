@@ -97,9 +97,10 @@ fn process_loaded_chunk(chunk: Arc<crate::chunk::ChunkData>, level: &Level) -> C
                 if !(-1..=1).contains(&dx) || !(-1..=1).contains(&dz) {
                     return None;
                 }
-                let neighbor = neighbors[((dx + 1) * 3 + dz + 1) as usize].get_or_insert_with(
-                    || generated_noise_biomes(&generator, chunk.x + dx, chunk.z + dz),
-                );
+                let neighbor =
+                    neighbors[((dx + 1) * 3 + dz + 1) as usize].get_or_insert_with(|| {
+                        generated_noise_biomes(&generator, chunk.x + dx, chunk.z + dz)
+                    });
                 Some(neighbor.get_biome_id(x, y, z))
             },
         );
