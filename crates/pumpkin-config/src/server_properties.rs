@@ -187,6 +187,14 @@ impl PumpkinConfig {
                 }
                 Some(())
             }
+            "level-type" => {
+                basic.level_type = value.trim().to_lowercase();
+                Some(())
+            }
+            "generator-settings" => {
+                basic.generator_settings = value.to_string();
+                Some(())
+            }
             "allow-nether" => parse_bool(value).map(|b| basic.allow_nether = b),
             "white-list" => parse_bool(value).map(|b| basic.white_list = b),
             "enforce-whitelist" => parse_bool(value).map(|b| basic.enforce_whitelist = b),

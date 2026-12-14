@@ -250,6 +250,13 @@ pub struct BasicConfiguration {
     pub initial_enabled_packs: Vec<String>,
     /// Data packs a new world starts without, like vanilla's `initial-disabled-packs`.
     pub initial_disabled_packs: Vec<String>,
+    /// Vanilla `level-type`: the world preset a new world is created with, such as
+    /// `minecraft:flat`, `minecraft:amplified` or one a data pack adds.
+    #[serde(alias = "level-type")]
+    pub level_type: String,
+    /// Vanilla `generator-settings`: flat world settings (JSON) for the `minecraft:flat` preset.
+    #[serde(alias = "generator-settings")]
+    pub generator_settings: String,
 }
 
 impl Default for BasicConfiguration {
@@ -277,6 +284,8 @@ impl Default for BasicConfiguration {
             spawn_protection: 16,
             initial_enabled_packs: vec!["vanilla".to_string()],
             initial_disabled_packs: Vec::new(),
+            level_type: "minecraft:normal".to_string(),
+            generator_settings: String::new(),
         }
     }
 }

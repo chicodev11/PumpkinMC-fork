@@ -966,13 +966,6 @@ impl DatapackManager {
             let Some(definition) = dimension_definitions.remove(id) else {
                 continue;
             };
-            if definition
-                .pointer("/generator/type")
-                .and_then(serde_json::Value::as_str)
-                .is_some_and(|generator_type| generator_type != "minecraft:flat")
-            {
-                continue;
-            }
             let invalid = |message| {
                 WorldInfoError::DeserializationError(format!(
                     "Datapack dimension '{id}': {message}"
@@ -987,12 +980,13 @@ impl DatapackManager {
                     resolved.dimension_type
                 )));
             }
-            if resolved
-                .generator
-                .settings
-                .as_ref()
-                .and_then(GeneratorSettings::as_flat_settings)
-                .is_none()
+            if resolved.generator.generator_type == "minecraft:flat"
+                && resolved
+                    .generator
+                    .settings
+                    .as_ref()
+                    .and_then(GeneratorSettings::as_flat_settings)
+                    .is_none()
             {
                 return Err(invalid("expected valid minecraft:flat settings".to_owned()));
             }
@@ -3116,7 +3110,7 @@ mod tests {
     }
 
     #[test]
-    fn noise_datapack_override_preserves_saved_overworld_generator() {
+    fn noise_datapack_override_replaces_saved_overworld_generator() {
         use pumpkin_data::dimension::Dimension;
         use pumpkin_util::world_seed::Seed;
         use pumpkin_world::world_info::WorldGenSettings;
@@ -3134,9 +3128,11 @@ mod tests {
             HashMap::from([(id.to_owned(), override_definition)]),
             &[overworld],
         )
-        .expect("ignore unsupported noise override");
+        .expect("noise override");
 
-        assert_eq!(resolved, saved);
+        // Vanilla `WorldDimensions.bake`: a data pack's level stem wins over the saved one.
+        assert_eq!(resolved[id], amplified.dimensions[id]);
+        assert_ne!(resolved, saved);
     }
 
     #[tokio::test]

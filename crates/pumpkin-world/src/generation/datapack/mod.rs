@@ -25,7 +25,7 @@ use density_function::{AnchorContext, compile_router, full_id};
 use noise::NoiseResolver;
 
 /// Worldgen registries this module compiles.
-pub const REGISTRIES: [&str; 13] = [
+pub const REGISTRIES: [&str; 14] = [
     "density_function",
     "noise",
     "noise_settings",
@@ -39,6 +39,7 @@ pub const REGISTRIES: [&str; 13] = [
     "multi_noise_biome_source_parameter_list",
     "structure",
     "structure_set",
+    "world_preset",
 ];
 
 /// The registries the noise settings read.
@@ -440,6 +441,22 @@ pub fn install(data: WorldgenData) {
         inline: Mutex::new(Vec::new()),
         noises: Mutex::new(noises),
     });
+}
+
+/// A world preset by id: a data pack's, else vanilla's built-in one.
+#[must_use]
+pub fn world_preset(id: &str) -> Option<crate::world_info::WorldPreset> {
+    let id = full_id(id);
+    if let Some(json) = INSTALLED
+        .get()
+        .and_then(|installed| installed.data.get("world_preset", &id))
+    {
+        match serde_json::from_value(json.clone()) {
+            Ok(preset) => return Some(preset),
+            Err(err) => tracing::error!("Invalid world preset {id}: {err}"),
+        }
+    }
+    crate::world_info::WorldPreset::from_name(&id)
 }
 
 /// The built-in preset a `multi_noise_biome_source_parameter_list` entry names.

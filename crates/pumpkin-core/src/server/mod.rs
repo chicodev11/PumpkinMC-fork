@@ -495,7 +495,7 @@ impl Server {
             });
         }
 
-        let level_data = server.level_info.load_full();
+        let mut level_data = server.level_info.load_full();
         let mut dimension_definitions = std::collections::HashMap::new();
         server.datapack_manager.load_all_with_dimensions(
             &world_path,
@@ -503,6 +503,22 @@ impl Server {
             &server.recipe_manager,
             Some(&mut dimension_definitions),
         );
+        // Vanilla creates a new world's dimensions from `level-type` once the data packs are
+        // loaded, so a data pack's preset can be used.
+        if new_world {
+            let mut info = (*level_data).clone();
+            info.world_gen_settings = pumpkin_world::world_info::WorldGenSettings::from_level_type(
+                &server.basic_config.level_type,
+                &server.basic_config.generator_settings,
+                server.basic_config.seed,
+            );
+            info.world_gen_settings.seed = level_data.world_gen_settings.seed;
+            if info.world_gen_settings != level_data.world_gen_settings {
+                AnvilLevelInfo.write_world_info(&info, &world_path)?;
+                server.level_info.store(Arc::new(info));
+                level_data = server.level_info.load_full();
+            }
+        }
         let dimensions = DatapackManager::resolve_dimensions(
             level_data.world_gen_settings.dimensions.clone(),
             dimension_definitions,

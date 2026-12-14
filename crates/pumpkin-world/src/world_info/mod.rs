@@ -362,6 +362,26 @@ const fn default_layer_height() -> i32 {
     1
 }
 
+/// `generator-settings` read with `FlatLevelGeneratorSettings.CODEC`: `layers` is required,
+/// the biome defaults to plains.
+fn flat_generator_settings(json: &str) -> Result<serde_json::Value, String> {
+    let json = if json.trim().is_empty() { "{}" } else { json };
+    let mut value: serde_json::Value =
+        serde_json::from_str(json).map_err(|err| format!("generator-settings: {err}"))?;
+    let object = value
+        .as_object_mut()
+        .ok_or("generator-settings: not a JSON object")?;
+    if !object.contains_key("layers") {
+        return Err("generator-settings: No key layers in MapLike[{}]".to_string());
+    }
+    object
+        .entry("biome")
+        .or_insert_with(|| serde_json::Value::from("minecraft:plains"));
+    serde_json::from_value::<FlatPresetSettings>(value.clone())
+        .map_err(|err| format!("generator-settings: {err}"))?;
+    Ok(value)
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
 pub struct FlatPresetSettings {
     pub biome: String,
@@ -546,6 +566,46 @@ impl WorldGenSettings {
         }
     }
 
+    /// Vanilla `DedicatedServerProperties.WorldDimensionData.create`: the dimensions of the
+    /// `level-type` preset (data packs' presets included), with the flat overworld of
+    /// `generator-settings` for `minecraft:flat`.
+    #[must_use]
+    pub fn from_level_type(level_type: &str, generator_settings: &str, seed: Seed) -> Self {
+        let level_type = if level_type.is_empty() {
+            "minecraft:normal"
+        } else {
+            level_type
+        };
+        let id = if level_type.contains(':') {
+            level_type.to_string()
+        } else {
+            format!("minecraft:{level_type}")
+        };
+        let preset = crate::generation::datapack::world_preset(&id).or_else(|| {
+            warn!("Failed to parse level-type {level_type}, defaulting to minecraft:normal");
+            crate::generation::datapack::world_preset("minecraft:normal")
+        });
+        let Some(preset) = preset else {
+            return Self::new(seed);
+        };
+        let mut settings = Self::from_preset(&preset, seed);
+        if id == "minecraft:flat" {
+            match flat_generator_settings(generator_settings) {
+                Ok(flat) => {
+                    if let Some(overworld) = settings.dimensions.get_mut("minecraft:overworld") {
+                        overworld.generator = Generator {
+                            settings: Some(GeneratorSettings::Compound(flat)),
+                            biome_source: None,
+                            generator_type: "minecraft:flat".to_string(),
+                        };
+                    }
+                }
+                Err(err) => tracing::error!("{err}"),
+            }
+        }
+        settings
+    }
+
     #[must_use]
     pub fn from_preset_name(preset_name: &str, seed: Seed) -> Option<Self> {
         WorldPreset::from_name(preset_name).map(|preset| Self::from_preset(&preset, seed))
@@ -719,6 +779,41 @@ mod tests {
                 "failed to load preset with prefix {with_prefix}"
             );
         }
+    }
+
+    #[test]
+    fn level_type_flat_reads_generator_settings() {
+        let settings = WorldGenSettings::from_level_type(
+            "minecraft:flat",
+            r#"{"layers":[{"block":"minecraft:stone","height":3}]}"#,
+            Seed(1),
+        );
+        let overworld = &settings.dimensions["minecraft:overworld"];
+        assert_eq!(overworld.generator.generator_type, "minecraft:flat");
+        let flat = overworld
+            .generator
+            .settings
+            .as_ref()
+            .and_then(GeneratorSettings::as_flat_settings)
+            .expect("flat settings");
+        assert_eq!(flat.biome, "minecraft:plains");
+        assert_eq!(flat.layers.len(), 1);
+
+        // Without layers vanilla keeps the preset's flat world.
+        let preset = WorldGenSettings::from_level_type("flat", "", Seed(1));
+        assert_eq!(
+            preset.dimensions,
+            WorldGenSettings::from_preset_name("flat", Seed(1))
+                .expect("flat")
+                .dimensions
+        );
+        // An unknown preset is the normal one.
+        assert_eq!(
+            WorldGenSettings::from_level_type("minecraft:largebiomes", "", Seed(1)).dimensions,
+            WorldGenSettings::from_preset_name("normal", Seed(1))
+                .expect("normal")
+                .dimensions
+        );
     }
 
     #[test]
