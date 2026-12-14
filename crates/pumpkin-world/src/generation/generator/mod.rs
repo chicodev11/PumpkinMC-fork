@@ -433,7 +433,7 @@ impl VanillaGenerator {
                 .then_some(first)
             })
         };
-        let enabled_structure_sets = StructureSet::all()
+        let enabled_structure_sets: FxHashSet<usize> = StructureSet::all()
             .iter()
             .enumerate()
             .filter_map(|(index, &(name, _))| {
@@ -449,7 +449,13 @@ impl VanillaGenerator {
             })
             .collect();
 
-        let global_structure_cache = if dimension == Dimension::OVERWORLD {
+        // Vanilla `ChunkGeneratorStructureState` places every dimension's concentric rings with its
+        // own biome source, so any dimension whose biomes hold strongholds searches their rings.
+        let strongholds_enabled = StructureSet::all()
+            .iter()
+            .position(|&(name, _)| name == "strongholds")
+            .is_some_and(|index| enabled_structure_sets.contains(&index));
+        let global_structure_cache = if strongholds_enabled {
             // A data pack may change the strongholds' rings.
             match StructureSet::get("strongholds").map(|set| &set.placement.placement_type) {
                 Some(pumpkin_data::structures::StructurePlacementType::ConcentricRings(rings)) => {
@@ -464,7 +470,7 @@ impl VanillaGenerator {
         } else {
             crate::generation::structure::placement::GlobalStructureCache::new()
         }
-        .with_ring_router(&base_router.multi_noise);
+        .with_ring_router(&base_router.multi_noise, biome_supplier);
 
         Self {
             random_config,
