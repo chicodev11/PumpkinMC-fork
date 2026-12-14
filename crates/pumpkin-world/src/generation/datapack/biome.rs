@@ -239,6 +239,106 @@ fn string_list(v: &Value) -> Vec<&str> {
     }
 }
 
+/// Vanilla `Biome.ALLOWED_FEATURE_DOMAIN_XZ`: where in a chunk's 3x3 neighbourhood a biome
+/// feature may place, relative to the chunk's corner.
+const ALLOWED_FEATURE_DOMAIN_XZ: (i32, i32) = (-16, 31);
+
+fn int_provider_range(v: &Value) -> (i32, i32) {
+    super::feature::value_to_int_provider(v)
+        .map(|provider| (provider.get_min(), provider.get_max()))
+        .unwrap_or((0, 0))
+}
+
+/// `PlacementModifier.modifyXzDomain` of a placement modifier's JSON.
+fn modify_xz_domain(modifier: &Value, (min, max): (i32, i32)) -> (i32, i32) {
+    let kind = modifier["type"].as_str().unwrap_or("");
+    match kind.strip_prefix("minecraft:").unwrap_or(kind) {
+        "in_square" | "count_on_every_layer" => (min, max.wrapping_add(15)),
+        "offset" => {
+            let (x, z) = (
+                int_provider_range(&modifier["x"]),
+                int_provider_range(&modifier["z"]),
+            );
+            (
+                min.wrapping_add(x.0.min(z.0)),
+                max.wrapping_add(x.1.max(z.1)),
+            )
+        }
+        "fixed_placement" => {
+            let (min_section, max_section) = ((min >> 4) << 4, (max >> 4) << 4);
+            let mut domain = (i32::MAX, i32::MIN);
+            for position in modifier["positions"].as_array().into_iter().flatten() {
+                let coordinate = |index: usize| position[index].as_i64().unwrap_or(0) as i32 & 15;
+                let (x, z) = (coordinate(0), coordinate(2));
+                domain.0 = domain.0.min(min_section.wrapping_add(x.min(z)));
+                domain.1 = domain.1.max(max_section.wrapping_add(x.max(z)));
+            }
+            domain
+        }
+        "randomly_selected" => modifier["placements"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|placement| modify_xz_domain(placement, (min, max)))
+            .fold((i32::MAX, i32::MIN), |(lo, hi), (a, b)| {
+                (lo.min(a), hi.max(b))
+            }),
+        _ => (min, max),
+    }
+}
+
+/// Vanilla `Biome.validateRegistry`: every placed feature a biome lists must stay within
+/// [`ALLOWED_FEATURE_DOMAIN_XZ`]. Each feature is checked once, for the first biome listing it.
+/// Returns the loading error of each biome that fails.
+fn feature_domain_errors(
+    data: &WorldgenData,
+    biomes: &HashMap<String, Value>,
+) -> HashMap<String, String> {
+    let mut visited = HashSet::new();
+    let mut errors = HashMap::new();
+    let mut ids: Vec<&String> = biomes.keys().collect();
+    ids.sort();
+    for id in ids {
+        let mut placement_errors = Vec::new();
+        let steps = biomes[id]["features"].as_array().into_iter().flatten();
+        for (step_index, step) in steps.enumerate() {
+            for (feature_index, feature) in string_list(step).into_iter().enumerate() {
+                let feature = full_id(feature);
+                if !visited.insert(feature.clone()) {
+                    continue;
+                }
+                let Some(placed) = data.get("placed_feature", &feature) else {
+                    continue;
+                };
+                let (min, max) = placed["placement"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .fold((0, 0), |domain, modifier| {
+                        modify_xz_domain(modifier, domain)
+                    });
+                if min < ALLOWED_FEATURE_DOMAIN_XZ.0 || max > ALLOWED_FEATURE_DOMAIN_XZ.1 {
+                    placement_errors.push(format!(
+                        "{feature} (features[{step_index}][{feature_index}]) has [{min}, {max}]"
+                    ));
+                }
+            }
+        }
+        if !placement_errors.is_empty() {
+            errors.insert(
+                id.clone(),
+                format!(
+                    "Placement(s) cover too large domain in XZ plane, must be at most [{}, {}]: {}",
+                    ALLOWED_FEATURE_DOMAIN_XZ.0,
+                    ALLOWED_FEATURE_DOMAIN_XZ.1,
+                    placement_errors.join(", ")
+                ),
+            );
+        }
+    }
+    errors
+}
+
 /// A biome's JSON, the way the code generator reads vanilla's.
 fn compile_biome(
     registry_id: &'static str,
@@ -363,6 +463,15 @@ pub(super) fn install(data: &WorldgenData) {
     let Some(biomes) = data.registry("biome") else {
         return;
     };
+    // Vanilla refuses to load such registries; the biomes keep vanilla's (or plains, if new).
+    let domain_errors = if data.is_changed() {
+        feature_domain_errors(data, biomes)
+    } else {
+        HashMap::new()
+    };
+    for (id, error) in &domain_errors {
+        tracing::error!("Biome {id}: {error}");
+    }
     if !changed_carvers.is_empty() {
         for (id, json) in biomes {
             if mentions(&json["carvers"], &changed_carvers) {
@@ -410,6 +519,9 @@ pub(super) fn install(data: &WorldgenData) {
         let Some(vanilla) = Biome::ALL.iter().find(|b| b.registry_id == path) else {
             continue;
         };
+        if domain_errors.contains_key(id) {
+            continue;
+        }
         match compile_biome(
             vanilla.registry_id,
             vanilla.id,
@@ -431,7 +543,11 @@ pub(super) fn install(data: &WorldgenData) {
         };
         // Bedrock has no id for it; plains stands in, as for vanilla biomes Bedrock lacks.
         let be_network_id = Biome::PLAINS.be_network_id;
-        match compile_biome(leak_str(id), numeric, be_network_id, &biomes[id], &carvers) {
+        let compiled_biome = match domain_errors.get(id) {
+            Some(error) => Err(error.clone()),
+            None => compile_biome(leak_str(id), numeric, be_network_id, &biomes[id], &carvers),
+        };
+        match compiled_biome {
             Ok(biome) => {
                 all.push(leak(biome));
                 compiled += 1;
@@ -716,6 +832,47 @@ mod test {
 
     use super::{Node, build, compile_biome, compile_carver, vanilla_carver};
     use crate::generation::datapack::WorldgenData;
+
+    #[test]
+    fn feature_xz_domains_follow_the_placement_modifiers() {
+        use serde_json::json;
+        let domain = |modifiers: serde_json::Value| {
+            modifiers
+                .as_array()
+                .unwrap()
+                .iter()
+                .fold((0, 0), |domain, modifier| {
+                    super::modify_xz_domain(modifier, domain)
+                })
+        };
+        assert_eq!(domain(json!([{"type": "minecraft:in_square"}])), (0, 15));
+        assert_eq!(
+            domain(json!([
+                {"type": "minecraft:in_square"},
+                {"type": "minecraft:offset", "x": -3, "y": 0, "z": {"type": "minecraft:uniform", "min_inclusive": -1, "max_inclusive": 5}}
+            ])),
+            (-3, 20)
+        );
+        assert_eq!(
+            domain(
+                json!([{"type": "minecraft:fixed_placement", "positions": [[3, 0, 40], [-2, 64, 7]]}])
+            ),
+            (3, 14)
+        );
+        assert_eq!(
+            domain(
+                json!([{"type": "minecraft:randomly_selected", "placements": [
+                    {"type": "minecraft:offset", "x": 16, "y": 0, "z": 0},
+                    {"type": "minecraft:offset", "x": -16, "y": 0, "z": 0}
+                ]}])
+            ),
+            (-16, 16)
+        );
+        // Vanilla's features all fit.
+        let data = crate::generation::datapack::WorldgenData::vanilla();
+        let biomes = data.registry("biome").unwrap();
+        assert!(super::feature_domain_errors(&data, biomes).is_empty());
+    }
 
     /// Vanilla's biome and carver JSON compile to the generated statics.
     #[test]
