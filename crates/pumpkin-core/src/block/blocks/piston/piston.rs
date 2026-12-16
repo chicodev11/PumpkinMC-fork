@@ -252,19 +252,19 @@ impl PistonBlock {
         if sticky {
             let pull_pos = pos.offset_dir(dir.to_offset(), 2);
             let (block, _) = world.get_block_and_state(&pull_pos);
-            let mut dropped = false;
+            // Vanilla `triggerEvent`: a block still being pushed out by another piston is
+            // finished in place and nothing is pulled (`pistonPiece`), whatever its progress.
+            let mut piston_piece = false;
             if block == &Block::MOVING_PISTON
                 && let Some(entity) = world.get_block_entity(&pull_pos)
                 && let Some(piston) = entity.as_any().downcast_ref::<PistonBlockEntity>()
                 && piston.facing == dir
                 && piston.extending
             {
-                if piston.last_progress.load() < 0.5 {
-                    dropped = true;
-                }
                 piston.finish(world);
+                piston_piece = true;
             }
-            if !dropped {
+            if !piston_piece {
                 let (block, state) = world.get_block_and_state(&pull_pos);
                 if r#type == 1
                     && !state.is_air()
@@ -358,8 +358,9 @@ pub fn try_move(world: &Arc<World>, _block: &Block, block_pos: &BlockPos) {
                 // Vanilla `checkIfExtend`: a piston still extending this tick, or any piston
                 // retracted while the level handles its tick (scheduled ticks, block events),
                 // retracts instantly without pulling.
+                // `getProgress(0.0F)` is the progress before the last tick (`progressO`).
                 if piston.extending
-                    && (piston.current_progress.load() < 0.5
+                    && (piston.last_progress.load() < 0.5
                         || world.get_world_age()
                             == piston
                                 .last_ticked
@@ -415,12 +416,7 @@ fn move_piston(
 
     for &broken_block_pos in broken_blocks.iter().rev() {
         let block_state = world.get_block_state(&broken_block_pos);
-        // Vanilla flags 18: no neighbour or shape updates until after the move.
-        world.break_block(
-            &broken_block_pos,
-            None,
-            BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE | BlockFlags::UPDATE_KNOWN_SHAPE,
-        );
+        destroy_popped_block(world, &broken_block_pos, block_state);
         affected_block_states.push(block_state);
     }
 
@@ -553,4 +549,42 @@ fn move_piston(
     }
 
     true
+}
+
+/// Vanilla `moveBlocks` for a block the piston pops: `dropResources`, air with flags 18 (no
+/// neighbour or shape updates until after the move) and a `BLOCK_DESTROY` game event. The server
+/// sends no break particles (level event 2001): every client runs the block event itself and
+/// shows them, so sending them would play the break twice. Air replaces a waterlogged block.
+fn destroy_popped_block(world: &Arc<World>, pos: &BlockPos, state: &'static BlockState) {
+    let block = Block::from_state_id(state.id);
+    // Paper `BlockDestroyEvent`; a cancelled one only keeps the drops back, the piston still
+    // needs the space.
+    let drop = world
+        .plugin_event(
+            || crate::plugin::api::events::block::block_destroy::BlockDestroyEvent {
+                block: *pos,
+                will_drop: true,
+                play_effect: false,
+                cancelled: false,
+            },
+        )
+        .is_none_or(|event| !event.cancelled && event.will_drop);
+    if drop {
+        let params = crate::world::loot::LootContextParameters {
+            world: Some(world),
+            block_state: Some(state),
+            position: Some(pos.to_f64()),
+            ..Default::default()
+        };
+        crate::block::drop_loot(world, block, pos, true, &params);
+    }
+    world.set_block_state(
+        pos,
+        Block::AIR.default_state.id,
+        BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE | BlockFlags::UPDATE_KNOWN_SHAPE,
+    );
+    world.emit_game_event(
+        pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+        pos.to_centered_f64(),
+    );
 }
