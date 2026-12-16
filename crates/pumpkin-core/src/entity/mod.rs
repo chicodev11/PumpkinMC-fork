@@ -1722,8 +1722,9 @@ pub fn common_tick(entity: &dyn EntityBase, server: &Server) {
     entity.tick(entity, server);
 }
 
-/// Vanilla `ServerLevel.tickPassenger` for every rider of `vehicle`, right after its own tick,
-/// and for their riders after them. `ticks` is `entityTickList.contains`: a rider outside of it
+/// Vanilla `ServerLevel.tickPassenger` for the riders of `vehicle`, right after its own tick.
+///
+/// Their own riders follow them. `ticks` is `entityTickList.contains`: a rider outside of it
 /// neither ticks nor moves, and its riders don't either.
 pub fn tick_passengers(
     vehicle: &dyn EntityBase,
@@ -7034,10 +7035,6 @@ impl Entity {
     #[expect(
         clippy::needless_pass_by_value,
         reason = "callers pass owned Arc for vehicle and passenger"
-    )]
-    #[expect(
-        clippy::too_many_lines,
-        reason = "vanilla addPassenger with the plugin mount event and leash release"
     )]
     pub fn add_passenger(&self, vehicle: Arc<dyn EntityBase>, passenger: Arc<dyn EntityBase>) {
         let mut mount_event =

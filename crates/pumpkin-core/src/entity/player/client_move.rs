@@ -552,6 +552,7 @@ impl Player {
     }
 
     /// Vanilla `ServerGamePacketListenerImpl.handleMoveVehicle`. True when the vehicle moved.
+    #[expect(clippy::too_many_lines, reason = "one vanilla packet handler")]
     pub fn apply_vehicle_move(
         &self,
         server: &Server,

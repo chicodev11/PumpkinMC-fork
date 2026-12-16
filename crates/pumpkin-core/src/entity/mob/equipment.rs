@@ -585,6 +585,7 @@ fn create_equipment_item(item: &'static Item) -> ItemStack {
 /// application when both `def.enchanted` is true and the difficulty-dependent
 /// random check passes.
 #[must_use]
+#[expect(clippy::too_many_lines, reason = "one vanilla equipment path")]
 fn equip_mob_from_def(
     def: &MobEquipmentDef,
     difficulty: &RegionalDifficulty,
