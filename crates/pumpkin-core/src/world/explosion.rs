@@ -570,30 +570,32 @@ impl<'a> Explosion<'a> {
 
                         let (_fluid, fluid_state) = Fluid::fluid_state_of(state_id);
 
-                        if !state.is_air() || !fluid_state.is_empty {
-                            let protects_rail = self.protects_rail(world, &block_pos, block);
-                            let resistance = if protects_rail {
-                                Some(0.0)
-                            } else {
-                                calc.get_block_explosion_resistance(
-                                    self,
-                                    world,
-                                    &block_pos,
-                                    block,
-                                    &fluid_state,
-                                )
-                            };
+                        // Vanilla `calculateExplodedPositions` asks the calculator for every
+                        // spot, air included (a respawn anchor's own spot resists like water),
+                        // and air spots join the set too: `createFire` lights them.
+                        let empty = state.is_air() && fluid_state.is_empty;
+                        let protects_rail = !empty && self.protects_rail(world, &block_pos, block);
+                        let resistance = if protects_rail {
+                            Some(0.0)
+                        } else {
+                            calc.get_block_explosion_resistance(
+                                self,
+                                world,
+                                &block_pos,
+                                block,
+                                &fluid_state,
+                            )
+                        };
 
-                            if let Some(resistance) = resistance {
-                                h -= (resistance + 0.3) * 0.3;
-                            }
+                        if let Some(resistance) = resistance {
+                            h -= (resistance + 0.3) * 0.3;
+                        }
 
-                            if h > 0.0
-                                && !protects_rail
-                                && calc.should_block_explode(self, world, &block_pos, block, h)
-                            {
-                                positions.insert(block_pos);
-                            }
+                        if h > 0.0
+                            && !protects_rail
+                            && calc.should_block_explode(self, world, &block_pos, block, h)
+                        {
+                            positions.insert(block_pos);
                         }
 
                         pos_x += dir_x * 0.3;

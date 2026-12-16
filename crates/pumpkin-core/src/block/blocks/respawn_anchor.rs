@@ -1,8 +1,9 @@
 use pumpkin_data::block_properties::RespawnAnchorLikeProperties;
 use pumpkin_data::item::Item;
 use pumpkin_data::sound::{Sound, SoundCategory};
-use pumpkin_data::{BlockState, translation};
+use pumpkin_data::{Block, BlockState, translation};
 use pumpkin_macros::pumpkin_block;
+use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::world::BlockFlags;
 
 use crate::block::registry::BlockActionResult;
@@ -63,10 +64,15 @@ impl BlockBehaviour for RespawnAnchorBlock {
         }
 
         if !args.world.dimension.respawn_anchor_works {
-            args.world.break_block(
+            // Vanilla `RespawnAnchorBlock.explode`: `removeBlock` (no break effect), and with
+            // water beside or above it the anchor's spot resists like water.
+            let in_water = HORIZONTAL.iter().any(|dir| {
+                is_water_that_would_flow(args.world, &args.position.offset(dir.to_offset()))
+            }) || is_water(args.world, &args.position.up());
+            args.world.set_block_state(
                 args.position,
-                None,
-                BlockFlags::NOTIFY_ALL | BlockFlags::SKIP_DROPS,
+                Block::AIR.default_state.id,
+                BlockFlags::NOTIFY_ALL,
             );
             let center_pos = args.position.to_centered_f64();
             // Vanilla `badRespawnPointExplosion`, with fire.
@@ -80,6 +86,10 @@ impl BlockBehaviour for RespawnAnchorBlock {
                         attacker: None,
                     }),
                     fire: true,
+                    damage_calculator: Some(std::sync::Arc::new(AnchorExplosionCalculator {
+                        anchor: *args.position,
+                        in_water,
+                    })),
                     ..Default::default()
                 },
             );
@@ -114,5 +124,59 @@ impl BlockBehaviour for RespawnAnchorBlock {
 
     fn is_pathfindable(&self, _state: &BlockState, _computation_type: PathComputationType) -> bool {
         false
+    }
+}
+
+const HORIZONTAL: [pumpkin_data::BlockDirection; 4] = [
+    pumpkin_data::BlockDirection::North,
+    pumpkin_data::BlockDirection::East,
+    pumpkin_data::BlockDirection::South,
+    pumpkin_data::BlockDirection::West,
+];
+
+fn is_water(world: &crate::world::World, pos: &BlockPos) -> bool {
+    pumpkin_data::fluid::Fluid::of_block_state(world.get_block_state_id(pos))
+        == &pumpkin_data::fluid::Fluid::WATER
+}
+
+/// Vanilla `RespawnAnchorBlock.isWaterThatWouldFlow`: a water source, or flowing water of at
+/// least amount 2 that does not fall into more water.
+fn is_water_that_would_flow(world: &crate::world::World, pos: &BlockPos) -> bool {
+    let (fluid, state) = pumpkin_data::fluid::Fluid::fluid_state_of(world.get_block_state_id(pos));
+    if fluid != &pumpkin_data::fluid::Fluid::WATER {
+        return false;
+    }
+    if state.is_source {
+        return true;
+    }
+    // `getHeight` is `amount / 9`.
+    let amount = (state.height * 9.0).round() as i32;
+    amount >= 2 && !is_water(world, &pos.down())
+}
+
+/// The anchor's explosion calculator: its own (now empty) spot has water's explosion
+/// resistance when water touches it, so nothing around breaks.
+struct AnchorExplosionCalculator {
+    anchor: BlockPos,
+    in_water: bool,
+}
+
+impl crate::world::explosion::ExplosionDamageCalculator for AnchorExplosionCalculator {
+    fn get_block_explosion_resistance(
+        &self,
+        _explosion: &crate::world::explosion::Explosion<'_>,
+        _world: &crate::world::World,
+        pos: &BlockPos,
+        block: &Block,
+        fluid: &pumpkin_data::fluid::FluidState,
+    ) -> Option<f32> {
+        if self.in_water && *pos == self.anchor {
+            return Some(Block::WATER.blast_resistance);
+        }
+        if block.default_state.is_air() && fluid.is_empty {
+            None
+        } else {
+            Some(fluid.blast_resistance.max(block.blast_resistance))
+        }
     }
 }
