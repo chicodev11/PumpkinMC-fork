@@ -790,6 +790,23 @@ impl BlockRegistry {
         let world = entity.world.load_full();
         let clicked_block = world.get_block(&clicked_block_pos);
 
+        // Vanilla `GameMasterBlockItem.getPlacementState`: command, structure, jigsaw and test
+        // blocks are only placed by players who `canUseGameMasterBlocks` (creative, op level 2).
+        if [
+            &Block::COMMAND_BLOCK,
+            &Block::CHAIN_COMMAND_BLOCK,
+            &Block::REPEATING_COMMAND_BLOCK,
+            &Block::STRUCTURE_BLOCK,
+            &Block::JIGSAW,
+            &Block::TEST_BLOCK,
+            &Block::TEST_INSTANCE_BLOCK,
+        ]
+        .contains(&placed_block)
+            && !player.can_use_game_master_blocks()
+        {
+            return Ok(None);
+        }
+
         match player.gamemode.load() {
             pumpkin_util::GameMode::Spectator => {
                 return Err(BlockPlacingError::InvalidGamemode);
