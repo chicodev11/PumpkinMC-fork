@@ -103,26 +103,26 @@ impl SnifferEntity {
             state: AtomicI32::new(SnifferState::Idling.id()),
             drop_seed_at_tick: AtomicI32::new(0),
         };
-        {
-            let steered = sniffer.mob_entity.steered();
-            let mut navigator = steered.navigator();
-            navigator.set_can_float(true);
-            navigator.set_pathfinding_malus(PathType::Water, -1.0);
-            navigator.set_pathfinding_malus(PathType::DangerPowderSnow, -1.0);
-            navigator.set_pathfinding_malus(PathType::DamageCautious, -1.0);
-            // Vanilla `onPathfindingStart`/`onPathfindingDone`: water is only a way out
-            navigator.set_on_pathfinding_start(Some(|living, navigation| {
-                let entity = &living.entity;
-                if entity.fire_ticks.load(Ordering::Relaxed) > 0
-                    || entity.touching_water.load(Ordering::Relaxed)
-                {
-                    navigation.set_pathfinding_malus(PathType::Water, 0.0);
-                }
-            }));
-            navigator.set_on_pathfinding_done(Some(|_, navigation| {
-                navigation.set_pathfinding_malus(PathType::Water, -1.0);
-            }));
-        }
+        let steered = sniffer.mob_entity.steered();
+        let mut navigator = steered.navigator();
+        navigator.set_can_float(true);
+        navigator.set_pathfinding_malus(PathType::Water, -1.0);
+        navigator.set_pathfinding_malus(PathType::DangerPowderSnow, -1.0);
+        navigator.set_pathfinding_malus(PathType::DamageCautious, -1.0);
+        // Vanilla `onPathfindingStart`/`onPathfindingDone`: water is only a way out
+        navigator.set_on_pathfinding_start(Some(|living, navigation| {
+            let entity = &living.entity;
+            if entity.fire_ticks.load(Ordering::Relaxed) > 0
+                || entity.touching_water.load(Ordering::Relaxed)
+            {
+                navigation.set_pathfinding_malus(PathType::Water, 0.0);
+            }
+        }));
+        navigator.set_on_pathfinding_done(Some(|_, navigation| {
+            navigation.set_pathfinding_malus(PathType::Water, -1.0);
+        }));
+        drop(navigator);
+        drop(steered);
         Arc::new(sniffer)
     }
 

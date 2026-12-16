@@ -2369,6 +2369,19 @@ impl LivingEntity {
         }
     }
 
+    /// The jump key held in a fluid: some mobs leap out of lava instead.
+    fn swim_upward(&self, caller: &dyn EntityBase, in_water: bool) {
+        let mob = caller.get_mob();
+        let mut velo = self.entity.velocity.load();
+        if !in_water && let Some(speed) = mob.and_then(crate::entity::mob::Mob::lava_jump_velocity)
+        {
+            velo.y = speed;
+        } else {
+            velo.y += mob.map_or(0.04, crate::entity::mob::Mob::fluid_jump_velocity);
+        }
+        self.entity.velocity.store(velo);
+    }
+
     fn tick_movement(&self, caller: &dyn EntityBase) {
         self.before_mob_ai_step(caller);
         let client_controlled = caller.get_mob().is_some()
@@ -2418,20 +2431,7 @@ impl LivingEntity {
 
             let in_water = in_fluid(&self.entity.touching_water, &self.entity.water_height);
             if in_water || in_fluid(&self.entity.touching_lava, &self.entity.lava_height) {
-                // Swim upward
-
-                let mut velo = self.entity.velocity.load();
-                let mob = caller.get_mob();
-
-                if !in_water
-                    && let Some(speed) = mob.and_then(crate::entity::mob::Mob::lava_jump_velocity)
-                {
-                    velo.y = speed;
-                } else {
-                    velo.y += mob.map_or(0.04, crate::entity::mob::Mob::fluid_jump_velocity);
-                }
-
-                self.entity.velocity.store(velo);
+                self.swim_upward(caller, in_water);
             } else if on_ground && self.jumping_cooldown.load(SeqCst) == 0 {
                 self.jump(caller);
 

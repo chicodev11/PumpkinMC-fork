@@ -365,7 +365,8 @@ impl ShulkerEntity {
         let world = entity.world.load();
 
         let (block, state) = world.get_block_and_state(pos);
-        if !state.is_air() && !(block == &Block::MOVING_PISTON && *pos == entity.block_pos.load()) {
+        let own_piston = block == &Block::MOVING_PISTON && *pos == entity.block_pos.load();
+        if !state.is_air() && !own_piston {
             return false;
         }
         let opposite = face.opposite();
@@ -966,7 +967,7 @@ mod search_area_tests {
         let folder = tempfile::tempdir()?;
         let world = world(&folder);
         let shulker = ShulkerEntity::new(Entity::new(
-            world.clone(),
+            world,
             Vector3::new(0.2, 64.3, 0.9),
             &EntityType::SHULKER,
         ));

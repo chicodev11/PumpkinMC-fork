@@ -2831,7 +2831,7 @@ pub trait Mob: EntityBase + Send + Sync {
     /// Vanilla `PlayerRideableJumping.canJump`.
     fn can_riding_jump(&self) -> bool {
         self.as_abstract_horse()
-            .is_some_and(|horse| horse.can_jump())
+            .is_some_and(crate::entity::passive::abstract_horse::AbstractHorse::can_jump)
     }
 
     /// Vanilla `PlayerRideableJumping.handleStartJump`.
