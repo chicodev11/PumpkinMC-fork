@@ -1,3 +1,4 @@
+use crate::entity::EntityBase;
 use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use pumpkin_data::data_component_impl::BundleContentsImpl;
@@ -74,17 +75,27 @@ impl ItemBehaviour for BundleItem {
         if let Some(bundle_contents) = held.get_data_component_mut::<BundleContentsImpl>()
             && let Some(extracted_stack) = bundle_contents.try_extract()
         {
-            let position = player.position();
-            player.world().play_sound_fine(
-                Sound::ItemBundleDropContents,
-                SoundCategory::Players,
-                &position,
+            // Vanilla `removeOneItemFromBundle` -> `playRemoveOneSound` (from the player).
+            player.play_entity_sound(
+                Sound::ItemBundleRemoveOne,
                 0.8,
                 0.8 + rand::random::<f32>() * 0.4,
             );
             let updated_bundle = held.clone();
 
+            // Vanilla `LivingEntity.drop(stack, true, PREDICTED)`: the others see the main
+            // hand swing, the user's client predicted it.
+            player.swing_hand(Hand::Right, false);
             player.drop_item(extracted_stack);
+            // Vanilla `playDropContentsSound`: at the centre of the player's block.
+            let block_pos = player.living_entity.entity.block_pos.load();
+            player.world().play_sound_fine(
+                Sound::ItemBundleDropContents,
+                SoundCategory::Players,
+                &block_pos.to_centered_f64(),
+                0.8,
+                0.8 + rand::random::<f32>() * 0.4,
+            );
             player
                 .inventory
                 .set_stack_in_hand(hand, updated_bundle.clone());
