@@ -183,7 +183,9 @@ impl MobSpawnerBlockEntity {
                     .iter()
                     .filter(|e| {
                         e.get_entity().entity_type.id == entity_type.id
-                            && !e.get_player().is_some_and(|player| player.is_spectator())
+                            && !e
+                                .get_player()
+                                .is_some_and(crate::entity::player::Player::is_spectator)
                     })
                     .count() as i32
                     >= self.max_nearby_entities
