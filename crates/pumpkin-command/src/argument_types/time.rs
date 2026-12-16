@@ -16,6 +16,11 @@ pub const TICK_COUNT_TOO_LOW_ERROR_TYPE: CommandErrorType<2> = CommandErrorType:
     translation::java::ARGUMENT_TIME_TICK_COUNT_TOO_LOW,
 );
 
+pub const TICK_COUNT_TOO_HIGH_ERROR_TYPE: CommandErrorType<2> = CommandErrorType::new(
+    translation::java::ARGUMENT_TIME_TICK_COUNT_TOO_HIGH,
+    translation::java::ARGUMENT_TIME_TICK_COUNT_TOO_HIGH,
+);
+
 /// Represents an argument type parsing a time value, which can
 /// have one of these suffixes:
 /// - `t` or *no suffix*: ticks
@@ -47,24 +52,35 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for TimeArgumentType {
     type Item = i32;
 
     fn parse(&self, reader: &mut StringReader) -> Result<Self::Item, CommandSyntaxError> {
-        let value = reader.read_float()?;
+        let value = reader.read_double()?;
         let unit = reader.read_unquoted_string();
         // Find our unit's translation to ticks.
         let ticks_per_unit = match unit.as_str() {
-            "t" | "" => 1,
-            "s" => 20,
-            "d" => 24000,
+            "t" | "" => 1.0,
+            "s" => 20.0,
+            "d" => 24000.0,
             _ => return Err(INVALID_UNIT_ERROR_TYPE.create(reader)),
         };
-        let ticks = (ticks_per_unit as f32 * value).round() as i32;
-        if ticks < self.min {
+        // `Math.round`: halves go up, also below zero.
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "saturates like `Math.round`"
+        )]
+        let ticks = (value * ticks_per_unit + 0.5).floor() as i64;
+        if ticks < i64::from(self.min) {
             Err(TICK_COUNT_TOO_LOW_ERROR_TYPE.create(
                 reader,
                 TextComponent::text(self.min.to_string()),
                 TextComponent::text(ticks.to_string()),
             ))
         } else {
-            Ok(ticks)
+            i32::try_from(ticks).map_err(|_| {
+                TICK_COUNT_TOO_HIGH_ERROR_TYPE.create(
+                    reader,
+                    TextComponent::text(i32::MAX.to_string()),
+                    TextComponent::text(ticks.to_string()),
+                )
+            })
         }
     }
 
@@ -81,7 +97,9 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for TimeArgumentType {
         if reader.read_float().is_err() {
             suggestions_builder.build()
         } else {
+            // After the number, so that picking a unit keeps it.
             suggestions_builder
+                .create_offset(suggestions_builder.start + reader.cursor())
                 .filter_and_suggest(&["t", "s", "d"])
                 .build()
         }
@@ -153,6 +171,16 @@ mod test {
             &mut reader,
             TimeArgumentType::any(),
             &time::TICK_COUNT_TOO_LOW_ERROR_TYPE
+        );
+
+        // A double: ticks past what a float holds exactly stay exact.
+        let mut reader = StringReader::new("16777217");
+        assert_parse_ok_reset!(&mut reader, TimeArgumentType::any(), 16_777_217);
+        let mut reader = StringReader::new("100000d");
+        assert_parse_err_reset!(
+            &mut reader,
+            TimeArgumentType::any(),
+            &time::TICK_COUNT_TOO_HIGH_ERROR_TYPE
         );
 
         // Minecraft days

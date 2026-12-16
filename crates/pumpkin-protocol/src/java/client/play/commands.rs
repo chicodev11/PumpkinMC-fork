@@ -192,17 +192,37 @@ impl ProtoNode<'_> {
 #[repr(u32)]
 pub enum ArgumentType {
     Bool,
-    Float { min: Option<f32>, max: Option<f32> },
-    Double { min: Option<f64>, max: Option<f64> },
-    Integer { min: Option<i32>, max: Option<i32> },
-    Long { min: Option<i64>, max: Option<i64> },
+    Float {
+        min: Option<f32>,
+        max: Option<f32>,
+    },
+    Double {
+        min: Option<f64>,
+        max: Option<f64>,
+    },
+    Integer {
+        min: Option<i32>,
+        max: Option<i32>,
+    },
+    Long {
+        min: Option<i64>,
+        max: Option<i64>,
+    },
     String(StringProtoArgBehavior),
-    Entity { flags: u8 },
+    Entity {
+        flags: u8,
+    },
     GameProfile,
     BlockPos,
     ColumnPos,
-    Vec3,
-    Vec2,
+    Vec3 {
+        /// Whether whole numbers mean the middle of the block.
+        center_correct: bool,
+    },
+    Vec2 {
+        /// Whether whole numbers mean the middle of the block.
+        center_correct: bool,
+    },
     BlockState,
     BlockPredicate,
     ItemStack,
@@ -222,7 +242,9 @@ pub enum ArgumentType {
     Angle,
     Rotation,
     ScoreboardSlot,
-    ScoreHolder { flags: u8 },
+    ScoreHolder {
+        flags: u8,
+    },
     Swizzle,
     Team,
     ItemSlot,
@@ -234,12 +256,24 @@ pub enum ArgumentType {
     FloatRange,
     Dimension,
     Gamemode,
-    Time { min: i32 },
-    ResourceOrTag { identifier: Identifier },
-    ResourceOrTagKey { identifier: Identifier },
-    Resource { identifier: Identifier },
-    ResourceKey { identifier: Identifier },
-    ResourceSelector { identifier: Identifier },
+    Time {
+        min: i32,
+    },
+    ResourceOrTag {
+        identifier: Identifier,
+    },
+    ResourceOrTagKey {
+        identifier: Identifier,
+    },
+    Resource {
+        identifier: Identifier,
+    },
+    ResourceKey {
+        identifier: Identifier,
+    },
+    ResourceSelector {
+        identifier: Identifier,
+    },
     TemplateMirror,
     TemplateRotation,
     Heightmap,
@@ -291,8 +325,8 @@ impl ArgumentType {
             Self::GameProfile => ("minecraft:game_profile", false),
             Self::BlockPos => ("minecraft:block_pos", false),
             Self::ColumnPos => ("minecraft:column_pos", false),
-            Self::Vec3 => ("minecraft:vec3", false),
-            Self::Vec2 => ("minecraft:vec2", false),
+            Self::Vec3 { .. } => ("minecraft:vec3", false),
+            Self::Vec2 { .. } => ("minecraft:vec2", false),
             Self::BlockState => ("minecraft:block_state", false),
             Self::BlockPredicate => ("minecraft:block_predicate", false),
             Self::ItemStack => ("minecraft:item_stack", false),
@@ -523,8 +557,8 @@ impl ArgumentType {
             Self::TemplateRotation => 57,
             Self::Time { .. } => 58,
             Self::Uuid => 59,
-            Self::Vec2 => 60,
-            Self::Vec3 => 61,
+            Self::Vec2 { .. } => 60,
+            Self::Vec3 { .. } => 61,
             Self::String(StringProtoArgBehavior::SingleWord) => 62,
         }
     }
@@ -539,14 +573,18 @@ impl ArgumentType {
             Self::Double { min, max } => Self::write_number_arg(*min, *max, write),
             Self::Integer { min, max } => Self::write_number_arg(*min, *max, write),
             Self::Long { min, max } => Self::write_number_arg(*min, *max, write),
-            Self::Time { min } => Self::write_number_arg(Some(*min), None::<i32>, write),
+            Self::Time { min } => {
+                Self::write_number_arg((*min != i32::MIN).then_some(*min), None, write)
+            }
             Self::Entity { flags } => Self::write_with_flags(*flags, write),
             // `ScoreHolderArgument`: `multiple`
             Self::ScoreHolder { flags } => {
                 write.write_bool(flags & Self::SCORE_HOLDER_FLAG_ALLOW_MULTIPLE != 0)
             }
             // `Vec2Argument` / `Vec3Argument`: `centerCorrect`
-            Self::Vec2 | Self::Vec3 => write.write_bool(true),
+            Self::Vec2 { center_correct } | Self::Vec3 { center_correct } => {
+                write.write_bool(*center_correct)
+            }
             // `ResourceKey.REGISTRY_STREAM_CODEC`
             Self::Resource { identifier }
             | Self::ResourceKey { identifier }
