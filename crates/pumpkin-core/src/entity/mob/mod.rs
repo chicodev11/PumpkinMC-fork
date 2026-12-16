@@ -1819,6 +1819,19 @@ impl MobEntity {
     }
 }
 
+/// Vanilla `AbstractSkeleton.rideTick` and `Drowned.rideTick`: the body turns with the mob it
+/// steers.
+pub(crate) fn face_like_controlled_vehicle(entity: &Entity) {
+    if let Some(vehicle) = entity.get_vehicle()
+        && vehicle.get_mob().is_some()
+        && vehicle
+            .get_controlling_passenger()
+            .is_some_and(|controller| controller.get_entity().entity_id == entity.entity_id)
+    {
+        entity.body_yaw.store(vehicle.get_entity().body_yaw.load());
+    }
+}
+
 pub trait Mob: EntityBase + Send + Sync {
     fn is_sensitive_to_water(&self) -> bool {
         false

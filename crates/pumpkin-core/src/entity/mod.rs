@@ -1714,23 +1714,23 @@ pub fn default_check_fall_damage(caller: &dyn EntityBase, on_ground: bool) {
     stored.store(0.0);
 }
 
-/// The end of a ridden entity's own tick: it stays on its seat and builds no fall.
-pub fn ride_tick(entity: &dyn EntityBase) {
-    let Some(vehicle) = entity.get_entity().get_vehicle() else {
-        return;
-    };
+/// Vanilla `Entity.tick` with `commonTick` in front of it.
+pub fn common_tick(entity: &dyn EntityBase, server: &Server) {
     let base = entity.get_entity();
-    base.velocity.store(Vector3::default());
-    reset_fall_distance(entity);
-    position_rider(vehicle.as_ref(), entity);
-    if let Some(mob) = entity.get_mob() {
-        mob.mob_ride_tick();
-    }
+    base.tick_count.fetch_add(1, Ordering::Relaxed);
+    base.tick_invulnerable_time();
+    entity.tick(entity, server);
 }
 
-/// Vanilla `rideTick` for every rider of a root vehicle, top-down once all entities have
-/// ticked, so riders in other tick islands never race their vehicle.
-pub fn ride_tick_riders(vehicle: &dyn EntityBase) {
+/// Vanilla `ServerLevel.tickPassenger` for every rider of `vehicle`, right after its own tick,
+/// and for their riders after them. `ticks` is `entityTickList.contains`: a rider outside of it
+/// neither ticks nor moves, and its riders don't either.
+pub fn tick_passengers(
+    vehicle: &dyn EntityBase,
+    ticks: &(dyn Fn(&Entity) -> bool + Sync),
+    server: &Server,
+) {
+    let vehicle_id = vehicle.get_entity().entity_id;
     let passengers = vehicle
         .get_entity()
         .passengers
@@ -1738,12 +1738,44 @@ pub fn ride_tick_riders(vehicle: &dyn EntityBase) {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     for passenger in passengers {
-        if passenger.get_player().is_some() {
-            position_rider(vehicle, passenger.as_ref());
-        } else {
-            ride_tick(passenger.as_ref());
+        let base = passenger.get_entity();
+        // An earlier rider's tick can have removed or dismounted this one.
+        if base.is_removed()
+            || base
+                .get_vehicle()
+                .is_none_or(|current| current.get_entity().entity_id != vehicle_id)
+        {
+            base.stop_riding();
+            continue;
         }
-        ride_tick_riders(passenger.as_ref());
+        if passenger.get_player().is_none() && !ticks(base) {
+            continue;
+        }
+        ride_tick(passenger.as_ref(), server);
+        tick_passengers(passenger.as_ref(), ticks, server);
+    }
+}
+
+/// Vanilla `rideTick`: a rider ticks without motion and ends on its seat, without a fall.
+pub fn ride_tick(entity: &dyn EntityBase, server: &Server) {
+    let base = entity.get_entity();
+    let before = base.pos.load();
+    // Players already had their tick in the player phase.
+    if entity.get_player().is_none() {
+        base.velocity.store(Vector3::default());
+        common_tick(entity, server);
+    }
+    if let Some(vehicle) = base.get_vehicle() {
+        position_rider(vehicle.as_ref(), entity);
+    }
+    if entity.get_living_entity().is_some() {
+        reset_fall_distance(entity);
+    }
+    if let Some(player) = entity.get_player() {
+        player.check_riding_statistics(base.pos.load() - before);
+    }
+    if let Some(mob) = entity.get_mob() {
+        mob.mob_ride_tick();
     }
 }
 
@@ -7048,35 +7080,6 @@ impl Entity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-        if let Some(player) = passenger.get_player() {
-            let other_passenger_type = passengers
-                .first()
-                .map(|p| format!("minecraft:{}", p.get_entity().entity_type.resource_name));
-            player.trigger_advancement(
-                crate::entity::player::advancement::trigger::AdvancementTrigger::StartedRiding {
-                    vehicle_type: Some(format!("minecraft:{}", self.entity_type.resource_name)),
-                    passenger_type: other_passenger_type,
-                },
-            );
-        } else {
-            for p in passengers.iter() {
-                if let Some(player) = p.get_player() {
-                    player.trigger_advancement(
-                        crate::entity::player::advancement::trigger::AdvancementTrigger::StartedRiding {
-                            vehicle_type: Some(format!(
-                                "minecraft:{}",
-                                self.entity_type.resource_name
-                            )),
-                            passenger_type: Some(format!(
-                                "minecraft:{}",
-                                passenger_entity.entity_type.resource_name
-                            )),
-                        },
-                    );
-                }
-            }
-        }
-
         let passenger_entity_id = passenger_entity.entity_id;
         passenger_entity
             .bedrock_flags
@@ -7110,6 +7113,8 @@ impl Entity {
             },
         );
 
+        self.trigger_started_riding();
+
         let be_link = pumpkin_protocol::bedrock::client::CSetActorLink {
             link: pumpkin_protocol::bedrock::client::common::ActorLink {
                 ridden_unique_id: VarLong(i64::from(self.entity_id)),
@@ -7128,6 +7133,32 @@ impl Entity {
             &CSetPassengers::new(VarInt(self.entity_id), &passenger_ids),
             &be_link,
         );
+    }
+
+    /// The end of vanilla `startRiding`: every player on the vehicle triggers
+    /// `START_RIDING_TRIGGER`. Its predicates read the passengers, so their lock must be free.
+    fn trigger_started_riding(&self) {
+        let passengers = self
+            .passengers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        for passenger in &passengers {
+            let Some(player) = passenger.get_player() else {
+                continue;
+            };
+            let other = passengers
+                .iter()
+                .find(|other| other.get_entity().entity_id != player.entity_id());
+            player.trigger_advancement(
+                crate::entity::player::advancement::trigger::AdvancementTrigger::StartedRiding {
+                    vehicle_type: Some(format!("minecraft:{}", self.entity_type.resource_name)),
+                    passenger_type: other.map(|other| {
+                        format!("minecraft:{}", other.get_entity().entity_type.resource_name)
+                    }),
+                },
+            );
+        }
     }
 
     /// Remembers where a rider with `keep_position_while_riding` is relative to this vehicle.
@@ -7232,6 +7263,22 @@ impl Entity {
             &CSetPassengers::new(VarInt(self.entity_id), &passenger_ids),
             &be_unlink,
         );
+    }
+
+    /// Vanilla `stopRiding`, also for a link the vehicle no longer knows about.
+    pub fn stop_riding(&self) {
+        let Some(vehicle) = self.get_vehicle() else {
+            return;
+        };
+        let vehicle = vehicle.get_entity();
+        if vehicle.has_passenger(self.entity_id) {
+            vehicle.remove_passenger(self.entity_id);
+        } else {
+            *self
+                .vehicle
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+        }
     }
 
     pub fn remove_passenger_sync(&self, passenger_id: i32) {

@@ -22,6 +22,11 @@ impl StraySkeletonEntity {
 }
 
 impl Mob for StraySkeletonEntity {
+    /// Vanilla `AbstractSkeleton.rideTick`.
+    fn mob_ride_tick(&self) {
+        crate::entity::mob::face_like_controlled_vehicle(self.get_entity());
+    }
+
     fn wants_to_pick_up(&self, stack: &ItemStack) -> bool {
         super::wants_to_pick_up(self, stack)
     }

@@ -31,6 +31,11 @@ impl WitherSkeletonEntity {
 }
 
 impl Mob for WitherSkeletonEntity {
+    /// Vanilla `AbstractSkeleton.rideTick`.
+    fn mob_ride_tick(&self) {
+        crate::entity::mob::face_like_controlled_vehicle(self.get_entity());
+    }
+
     fn can_hold_item(&self, stack: &ItemStack) -> bool {
         !stack
             .item

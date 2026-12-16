@@ -2246,6 +2246,44 @@ impl World {
         self.play_sound_expect(player, sound, category, &new_vec);
     }
 
+    /// Vanilla `TickRateManager.isEntityFrozen`: what carries a player keeps ticking in a frozen
+    /// game.
+    pub fn tick_frozen_vehicles(self: &Arc<Self>, server: &Server) {
+        fn carries_player(entity: &Entity) -> bool {
+            let passengers = entity
+                .passengers
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone();
+            passengers.iter().any(|passenger| {
+                passenger.get_player().is_some() || carries_player(passenger.get_entity())
+            })
+        }
+
+        self.update_active_chunks();
+        let active_chunks = self
+            .active_chunks
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        let ticks = |entity: &Entity| {
+            let chunk = entity.chunk_pos.load();
+            active_chunks.contains(&chunk) && self.level.is_chunk_loaded(&chunk)
+        };
+        for entity in self.entities.load().iter() {
+            let base = entity.get_entity();
+            if base.is_removed() || base.has_vehicle() || !carries_player(base) || !ticks(base) {
+                continue;
+            }
+            crate::entity::common_tick(entity.as_ref(), server);
+            crate::entity::tick_passengers(entity.as_ref(), &ticks, server);
+        }
+        for player in self.players.load().iter() {
+            player.tick_riding();
+        }
+        self.entity_tracker.update_all(self);
+    }
+
     #[expect(clippy::too_many_lines)]
     pub fn tick(self: &Arc<Self>, server: &Arc<Server>) {
         let start = std::time::Instant::now();
@@ -2404,19 +2442,33 @@ impl World {
         let first_order = self.level.reserve_entity_tick_orders(tickable.len());
 
         let server_ref = server.as_ref();
+        let ticks = |entity: &Entity| {
+            let chunk = entity.chunk_pos.load();
+            active_chunks.contains(&chunk) && level_for_entities.is_chunk_loaded(&chunk)
+        };
         let tick_entity = |index: usize| {
             let (entity, _) = &tickable[index];
-            order::set_entity_order(Some(first_order + index as u64 * order::ORDERS_PER_ENTITY));
-
             let base = entity.get_entity();
-            base.tick_count.fetch_add(1, Relaxed);
-            // Vanilla `Entity.commonTick`.
-            base.tick_invulnerable_time();
-            // Vanilla `rideTick`: a rider starts its tick without motion
-            if base.has_vehicle() {
-                base.velocity.store(Vector3::default());
+            if base.is_removed() {
+                return;
             }
-            entity.tick(entity.as_ref(), server_ref);
+            // Riders tick right after their vehicle, with its order.
+            order::set_entity_order(Some(first_order + index as u64 * order::ORDERS_PER_ENTITY));
+            if let Some(vehicle) = base.get_vehicle() {
+                let vehicle_base = vehicle.get_entity();
+                if !vehicle_base.is_removed() && vehicle_base.has_passenger(base.entity_id) {
+                    // A player that rides nothing ticked in the player phase, so what rides it
+                    // takes its own turn.
+                    if vehicle.get_player().is_some() && !vehicle_base.has_vehicle() {
+                        crate::entity::ride_tick(entity.as_ref(), server_ref);
+                        crate::entity::tick_passengers(entity.as_ref(), &ticks, server_ref);
+                    }
+                    return;
+                }
+                base.stop_riding();
+            }
+            crate::entity::common_tick(entity.as_ref(), server_ref);
+            crate::entity::tick_passengers(entity.as_ref(), &ticks, server_ref);
         };
         if let Some(islands) = islands {
             islands
@@ -2439,17 +2491,12 @@ impl World {
             }
             order::set_entity_order(None);
         }
-        // Vanilla `rideTick`: riders follow their vehicle's seat once it has moved
-        tickable.par_iter().for_each(|(entity, _)| {
-            if !entity.is_passenger() && entity.get_entity().has_passengers() {
-                crate::entity::ride_tick_riders(entity.as_ref());
-            }
-        });
         self.order_tick_spawns();
         let entity_elapsed = t_entities.elapsed();
 
         // Like vanilla `sendChanges`: before the next tick's packets
         for player in players.iter() {
+            player.tick_riding();
             player.send_velocity_changes();
         }
         self.entity_tracker.update_all(self);

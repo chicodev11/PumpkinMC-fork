@@ -1849,6 +1849,7 @@ impl Server {
             players.par_iter().for_each(|player| {
                 player.tick(self);
             });
+            world.tick_frozen_vehicles(self);
         }
     }
 

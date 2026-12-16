@@ -57,6 +57,11 @@ impl SkeletonEntity {
 }
 
 impl Mob for SkeletonEntity {
+    /// Vanilla `AbstractSkeleton.rideTick`.
+    fn mob_ride_tick(&self) {
+        crate::entity::mob::face_like_controlled_vehicle(self.get_entity());
+    }
+
     /// Vanilla `Skeleton.tick`: the freezing tracker runs before the rest of the tick; it
     /// converts to a stray (keeping equipment) with level event 1048.
     fn mob_tick(&self, _caller: &dyn EntityBase) {

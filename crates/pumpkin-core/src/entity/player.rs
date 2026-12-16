@@ -5250,6 +5250,51 @@ impl Player {
         None
     }
 
+    /// Vanilla `ServerPlayer.checkRidingStatistics`: the distance a ride tick carried the player.
+    pub(crate) fn check_riding_statistics(&self, delta: Vector3<f64>) {
+        let cm = (delta.length() as f32 * 100.0).round() as i32;
+        if cm > 0
+            && let Some(stat) = self.riding_statistic()
+        {
+            self.increment_custom_stat(stat, cm);
+        }
+    }
+
+    /// Vanilla `trackEnteredOrExitedLavaOnVehicle`.
+    fn track_lava_on_vehicle(&self) {
+        let entity = self.get_entity();
+        let Some(vehicle) = entity
+            .get_vehicle()
+            .filter(|vehicle| vehicle.get_entity().touching_lava.load(Ordering::Relaxed))
+        else {
+            self.entered_lava_pos.store(None);
+            return;
+        };
+        let Some(start) = self.entered_lava_pos.load() else {
+            self.entered_lava_pos.store(Some(entity.pos.load()));
+            return;
+        };
+        self.trigger_advancement(
+            crate::entity::player::advancement::trigger::AdvancementTrigger::RideEntityInLava {
+                start,
+                dimension: self.world().dimension.minecraft_name.to_string(),
+                vehicle_type: Some(format!(
+                    "minecraft:{}",
+                    vehicle.get_entity().entity_type.resource_name
+                )),
+            },
+        );
+    }
+
+    /// What follows the vehicle's turn: the player's chunks and the vehicle move checks.
+    pub(crate) fn tick_riding(self: &Arc<Self>) {
+        self.track_lava_on_vehicle();
+        if self.get_entity().has_vehicle() {
+            crate::world::chunker::update_position(self);
+        }
+        self.tick_vehicle_move_check();
+    }
+
     /// Vanilla `ServerPlayer.checkMovementStatistics`: the distance stat of a move and its
     /// food exhaustion. Falling is counted on landing (`causeFallDamage`), riding in
     /// `riding_statistic`.
@@ -6214,6 +6259,7 @@ impl Player {
         self.chunk_send_epoch.fetch_add(1, Ordering::Relaxed);
         let teleport_id = i + 1;
         self.living_entity.entity.set_pos(position);
+        self.reset_flying_ticks();
         let entity = &self.living_entity.entity;
         entity.set_rotation(yaw, pitch);
         // Moves are ignored until the client confirms (teleport confirmation was added in 1.9).

@@ -3,13 +3,15 @@ use std::sync::atomic::Ordering;
 
 use pumpkin_data::translation;
 use pumpkin_protocol::bedrock::client::CMovePlayer;
-use pumpkin_protocol::java::client::play::CPlayerPosition;
+use pumpkin_protocol::java::client::play::{CMoveVehicle, CPlayerPosition};
 use pumpkin_protocol::java::server::play::SPlayerInput;
 use pumpkin_util::GameMode;
-use pumpkin_util::math::{vector3::Vector3, wrap_degrees};
+use pumpkin_util::math::{
+    boundingbox::BoundingBox, position::BlockPos, vector3::Vector3, wrap_degrees,
+};
 use pumpkin_util::text::TextComponent;
 
-use crate::entity::EntityBase;
+use crate::entity::{Entity, EntityBase};
 use crate::net::{ClientPlatform, DisconnectReason};
 use crate::plugin::player::player_input::PlayerInputEvent;
 use crate::plugin::player::player_jump::PlayerJumpEvent;
@@ -44,6 +46,24 @@ pub struct MoveCheck {
     /// `clientIsFloating` / `aboveGroundTickCount`
     client_is_floating: bool,
     above_ground_ticks: i32,
+    vehicle: VehicleMoveCheck,
+}
+
+/// The same for the vehicle the player steers.
+#[derive(Default)]
+struct VehicleMoveCheck {
+    /// `lastVehicle`: what the player steered when the last tick ended.
+    last_vehicle: Option<i32>,
+    first_good: Vector3<f64>,
+    last_good: Vector3<f64>,
+    /// `verticalCollisionBelow` of the vehicle's last move.
+    rests_on_something: bool,
+    /// `clientVehicleIsFloating` / `aboveGroundVehicleTickCount`
+    is_floating: bool,
+    above_ground_ticks: i32,
+    /// `tickCount` / `vehiclePositionLastResetAt`
+    ticks: i32,
+    last_reset_at: i32,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -51,6 +71,43 @@ pub enum ClientMoveOutcome {
     Applied,
     Rejected,
     Ignored,
+}
+
+/// Vanilla `isEntityCollidingWithAnythingNew`: the box at the new position hits a block or an
+/// entity the old box was not already inside.
+fn is_colliding_with_anything_new(
+    source: &dyn EntityBase,
+    old_box: BoundingBox,
+    new_box: BoundingBox,
+) -> bool {
+    let entity = source.get_entity();
+    let new_box = new_box.contract_all(1.0E-5);
+    let old_box = old_box.contract_all(1.0E-5);
+    let (mut shapes, _) = entity.world.load().get_block_collisions(new_box, source);
+    shapes.extend(entity.entity_collisions(new_box, source));
+    shapes.iter().any(|shape| !shape.intersects(&old_box))
+}
+
+/// Vanilla `noBlocksAround`: only air in the box grown by 1/16 and 0.55 down.
+fn no_blocks_around(entity: &Entity) -> bool {
+    let area = entity
+        .bounding_box
+        .load()
+        .expand_all(0.0625)
+        .expand_towards(0.0, -0.55, 0.0);
+    let world = entity.world.load();
+    BlockPos::iterate(BlockPos::floored_v(area.min), BlockPos::floored_v(area.max))
+        .all(|pos| world.get_block_state(&pos).is_air())
+}
+
+/// Vanilla `getMaximumFlyingTicks`: slower falls may float for longer.
+fn maximum_flying_ticks(gravity: f64) -> i32 {
+    if gravity < 1.0E-5 {
+        return i32::MAX;
+    }
+    #[allow(clippy::cast_possible_truncation)]
+    let ticks = (80.0 * (0.08 / gravity).max(1.0)).ceil() as i32;
+    ticks
 }
 
 impl Player {
@@ -435,7 +492,7 @@ impl Player {
         if !entity.no_physics.load(Ordering::Relaxed)
             && !sleeping
             && ((moved_wrongly && world.no_collision(self, old_box))
-                || self.is_colliding_with_anything_new(&world, old_box, pos - last_pos))
+                || is_colliding_with_anything_new(self, old_box, old_box.shift(pos - last_pos)))
         {
             self.reject_client_move();
             self.do_check_fall_damage(Vector3::default(), requested.on_ground, false);
@@ -453,20 +510,6 @@ impl Player {
         let level_info = self.world().level_info.load();
         let rules = &level_info.game_rules;
         rules.player_movement_check && (!fall_flying || rules.elytra_movement_check)
-    }
-
-    /// Vanilla `isEntityCollidingWithAnythingNew`: the box at the new position hits a shape the
-    /// old box was not already inside.
-    fn is_colliding_with_anything_new(
-        &self,
-        world: &crate::world::World,
-        old_box: pumpkin_util::math::boundingbox::BoundingBox,
-        delta: Vector3<f64>,
-    ) -> bool {
-        let new_box = old_box.shift(delta).contract_all(1.0E-5);
-        let old_box = old_box.contract_all(1.0E-5);
-        let (shapes, _) = world.get_block_collisions(new_box, self);
-        shapes.iter().any(|shape| !shape.intersects(&old_box))
     }
 
     /// Vanilla `clientIsFloating` after a taken move: rising or level, nothing below, no
@@ -501,26 +544,244 @@ impl Player {
                 .has_effect(&pumpkin_data::effect::StatusEffect::LEVITATION)
             && !entity.is_fall_flying()
             && !self.living_entity.is_auto_spin_attack()
-            && self.no_blocks_around();
+            && no_blocks_around(entity);
         self.move_check
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .client_is_floating = floating;
     }
 
-    /// Vanilla `noBlocksAround`: only air in the box grown by 1/16 and 0.55 down.
-    fn no_blocks_around(&self) -> bool {
-        let entity = self.get_entity();
-        let area = entity
-            .bounding_box
-            .load()
-            .expand_all(0.0625)
-            .expand_towards(0.0, -0.55, 0.0);
-        let world = self.world();
-        let min = pumpkin_util::math::position::BlockPos::floored_v(area.min);
-        let max = pumpkin_util::math::position::BlockPos::floored_v(area.max);
-        pumpkin_util::math::position::BlockPos::iterate(min, max)
-            .all(|pos| world.get_block_state(&pos).is_air())
+    /// Vanilla `ServerGamePacketListenerImpl.handleMoveVehicle`. True when the vehicle moved.
+    pub fn apply_vehicle_move(
+        &self,
+        server: &Server,
+        pos: Vector3<f64>,
+        yaw: f32,
+        pitch: f32,
+        on_ground: bool,
+    ) -> bool {
+        if ![pos.x, pos.y, pos.z].iter().all(|value| value.is_finite())
+            || !yaw.is_finite()
+            || !pitch.is_finite()
+        {
+            self.client.try_kick(
+                DisconnectReason::Kicked,
+                &TextComponent::translate_cross(
+                    translation::java::MULTIPLAYER_DISCONNECT_INVALID_VEHICLE_MOVEMENT,
+                    translation::java::MULTIPLAYER_DISCONNECT_INVALID_VEHICLE_MOVEMENT,
+                    [],
+                ),
+            );
+            return false;
+        }
+        if !self.has_client_loaded()
+            || self
+                .awaiting_teleport
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .is_some()
+        {
+            return false;
+        }
+        let Some(vehicle) = self.get_entity().get_root_vehicle() else {
+            return false;
+        };
+        let entity = vehicle.get_entity();
+        if !self.steers(vehicle.as_ref()) {
+            let mut check = self.lock_move_check();
+            if check.vehicle.ticks - check.vehicle.last_reset_at > 20
+                || (entity.pos.load() - pos).length_squared() > 1.0
+            {
+                check.vehicle.last_reset_at = check.vehicle.ticks;
+                drop(check);
+                tracing::warn!(
+                    "{} was expected to be controlling vehicle {} but was not. Resetting vehicle position.",
+                    self.gameprofile.name,
+                    entity.entity_type.resource_name
+                );
+                self.send_vehicle_position(entity);
+            }
+            return false;
+        }
+        let (first_good, last_good, rested) = {
+            let check = self.lock_move_check();
+            if check.vehicle.last_vehicle != Some(entity.entity_id) {
+                return false;
+            }
+            (
+                check.vehicle.first_good,
+                check.vehicle.last_good,
+                check.vehicle.rests_on_something,
+            )
+        };
+
+        let old_pos = entity.pos.load();
+        let target = Vector3::new(
+            Self::clamp_horizontal(pos.x),
+            Self::clamp_vertical(pos.y),
+            Self::clamp_horizontal(pos.z),
+        );
+        let (yaw, pitch) = (wrap_degrees(yaw), wrap_degrees(pitch));
+        let moved = target - first_good;
+        if moved.length_squared() - entity.velocity.load().length_squared() > 100.0 {
+            tracing::warn!(
+                "{} (vehicle of {}) moved too quickly! {},{},{}",
+                entity.entity_type.resource_name,
+                self.gameprofile.name,
+                moved.x,
+                moved.y,
+                moved.z
+            );
+            self.send_vehicle_position(entity);
+            return false;
+        }
+
+        let old_box = entity.bounding_box.load();
+        let step = target - last_good;
+        if vehicle.on_climbable() {
+            crate::entity::reset_fall_distance(vehicle.as_ref());
+        }
+        // `vehicle.move(MoverType.PLAYER, delta)` for where the server's collisions end up; its
+        // sounds and steps follow below for the client's position.
+        let no_physics = entity.no_physics.load(Ordering::Relaxed);
+        let collided = if no_physics {
+            step
+        } else {
+            entity.adjust_movement_for_collisions(step, vehicle.as_ref())
+        };
+        self.lock_move_check().vehicle.rests_on_something =
+            !no_physics && step.y < 0.0 && step.y != collided.y;
+        let server_pos = old_pos + collided;
+        // As for players, the vertical error never counts.
+        let error_x = target.x - server_pos.x;
+        let error_z = target.z - server_pos.z;
+        let error = error_x.mul_add(error_x, error_z * error_z);
+        let moved_wrongly = error > 0.0625;
+        if moved_wrongly {
+            tracing::warn!(
+                "{} (vehicle of {}) moved wrongly! {}",
+                entity.entity_type.resource_name,
+                self.gameprofile.name,
+                error.sqrt()
+            );
+        }
+        if (moved_wrongly && self.world().no_collision(vehicle.as_ref(), old_box))
+            || is_colliding_with_anything_new(
+                vehicle.as_ref(),
+                old_box,
+                old_box.shift(target - old_pos),
+            )
+        {
+            entity.set_rotation(yaw, pitch);
+            self.send_vehicle_position(entity);
+            return false;
+        }
+
+        entity.set_pos(target);
+        entity.set_rotation(yaw, pitch);
+        let delta = target - old_pos;
+        if delta.length_squared() > 1.0E-5 {
+            self.update_last_action_time();
+        }
+        self.get_entity().movement.store(delta);
+        entity.on_ground.store(on_ground, Ordering::Relaxed);
+        entity.emit_client_movement(vehicle.as_ref(), delta);
+        entity.update_fall_distance_and_check_fall_damage(vehicle.as_ref(), delta.y, on_ground);
+
+        let floating = step.y >= -0.031_25
+            && !rested
+            && !server
+                .management_hub
+                .settings
+                .allow_flight
+                .load(Ordering::Relaxed)
+            // Vanilla `isFlyingVehicle`; a baby cannot be steered.
+            && entity.entity_type != &pumpkin_data::entity::EntityType::HAPPY_GHAST
+            && !entity.has_no_gravity()
+            && no_blocks_around(entity);
+        let mut check = self.lock_move_check();
+        check.vehicle.is_floating = floating;
+        check.vehicle.last_good = target;
+        true
+    }
+
+    fn lock_move_check(&self) -> std::sync::MutexGuard<'_, MoveCheck> {
+        self.move_check
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    fn steers(&self, vehicle: &dyn EntityBase) -> bool {
+        vehicle
+            .get_controlling_passenger()
+            .is_some_and(|rider| rider.get_entity().entity_id == self.entity_id())
+    }
+
+    fn send_vehicle_position(&self, vehicle: &Entity) {
+        let pos = vehicle.pos.load();
+        self.try_send_client_packet(&CMoveVehicle::new(
+            pos.x,
+            pos.y,
+            pos.z,
+            vehicle.yaw.load(),
+            vehicle.pitch.load(),
+        ));
+    }
+
+    /// The vehicle half of vanilla `tickPlayer`, after the vehicle's own tick: its next moves
+    /// are measured from here, and floating it for too long is a kick.
+    pub(crate) fn tick_vehicle_move_check(&self) {
+        let vehicle = self
+            .get_entity()
+            .get_root_vehicle()
+            .filter(|vehicle| self.steers(vehicle.as_ref()));
+        let mut check = self.lock_move_check();
+        let state = &mut check.vehicle;
+        state.ticks = state.ticks.wrapping_add(1);
+        let Some(vehicle) = vehicle else {
+            state.last_vehicle = None;
+            state.is_floating = false;
+            state.above_ground_ticks = 0;
+            return;
+        };
+        let entity = vehicle.get_entity();
+        if state.last_vehicle != Some(entity.entity_id) {
+            state.last_vehicle = Some(entity.entity_id);
+            state.rests_on_something = entity.on_ground.load(Ordering::Relaxed);
+        }
+        state.first_good = entity.pos.load();
+        state.last_good = state.first_good;
+        if !state.is_floating {
+            state.above_ground_ticks = 0;
+            return;
+        }
+        state.above_ground_ticks += 1;
+        if state.above_ground_ticks > maximum_flying_ticks(vehicle.get_gravity()) {
+            drop(check);
+            tracing::warn!(
+                "{} was kicked for floating a vehicle too long!",
+                self.gameprofile.name
+            );
+            self.kick_flying();
+        }
+    }
+
+    /// Vanilla `resetFlyingTicks`, on every teleport.
+    pub(crate) fn reset_flying_ticks(&self) {
+        let mut check = self.lock_move_check();
+        check.above_ground_ticks = 0;
+        check.vehicle.above_ground_ticks = 0;
+    }
+
+    fn kick_flying(&self) {
+        self.client.try_kick(
+            DisconnectReason::Kicked,
+            &TextComponent::translate_cross(
+                translation::java::MULTIPLAYER_DISCONNECT_FLYING,
+                translation::java::MULTIPLAYER_DISCONNECT_FLYING,
+                [],
+            ),
+        );
     }
 
     /// A confirmed teleport: the next moves are measured from where it put the player.
@@ -536,18 +797,10 @@ impl Player {
     /// (`multiplayer.disconnect.flying`). True when the player was kicked.
     pub(crate) fn tick_move_check(&self) -> bool {
         let entity = self.get_entity();
-        let max_ticks = {
-            let gravity = self
-                .living_entity
-                .get_attribute_value(&pumpkin_data::attributes::Attributes::GRAVITY);
-            if gravity < 1.0E-5 {
-                i32::MAX
-            } else {
-                #[allow(clippy::cast_possible_truncation)]
-                let ticks = (80.0 * (0.08 / gravity).max(1.0)).ceil() as i32;
-                ticks
-            }
-        };
+        let max_ticks = maximum_flying_ticks(
+            self.living_entity
+                .get_attribute_value(&pumpkin_data::attributes::Attributes::GRAVITY),
+        );
         let mut check = self
             .move_check
             .lock()
@@ -566,14 +819,7 @@ impl Player {
                     "{} was kicked for floating too long!",
                     self.gameprofile.name
                 );
-                self.client.try_kick(
-                    DisconnectReason::Kicked,
-                    &TextComponent::translate_cross(
-                        translation::java::MULTIPLAYER_DISCONNECT_FLYING,
-                        translation::java::MULTIPLAYER_DISCONNECT_FLYING,
-                        [],
-                    ),
-                );
+                self.kick_flying();
                 return true;
             }
         } else {
@@ -670,5 +916,173 @@ impl Player {
 fn dismount_if_riding(entity: &crate::entity::Entity) {
     if let Some(vehicle) = entity.get_vehicle() {
         vehicle.get_entity().remove_passenger(entity.entity_id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, atomic::Ordering};
+
+    use arc_swap::ArcSwap;
+    use pumpkin_config::{AdvancedConfiguration, BasicConfiguration, TelemetryConfig};
+    use pumpkin_data::entity::EntityType;
+    use pumpkin_protocol::ConnectionState;
+    use pumpkin_util::{GameMode, math::vector3::Vector3};
+    use pumpkin_world::chunk::ChunkData;
+    use uuid::Uuid;
+
+    use super::maximum_flying_ticks;
+    use crate::{
+        data::VanillaData,
+        entity::{
+            Entity, EntityBase, common_tick, player::Player, tick_passengers, r#type::from_type,
+        },
+        net::{
+            ClientPlatform, GameProfile, PacketRateLimiter, PlayerConfig,
+            java::{JavaClient, pending::PendingConnection},
+        },
+        server::Server,
+    };
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    fn server(directory: &tempfile::TempDir) -> Result<Arc<Server>, Box<dyn std::error::Error>> {
+        let basic = BasicConfiguration {
+            default_level_name: directory
+                .path()
+                .join("world")
+                .to_string_lossy()
+                .into_owned(),
+            allow_nether: false,
+            allow_end: false,
+            ..Default::default()
+        };
+        let mut advanced = AdvancedConfiguration::default();
+        advanced.networking.bedrock.online_mode = false;
+        let server = Server::new(
+            basic,
+            advanced,
+            TelemetryConfig::default(),
+            VanillaData::default(),
+            vec![],
+        )?;
+        let world = server.worlds.load().first().cloned().ok_or("No world")?;
+        for x in -2..=2 {
+            for z in -2..=2 {
+                world.level.loaded_chunks.insert(
+                    pumpkin_util::math::vector2::Vector2::new(x, z),
+                    ChunkData::empty_sync(x, z),
+                );
+            }
+        }
+        Ok(server)
+    }
+
+    /// The boat's floating limit is 160 ticks (gravity 0.04), a player's 80.
+    #[test]
+    fn slower_falls_float_longer() {
+        assert_eq!(maximum_flying_ticks(0.08), 80);
+        assert_eq!(maximum_flying_ticks(0.04), 160);
+        assert_eq!(maximum_flying_ticks(0.16), 80);
+        assert_eq!(maximum_flying_ticks(0.0), i32::MAX);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_steered_boat_is_checked_and_its_rider_follows_in_its_tick() -> TestResult {
+        let directory = tempfile::tempdir()?;
+        let server = server(&directory)?;
+        let world = server.worlds.load().first().cloned().ok_or("No world")?;
+        let (transport, _peer) = tokio::io::duplex(1 << 20);
+        let (read, write) = tokio::io::split(transport);
+        let pending = PendingConnection::from_transport(
+            Box::new(read),
+            Box::new(write),
+            "127.0.0.1:25565".parse()?,
+            0,
+            PacketRateLimiter::new(false, 0.0, 0.0),
+            Arc::downgrade(&server),
+        );
+        let profile = GameProfile {
+            id: Uuid::new_v4(),
+            name: "BoatTest".into(),
+            properties: ArcSwap::from_pointee(vec![]),
+            profile_actions: None,
+        };
+        let mut client =
+            JavaClient::from_pending(pending, profile.clone(), PlayerConfig::default());
+        client.connection_state.store(ConnectionState::Play);
+        client.start_outgoing_packet_task();
+        let player = Arc::new(Player::new(
+            Arc::new(ClientPlatform::Java(client)),
+            profile,
+            PlayerConfig::default(),
+            &world,
+            GameMode::Survival,
+        ));
+        world.add_player(&player)?;
+        player.set_client_loaded(true);
+        let start = Vector3::new(8.5, 200.0, 8.5);
+        player.get_entity().set_pos(start);
+        let boat = from_type(&EntityType::OAK_BOAT, start, &world, Uuid::new_v4());
+        boat.get_entity()
+            .add_passenger(boat.clone(), player.clone());
+        let mv = |pos| player.apply_vehicle_move(&server, pos, 0.0, 0.0, false);
+        let step = start + Vector3::new(0.5, 0.0, 0.0);
+
+        assert!(!mv(step), "not the vehicle of the last tick");
+        player.tick_vehicle_move_check();
+        assert!(!mv(start + Vector3::new(20.0, 0.0, 0.0)), "too quick");
+        assert_eq!(boat.get_entity().pos.load(), start);
+
+        let before = player.get_entity().pos.load();
+        assert!(mv(step));
+        assert_eq!(boat.get_entity().pos.load(), step);
+        assert_eq!(player.get_entity().pos.load(), before);
+        tick_passengers(boat.as_ref(), &|_: &Entity| true, &server);
+        assert!((player.get_entity().pos.load().x - before.x - 0.5).abs() < 1.0e-6);
+
+        for ticks in 1..=160 {
+            player.tick_vehicle_move_check();
+            assert_eq!(player.lock_move_check().vehicle.above_ground_ticks, ticks);
+        }
+        // Sinking is not floating.
+        assert!(mv(step - Vector3::new(0.0, 0.5, 0.0)));
+        player.tick_vehicle_move_check();
+        assert_eq!(player.lock_move_check().vehicle.above_ground_ticks, 0);
+        Ok(())
+    }
+
+    /// Vanilla `tickPassenger`: riders tick once, right after their vehicle and only where
+    /// entities tick, and end on its seat.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn riders_tick_after_their_vehicle() -> TestResult {
+        let directory = tempfile::tempdir()?;
+        let server = server(&directory)?;
+        let world = server.worlds.load().first().cloned().ok_or("No world")?;
+        let start = Vector3::new(8.5, 200.0, 8.5);
+        let spawn = |entity_type| from_type(entity_type, start, &world, Uuid::new_v4());
+        let boat = spawn(&EntityType::OAK_BOAT);
+        let armor_stand = spawn(&EntityType::ARMOR_STAND);
+        let marker = spawn(&EntityType::MARKER);
+        boat.get_entity()
+            .add_passenger(boat.clone(), armor_stand.clone());
+        armor_stand
+            .get_entity()
+            .add_passenger(armor_stand.clone(), marker.clone());
+        let ticks =
+            |entity: &Arc<dyn EntityBase>| entity.get_entity().tick_count.load(Ordering::Relaxed);
+
+        common_tick(boat.as_ref(), &server);
+        tick_passengers(boat.as_ref(), &|_: &Entity| true, &server);
+        assert_eq!(
+            (ticks(&boat), ticks(&armor_stand), ticks(&marker)),
+            (1, 1, 1)
+        );
+        let seat = armor_stand.get_entity().pos.load();
+        assert!((seat.y - boat.get_entity().pos.load().y).abs() < 1.0);
+
+        tick_passengers(boat.as_ref(), &|_: &Entity| false, &server);
+        assert_eq!((ticks(&armor_stand), ticks(&marker)), (1, 1));
+        Ok(())
     }
 }
