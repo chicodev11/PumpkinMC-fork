@@ -5637,9 +5637,12 @@ impl World {
 
         // Vanilla `restartClientLoadTimerAfterRespawn`: invulnerable and still until loaded
         player.set_client_loaded(false);
-        if !keep_inventory {
+        // Vanilla `ServerPlayer.restoreFrom`: inventory, experience and score carry over
+        // only with `keepInventory` or from a spectator.
+        if !keep_inventory && player.gamemode.load() != pumpkin_util::GameMode::Spectator {
             player.set_experience(0, 0.0, 0);
             player.inventory.clear();
+            player.set_score(0);
         }
 
         player.get_entity().set_pos(position);

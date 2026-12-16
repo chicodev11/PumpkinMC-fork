@@ -7273,7 +7273,8 @@ impl Player {
 
         let keep_inventory = { self.world().level_info.load().game_rules.keep_inventory };
 
-        if !keep_inventory {
+        // Vanilla `ServerPlayer.die`: a spectator drops nothing.
+        if !keep_inventory && !self.is_spectator() {
             let (main_inv, equipment) = {
                 let inventory = self.inventory();
                 let mut main_inv = inventory
@@ -8260,7 +8261,12 @@ impl Player {
         // Vanilla `Player.giveExperiencePoints`: the score goes up, the progress moves by the
         // points over the current level's need, and whole levels are carried or borrowed one
         // at a time (`giveExperienceLevels`), so nothing saturates at a total.
-        self.score.fetch_add(added_points, Ordering::Relaxed);
+        // `increaseScore` goes through the synced entity data (the death screen shows it).
+        self.set_score(
+            self.score
+                .load(Ordering::Relaxed)
+                .wrapping_add(added_points),
+        );
         let (mut level, mut progress, _) = self.experience_snapshot();
         progress += added_points as f32 / experience::points_in_level(level) as f32;
         while progress < 0.0 {
