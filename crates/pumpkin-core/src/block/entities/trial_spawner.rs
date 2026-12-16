@@ -55,10 +55,21 @@ pub enum PlayerDetector {
 }
 
 impl PlayerDetector {
+    /// Vanilla `PlayerDetector.NO_CREATIVE_PLAYERS` / `SHEEP`: players whose block position is
+    /// closer than `range` to the spawner (no creative or spectator players), or living sheep
+    /// in the box around it; with `require_line_of_sight` only those the spawner's centre can
+    /// see.
     #[must_use]
-    pub fn detect(&self, world: &World, spawner_pos: BlockPos, range: i32) -> Vec<Uuid> {
+    pub fn detect(
+        &self,
+        world: &World,
+        spawner_pos: BlockPos,
+        range: i32,
+        require_line_of_sight: bool,
+    ) -> Vec<Uuid> {
         let center = spawner_pos.to_centered_f64();
-        let max_dist_sq = f64::from(range * range);
+        let sees =
+            |eye: Vector3<f64>| !require_line_of_sight || in_line_of_sight(world, center, eye);
 
         match self {
             Self::NoCreativePlayers => {
@@ -72,31 +83,50 @@ impl PlayerDetector {
                         {
                             return None;
                         }
-                        let ent = player.get_entity();
-                        if !ent.is_alive() {
-                            return None;
-                        }
-                        let pos = ent.pos.load();
-                        (pos.squared_distance_to_vec(&center) <= max_dist_sq)
-                            .then_some(player.gameprofile.id)
+                        // Vanilla `Vec3i.closerThan`: block positions, strictly closer.
+                        let pos = player.get_entity().block_pos.load().0;
+                        let (dx, dy, dz) = (
+                            f64::from(pos.x - spawner_pos.0.x),
+                            f64::from(pos.y - spawner_pos.0.y),
+                            f64::from(pos.z - spawner_pos.0.z),
+                        );
+                        (dx * dx + dy * dy + dz * dz < f64::from(range) * f64::from(range)
+                            && sees(player.eye_position()))
+                        .then_some(player.gameprofile.id)
                     })
                     .collect()
             }
             Self::Sheep => {
-                let entities = world.entities.load();
-                entities
+                let area = pumpkin_util::math::boundingbox::BoundingBox::from_block(&spawner_pos)
+                    .expand(f64::from(range), f64::from(range), f64::from(range));
+                world
+                    .get_entities_at_box(&area)
                     .iter()
                     .filter_map(|e| {
                         let ent = e.get_entity();
-                        (ent.entity_type.id == EntityType::SHEEP.id
-                            && ent.is_alive()
-                            && ent.pos.load().squared_distance_to_vec(&center) <= max_dist_sq)
-                            .then_some(ent.entity_uuid)
+                        if ent.entity_type.id != EntityType::SHEEP.id || !ent.is_alive() {
+                            return None;
+                        }
+                        let mut eye = ent.pos.load();
+                        eye.y += f64::from(ent.get_eye_height());
+                        sees(eye).then_some(ent.entity_uuid)
                     })
                     .collect()
             }
         }
     }
+}
+
+/// Vanilla `PlayerDetector.inLineOfSight`: a visual-shape clip from the eye to the spawner's
+/// centre ends at the spawner or hits nothing.
+fn in_line_of_sight(world: &World, origin: Vector3<f64>, eye: Vector3<f64>) -> bool {
+    let hit = world.clip(&pumpkin_world::clip::ClipContext::new(
+        eye,
+        origin,
+        pumpkin_world::clip::ClipBlock::Visual,
+        pumpkin_world::clip::ClipFluid::None,
+    ));
+    hit.is_miss || hit.block_pos == BlockPos::floored(origin.x, origin.y, origin.z)
 }
 
 /// Spawn data configuration for an entity to spawn.
@@ -709,6 +739,14 @@ impl TrialSpawnerStateData {
         self.dispensing.0 = None;
     }
 
+    /// Vanilla `resetStatistics`.
+    pub fn reset_statistics(&mut self) {
+        self.registered_players.clear();
+        self.total_mobs_spawned = 0;
+        self.next_mob_spawns_at = 0;
+        self.cooldown_ends_at = 0;
+    }
+
     pub fn reset_after_becoming_ominous(&mut self, game_time: i64) {
         self.current_mobs.clear();
         self.next_mob_spawns_at = game_time + TrialSpawner::DETECT_PLAYER_SPAWN_BUFFER;
@@ -786,7 +824,7 @@ impl TrialSpawnerStateData {
         range: i32,
         detector: &PlayerDetector,
     ) -> bool {
-        let detected = detector.detect(world, spawner_pos, range);
+        let detected = detector.detect(world, spawner_pos, range, false);
         let mut newly_detected = false;
         for uuid in detected {
             if self.registered_players.insert(uuid) {
@@ -901,6 +939,8 @@ pub struct TrialSpawner {
 
 impl TrialSpawner {
     pub const DETECT_PLAYER_SPAWN_BUFFER: i64 = 40;
+    /// Vanilla `TrialSpawnerState.TIME_BETWEEN_EACH_EJECTION`.
+    const TIME_BETWEEN_EACH_EJECTION: i64 = 30;
     pub const DEFAULT_TARGET_COOLDOWN_LENGTH: i64 = 36000;
     pub const DEFAULT_PLAYER_SCAN_RANGE: i32 = 14;
     pub const MAX_MOB_TRACKING_DISTANCE: f64 = 47.0;
@@ -984,14 +1024,33 @@ impl TrialSpawner {
             game_time + i64::from(self.active_config().ticks_between_spawn);
     }
 
-    pub fn try_detect_players(&mut self, world: &Arc<World>, spawner_pos: BlockPos) -> bool {
-        let detected =
-            self.player_detector
-                .detect(world, spawner_pos, self.config.required_player_range);
+    /// Vanilla `TrialSpawnerStateData.tryDetectPlayers`: once every 20 ticks (offset by the
+    /// position), players in sight make the spawner ominous when one has Trial Omen or Bad
+    /// Omen (turned into Trial Omen); new players delay the next mob by 40 ticks and show the
+    /// detection event. An ominous spawner cooling down detects nobody, a normal one only
+    /// players who make it ominous.
+    pub fn try_detect_players(
+        &mut self,
+        world: &Arc<World>,
+        spawner_pos: BlockPos,
+        state: TrialSpawnerState,
+        game_time: i64,
+    ) {
+        if (spawner_pos.as_long().wrapping_add(game_time)).rem_euclid(20) != 0 {
+            return;
+        }
+        if state == TrialSpawnerState::Cooldown && self.is_ominous {
+            return;
+        }
+        let range = self.config.required_player_range;
+        let in_sight = self.player_detector.detect(world, spawner_pos, range, true);
 
-        if !self.is_ominous {
+        let mut became_ominous = false;
+        if !self.is_ominous && !in_sight.is_empty() {
+            // Vanilla `findPlayerWithOminousEffect`: Trial Omen wins, else the last player
+            // with Bad Omen.
             let mut ominous_player = None;
-            for &uuid in &detected {
+            for &uuid in &in_sight {
                 if let Some(player) = world.get_player_by_uuid(uuid) {
                     if player.has_effect(&StatusEffect::TRIAL_OMEN) {
                         ominous_player = Some((player, false));
@@ -1004,6 +1063,7 @@ impl TrialSpawner {
             }
 
             if let Some((player, has_bad_omen)) = ominous_player {
+                // Vanilla `transformBadOmenIntoTrialOmen`.
                 if has_bad_omen && let Some(bad_omen) = player.get_effect(&StatusEffect::BAD_OMEN) {
                     let amplifier = i32::from(bad_omen.amplifier) + 1;
                     let duration = 18000 * amplifier;
@@ -1026,16 +1086,38 @@ impl TrialSpawner {
                     0,
                 );
                 self.apply_ominous(world, spawner_pos);
+                became_ominous = true;
             }
         }
 
-        let mut newly_detected = false;
-        for uuid in detected {
-            if self.data.registered_players.insert(uuid) {
-                newly_detected = true;
+        if state != TrialSpawnerState::Cooldown || became_ominous {
+            let found = if self.data.registered_players.is_empty() {
+                in_sight
+            } else {
+                self.player_detector
+                    .detect(world, spawner_pos, range, false)
+            };
+            let mut added = false;
+            for uuid in found {
+                added |= self.data.registered_players.insert(uuid);
+            }
+            if added {
+                self.data.next_mob_spawns_at = (game_time + Self::DETECT_PLAYER_SPAWN_BUFFER)
+                    .max(self.data.next_mob_spawns_at);
+                if !became_ominous {
+                    let event = if self.is_ominous {
+                        WorldEvent::ParticlesTrialSpawnerDetectPlayerOminous
+                    } else {
+                        WorldEvent::ParticlesTrialSpawnerDetectPlayer
+                    };
+                    world.sync_world_event(
+                        event,
+                        spawner_pos,
+                        self.data.registered_players.len() as i32,
+                    );
+                }
             }
         }
-        newly_detected
     }
 
     pub fn remove_ominous(&mut self, world: &Arc<World>, spawner_pos: BlockPos) {
@@ -1463,55 +1545,49 @@ impl TrialSpawner {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .query_gametime();
         let can_spawn = self.can_spawn_in_level(world);
-        let has_mob = self.data.has_mob_to_spawn(self.active_config());
 
+        // Vanilla `TrialSpawnerState.tickAndGetNext`.
         match current_state {
             TrialSpawnerState::Inactive => {
-                if can_spawn && has_mob {
+                // `getOrCreateDisplayEntity`: something to show means waiting for players.
+                let config = self.active_config().clone();
+                if self
+                    .data
+                    .get_or_create_next_spawn_data(&config)
+                    .and_then(|data| data.entity_type)
+                    .is_some()
+                {
                     TrialSpawnerState::WaitingForPlayers
                 } else {
                     TrialSpawnerState::Inactive
                 }
             }
             TrialSpawnerState::WaitingForPlayers => {
-                if !can_spawn || !has_mob {
+                if !can_spawn {
+                    self.data.reset_statistics();
+                    return TrialSpawnerState::WaitingForPlayers;
+                }
+                if !self.data.has_mob_to_spawn(self.active_config()) {
                     return TrialSpawnerState::Inactive;
                 }
-
-                let newly_detected = self.try_detect_players(world, spawner_pos);
-
+                self.try_detect_players(world, spawner_pos, current_state, game_time);
                 if self.data.registered_players.is_empty() {
                     TrialSpawnerState::WaitingForPlayers
                 } else {
-                    if newly_detected {
-                        let player_count = self.data.registered_players.len() as i32;
-                        let event = if self.is_ominous {
-                            WorldEvent::ParticlesTrialSpawnerDetectPlayerOminous
-                        } else {
-                            WorldEvent::ParticlesTrialSpawnerDetectPlayer
-                        };
-                        world.sync_world_event(event, spawner_pos, player_count);
-                        world.play_sound(
-                            Sound::BlockTrialSpawnerDetectPlayer,
-                            SoundCategory::Blocks,
-                            &spawner_pos.to_centered_f64(),
-                        );
-                        world.play_sound(
-                            Sound::BlockTrialSpawnerOpenShutter,
-                            SoundCategory::Blocks,
-                            &spawner_pos.to_centered_f64(),
-                        );
-                        self.data.next_mob_spawns_at = game_time + Self::DETECT_PLAYER_SPAWN_BUFFER;
-                    }
                     TrialSpawnerState::Active
                 }
             }
             TrialSpawnerState::Active => {
-                if !can_spawn || !has_mob {
+                if !can_spawn {
+                    self.data.reset_statistics();
+                    return TrialSpawnerState::WaitingForPlayers;
+                }
+                if !self.data.has_mob_to_spawn(self.active_config()) {
                     return TrialSpawnerState::Inactive;
                 }
-
-                self.try_detect_players(world, spawner_pos);
+                // `countAdditionalPlayers` is read before this tick's detection.
+                let players = self.data.registered_players.len();
+                self.try_detect_players(world, spawner_pos, current_state, game_time);
                 if self.is_ominous {
                     self.spawn_ominous_item_spawner(world, spawner_pos, game_time);
                 }
@@ -1519,89 +1595,87 @@ impl TrialSpawner {
                 let (total_mobs_needed, max_simultaneous, ticks_between_spawn) = {
                     let active_config = self.active_config();
                     (
-                        active_config
-                            .calculate_target_total_mobs(self.data.registered_players.len()),
-                        active_config
-                            .calculate_target_simultaneous_mobs(self.data.registered_players.len()),
+                        active_config.calculate_target_total_mobs(players),
+                        active_config.calculate_target_simultaneous_mobs(players),
                         active_config.ticks_between_spawn,
                     )
                 };
 
-                if self.data.total_mobs_spawned >= total_mobs_needed
-                    && self.data.current_mobs.is_empty()
-                {
-                    self.data.cooldown_ends_at = game_time + self.config.target_cooldown_length;
-                    self.data.total_mobs_spawned = 0;
-                    self.data.ejecting_loot_table = self.active_config().pick_loot_table();
-                    self.data.next_mob_spawns_at = game_time + 40;
-                    TrialSpawnerState::WaitingForRewardEjection
-                } else {
-                    if self.data.total_mobs_spawned < total_mobs_needed
-                        && (self.data.current_mobs.len() as i32) < max_simultaneous
-                        && game_time >= self.data.next_mob_spawns_at
-                        && let Some(uuid) = self.spawn_mob(world, spawner_pos)
-                    {
-                        self.data.current_mobs.insert(uuid);
-                        self.data.total_mobs_spawned += 1;
-                        self.data.next_mob_spawns_at = game_time + i64::from(ticks_between_spawn);
+                if self.data.total_mobs_spawned >= total_mobs_needed {
+                    if self.data.current_mobs.is_empty() {
+                        self.data.cooldown_ends_at = game_time + self.config.target_cooldown_length;
+                        self.data.total_mobs_spawned = 0;
+                        self.data.next_mob_spawns_at = 0;
+                        return TrialSpawnerState::WaitingForRewardEjection;
                     }
-                    TrialSpawnerState::Active
+                } else if game_time >= self.data.next_mob_spawns_at
+                    && (self.data.current_mobs.len() as i32) < max_simultaneous
+                    && let Some(uuid) = self.spawn_mob(world, spawner_pos)
+                {
+                    self.data.current_mobs.insert(uuid);
+                    self.data.total_mobs_spawned += 1;
+                    self.data.next_mob_spawns_at = game_time + i64::from(ticks_between_spawn);
+                    // The next mob to show is picked right away.
+                    if let Some(next) = self.active_config().pick_spawn_data() {
+                        self.data.next_spawn_data = Some(next);
+                    }
                 }
+                TrialSpawnerState::Active
             }
             TrialSpawnerState::WaitingForRewardEjection => {
-                if game_time >= self.data.next_mob_spawns_at {
+                // `isReadyToOpenShutter(40)`: 40 ticks into the cooldown.
+                let cooldown_started_at =
+                    self.data.cooldown_ends_at - self.config.target_cooldown_length;
+                if game_time >= cooldown_started_at + 40 {
                     world.play_sound(
                         Sound::BlockTrialSpawnerOpenShutter,
                         SoundCategory::Blocks,
                         &spawner_pos.to_centered_f64(),
                     );
-                    self.data.next_mob_spawns_at = game_time + 20;
                     TrialSpawnerState::EjectingReward
                 } else {
                     TrialSpawnerState::WaitingForRewardEjection
                 }
             }
             TrialSpawnerState::EjectingReward => {
-                if game_time >= self.data.next_mob_spawns_at {
-                    if let Some(player_id) = self.data.registered_players.iter().copied().next() {
-                        self.data.registered_players.remove(&player_id);
-                        let loot_table = self.active_config().pick_loot_table();
-                        self.eject_reward(world, spawner_pos, loot_table.as_deref());
-                        world.play_sound(
-                            Sound::BlockTrialSpawnerEjectItem,
-                            SoundCategory::Blocks,
-                            &spawner_pos.to_centered_f64(),
-                        );
-                        self.data.next_mob_spawns_at = game_time + 20;
-                        TrialSpawnerState::EjectingReward
-                    } else {
-                        world.play_sound(
-                            Sound::BlockTrialSpawnerCloseShutter,
-                            SoundCategory::Blocks,
-                            &spawner_pos.to_centered_f64(),
-                        );
-                        self.data.next_mob_spawns_at = game_time + 20;
-                        TrialSpawnerState::Cooldown
+                // `isReadyToEjectItems(30)`: every 30 ticks counted from the cooldown's start.
+                let cooldown_started_at =
+                    self.data.cooldown_ends_at - self.config.target_cooldown_length;
+                if (game_time - cooldown_started_at).rem_euclid(Self::TIME_BETWEEN_EACH_EJECTION)
+                    != 0
+                {
+                    return TrialSpawnerState::EjectingReward;
+                }
+                if let Some(player_id) = self.data.registered_players.iter().copied().next() {
+                    // One loot table per round of rewards.
+                    if self.data.ejecting_loot_table.is_none() {
+                        self.data.ejecting_loot_table = self.active_config().pick_loot_table();
                     }
-                } else {
+                    let loot_table = self.data.ejecting_loot_table.clone();
+                    if let Some(loot_table) = loot_table.as_deref() {
+                        self.eject_reward(world, spawner_pos, Some(loot_table));
+                    }
+                    self.data.registered_players.remove(&player_id);
                     TrialSpawnerState::EjectingReward
+                } else {
+                    world.play_sound(
+                        Sound::BlockTrialSpawnerCloseShutter,
+                        SoundCategory::Blocks,
+                        &spawner_pos.to_centered_f64(),
+                    );
+                    self.data.ejecting_loot_table = None;
+                    TrialSpawnerState::Cooldown
                 }
             }
             TrialSpawnerState::Cooldown => {
-                if !self.is_ominous {
-                    self.try_detect_players(world, spawner_pos);
-                    if self.is_ominous {
-                        self.data.total_mobs_spawned = 0;
-                        self.data.next_mob_spawns_at = 0;
-                        return TrialSpawnerState::Active;
-                    }
-                }
-
-                if game_time >= self.data.cooldown_ends_at {
+                self.try_detect_players(world, spawner_pos, current_state, game_time);
+                if !self.data.registered_players.is_empty() {
+                    self.data.total_mobs_spawned = 0;
+                    self.data.next_mob_spawns_at = 0;
+                    TrialSpawnerState::Active
+                } else if game_time >= self.data.cooldown_ends_at {
+                    self.remove_ominous(world, spawner_pos);
                     self.data.reset();
-                    if self.is_ominous {
-                        self.remove_ominous(world, spawner_pos);
-                    }
                     TrialSpawnerState::WaitingForPlayers
                 } else {
                     TrialSpawnerState::Cooldown
