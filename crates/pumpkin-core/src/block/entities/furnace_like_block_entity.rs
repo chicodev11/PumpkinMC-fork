@@ -41,6 +41,9 @@ pub trait CookingBlockEntityBase:
     fn set_lit_total_time(&self, total_time: u16);
 
     fn is_burning(&self) -> bool;
+    /// Vanilla `speedMultiplier`.
+    fn get_speed_multiplier(&self) -> f32;
+    fn set_speed_multiplier(&self, multiplier: f32);
     fn can_accept_recipe_output(&self, recipe: Option<&CookingMatch>, max_count: u8) -> bool;
     fn craft_recipe(&self, recipe: Option<&CookingMatch>) -> bool;
 }
@@ -108,6 +111,15 @@ macro_rules! impl_cooking_block_entity_base {
 
             fn is_burning(&self) -> bool {
                 self.get_lit_time_remaining() > 0
+            }
+
+            fn get_speed_multiplier(&self) -> f32 {
+                f32::from_bits(self.speed_multiplier.load(Ordering::Relaxed))
+            }
+
+            fn set_speed_multiplier(&self, multiplier: f32) {
+                self.speed_multiplier
+                    .store(multiplier.to_bits(), Ordering::Relaxed);
             }
 
             fn add_recipe_used(&self, recipe: &pumpkin_inventory::cooking::CookingMatch) {
@@ -423,16 +435,26 @@ macro_rules! impl_inventory_for_cooking {
         }
 
         impl $struct_name {
+            /// Vanilla `getTotalCookTime(recipe, entity)`: the recipe's time divided by the
+            /// speed of the fuel (2 in blast furnaces and smokers), rounded up.
+            fn total_cook_time(&self, recipe: &pumpkin_inventory::cooking::CookingMatch) -> u16 {
+                let time = recipe.cooking_time as i32;
+                let speed = self.get_speed_multiplier();
+                let total = if speed > 0.0 {
+                    (time as f32 / speed).ceil() as i32
+                } else {
+                    time
+                };
+                total.clamp(0, i32::from(u16::MAX)) as u16
+            }
+
             /// Vanilla `AbstractFurnaceBlockEntity.setItem`: a different input item restarts cooking.
             fn on_stack_set(&self, slot: usize, is_same_item: bool, stack: &ItemStack) {
                 if slot == 0 && !is_same_item {
-                    if let Some(recipe) =
-                        pumpkin_inventory::cooking::find_cooking_recipe(stack, $recipe_kind)
-                    {
-                        self.set_cooking_total_time(recipe.cooking_time as u16);
-                    } else {
-                        self.set_cooking_total_time(0);
-                    }
+                    // Vanilla `getTotalCookTime(level, entity)`: 200 without a recipe.
+                    let total = pumpkin_inventory::cooking::find_cooking_recipe(stack, $recipe_kind)
+                        .map_or(200, |recipe| self.total_cook_time(&recipe));
+                    self.set_cooking_total_time(total);
                     self.set_cooking_time_spent(0);
                 }
             }
@@ -482,6 +504,9 @@ macro_rules! impl_block_entity_for_cooking {
                             .get_data_component::<pumpkin_data::data_component_impl::CookingFuelImpl>();
                         let adjusted_fuel_ticks = fuel_component
                             .map_or(0, |fuel| fuel.get_burn_ticks(is_fast));
+                        // Vanilla `getSpeedMultiplier`: 1 without a fuel component.
+                        let speed_multiplier = fuel_component
+                            .map_or(1.0, |fuel| fuel.get_speed_multiplier(is_fast));
 
                         let mut burn_ticks = adjusted_fuel_ticks;
                         let mut burn_cancelled = false;
@@ -501,6 +526,22 @@ macro_rules! impl_block_entity_for_cooking {
                         if !burn_cancelled {
                             self.set_lit_time_remaining(burn_ticks);
                             self.set_lit_total_time(burn_ticks);
+                            self.set_speed_multiplier(speed_multiplier);
+                            // Vanilla: a part-cooked item keeps its share of the work at the
+                            // new fuel's speed.
+                            let total = self.get_cooking_total_time();
+                            let spent = self.get_cooking_time_spent();
+                            if total > 0
+                                && spent < total
+                                && let Some(recipe) = furnace_recipe.as_ref()
+                            {
+                                let ratio = f32::from(spent) / f32::from(total);
+                                let new_total = self.total_cook_time(recipe);
+                                self.set_cooking_total_time(new_total);
+                                self.set_cooking_time_spent(
+                                    (ratio * f32::from(new_total)).ceil() as u16,
+                                );
+                            }
 
                             if self.is_burning() {
                                 is_dirty = true;
@@ -556,11 +597,11 @@ macro_rules! impl_block_entity_for_cooking {
                         if !start_cancelled {
                             self.cooking_time_spent.fetch_add(1, Ordering::Relaxed);
 
-                            if self.get_cooking_time_spent() == self.get_cooking_total_time() {
+                            if self.get_cooking_time_spent() >= self.get_cooking_total_time() {
                                 self.set_cooking_time_spent(0);
                                 if let Some(cooking_recipe) = furnace_recipe {
-                                    let cooking_total_time = cooking_recipe.cooking_time;
-                                    self.set_cooking_total_time(cooking_total_time as u16);
+                                    let cooking_total_time = self.total_cook_time(&cooking_recipe);
+                                    self.set_cooking_total_time(cooking_total_time);
 
                                     let mut smelt_cancelled = false;
                                     if let Some(server) = world.server.upgrade() {
@@ -661,6 +702,9 @@ macro_rules! impl_block_entity_for_cooking {
                     }
                 }
 
+                let speed_multiplier = std::sync::atomic::AtomicU32::new(
+                    nbt.get_float("speed_multiplier").unwrap_or(1.0).to_bits(),
+                );
                 let mut furnace = Self {
                     position,
                     dirty: AtomicBool::new(false),
@@ -670,6 +714,7 @@ macro_rules! impl_block_entity_for_cooking {
                     cooking_time_spent,
                     lit_total_time,
                     lit_time_remaining,
+                    speed_multiplier,
                     recipes_used: std::sync::Mutex::new(recipes_used_map),
                     metadata: $crate::block::entities::ContainerMetadata::from_nbt(nbt),
                 };
@@ -679,10 +724,12 @@ macro_rules! impl_block_entity_for_cooking {
             }
 
             fn write_nbt(&self, nbt: &mut pumpkin_nbt::compound::NbtCompound) {
-                nbt.put_short("cooking_total_time", self.get_cooking_total_time() as i16);
-                nbt.put_short("cooking_time_spent", self.get_cooking_time_spent() as i16);
-                nbt.put_short("lit_total_time", self.get_lit_total_time() as i16);
-                nbt.put_short("lit_time_remaining", self.get_lit_time_remaining() as i16);
+                // Vanilla `saveAdditional`: ints, and the fuel's speed.
+                nbt.put_int("cooking_total_time", i32::from(self.get_cooking_total_time()));
+                nbt.put_int("cooking_time_spent", i32::from(self.get_cooking_time_spent()));
+                nbt.put_int("lit_total_time", i32::from(self.get_lit_total_time()));
+                nbt.put_int("lit_time_remaining", i32::from(self.get_lit_time_remaining()));
+                nbt.put_float("speed_multiplier", self.get_speed_multiplier());
 
                 // Save RecipesUsed in vanilla format (map of recipe ID -> craft count)
                 {
