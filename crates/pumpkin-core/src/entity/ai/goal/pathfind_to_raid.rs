@@ -6,6 +6,7 @@ use crate::entity::ai::goal::{Controls, Goal};
 use crate::entity::ai::pathfinder::NavigatorGoal;
 use crate::entity::ai::util::default_random_pos;
 use crate::entity::mob::Mob;
+use crate::world::raid::can_join_raid;
 
 pub struct PathfindToRaidGoal {
     recruitment_tick: AtomicI32,
@@ -107,21 +108,31 @@ impl Goal for PathfindToRaidGoal {
         let next_recruit = self
             .recruitment_tick
             .load(std::sync::atomic::Ordering::Relaxed);
-        if current_age >= next_recruit {
+        if current_age > next_recruit {
             self.recruitment_tick
                 .store(current_age + 20, std::sync::atomic::Ordering::Relaxed);
 
             let bb = entity.bounding_box.load().expand(16.0, 16.0, 16.0);
             let nearby = world.get_entities_at_box(&bb);
 
-            for cand in nearby {
-                if cand.get_entity().entity_id != entity.entity_id
-                    && let Some(cand_mob) = cand.get_mob()
-                    && let Some(cand_raider) = cand_mob.as_raider()
-                    && !cand_raider.has_active_raid()
-                    && cand_raider.can_join_raid()
-                {
-                    cand_raider.get_raider_data().raid_id.store(Some(raid_id));
+            // Vanilla `recruitNearby`. The raids are locked only once every raider was asked.
+            let recruits: Vec<_> = nearby
+                .into_iter()
+                .filter(|cand| {
+                    cand.get_mob()
+                        .and_then(Mob::as_raider)
+                        .is_some_and(|raider| !raider.has_active_raid() && can_join_raid(raider))
+                })
+                .collect();
+            let world = entity.world.load_full();
+            let mut raids = world
+                .raids
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(raid) = raids.get_mut(raid_id) {
+                let wave = raid.get_groups_spawned();
+                for recruit in recruits {
+                    raid.join_raid(&world, wave, &recruit, None, true);
                 }
             }
         }

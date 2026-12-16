@@ -1,8 +1,10 @@
 use std::any::Any;
 use std::sync::atomic::Ordering;
 
-use crate::entity::EntityBase;
+use crate::entity::living::LivingEntity;
+use crate::entity::mob::Mob;
 use crate::entity::player::Player;
+use crate::entity::{Entity, EntityBase};
 use crate::item::items::projectile_weapon::ProjectileWeaponItem;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use pumpkin_data::data_component::DataComponent;
@@ -56,25 +58,25 @@ impl ItemBehaviour for CrossbowItem {
         user: &dyn crate::entity::EntityBase,
         remaining_use_ticks: i32,
     ) {
-        let Some(player) = user.get_player() else {
+        let Some(living) = user.get_living_entity() else {
             return;
         };
-        let hand = (*player
-            .living_entity
+        let hand = (*living
             .active_hand
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner))
         .unwrap_or(Hand::Right);
-        let mut stack = player.inventory().get_stack_in_hand(hand);
+        let mut stack = living.get_stack_in_hand(user, hand);
         if stack.item.id != Item::CROSSBOW.id {
             return;
         }
 
-        let charge_time =
-            crate::enchantment::EnchantmentHelper::modify_crossbow_charge_time(&stack, 25).max(1);
+        let charge_time = Self::charge_duration(&stack).max(1);
         let use_ticks = Self::USE_DURATION - remaining_use_ticks;
         let prev_percent = (use_ticks - 1) as f32 / charge_time as f32;
         let tick_percent = use_ticks as f32 / charge_time as f32;
+        let world = living.entity.world.load();
+        let pos = living.entity.pos.load();
 
         if prev_percent < 0.2 && tick_percent >= 0.2 {
             let start_sound = match Self::quick_charge_level(&stack) {
@@ -83,36 +85,34 @@ impl ItemBehaviour for CrossbowItem {
                 3.. => Sound::ItemCrossbowQuickCharge3,
                 _ => Sound::ItemCrossbowLoadingStart,
             };
-            player.world().play_sound_fine(
-                start_sound,
-                SoundCategory::Players,
-                &player.position(),
-                0.5,
-                1.0,
-            );
+            world.play_sound_fine(start_sound, SoundCategory::Players, &pos, 0.5, 1.0);
         }
 
         if prev_percent < 0.5 && tick_percent >= 0.5 && Self::quick_charge_level(&stack) == 0 {
-            player.world().play_sound_fine(
+            world.play_sound_fine(
                 Sound::ItemCrossbowLoadingMiddle,
                 SoundCategory::Players,
-                &player.position(),
+                &pos,
                 0.5,
                 1.0,
             );
         }
 
-        if tick_percent >= 1.0
-            && !Self::is_charged(&stack)
-            && Self::try_load_projectiles(player, hand, &mut stack)
-        {
-            player.world().play_sound_fine(
-                Sound::ItemCrossbowLoadingEnd,
-                SoundCategory::Players,
-                &player.position(),
-                1.0,
-                1.0 / (rand::random::<f32>() * 0.5 + 1.0) + 0.2,
-            );
+        if tick_percent >= 1.0 && !Self::is_charged(&stack) {
+            let loaded = if let Some(player) = user.get_player() {
+                Self::try_load_projectiles(player, hand, &mut stack)
+            } else {
+                Self::try_load_mob_projectiles(user, hand, stack)
+            };
+            if loaded {
+                world.play_sound_fine(
+                    Sound::ItemCrossbowLoadingEnd,
+                    user.sound_source(),
+                    &pos,
+                    1.0,
+                    1.0 / (rand::random::<f32>() * 0.5 + 1.0) + 0.2,
+                );
+            }
         }
     }
 
@@ -157,12 +157,211 @@ impl CrossbowItem {
     pub const USE_DURATION: i32 = 72000;
     pub const ARROW_POWER: f32 = 3.15;
     pub const FIREWORK_POWER: f32 = 1.6;
+    pub const MOB_ARROW_POWER: f32 = 1.6;
 
     #[must_use]
     pub fn is_charged(stack: &ItemStack) -> bool {
         stack
             .get_data_component::<ChargedProjectilesImpl>()
             .is_some_and(|charged| !charged.projectiles.is_empty())
+    }
+
+    /// Vanilla `getChargeDuration`.
+    #[must_use]
+    pub fn charge_duration(stack: &ItemStack) -> i32 {
+        crate::enchantment::EnchantmentHelper::modify_crossbow_charge_time(stack, 25)
+    }
+
+    /// Vanilla `ProjectileUtil.getWeaponHoldingHand(mob, Items.CROSSBOW)` and what it holds: the
+    /// main hand if it holds a crossbow, otherwise the off hand.
+    fn weapon_hand(living: &LivingEntity) -> (Hand, EquipmentSlot, ItemStack) {
+        let equipment = living
+            .entity_equipment
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let main = equipment.get(&EquipmentSlot::MAIN_HAND);
+        if main.item.id == Item::CROSSBOW.id {
+            (Hand::Right, EquipmentSlot::MAIN_HAND, main)
+        } else {
+            let off = equipment.get(&EquipmentSlot::OFF_HAND);
+            (Hand::Left, EquipmentSlot::OFF_HAND, off)
+        }
+    }
+
+    /// Vanilla `isHolding(Items.CROSSBOW)`.
+    #[must_use]
+    pub fn is_held_by(living: &LivingEntity) -> bool {
+        Self::weapon_hand(living).2.item.id == Item::CROSSBOW.id
+    }
+
+    fn is_being_used(living: &LivingEntity) -> bool {
+        living
+            .item_in_use
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_some()
+    }
+
+    /// A mob starts charging the crossbow it holds (`startUsingItem`).
+    pub fn start_charging(mob: &dyn Mob) {
+        let living = &mob.get_mob_entity().living_entity;
+        if !Self::is_being_used(living) {
+            let (hand, _, stack) = Self::weapon_hand(living);
+            living.set_active_hand(hand, stack, Self::USE_DURATION);
+        }
+        if let Some(crossbow_mob) = mob.as_crossbow_attack_mob() {
+            crossbow_mob.set_charging_crossbow(true);
+        }
+    }
+
+    /// The charging step of vanilla `RangedCrossbowAttackGoal` and `CrossbowAttack`: lets go of
+    /// the crossbow once it is drawn. `None` when the mob stopped using it.
+    pub fn tick_charging(mob: &dyn Mob) -> Option<bool> {
+        let living = &mob.get_mob_entity().living_entity;
+        if !Self::is_being_used(living) {
+            return None;
+        }
+        let (_, _, stack) = Self::weapon_hand(living);
+        let remaining = living.item_use_time.load(Ordering::Relaxed);
+        if Self::USE_DURATION - remaining < Self::charge_duration(&stack) {
+            return Some(false);
+        }
+        // Vanilla `releaseUsingItem` runs one more use tick (`useOnRelease`), which loads it.
+        if let Some(this) = living
+            .entity
+            .world
+            .load()
+            .get_entity_by_id(living.entity.entity_id)
+        {
+            Self.on_use_tick(&stack, this.as_ref(), remaining);
+        }
+        living.clear_active_hand();
+        if let Some(crossbow_mob) = mob.as_crossbow_attack_mob() {
+            crossbow_mob.set_charging_crossbow(false);
+        }
+        Some(true)
+    }
+
+    /// `tryLoadProjectiles` for a mob: held arrows or fireworks are used up, otherwise it loads an
+    /// arrow of its own.
+    fn try_load_mob_projectiles(user: &dyn EntityBase, hand: Hand, mut stack: ItemStack) -> bool {
+        let Some(mob) = user.get_mob() else {
+            return false;
+        };
+        let mob_entity = mob.get_mob_entity();
+        let (ammo_slot, mut ammo) = ProjectileWeaponItem::mob_projectile(
+            &mob_entity.living_entity,
+            ProjectileWeaponItem::is_arrow_or_firework,
+        );
+        let drawn = ProjectileWeaponItem::draw(user, &stack, &ammo, false);
+        let Some(first) = drawn.first() else {
+            return false;
+        };
+        let ammo_used = first
+            .get_data_component::<pumpkin_data::data_component_impl::IntangibleProjectileImpl>()
+            .is_none();
+        stack.set_data_component(ChargedProjectilesImpl {
+            projectiles: drawn.iter().filter_map(ItemStack::to_nbt).collect(),
+        });
+        let slot = if hand == Hand::Left {
+            EquipmentSlot::OFF_HAND
+        } else {
+            EquipmentSlot::MAIN_HAND
+        };
+        mob_entity.set_item_slot(&slot, stack);
+        if let Some(ammo_slot) = ammo_slot
+            && ammo_used
+        {
+            ammo.decrement(1);
+            mob_entity.set_item_slot(&ammo_slot, ammo);
+        }
+        true
+    }
+
+    /// Vanilla `CrossbowAttackMob.performCrossbowAttack`: shoots what the crossbow is loaded with
+    /// at the target and wears the crossbow down.
+    pub fn perform_mob_attack(mob: &dyn Mob, target: &Entity) {
+        let mob_entity = mob.get_mob_entity();
+        let living = &mob_entity.living_entity;
+        let (_, slot, mut weapon) = Self::weapon_hand(living);
+        if weapon.item.id == Item::CROSSBOW.id && Self::is_charged(&weapon) {
+            let projectiles: Vec<ItemStack> = weapon
+                .get_data_component::<ChargedProjectilesImpl>()
+                .map(|charged| {
+                    charged
+                        .projectiles
+                        .iter()
+                        .filter_map(ItemStack::read_item_stack)
+                        .collect()
+                })
+                .unwrap_or_default();
+            weapon.set_data_component(ChargedProjectilesImpl {
+                projectiles: Vec::new(),
+            });
+            mob_entity.set_item_slot(&slot, weapon.clone());
+            Self::shoot_at(mob, &slot, weapon, &projectiles, target);
+        }
+        if let Some(crossbow_mob) = mob.as_crossbow_attack_mob() {
+            crossbow_mob.on_crossbow_attack_performed();
+        }
+    }
+
+    fn shoot_at(
+        mob: &dyn Mob,
+        slot: &EquipmentSlot,
+        mut weapon: ItemStack,
+        projectiles: &[ItemStack],
+        target: &Entity,
+    ) {
+        let living = &mob.get_mob_entity().living_entity;
+        let shooter = &living.entity;
+        let world = shooter.world.load_full();
+        // Vanilla `RangedAttackMob.rangedAttackUncertainty`.
+        let uncertainty = (14 - world.level_info.load().difficulty as i32 * 4) as f32;
+        let max_angle =
+            crate::enchantment::EnchantmentHelper::process_projectile_spread(&weapon, shooter, 0.0);
+        for (i, projectile) in projectiles.iter().enumerate() {
+            if let Some(server) = world.server.upgrade() {
+                let mut event =
+                    crate::plugin::api::events::entity::entity_shoot_bow::EntityShootBowEvent::new(
+                        shooter.entity_id,
+                        "minecraft:crossbow".to_string(),
+                        Self::MOB_ARROW_POWER,
+                    );
+                server.plugin_manager.fire_blocking(&server, &mut event);
+                if event.cancelled {
+                    return;
+                }
+            }
+            ProjectileWeaponItem::shoot_crossbow_projectile(
+                &world,
+                shooter,
+                &weapon,
+                projectile,
+                i,
+                ProjectileWeaponItem::shot_angle(max_angle, projectiles.len(), i),
+                Self::MOB_ARROW_POWER,
+                uncertainty,
+                false,
+                false,
+                Some(target),
+                mob.sound_source(),
+            );
+            let wear = if projectile.item.id == Item::FIREWORK_ROCKET.id {
+                3
+            } else {
+                1
+            };
+            living.damage_equipped_item(&world, slot, wear);
+            weapon = living
+                .entity_equipment
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get(slot);
+            if weapon.is_empty() {
+                break;
+            }
+        }
     }
 
     fn quick_charge_level(stack: &ItemStack) -> i32 {
@@ -272,17 +471,27 @@ impl CrossbowItem {
                 };
 
                 let is_creative = player.gamemode.load() == GameMode::Creative;
-                ProjectileWeaponItem::shoot_projectiles(
-                    &world,
-                    player.get_entity(),
+                let max_angle = crate::enchantment::EnchantmentHelper::process_projectile_spread(
                     &held,
-                    &projectiles,
-                    power,
-                    1.0,
-                    true,
-                    is_creative,
-                    true,
+                    player.get_entity(),
+                    0.0,
                 );
+                for (i, projectile) in projectiles.iter().enumerate() {
+                    ProjectileWeaponItem::shoot_crossbow_projectile(
+                        &world,
+                        player.get_entity(),
+                        &held,
+                        projectile,
+                        i,
+                        ProjectileWeaponItem::shot_angle(max_angle, projectiles.len(), i),
+                        power,
+                        1.0,
+                        true,
+                        is_creative,
+                        None,
+                        SoundCategory::Players,
+                    );
+                }
 
                 player.trigger_advancement(
                     crate::entity::player::advancement::trigger::AdvancementTrigger::ShotCrossbow {

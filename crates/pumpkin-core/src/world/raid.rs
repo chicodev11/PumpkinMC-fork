@@ -1171,7 +1171,7 @@ impl Raids {
 }
 
 /// Vanilla `Raids.canJoinRaid`.
-fn can_join_raid(raider: &dyn Raider) -> bool {
+pub(crate) fn can_join_raid(raider: &dyn Raider) -> bool {
     let living = &raider.get_mob_entity().living_entity;
     living.health.load() > 0.0
         && !living.dead.load(Ordering::Relaxed)

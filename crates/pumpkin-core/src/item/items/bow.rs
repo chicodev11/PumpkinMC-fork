@@ -202,7 +202,6 @@ impl BowItem {
             uncertainty,
             is_crit,
             is_creative,
-            false,
         );
     }
 

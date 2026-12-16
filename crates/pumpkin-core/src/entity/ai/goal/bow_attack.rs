@@ -1,5 +1,4 @@
 use pumpkin_data::data_component_impl::EquipmentSlot;
-use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
@@ -12,6 +11,7 @@ use crate::entity::ai::pathfinder::NavigatorGoal;
 use crate::entity::mob::Mob;
 use crate::entity::projectile::arrow::{ArrowEntity, ArrowPickup};
 use crate::entity::{Entity, EntityBase};
+use crate::item::items::projectile_weapon::ProjectileWeaponItem;
 
 /// Ranged bow attack used by skeletons and their variants.
 /// Mirrors vanilla `RangedBowAttackGoal`: the mob keeps its distance, draws the bow
@@ -182,8 +182,16 @@ impl BowAttackGoal {
         let world = entity.world.load();
         let world_full = entity.world.load_full();
 
-        let arrow_entity = Entity::new(world.clone(), entity.pos.load(), &EntityType::ARROW);
-        let projectile = ItemStack::new(1, &Item::ARROW);
+        // Vanilla `Monster.getProjectile`: held arrows give their kind and are not used up.
+        let (_, projectile) = ProjectileWeaponItem::mob_projectile(
+            &mob.get_mob_entity().living_entity,
+            ProjectileWeaponItem::is_arrow,
+        );
+        let arrow_entity = Entity::new(
+            world.clone(),
+            entity.pos.load(),
+            ArrowEntity::entity_type_for_item(projectile.item),
+        );
         let (_, bow_item) = Self::bow_hand(mob);
         let arrow = ArrowEntity::new_shot_with_weapon(
             arrow_entity,
@@ -200,9 +208,6 @@ impl BowAttackGoal {
         let arrow = mob.get_arrow(arrow);
 
         arrow.apply_on_projectile_spawned(&projectile);
-        if entity.is_on_fire() {
-            arrow.set_flame(true);
-        }
 
         let mob_pos = entity.pos.load();
         let target_entity = target.get_entity();

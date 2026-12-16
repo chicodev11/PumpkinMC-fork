@@ -1913,7 +1913,12 @@ pub trait Mob: EntityBase + Send + Sync {
 
     fn requires_custom_persistence(&self) -> bool {
         let entity = self.get_entity();
-        entity.has_vehicle() || entity.is_leashed()
+        // Vanilla `Raider.requiresCustomPersistence`: also during a raid.
+        entity.has_vehicle()
+            || entity.is_leashed()
+            || self
+                .as_raider()
+                .is_some_and(|raider| raider.get_raider_data().raid_id.load().is_some())
     }
 
     /// Whether daylight burns this mob. Default: entity tag `burn_in_daylight`.
@@ -1967,7 +1972,7 @@ pub trait Mob: EntityBase + Send + Sync {
     fn remove_when_far_away(&self, distance_sq: f64) -> bool {
         if self
             .as_raider()
-            .is_some_and(raider::Raider::has_active_raid)
+            .is_some_and(|raider| raider.get_raider_data().raid_id.load().is_some())
         {
             return false;
         }

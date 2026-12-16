@@ -565,7 +565,7 @@ fn get_raider_has_raid(entity: &dyn EntityBase) -> Option<bool> {
     entity
         .get_mob()
         .and_then(crate::entity::mob::Mob::as_raider)
-        .map(crate::entity::mob::raider::Raider::has_active_raid)
+        .map(crate::entity::mob::raider::Raider::has_raid)
 }
 
 fn get_fishing_hook_in_open_water(entity: &dyn EntityBase) -> Option<bool> {

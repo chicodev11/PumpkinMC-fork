@@ -1,5 +1,6 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::f64::consts::{FRAC_PI_2, PI};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
@@ -14,22 +15,27 @@ use pumpkin_data::dye_color::DyeColor;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_data::poi_type::PoiType;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::tracked_data;
 use pumpkin_nbt::compound::NbtCompound;
+use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
+use pumpkin_world::poi::Occupancy;
+use rand::RngExt;
 
 use crate::entity::EntityBase;
 use crate::entity::ai::behavior::fleeing::Flee;
 use crate::entity::ai::goal::revenge::RevengeGoal;
 use crate::entity::ai::goal::{Controls, Goal};
-use crate::entity::ai::pathfinder::NavigatorGoal;
 use crate::entity::ai::pathfinder::path::Path;
 use crate::entity::ai::target_match::TargetMatch;
+use crate::entity::ai::util::default_random_pos;
 use crate::entity::item::ItemEntity;
 use crate::entity::mob::Mob;
 use crate::entity::mob::patrol::{PatrolData, PatrollingMonster};
+use crate::world::raid::Raid;
 
 #[must_use]
 pub fn is_raider(entity_type: &'static EntityType) -> bool {
@@ -264,8 +270,38 @@ pub trait Raider: PatrollingMonster {
         entity.set_synced_data(tracked_data::pillager::IS_CELEBRATING, celebrating);
     }
 
+    /// Whether the raider is in a raid (vanilla `getCurrentRaid`) that passes `test`.
+    fn current_raid_is(&self, test: fn(&Raid) -> bool) -> bool {
+        let Some(raid_id) = self.get_raider_data().raid_id.load() else {
+            return false;
+        };
+        let world = self.get_mob_entity().living_entity.entity.world.load();
+        world
+            .raids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(raid_id)
+            .is_some_and(test)
+    }
+
+    /// Vanilla `hasActiveRaid`. Locks the world's raids.
     fn has_active_raid(&self) -> bool {
-        self.get_raider_data().raid_id.load().is_some()
+        self.current_raid_is(Raid::is_active)
+    }
+
+    /// Vanilla `hasRaid`: in a raid, or standing in the area of one.
+    fn has_raid(&self) -> bool {
+        if self.current_raid_is(|_| true) {
+            return true;
+        }
+        let entity = &self.get_mob_entity().living_entity.entity;
+        let world = entity.world.load();
+        world
+            .raids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_raid_at(&entity.block_pos.load())
+            .is_some()
     }
 
     fn is_captain(&self) -> bool {
@@ -318,71 +354,102 @@ pub struct HoldGroundAttackGoal {
 }
 
 impl HoldGroundAttackGoal {
+    const SHOUT_RANGE: f64 = 8.0;
+
     #[must_use]
     pub fn new(hostile_radius: f32) -> Self {
         Self {
             hostile_radius_sqr: f64::from(hostile_radius * hostile_radius),
         }
     }
-}
 
-impl Goal for HoldGroundAttackGoal {
-    fn can_start(&mut self, mob: &dyn Mob) -> bool {
-        let Some(raider) = mob.as_raider() else {
-            return false;
-        };
-        if raider.has_active_raid() || !raider.is_patrolling() {
-            return false;
-        }
-        let target = mob.get_mob_entity().get_target().clone();
-        target.is_some()
-    }
-
-    fn should_continue(&mut self, mob: &dyn Mob) -> bool {
-        let target = mob.get_mob_entity().get_target().clone();
-        target.is_some()
-    }
-
-    fn start(&mut self, mob: &dyn Mob) {
-        mob.get_mob_entity().steered().navigator().stop();
-
-        let target = mob.get_mob_entity().get_target().clone();
-        if let Some(target) = target {
-            let entity = mob.get_entity();
-            let world = entity.world.load();
-            let bb = entity.bounding_box.load().expand(8.0, 8.0, 8.0);
-            let nearby = world.get_entities_at_box(&bb);
-
-            for cand in nearby {
-                if cand.get_entity().entity_id != entity.entity_id
-                    && let Some(cand_mob) = cand.get_mob()
-                    && cand_mob.as_raider().is_some()
-                {
-                    cand_mob.get_mob_entity().set_target(Some(target.clone()));
+    /// Gives the raiders within 8 blocks the target.
+    fn shout(mob: &dyn Mob, target: &Arc<dyn EntityBase>, aggressive: bool) {
+        let entity = mob.get_entity();
+        let pos = entity.pos.load();
+        let area = entity.bounding_box.load().expand(
+            Self::SHOUT_RANGE,
+            Self::SHOUT_RANGE,
+            Self::SHOUT_RANGE,
+        );
+        for nearby in entity.world.load().get_entities_at_box(&area) {
+            let other = nearby.get_entity();
+            if other.entity_id == entity.entity_id
+                || !other.is_alive()
+                || other.pos.load().squared_distance_to_vec(&pos)
+                    > Self::SHOUT_RANGE * Self::SHOUT_RANGE
+            {
+                continue;
+            }
+            if let Some(raider) = nearby.get_mob()
+                && raider.as_raider().is_some()
+            {
+                raider.get_mob_entity().set_target(Some(target.clone()));
+                if aggressive {
+                    raider.get_mob_entity().set_attacking(true);
                 }
             }
         }
     }
+}
 
-    fn controls(&self) -> Controls {
-        Controls::MOVE | Controls::LOOK
+impl Goal for HoldGroundAttackGoal {
+    fn can_start(&mut self, mob: &dyn Mob) -> bool {
+        let mob_entity = mob.get_mob_entity();
+        mob.as_raider()
+            .is_some_and(|raider| raider.is_patrolling() && !raider.current_raid_is(|_| true))
+            && mob_entity.get_target().is_some()
+            && !mob_entity.is_attacking()
+            && mob_entity
+                .living_entity
+                .get_last_hurt_by_mob()
+                .is_none_or(|attacker| *attacker.get_entity().entity_type != EntityType::PLAYER)
+    }
+
+    fn start(&mut self, mob: &dyn Mob) {
+        mob.get_mob_entity().steered().navigator().stop();
+        if let Some(target) = mob.get_mob_entity().get_target() {
+            Self::shout(mob, &target, false);
+        }
+    }
+
+    fn stop(&mut self, mob: &dyn Mob) {
+        if let Some(target) = mob.get_mob_entity().get_target() {
+            Self::shout(mob, &target, true);
+            mob.get_mob_entity().set_attacking(true);
+        }
     }
 
     fn tick(&mut self, mob: &dyn Mob) {
-        let target = mob.get_mob_entity().get_target().clone();
-        if let Some(target) = target {
-            let mob_pos = mob.get_entity().pos.load();
-            let target_pos = target.get_entity().pos.load();
-            let dist_sq = mob_pos.squared_distance_to_vec(&target_pos);
-
-            if dist_sq > self.hostile_radius_sqr {
-                mob.get_mob_entity()
-                    .look_control
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .look_at_entity_with_range(&target, 30.0, 30.0);
+        let mob_entity = mob.get_mob_entity();
+        let Some(target) = mob_entity.get_target() else {
+            return;
+        };
+        let distance = mob
+            .get_entity()
+            .pos
+            .load()
+            .squared_distance_to_vec(&target.get_entity().pos.load());
+        if distance > self.hostile_radius_sqr {
+            mob_entity
+                .look_control
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .look_at_entity_with_range(&target, 30.0, 30.0);
+            if mob.get_random().random_range(0..50) == 0 {
+                mob.play_ambient_sound();
             }
+        } else {
+            mob_entity.set_attacking(true);
         }
+    }
+
+    fn should_run_every_tick(&self) -> bool {
+        true
+    }
+
+    fn controls(&self) -> Controls {
+        Controls::MOVE | Controls::LOOK
     }
 }
 
@@ -550,24 +617,16 @@ impl Goal for ObtainRaidLeaderBannerGoal {
     }
 }
 
-/// Goal for raiders celebrating victory.
+/// Vanilla `Raider.RaiderCelebration`: cheers and jumps once the raid has beaten the village.
 pub struct RaiderCelebrationGoal;
 
 impl Goal for RaiderCelebrationGoal {
     fn can_start(&mut self, mob: &dyn Mob) -> bool {
-        let Some(raider) = mob.as_raider() else {
-            return false;
-        };
-        let target = mob.get_mob_entity().get_target().clone();
-        target.is_none() && raider.is_celebrating()
-    }
-
-    fn should_continue(&mut self, mob: &dyn Mob) -> bool {
-        let Some(raider) = mob.as_raider() else {
-            return false;
-        };
-        let target = mob.get_mob_entity().get_target().clone();
-        target.is_none() && raider.is_celebrating()
+        !mob.get_mob_entity().living_entity.is_dead_or_dying()
+            && mob.get_mob_entity().get_target().is_none()
+            && mob
+                .as_raider()
+                .is_some_and(|raider| raider.current_raid_is(Raid::is_loss))
     }
 
     fn start(&mut self, mob: &dyn Mob) {
@@ -583,68 +642,141 @@ impl Goal for RaiderCelebrationGoal {
     }
 
     fn tick(&mut self, mob: &dyn Mob) {
-        let Some(raider) = mob.as_raider() else {
-            return;
-        };
         let entity = mob.get_entity();
-        let pos = entity.pos.load();
-        let world = entity.world.load();
-
-        let r: f32 = rand::random();
-        if r < 0.02 && !entity.silent.load(Ordering::Relaxed) {
-            world.play_sound(
-                raider.get_celebrate_sound(),
-                pumpkin_data::sound::SoundCategory::Hostile,
-                &pos,
-            );
+        if let Some(raider) = mob.as_raider()
+            && !entity.silent.load(Ordering::Relaxed)
+            && mob.get_random().random_range(0..self.get_tick_count(100)) == 0
+        {
+            mob.make_sound(raider.get_celebrate_sound());
         }
-    }
-}
-
-/// Goal for moving through village homes during active raids.
-pub struct RaiderMoveThroughVillageGoal {
-    speed_modifier: f64,
-}
-
-impl RaiderMoveThroughVillageGoal {
-    #[must_use]
-    pub const fn new(speed_modifier: f64) -> Self {
-        Self { speed_modifier }
-    }
-}
-
-impl Goal for RaiderMoveThroughVillageGoal {
-    fn can_start(&mut self, mob: &dyn Mob) -> bool {
-        let Some(raider) = mob.as_raider() else {
-            return false;
-        };
-        if !raider.has_active_raid() {
-            return false;
+        if !entity.has_vehicle() && mob.get_random().random_range(0..self.get_tick_count(50)) == 0 {
+            mob.get_mob_entity()
+                .jump_control
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .jump();
         }
-        let target = mob.get_mob_entity().get_target().clone();
-        target.is_none()
     }
 
     fn controls(&self) -> Controls {
         Controls::MOVE
     }
+}
+
+/// Vanilla `Raider.RaiderMoveThroughVillageGoal`: walks from home to home during a raid.
+pub struct RaiderMoveThroughVillageGoal {
+    speed_modifier: f64,
+    poi_pos: BlockPos,
+    visited: Vec<BlockPos>,
+    stuck: bool,
+}
+
+impl RaiderMoveThroughVillageGoal {
+    const HOME_SEARCH_RADIUS: i32 = 48;
+    const DISTANCE_TO_POI: f64 = 1.0;
+
+    #[must_use]
+    pub const fn new(speed_modifier: f64) -> Self {
+        Self {
+            speed_modifier,
+            poi_pos: BlockPos::new(0, 0, 0),
+            visited: Vec::new(),
+            stuck: false,
+        }
+    }
+
+    fn find_home(&self, mob: &dyn Mob) -> Option<BlockPos> {
+        let entity = mob.get_entity();
+        let world = entity.world.load();
+        world
+            .portal_poi
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_random(
+                &|poi_type| poi_type == PoiType::Home,
+                &|pos| !self.visited.contains(&pos),
+                Occupancy::Any,
+                entity.block_pos.load(),
+                Self::HOME_SEARCH_RADIUS,
+                &mut mob.get_random(),
+            )
+    }
+
+    fn is_near_home(&self, mob: &dyn Mob, distance: f64) -> bool {
+        let pos = mob.get_entity().pos.load();
+        self.poi_pos.dist_to_center_sqr(pos.x, pos.y, pos.z) < distance * distance
+    }
+
+    fn move_to(&self, mob: &dyn Mob, destination: Vector3<f64>) {
+        let steered = mob.get_mob_entity().steered();
+        let living = &steered.mob_entity().living_entity;
+        let mut navigator = steered.navigator();
+        let path = navigator.create_path(living, destination, 1);
+        navigator.move_to_path(path, self.speed_modifier, living);
+    }
+}
+
+impl Goal for RaiderMoveThroughVillageGoal {
+    fn can_start(&mut self, mob: &dyn Mob) -> bool {
+        if self.visited.len() > 2 {
+            self.visited.remove(0);
+        }
+        if !mob.as_raider().is_some_and(|raider| {
+            raider.current_raid_is(|raid| raid.is_active() && !raid.is_over())
+        }) {
+            return false;
+        }
+        let Some(home) = self.find_home(mob) else {
+            return false;
+        };
+        self.poi_pos = home;
+        mob.get_mob_entity().get_target().is_none()
+    }
+
+    fn should_continue(&mut self, mob: &dyn Mob) -> bool {
+        !mob.is_navigator_idle()
+            && mob.get_mob_entity().get_target().is_none()
+            && !self.is_near_home(
+                mob,
+                f64::from(mob.get_entity().width()) + Self::DISTANCE_TO_POI,
+            )
+            && !self.stuck
+    }
+
+    fn start(&mut self, mob: &dyn Mob) {
+        mob.get_mob_entity()
+            .living_entity
+            .no_action_time
+            .store(0, Ordering::Relaxed);
+        self.move_to(mob, self.poi_pos.to_f64());
+        self.stuck = false;
+    }
+
+    fn stop(&mut self, mob: &dyn Mob) {
+        if self.is_near_home(mob, Self::DISTANCE_TO_POI) {
+            self.visited.push(self.poi_pos);
+        }
+    }
 
     fn tick(&mut self, mob: &dyn Mob) {
-        let entity = mob.get_entity();
-        let pos = entity.pos.load();
-        let steered = mob.get_mob_entity().steered();
-        let mut nav = steered.navigator();
-
-        if nav.is_idle() {
-            let dx: f64 = (rand::random::<f64>() - 0.5) * 32.0;
-            let dz: f64 = (rand::random::<f64>() - 0.5) * 32.0;
-            let dest = Vector3::new(pos.x + dx, pos.y, pos.z + dz);
-            nav.set_progress(NavigatorGoal {
-                current_progress: pos,
-                destination: dest,
-                speed: self.speed_modifier,
-            });
+        if !mob.is_navigator_idle() {
+            return;
         }
+        let home = Vector3::new(
+            f64::from(self.poi_pos.0.x) + 0.5,
+            f64::from(self.poi_pos.0.y),
+            f64::from(self.poi_pos.0.z) + 0.5,
+        );
+        let next = default_random_pos::get_pos_towards(mob, 16, 7, home, PI / 10.0)
+            .or_else(|| default_random_pos::get_pos_towards(mob, 8, 7, home, FRAC_PI_2));
+        match next {
+            Some(next) => self.move_to(mob, next),
+            None => self.stuck = true,
+        }
+    }
+
+    fn controls(&self) -> Controls {
+        Controls::MOVE
     }
 }
 
