@@ -2432,6 +2432,11 @@ pub trait Mob: EntityBase + Send + Sync {
     }
 
     fn pick_up_item(&self, item: &crate::entity::item::ItemEntity) {
+        if let Some(raider) = self.as_raider()
+            && raider::pick_up_leader_banner(raider, item)
+        {
+            return;
+        }
         equipment::pick_up_item_as_equipment(self, item);
     }
 

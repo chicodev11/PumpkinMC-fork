@@ -40,6 +40,7 @@ use rand::RngExt;
 use crate::entity::EntityBase;
 use crate::entity::mob::{Mob, MobEntity};
 use crate::entity::player::Player;
+use crate::world::raid::Raid;
 
 // ══════════════════════════════════════════════════════════════════
 // Global constants extracted from vanilla Minecraft 26.2
@@ -323,7 +324,7 @@ pub static EQUIPMENT_REGISTRY: LazyLock<HashMap<&'static str, MobEquipmentDef>> 
                 entity_type: "pillager",
                 weapon: WeaponConfig::Always(&Item::CROSSBOW),
                 armor: ArmorConfig::None,
-                enchanted: false,
+                enchanted: true,
                 can_pick_up_loot: false,
             },
         );
@@ -480,32 +481,28 @@ pub fn apply_vanilla_enchantments(
     EnchantmentProvider::MOB_SPAWN_EQUIPMENT.apply_to_stack(stack, special_multiplier);
 }
 
-/// Applies pillager crossbow enchantments based on raid wave or default spawn provider.
-pub fn apply_pillager_crossbow_enchantments(stack: &mut ItemStack, wave: Option<u32>) {
-    match wave {
-        Some(w) if w >= 5 => {
-            EnchantmentProvider::RAID_PILLAGER_POST_WAVE_5.apply_to_stack(stack, 0.0);
-        }
-        Some(w) if w >= 3 => {
-            EnchantmentProvider::RAID_PILLAGER_POST_WAVE_3.apply_to_stack(stack, 0.0);
-        }
-        _ => {
-            EnchantmentProvider::PILLAGER_SPAWN_CROSSBOW.apply_to_stack(stack, 0.0);
-        }
-    }
+/// Vanilla `Pillager.applyRaidBuffs`: the crossbow enchantments of a raid wave. `false` when the
+/// wave has none, which keeps the spawned crossbow.
+pub fn apply_raid_pillager_enchantments(stack: &mut ItemStack, wave: i32) -> bool {
+    let provider = if wave > Raid::get_num_groups(Difficulty::Normal) {
+        &EnchantmentProvider::RAID_PILLAGER_POST_WAVE_5
+    } else if wave > Raid::get_num_groups(Difficulty::Easy) {
+        &EnchantmentProvider::RAID_PILLAGER_POST_WAVE_3
+    } else {
+        return false;
+    };
+    provider.apply_to_stack(stack, 0.0);
+    true
 }
 
-/// Applies vindicator weapon enchantments based on raid wave.
-pub fn apply_vindicator_weapon_enchantments(stack: &mut ItemStack, wave: Option<u32>) {
-    match wave {
-        Some(w) if w >= 5 => {
-            EnchantmentProvider::RAID_VINDICATOR_POST_WAVE_5.apply_to_stack(stack, 0.0);
-        }
-        Some(_) => {
-            EnchantmentProvider::RAID_VINDICATOR.apply_to_stack(stack, 0.0);
-        }
-        None => {}
-    }
+/// Vanilla `Vindicator.applyRaidBuffs`: the axe enchantments of a raid wave.
+pub fn apply_raid_vindicator_enchantments(stack: &mut ItemStack, wave: i32) {
+    let provider = if wave > Raid::get_num_groups(Difficulty::Normal) {
+        &EnchantmentProvider::RAID_VINDICATOR_POST_WAVE_5
+    } else {
+        &EnchantmentProvider::RAID_VINDICATOR
+    };
+    provider.apply_to_stack(stack, 0.0);
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -655,6 +652,13 @@ fn equip_mob_from_def(
             }
         }
         WeaponConfig::None => {}
+    }
+
+    // Vanilla `Pillager.enchantSpawnedWeapon`: one crossbow in 300 also gets its own provider.
+    if def.entity_type == "pillager" && rand::random_range(0..300) == 0 {
+        for (_, stack, _) in &mut changes {
+            EnchantmentProvider::PILLAGER_SPAWN_CROSSBOW.apply_to_stack(stack, 0.0);
+        }
     }
 
     // ── Armor ──
@@ -1186,17 +1190,17 @@ mod tests {
         use pumpkin_data::item::Item;
         use pumpkin_data::item_stack::ItemStack;
 
-        let mut stack = ItemStack::new(1, &Item::CROSSBOW);
-        super::apply_pillager_crossbow_enchantments(&mut stack, None);
-        assert_eq!(stack.get_enchantment_level(&Enchantment::PIERCING), 1);
+        let mut early = ItemStack::new(1, &Item::CROSSBOW);
+        assert!(!super::apply_raid_pillager_enchantments(&mut early, 3));
+        assert!(!early.has_enchantments());
 
-        let mut stack3 = ItemStack::new(1, &Item::CROSSBOW);
-        super::apply_pillager_crossbow_enchantments(&mut stack3, Some(3));
-        assert_eq!(stack3.get_enchantment_level(&Enchantment::QUICK_CHARGE), 1);
+        let mut wave4 = ItemStack::new(1, &Item::CROSSBOW);
+        assert!(super::apply_raid_pillager_enchantments(&mut wave4, 4));
+        assert_eq!(wave4.get_enchantment_level(&Enchantment::QUICK_CHARGE), 1);
 
-        let mut stack5 = ItemStack::new(1, &Item::CROSSBOW);
-        super::apply_pillager_crossbow_enchantments(&mut stack5, Some(5));
-        assert_eq!(stack5.get_enchantment_level(&Enchantment::QUICK_CHARGE), 2);
+        let mut wave6 = ItemStack::new(1, &Item::CROSSBOW);
+        assert!(super::apply_raid_pillager_enchantments(&mut wave6, 6));
+        assert_eq!(wave6.get_enchantment_level(&Enchantment::QUICK_CHARGE), 2);
     }
 
     #[test]
@@ -1206,11 +1210,11 @@ mod tests {
         use pumpkin_data::item_stack::ItemStack;
 
         let mut stack = ItemStack::new(1, &Item::IRON_AXE);
-        super::apply_vindicator_weapon_enchantments(&mut stack, Some(1));
+        super::apply_raid_vindicator_enchantments(&mut stack, 5);
         assert_eq!(stack.get_enchantment_level(&Enchantment::SHARPNESS), 1);
 
         let mut stack5 = ItemStack::new(1, &Item::IRON_AXE);
-        super::apply_vindicator_weapon_enchantments(&mut stack5, Some(5));
+        super::apply_raid_vindicator_enchantments(&mut stack5, 6);
         assert_eq!(stack5.get_enchantment_level(&Enchantment::SHARPNESS), 2);
     }
 }

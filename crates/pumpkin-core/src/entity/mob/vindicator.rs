@@ -1,7 +1,10 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Weak};
 
+use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::entity::EntityType;
+use pumpkin_data::item::Item;
+use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
 use pumpkin_nbt::compound::NbtCompound;
 use rand::RngExt;
@@ -17,7 +20,7 @@ use crate::entity::{
         to_goal_ticks, wander_around::WanderAroundGoal,
     },
     mob::{
-        Mob, MobEntity,
+        Mob, MobEntity, equipment,
         patrol::{LongDistancePatrolGoal, PatrolData, PatrollingMonster},
         raider::{
             self, HoldGroundAttackGoal, ObtainRaidLeaderBannerGoal, PathfindToRaidGoal, Raider,
@@ -62,7 +65,7 @@ impl VindicatorEntity {
             // Vanilla `Vindicator.registerGoals` with the `Raider` and `PatrollingMonster`
             // goals it inherits.
             goal_selector.add_goal(0, Box::new(SwimGoal::default()));
-            goal_selector.add_goal(1, Box::new(ObtainRaidLeaderBannerGoal));
+            goal_selector.add_goal(1, Box::new(ObtainRaidLeaderBannerGoal::default()));
             fleeing::apply(goal_selector, VINDICATOR_FLEES);
             goal_selector.add_goal(2, Box::new(VindicatorBreakDoorGoal::new()));
             goal_selector.add_goal(3, Box::new(raider::RaiderOpenDoorGoal::new()));
@@ -147,6 +150,15 @@ impl Raider for VindicatorEntity {
 
     fn get_celebrate_sound(&self) -> Sound {
         Sound::EntityVindicatorCelebrate
+    }
+
+    fn apply_raid_buffs(&self, wave: i32, enchant_odds: f32, _is_captain: bool) {
+        let mut axe = ItemStack::new(1, &Item::IRON_AXE);
+        if rand::random::<f32>() <= enchant_odds {
+            equipment::apply_raid_vindicator_enchantments(&mut axe, wave);
+        }
+        self.mob_entity
+            .set_item_slot(&EquipmentSlot::MAIN_HAND, axe);
     }
 }
 

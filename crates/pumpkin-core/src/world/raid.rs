@@ -18,6 +18,7 @@ use pumpkin_util::text::TextComponent;
 use pumpkin_world::poi::SectionPos;
 
 use crate::entity::EntityBase;
+use crate::entity::mob::equipment::equip_mob_on_spawn;
 use crate::entity::mob::raider::Raider;
 use crate::entity::mob::spawn::{EntitySpawnReason, finalize_spawn};
 use crate::entity::r#type::from_type;
@@ -487,7 +488,7 @@ impl Raid {
     }
 
     /// Vanilla `Raid.setLeader`: the ominous banner on the head, always dropped.
-    fn set_leader(&mut self, wave: i32, entity: &Arc<dyn EntityBase>) {
+    pub fn set_leader(&mut self, wave: i32, entity: &Arc<dyn EntityBase>) {
         self.group_to_leader_map
             .insert(wave, entity.get_entity().entity_uuid);
         if let Some(mob) = entity.get_mob() {
@@ -531,7 +532,9 @@ impl Raid {
                 f64::from(pos.0.z) + 0.5,
             ));
             finalize_spawn(entity, world, EntitySpawnReason::Event, None);
-            raider.apply_raid_buffs(wave, false);
+            // The default weapon goes first, the buffs replace it.
+            equip_mob_on_spawn(entity.as_ref(), world);
+            raider.apply_raid_buffs(wave, self.get_enchant_odds(), false);
             base.on_ground.store(true, Ordering::Relaxed);
             world.spawn_entity(entity.clone());
         }

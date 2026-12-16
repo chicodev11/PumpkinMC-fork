@@ -91,7 +91,7 @@ impl WitchEntity {
 
             // Vanilla `Witch.registerGoals` plus the inherited `Raider` and
             // `PatrollingMonster` goals.
-            goal_selector.add_goal(1, Box::new(ObtainRaidLeaderBannerGoal));
+            goal_selector.add_goal(1, Box::new(ObtainRaidLeaderBannerGoal::default()));
             goal_selector.add_goal(1, Box::new(SwimGoal::default()));
             goal_selector.add_goal(
                 2,

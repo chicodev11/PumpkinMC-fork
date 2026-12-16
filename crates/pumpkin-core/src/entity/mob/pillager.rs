@@ -1,12 +1,14 @@
-use pumpkin_data::tag::Taggable;
 use std::sync::{
     Arc, Mutex, Weak,
     atomic::{AtomicBool, Ordering},
 };
 
+use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::entity::EntityType;
+use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
+use pumpkin_data::tag::{self, Tag, Taggable};
 use pumpkin_data::tracked_data;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
@@ -15,15 +17,15 @@ use crate::entity::ai::behavior::fleeing::{self, Flee};
 use crate::entity::ai::behavior::hunting::{self, Hunt};
 use crate::entity::ai::target_match::TargetMatch;
 use crate::entity::{
-    Entity, EntityBase,
+    Entity,
     ai::goal::{
-        look_around::RandomLookAroundGoal, look_at_entity::LookAtEntityGoal,
-        ranged_crossbow_attack::RangedCrossbowAttackGoal, swim::SwimGoal,
-        wander_around::WanderAroundGoal,
+        look_at_entity::LookAtEntityGoal, ranged_crossbow_attack::RangedCrossbowAttackGoal,
+        swim::SwimGoal, wander_around::WanderAroundGoal,
     },
     mob::{
         Mob, MobEntity,
         crossbow_attack_mob::CrossbowAttackMob,
+        equipment,
         patrol::{LongDistancePatrolGoal, PatrolData, PatrollingMonster},
         raider::{
             self, HoldGroundAttackGoal, ObtainRaidLeaderBannerGoal, PathfindToRaidGoal, Raider,
@@ -68,20 +70,35 @@ impl PillagerEntity {
             let goal_selector = &mob_arc.mob_entity.goals_selector;
 
             goal_selector.add_goal(0, Box::new(SwimGoal::default()));
-            goal_selector.add_goal(1, Box::new(ObtainRaidLeaderBannerGoal));
+            goal_selector.add_goal(1, Box::new(ObtainRaidLeaderBannerGoal::default()));
             fleeing::apply(goal_selector, PILLAGER_FLEES);
             goal_selector.add_goal(2, Box::new(HoldGroundAttackGoal::new(10.0)));
             goal_selector.add_goal(3, Box::new(RangedCrossbowAttackGoal::new(1.0, 8.0)));
             goal_selector.add_goal(4, Box::new(LongDistancePatrolGoal::new(0.7, 0.595)));
             goal_selector.add_goal(4, Box::new(RaiderMoveThroughVillageGoal::new(1.05)));
-            goal_selector.add_goal(4, Box::new(PathfindToRaidGoal::default()));
+            goal_selector.add_goal(3, Box::new(PathfindToRaidGoal::default()));
             goal_selector.add_goal(5, Box::new(RaiderCelebrationGoal));
-            goal_selector.add_goal(5, Box::new(WanderAroundGoal::new(1.0)));
+            goal_selector.add_goal(8, Box::new(WanderAroundGoal::new(0.6)));
             goal_selector.add_goal(
-                6,
-                LookAtEntityGoal::with_default(mob_weak, &EntityType::PLAYER, 8.0),
+                9,
+                Box::new(LookAtEntityGoal::new(
+                    mob_weak.clone(),
+                    &EntityType::PLAYER,
+                    15.0,
+                    1.0,
+                    false,
+                )),
             );
-            goal_selector.add_goal(7, Box::new(RandomLookAroundGoal::default()));
+            goal_selector.add_goal(
+                10,
+                Box::new(LookAtEntityGoal::matching(
+                    mob_weak,
+                    TargetMatch::Mob,
+                    15.0,
+                    0.02,
+                    false,
+                )),
+            );
 
             let target_selector = &mob_arc.mob_entity.target_selector;
             target_selector.add_goal(1, raider::revenge_goal());
@@ -105,36 +122,37 @@ impl PillagerEntity {
             .set_synced_data(tracked_data::pillager::IS_CHARGING_CROSSBOW, is_charging);
     }
 
+    /// Vanilla `SimpleContainer.addItem`: what did not fit comes back.
     pub fn add_to_inventory(&self, item: ItemStack) -> Option<ItemStack> {
+        let mut remaining = item;
         let mut inv = self
             .inventory
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if inv.len() < Self::INVENTORY_SIZE {
-            inv.push(item);
-            None
-        } else {
-            Some(item)
-        }
-    }
-
-    pub fn drop_inventory(&self) {
-        let items = self
-            .inventory
-            .try_lock()
-            .map_or_else(|_| Vec::new(), |mut inv| std::mem::take(&mut *inv));
-        let entity = &self.mob_entity.living_entity.entity;
-        let world = entity.world.load();
-        let pos = entity.pos.load();
-        for item in items {
-            if !item.is_empty() {
-                let item_entity = crate::entity::item::ItemEntity::new(
-                    Entity::new(world.clone(), pos, &EntityType::ITEM),
-                    item,
-                );
-                world.spawn_entity(Arc::new(item_entity));
+        for slot in inv.iter_mut() {
+            if slot.is_empty() || !slot.are_items_and_components_equal(&remaining) {
+                continue;
+            }
+            let space = slot.get_max_stack_size().saturating_sub(slot.item_count);
+            let moved = remaining.item_count.min(space);
+            slot.increment(moved);
+            remaining.decrement(moved);
+            if remaining.is_empty() {
+                return None;
             }
         }
+        if remaining.is_empty() {
+            return None;
+        }
+        if let Some(slot) = inv.iter_mut().find(|slot| slot.is_empty()) {
+            *slot = remaining;
+            return None;
+        }
+        if inv.len() < Self::INVENTORY_SIZE {
+            inv.push(remaining);
+            return None;
+        }
+        Some(remaining)
     }
 }
 
@@ -144,7 +162,8 @@ impl Mob for PillagerEntity {
         0.0
     }
 
-    // Raid banners going into the inventory are not handled yet.
+    /// Vanilla `Pillager.pickUpItem`. Its other branch, storing white banners during a raid, is
+    /// never reached: a white banner already is a `BannerItem`.
     fn pick_up_item(&self, item: &crate::entity::item::ItemEntity) {
         let is_banner = item
             .get_item_stack()
@@ -152,9 +171,17 @@ impl Mob for PillagerEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .item
             .has_tag(&pumpkin_data::tag::Item::MINECRAFT_BANNERS);
-        if is_banner {
-            crate::entity::mob::equipment::pick_up_item_as_equipment(self, item);
+        if is_banner && !raider::pick_up_leader_banner(self, item) {
+            equipment::pick_up_item_as_equipment(self, item);
         }
+    }
+
+    fn can_use_non_melee_weapon(&self, stack: &ItemStack) -> bool {
+        stack.item.id == Item::CROSSBOW.id
+    }
+
+    fn get_preferred_weapon_type(&self) -> Option<&'static Tag> {
+        Some(&tag::Item::MINECRAFT_PILLAGER_PREFERRED_WEAPONS)
     }
 
     fn get_mob_entity(&self) -> &MobEntity {
@@ -179,7 +206,6 @@ impl Mob for PillagerEntity {
 
     fn mob_write_nbt(&self, nbt: &mut NbtCompound) {
         self.write_raider_nbt(nbt);
-        nbt.put_bool("CanPickUpLoot", true);
 
         let inv = self
             .inventory
@@ -202,29 +228,20 @@ impl Mob for PillagerEntity {
         self.read_raider_nbt(nbt);
 
         if let Some(inv_list) = nbt.get_list("Inventory") {
-            let mut inv = self
-                .inventory
+            self.inventory
                 .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            inv.clear();
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clear();
             for tag in inv_list {
                 if let Some(compound) = tag.extract_compound()
                     && let Some(stack) = ItemStack::read_item_stack(compound)
                 {
-                    inv.push(stack);
+                    self.add_to_inventory(stack);
                 }
             }
         }
-    }
-
-    fn on_damage(
-        &self,
-        _damage_type: pumpkin_data::damage::DamageType,
-        _source: Option<&dyn EntityBase>,
-    ) {
-        if self.mob_entity.living_entity.dead.load(Ordering::Relaxed) {
-            self.drop_inventory();
-        }
+        // Only a loaded pillager picks up loot, like vanilla `readAdditionalSaveData`.
+        self.mob_entity.set_can_pick_up_loot(true);
     }
 }
 
@@ -242,6 +259,17 @@ impl Raider for PillagerEntity {
     fn get_celebrate_sound(&self) -> Sound {
         Sound::EntityPillagerCelebrate
     }
+
+    fn apply_raid_buffs(&self, wave: i32, enchant_odds: f32, _is_captain: bool) {
+        if rand::random::<f32>() > enchant_odds {
+            return;
+        }
+        let mut crossbow = ItemStack::new(1, &Item::CROSSBOW);
+        if equipment::apply_raid_pillager_enchantments(&mut crossbow, wave) {
+            self.mob_entity
+                .set_item_slot(&EquipmentSlot::MAIN_HAND, crossbow);
+        }
+    }
 }
 
 impl CrossbowAttackMob for PillagerEntity {
@@ -251,5 +279,12 @@ impl CrossbowAttackMob for PillagerEntity {
 
     fn is_charging_crossbow(&self) -> bool {
         self.is_charging_crossbow()
+    }
+
+    fn on_crossbow_attack_performed(&self) {
+        self.mob_entity
+            .living_entity
+            .no_action_time
+            .store(0, Ordering::Relaxed);
     }
 }
