@@ -91,6 +91,10 @@ const BAYER: [[i32; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15,
 const BAYER_STRENGTH: i32 = 24;
 
 fn convert(rgb: &[u8], width: usize, height: usize, dither: DitherMode) -> Vec<u8> {
+    // Build the table before the parallel loop: a first touch from inside rayon workers
+    // blocks them on the lock while its own parallel build waits for them.
+    LazyLock::force(&LUT);
+    LazyLock::force(&ID_RGB);
     let mut out = vec![0u8; width * height];
     match dither {
         DitherMode::None => {
