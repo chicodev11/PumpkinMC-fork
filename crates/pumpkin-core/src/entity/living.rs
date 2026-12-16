@@ -3625,17 +3625,21 @@ impl LivingEntity {
                     .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(Vec::new());
             }
 
-            let should_drop_loot = dyn_self.should_drop_loot();
+            // Vanilla `die`: nothing drops when the killer's `killedEntity` keeps the body,
+            // like a zombie converting a villager.
+            let should_drop_loot = perished && dyn_self.should_drop_loot();
             if should_drop_loot {
                 self.drop_loot(&*dyn_self, &params);
             }
 
             // Award experience
+            // Vanilla `dropExperience`: players (`isAlwaysExperienceDropper`) always drop theirs.
             let experience = if perished
-                && params.killed_by_player.unwrap_or(false)
                 && !self.experience_consumed.load(Relaxed)
-                && world.level_info.load().game_rules.mob_drops
-                && dyn_self.should_drop_experience()
+                && (dyn_self.get_player().is_some()
+                    || params.killed_by_player.unwrap_or(false)
+                        && world.level_info.load().game_rules.mob_drops
+                        && dyn_self.should_drop_experience())
             {
                 dyn_self.get_experience_reward(killer)
             } else {
@@ -3684,6 +3688,13 @@ impl LivingEntity {
             if experience > 0 {
                 ExperienceOrbEntity::spawn(&world, self.entity.pos.load(), experience);
             }
+            if perished
+                && kill_credit
+                    .as_ref()
+                    .is_some_and(|killer| killer.get_entity().entity_type == &EntityType::WITHER)
+            {
+                self.create_wither_rose(&world);
+            }
 
             // Broadcast death message if it's a player and the gamerule is enabled
             self.broadcast_death_message(&*dyn_self, damage_type, source, cause, death_message);
@@ -3707,6 +3718,39 @@ impl LivingEntity {
 
             self.reset_effects_and_attributes();
         }
+    }
+
+    /// Vanilla `LivingEntity.createWitherRose`: a victim of the wither leaves a wither rose,
+    /// planted where it fits when mobs may grief, dropped otherwise.
+    fn create_wither_rose(&self, world: &Arc<crate::world::World>) {
+        if world.level_info.load().game_rules.mob_griefing {
+            let pos = self.entity.block_pos.load();
+            let block = &pumpkin_data::Block::WITHER_ROSE;
+            let state = pumpkin_data::BlockState::from_id(block.default_state.id);
+            let server = world.server.upgrade();
+            if world.get_block_state(&pos).is_air()
+                && world.block_registry.can_place_at(
+                    server.as_deref(),
+                    Some(world),
+                    world.as_ref(),
+                    None,
+                    block,
+                    state,
+                    &pos,
+                    None,
+                    None,
+                )
+            {
+                world.set_block_state(
+                    &pos,
+                    block.default_state.id,
+                    pumpkin_world::world::BlockFlags::NOTIFY_ALL,
+                );
+                return;
+            }
+        }
+        self.entity
+            .spawn_at_location(ItemStack::new(1, &pumpkin_data::item::Item::WITHER_ROSE));
     }
 
     /// Vanilla `Mob.dropCustomDeathLoot`: each slot drops with its chance after
@@ -4308,6 +4352,29 @@ impl LivingEntity {
     /// `DamageSource.getDirectEntity`), 0 when it had none.
     pub fn get_last_damage_direct_id(&self) -> i32 {
         self.last_damage_direct.load(Relaxed)
+    }
+
+    /// Vanilla `LivingEntity.baseTick`: a player whose box leaves the border takes
+    /// `damagePerBlock` per block beyond the safe zone, at least 1.
+    fn hurt_outside_border(&self, caller: &dyn EntityBase) {
+        let world = self.entity.world.load();
+        let damage = {
+            let border = world
+                .worldborder
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if border.is_within_bounds_box(&self.entity.bounding_box.load()) {
+                return;
+            }
+            let pos = self.entity.pos.load();
+            let dist = border.get_distance_to_border(pos.x, pos.z) + f64::from(border.buffer);
+            let per_block = f64::from(border.damage_per_block);
+            if dist >= 0.0 || per_block <= 0.0 {
+                return;
+            }
+            ((-dist * per_block).floor() as i32).max(1)
+        };
+        caller.damage(caller, damage as f32, DamageType::OUTSIDE_BORDER);
     }
 
     #[must_use]
@@ -5188,7 +5255,9 @@ impl LivingEntity {
                 );
             }
 
+            // `Player.actuallyHurt` credits no `DAMAGE_DEALT_ABSORBED` to the attacker.
             if absorbed_damage < 3.402_823_5e37
+                && caller.get_player().is_none()
                 && let Some(attacker_player) = cause.or(source).and_then(|c| c.get_player())
             {
                 attacker_player.increment_stat(
@@ -5710,6 +5779,8 @@ impl EntityBase for LivingEntity {
                     .is_some_and(super::player::Player::is_sleeping)
             {
                 caller.damage(caller, 1.0, DamageType::IN_WALL);
+            } else {
+                self.hurt_outside_border(caller);
             }
 
             // Players push from `World::tick` once all players ticked

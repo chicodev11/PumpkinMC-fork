@@ -3408,15 +3408,42 @@ impl Player {
             server.plugin_manager.fire_blocking(&server, &mut event);
         }
 
-        let (bed, bed_state) = world.get_block_and_state_id(&bed_pos);
-        // `AbstractBedBlock.onStopSleeping`: `destroyOnLeave` breaks straw beds (a no-op for
-        // normal beds); otherwise the bed is just freed.
-        if bed == &Block::STRAW_BED && world.dimension.straw_bed_rule.destroy_on_leave {
-            StrawBedBlock::destroy_after_use(&world, bed_pos);
-        } else if bed == &Block::STRAW_BED || bed.has_tag(&tag::Block::MINECRAFT_BEDS) {
-            crate::block::blocks::bed::BedBlock::set_occupied(
-                false, &world, bed, &bed_pos, bed_state,
-            );
+        // Vanilla `LivingEntity.stopSleeping`, only while the bed's chunk is loaded.
+        if let Some(bed_state) = world.get_block_state_id_if_loaded(&bed_pos) {
+            use pumpkin_data::HorizontalFacingExt;
+            let bed = Block::from_state_id(bed_state);
+            if bed == &Block::STRAW_BED || bed.has_tag(&tag::Block::MINECRAFT_BEDS) {
+                let facing = pumpkin_data::block_properties::WhiteBedLikeProperties::from_state_id(
+                    bed_state,
+                )
+                .facing
+                .to_block_direction();
+                // `AbstractBedBlock.onStopSleeping`: `destroyOnLeave` breaks straw beds (a
+                // no-op for normal beds); otherwise the bed is just freed.
+                if bed == &Block::STRAW_BED && world.dimension.straw_bed_rule.destroy_on_leave {
+                    StrawBedBlock::destroy_after_use(&world, bed_pos);
+                } else {
+                    crate::block::blocks::bed::BedBlock::set_occupied(
+                        false, &world, bed, &bed_pos, bed_state,
+                    );
+                }
+                // Stand up beside the bed, looking at it.
+                let entity = &self.living_entity.entity;
+                let stand_up = crate::block::blocks::bed::BedBlock::find_stand_up_position(
+                    entity.entity_type,
+                    &world,
+                    &bed_pos,
+                    facing,
+                    entity.yaw.load(),
+                )
+                .unwrap_or_else(|| bed_pos.up().to_f64().add_raw(0.0, 0.1, 0.0));
+                let look = bed_pos.to_f64().sub(&stand_up).normalize();
+                let yaw = pumpkin_util::math::wrap_degrees(
+                    (look.z.atan2(look.x) * 180.0 / std::f64::consts::PI - 90.0) as f32,
+                );
+                entity.set_pos(stand_up);
+                entity.set_rotation(yaw, 0.0);
+            }
         }
 
         self.living_entity.entity.set_pose(EntityPose::Standing);
@@ -3441,6 +3468,9 @@ impl Player {
         self.sleeping_since.store(Some(Self::FULL_SLEEP_TICKS));
         self.sleeping_bed_pos.store(None);
         world.update_sleeping_player_list();
+        // Vanilla `ServerPlayer.stopSleepInBed`: the client is moved out of the bed.
+        let entity = &self.living_entity.entity;
+        self.request_teleport(entity.pos.load(), entity.yaw.load(), entity.pitch.load());
     }
 
     #[must_use]
@@ -7224,7 +7254,6 @@ impl Player {
     pub fn handle_killed(&self, death_msg: &TextComponent) {
         self.release_shoulders();
         crate::entity::mob::neutral::tell_neutral_mobs_player_died(self, &self.world());
-        let block_pos = self.position().to_block_pos();
         // Vanilla `ServerPlayer` records the containing (floored) block
         // position on death for the recovery compass.
         *self
@@ -7260,13 +7289,9 @@ impl Player {
                 if stack.is_empty() || prevents_equipment_drop(&stack) {
                     continue;
                 }
-                self.increment_stat(
-                    statistics::StatisticCategory::Dropped,
-                    stack.item.id as i32,
-                    stack.item_count as i32,
-                );
-                self.increment_custom_stat(statistics::CustomStatistic::Drop, 1);
-                self.world().drop_stack(&block_pos, stack);
+                // Vanilla `Inventory.dropAll`: `createItemStackToDrop(stack, true, false)`,
+                // which counts no drop statistics.
+                self.spawn_dropped_item_randomly(stack);
             }
         }
 
@@ -7627,6 +7652,30 @@ impl Player {
         self.increment_custom_stat(statistics::CustomStatistic::Drop, 1);
         self.spawn_dropped_item(item_stack)
             .set_thrower(self.gameprofile.id);
+    }
+
+    /// Vanilla `createItemStackToDrop(stack, true, false)`: from the eyes, in a random
+    /// horizontal direction, as a dying player scatters the inventory.
+    pub fn spawn_dropped_item_randomly(&self, item_stack: ItemStack) -> Arc<ItemEntity> {
+        let item_pos = self.living_entity.entity.pos.load()
+            + Vector3::new(
+                0.0,
+                self.living_entity.entity.get_eye_height() - f64::from(0.3f32),
+                0.0,
+            );
+        let entity = Entity::new(self.world(), item_pos, &EntityType::ITEM);
+        let pow = rand::random::<f32>() * 0.5;
+        let dir = rand::random::<f32>() * std::f32::consts::TAU;
+        let velocity = Vector3::new(
+            f64::from(-dir.sin() * pow),
+            f64::from(0.2f32),
+            f64::from(dir.cos() * pow),
+        );
+        let item_entity = Arc::new(ItemEntity::new_with_velocity(
+            entity, item_stack, velocity, 40,
+        ));
+        self.world().spawn_entity(item_entity.clone());
+        item_entity
     }
 
     /// Vanilla `createItemStackToDrop`: throw the stack from the eyes, without stats.
@@ -10317,10 +10366,16 @@ impl EntityBase for Player {
             .read_nbt(nbt);
     }
 
-    fn get_experience_reward(&self, _killer: Option<&dyn EntityBase>) -> u32 {
-        // vanilla: min(level * 7, 100)
+    /// Vanilla `Player.getBaseExperienceReward` through `LivingEntity.getExperienceReward`:
+    /// `min(level * 7, 100)`, nothing with `keepInventory` or in spectator mode.
+    fn get_experience_reward(&self, killer: Option<&dyn EntityBase>) -> u32 {
+        if self.world().level_info.load().game_rules.keep_inventory || self.is_spectator() {
+            return 0;
+        }
         let level = self.experience_level.load(Ordering::Relaxed);
-        level.saturating_mul(7).clamp(0, 100) as u32
+        let base = level.saturating_mul(7).clamp(0, 100);
+        crate::enchantment::EnchantmentHelper::process_mob_experience(killer, self, base).max(0)
+            as u32
     }
 
     fn tick_in_void(&self, dyn_self: &dyn EntityBase) {

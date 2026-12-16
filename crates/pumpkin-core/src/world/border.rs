@@ -295,11 +295,11 @@ impl Worldborder {
 
     /// Vanilla `WorldBorder.isWithinBounds(AABB)`.
     #[must_use]
+    /// The whole box is inside, both corners checked like vanilla.
     pub fn is_within_bounds_box(&self, bounding_box: &BoundingBox) -> bool {
-        bounding_box.max.x > self.min_x()
-            && bounding_box.min.x < self.max_x()
-            && bounding_box.max.z > self.min_z()
-            && bounding_box.min.z < self.max_z()
+        let inset = f64::from(1.0e-5f32);
+        self.is_within_bounds(bounding_box.min.x, bounding_box.min.z, 0.0)
+            && self.is_within_bounds(bounding_box.max.x - inset, bounding_box.max.z - inset, 0.0)
     }
 
     #[must_use]
@@ -428,6 +428,19 @@ mod tests {
         assert_eq!(border.lerp_time(), 0);
         border.tick();
         assert_eq!(border.max_x(), 40.0);
+    }
+
+    /// Vanilla `WorldBorder.isWithinBounds(AABB)`: a box straddling the edge is outside.
+    #[test]
+    fn a_box_must_be_wholly_inside_the_border() {
+        use pumpkin_util::math::boundingbox::BoundingBox;
+        let border = centered_border(100.0);
+        let inside = BoundingBox::new_array([48.0, 0.0, 0.0], [49.0, 2.0, 1.0]);
+        let straddling = BoundingBox::new_array([49.7, 0.0, 0.0], [50.3, 2.0, 0.6]);
+        let touching = BoundingBox::new_array([49.4, 0.0, 0.0], [50.0, 2.0, 0.6]);
+        assert!(border.is_within_bounds_box(&inside));
+        assert!(!border.is_within_bounds_box(&straddling));
+        assert!(border.is_within_bounds_box(&touching));
     }
 
     #[test]

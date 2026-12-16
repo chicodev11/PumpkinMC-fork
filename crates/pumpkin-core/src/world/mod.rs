@@ -2869,8 +2869,11 @@ impl World {
             };
             level_time.send_time(self);
 
+            // Vanilla `ServerLevel.wakeUpAllPlayers`: only the sleeping ones.
             for player in self.players.load().iter() {
-                player.wake_up();
+                if player.is_sleeping() {
+                    player.wake_up();
+                }
             }
 
             if should_reset_weather {
