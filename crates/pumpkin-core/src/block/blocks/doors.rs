@@ -240,6 +240,19 @@ impl DoorBlock {
 }
 
 impl BlockBehaviour for DoorBlock {
+    /// Vanilla `DoorBlock.onExplosionHit`: a wind charge swings the lower half of a door that
+    /// opens by hand and is not powered.
+    fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
+        let (block, state) = args.world.get_block_and_state_id(args.position);
+        if block != args.block || !can_open_door(block) {
+            return;
+        }
+        let props = DoorProperties::from_state_id(state);
+        if props.half == DoubleBlockHalf::Lower && !props.powered {
+            Self::set_open(args.world, args.position, !props.open, None);
+        }
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let mut door_props = DoorProperties::default(args.block);
         let facing = args.player.living_entity.entity.get_horizontal_facing();

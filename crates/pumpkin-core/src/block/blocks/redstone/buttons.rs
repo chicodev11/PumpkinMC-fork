@@ -48,6 +48,13 @@ fn get_sound(block: &Block, on: bool) -> Sound {
 pub struct ButtonBlock;
 
 impl BlockBehaviour for ButtonBlock {
+    /// Vanilla `ButtonBlock.onExplosionHit`: a wind charge presses an unpressed button.
+    fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
+        if args.world.get_block(args.position) == args.block {
+            Self::press(args.world, args.position, None);
+        }
+    }
+
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
         if Self::press(args.world, args.position, Some(args.player.as_ref())) {
             BlockActionResult::Success

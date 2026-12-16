@@ -7362,6 +7362,13 @@ impl World {
                 cause.map(|player| &**player),
             );
         }
+        crate::block::blocks::beehive::BeehiveBlock::player_will_destroy(
+            self,
+            position,
+            broken_block,
+            broken_block_state,
+            cause,
+        );
         let broken_block_state =
             crate::block::blocks::decorated_pot::DecoratedPotBlock::player_will_destroy(
                 self,

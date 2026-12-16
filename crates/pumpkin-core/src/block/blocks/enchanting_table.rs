@@ -48,38 +48,22 @@ impl BlockBehaviour for EnchantingTableBlock {
         &self,
         args: GetScreenHandlerFactoryArgs<'_>,
     ) -> Option<Box<dyn ScreenHandlerFactory>> {
+        // Vanilla `EnchantingTableBlock.BOOKSHELF_OFFSETS` and `isValidBookShelf`: the ring two
+        // blocks out, each shelf with a transmitter halfway in.
         let mut bookshelf_count = 0;
-
-        for off_z in -1..=1 {
-            for off_x in -1..=1 {
-                if off_z != 0 || off_x != 0 {
-                    for off_y in 0..=1 {
-                        if !Self::is_power_transmitter(
+        for off_y in 0..=1 {
+            for off_x in -2..=2i32 {
+                for off_z in -2..=2i32 {
+                    if off_x.abs() != 2 && off_z.abs() != 2 {
+                        continue;
+                    }
+                    if Self::is_bookshelf(args.world, &args.position.add(off_x, off_y, off_z))
+                        && Self::is_power_transmitter(
                             args.world,
-                            &args.position.add(off_x, off_y, off_z),
-                        ) {
-                            continue;
-                        }
-                        if Self::is_bookshelf(
-                            args.world,
-                            &args.position.add(off_x * 2, off_y, off_z * 2),
-                        ) {
-                            bookshelf_count += 1;
-                        }
-                        if off_x != 0 && off_z != 0 {
-                            if Self::is_bookshelf(
-                                args.world,
-                                &args.position.add(off_x * 2, off_y, off_z),
-                            ) {
-                                bookshelf_count += 1;
-                            }
-                            if Self::is_bookshelf(
-                                args.world,
-                                &args.position.add(off_x, off_y, off_z * 2),
-                            ) {
-                                bookshelf_count += 1;
-                            }
-                        }
+                            &args.position.add(off_x / 2, off_y, off_z / 2),
+                        )
+                    {
+                        bookshelf_count += 1;
                     }
                 }
             }
@@ -106,9 +90,9 @@ impl EnchantingTableBlock {
     }
 
     fn is_power_transmitter(world: &Arc<crate::world::World>, pos: &BlockPos) -> bool {
-        let (block, state) = world.get_block_and_state(pos);
-        block.has_tag(&tag::Block::MINECRAFT_ENCHANTMENT_POWER_TRANSMITTER)
-            && state.get_block_collision_shapes().next().is_none()
+        world
+            .get_block(pos)
+            .has_tag(&tag::Block::MINECRAFT_ENCHANTMENT_POWER_TRANSMITTER)
     }
 }
 

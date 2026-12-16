@@ -1136,6 +1136,55 @@ mod tests {
         assert_eq!(counts, [10, 60]);
     }
 
+    /// Vanilla `onExplosionHit` of levers, trapdoors and fence gates: a wind charge toggles
+    /// them, iron trapdoors stay shut.
+    #[tokio::test]
+    async fn wind_charges_toggle_levers_trapdoors_and_gates()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use pumpkin_data::block_properties::{
+            LeverLikeProperties, OakFenceGateLikeProperties, OakTrapdoorLikeProperties,
+        };
+        use pumpkin_util::math::position::BlockPos;
+        use pumpkin_world::world::BlockFlags;
+
+        let folder = tempfile::tempdir()?;
+        let world = crate::entity::ai::test_support::world(&folder);
+        world.level.loaded_chunks.insert(
+            pumpkin_util::math::vector2::Vector2::new(0, 0),
+            pumpkin_world::chunk::ChunkData::empty_sync(0, 0),
+        );
+        let blocks = [
+            (BlockPos::new(1, 64, 1), &Block::LEVER),
+            (BlockPos::new(3, 64, 1), &Block::OAK_TRAPDOOR),
+            (BlockPos::new(5, 64, 1), &Block::IRON_TRAPDOOR),
+            (BlockPos::new(7, 64, 1), &Block::OAK_FENCE_GATE),
+        ];
+        for (pos, block) in blocks {
+            world.set_block_state(&pos, block.default_state.id, BlockFlags::FORCE_STATE);
+            let pumpkin_block = world
+                .block_registry
+                .get_pumpkin_block(block.id)
+                .ok_or("no block behaviour")?;
+            pumpkin_block.explode(crate::block::ExplodeArgs {
+                world: &world,
+                block,
+                position: &pos,
+                attacker: None,
+            });
+        }
+        let state = |i: usize| world.get_block_state_id(&blocks[i].0);
+        let lever = LeverLikeProperties::from_state_id(state(0)).powered;
+        let oak = OakTrapdoorLikeProperties::from_state_id(state(1)).open;
+        let iron = OakTrapdoorLikeProperties::from_state_id(state(2)).open;
+        let gate = OakFenceGateLikeProperties::from_state_id(state(3)).open;
+        world.level.shutdown().await;
+        assert!(lever);
+        assert!(oak);
+        assert!(!iron);
+        assert!(gate);
+        Ok(())
+    }
+
     #[tokio::test]
     async fn wind_burst_explosion_uses_large_gust_particle_and_immune_block_resistance()
     -> Result<(), Box<dyn std::error::Error>> {

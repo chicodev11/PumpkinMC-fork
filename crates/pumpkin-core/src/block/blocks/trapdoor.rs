@@ -73,6 +73,45 @@ fn get_sound(block: &Block, open: bool) -> Sound {
 pub struct TrapDoorBlock;
 
 impl BlockBehaviour for TrapDoorBlock {
+    /// Vanilla `TrapDoorBlock.onExplosionHit` and `toggle` without a player: a wind charge
+    /// flips a trapdoor that opens by hand and is not powered.
+    fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
+        let (block, state) = args.world.get_block_and_state_id(args.position);
+        if block != args.block || !can_open_trapdoor(block) {
+            return;
+        }
+        let mut props = TrapDoorProperties::from_state_id(state);
+        if props.powered {
+            return;
+        }
+        props.open = !props.open;
+        args.world.set_block_state(
+            args.position,
+            props.to_state_id(block),
+            BlockFlags::NOTIFY_LISTENERS,
+        );
+        if props.waterlogged {
+            args.world.schedule_fluid_tick(
+                &pumpkin_data::fluid::Fluid::WATER,
+                *args.position,
+                pumpkin_data::fluid::Fluid::WATER.flow.tick_delay,
+                pumpkin_world::tick::TickPriority::Normal,
+            );
+        }
+        args.world.play_block_sound(
+            get_sound(block, props.open),
+            SoundCategory::Blocks,
+            *args.position,
+        );
+        let game_event = if props.open {
+            pumpkin_data::game_event::GameEvent::BlockOpen
+        } else {
+            pumpkin_data::game_event::GameEvent::BlockClose
+        };
+        args.world
+            .emit_game_event(game_event.name(), args.position.to_centered_f64());
+    }
+
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
         {
             if !can_open_trapdoor(args.block) {

@@ -3,13 +3,13 @@ use std::sync::Arc;
 
 use crate::inventory::Inventory;
 use pumpkin_data::Enchantment;
-use pumpkin_data::data_component_impl::EnchantableImpl;
+use pumpkin_data::data_component_impl::{EnchantableImpl, StoredEnchantmentsImpl};
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::screen::WindowType;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::statistic::{CustomStatistic, StatisticCategory};
-use pumpkin_data::tag::{Enchantment as EnchantmentTag, Taggable};
+use pumpkin_data::tag::Enchantment as EnchantmentTag;
 use pumpkin_util::random::{RandomImpl, legacy_rand::LegacyRand};
 
 use crate::{
@@ -116,7 +116,8 @@ impl EnchantingTableScreenHandler {
 
                 for i in 0..3 {
                     let level = self.calculate_level_requirement(&mut random, i);
-                    self.level_requirements[i] = level;
+                    // Vanilla `EnchantmentMenu.slotsChanged`: a cost below the slot number is none.
+                    self.level_requirements[i] = if level < i as i32 + 1 { 0 } else { level };
                 }
 
                 for i in 0..3 {
@@ -177,91 +178,89 @@ impl EnchantingTableScreenHandler {
         LegacyRand::from_seed(self.enchantment_seed.wrapping_add(slot as i32) as u64)
     }
 
+    /// Vanilla `EnchantmentMenu.getEnchantmentList` with `EnchantmentHelper.selectEnchantment`:
+    /// the enchantments of `in_enchanting_table` in tag order, a book loses one of several.
     fn get_enchantment_list(
         random: &mut LegacyRand,
         item: &ItemStack,
         level: i32,
     ) -> Vec<(&'static Enchantment, i32)> {
-        let enchantability = item
+        let Some(enchantability) = item
             .get_data_component::<EnchantableImpl>()
-            .map_or(0, |e| e.value);
-        let mut enchant_level = level
+            .map(|e| e.value)
+        else {
+            return Vec::new();
+        };
+        let mut cost = level
             + 1
             + random.next_bounded_i32(enchantability / 4 + 1)
             + random.next_bounded_i32(enchantability / 4 + 1);
-        let bonus = (random.next_f32() + random.next_f32() - 1.0) * 0.15;
-        enchant_level = (enchant_level as f32 * (1.0 + bonus)).round() as i32;
-        enchant_level = enchant_level.max(1);
+        let span = (random.next_f32() + random.next_f32() - 1.0) * 0.15;
+        let cost_f = cost as f32;
+        cost = ((cost_f + cost_f * span).round() as i32).max(1);
 
-        let mut available = Vec::new();
-        for enchant in Enchantment::all() {
-            if enchant.has_tag(&EnchantmentTag::MINECRAFT_IN_ENCHANTING_TABLE)
-                && enchant.can_enchant(item.item)
+        // Vanilla `EnchantmentHelper.getAvailableEnchantmentResults`.
+        let is_book = item.item == &Item::BOOK;
+        let mut available: Vec<(&'static Enchantment, i32)> = Vec::new();
+        for name in EnchantmentTag::MINECRAFT_IN_ENCHANTING_TABLE.values() {
+            let Some(enchant) = Enchantment::from_name(name) else {
+                continue;
+            };
+            if !is_book && (!enchant.can_enchant(item.item) || !enchant.is_primary_item(item.item))
             {
-                for l in (1..=enchant.max_level).rev() {
-                    if enchant_level >= enchant.min_cost.calculate(l)
-                        && enchant_level <= enchant.max_cost.calculate(l)
-                    {
-                        available.push((*enchant, l));
-                        break;
-                    }
-                }
+                continue;
             }
-        }
-
-        if available.is_empty() {
-            return Vec::new();
-        }
-
-        let total_weight: i32 = available.iter().map(|(e, _)| e.weight).sum();
-        if total_weight <= 0 {
-            return Vec::new();
-        }
-
-        let mut weight = random.next_bounded_i32(total_weight);
-        let mut selected = None;
-        for (e, l) in &available {
-            weight -= e.weight;
-            if weight < 0 {
-                selected = Some((*e, *l));
-                break;
+            for l in (1..=enchant.max_level).rev() {
+                if cost >= enchant.min_cost.calculate(l) && cost <= enchant.max_cost.calculate(l) {
+                    available.push((enchant, l));
+                    break;
+                }
             }
         }
 
         let mut result = Vec::new();
-        if let Some(s) = selected {
-            result.push(s);
-
-            // Add more?
-            let mut current_level = enchant_level;
-            while random.next_bounded_i32(50) <= (current_level + 1) / 2 {
-                available.retain(|(e, _)| {
-                    for (se, _) in &result {
-                        if !e.are_compatible(se) {
-                            return false;
-                        }
-                    }
-                    true
-                });
-
-                if available.is_empty() {
-                    break;
-                }
-
-                let total_weight: i32 = available.iter().map(|(e, _)| e.weight).sum();
-                let mut weight = random.next_bounded_i32(total_weight);
-                for (e, l) in &available {
-                    weight -= e.weight;
-                    if weight < 0 {
-                        result.push((*e, *l));
-                        break;
-                    }
-                }
-                current_level /= 2;
+        if available.is_empty() {
+            return result;
+        }
+        if let Some(picked) = Self::weighted_pick(random, &available) {
+            result.push(picked);
+        }
+        while random.next_bounded_i32(50) <= cost {
+            if let Some((last, _)) = result.last().copied() {
+                available.retain(|(e, _)| last.are_compatible(e));
             }
+            if available.is_empty() {
+                break;
+            }
+            if let Some(picked) = Self::weighted_pick(random, &available) {
+                result.push(picked);
+            }
+            cost /= 2;
         }
 
+        if is_book && result.len() > 1 {
+            result.remove(random.next_bounded_i32(result.len() as i32) as usize);
+        }
         result
+    }
+
+    /// Vanilla `WeightedRandom.getRandomItem`.
+    fn weighted_pick(
+        random: &mut LegacyRand,
+        list: &[(&'static Enchantment, i32)],
+    ) -> Option<(&'static Enchantment, i32)> {
+        let total: i32 = list.iter().map(|(e, _)| e.weight).sum();
+        if total <= 0 {
+            return None;
+        }
+        let mut selection = random.next_bounded_i32(total);
+        for &(e, l) in list {
+            selection -= e.weight;
+            if selection < 0 {
+                return Some((e, l));
+            }
+        }
+        None
     }
 
     fn send_property_updates(&self) {
@@ -334,7 +333,7 @@ impl ScreenHandler for EnchantingTableScreenHandler {
         }
 
         let level_req = self.level_requirements[id as usize];
-        if player.experience_level() < level_req && !player.is_creative() {
+        if level_req <= 0 || player.experience_level() < level_req && !player.is_creative() {
             return false;
         }
 
@@ -369,14 +368,24 @@ impl ScreenHandler for EnchantingTableScreenHandler {
             return false;
         }
 
+        // Vanilla `Player.onEnchantmentPerformed` takes the levels in creative too; only the
+        // lapis is kept (`ItemStack.consume`).
+        player.add_experience_levels(-(id + 1));
         if !player.is_creative() {
-            player.add_experience_levels(-(id + 1));
             lapis_stack.decrement(lapis_cost);
             self.inventory.set_stack(1, lapis_stack);
         }
 
-        for (enchant, level) in enchantments {
-            item_stack.add_enchantment(enchant, level as u16);
+        if item_stack.item == &Item::BOOK {
+            // Vanilla `transmuteCopy(Items.ENCHANTED_BOOK)`: the enchantments are stored.
+            item_stack = item_stack.transmute_copy(&Item::ENCHANTED_BOOK, item_stack.item_count);
+            item_stack.set_data_component(StoredEnchantmentsImpl {
+                enchantment: std::borrow::Cow::Owned(enchantments),
+            });
+        } else {
+            for (enchant, level) in enchantments {
+                item_stack.add_enchantment(enchant, level as u16);
+            }
         }
         let enchanted = item_stack.clone();
         self.inventory.set_stack(0, item_stack);
@@ -464,10 +473,39 @@ impl ScreenHandler for EnchantingTableScreenHandler {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pumpkin_data::tag::Taggable;
 
     #[test]
     fn lapis_slot_only_accepts_lapis_lazuli() {
         assert!(is_lapis(&ItemStack::new(1, &Item::LAPIS_LAZULI)));
         assert!(!is_lapis(&ItemStack::new(1, &Item::DIRT)));
+    }
+
+    #[test]
+    fn books_get_table_enchantments() {
+        let book = ItemStack::new(1, &Item::BOOK);
+        let mut any = false;
+        for seed in 0..64u64 {
+            let mut random = LegacyRand::from_seed(seed);
+            let list = EnchantingTableScreenHandler::get_enchantment_list(&mut random, &book, 30);
+            for (enchantment, _) in &list {
+                assert!(enchantment.has_tag(&EnchantmentTag::MINECRAFT_IN_ENCHANTING_TABLE));
+            }
+            any |= !list.is_empty();
+        }
+        assert!(any);
+    }
+
+    #[test]
+    fn swords_only_get_primary_enchantments() {
+        let sword = ItemStack::new(1, &Item::DIAMOND_SWORD);
+        for seed in 0..64u64 {
+            let mut random = LegacyRand::from_seed(seed);
+            for (enchantment, _) in
+                EnchantingTableScreenHandler::get_enchantment_list(&mut random, &sword, 30)
+            {
+                assert!(enchantment.is_primary_item(sword.item));
+            }
+        }
     }
 }

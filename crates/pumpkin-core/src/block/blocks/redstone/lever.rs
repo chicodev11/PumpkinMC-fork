@@ -36,6 +36,13 @@ fn play_lever_sound(world: &Arc<World>, block_pos: &BlockPos, powered: bool) {
 pub struct LeverBlock;
 
 impl BlockBehaviour for LeverBlock {
+    /// Vanilla `LeverBlock.onExplosionHit`: a wind charge flips the lever.
+    fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
+        if args.world.get_block(args.position) == args.block {
+            Self::pull(args.world, args.position);
+        }
+    }
+
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
         Self::pull(args.world, args.position);
         BlockActionResult::Success

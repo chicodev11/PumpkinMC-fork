@@ -86,6 +86,37 @@ pub fn toggle_fence_gate(
 pub struct FenceGateBlock;
 
 impl BlockBehaviour for FenceGateBlock {
+    /// Vanilla `FenceGateBlock.onExplosionHit`: a wind charge swings an unpowered gate without
+    /// turning it.
+    fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
+        let (block, state) = args.world.get_block_and_state_id(args.position);
+        if block != args.block {
+            return;
+        }
+        let mut props = FenceGateProperties::from_state_id(state);
+        if props.powered {
+            return;
+        }
+        props.open = !props.open;
+        args.world.set_block_state(
+            args.position,
+            props.to_state_id(block),
+            BlockFlags::NOTIFY_ALL,
+        );
+        args.world.play_block_sound(
+            get_sound(block, props.open),
+            SoundCategory::Blocks,
+            *args.position,
+        );
+        let game_event = if props.open {
+            pumpkin_data::game_event::GameEvent::BlockOpen
+        } else {
+            pumpkin_data::game_event::GameEvent::BlockClose
+        };
+        args.world
+            .emit_game_event(game_event.name(), args.position.to_centered_f64());
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let mut fence_gate_props = FenceGateProperties::default(args.block);
         fence_gate_props.facing = args.player.get_entity().get_horizontal_facing();

@@ -960,6 +960,98 @@ pub fn cause_fall_damage(
     true
 }
 
+/// Vanilla `AbstractHorse.getDismountLocationForPassenger`: beside the horse on the rider's
+/// main hand side, else the other side, else where the horse stands.
+pub fn horse_dismount_location(mob: &dyn Mob, passenger: &dyn EntityBase) -> Vector3<f64> {
+    use crate::entity::dismount_helper::{
+        block_floor_height, can_dismount_to, is_block_floor_valid,
+    };
+    use pumpkin_data::entity::EntityPose;
+
+    let entity = mob.get_entity();
+    let world = entity.world.load();
+    let pos = entity.pos.load();
+    let bounding_box = entity.bounding_box.load();
+    let passenger_entity = passenger.get_entity();
+    let right_handed = passenger.get_player().map_or_else(
+        || {
+            passenger
+                .get_mob()
+                .is_none_or(|rider| !rider.get_mob_entity().is_left_handed())
+        },
+        |player| player.config.load().main_hand != pumpkin_util::Hand::Left,
+    );
+    let width = f64::from(entity.width());
+    let passenger_width = f64::from(passenger_entity.width());
+    let yaw = entity.yaw.load();
+
+    // Vanilla `Entity.getCollisionHorizontalEscapeVector`.
+    let escape = |degrees: f32| {
+        let distance = (width + passenger_width + f64::from(1.0E-5f32)) / 2.0;
+        let radians = degrees * (std::f32::consts::PI / 180.0);
+        let x = -pumpkin_util::math::sin(radians);
+        let z = pumpkin_util::math::cos(radians);
+        let scale = x.abs().max(z.abs());
+        (
+            f64::from(x) * distance / f64::from(scale),
+            f64::from(z) * distance / f64::from(scale),
+        )
+    };
+    let poses: &[EntityPose] = if passenger.get_player().is_some() {
+        &[
+            EntityPose::Standing,
+            EntityPose::Crouching,
+            EntityPose::Swimming,
+        ]
+    } else {
+        &[EntityPose::Standing]
+    };
+
+    // Vanilla `AbstractHorse.getDismountLocationInDirection`.
+    let in_direction = |(dx, dz): (f64, f64)| -> Option<Vector3<f64>> {
+        let target_x = pos.x + dx;
+        let target_z = pos.z + dz;
+        let jump_limit = bounding_box.max.y + 0.75;
+        for &pose in poses {
+            let mut block =
+                BlockPos::floored_v(Vector3::new(target_x, bounding_box.min.y, target_z));
+            loop {
+                let floor = block_floor_height(&world, &block);
+                if f64::from(block.0.y) + floor > jump_limit {
+                    break;
+                }
+                if is_block_floor_valid(floor) {
+                    let location = Vector3::new(target_x, f64::from(block.0.y) + floor, target_z);
+                    let aabb = pumpkin_util::math::boundingbox::BoundingBox::new_from_pos(
+                        location.x,
+                        location.y,
+                        location.z,
+                        &passenger_entity.get_dimensions(pose),
+                    );
+                    if can_dismount_to(&world, &aabb) {
+                        passenger_entity.set_pose(pose);
+                        return Some(location);
+                    }
+                }
+                block = block.up();
+                if f64::from(block.0.y) >= jump_limit {
+                    break;
+                }
+            }
+        }
+        None
+    };
+
+    let (main, off) = if right_handed {
+        (yaw + 90.0, yaw - 90.0)
+    } else {
+        (yaw - 90.0, yaw + 90.0)
+    };
+    in_direction(escape(main))
+        .or_else(|| in_direction(escape(off)))
+        .unwrap_or(pos)
+}
+
 /// One Bedrock `UpdateEquip` slot that takes any data value of `item`.
 #[must_use]
 pub fn bedrock_equip_slot_nbt(item: &str, slot_number: i32) -> NbtCompound {
@@ -1292,6 +1384,15 @@ macro_rules! abstract_horse_mob_hooks {
     (@shared) => {
         fn get_mob_entity(&self) -> &$crate::entity::mob::MobEntity {
             &self.mob_entity
+        }
+
+        fn mob_custom_dismount_location(
+            &self,
+            passenger: &dyn $crate::entity::EntityBase,
+        ) -> Option<pumpkin_util::math::vector3::Vector3<f64>> {
+            Some($crate::entity::passive::abstract_horse::horse_dismount_location(
+                self, passenger,
+            ))
         }
 
         fn on_climbable(&self) -> bool {

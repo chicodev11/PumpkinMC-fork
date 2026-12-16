@@ -125,6 +125,13 @@ impl WallMountedBlock for BellBlock {
 }
 
 impl BlockBehaviour for BellBlock {
+    /// Vanilla `BellBlock.onExplosionHit`: a wind charge rings the bell toward its facing.
+    fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
+        if args.world.get_block(args.position) == args.block {
+            ring_bell(*args.position, args.world, None, None);
+        }
+    }
+
     /// Vanilla `BaseEntityBlock.triggerEvent` -> `BellBlockEntity.triggerEvent`.
     fn on_synced_block_event(&self, args: OnSyncedBlockEventArgs<'_>) -> bool {
         if args.r#type != BellBlockEntity::RING_EVENT {

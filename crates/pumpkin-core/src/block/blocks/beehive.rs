@@ -186,6 +186,51 @@ impl BeehiveBlock {
     }
 }
 
+impl BeehiveBlock {
+    /// Vanilla `BeehiveBlock.playerWillDestroy`: a creative break of a hive holding bees or
+    /// honey drops the hive with both.
+    pub fn player_will_destroy(
+        world: &Arc<World>,
+        position: &BlockPos,
+        broken_block: &Block,
+        state: &'static pumpkin_data::BlockState,
+        cause: Option<&Arc<crate::entity::player::Player>>,
+    ) {
+        use pumpkin_data::tag::Taggable;
+        if !broken_block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_BEEHIVES)
+            || !cause
+                .is_some_and(|player| player.gamemode.load() == pumpkin_util::GameMode::Creative)
+            || !world.level_info.load().game_rules.block_drops
+        {
+            return;
+        }
+        let Some(entity) = world.get_block_entity(position) else {
+            return;
+        };
+        let Some(hive) = entity.as_any().downcast_ref::<BeehiveBlockEntity>() else {
+            return;
+        };
+        let honey_level = BeeNestLikeProperties::from_state_id(state.id).honey_level;
+        if hive.is_empty() && honey_level == 0 {
+            return;
+        }
+        let mut stack =
+            ItemStack::new(1, Item::from_id(broken_block.item_id).unwrap_or(&Item::AIR));
+        entity.collect_item_components(&mut stack);
+        stack.set_data_component(pumpkin_data::data_component_impl::BlockStateImpl {
+            properties: std::borrow::Cow::Owned(vec![(
+                std::borrow::Cow::Borrowed("honey_level"),
+                std::borrow::Cow::Owned(honey_level.to_string()),
+            )]),
+        });
+        let item_entity = Arc::new(ItemEntity::new(
+            Entity::new(world.clone(), position.to_f64(), &EntityType::ITEM),
+            stack,
+        ));
+        world.spawn_entity(item_entity);
+    }
+}
+
 impl BlockBehaviour for BeehiveBlock {
     fn placed(&self, args: PlacedArgs<'_>) {
         args.world

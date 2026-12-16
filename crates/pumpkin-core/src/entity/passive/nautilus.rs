@@ -10,12 +10,8 @@ use pumpkin_data::entity::EntityType;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::zombie_nautilus_variant::ZombieNautilusVariant;
 use pumpkin_data::{
-    data_component_impl::EquipmentSlot,
-    effect::StatusEffect,
-    entity::EntityStatus,
-    item_stack::ItemStack,
-    potion::Effect,
-    sound::{Sound, SoundCategory},
+    data_component_impl::EquipmentSlot, effect::StatusEffect, entity::EntityStatus,
+    item_stack::ItemStack, potion::Effect, sound::Sound,
 };
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::bedrock::server::ActorEventID;
@@ -292,8 +288,15 @@ impl Animal for NautilusEntity {
         self.make_sound(self.get_eat_sound());
     }
 
+    /// Vanilla `AbstractNautilus.isFood`: wild adults only take the taming items.
     fn is_food(&self, item_stack: &ItemStack) -> bool {
-        item_stack.item.has_tag(&tag::Item::MINECRAFT_NAUTILUS_FOOD)
+        if !self.is_tame() && !self.is_baby_nautilus() {
+            item_stack
+                .item
+                .has_tag(&tag::Item::MINECRAFT_NAUTILUS_TAMING_ITEMS)
+        } else {
+            item_stack.item.has_tag(&tag::Item::MINECRAFT_NAUTILUS_FOOD)
+        }
     }
 }
 
@@ -617,14 +620,9 @@ impl Mob for NautilusEntity {
     }
 
     fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
-        interact_abstract_nautilus(
-            self,
-            player,
-            item_stack,
-            self.is_tame(),
-            |owner| self.set_tame(true, Some(owner)),
-            || self.get_eat_sound(),
-        )
+        interact_abstract_nautilus(self, player, item_stack, self.is_tame(), |owner| {
+            self.set_tame(true, Some(owner))
+        })
     }
 
     fn can_use_slot(&self, slot: &EquipmentSlot) -> bool {
@@ -692,20 +690,33 @@ pub(super) fn tick_abstract_nautilus(
     // The bubbles of `spawnBubbles` are made by the client.
 }
 
+/// Vanilla `AbstractNautilus.mobInteract`.
 pub(super) fn interact_abstract_nautilus<M: Animal>(
     mob: &M,
     player: &Arc<Player>,
     item_stack: &mut ItemStack,
     is_tame: bool,
     on_tamed: impl FnOnce(Uuid),
-    eat_sound: impl FnOnce() -> Sound,
 ) -> bool {
     use pumpkin_data::tag::{self, Taggable};
 
     let mob_entity = mob.get_mob_entity();
     let entity = &mob_entity.living_entity.entity;
 
-    let consume_nautilus_food = |item_stack: &mut ItemStack| {
+    if mob
+        .as_ageable()
+        .is_some_and(crate::entity::ageable::AgeableMob::is_baby)
+    {
+        return mob.animal_interact(player, item_stack);
+    }
+
+    if is_tame && player.get_entity().is_sneaking() {
+        open_nautilus_inventory(mob, player);
+        return true;
+    }
+
+    // Vanilla `AbstractNautilus.usePlayerItem`: bucketed fish leave a water bucket.
+    let use_player_item = |item_stack: &mut ItemStack| {
         if item_stack
             .item
             .has_tag(&tag::Item::MINECRAFT_NAUTILUS_BUCKET_FOOD)
@@ -720,65 +731,117 @@ pub(super) fn interact_abstract_nautilus<M: Animal>(
         }
     };
 
-    if !is_tame && mob.is_food(item_stack) {
-        consume_nautilus_food(item_stack);
-        let world = entity.world.load();
-        if rand::random::<u32>().is_multiple_of(3) && mob.approve_taming(player) {
-            on_tamed(player.gameprofile.id);
-            mob_entity
-                .navigator
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .stop();
-            world.send_entity_status(
-                entity,
-                EntityStatus::TamingSucceeded,
-                ActorEventID::TamingSucceeded,
-            );
-        } else {
-            world.send_entity_status(
-                entity,
-                EntityStatus::TamingFailed,
-                ActorEventID::TamingFailed,
-            );
-        }
-        world.play_sound(eat_sound(), SoundCategory::Neutral, &entity.pos.load());
-        return true;
-    }
-
-    if !item_stack.is_empty()
-        && mob.is_food(item_stack)
-        && mob_entity.living_entity.health.load() < mob_entity.living_entity.get_max_health()
-    {
-        let heal = item_stack
-            .get_data_component::<pumpkin_data::data_component_impl::FoodImpl>()
-            .map_or(1.0, |food| 2.0 * food.nutrition as f32);
-        consume_nautilus_food(item_stack);
-        mob_entity.living_entity.heal(heal);
-        entity
-            .world
-            .load()
-            .play_sound(eat_sound(), SoundCategory::Neutral, &entity.pos.load());
-        return true;
-    }
-
-    if is_tame && !player.get_entity().is_sneaking() {
-        if equip_on_target(mob, player, item_stack) {
+    if !item_stack.is_empty() {
+        // Vanilla `AbstractNautilus.tryToTame`.
+        if !is_tame && mob.is_food(item_stack) {
+            use_player_item(item_stack);
+            let world = entity.world.load();
+            if rand::random::<u32>().is_multiple_of(3) && mob.approve_taming(player) {
+                on_tamed(player.gameprofile.id);
+                mob_entity
+                    .navigator
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .stop();
+                world.send_entity_status(
+                    entity,
+                    EntityStatus::TamingSucceeded,
+                    ActorEventID::TamingSucceeded,
+                );
+            } else {
+                world.send_entity_status(
+                    entity,
+                    EntityStatus::TamingFailed,
+                    ActorEventID::TamingFailed,
+                );
+            }
+            mob.play_eating_sound();
             return true;
         }
 
-        if !mob.is_food(item_stack) {
-            let world = player.world();
-            if let Some(vehicle) = world.get_entity_by_id(entity.entity_id)
-                && let Some(passenger) = world.get_player_by_id(player.entity_id())
-            {
-                entity.add_passenger(vehicle, passenger as Arc<dyn EntityBase>);
-                return true;
-            }
+        // Vanilla `TamableAnimal.feed(player, hand, stack, 2.0F, 1.0F)` behind `canHealNaturally`.
+        let health = mob_entity.living_entity.health.load();
+        if mob.is_food(item_stack)
+            && health > 0.0
+            && health < mob_entity.living_entity.get_max_health()
+        {
+            let heal = item_stack
+                .get_data_component::<pumpkin_data::data_component_impl::FoodImpl>()
+                .map_or(1.0, |food| 2.0 * food.nutrition as f32);
+            use_player_item(item_stack);
+            mob_entity.living_entity.heal(heal);
+            mob.play_eating_sound();
+            return true;
+        }
+
+        if equip_on_target(mob, player, item_stack) {
+            return true;
+        }
+    }
+
+    if is_tame && !player.get_entity().is_sneaking() && !mob.is_food(item_stack) {
+        let world = player.world();
+        if let Some(vehicle) = world.get_entity_by_id(entity.entity_id)
+            && let Some(passenger) = world.get_player_by_id(player.entity_id())
+        {
+            entity.add_passenger(vehicle, passenger as Arc<dyn EntityBase>);
+            return true;
         }
     }
 
     mob.animal_interact(player, item_stack)
+}
+
+/// Vanilla `AbstractNautilus.openCustomInventoryScreen` and `ServerPlayer.openNautilusInventory`:
+/// a saddle slot and a body armor slot, no storage.
+fn open_nautilus_inventory<M: Animal>(mob: &M, player: &Arc<Player>) {
+    use crate::entity::mob::equipment::EquipmentSlotContainer;
+    use crate::entity::passive::abstract_horse::bedrock_equip_slot_nbt;
+    use pumpkin_inventory::inventory::SimpleInventory;
+    use pumpkin_inventory::mount_screen_handler::MountScreenHandler;
+
+    let entity = mob.get_entity();
+    if (entity.has_passengers() && !entity.has_passenger(player.entity_id())) || !mob.is_tamed() {
+        return;
+    }
+    let Some(mount) = entity.world.load().get_entity_by_id(entity.entity_id) else {
+        return;
+    };
+    let mount = Arc::downgrade(&mount);
+    player.open_mount_screen(
+        0,
+        entity.entity_id,
+        MountScreenHandler::SLOT_SADDLE,
+        bedrock_equip_slot_nbt("minecraft:saddle", 0),
+        |sync_id, player_inventory| {
+            let mut handler = MountScreenHandler::new(
+                sync_id,
+                player_inventory,
+                Arc::new(SimpleInventory::new(0)),
+                Arc::new(EquipmentSlotContainer::new(
+                    mount.clone(),
+                    EquipmentSlot::SADDLE,
+                )),
+                Arc::new(EquipmentSlotContainer::new(
+                    mount.clone(),
+                    EquipmentSlot::BODY,
+                )),
+                0,
+            );
+            handler.bedrock_equip_slot = Some(MountScreenHandler::SLOT_SADDLE);
+            // Vanilla `AbstractMountInventoryMenu.stillValid`.
+            handler.validity_check = Some(Box::new(move |player| {
+                let Some(player) = player.as_any().downcast_ref::<Player>() else {
+                    return false;
+                };
+                mount.upgrade().is_some_and(|mount| {
+                    mount.get_entity().is_alive()
+                        && player.can_interact_with_entity(mount.as_ref(), 4.0)
+                })
+            }));
+            Arc::new(Mutex::new(handler))
+        },
+    );
 }
 
 pub(super) fn nautilus_can_use_slot(mob: &dyn Mob, slot: &EquipmentSlot) -> bool {
