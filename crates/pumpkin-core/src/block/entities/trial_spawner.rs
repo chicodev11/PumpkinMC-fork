@@ -108,7 +108,7 @@ impl PlayerDetector {
                             return None;
                         }
                         let mut eye = ent.pos.load();
-                        eye.y += f64::from(ent.get_eye_height());
+                        eye.y += ent.get_eye_height();
                         sees(eye).then_some(ent.entity_uuid)
                     })
                     .collect()
