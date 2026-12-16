@@ -105,3 +105,43 @@ pub(super) async fn test_sponge_absorbs_water(helper: GameTestHelper) -> GameTes
     helper.succeed();
     Ok(())
 }
+
+/// Vanilla `SpongeBlock.removeWaterBreadthFirstSearch`: waterlogged blocks lose their water and
+/// seagrass breaks; both count as absorbed water.
+pub(super) async fn test_sponge_drains_waterlogged_blocks_and_seagrass(
+    helper: GameTestHelper,
+) -> GameTestResult<()> {
+    build_stone_floor(&helper, 5, 5).await?;
+
+    let seagrass_pos = BlockPos::new(1, 1, 2);
+    let slab_pos = BlockPos::new(3, 1, 2);
+    let sponge_pos = BlockPos::new(2, 1, 2);
+
+    helper
+        .set_block_default(&seagrass_pos, &Block::SEAGRASS)
+        .await?;
+    let waterlogged_slab = Block::OAK_SLAB
+        .set_waterlogged(Block::OAK_SLAB.default_state.id, true)
+        .ok_or_else(|| helper.fail("oak slabs can be waterlogged"))?;
+    helper.set_block(&slab_pos, waterlogged_slab).await?;
+
+    helper
+        .set_block_default(&sponge_pos, &Block::SPONGE)
+        .await?;
+
+    helper
+        .assert_block_present(&sponge_pos, &Block::WET_SPONGE)
+        .await?;
+    helper.assert_block_present(&seagrass_pos, &Block::AIR).await?;
+    helper
+        .assert_block_present(&slab_pos, &Block::OAK_SLAB)
+        .await?;
+    let slab = helper.block_state_id(&slab_pos).await;
+    helper.assert_true(
+        !Block::OAK_SLAB.is_waterlogged(slab),
+        "Expected the sponge to drain the waterlogged slab",
+    )?;
+
+    helper.succeed();
+    Ok(())
+}
