@@ -22,7 +22,7 @@ use crate::entity::{
         control::smooth_swimming_move_control::SmoothSwimmingMoveControl,
         pathfinder::{Navigator, node::PathType},
     },
-    mob::{Mob, MobEntity, magma_cube::MagmaCubeEntity, slime::SlimeEntity},
+    mob::{Mob, MobEntity, slime::SlimeEntity},
     passive::animal::Animal,
     player::Player,
 };
@@ -46,13 +46,7 @@ pub fn can_eat(entity: &dyn EntityBase) -> bool {
     let cube_size = entity
         .cast_any()
         .downcast_ref::<SlimeEntity>()
-        .map(SlimeEntity::get_size)
-        .or_else(|| {
-            entity
-                .cast_any()
-                .downcast_ref::<MagmaCubeEntity>()
-                .map(|cube| cube.slime.get_size())
-        });
+        .map(SlimeEntity::get_size);
     if cube_size.is_some_and(|size| size != 1) {
         return false;
     }

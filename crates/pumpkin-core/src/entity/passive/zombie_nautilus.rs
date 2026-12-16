@@ -36,7 +36,7 @@ use crate::{
             animal::Animal,
             nautilus::{
                 interact_abstract_nautilus, nautilus_can_use_slot, nautilus_equip_sound,
-                tick_abstract_nautilus,
+                start_dash_cooldown, tick_abstract_nautilus,
             },
             tamable::{TamableAnimal, TamableData},
         },
@@ -94,7 +94,10 @@ impl ZombieNautilusEntity {
     }
 
     pub fn set_dashing(&self, dashing: bool) {
-        self.is_dashing.store(dashing, Ordering::Relaxed);
+        let changed = self.is_dashing.swap(dashing, Ordering::Relaxed) != dashing;
+        if changed {
+            start_dash_cooldown(&self.mob_entity, &self.dash_cooldown);
+        }
         self.mob_entity
             .living_entity
             .entity
@@ -362,13 +365,24 @@ impl Mob for ZombieNautilusEntity {
         }
     }
 
+    fn can_riding_jump(&self) -> bool {
+        self.is_saddled()
+    }
+
+    fn handle_start_riding_jump(&self, _jump_scale: i32) {
+        self.make_sound(self.get_dash_sound());
+        self.get_entity()
+            .emit_own_game_event(self, pumpkin_data::game_event::GameEvent::EntityAction);
+        self.set_dashing(true);
+    }
+
     fn mob_tick(&self, _caller: &dyn EntityBase) {
         tick_abstract_nautilus(
             &self.mob_entity,
             &self.dash_cooldown,
             self.is_dashing(),
             |dashing| self.set_dashing(dashing),
-            || self.get_dash_ready_sound(),
+            || self.make_sound(self.get_dash_ready_sound()),
         );
     }
 

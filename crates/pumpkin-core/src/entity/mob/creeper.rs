@@ -6,8 +6,10 @@ use std::sync::{
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::{
     entity::EntityType,
+    game_event::GameEvent,
     item::Item,
     sound::{Sound, SoundCategory},
+    tag::{self, Taggable},
 };
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::codec::var_int::VarInt;
@@ -303,6 +305,7 @@ impl Mob for CreeperEntity {
                 1.0,
                 0.5,
             );
+            entity.emit_own_game_event(self, GameEvent::PrimeFuse);
         }
 
         let fuse_time = self.fuse_time.load(Ordering::Relaxed);
@@ -316,7 +319,10 @@ impl Mob for CreeperEntity {
     }
 
     fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
-        if item_stack.item.id != Item::FLINT_AND_STEEL.id {
+        if !item_stack
+            .item
+            .has_tag(&tag::Item::MINECRAFT_CREEPER_IGNITERS)
+        {
             return false;
         }
 
@@ -324,8 +330,13 @@ impl Mob for CreeperEntity {
         let world = entity.world.load();
         let pos = entity.pos.load();
 
+        let sound = if item_stack.item == &Item::FIRE_CHARGE {
+            Sound::ItemFirechargeUse
+        } else {
+            Sound::ItemFlintandsteelUse
+        };
         world.play_sound_fine(
-            Sound::ItemFlintandsteelUse,
+            sound,
             SoundCategory::Hostile,
             &pos,
             1.0,
@@ -353,8 +364,10 @@ impl Mob for CreeperEntity {
             entity.set_synced_data(pumpkin_data::tracked_data::creeper::IS_IGNITED, ignited);
         }
 
-        if player.gamemode.load() != pumpkin_util::GameMode::Creative {
-            let _ = item_stack.damage_item(1);
+        if item_stack.is_damageable() {
+            let _ = player.damage_item_stack(item_stack, 1);
+        } else {
+            item_stack.decrement_unless_creative(player.gamemode.load(), 1);
         }
 
         true

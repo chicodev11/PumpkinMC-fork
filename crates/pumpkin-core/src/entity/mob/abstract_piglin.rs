@@ -1,4 +1,9 @@
+use pumpkin_data::effect::StatusEffect;
+use pumpkin_data::entity::EntityType;
+use pumpkin_data::potion::Effect;
+
 use crate::entity::mob::Mob;
+use crate::entity::mob::conversion::{ConversionParams, convert_to};
 use crate::world::World;
 
 pub const CONVERSION_TIME: i32 = 300;
@@ -11,6 +16,26 @@ pub enum PiglinArmPose {
     AdmiringItem,
     Dancing,
     Default,
+}
+
+/// Vanilla `AbstractPiglin.finishConversion`.
+pub fn convert_to_zombified(piglin: &dyn Mob) {
+    convert_to(
+        piglin,
+        &EntityType::ZOMBIFIED_PIGLIN,
+        ConversionParams::single(true, true),
+        |zombified| {
+            zombified.get_mob_entity().living_entity.add_effect(Effect {
+                effect_type: &StatusEffect::NAUSEA,
+                duration: 200,
+                amplifier: 0,
+                ambient: false,
+                show_particles: true,
+                show_icon: true,
+                blend: false,
+            });
+        },
+    );
 }
 
 pub trait AbstractPiglin: Mob {

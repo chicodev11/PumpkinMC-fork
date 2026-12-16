@@ -14,7 +14,6 @@ use pumpkin_data::{
     effect::StatusEffect,
     entity::EntityStatus,
     item_stack::ItemStack,
-    particle::Particle,
     potion::Effect,
     sound::{Sound, SoundCategory},
 };
@@ -22,7 +21,6 @@ use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::bedrock::server::ActorEventID;
 use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::math::vector3::Vector3;
 
 use crate::entity::{
     Entity, EntityBase,
@@ -112,7 +110,10 @@ impl NautilusEntity {
     }
 
     pub fn set_dashing(&self, dashing: bool) {
-        self.is_dashing.store(dashing, Ordering::Relaxed);
+        let changed = self.is_dashing.swap(dashing, Ordering::Relaxed) != dashing;
+        if changed {
+            start_dash_cooldown(&self.mob_entity, &self.dash_cooldown);
+        }
         self.mob_entity
             .living_entity
             .entity
@@ -594,13 +595,24 @@ impl Mob for NautilusEntity {
         );
     }
 
+    fn can_riding_jump(&self) -> bool {
+        self.is_saddled()
+    }
+
+    fn handle_start_riding_jump(&self, _jump_scale: i32) {
+        self.make_sound(self.get_dash_sound());
+        self.get_entity()
+            .emit_own_game_event(self, pumpkin_data::game_event::GameEvent::EntityAction);
+        self.set_dashing(true);
+    }
+
     fn mob_tick(&self, _caller: &dyn EntityBase) {
         tick_abstract_nautilus(
             &self.mob_entity,
             &self.dash_cooldown,
             self.is_dashing(),
             |dashing| self.set_dashing(dashing),
-            || self.get_dash_ready_sound(),
+            || self.make_sound(self.get_dash_ready_sound()),
         );
     }
 
@@ -624,12 +636,21 @@ impl Mob for NautilusEntity {
     }
 }
 
+/// Any change of the synced dash flag after the first tick starts the cooldown if it is idle
+/// (vanilla `AbstractNautilus.onSyncedDataUpdated`).
+pub(super) fn start_dash_cooldown(mob_entity: &MobEntity, dash_cooldown: &AtomicI32) {
+    let tick_count = &mob_entity.living_entity.entity.tick_count;
+    if tick_count.load(Ordering::Relaxed) > 0 {
+        let _ = dash_cooldown.compare_exchange(0, 40, Ordering::Relaxed, Ordering::Relaxed);
+    }
+}
+
 pub(super) fn tick_abstract_nautilus(
     mob_entity: &MobEntity,
     dash_cooldown: &AtomicI32,
     is_dashing: bool,
     set_dashing: impl FnOnce(bool),
-    dash_ready_sound: impl FnOnce() -> Sound,
+    play_dash_ready_sound: impl FnOnce(),
 ) {
     let entity = &mob_entity.living_entity.entity;
 
@@ -665,30 +686,10 @@ pub(super) fn tick_abstract_nautilus(
         let next = cooldown - 1;
         dash_cooldown.store(next, Ordering::Relaxed);
         if next == 0 {
-            entity.world.load().play_sound(
-                dash_ready_sound(),
-                SoundCategory::Neutral,
-                &entity.pos.load(),
-            );
+            play_dash_ready_sound();
         }
     }
-
-    if entity.touching_water.load(Ordering::Relaxed) {
-        let velo = entity.velocity.load();
-        let speed = velo.length();
-        let prob = (speed * 2.0).clamp(0.15, 1.0);
-        if rand::random::<f64>() < prob {
-            let world = entity.world.load();
-            let pos = entity.pos.load();
-            world.spawn_particle(
-                pos + Vector3::new(0.0, 0.25, 0.0),
-                Vector3::new(0.4, 0.4, 0.4),
-                0.5,
-                2,
-                Particle::Bubble,
-            );
-        }
-    }
+    // The bubbles of `spawnBubbles` are made by the client.
 }
 
 pub(super) fn interact_abstract_nautilus<M: Animal>(

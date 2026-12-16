@@ -77,7 +77,6 @@ pub mod guardian;
 pub mod hoglin;
 pub mod hoglin_ai;
 pub mod illusioner;
-pub mod magma_cube;
 pub mod metadata;
 pub mod neutral;
 pub mod patrol;
@@ -2381,6 +2380,12 @@ pub trait Mob: EntityBase + Send + Sync {
         0.04
     }
 
+    /// The upward speed a jump in nothing but lava sets, instead of adding
+    /// [`Self::fluid_jump_velocity`].
+    fn lava_jump_velocity(&self) -> Option<f64> {
+        None
+    }
+
     fn tick_jump_control(&self, jump: bool) {
         self.get_mob_entity()
             .living_entity
@@ -2821,6 +2826,19 @@ pub trait Mob: EntityBase + Send + Sync {
         &self,
     ) -> Option<&dyn crate::entity::passive::abstract_horse::AbstractHorse> {
         None
+    }
+
+    /// Vanilla `PlayerRideableJumping.canJump`.
+    fn can_riding_jump(&self) -> bool {
+        self.as_abstract_horse()
+            .is_some_and(|horse| horse.can_jump())
+    }
+
+    /// Vanilla `PlayerRideableJumping.handleStartJump`.
+    fn handle_start_riding_jump(&self, jump_scale: i32) {
+        if let Some(horse) = self.as_abstract_horse() {
+            horse.handle_start_jump(jump_scale);
+        }
     }
 
     /// How much this mob likes standing on `pos`, used to rank stroll candidates.

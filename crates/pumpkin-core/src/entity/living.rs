@@ -2416,16 +2416,20 @@ impl LivingEntity {
                 touching.load(SeqCst) && height.load() > threshold
             };
 
-            if in_fluid(&self.entity.touching_water, &self.entity.water_height)
-                || in_fluid(&self.entity.touching_lava, &self.entity.lava_height)
-            {
+            let in_water = in_fluid(&self.entity.touching_water, &self.entity.water_height);
+            if in_water || in_fluid(&self.entity.touching_lava, &self.entity.lava_height) {
                 // Swim upward
 
                 let mut velo = self.entity.velocity.load();
+                let mob = caller.get_mob();
 
-                velo.y += caller
-                    .get_mob()
-                    .map_or(0.04, crate::entity::mob::Mob::fluid_jump_velocity);
+                if !in_water
+                    && let Some(speed) = mob.and_then(crate::entity::mob::Mob::lava_jump_velocity)
+                {
+                    velo.y = speed;
+                } else {
+                    velo.y += mob.map_or(0.04, crate::entity::mob::Mob::fluid_jump_velocity);
+                }
 
                 self.entity.velocity.store(velo);
             } else if on_ground && self.jumping_cooldown.load(SeqCst) == 0 {

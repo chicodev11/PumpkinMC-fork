@@ -1,7 +1,8 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Weak};
 
 use pumpkin_data::attributes::Attributes;
+use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::sound::Sound;
 use pumpkin_nbt::compound::NbtCompound;
@@ -10,19 +11,21 @@ use pumpkin_util::math::boundingbox::EntityDimensions;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 
+use crate::enchantment::EnchantmentHelper;
 use crate::entity::ai::behavior::hunting::{self, Hunt};
 use crate::entity::ai::target_match::TargetMatch;
 use crate::entity::custom_sound::CustomSound;
 use crate::entity::{
     Entity, EntityBase,
-    ai::goal::Goal,
+    ai::goal::{Goal, to_goal_ticks},
     mob::{
-        Mob, MobEntity,
+        Mob, MobEntity, conversion,
         cube_mob::{
             CubeMob, CubeMobData, CubeMobFloatGoal, CubeMobKeepOnJumpingGoal, CubeMobMoveControl,
             CubeMobRandomDirectionGoal,
         },
-        spawn::EntitySpawnReason,
+        equipment::RegionalDifficulty,
+        spawn::{EntitySpawnReason, SpawnGroupData},
     },
 };
 use crate::world::World;
@@ -37,10 +40,10 @@ const SLIME_HUNTS: &[Hunt] = &[
     Hunt::new(3, TargetMatch::Type(&EntityType::IRON_GOLEM), true),
 ];
 
+/// A slime or a magma cube.
 pub struct SlimeEntity {
     entity: Arc<MobEntity>,
     cube: CubeMobData,
-    has_split: AtomicBool,
 }
 
 impl SlimeEntity {
@@ -49,7 +52,6 @@ impl SlimeEntity {
         let slime = Self {
             entity: Arc::new(mob_entity),
             cube: CubeMobData::default(),
-            has_split: AtomicBool::new(false),
         };
         let mob_arc = Arc::new(slime);
         let weak = {
@@ -76,18 +78,23 @@ impl SlimeEntity {
             hunting::apply(target_selector, &mob_arc.entity, SLIME_HUNTS);
         };
 
-        mob_arc.randomize_size();
+        mob_arc.set_size(1, true);
 
         mob_arc
     }
 
-    pub fn randomize_size(&self) {
-        let mut size_scale = rand::random_range(0..3);
-        if size_scale < 2 && rand::random_range(0.0..1.0) < 0.5 {
+    fn is_magma(&self) -> bool {
+        self.get_entity().entity_type == &EntityType::MAGMA_CUBE
+    }
+
+    /// Vanilla `AbstractCubeMob.setSpawnSize`.
+    fn set_spawn_size(&self, special_multiplier: f32) {
+        let mut rng = self.get_random();
+        let mut size_scale = rng.random_range(0..3);
+        if size_scale < 2 && rng.random::<f32>() < 0.5 * special_multiplier {
             size_scale += 1;
         }
-        let size = 1 << size_scale;
-        self.set_size(size, true);
+        self.set_size(1 << size_scale, true);
     }
 
     pub fn set_size(&self, size: i32, update_health: bool) {
@@ -115,6 +122,12 @@ impl SlimeEntity {
                 damage.base_value = actual_size as f64;
                 damage.dirty.store(true, Ordering::Relaxed);
             }
+            if self.is_magma()
+                && let Some(armor) = attributes.get_mut(&Attributes::ARMOR.id)
+            {
+                armor.base_value = f64::from(size * 3);
+                armor.dirty.store(true, Ordering::Relaxed);
+            }
         }
 
         if update_health {
@@ -139,19 +152,44 @@ impl SlimeEntity {
         }
     }
 
-    /// Vanilla `AbstractCubeMob.dealDamage`: touching isn't enough, the player must be in
-    /// melee range and in sight. Sight is checked fresh, not through the sensing cache, which
-    /// `NoAI` cubes never clear.
-    pub fn deal_damage(&self, player: &crate::entity::player::Player) {
-        if self.entity.is_in_attack_range(player)
-            && self.get_entity().has_line_of_sight(player.get_entity())
-            && self.entity.try_attack(self, player)
+    /// Vanilla `AbstractCubeMob.canDealDamage`; even tiny magma cubes hurt.
+    fn can_deal_damage(&self) -> bool {
+        (self.is_magma() || !self.is_tiny()) && !self.entity.is_no_ai()
+    }
+
+    /// Vanilla `AbstractCubeMob.dealDamage`: touching isn't enough, the target must be in
+    /// melee range and in sight.
+    fn deal_damage(&self, target: &dyn EntityBase) {
+        let entity = self.get_entity();
+        if !entity.is_alive()
+            || !(self as &dyn EntityBase).do_teams_allow_damage(target)
+            || !self.entity.is_in_attack_range(target)
+            || !entity.has_line_of_sight(target.get_entity())
         {
-            // Vanilla `AbstractCubeMob.dealDamage`: the attack sound after a hit.
-            let mut rng = rand::rng();
-            let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
+            return;
+        }
+        let living = &self.entity.living_entity;
+        let damage = living.get_attribute_value(&Attributes::ATTACK_DAMAGE) as f32
+            + if self.is_magma() { 2.0 } else { 0.0 };
+        if target.damage_with_context(
+            target,
+            damage,
+            DamageType::MOB_ATTACK,
+            None,
+            Some(self),
+            Some(self),
+        ) {
+            let pitch = {
+                let mut rng = self.get_random();
+                (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0)
+            };
             self.play_entity_sound(Sound::EntitySlimeAttack, 1.0, pitch);
-            self.on_attack(player);
+            EnchantmentHelper::do_post_attack_effects(
+                target,
+                Some(self),
+                self,
+                DamageType::MOB_ATTACK,
+            );
         }
     }
 
@@ -219,9 +257,9 @@ impl CubeMob for SlimeEntity {
         &self.cube
     }
 
-    /// Vanilla `Slime.getJumpSound` / `MagmaCube.getJumpSound` (a magma cube wraps a slime).
+    /// Vanilla `Slime.getJumpSound` / `MagmaCube.getJumpSound`.
     fn get_jump_sound(&self) -> Sound {
-        let magma = self.get_entity().entity_type == &EntityType::MAGMA_CUBE;
+        let magma = self.is_magma();
         match (magma, self.is_tiny()) {
             // `MagmaCube.getJumpSound` has no small variant.
             (true, _) => Sound::EntityMagmaCubeJump,
@@ -232,7 +270,7 @@ impl CubeMob for SlimeEntity {
 
     /// Vanilla `Slime.getSquishSound` / `MagmaCube.getSquishSound`.
     fn get_squish_sound(&self) -> Sound {
-        let magma = self.get_entity().entity_type == &EntityType::MAGMA_CUBE;
+        let magma = self.is_magma();
         match (magma, self.is_tiny()) {
             (true, true) => Sound::EntityMagmaCubeSquishSmall,
             (true, false) => Sound::EntityMagmaCubeSquish,
@@ -240,23 +278,29 @@ impl CubeMob for SlimeEntity {
             (false, false) => Sound::EntitySlimeSquish,
         }
     }
+
+    fn get_jump_delay(&self) -> i32 {
+        let delay = self.get_random().random_range(10..30);
+        if self.is_magma() { delay * 4 } else { delay }
+    }
 }
 
 impl CustomSound for SlimeEntity {
     fn death_sound(&self) -> Option<Sound> {
-        let size = self.get_size();
-        Some(if size == 1 {
-            Sound::EntitySlimeDeathSmall
-        } else {
-            Sound::EntitySlimeDeath
+        Some(match (self.is_magma(), self.is_tiny()) {
+            (true, true) => Sound::EntityMagmaCubeDeathSmall,
+            (true, false) => Sound::EntityMagmaCubeDeath,
+            (false, true) => Sound::EntitySlimeDeathSmall,
+            (false, false) => Sound::EntitySlimeDeath,
         })
     }
+
     fn hurt_sound(&self) -> Option<Sound> {
-        let size = self.get_size();
-        Some(if size == 1 {
-            Sound::EntitySlimeHurtSmall
-        } else {
-            Sound::EntitySlimeHurt
+        Some(match (self.is_magma(), self.is_tiny()) {
+            (true, true) => Sound::EntityMagmaCubeHurtSmall,
+            (true, false) => Sound::EntityMagmaCubeHurt,
+            (false, true) => Sound::EntitySlimeHurtSmall,
+            (false, false) => Sound::EntitySlimeHurt,
         })
     }
 }
@@ -318,68 +362,84 @@ impl Mob for SlimeEntity {
     }
 
     fn mob_player_collision(&self, player: &Arc<crate::entity::player::Player>) {
-        if !self.is_tiny() {
-            self.deal_damage(player);
+        if self.can_deal_damage() {
+            self.deal_damage(player.as_ref());
         }
     }
 
-    fn post_tick(&self) {
-        if self.entity.living_entity.dead.load(Ordering::Relaxed)
-            && self.get_size() > 1
-            && self
-                .has_split
-                .compare_exchange(false, true, Ordering::Relaxed, Ordering::Relaxed)
-                .is_ok()
-        {
-            let size = self.get_size();
-            let world = self.entity.living_entity.entity.world.load();
-            let pos = self.entity.living_entity.entity.pos.load();
-            let half_size = size / 2;
-            let count = 2 + rand::random_range(0..3);
-            // Bukkit `SlimeSplitEvent`: plugins may cancel the split or change the count.
-            let mut event = crate::plugin::api::events::entity::slime_split::SlimeSplitEvent {
-                entity_id: self.entity.living_entity.entity.entity_id,
-                count,
-                cancelled: false,
-            };
-            if world.fire_plugin_event(&mut event) {
-                return;
-            }
-            let count = event.count.max(0);
+    fn do_push(&self, entity: &Arc<dyn EntityBase>) {
+        if entity.get_entity().entity_type == &EntityType::IRON_GOLEM && self.can_deal_damage() {
+            self.deal_damage(entity.as_ref());
+        }
+    }
 
-            let width = self
-                .entity
-                .living_entity
-                .entity
-                .entity_dimension
-                .load()
-                .width;
-            let xz_offset = width / 4.0;
+    fn finalize_spawn(
+        &self,
+        world: &Arc<World>,
+        _reason: EntitySpawnReason,
+        group_data: Option<SpawnGroupData>,
+    ) -> Option<SpawnGroupData> {
+        let data = self.finalize_spawn_super(group_data);
+        let difficulty = RegionalDifficulty::at(world, self.get_entity().pos.load());
+        self.set_spawn_size(difficulty.special_multiplier);
+        data
+    }
 
-            for i in 0..count {
-                let xd = ((i % 2) as f32 - 0.5) * xz_offset;
-                let zd = ((i / 2) as f32 - 0.5) * xz_offset;
+    /// Vanilla `AbstractCubeMob.jumpFromGround`: straight up, whatever the speed was.
+    fn on_jump_from_ground(&self) {
+        let living = &self.entity.living_entity;
+        let boost = if self.is_magma() {
+            f64::from(self.get_size()) * 0.1
+        } else {
+            0.0
+        };
+        let mut velocity = living.entity.velocity.load();
+        velocity.y = living.get_jump_velocity(1.0) + boost;
+        living.entity.velocity.store(velocity);
+        living.entity.velocity_dirty.store(true, Ordering::SeqCst);
+    }
 
-                let new_pos = pumpkin_util::math::vector3::Vector3::new(
-                    pos.x + xd as f64,
+    fn lava_jump_velocity(&self) -> Option<f64> {
+        self.is_magma()
+            .then(|| f64::from(self.get_size()).mul_add(0.05, 0.22))
+    }
+
+    /// Vanilla `AbstractCubeMob.remove`: a dead cube splits when its body disappears.
+    fn on_removed(&self) {
+        let living = &self.entity.living_entity;
+        let entity = &living.entity;
+        let size = self.get_size();
+        if size <= 1 || living.health.load() > 0.0 {
+            return;
+        }
+        // Bukkit `SlimeSplitEvent`: plugins may cancel the split or change the count.
+        let mut event = crate::plugin::api::events::entity::slime_split::SlimeSplitEvent {
+            entity_id: entity.entity_id,
+            count: 2 + self.get_random().random_range(0..3),
+            cancelled: false,
+        };
+        if entity.world.load_full().fire_plugin_event(&mut event) {
+            return;
+        }
+        let pos = entity.pos.load();
+        let xz_offset = entity.entity_dimension.load().width / 2.0;
+        for i in 0..event.count.max(0) {
+            let xd = ((i % 2) as f32 - 0.5) * xz_offset;
+            let zd = ((i / 2) as f32 - 0.5) * xz_offset;
+            let yaw = self.get_random().random_range(0.0..360.0);
+            conversion::split_on_death(self, entity.entity_type, |child| {
+                let Some(child) = child.cast_any().downcast_ref::<Self>() else {
+                    return;
+                };
+                child.set_size(size / 2, true);
+                let child_entity = child.get_entity();
+                child_entity.set_pos(Vector3::new(
+                    pos.x + f64::from(xd),
                     pos.y + 0.5,
-                    pos.z + zd as f64,
-                );
-                let new_entity = Entity::new(
-                    world.clone(),
-                    new_pos,
-                    self.entity.living_entity.entity.entity_type,
-                );
-                let slime_like = Self::new(new_entity);
-                slime_like.set_size(half_size, true);
-                slime_like
-                    .entity
-                    .living_entity
-                    .entity
-                    .yaw
-                    .store(rand::random_range(0.0..360.0));
-                world.spawn_entity_non_save(slime_like as Arc<dyn EntityBase>);
-            }
+                    pos.z + f64::from(zd),
+                ));
+                child_entity.set_rotation(yaw, 0.0);
+            });
         }
     }
 }
@@ -405,6 +465,9 @@ impl Goal for SlimeAttackGoal {
         let Some(target) = mob.get_mob_entity().get_target() else {
             return false;
         };
+        if !mob.can_attack(target.as_ref()) {
+            return false;
+        }
         let entity = &mob.get_mob_entity().living_entity.entity;
         !entity
             .world
@@ -420,31 +483,32 @@ impl Goal for SlimeAttackGoal {
     }
 
     fn start(&mut self, _mob: &dyn Mob) {
-        self.grow_tired_timer = 300;
+        self.grow_tired_timer = to_goal_ticks(300);
     }
 
     fn should_continue(&mut self, mob: &dyn Mob) -> bool {
-        mob.get_mob_entity().get_target().is_some() && self.grow_tired_timer > 0
+        if !mob
+            .get_mob_entity()
+            .get_target()
+            .is_some_and(|target| mob.can_attack(target.as_ref()))
+        {
+            return false;
+        }
+        self.grow_tired_timer -= 1;
+        self.grow_tired_timer > 0
     }
 
     fn tick(&mut self, _mob: &dyn Mob) {
         let Some(slime) = self.slime.upgrade() else {
             return;
         };
-        self.grow_tired_timer -= 1;
         if let Some(target) = slime.entity.get_target() {
-            let pos = target.get_entity().pos.load();
-            let my_pos = slime.entity.living_entity.entity.pos.load();
-            let dx = pos.x - my_pos.x;
-            let dz = pos.z - my_pos.z;
-            // Vanilla `lookAt`: yaw = atan2(dz, dx) - 90°, i.e. -atan2(dx, dz).
-            let yaw = (-dx.atan2(dz)).to_degrees() as f32;
-            slime.cube_data().target_yaw.store(yaw);
+            slime.entity.look_at_entity(target.as_ref(), 10.0, 10.0);
         }
-        slime
-            .cube_data()
-            .is_aggressive
-            .store(true, Ordering::Relaxed);
+        let data = slime.cube_data();
+        data.target_yaw.store(slime.get_entity().yaw.load());
+        data.is_aggressive
+            .store(slime.can_deal_damage(), Ordering::Relaxed);
     }
 
     fn should_run_every_tick(&self) -> bool {

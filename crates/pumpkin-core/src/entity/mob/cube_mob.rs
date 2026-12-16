@@ -3,12 +3,13 @@ use std::sync::{Arc, Weak};
 
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::attributes::Attributes;
+use pumpkin_data::effect::StatusEffect;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_util::math::vector3::Vector3;
 
 use crate::entity::{
     ai::control::{Control, MoveControlTrait, move_control::MoveControl},
-    ai::goal::Goal,
+    ai::goal::{Goal, to_goal_ticks},
     mob::Mob,
 };
 
@@ -290,10 +291,11 @@ impl Goal for CubeMobRandomDirectionGoal {
             return false;
         };
         let entity = cube.get_entity();
-        cube.get_mob_entity().get_target().is_none()
+        let mob = cube.get_mob_entity();
+        mob.get_target().is_none()
             && (entity.on_ground.load(Ordering::Relaxed)
-                || entity.touching_water.load(Ordering::Relaxed)
-                || entity.touching_lava.load(Ordering::Relaxed))
+                || entity.is_in_liquid()
+                || mob.living_entity.has_effect(&StatusEffect::LEVITATION))
     }
 
     fn tick(&mut self, _mob: &dyn Mob) {
@@ -302,8 +304,8 @@ impl Goal for CubeMobRandomDirectionGoal {
         };
         self.next_randomize_time -= 1;
         if self.next_randomize_time <= 0 {
-            self.next_randomize_time = rand::random_range(40..100);
-            let degrees: f32 = rand::random_range(0.0..360.0);
+            self.next_randomize_time = to_goal_ticks(rand::random_range(40..100));
+            let degrees = rand::random_range(0..360) as f32;
             // Paper `SlimeChangeDirectionEvent`
             let entity = cube.get_entity();
             match entity.world.load().entity_event(entity.entity_id, |slime| {

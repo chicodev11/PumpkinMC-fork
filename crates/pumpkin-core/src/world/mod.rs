@@ -5409,9 +5409,9 @@ impl World {
         };
 
         // Get respawn position and dimension
-        let (position, yaw, pitch, respawn_dimension) = if let Some(respawn) =
-            player.calculate_respawn_point().await
-        {
+        let calculated = player.calculate_respawn_point().await;
+        let own_respawn_point = calculated.is_some();
+        let (position, yaw, pitch, respawn_dimension) = if let Some(respawn) = calculated {
             (
                 respawn.position,
                 respawn.yaw,
@@ -5666,6 +5666,31 @@ impl World {
 
         // Send teleport packet after at least the center chunk was delivered
         player.request_teleport(position, yaw, pitch);
+
+        // Vanilla `PlayerList.respawn`: only the player hears the anchor lose its charge.
+        let respawn_point = player
+            .respawn_point
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if !alive
+            && own_respawn_point
+            && let Some(respawn_point) = respawn_point
+            && let Some(server) = server.as_ref()
+            && server
+                .get_world_from_dimension(&respawn_point.dimension)
+                .get_block(&respawn_point.position)
+                == &Block::RESPAWN_ANCHOR
+        {
+            player.play_sound(
+                Sound::BlockRespawnAnchorDeplete as u16,
+                SoundCategory::Blocks,
+                &respawn_point.position.0.to_f64(),
+                1.0,
+                1.0,
+                rand::random(),
+            );
+        }
 
         target_world.refresh_java_player_for_bedrock(player).await;
 
