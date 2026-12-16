@@ -93,17 +93,15 @@ impl BlockEntity for LecternBlockEntity {
         if book.is_empty() {
             return;
         }
-        let offset = pumpkin_data::HorizontalFacingExt::to_block_direction(&props.facing).to_offset();
+        let offset =
+            pumpkin_data::HorizontalFacingExt::to_block_direction(&props.facing).to_offset();
         let pos = pumpkin_util::math::vector3::Vector3::new(
             f64::from(position.0.x) + 0.5 + f64::from(0.25f32 * offset.x as f32),
             f64::from(position.0.y) + 1.0,
             f64::from(position.0.z) + 0.5 + f64::from(0.25f32 * offset.z as f32),
         );
-        let entity = crate::entity::Entity::new(
-            world.clone(),
-            pos,
-            &pumpkin_data::entity::EntityType::ITEM,
-        );
+        let entity =
+            crate::entity::Entity::new(world.clone(), pos, &pumpkin_data::entity::EntityType::ITEM);
         if !world.fire_item_spawn_event(&entity, &book) {
             return;
         }

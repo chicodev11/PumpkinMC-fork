@@ -452,8 +452,9 @@ macro_rules! impl_inventory_for_cooking {
             fn on_stack_set(&self, slot: usize, is_same_item: bool, stack: &ItemStack) {
                 if slot == 0 && !is_same_item {
                     // Vanilla `getTotalCookTime(level, entity)`: 200 without a recipe.
-                    let total = pumpkin_inventory::cooking::find_cooking_recipe(stack, $recipe_kind)
-                        .map_or(200, |recipe| self.total_cook_time(&recipe));
+                    let total =
+                        pumpkin_inventory::cooking::find_cooking_recipe(stack, $recipe_kind)
+                            .map_or(200, |recipe| self.total_cook_time(&recipe));
                     self.set_cooking_total_time(total);
                     self.set_cooking_time_spent(0);
                 }
@@ -754,6 +755,26 @@ macro_rules! impl_block_entity_for_cooking {
 
                 self.write_inventory_nbt(nbt, true);
                 self.metadata.write_nbt(nbt);
+            }
+
+            /// Vanilla `AbstractFurnaceBlockEntity.preRemoveSideEffects`: the contents drop and
+            /// the experience stored from smelting pops out as orbs at the block's centre.
+            fn on_block_replaced_with_state(
+                self: std::sync::Arc<Self>,
+                world: &std::sync::Arc<$crate::world::World>,
+                position: &BlockPos,
+                _old_state: pumpkin_data::BlockStateId,
+            ) {
+                let xp = self.extract_experience_from_recipes();
+                let inventory: std::sync::Arc<dyn pumpkin_inventory::Inventory> = self;
+                world.scatter_inventory(position, &inventory);
+                if xp > 0 {
+                    $crate::entity::experience_orb::ExperienceOrbEntity::spawn(
+                        world,
+                        position.to_centered_f64(),
+                        xp as u32,
+                    );
+                }
             }
 
             fn apply_item_components(&self, stack: &ItemStack) {
