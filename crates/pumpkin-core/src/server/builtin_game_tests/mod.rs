@@ -84,6 +84,7 @@ const BUILTIN_TEST_IDS: &[&str] = &[
     "pumpkin:snow_golem_snow_trail_support",
     "pumpkin:iron_golem_pattern_spawns",
     "pumpkin:wither_pattern_spawns",
+    "pumpkin:wither_pattern_spawns_lying_flat",
     "pumpkin:item_entities_merge",
     "pumpkin:zombie_pathfinds_to_villager",
     // redstone_wire_and_power (14)
@@ -561,6 +562,13 @@ pub fn ensure_builtin_game_tests_registered() {
             20,
             0,
             golems::test_wither_pattern_spawns,
+        );
+        register_function_test(
+            "pumpkin:wither_pattern_spawns_lying_flat",
+            "pumpkin:empty_5x5x5",
+            20,
+            0,
+            golems::test_wither_pattern_spawns_lying_flat,
         );
         register_function_test(
             "pumpkin:item_entities_merge",

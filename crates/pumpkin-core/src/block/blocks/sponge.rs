@@ -29,7 +29,9 @@ impl SpongeBlock {
 
     fn absorb_action(world: &crate::world::World, pos: &BlockPos) -> Option<Absorb> {
         let (block, state) = world.get_block_and_state(pos);
-        if pumpkin_data::fluid::Fluid::of_block_state(state.id) != &pumpkin_data::fluid::Fluid::WATER {
+        if pumpkin_data::fluid::Fluid::of_block_state(state.id)
+            != &pumpkin_data::fluid::Fluid::WATER
+        {
             return None;
         }
         if block == &Block::WATER || block == &Block::BUBBLE_COLUMN {
@@ -104,7 +106,13 @@ impl SpongeBlock {
                         position: Some(pos.to_f64()),
                         ..Default::default()
                     };
-                    crate::block::drop_loot(world, Block::from_state_id(state.id), &pos, true, &params);
+                    crate::block::drop_loot(
+                        world,
+                        Block::from_state_id(state.id),
+                        &pos,
+                        true,
+                        &params,
+                    );
                     world.set_block_state(&pos, BlockStateId::AIR, BlockFlags::NOTIFY_ALL);
                 }
             }

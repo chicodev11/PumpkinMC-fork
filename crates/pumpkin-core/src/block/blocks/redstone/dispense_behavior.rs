@@ -43,7 +43,7 @@ use crate::block::blocks::carved_pumpkin::can_spawn_golem;
 use crate::block::blocks::fire::FireBlockBase;
 use crate::block::blocks::fire::fire::FireBlock;
 use crate::block::blocks::tnt::TNTBlock;
-use crate::block::blocks::wither_skull::find_wither_pattern;
+use crate::block::blocks::wither_skull::{can_spawn_wither, check_spawn as check_wither_spawn};
 use crate::block::entities::beehive::{BeeRelease, BeehiveBlockEntity};
 use crate::block::entities::hopper::get_container_at;
 use crate::block::registry::{BlockRegistry, can_replace_with_other_block};
@@ -1482,9 +1482,7 @@ fn spawn_wither_from_wither_skeleton_skull(
     item: &mut ItemStack,
 ) -> DispenseResult {
     let target = ctx.target();
-    if !ctx.world.get_block_state(&target).is_air()
-        || find_wither_pattern(ctx.world, &target).is_none()
-    {
+    if !ctx.world.get_block_state(&target).is_air() || !can_spawn_wither(ctx.world, &target) {
         return DispenseResult::Failure;
     }
     let mut props = SkeletonSkullLikeProperties::default(&Block::WITHER_SKELETON_SKULL);
@@ -1496,6 +1494,8 @@ fn spawn_wither_from_wither_skeleton_skull(
         BlockFlags::NOTIFY_ALL,
     );
     ctx.game_event(GameEvent::BlockPlace, &target);
+    // Vanilla `WitherSkullBlock.checkSpawn` after placing it.
+    check_wither_spawn(ctx.world, &target);
     item.decrement(1);
     DispenseResult::Success
 }

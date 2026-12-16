@@ -33,13 +33,19 @@ pub struct GolemPattern {
 }
 
 impl GolemPattern {
-    fn block_pos(&self, right: i32, down: i32) -> BlockPos {
+    /// Vanilla `BlockPatternMatch.getForwards`.
+    pub(crate) const fn forwards(&self) -> BlockDirection {
+        self.forwards
+    }
+
+    /// Vanilla `BlockPatternMatch.getBlock(right, down, 0)`.
+    pub(crate) fn block_pos(&self, right: i32, down: i32) -> BlockPos {
         let up = self.up.to_offset();
         let right_vector = self.forwards.to_offset().cross(&up);
         self.origin.offset(up * -down + right_vector * right)
     }
 
-    fn cells(&self) -> impl Iterator<Item = BlockPos> + '_ {
+    pub(crate) fn cells(&self) -> impl Iterator<Item = BlockPos> + '_ {
         let width = self.rows[0].len() as i32;
         (0..width).flat_map(move |x| (0..self.rows.len() as i32).map(move |y| self.block_pos(x, y)))
     }
@@ -66,6 +72,18 @@ fn find_pattern(
     entity_type: &'static EntityType,
     rows: &'static [&'static str],
 ) -> Option<GolemPattern> {
+    find_block_pattern(origin, rows, |cell, pos| {
+        cell_matches(cell, world, pos, entity_type)
+    })
+}
+
+/// Vanilla `BlockPattern.find` for a one-deep pattern: every corner from `origin` up to the
+/// pattern's size in +x, +y, +z, in all 24 orientations, first match wins.
+pub(crate) fn find_block_pattern(
+    origin: &BlockPos,
+    rows: &'static [&'static str],
+    cell_matches: impl Fn(u8, &BlockPos) -> bool,
+) -> Option<GolemPattern> {
     let dist = rows.len().max(rows[0].len()) as i32;
     for z in 0..dist {
         for y in 0..dist {
@@ -84,12 +102,7 @@ fn find_pattern(
                         };
                         let matched = rows.iter().enumerate().all(|(down, row)| {
                             row.bytes().enumerate().all(|(right, cell)| {
-                                cell_matches(
-                                    cell,
-                                    world,
-                                    &pattern.block_pos(right as i32, down as i32),
-                                    entity_type,
-                                )
+                                cell_matches(cell, &pattern.block_pos(right as i32, down as i32))
                             })
                         });
                         if matched {

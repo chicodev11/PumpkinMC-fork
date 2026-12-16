@@ -174,3 +174,43 @@ pub(super) async fn test_wither_pattern_spawns(helper: GameTestHelper) -> GameTe
     helper.succeed();
     Ok(())
 }
+
+/// Vanilla `BlockPattern.find` matches the wither in every orientation, here lying flat.
+pub(super) async fn test_wither_pattern_spawns_lying_flat(
+    helper: GameTestHelper,
+) -> GameTestResult<()> {
+    build_stone_floor(&helper, 5, 5).await?;
+
+    let base_pos = BlockPos::new(2, 1, 1);
+    let mid_pos = BlockPos::new(2, 1, 2);
+    let left_arm = BlockPos::new(1, 1, 2);
+    let right_arm = BlockPos::new(3, 1, 2);
+    let left_skull = BlockPos::new(1, 1, 3);
+    let right_skull = BlockPos::new(3, 1, 3);
+    let center_skull = BlockPos::new(2, 1, 3);
+
+    for pos in [base_pos, mid_pos, left_arm, right_arm] {
+        helper.set_block_default(&pos, &Block::SOUL_SAND).await?;
+    }
+    for pos in [left_skull, right_skull, center_skull] {
+        helper
+            .set_block_default(&pos, &Block::WITHER_SKELETON_SKULL)
+            .await?;
+    }
+
+    for pos in [
+        base_pos,
+        mid_pos,
+        left_arm,
+        right_arm,
+        left_skull,
+        right_skull,
+        center_skull,
+    ] {
+        helper.assert_block_present(&pos, &Block::AIR).await?;
+    }
+    helper.assert_entity_present("minecraft:wither").await?;
+
+    helper.succeed();
+    Ok(())
+}

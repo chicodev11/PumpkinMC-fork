@@ -132,7 +132,9 @@ pub(super) async fn test_sponge_drains_waterlogged_blocks_and_seagrass(
     helper
         .assert_block_present(&sponge_pos, &Block::WET_SPONGE)
         .await?;
-    helper.assert_block_present(&seagrass_pos, &Block::AIR).await?;
+    helper
+        .assert_block_present(&seagrass_pos, &Block::AIR)
+        .await?;
     helper
         .assert_block_present(&slab_pos, &Block::OAK_SLAB)
         .await?;
