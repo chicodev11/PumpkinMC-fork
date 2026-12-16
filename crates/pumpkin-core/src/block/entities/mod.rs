@@ -184,6 +184,17 @@ pub trait BlockEntity: Any + Send + Sync {
         }
     }
 
+    /// Vanilla `BlockEntity.preRemoveSideEffects(pos, state)`, with the state that was
+    /// replaced; by default the same as `on_block_replaced`.
+    fn on_block_replaced_with_state(
+        self: Arc<Self>,
+        world: &Arc<World>,
+        position: &BlockPos,
+        _old_state: BlockStateId,
+    ) {
+        self.on_block_replaced(world, position);
+    }
+
     fn on_player_destroyed(
         &self,
         _world: &Arc<World>,

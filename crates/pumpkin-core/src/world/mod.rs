@@ -7119,14 +7119,14 @@ impl World {
                 != new_block.default_state.block_entity_type
             && let Some(entity) = self.get_block_entity(position)
         {
-            self.remove_replaced_block_entity(entity, position, flags);
+            self.remove_replaced_block_entity(entity, position, flags, replaced_block_state_id);
         } else if is_new_block
             && old_block.default_state.is_air()
             && let Some(entity) = self.get_block_entity(position)
         {
             // Left from a custom block that is no longer registered: its position loads as air,
             // and the data waits for the block to come back.
-            self.remove_replaced_block_entity(entity, position, flags);
+            self.remove_replaced_block_entity(entity, position, flags, replaced_block_state_id);
         } else if replaced_block_state_id != block_state_id
             && pumpkin_data::custom_block::is_custom_block(new_block.id)
             && let Some(entity) = self.get_block_entity(position)
@@ -8898,6 +8898,7 @@ impl World {
         entity: Arc<dyn BlockEntity>,
         position: &BlockPos,
         flags: BlockFlags,
+        old_state: BlockStateId,
     ) {
         if let Some(custom) = entity
             .as_any()
@@ -8906,7 +8907,7 @@ impl World {
             custom.removed();
         }
         if !flags.contains(BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK) {
-            entity.on_block_replaced(self, position);
+            entity.on_block_replaced_with_state(self, position, old_state);
         }
         self.remove_block_entity(position);
     }

@@ -73,6 +73,43 @@ impl BlockEntity for LecternBlockEntity {
         world.scatter_inventory(position, &inventory);
     }
 
+    /// Vanilla `LecternBlockEntity.preRemoveSideEffects`: the book drops as one item on top of
+    /// the lectern, a quarter block towards its front, with the default pickup delay.
+    fn on_block_replaced_with_state(
+        self: Arc<Self>,
+        world: &Arc<World>,
+        position: &BlockPos,
+        old_state: pumpkin_data::BlockStateId,
+    ) {
+        let props = pumpkin_data::block_properties::LecternLikeProperties::from_state_id(old_state);
+        if !props.has_book {
+            return;
+        }
+        let book = self
+            .book
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if book.is_empty() {
+            return;
+        }
+        let offset = pumpkin_data::HorizontalFacingExt::to_block_direction(&props.facing).to_offset();
+        let pos = pumpkin_util::math::vector3::Vector3::new(
+            f64::from(position.0.x) + 0.5 + f64::from(0.25f32 * offset.x as f32),
+            f64::from(position.0.y) + 1.0,
+            f64::from(position.0.z) + 0.5 + f64::from(0.25f32 * offset.z as f32),
+        );
+        let entity = crate::entity::Entity::new(
+            world.clone(),
+            pos,
+            &pumpkin_data::entity::EntityType::ITEM,
+        );
+        if !world.fire_item_spawn_event(&entity, &book) {
+            return;
+        }
+        world.spawn_entity(Arc::new(crate::entity::item::ItemEntity::new(entity, book)));
+    }
+
     /// Vanilla `LecternBlockEntity` is no `Container`: hoppers, droppers and crafters skip it.
     fn get_container(self: Arc<Self>) -> Option<Arc<dyn Inventory>> {
         None
