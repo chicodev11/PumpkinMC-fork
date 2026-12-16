@@ -254,16 +254,17 @@ impl PistonBlock {
             let (block, _) = world.get_block_and_state(&pull_pos);
             // Vanilla `triggerEvent`: a block still being pushed out by another piston is
             // finished in place and nothing is pulled (`pistonPiece`), whatever its progress.
-            let mut piston_piece = false;
-            if block == &Block::MOVING_PISTON
+            let piston_piece = if block == &Block::MOVING_PISTON
                 && let Some(entity) = world.get_block_entity(&pull_pos)
                 && let Some(piston) = entity.as_any().downcast_ref::<PistonBlockEntity>()
                 && piston.facing == dir
                 && piston.extending
             {
                 piston.finish(world);
-                piston_piece = true;
-            }
+                true
+            } else {
+                false
+            };
             if !piston_piece {
                 let (block, state) = world.get_block_and_state(&pull_pos);
                 if r#type == 1
