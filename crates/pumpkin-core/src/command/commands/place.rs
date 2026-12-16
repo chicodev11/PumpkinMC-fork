@@ -134,9 +134,7 @@ impl CommandExecutor for PlaceFeatureExecutor {
         let name = context.get_argument::<Identifier>("feature")?.to_string();
         let feature = ConfiguredFeature::from_name(&name)
             .and_then(|key| CONFIGURED_FEATURES.get(&key))
-            .or_else(|| {
-                pumpkin_world::generation::datapack::feature::new_configured_feature(&name)
-            })
+            .or_else(|| pumpkin_world::generation::datapack::feature::new_configured_feature(&name))
             .ok_or_else(|| unknown_resource(&name, "minecraft:worldgen/feature"))?;
         let pos = position(context, self.0)?;
 

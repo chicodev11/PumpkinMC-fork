@@ -477,7 +477,10 @@ impl CommandExecutor for LocateBiomeExecutor {
             context,
             translation::java::COMMANDS_LOCATE_BIOME_SUCCESS,
             translation::bedrock::COMMANDS_LOCATE_BIOME_SUCCESS,
-            result_name(&searched, &pumpkin_data::dynamic_registry::full_name(biome.registry_id)),
+            result_name(
+                &searched,
+                &pumpkin_data::dynamic_registry::full_name(biome.registry_id),
+            ),
             &target,
             true,
             distance,

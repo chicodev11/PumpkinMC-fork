@@ -1,8 +1,8 @@
 //! Datapack `dimension_type` attributes, read once when a level is created.
 
 use pumpkin_data::dimension::{BedRule, BedRuleOption, Dimension};
-use pumpkin_util::math::int_provider::{IntProvider, NormalIntProvider, UniformIntProvider};
 use pumpkin_nbt::{Nbt, compound::NbtCompound, tag::NbtTag};
+use pumpkin_util::math::int_provider::{IntProvider, NormalIntProvider, UniformIntProvider};
 use tracing::error;
 
 use super::DatapackManager;
@@ -151,15 +151,13 @@ fn with_type_fields(
         Some(NbtTag::Compound(provider)) => {
             let bound = |key| int_in(provider, key, 0..=15)?.ok_or("monster_spawn_light_level");
             dimension.monster_spawn_light_level = match provider.get_string("type") {
-                Some("minecraft:uniform" | "uniform") => IntProvider::Object(
-                    NormalIntProvider::Uniform(UniformIntProvider::new(
+                Some("minecraft:uniform" | "uniform") => {
+                    IntProvider::Object(NormalIntProvider::Uniform(UniformIntProvider::new(
                         bound("min_inclusive")?,
                         bound("max_inclusive")?,
-                    )),
-                ),
-                Some("minecraft:constant" | "constant") => {
-                    IntProvider::Constant(bound("value")?)
+                    )))
                 }
+                Some("minecraft:constant" | "constant") => IntProvider::Constant(bound("value")?),
                 _ => return Err("monster_spawn_light_level"),
             };
         }
