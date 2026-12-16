@@ -10,7 +10,6 @@ use crate::{
 };
 use pumpkin_data::{
     Block, BlockDirection, BlockState, BlockStateId,
-    damage::DamageType,
     fluid::Fluid,
     tag::{self, Taggable},
     world::WorldEvent,
@@ -165,8 +164,7 @@ impl FluidBehaviour for FlowingLava {
                 );
             }
 
-            // Also apply lava damage
-            base_entity.damage(entity, 4.0, DamageType::LAVA);
+            crate::entity::lava_hurt(entity);
         }
     }
 

@@ -884,6 +884,11 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     }
 
     /// Vanilla `Entity.playSound`: at the entity, in its sound source, unless it is silent.
+    /// Vanilla `Entity.shouldPlayLavaHurtSound`.
+    fn should_play_lava_hurt_sound(&self) -> bool {
+        true
+    }
+
     fn play_entity_sound(&self, sound: Sound, volume: f32, pitch: f32) {
         let entity = self.get_entity();
         if !entity.is_silent() {
@@ -1705,6 +1710,20 @@ pub fn propagate_fall_to_passengers(
 
 /// Vanilla `Entity.checkFallDamage`: landing hands the fall to the block's `fallOn` and sends
 /// `HIT_GROUND`.
+/// Vanilla `Entity.lavaHurt`: 4 lava damage, and `GENERIC_BURN` when it lands.
+pub fn lava_hurt(entity: &dyn EntityBase) {
+    if entity.get_entity().is_fire_immune() {
+        return;
+    }
+    if entity.damage(entity, 4.0, DamageType::LAVA) && entity.should_play_lava_hurt_sound() {
+        entity.play_entity_sound(
+            Sound::EntityGenericBurn,
+            0.4,
+            2.0 + rand::random::<f32>() * 0.4,
+        );
+    }
+}
+
 pub fn default_check_fall_damage(caller: &dyn EntityBase, on_ground: bool) {
     let Some(stored) = caller.own_fall_distance() else {
         return;
@@ -3499,7 +3518,8 @@ impl Entity {
         movements: &[BlockMovement],
         accumulate_fall_distance: bool,
     ) {
-        let was_on_fire = self.fire_ticks.load(Ordering::Relaxed) > 0;
+        let previous_fire_ticks = self.fire_ticks.load(Ordering::Relaxed);
+        let was_on_fire = previous_fire_ticks > 0;
         // Vanilla `applyEffectsFromBlocks` starts with `stepOn` (living entities do this in
         // their own tick, with the player's client supporting block).
         if caller.get_living_entity().is_none() && self.on_ground.load(Ordering::Relaxed) {
@@ -3593,8 +3613,20 @@ impl Entity {
         if self.fire_ticks.load(Ordering::Relaxed) > 0 && self.is_in_rain() {
             self.extinguish();
         }
-        if was_on_fire && self.fire_ticks.load(Ordering::Relaxed) <= 0 {
+        let fire_ticks = self.fire_ticks.load(Ordering::Relaxed);
+        if was_on_fire && fire_ticks <= 0 {
             self.play_on_fire_extinguished_sound(caller);
+        }
+        // Vanilla: an entity not burning (nor lit this tick) waits `getFireImmuneTicks` in
+        // fire before it catches: 20 ticks for players, none for anything else.
+        let on_fire = fire_ticks > 0 && !self.is_fire_immune();
+        if !on_fire && fire_ticks <= previous_fire_ticks {
+            let immune_ticks = if self.entity_type == &EntityType::PLAYER {
+                20
+            } else {
+                0
+            };
+            self.fire_ticks.store(-immune_ticks, Ordering::Relaxed);
         }
     }
 
@@ -4901,8 +4933,13 @@ impl Entity {
     }
 
     /// Extinguishes this entity.
+    /// Vanilla `clearFire`: a waiting (negative) fire count is kept.
     pub fn extinguish(&self) {
-        self.fire_ticks.store(0, Ordering::Relaxed);
+        let _ = self
+            .fire_ticks
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |ticks| {
+                Some(ticks.min(0))
+            });
     }
 
     /// Maximum freeze ticks (7 seconds at 20 tps)
@@ -8292,10 +8329,8 @@ impl Entity {
         let is_immune = self.is_fire_immune();
         if fire_ticks > 0 {
             if is_immune {
-                self.fire_ticks.store(fire_ticks - 4, Ordering::Relaxed);
-                if self.fire_ticks.load(Ordering::Relaxed) < 0 {
-                    self.extinguish();
-                }
+                // 26.4 `Entity.baseTick`: fire-immune entities stop burning at once.
+                self.extinguish();
             } else {
                 // lava deals its own damage.
                 if fire_ticks % 20 == 0 && !self.touching_lava.load(Ordering::SeqCst) {

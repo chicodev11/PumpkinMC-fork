@@ -14,7 +14,6 @@ use crate::item::items::glass_bottle::water_bottle;
 use crate::plugin::block::cauldron_level_change::{CauldronChangeReason, CauldronLevelChangeEvent};
 use crate::world::World;
 use pumpkin_data::block_properties::WaterCauldronLikeProperties;
-use pumpkin_data::damage::DamageType;
 use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::{BannerPatternsImpl, DyedColorImpl, PotionContentsImpl};
 use pumpkin_data::game_event::GameEvent;
@@ -680,11 +679,7 @@ impl BlockBehaviour for CauldronBlock {
                             crate::plugin::api::events::entity::entity_combust::CombustCause::Lava,
                         );
                     }
-                    if args.entity.damage(args.entity, 4.0, DamageType::LAVA) {
-                        let pitch = 2.0 + rand::rng().random::<f32>() * 0.4;
-                        args.entity
-                            .play_entity_sound(Sound::EntityGenericBurn, 0.4, pitch);
-                    }
+                    crate::entity::lava_hurt(args.entity);
                 }
             }
             _ => {}

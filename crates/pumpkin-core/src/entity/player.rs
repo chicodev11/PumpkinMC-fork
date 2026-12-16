@@ -4179,6 +4179,13 @@ impl Player {
             .entity
             .tick_count
             .fetch_add(1, Ordering::Relaxed);
+        // Vanilla `LivingEntity.tick`: `checkBedExists`, a sleeper whose bed is gone wakes.
+        if let Some(bed_pos) = self.sleeping_bed_pos.load() {
+            let bed = self.world().get_block(&bed_pos);
+            if bed != &Block::STRAW_BED && !bed.has_tag(&tag::Block::MINECRAFT_BEDS) {
+                self.wake_up();
+            }
+        }
         if let Some(sleeping_since) = self.sleeping_since.load() {
             if self.is_sleeping() {
                 let next = sleeping_since.saturating_add(1).min(Self::FULL_SLEEP_TICKS);
