@@ -1,5 +1,7 @@
 // Finds where the Rust code may differ from vanilla without reading whole files.
 //   node tools/vanilla-compare/compare.mjs scan <srcs> [path filter] [--top n] [--all]
+//   node tools/vanilla-compare/compare.mjs absent <srcs>
+//   node tools/vanilla-compare/compare.mjs gaps <srcs> <Class>...
 //   node tools/vanilla-compare/compare.mjs show <srcs> <Class> <method>[,<method>...]
 // <srcs> is the folder with the decompiled vanilla sources (FORK_TODO "26.4 port").
 // Classes listed in checked.txt ("Class sha1-of-source") are skipped by scan until vanilla changes them;
@@ -43,7 +45,7 @@ function rustMethods(text, name) {
   return [...text.matchAll(re)].map((m) => block(text, m.index));
 }
 
-const rust = files(crates, '.rs').map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+const rust = [crates, join(here, '../../crates/pumpkin-inventory/src')].flatMap((d) => files(d, '.rs')).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
 
 /// Rust files for a vanilla class: named after it, defining it, or naming it in a comment.
 function counterparts(cls) {
@@ -51,13 +53,16 @@ function counterparts(cls) {
   const names = new Set([snake(cls), snake(bare)]);
   const defines = new RegExp('\\b(?:struct|trait|enum) (?:' + esc(cls) + '|' + esc(bare) + ')(?:Goal|Block|Item|Entity)?\\b');
   const mentions = new RegExp('[`\\s(]' + esc(cls) + '[.`#]');
-  const strong = rust.filter((f) => names.has(basename(f.path, '.rs')) || defines.test(f.text));
+  // `bee.rs` and everything in `bee/`.
+  const strong = rust.filter(
+    (f) => names.has(basename(f.path, '.rs')) || names.has(basename(dirname(f.path))) || defines.test(f.text),
+  );
   return [...new Set([...strong, ...rust.filter((f) => f.text.includes(cls) && mentions.test(f.text))])];
 }
 
 /// Methods whose content the fork takes from generated data or spells differently by design.
 const BY_DATA =
-  /^(create\w*Attributes|get(Ambient|Hurt|Death|Step|Swim|SwimSplash|Fall|Default\w*|Celebrate)\w*|getDefaultDimensions|defineSynchedData|registerGoals|addBehaviourGoals|onSyncedDataUpdated|codec|getBrain\w*|makeBrain|brainProvider|getActivities|init\w*Activity|getSoundSource|createNavigation|check\w*SpawnRules|getMaxSpawnClusterSize|playStepSound|animateTick|handleEntityEvent|get\w*Scale|get\w*Anim\w*|toString|hashCode|equals|getShape|createBlockStateDefinition|newBlockEntity|getTicker|requiresUpdateEveryTick|setFlags|clientTick|hurtClient)$/;
+  /^(create\w*Attributes|get\w*Sound|get(Ambient|Hurt|Death|Step|Swim|SwimSplash|Fall|Default\w*|Celebrate)\w*|getDefaultDimensions|defineSynchedData|registerGoals|addBehaviourGoals|onSyncedDataUpdated|codec|getBrain\w*|makeBrain|brainProvider|getActivities|init\w*Activity|getSoundSource|createNavigation|check\w*SpawnRules|getMaxSpawnClusterSize|playStepSound|animateTick|handleEntityEvent|get\w*Scale|get\w*Anim\w*|toString|hashCode|equals|getShape|createBlockStateDefinition|newBlockEntity|getTicker|requiresUpdateEveryTick|setFlags|clientTick|hurtClient|tickClient|spawnItemParticles|add\w*Particles?(AroundSelf)?|make\w*Particles?|update\w*(Animation\w*|Amount)|setupAnimationStates|get\w*LeashOffset|getQuadLeashOffsets|getPassengerAttachmentPoint|animation\w*|clampRotation|lerp\w*|shouldRender\w*|recreateFromPacket|getDimensions|isFood|getExperienceReward|getBaseExperienceReward|makeShapes|aiStep\$client)$/;
 const RENAMED = {
   canUse: 'can_start', canContinueToUse: 'should_continue', isInterruptable: 'can_stop',
   addAdditionalSaveData: 'write_nbt', readAdditionalSaveData: 'read_nbt', finalizeSpawn: 'finalize_spawn',
@@ -83,7 +88,7 @@ function facts(java) {
   for (const [, n] of body.matchAll(/(?<![\w.$])(\d+(?:\.\d+)?(?:E-?\d+)?)[FDL]?\b/g))
     if (!TRIVIAL.has(n) && !/^3\.14/.test(n)) add('number ' + n, { number: number(n) });
   for (const [, kind, n] of body.matchAll(/\b(SoundEvents|ParticleTypes|GameEvent|MobEffects)\.([A-Z_0-9]+)/g))
-    add(kind + '.' + n, { word: [pascal(n), n] });
+    add(kind + '.' + n, { word: [(kind === 'SoundEvents' && soundIds.get(n)) || pascal(n), n] });
   for (const [m, code] of methods)
     // Accessors and framework methods are often inlined.
     if (code.split('\n').length > 5 && !/^\w+\$/.test(m))
@@ -98,11 +103,16 @@ function missing(java, texts) {
   );
   const result = [];
   for (const [label, f] of facts(java)) {
-    const found = f.number ? numbers.has(f.number) : f.word.some((w) => all.includes(w));
+    const found = f.number ? numbers.has(f.number) || (events.has(f.number) && all.includes(events.get(f.number))) : f.word.some((w) => all.includes(w));
     if (!found) result.push({ label, weight: f.weak ? 1 : 3 });
   }
   return result;
 }
+
+/// Level event numbers are used by name.
+const events = new Map();
+for (const f of files(join(here, '../../crates/pumpkin-data/src'), 'world_event.rs'))
+  for (const [, name, id] of readFileSync(f, 'utf8').matchAll(/\b([A-Z]\w+)\s*=\s*(\d+)/g)) events.set(id, name);
 
 const readLedger = () =>
   new Map(
@@ -113,6 +123,13 @@ const readLedger = () =>
   );
 
 const [command, srcs, ...rest] = process.argv.slice(2);
+
+/// Rust names its sounds after their id, which often differs from the Java constant.
+const soundIds = new Map();
+const soundRegistry = srcs && join(srcs, 'sounds/SoundEvents.java');
+if (soundRegistry && existsSync(soundRegistry))
+  for (const [, constant, id] of readFileSync(soundRegistry, 'utf8').matchAll(/ ([A-Z_0-9]+) = register\w*\((?:[^;"]*)"([^"]+)"/g))
+    soundIds.set(constant, pascal(id.replaceAll('.', '_')));
 const javaFiles = () => files(srcs, '.java');
 
 if (command === 'scan') {
@@ -154,6 +171,41 @@ if (command === 'scan') {
       for (const code of rustMethods(f.text, snake(m))) console.log(`// ${relative(crates, f.path)}\n${code}`);
   }
   console.log('// Rust files: ' + found.map((f) => relative(crates, f.path)).join(', '));
+} else if (command === 'absent') {
+  // Sounds, particles and level events of server code that occur nowhere in the Rust code.
+  // Sounds that are data per entity type count too.
+  const data = join(here, '../../crates/pumpkin-data/src/generated/entity_type.rs');
+  const all = [...rust.map((f) => f.text), existsSync(data) ? readFileSync(data, 'utf8') : ''].join('\n');
+  const words = new Set(all.match(/\w+/g));
+  const lower = new Set([...words].map((w) => w.toLowerCase()));
+  for (const path of javaFiles()) {
+    const java = readFileSync(path, 'utf8');
+    const out = [];
+    for (const m of java.matchAll(METHOD)) {
+      if (BY_DATA.test(m[1])) continue;
+      const code = block(java, m.index);
+      for (const [, kind, n] of code.matchAll(/\b(SoundEvents|ParticleTypes|GameEvent|MobEffects)\.([A-Z_0-9]+)/g))
+        if (!lower.has(((kind === 'SoundEvents' && soundIds.get(n)) || pascal(n)).toLowerCase()) && !words.has(n))
+          out.push(`${m[1]}:${n}`);
+      for (const [, n] of code.matchAll(/levelEvent\([^;]*?\b(\d{4})\b/g))
+        if (!words.has(events.get(n))) out.push(`${m[1]}:event ${n} ${events.get(n)}`);
+    }
+    if (out.length) console.log(relative(srcs, path).replaceAll('\\', '/') + '\t' + [...new Set(out)].join(', '));
+  }
+} else if (command === 'gaps') {
+  // The gaps of one class, per vanilla method.
+  for (const cls of rest) {
+    const java = readFileSync(javaFiles().find((f) => basename(f, '.java') === cls), 'utf8');
+    const found = counterparts(cls);
+    const labels = missing(java, found.map((f) => f.text)).map((g) => g.label);
+    console.log(`# ${cls}: ${found.map((f) => relative(crates, f.path).replaceAll('\\', '/')).join(', ')}`);
+    for (const m of java.matchAll(METHOD)) {
+      if (BY_DATA.test(m[1])) continue;
+      const here = [...facts(block(java, m.index)).keys()].filter((l) => labels.includes(l));
+      if (labels.includes('method ' + m[1])) here.unshift('(no such fn)');
+      if (here.length) console.log(`  ${m[1]}: ${here.map((l) => l.replace('number ', '')).join(', ')}`);
+    }
+  }
 } else if (command === 'done') {
   const checked = readLedger();
   const byName = new Map(javaFiles().map((f) => [basename(f, '.java'), f]));

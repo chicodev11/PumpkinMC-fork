@@ -1,10 +1,14 @@
+AbstractCubeMob 523cb8e62be5
 AbstractHurtingProjectile fa867043d0f3
 CrossbowAttack febbee3307e6
 CrossbowAttackMob a8b1bac70a7a
 CrossbowItem 3dd866200e6c
+EnderEyeItem 40c629d56162
+MagmaCube ea2d0271ffd0
 Parrot 6c42446208f0
 PathfindToRaidGoal 743eb69a52fc
 ProjectileWeaponItem 5299ab6a3390
 Raider c0f7e006e6fd
 RaiderPredicate 28efd196c158
 RangedCrossbowAttackGoal c1ffd5e92eb3
+Slime 59bd43188f9b
