@@ -14,7 +14,12 @@ impl BlockBehaviour for SlimeBlock {
         } else {
             0.0
         };
-        crate::entity::cause_fall_damage(args.entity, args.fall_distance, damage_modifier);
+        crate::entity::cause_fall_damage(
+            args.entity,
+            args.fall_distance,
+            damage_modifier,
+            pumpkin_data::damage::DamageType::FALL,
+        );
     }
 
     fn on_entity_step(&self, args: OnEntityStepArgs<'_>) {

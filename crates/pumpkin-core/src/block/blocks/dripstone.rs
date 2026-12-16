@@ -248,11 +248,21 @@ impl BlockBehaviour for DripstoneBlock {
             if props.vertical_direction == VerticalDirection::Up
                 && props.thickness == SpeleothemThickness::Tip
             {
-                crate::entity::cause_fall_damage(args.entity, args.fall_distance + 2.5, 2.0);
+                crate::entity::cause_fall_damage(
+                    args.entity,
+                    args.fall_distance + 2.5,
+                    2.0,
+                    pumpkin_data::damage::DamageType::STALAGMITE,
+                );
                 return;
             }
         }
-        crate::entity::cause_fall_damage(args.entity, args.fall_distance, 1.0);
+        crate::entity::cause_fall_damage(
+            args.entity,
+            args.fall_distance,
+            1.0,
+            pumpkin_data::damage::DamageType::FALL,
+        );
     }
 
     fn on_projectile_hit(&self, args: OnProjectileHitArgs<'_>) {

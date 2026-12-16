@@ -175,7 +175,12 @@ impl BlockBehaviour for TurtleEggBlock {
                 Self::destroy_egg(args.world, &pos, state.id, block, args.entity, 3);
             }
         }
-        crate::entity::cause_fall_damage(args.entity, args.fall_distance, 1.0);
+        crate::entity::cause_fall_damage(
+            args.entity,
+            args.fall_distance,
+            1.0,
+            pumpkin_data::damage::DamageType::FALL,
+        );
     }
 
     fn random_tick(&self, args: RandomTickArgs<'_>) {

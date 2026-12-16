@@ -1557,7 +1557,12 @@ impl BlockRegistry {
             });
         } else {
             let reduced_fall_distance = fall_distance * (1.0 - block.fall_distance_reduction);
-            crate::entity::cause_fall_damage(entity, reduced_fall_distance, 1.0);
+            crate::entity::cause_fall_damage(
+                entity,
+                reduced_fall_distance,
+                1.0,
+                pumpkin_data::damage::DamageType::FALL,
+            );
         }
     }
 

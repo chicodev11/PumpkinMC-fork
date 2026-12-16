@@ -207,7 +207,8 @@ pub struct LivingEntity {
 #[derive(Clone)]
 struct EffectParticle {
     particle_id: VarInt,
-    color: i32,
+    /// Only `entity_effect` carries a color.
+    color: Option<i32>,
 }
 
 #[derive(Clone)]
@@ -224,18 +225,41 @@ impl MetadataSerializer for EffectParticles {
         writer.write_var_int(&VarInt(count))?;
         for particle in &self.0 {
             writer.write_var_int(&particle.particle_id)?;
-            writer.write_i32(particle.color)?;
+            if let Some(color) = particle.color {
+                writer.write_i32(color)?;
+            }
         }
         Ok(())
     }
 }
 
 impl EffectParticle {
-    const fn from_effect(effect: &Effect) -> Self {
+    /// Vanilla `MobEffectInstance.getParticleOptions`: some effects have a particle of their own.
+    fn from_effect(effect: &Effect) -> Self {
+        let own = [
+            (&StatusEffect::FREEZING, Particle::Freezing),
+            (&StatusEffect::INFESTED, Particle::Infested),
+            (&StatusEffect::OOZING, Particle::ItemSlime),
+            (&StatusEffect::WEAVING, Particle::ItemCobweb),
+            (&StatusEffect::WIND_CHARGED, Particle::SmallGust),
+            (&StatusEffect::TRIAL_OMEN, Particle::TrialOmen),
+            (&StatusEffect::RAID_OMEN, Particle::RaidOmen),
+        ];
+        if let Some((_, particle)) = own
+            .into_iter()
+            .find(|(effect_type, _)| *effect_type == effect.effect_type)
+        {
+            return Self {
+                particle_id: VarInt(particle as i32),
+                color: None,
+            };
+        }
         Self {
             particle_id: VarInt(Particle::EntityEffect as i32),
-            color: (((if effect.ambient { 38 } else { 255 }) as u32) << 24
-                | effect.effect_type.color as u32) as i32,
+            color: Some(
+                (((if effect.ambient { 38 } else { 255 }) as u32) << 24
+                    | effect.effect_type.color as u32) as i32,
+            ),
         }
     }
 }
@@ -3250,10 +3274,11 @@ impl LivingEntity {
         caller: &dyn EntityBase,
         fall_distance: f32,
         damage_modifier: f32,
+        damage_type: pumpkin_data::damage::DamageType,
     ) -> bool {
         caller.get_mob().map_or_else(
-            || self.cause_fall_damage(caller, fall_distance, damage_modifier),
-            |mob| mob.cause_fall_damage(caller, fall_distance, damage_modifier),
+            || self.cause_fall_damage(caller, fall_distance, damage_modifier, damage_type),
+            |mob| mob.cause_fall_damage(caller, fall_distance, damage_modifier, damage_type),
         )
     }
 
@@ -3262,6 +3287,7 @@ impl LivingEntity {
         caller: &dyn EntityBase,
         fall_distance: f32,
         damage_modifier: f32,
+        damage_type: pumpkin_data::damage::DamageType,
     ) -> bool {
         let may_fly = caller.get_player().is_some_and(|player| {
             player
@@ -3302,7 +3328,7 @@ impl LivingEntity {
                     effective
                 });
 
-        self.propagate_fall_to_passengers(effective_fall_distance, damage_modifier);
+        self.propagate_fall_to_passengers(effective_fall_distance, damage_modifier, damage_type);
         let damage = self.calculate_fall_damage(caller, effective_fall_distance, damage_modifier);
         if damage <= 0 {
             return false;
@@ -3310,7 +3336,7 @@ impl LivingEntity {
         self.reset_current_impulse_context();
         caller.play_entity_sound(Self::get_fall_damage_sound(caller, damage), 1.0, 1.0);
         self.play_block_fall_sound(caller);
-        self.damage(caller, damage as f32, DamageType::FALL);
+        self.damage(caller, damage as f32, damage_type);
         true
     }
 
@@ -3338,8 +3364,18 @@ impl LivingEntity {
         .floor() as i32
     }
 
-    pub fn propagate_fall_to_passengers(&self, fall_distance: f32, damage_modifier: f32) {
-        crate::entity::propagate_fall_to_passengers(&self.entity, fall_distance, damage_modifier);
+    pub fn propagate_fall_to_passengers(
+        &self,
+        fall_distance: f32,
+        damage_modifier: f32,
+        damage_type: DamageType,
+    ) {
+        crate::entity::propagate_fall_to_passengers(
+            &self.entity,
+            fall_distance,
+            damage_modifier,
+            damage_type,
+        );
     }
 
     /// Vanilla `getFallDamageSound`.
@@ -6802,6 +6838,27 @@ mod tests {
 
         assert_eq!(bytes, [10, 17, 1, 28, 0xff, 0xcd, 0x5c, 0xab]);
     }
+
+    #[test]
+    fn effects_with_their_own_particle_send_it_without_a_color() {
+        for (effect_type, particle) in [
+            (&StatusEffect::INFESTED, Particle::Infested),
+            (&StatusEffect::WIND_CHARGED, Particle::SmallGust),
+            (&StatusEffect::RAID_OMEN, Particle::RaidOmen),
+        ] {
+            let particle_options = EffectParticle::from_effect(&Effect {
+                effect_type,
+                duration: 200,
+                amplifier: 0,
+                ambient: true,
+                show_particles: true,
+                show_icon: true,
+                blend: false,
+            });
+            assert_eq!(particle_options.particle_id.0, particle as i32);
+            assert_eq!(particle_options.color, None);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -7249,11 +7306,13 @@ mod ai_step_tests {
         let start_health = living.health.load();
         let pos = living.entity.pos.load();
         living.set_ignore_fall_damage_from_current_impulse(true, pos + Vector3::new(0.0, 2.0, 0.0));
-        let spared = !living.cause_fall_damage(&mob, 20.0, 1.0);
+        let spared =
+            !living.cause_fall_damage(&mob, 20.0, 1.0, pumpkin_data::damage::DamageType::FALL);
         let health_after_spared = living.health.load();
         let still_ignoring = living.is_ignoring_fall_damage_from_current_impulse();
         living.reset_current_impulse_context();
-        let hurt = living.cause_fall_damage(&mob, 20.0, 1.0);
+        let hurt =
+            living.cause_fall_damage(&mob, 20.0, 1.0, pumpkin_data::damage::DamageType::FALL);
         world.level.shutdown().await;
         assert!(spared);
         assert_eq!(health_after_spared, start_health);
@@ -7716,14 +7775,24 @@ mod player_wall_tests {
         );
 
         // Landing at the impact height deals no fall damage and clears the impulse context.
-        assert!(!restored.cause_fall_damage(&restored, 12.0, 1.0));
+        assert!(!restored.cause_fall_damage(
+            &restored,
+            12.0,
+            1.0,
+            pumpkin_data::damage::DamageType::FALL
+        ));
         assert!(!restored.is_ignoring_fall_damage_from_current_impulse());
         assert!(!restored.is_in_post_impulse_grace_time());
 
         // Landing 6 blocks below the impact height only counts the 6 blocks below impact (3 damage).
         restored.set_ignore_fall_damage_from_current_impulse(true, Vector3::new(0.5, 64.0, 0.5));
         restored.entity.set_pos(Vector3::new(0.5, 58.0, 0.5));
-        assert!(restored.cause_fall_damage(&restored, 20.0, 1.0));
+        assert!(restored.cause_fall_damage(
+            &restored,
+            20.0,
+            1.0,
+            pumpkin_data::damage::DamageType::FALL
+        ));
         assert!(!restored.is_ignoring_fall_damage_from_current_impulse());
         assert_eq!(restored.last_damage_taken.load(), 3.0);
 

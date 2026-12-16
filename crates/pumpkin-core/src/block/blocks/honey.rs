@@ -123,7 +123,12 @@ impl BlockBehaviour for HoneyBlock {
             EntityStatus::HoneyJump,
             ActorEventID::None,
         );
-        if crate::entity::cause_fall_damage(args.entity, args.fall_distance, 0.2) {
+        if crate::entity::cause_fall_damage(
+            args.entity,
+            args.fall_distance,
+            0.2,
+            pumpkin_data::damage::DamageType::FALL,
+        ) {
             // `SoundType.HONEY_BLOCK`: volume 1, pitch 1.
             args.entity
                 .play_entity_sound(Sound::BlockHoneyBlockFall, 0.5, 0.75);

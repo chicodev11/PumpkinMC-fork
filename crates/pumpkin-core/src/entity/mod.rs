@@ -746,6 +746,7 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         caller: &dyn EntityBase,
         fall_distance: f32,
         damage_modifier: f32,
+        damage_type: pumpkin_data::damage::DamageType,
     ) -> bool {
         if caller
             .get_entity()
@@ -754,7 +755,12 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         {
             return false;
         }
-        propagate_fall_to_passengers(caller.get_entity(), fall_distance, damage_modifier);
+        propagate_fall_to_passengers(
+            caller.get_entity(),
+            fall_distance,
+            damage_modifier,
+            damage_type,
+        );
         false
     }
 
@@ -1667,22 +1673,33 @@ pub fn cause_fall_damage(
     entity: &dyn EntityBase,
     fall_distance: f32,
     damage_modifier: f32,
+    damage_type: pumpkin_data::damage::DamageType,
 ) -> bool {
     entity.get_living_entity().map_or_else(
-        || entity.cause_non_living_fall_damage(entity, fall_distance, damage_modifier),
-        |living| living.handle_fall_damage(entity, fall_distance, damage_modifier),
+        || entity.cause_non_living_fall_damage(entity, fall_distance, damage_modifier, damage_type),
+        |living| living.handle_fall_damage(entity, fall_distance, damage_modifier, damage_type),
     )
 }
 
 /// Vanilla `propagateFallToPassengers`: every passenger, living or not, takes the fall.
-pub fn propagate_fall_to_passengers(vehicle: &Entity, fall_distance: f32, damage_modifier: f32) {
+pub fn propagate_fall_to_passengers(
+    vehicle: &Entity,
+    fall_distance: f32,
+    damage_modifier: f32,
+    damage_type: pumpkin_data::damage::DamageType,
+) {
     let passengers = vehicle
         .passengers
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     for passenger in passengers {
-        cause_fall_damage(passenger.as_ref(), fall_distance, damage_modifier);
+        cause_fall_damage(
+            passenger.as_ref(),
+            fall_distance,
+            damage_modifier,
+            damage_type,
+        );
     }
 }
 

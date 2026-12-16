@@ -511,7 +511,12 @@ impl BlockBehaviour for CustomBlockBehaviour {
             _ => 1.0,
         };
         let reduced = args.fall_distance * (1.0 - args.block.fall_distance_reduction);
-        crate::entity::cause_fall_damage(args.entity, reduced, multiplier);
+        crate::entity::cause_fall_damage(
+            args.entity,
+            reduced,
+            multiplier,
+            pumpkin_data::damage::DamageType::FALL,
+        );
     }
 
     fn placed(&self, args: PlacedArgs<'_>) {

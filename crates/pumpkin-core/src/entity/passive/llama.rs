@@ -4,7 +4,6 @@ use std::sync::{
 };
 
 use crossbeam::atomic::AtomicCell;
-use pumpkin_data::damage::DamageType;
 use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::{DataComponentImpl, EquipmentSlot, LlamaVariantImpl};
 use pumpkin_data::entity::EntityType;
@@ -499,6 +498,7 @@ impl Mob for LlamaEntity {
         caller: &dyn EntityBase,
         fall_distance: f32,
         damage_modifier: f32,
+        damage_type: pumpkin_data::damage::DamageType,
     ) -> bool {
         let damage = self.calculate_fall_damage(fall_distance, damage_modifier);
         if damage <= 0 {
@@ -506,8 +506,8 @@ impl Mob for LlamaEntity {
         }
         let living = &self.mob_entity.living_entity;
         if fall_distance >= LLAMA_SAFE_FALL_DISTANCE {
-            living.damage(caller, damage as f32, DamageType::FALL);
-            living.propagate_fall_to_passengers(fall_distance, damage_modifier);
+            living.damage(caller, damage as f32, damage_type);
+            living.propagate_fall_to_passengers(fall_distance, damage_modifier, damage_type);
         }
         living.play_block_fall_sound(caller);
         true

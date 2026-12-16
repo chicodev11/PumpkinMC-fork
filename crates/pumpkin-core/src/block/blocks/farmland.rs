@@ -82,7 +82,12 @@ impl BlockBehaviour for FarmlandBlock {
                 }
             }
         }
-        crate::entity::cause_fall_damage(args.entity, args.fall_distance, 1.0);
+        crate::entity::cause_fall_damage(
+            args.entity,
+            args.fall_distance,
+            1.0,
+            pumpkin_data::damage::DamageType::FALL,
+        );
     }
 
     fn random_tick(&self, args: RandomTickArgs<'_>) {

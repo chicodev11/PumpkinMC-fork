@@ -719,6 +719,7 @@ impl EntityBase for MinecartEntity {
         caller: &dyn EntityBase,
         fall_distance: f32,
         damage_modifier: f32,
+        damage_type: pumpkin_data::damage::DamageType,
     ) -> bool {
         if let MinecartKind::Tnt(minecart) = &self.kind
             && f64::from(fall_distance) >= 3.0
@@ -738,6 +739,7 @@ impl EntityBase for MinecartEntity {
             &self.vehicle.entity,
             fall_distance,
             damage_modifier,
+            damage_type,
         );
         false
     }

@@ -7,6 +7,7 @@ use crate::entity::living::LivingEntity;
 use pumpkin_data::tag::Taggable;
 use pumpkin_data::world::WorldEvent;
 use pumpkin_data::{attributes::Attributes, particle::Particle};
+use pumpkin_protocol::java::client::play::CEntityVelocity;
 use pumpkin_util::math::vector3::Vector3;
 
 use crate::{entity::Entity, world::World};
@@ -202,10 +203,21 @@ pub fn handle_knockback(attacker: &Entity, victim: &dyn EntityBase, strength: f6
 /// End of vanilla `Player.causeExtraKnockback`: a hit player gets its knockback only for
 /// itself, and the server keeps the old movement.
 pub fn sync_hit_player_velocity(victim: &dyn EntityBase, old_movement: Vector3<f64>) {
+    let entity = victim.get_entity();
     let Some(victim_player) = victim.get_player() else {
+        // `getControllingPassengerOrSelf`: whoever steers the victim moves it on their client.
+        let controller = victim.get_controlling_passenger();
+        if let Some(rider) = controller.as_deref().and_then(EntityBase::get_player)
+            && entity.sync_velocity.swap(false, Ordering::SeqCst)
+        {
+            rider.try_send_client_packet(&CEntityVelocity::new(
+                entity.entity_id.into(),
+                entity.velocity.load(),
+            ));
+            entity.velocity.store(old_movement);
+        }
         return;
     };
-    let entity = victim.get_entity();
     if !entity.sync_velocity.swap(false, Ordering::SeqCst) {
         return;
     }
@@ -307,10 +319,13 @@ impl FallLocation {
         living: &crate::entity::living::LivingEntity,
         world: &World,
     ) -> Self {
-        let pos = living
-            .climbing_pos
-            .load()
-            .unwrap_or_else(|| living.entity.block_pos.load());
+        let Some(pos) = living.climbing_pos.load() else {
+            return if living.entity.is_in_water() {
+                Self::Water
+            } else {
+                Self::Generic
+            };
+        };
         let block = world.get_block(&pos);
         if block == &pumpkin_data::Block::LADDER
             || block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_TRAPDOORS)
@@ -328,12 +343,8 @@ impl FallLocation {
             Self::TwistingVines
         } else if block == &pumpkin_data::Block::SCAFFOLDING {
             Self::Scaffolding
-        } else if living.entity.is_in_water() {
-            Self::Water
-        } else if block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_CLIMBABLE) {
-            Self::OtherClimbable
         } else {
-            Self::Generic
+            Self::OtherClimbable
         }
     }
 }
