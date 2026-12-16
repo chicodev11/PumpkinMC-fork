@@ -9,7 +9,7 @@ use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 
 use super::trial_spawner::{SpawnData, WeightedSpawnData};
-use pumpkin_util::math::{position::BlockPos, vector3::Vector3};
+use pumpkin_util::math::{boundingbox::BoundingBox, position::BlockPos, vector3::Vector3};
 
 use crate::{
     block::entities::BlockEntity, entity::EntityBase, entity::mob::spawn::finalize_spawn,
@@ -155,7 +155,8 @@ impl MobSpawnerBlockEntity {
                             < max_player_dist_sq)
             });
 
-            if !player_nearby {
+            // Vanilla `isSpawnerBlockEnabled`: the `spawner_blocks_work` rule.
+            if !player_nearby || !world.level_info.load().game_rules.spawner_blocks_work {
                 return;
             }
 
@@ -168,28 +169,25 @@ impl MobSpawnerBlockEntity {
                 return;
             }
 
-            let search_radius_horiz = (self.spawn_range * 2) as f64;
-            let search_radius_vert = 4.0;
-            let nearby_count = world
-                .entities
-                .load()
-                .iter()
-                .filter(|e| {
-                    let ent = e.get_entity();
-                    if ent.entity_type.id != entity_type.id {
-                        return false;
-                    }
-                    let pos = ent.pos.load();
-                    (pos.x - center.x).abs() <= search_radius_horiz
-                        && (pos.z - center.z).abs() <= search_radius_horiz
-                        && (pos.y - center.y).abs() <= search_radius_vert
-                })
-                .count();
-
-            if nearby_count as i32 >= self.max_nearby_entities {
-                self.update_spawns(broadcast);
-                return;
-            }
+            // Vanilla: before every spawn, mobs of the type whose box touches the spawner's
+            // block grown by `spawn_range` on every axis (no spectators), counting those just
+            // spawned; too many restarts the delay.
+            let nearby_area = BoundingBox::from_block(&position).expand(
+                f64::from(self.spawn_range),
+                f64::from(self.spawn_range),
+                f64::from(self.spawn_range),
+            );
+            let too_many_nearby = || {
+                world
+                    .get_entities_at_box(&nearby_area)
+                    .iter()
+                    .filter(|e| {
+                        e.get_entity().entity_type.id == entity_type.id
+                            && !e.get_player().is_some_and(|player| player.is_spectator())
+                    })
+                    .count() as i32
+                    >= self.max_nearby_entities
+            };
 
             let spawn_range = self.spawn_range;
             let spawn_data = self
@@ -264,6 +262,10 @@ impl MobSpawnerBlockEntity {
                     uuid::Uuid::new_v4(),
                 );
                 spawn_data.apply_entity_nbt(entity.as_ref());
+                if too_many_nearby() {
+                    self.update_spawns(broadcast);
+                    return;
+                }
                 let yaw = rand::random::<f32>() * 360.0;
                 entity.get_entity().set_rotation(yaw, 0.0);
                 // Vanilla: mobs check their own rules (unless the spawn data brings custom ones)
@@ -305,6 +307,14 @@ impl MobSpawnerBlockEntity {
                 let placed = entity.clone();
                 world.spawn_entity(entity);
                 world.sync_world_event(WorldEvent::ParticlesMobblockSpawn, position, 0);
+                // Vanilla `Mob.spawnAnim`: entity event 20, the poof around the new mob.
+                if placed.get_mob().is_some() {
+                    world.send_entity_status(
+                        placed.get_entity(),
+                        pumpkin_data::entity::EntityStatus::SilverfishMergeAnim,
+                        pumpkin_protocol::bedrock::server::actor_event::ActorEventID::None,
+                    );
+                }
                 // Vanilla `BaseSpawner.serverTick`
                 world.emit_game_event_with_context(
                     pumpkin_data::game_event::GameEvent::EntityPlace.name(),
