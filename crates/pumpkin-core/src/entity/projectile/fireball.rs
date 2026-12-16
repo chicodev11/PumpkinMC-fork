@@ -88,6 +88,21 @@ impl FireballEntity {
         self.explosion_power.load(Ordering::Relaxed)
     }
 
+    /// Vanilla `LargeFireball.explode`: explodes where the fireball is (the hit point after the
+    /// move), with fire only under mob griefing.
+    fn explode(&self) {
+        let world = self.get_entity().world.load();
+        world.explode_with(
+            self.get_entity().pos.load(),
+            self.get_explosion_power(),
+            crate::world::ExplosionInteraction::Mob,
+            crate::world::explosion::ExplosionOptions {
+                fire: world.level_info.load().game_rules.mob_griefing,
+                ..crate::world::explosion::ExplosionOptions::from_source(self)
+            },
+        );
+    }
+
     pub fn set_explosion_power(&self, power: f32) {
         self.explosion_power.store(power, Ordering::Relaxed);
     }
@@ -154,7 +169,7 @@ impl EntityBase for FireballEntity {
             HurtingProjectile::LIQUID_INERTIA,
             true,
             |_| true,
-            || {},
+            || self.explode(),
         );
     }
 
@@ -200,16 +215,6 @@ impl EntityBase for FireballEntity {
             );
         }
 
-        // Vanilla `LargeFireball.onHit`: explodes where the fireball is (the hit point after
-        // the move), with fire only under mob griefing.
-        world.explode_with(
-            self.get_entity().pos.load(),
-            self.get_explosion_power(),
-            crate::world::ExplosionInteraction::Mob,
-            crate::world::explosion::ExplosionOptions {
-                fire: world.level_info.load().game_rules.mob_griefing,
-                ..crate::world::explosion::ExplosionOptions::from_source(self)
-            },
-        );
+        self.explode();
     }
 }
