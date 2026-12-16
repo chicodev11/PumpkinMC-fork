@@ -48,7 +48,7 @@ impl BlockBehaviour for RespawnAnchorBlock {
         args.world.play_sound(
             Sound::BlockRespawnAnchorCharge,
             SoundCategory::Blocks,
-            &args.position.to_f64(),
+            &args.position.to_centered_f64(),
         );
 
         BlockActionResult::Success
@@ -93,7 +93,7 @@ impl BlockBehaviour for RespawnAnchorBlock {
             world.play_sound(
                 Sound::BlockRespawnAnchorSetSpawn,
                 SoundCategory::Blocks,
-                &pos.to_f64(),
+                &pos.to_centered_f64(),
             );
 
             player.send_system_message(&pumpkin_macros::translate_cross!(

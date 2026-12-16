@@ -316,9 +316,12 @@ impl BeehiveBlockEntity {
         world.play_sound(
             Sound::BlockBeehiveEnter,
             SoundCategory::Blocks,
-            &self.position.to_f64(),
+            &self.position.to_centered_f64(),
         );
-        world.emit_game_event(GameEvent::BlockChange.name(), self.position.to_f64());
+        world.emit_game_event(
+            GameEvent::BlockChange.name(),
+            self.position.to_centered_f64(),
+        );
         world.remove_entity(bee);
         self.mark_chunk_dirty(world);
     }
@@ -382,9 +385,12 @@ impl BeehiveBlockEntity {
             world.play_sound(
                 Sound::BlockBeehiveExit,
                 SoundCategory::Blocks,
-                &self.position.to_f64(),
+                &self.position.to_centered_f64(),
             );
-            world.emit_game_event(GameEvent::BlockChange.name(), self.position.to_f64());
+            world.emit_game_event(
+                GameEvent::BlockChange.name(),
+                self.position.to_centered_f64(),
+            );
             if !world.spawn_entity(bee.clone()) {
                 failed.push(occupant);
                 continue;

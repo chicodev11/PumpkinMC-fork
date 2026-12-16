@@ -1494,12 +1494,12 @@ impl TrialSpawner {
                         world.play_sound(
                             Sound::BlockTrialSpawnerDetectPlayer,
                             SoundCategory::Blocks,
-                            &spawner_pos.to_f64(),
+                            &spawner_pos.to_centered_f64(),
                         );
                         world.play_sound(
                             Sound::BlockTrialSpawnerOpenShutter,
                             SoundCategory::Blocks,
-                            &spawner_pos.to_f64(),
+                            &spawner_pos.to_centered_f64(),
                         );
                         self.data.next_mob_spawns_at = game_time + Self::DETECT_PLAYER_SPAWN_BUFFER;
                     }
@@ -1553,7 +1553,7 @@ impl TrialSpawner {
                     world.play_sound(
                         Sound::BlockTrialSpawnerOpenShutter,
                         SoundCategory::Blocks,
-                        &spawner_pos.to_f64(),
+                        &spawner_pos.to_centered_f64(),
                     );
                     self.data.next_mob_spawns_at = game_time + 20;
                     TrialSpawnerState::EjectingReward
@@ -1570,7 +1570,7 @@ impl TrialSpawner {
                         world.play_sound(
                             Sound::BlockTrialSpawnerEjectItem,
                             SoundCategory::Blocks,
-                            &spawner_pos.to_f64(),
+                            &spawner_pos.to_centered_f64(),
                         );
                         self.data.next_mob_spawns_at = game_time + 20;
                         TrialSpawnerState::EjectingReward
@@ -1578,7 +1578,7 @@ impl TrialSpawner {
                         world.play_sound(
                             Sound::BlockTrialSpawnerCloseShutter,
                             SoundCategory::Blocks,
-                            &spawner_pos.to_f64(),
+                            &spawner_pos.to_centered_f64(),
                         );
                         self.data.next_mob_spawns_at = game_time + 20;
                         TrialSpawnerState::Cooldown

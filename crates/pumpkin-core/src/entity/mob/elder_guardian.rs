@@ -86,7 +86,7 @@ impl Mob for ElderGuardianEntity {
                     .get_effect(&StatusEffect::MINING_FATIGUE)
                     .is_some_and(|effect| {
                         effect.amplifier >= EFFECT_AMPLIFIER
-                            && effect.duration >= EFFECT_DISPLAY_LIMIT
+                            && (effect.duration < 0 || effect.duration >= EFFECT_DISPLAY_LIMIT)
                     })
                 {
                     continue;

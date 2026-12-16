@@ -318,6 +318,7 @@ impl Goal for GuardianAttackGoal {
         if let Some(target) = mob.get_mob_entity().get_target() {
             Self::look_at(mob, &target);
         }
+        mob.get_entity().velocity_dirty.store(true, Relaxed);
     }
 
     fn stop(&mut self, mob: &dyn Mob) {

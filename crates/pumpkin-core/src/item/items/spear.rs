@@ -304,7 +304,9 @@ impl SpearItem {
     /// Experience orbs are not attackable; an interaction entity records the attack and is
     /// skipped unless it has `response`.
     fn player_cannot_attack(player: &Player, target: &dyn EntityBase) -> bool {
-        if target.get_entity().entity_type == &EntityType::EXPERIENCE_ORB {
+        if target.get_entity().entity_type == &EntityType::EXPERIENCE_ORB
+            || player.is_attack_protected(target)
+        {
             return true;
         }
         let Some(interaction) = target

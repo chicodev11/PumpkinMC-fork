@@ -2517,6 +2517,19 @@ impl LivingEntity {
 
         let world = self.entity.world.load();
         let entity_bb = self.entity.bounding_box.load();
+        // Vanilla `ArmorStand.pushEntities`: only rideable minecarts that are very close.
+        if self.entity.entity_type == &EntityType::ARMOR_STAND {
+            let pos = self.entity.pos.load();
+            for minecart in world.get_entities_at_box(&entity_bb) {
+                let other = minecart.get_entity();
+                if other.entity_type == &EntityType::MINECART
+                    && (other.pos.load() - pos).length_squared() <= 0.2
+                {
+                    minecart.push(dyn_self);
+                }
+            }
+            return;
+        }
         let mut own_team: Option<Option<crate::world::scoreboard::Team>> = None;
 
         let pushable: Vec<Arc<dyn EntityBase>> = world

@@ -1828,6 +1828,22 @@ impl Player {
         true
     }
 
+    /// Vanilla `skipAttackInteraction` of armor stands and block-attached entities: players
+    /// cannot hit them in spawn protection or outside the world border.
+    #[must_use]
+    pub fn is_attack_protected(&self, victim: &dyn EntityBase) -> bool {
+        let entity = victim.get_entity();
+        [
+            &EntityType::ARMOR_STAND,
+            &EntityType::ITEM_FRAME,
+            &EntityType::GLOW_ITEM_FRAME,
+            &EntityType::PAINTING,
+            &EntityType::LEASH_KNOT,
+        ]
+        .contains(&entity.entity_type)
+            && !self.world().may_interact(self, &entity.block_pos.load())
+    }
+
     /// Paper `PrePlayerAttackEntityEvent`; `false` when a plugin cancelled the attack.
     fn pre_attack_allowed(&self, victim: &Arc<dyn EntityBase>) -> bool {
         let world = self.world();
@@ -1837,6 +1853,7 @@ impl Player {
         // Vanilla `isAttackable() && !skipAttackInteraction(player)`: experience orbs are not
         // attackable; an interaction entity skips player attacks unless it has `response`.
         let will_attack = victim.get_entity().entity_type != &EntityType::EXPERIENCE_ORB
+            && !self.is_attack_protected(victim.as_ref())
             && victim
                 .cast_any()
                 .downcast_ref::<crate::entity::interaction::InteractionEntity>()
@@ -1877,7 +1894,7 @@ impl Player {
 
     #[expect(clippy::too_many_lines)]
     pub fn attack(&self, victim: &Arc<dyn EntityBase>) {
-        if !self.pre_attack_allowed(victim) {
+        if !self.pre_attack_allowed(victim) || self.is_attack_protected(victim.as_ref()) {
             return;
         }
         let world = self.world();

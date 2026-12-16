@@ -5,7 +5,6 @@ use crate::block::entities::BlockEntity;
 use crate::block::entities::chest::ChestBlockEntity;
 use pumpkin_data::BlockStateId;
 use pumpkin_data::block_properties::{ChestLikeProperties, ChestType, HorizontalFacing};
-use pumpkin_data::entity::EntityPose;
 use pumpkin_data::fluid::Fluid;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
@@ -1044,7 +1043,7 @@ fn compute_chest_props(
     let player_facing = player.get_entity().get_horizontal_facing();
     let chest_facing = player_facing.opposite();
 
-    if player.get_entity().pose.load() == EntityPose::Crouching {
+    if player.get_entity().is_sneaking() {
         let Some(face) = face.to_horizontal_facing() else {
             return (ChestType::Single, chest_facing);
         };

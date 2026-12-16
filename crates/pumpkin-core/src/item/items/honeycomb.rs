@@ -75,12 +75,12 @@ fn try_wax_block_by(
             p,
             Sound::ItemHoneycombWaxOn,
             SoundCategory::Blocks,
-            &location.to_f64(),
+            &location.to_centered_f64(),
         ),
         None => world.play_sound(
             Sound::ItemHoneycombWaxOn,
             SoundCategory::Blocks,
-            &location.to_f64(),
+            &location.to_centered_f64(),
         ),
     };
     let Some(replacement) = get_waxed(block.id) else {
@@ -162,7 +162,7 @@ impl HoneyCombItem {
         args.world.play_sound(
             Sound::ItemHoneycombWaxOn,
             SoundCategory::Blocks,
-            &args.position.to_f64(),
+            &args.position.to_centered_f64(),
         );
 
         BlockActionResult::Success

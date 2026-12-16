@@ -274,7 +274,7 @@ impl CauldronBlock {
         );
         player.increment_stat(StatisticCategory::Used, i32::from(used_item_id), 1);
         world.set_block_state(pos, new_state_id, BlockFlags::NOTIFY_ALL);
-        world.play_sound(sound, SoundCategory::Blocks, &pos.to_f64());
+        world.play_sound(sound, SoundCategory::Blocks, &pos.to_centered_f64());
         world.emit_game_event(GameEvent::FluidPlace.name(), pos.to_centered_f64());
         BlockActionResult::Success
     }
@@ -324,7 +324,7 @@ impl CauldronBlock {
             Block::CAULDRON.default_state.id,
             BlockFlags::NOTIFY_ALL,
         );
-        world.play_sound(sound, SoundCategory::Blocks, &pos.to_f64());
+        world.play_sound(sound, SoundCategory::Blocks, &pos.to_centered_f64());
         world.emit_game_event(GameEvent::FluidPickup.name(), pos.to_centered_f64());
         BlockActionResult::Success
     }
@@ -366,7 +366,11 @@ impl CauldronBlock {
             layered_state_id(&Block::WATER_CAULDRON, 1),
             BlockFlags::NOTIFY_ALL,
         );
-        world.play_sound(Sound::ItemBottleEmpty, SoundCategory::Blocks, &pos.to_f64());
+        world.play_sound(
+            Sound::ItemBottleEmpty,
+            SoundCategory::Blocks,
+            &pos.to_centered_f64(),
+        );
         world.emit_game_event(GameEvent::FluidPlace.name(), pos.to_centered_f64());
         BlockActionResult::Success
     }
@@ -400,7 +404,11 @@ impl CauldronBlock {
             );
             player.increment_stat(StatisticCategory::Used, i32::from(Item::GLASS_BOTTLE.id), 1);
             lower_fill_level(world, pos, &Block::WATER_CAULDRON, level);
-            world.play_sound(Sound::ItemBottleFill, SoundCategory::Blocks, &pos.to_f64());
+            world.play_sound(
+                Sound::ItemBottleFill,
+                SoundCategory::Blocks,
+                &pos.to_centered_f64(),
+            );
             world.emit_game_event(GameEvent::FluidPickup.name(), pos.to_centered_f64());
             return BlockActionResult::Success;
         }
@@ -436,7 +444,11 @@ impl CauldronBlock {
                 layered_state_id(&Block::WATER_CAULDRON, level + 1),
                 BlockFlags::NOTIFY_ALL,
             );
-            world.play_sound(Sound::ItemBottleEmpty, SoundCategory::Blocks, &pos.to_f64());
+            world.play_sound(
+                Sound::ItemBottleEmpty,
+                SoundCategory::Blocks,
+                &pos.to_centered_f64(),
+            );
             world.emit_game_event(GameEvent::FluidPlace.name(), pos.to_centered_f64());
             return BlockActionResult::Success;
         }

@@ -1031,6 +1031,15 @@ impl World {
         )
     }
 
+    /// Vanilla `ServerLevel.mayInteract`: outside spawn protection and inside the world border.
+    #[must_use]
+    pub fn may_interact(&self, player: &Player, position: &BlockPos) -> bool {
+        !self.is_in_spawn_protection(player, position)
+            && self.worldborder.lock().is_ok_and(|border| {
+                border.is_within_bounds(f64::from(position.0.x), f64::from(position.0.z), 0.0)
+            })
+    }
+
     #[must_use]
     pub fn is_in_spawn_protection(&self, player: &Player, position: &BlockPos) -> bool {
         if player.permission_lvl.load() == pumpkin_util::permission::PermissionLvl::Four {

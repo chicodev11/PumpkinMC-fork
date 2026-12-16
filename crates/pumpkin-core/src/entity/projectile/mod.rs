@@ -652,6 +652,41 @@ pub fn get_hit_result_on_move_vector(
     hit
 }
 
+/// Vanilla `ProjectileUtil.getHitResultOnViewVector` with `CAN_BE_PICKED`: the block `player`
+/// looks at within `distance`, unless an entity is in the way.
+pub fn block_on_view_vector(
+    player: &crate::entity::player::Player,
+    distance: f64,
+) -> Option<pumpkin_world::clip::BlockHitResult> {
+    let entity = player.get_entity();
+    let world = entity.world.load_full();
+    let delta = player.get_looking_vector() * distance;
+    let from = player.eye_position();
+    let to = from + delta;
+    let (hit, _) = world.clip_including_border(&ClipContext::new(
+        from,
+        to,
+        ClipBlock::Collider,
+        ClipFluid::None,
+    ));
+    if !hit.is_hit() {
+        return None;
+    }
+    let search_box = entity
+        .bounding_box
+        .load()
+        .expand_towards(delta.x, delta.y, delta.z)
+        .expand_all(1.0);
+    let blocked = entities_in(&world, &search_box).iter().any(|candidate| {
+        let other = candidate.get_entity();
+        other.entity_id != entity.entity_id
+            && candidate.can_hit()
+            && !candidate.is_spectator()
+            && other.bounding_box.load().clip(from, hit.location).is_some()
+    });
+    (!blocked).then_some(hit)
+}
+
 /// Every entity and player whose box touches `search_box`.
 fn entities_in(world: &World, search_box: &BoundingBox) -> Vec<Arc<dyn EntityBase>> {
     // Vanilla `Level.getEntities` adds the dragons' parts; the dragon itself is not pickable.

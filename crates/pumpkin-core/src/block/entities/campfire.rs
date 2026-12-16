@@ -1,18 +1,13 @@
 use super::BlockEntity;
-use crate::entity::Entity;
-use crate::entity::item::ItemEntity;
 use crate::world::World;
 use pumpkin_data::Block;
 use pumpkin_data::block_properties::CampfireLikeProperties;
-use pumpkin_data::entity::EntityType;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::recipes::CookingRecipeKind;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::chunk::io::Dirtiable;
-use rand::{RngExt, rng};
 use std::sync::{Arc, Mutex};
 
 pub struct CampfireBlockEntity {
@@ -318,13 +313,16 @@ impl CampfireBlockEntity {
     }
 
     fn spawn_cooked_item(world: &Arc<World>, position: BlockPos, stack: ItemStack) {
-        let spawn_position = Vector3::new(
-            f64::from(position.0.x) + 0.5 + rng().random_range(-0.35..0.35),
-            f64::from(position.0.y) + 1.01,
-            f64::from(position.0.z) + 0.5 + rng().random_range(-0.35..0.35),
+        world.scatter_stack(
+            f64::from(position.0.x),
+            f64::from(position.0.y),
+            f64::from(position.0.z),
+            stack,
         );
-        let entity = Entity::new(world.clone(), spawn_position, &EntityType::ITEM);
-        world.spawn_entity(Arc::new(ItemEntity::new(entity, stack)));
+        world.emit_game_event(
+            pumpkin_data::game_event::GameEvent::BlockChange.name(),
+            position.to_centered_f64(),
+        );
     }
 }
 

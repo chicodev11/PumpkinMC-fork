@@ -261,10 +261,7 @@ impl CushionEntity {
         // `isBreakingDeniedFor` / `isBreakingDeniedAtPosFor`
         if let Some(player) = attacker.and_then(EntityBase::get_player) {
             let pos = entity.block_pos.load();
-            let within_border = world.worldborder.lock().is_ok_and(|border| {
-                border.is_within_bounds(f64::from(pos.0.x), f64::from(pos.0.z), 0.0)
-            });
-            if !player.may_build() || world.is_in_spawn_protection(player, &pos) || !within_border {
+            if !player.may_build() || !world.may_interact(player, &pos) {
                 return false;
             }
         }

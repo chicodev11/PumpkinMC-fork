@@ -1,24 +1,20 @@
 use std::any::Any;
-use std::sync::Arc;
 
 use crate::block::entities::brushable_block::BrushableBlockBlockEntity;
 use crate::block::registry::BlockActionResult;
-use crate::entity::Entity;
-use crate::entity::item::ItemEntity;
+use crate::entity::EntityBase;
 use crate::entity::player::Player;
+use crate::entity::projectile::block_on_view_vector;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use crate::server::Server;
-use crate::world::World;
-use pumpkin_data::block_properties::SuspiciousSandLikeProperties;
-use pumpkin_data::entity::EntityType;
+use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::{Sound, SoundCategory};
-use pumpkin_data::world::WorldEvent;
 use pumpkin_data::{Block, BlockDirection, BlockId};
+use pumpkin_util::Hand;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
-use pumpkin_world::world::BlockFlags;
 
 pub struct BrushItem;
 
@@ -27,198 +23,92 @@ impl ItemMetadata for BrushItem {
         Box::new([Item::BRUSH.id])
     }
 }
-fn get_archaeology_loot(
-    is_sand: bool,
-    location: BlockPos,
-    world: &World,
-    player: Option<&Player>,
-) -> ItemStack {
-    if let Some(block_entity) = world.get_block_entity(&location)
-        && let Some(brushable) = block_entity
-            .as_any()
-            .downcast_ref::<BrushableBlockBlockEntity>()
-    {
-        if let Ok(mut item_guard) = brushable.item.lock()
-            && let Some(item) = item_guard.take()
-            && !item.is_empty()
-        {
-            return item;
-        }
-        if let Ok(mut table_guard) = brushable.loot_table.lock()
-            && let Some(loot_key) = table_guard.take()
-        {
-            if let Some(p) = player {
-                p.trigger_advancement(
-                    crate::entity::player::advancement::trigger::AdvancementTrigger::PlayerGeneratesContainerLoot {
-                        loot_table_id: loot_key.clone(),
-                    },
-                );
-            }
-            let seed = brushable.loot_table_seed.lock().map_or(0, |g| *g);
-            let stripped = loot_key.strip_prefix("minecraft:").unwrap_or(&loot_key);
-            if let Some(table) = world
-                .get_loot_table(&loot_key)
-                .or_else(|| world.get_loot_table(stripped))
-            {
-                let items = table.generate_loot_with_context(
-                    seed,
-                    &crate::world::loot::LootContextParameters {
-                        world: Some(world),
-                        ..Default::default()
-                    },
-                );
-                if let Some(first) = items.into_iter().next() {
-                    return first;
-                }
-            }
-        }
-    }
-
-    let loot_key = if is_sand {
-        "minecraft:archaeology/desert_pyramid"
-    } else {
-        "minecraft:archaeology/trail_ruins_common"
-    };
-
-    if let Some(p) = player {
-        p.trigger_advancement(
-            crate::entity::player::advancement::trigger::AdvancementTrigger::PlayerGeneratesContainerLoot {
-                loot_table_id: loot_key.to_string(),
-            },
-        );
-    }
-
-    if let Some(table) = world.get_loot_table(loot_key) {
-        let items = table.generate_loot_with_context(
-            0,
-            &crate::world::loot::LootContextParameters {
-                world: Some(world),
-                ..Default::default()
-            },
-        );
-        if let Some(first) = items.into_iter().next() {
-            return first;
-        }
-    }
-
-    ItemStack::new(1, &Item::SNORT_POTTERY_SHERD)
-}
 
 impl ItemBehaviour for BrushItem {
     fn use_on_block(
         &self,
         item: &mut ItemStack,
         player: &Player,
-        location: BlockPos,
+        _location: BlockPos,
         _face: BlockDirection,
         _cursor_pos: Vector3<f32>,
-        block: &Block,
+        _block: &Block,
         _server: &Server,
     ) -> BlockActionResult {
-        let world = player.world();
-        let is_sand = block.id == BlockId::SUSPICIOUS_SAND;
-        let is_gravel = block.id == BlockId::SUSPICIOUS_GRAVEL;
-        let block_center = location.to_centered_f64();
+        if block_on_view_vector(player, player.block_interaction_range()).is_some() {
+            // A brush in the main hand always gets the click first.
+            let main_hand = player.inventory.get_stack_in_hand(Hand::Right);
+            let hand = if main_hand.item.id == Item::BRUSH.id {
+                Hand::Right
+            } else {
+                Hand::Left
+            };
+            player
+                .living_entity
+                .set_active_hand(hand, item.clone(), Self::USE_DURATION);
+        }
+        BlockActionResult::Consume
+    }
 
-        if !(is_sand || is_gravel) {
-            // Vanilla BrushItem.onUseTick: level.playSound(player, ..) leaves out the brusher.
-            world.play_sound_expect(
-                player,
-                Sound::ItemBrushBrushingGeneric,
-                SoundCategory::Blocks,
-                &block_center,
-            );
-            player.living_entity.set_active_hand(
-                pumpkin_util::Hand::Right,
-                item.clone(),
-                Self::USE_DURATION,
-            );
-            return BlockActionResult::Consume;
+    /// Vanilla `BrushItem.onUseTick`: a stroke every 10 ticks on the block being looked at.
+    fn on_use_tick(&self, stack: &ItemStack, user: &dyn EntityBase, remaining_use_ticks: i32) {
+        let Some(player) = user.get_player() else {
+            return;
+        };
+        let Some(hit) = block_on_view_vector(player, player.block_interaction_range()) else {
+            player.living_entity.clear_active_hand();
+            return;
+        };
+        if (Self::USE_DURATION - remaining_use_ticks + 1) % 10 != 5 {
+            return;
         }
 
-        if let Some(player_arc) = player.world().get_player_by_uuid(player.gameprofile.id)
-            && let Some(server) = player.world().server.upgrade()
+        let world = player.world();
+        let pos = hit.block_pos;
+        let sound = match world.get_block(&pos).id {
+            BlockId::SUSPICIOUS_SAND => Sound::ItemBrushBrushingSand,
+            BlockId::SUSPICIOUS_GRAVEL => Sound::ItemBrushBrushingGravel,
+            _ => Sound::ItemBrushBrushingGeneric,
+        };
+        // The brusher's own client already played it.
+        world.play_sound_expect(player, sound, SoundCategory::Blocks, &pos.to_centered_f64());
+
+        let Some(block_entity) = world.get_block_entity(&pos) else {
+            return;
+        };
+        let Some(brushable) = block_entity
+            .as_any()
+            .downcast_ref::<BrushableBlockBlockEntity>()
+        else {
+            return;
+        };
+        if let Some(player_arc) = world.get_player_by_uuid(player.gameprofile.id)
+            && let Some(server) = world.server.upgrade()
         {
             let mut event = crate::plugin::api::events::block::block_brush::BlockBrushEvent::new(
-                location,
+                pos,
                 world.clone(),
                 player_arc,
-                item.clone(),
+                stack.clone(),
             );
             server.plugin_manager.fire_blocking(&server, &mut event);
             if event.cancelled {
-                return BlockActionResult::Fail;
+                return;
             }
         }
-
-        let current_state_id = world.get_block_state_id(&location);
-        let mut props = SuspiciousSandLikeProperties::from_state_id(current_state_id);
-
-        if props.dusted < 3 {
-            props.dusted += 1;
-            let next_stage_id = props.to_state_id(block);
-            world.set_block_state(&location, next_stage_id, BlockFlags::NOTIFY_ALL);
-
-            world.play_sound_expect(
-                player,
-                if is_sand {
-                    Sound::ItemBrushBrushingSand
-                } else {
-                    Sound::ItemBrushBrushingGravel
-                },
-                SoundCategory::Blocks,
-                &block_center,
-            );
-        } else {
-            let loot_item = get_archaeology_loot(is_sand, location, &world, Some(player));
-            world.sync_world_event(
-                WorldEvent::ParticlesAndSoundBrushBlockComplete,
-                location,
-                i32::from(current_state_id.as_u16()),
-            );
-            let replacement_state_id = if is_sand {
-                Block::SAND.default_state.id
+        if brushable.brush(&world, user, hit.direction, stack) {
+            let active_hand = *player
+                .living_entity
+                .active_hand
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let slot = if active_hand == Some(Hand::Left) {
+                &EquipmentSlot::OFF_HAND
             } else {
-                Block::GRAVEL.default_state.id
+                &EquipmentSlot::MAIN_HAND
             };
-
-            world.set_block_state(&location, replacement_state_id, BlockFlags::NOTIFY_ALL);
-
-            world.play_sound(
-                if is_sand {
-                    Sound::ItemBrushBrushingSandComplete
-                } else {
-                    Sound::ItemBrushBrushingGravelComplete
-                },
-                SoundCategory::Blocks,
-                &block_center,
-            );
-
-            if !loot_item.is_empty() {
-                let spawn_pos = Vector3::new(
-                    f64::from(location.0.x) + 0.5,
-                    f64::from(location.0.y) + 1.0,
-                    f64::from(location.0.z) + 0.5,
-                );
-                let item_entity = Arc::new(ItemEntity::new(
-                    Entity::new(world.clone(), spawn_pos, &EntityType::ITEM),
-                    loot_item,
-                ));
-                world.spawn_entity(item_entity);
-            }
-
-            if player.gamemode.load() != pumpkin_util::GameMode::Creative {
-                let _ = item.damage_item(1);
-            }
+            player.damage_item_in_slot(slot, 1);
         }
-
-        player.living_entity.set_active_hand(
-            pumpkin_util::Hand::Right,
-            item.clone(),
-            Self::USE_DURATION,
-        );
-
-        BlockActionResult::Consume
     }
 
     fn get_use_duration(&self) -> i32 {

@@ -1,9 +1,10 @@
 use std::sync::Arc;
 
 use pumpkin_data::block_properties::TurtleEggLikeProperties;
-use pumpkin_data::entity::{EntityPose, EntityType};
+use pumpkin_data::entity::EntityType;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::tag::Taggable;
+use pumpkin_data::world::WorldEvent;
 use pumpkin_data::{Block, BlockStateId, tag};
 use pumpkin_macros::pumpkin_block;
 use pumpkin_util::math::position::BlockPos;
@@ -41,7 +42,7 @@ impl TurtleEggBlock {
     }
 
     #[must_use]
-    pub fn can_destroy_egg(world: &World, entity: &dyn EntityBase) -> bool {
+    pub fn can_destroy_egg(world: &World, pos: &BlockPos, entity: &dyn EntityBase) -> bool {
         let entity_type = entity.get_entity().entity_type;
         if entity_type.id == EntityType::TURTLE.id || entity_type.id == EntityType::BAT.id {
             return false;
@@ -49,10 +50,20 @@ impl TurtleEggBlock {
         if entity.get_living_entity().is_none() {
             return false;
         }
-        if entity_type.id == EntityType::PLAYER.id {
-            return true;
+        if let Some(player) = entity.get_player() {
+            return !world.is_in_spawn_protection(player, pos);
         }
         world.level_info.load().game_rules.mob_griefing
+    }
+
+    fn play_egg_sound(world: &World, pos: &BlockPos, sound: Sound) {
+        world.play_sound_fine(
+            sound,
+            SoundCategory::Blocks,
+            &pos.to_centered_f64(),
+            0.7,
+            rand::random::<f32>().mul_add(0.2, 0.9),
+        );
     }
 
     pub fn decrease_eggs(
@@ -61,11 +72,7 @@ impl TurtleEggBlock {
         state_id: BlockStateId,
         block: &Block,
     ) {
-        world.play_sound(
-            Sound::EntityTurtleEggBreak,
-            SoundCategory::Blocks,
-            &pos.to_f64(),
-        );
+        Self::play_egg_sound(world, pos, Sound::EntityTurtleEggBreak);
 
         let props = TurtleEggProperties::from_state_id(state_id);
         if props.eggs <= 1 {
@@ -74,11 +81,20 @@ impl TurtleEggBlock {
         } else {
             let mut new_props = props;
             new_props.eggs -= 1;
-            world.set_block_state(pos, new_props.to_state_id(block), BlockFlags::NOTIFY_ALL);
+            world.set_block_state(
+                pos,
+                new_props.to_state_id(block),
+                BlockFlags::NOTIFY_LISTENERS,
+            );
             // Vanilla `decreaseEggs`
             world.emit_game_event(
                 pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
                 pos.to_centered_f64(),
+            );
+            world.sync_world_event(
+                WorldEvent::ParticlesAndSoundDestroyBlock,
+                *pos,
+                i32::from(state_id.as_u16()),
             );
         }
     }
@@ -91,7 +107,7 @@ impl TurtleEggBlock {
         entity: &dyn EntityBase,
         randomness: u32,
     ) {
-        if Self::can_destroy_egg(world, entity)
+        if Self::can_destroy_egg(world, pos, entity)
             && (randomness <= 1 || rand::random::<u32>().is_multiple_of(randomness))
         {
             Self::decrease_eggs(world, pos, state_id, block);
@@ -118,7 +134,7 @@ impl BlockBehaviour for TurtleEggBlock {
     }
 
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
-        if args.player.get_entity().pose.load() != EntityPose::Crouching
+        if !args.player.get_entity().is_sneaking()
             && let BlockIsReplacing::Itself(state_id) = args.replacing
         {
             let mut properties = TurtleEggProperties::from_state_id(state_id);
@@ -134,7 +150,7 @@ impl BlockBehaviour for TurtleEggBlock {
 
     fn can_update_at(&self, args: CanUpdateAtArgs<'_>) -> bool {
         let b = BlockAccessor::get_block(args.world, args.position);
-        args.player.get_entity().pose.load() != EntityPose::Crouching
+        !args.player.get_entity().is_sneaking()
             && TurtleEggProperties::from_state_id(args.state_id).eggs < Self::MAX_EGGS
             && args.block.id == b.id
     }
@@ -200,6 +216,7 @@ impl BlockBehaviour for TurtleEggBlock {
         let mut props = TurtleEggProperties::from_state_id(state_id);
 
         if props.hatch < 2 {
+            Self::play_egg_sound(args.world, args.position, Sound::EntityTurtleEggCrack);
             props.hatch += 1;
             args.world.set_block_state(
                 args.position,
@@ -211,48 +228,44 @@ impl BlockBehaviour for TurtleEggBlock {
                 pumpkin_data::game_event::GameEvent::BlockChange.name(),
                 args.position.to_centered_f64(),
             );
-
-            args.world.play_sound(
-                Sound::EntityTurtleEggCrack,
-                SoundCategory::Blocks,
-                &args.position.to_f64(),
-            );
         } else {
+            Self::play_egg_sound(args.world, args.position, Sound::EntityTurtleEggHatch);
             args.world
-                .break_block(args.position, None, BlockFlags::SKIP_DROPS);
-
-            args.world.play_sound(
-                Sound::EntityTurtleEggHatch,
-                SoundCategory::Blocks,
-                &args.position.to_f64(),
+                .set_block_state(args.position, BlockStateId::AIR, BlockFlags::NOTIFY_ALL);
+            args.world.emit_game_event(
+                pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+                args.position.to_centered_f64(),
             );
 
-            if args.world.level_info.load().game_rules.spawn_mobs {
-                for i in 0..props.eggs {
-                    let spawn_pos = Vector3::new(
-                        args.position.0.x as f64 + 0.3 + f64::from(i) * 0.2,
-                        args.position.0.y as f64,
-                        args.position.0.z as f64 + 0.3,
-                    );
-                    let turtle =
-                        from_type(&EntityType::TURTLE, spawn_pos, args.world, Uuid::new_v4());
-                    if let Some(mob) = turtle.get_mob() {
-                        mob.spawn_as_baby();
-                    }
-                    if let Some(turtle) = turtle.cast_any().downcast_ref::<TurtleEntity>() {
-                        turtle.set_home_pos(*args.position);
-                    }
-                    args.world.spawn_entity(turtle);
+            for i in 0..props.eggs {
+                args.world.sync_world_event(
+                    WorldEvent::ParticlesAndSoundDestroyBlock,
+                    *args.position,
+                    i32::from(state_id.as_u16()),
+                );
+                let spawn_pos = Vector3::new(
+                    args.position.0.x as f64 + 0.3 + f64::from(i) * 0.2,
+                    args.position.0.y as f64,
+                    args.position.0.z as f64 + 0.3,
+                );
+                let turtle = from_type(&EntityType::TURTLE, spawn_pos, args.world, Uuid::new_v4());
+                turtle.get_entity().set_rotation(0.0, 0.0);
+                if let Some(mob) = turtle.get_mob() {
+                    mob.spawn_as_baby();
                 }
+                if let Some(turtle) = turtle.cast_any().downcast_ref::<TurtleEntity>() {
+                    turtle.set_home_pos(*args.position);
+                }
+                args.world.spawn_entity(turtle);
             }
         }
     }
 
+    /// Vanilla `playerDestroy`, which creative players skip: only one egg is lost, the others
+    /// are put back.
     fn broken(&self, args: BrokenArgs<'_>) {
-        args.world.play_sound(
-            Sound::EntityTurtleEggBreak,
-            SoundCategory::Blocks,
-            &args.position.to_f64(),
-        );
+        if args.player.gamemode.load() != pumpkin_util::GameMode::Creative {
+            Self::decrease_eggs(args.world, args.position, args.state.id, args.block);
+        }
     }
 }

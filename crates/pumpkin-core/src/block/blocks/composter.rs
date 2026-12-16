@@ -51,7 +51,12 @@ impl BlockBehaviour for ComposterBlock {
         let state_id = args.world.get_block_state_id(args.position);
         let props = ComposterLikeProperties::from_state_id(state_id);
         if props.level == 8 {
-            Self::extract_produce(None, state_id, args.world, args.position);
+            Self::extract_produce(
+                Some(args.player.as_ref() as &dyn EntityBase),
+                state_id,
+                args.world,
+                args.position,
+            );
             return BlockActionResult::Success;
         }
 
@@ -66,6 +71,7 @@ impl BlockBehaviour for ComposterBlock {
         if item_stack.get_data_component::<CompostableImpl>().is_some() && level < 8 {
             if level < 7 {
                 let count = item_stack.item_count;
+                let item_id = item_stack.item.id;
                 let new_state_id = Self::insert_item(
                     Some(args.player.as_ref() as &dyn EntityBase),
                     state_id,
@@ -80,6 +86,11 @@ impl BlockBehaviour for ComposterBlock {
                     WorldEvent::ComposterFill,
                     *args.position,
                     i32::from(new_state_id != state_id),
+                );
+                args.player.increment_stat(
+                    pumpkin_data::statistic::StatisticCategory::Used,
+                    i32::from(item_id),
+                    1,
                 );
             }
             return BlockActionResult::Success;
@@ -203,7 +214,7 @@ impl ComposterBlock {
             let mut rng = rand::rng();
             location.to_centered_f64().add_raw(
                 rng.random_range(-0.35..=0.35),
-                rng.random_range(-0.35..=0.35) + 0.51,
+                0.51,
                 rng.random_range(-0.35..=0.35),
             )
         };

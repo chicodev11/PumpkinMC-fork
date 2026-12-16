@@ -2,7 +2,6 @@ use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::EntityStatus;
-use pumpkin_data::sound::Sound;
 use pumpkin_protocol::bedrock::server::ActorEventID;
 
 use crate::{
@@ -104,14 +103,12 @@ impl EntityBase for EvokerFangsEntity {
             }
 
             if !self.sent_spike_event.swap(true, Ordering::SeqCst) {
+                // The client plays the attack sound with this event.
                 world.send_entity_status(
                     entity,
                     EntityStatus::StartAttacking,
                     ActorEventID::StartAttacking,
                 );
-                if !entity.silent.load(Ordering::Relaxed) {
-                    entity.play_sound(Sound::EntityEvokerFangsAttack);
-                }
             }
 
             let life = self.life_ticks.fetch_sub(1, Ordering::Relaxed) - 1;
