@@ -400,7 +400,7 @@ impl Mob for ZombieNautilusEntity {
 
     fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
         interact_abstract_nautilus(self, player, item_stack, self.is_tame(), |owner| {
-            self.tame(owner)
+            self.tame(owner);
         })
     }
 }

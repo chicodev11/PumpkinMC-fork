@@ -329,7 +329,29 @@ impl BeaconBlockEntity {
     }
 }
 
+impl pumpkin_inventory::window_property::PropertyDelegate for BeaconBlockEntity {
+    fn get_property(&self, index: i32) -> i32 {
+        usize::try_from(index).map_or(0, |index| self.get_data(index))
+    }
+
+    fn set_property(&self, index: i32, value: i32) {
+        if let Ok(index) = usize::try_from(index) {
+            self.set_data(index, value);
+        }
+    }
+
+    fn get_properties_size(&self) -> i32 {
+        3
+    }
+}
+
 impl BlockEntity for BeaconBlockEntity {
+    fn to_property_delegate(
+        self: Arc<Self>,
+    ) -> Option<Arc<dyn pumpkin_inventory::window_property::PropertyDelegate>> {
+        Some(self)
+    }
+
     fn resource_location(&self) -> &'static str {
         Self::ID
     }

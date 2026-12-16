@@ -1,13 +1,46 @@
 use std::{any::Any, sync::Arc};
 
 use crate::inventory::Inventory;
+use crate::window_property::PropertyDelegate;
+use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::{item_stack::ItemStack, screen::WindowType};
 
 use crate::{
     player::player_inventory::PlayerInventory,
-    screen_handler::{InventoryPlayer, ScreenHandler, ScreenHandlerBehaviour},
-    slot::NormalSlot,
+    screen_handler::{InventoryPlayer, ScreenHandler, ScreenHandlerBehaviour, ScreenProperty},
+    slot::{NormalSlot, Slot},
 };
+
+/// Vanilla `BeaconMenu.PaymentSlot`: one beacon payment item.
+struct PaymentSlot(NormalSlot);
+
+impl Slot for PaymentSlot {
+    fn get_inventory(&self) -> Arc<dyn Inventory> {
+        self.0.get_inventory()
+    }
+
+    fn get_index(&self) -> usize {
+        self.0.get_index()
+    }
+
+    fn set_id(&self, id: usize) {
+        self.0.set_id(id);
+    }
+
+    fn can_insert(&self, stack: &ItemStack) -> bool {
+        stack
+            .item
+            .has_tag(&tag::Item::MINECRAFT_BEACON_PAYMENT_ITEMS)
+    }
+
+    fn get_max_item_count(&self) -> u8 {
+        1
+    }
+
+    fn mark_dirty(&self) {
+        self.0.mark_dirty();
+    }
+}
 
 /// Creates a beacon container screen handler.
 ///
@@ -16,8 +49,9 @@ pub fn create_beacon_handler(
     sync_id: u8,
     player_inventory: &Arc<PlayerInventory>,
     inventory: Arc<dyn Inventory>,
+    data: Option<Arc<dyn PropertyDelegate>>,
 ) -> BeaconScreenHandler {
-    BeaconScreenHandler::new(sync_id, player_inventory, inventory)
+    BeaconScreenHandler::new(sync_id, player_inventory, inventory, data)
 }
 
 /// Screen handler specifically for Beacon blocks.
@@ -34,6 +68,7 @@ impl BeaconScreenHandler {
         sync_id: u8,
         player_inventory: &Arc<PlayerInventory>,
         inventory: Arc<dyn Inventory>,
+        data: Option<Arc<dyn PropertyDelegate>>,
     ) -> Self {
         let mut handler = Self {
             inventory,
@@ -43,11 +78,22 @@ impl BeaconScreenHandler {
         handler.inventory.on_open();
 
         // Add the single payment slot for the beacon (slot 0)
-        handler.add_slot(Arc::new(NormalSlot::new(handler.inventory.clone(), 0)));
+        handler.add_slot(Arc::new(PaymentSlot(NormalSlot::new(
+            handler.inventory.clone(),
+            0,
+        ))));
 
         // Add the player's inventory slots (27 slots + 9 hotbar)
         let player_inventory_arc: Arc<dyn Inventory> = player_inventory.clone();
         handler.add_player_slots(&player_inventory_arc);
+
+        // Vanilla `BeaconMenu.addDataSlots(beaconData)`: the levels and both effects, which the
+        // client needs to enable the effect buttons.
+        if let Some(data) = data {
+            for index in 0..3 {
+                handler.add_property(ScreenProperty::new(data.clone(), index));
+            }
+        }
 
         handler
     }
@@ -70,9 +116,14 @@ impl ScreenHandler for BeaconScreenHandler {
         &mut self.behaviour
     }
 
+    /// Vanilla `BeaconMenu.removed`: an unspent payment item is dropped to the player.
     fn on_closed(&mut self, player: &dyn InventoryPlayer) {
         self.default_on_closed(player);
         self.inventory.on_close();
+        let payment = self.inventory.remove_stack(0);
+        if !payment.is_empty() {
+            player.drop_item(payment, false);
+        }
     }
 
     /// Quick move logic specifically for the beacon UI.
