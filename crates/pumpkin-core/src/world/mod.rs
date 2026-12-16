@@ -7386,6 +7386,15 @@ impl World {
         Some(broken_state_id)
     }
 
+    /// Vanilla `Block.spawnDestroyParticles`: a straw bed no player broke goes without the sound.
+    fn destroy_block_event(block: &Block, by_player: bool) -> WorldEvent {
+        if block == &Block::STRAW_BED && !by_player {
+            WorldEvent::ParticlesDestroyBlock
+        } else {
+            WorldEvent::ParticlesAndSoundDestroyBlock
+        }
+    }
+
     fn broadcast_destroy_block_particles(
         &self,
         position: &BlockPos,
@@ -7396,7 +7405,7 @@ impl World {
         let broken_block = Block::from_state_id(broken_state_id);
         if !broken_block.is_air() && broken_state_id != new_state_id {
             let je_packet = CWorldEvent::new(
-                WorldEvent::ParticlesAndSoundDestroyBlock as i32,
+                Self::destroy_block_event(broken_block, cause.is_some()) as i32,
                 *position,
                 broken_state_id.as_u16().into(),
                 false,
@@ -7507,7 +7516,7 @@ impl World {
         let broken_block = Block::from_state_id(broken_state_id);
         if trigger_effect && !broken_block.is_air() && broken_state_id != new_state_id {
             let je_packet = CWorldEvent::new(
-                WorldEvent::ParticlesAndSoundDestroyBlock as i32,
+                Self::destroy_block_event(broken_block, false) as i32,
                 *position,
                 broken_state_id.as_u16().into(),
                 false,

@@ -1,4 +1,4 @@
-use crate::block::blocks::amethyst::{AmethystBlock, BuddingAmethystBlock};
+use crate::block::blocks::amethyst::{AmethystBlock, BuddingAmethystBlock, SolidAmethystBlock};
 use crate::block::blocks::anvil::AnvilBlock;
 use crate::block::blocks::banners::BannerBlock;
 use crate::block::blocks::barrel::BarrelBlock;
@@ -422,6 +422,7 @@ pub fn default_registry() -> Arc<BlockRegistry> {
     manager.register(CoralBlock);
     manager.register(AmethystBlock);
     manager.register(BuddingAmethystBlock);
+    manager.register(SolidAmethystBlock);
     manager.register(GrassBlock);
     manager.register(BonemealableFeaturePlacerBlock);
     manager.register(MyceliumBlock);

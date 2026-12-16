@@ -1,6 +1,8 @@
 use pumpkin_data::{
     Block, BlockDirection, BlockId, BlockStateId, FacingExt,
-    block_properties::IceCrystalLikeProperties, fluid::Fluid,
+    block_properties::IceCrystalLikeProperties,
+    fluid::Fluid,
+    sound::{Sound, SoundCategory},
 };
 use pumpkin_macros::pumpkin_block;
 use pumpkin_world::{tick::TickPriority, world::BlockFlags};
@@ -8,7 +10,7 @@ use rand::RngExt;
 
 use crate::block::{
     BlockBehaviour, BlockMetadata, CanPlaceAtArgs, GetStateForNeighborUpdateArgs, OnPlaceArgs,
-    RandomTickArgs, blocks::abstract_wall_mounting::WallMountedBlock,
+    OnProjectileHitArgs, RandomTickArgs, blocks::abstract_wall_mounting::WallMountedBlock,
 };
 
 const ALL_DIRECTIONS: [BlockDirection; 6] = [
@@ -19,6 +21,27 @@ const ALL_DIRECTIONS: [BlockDirection; 6] = [
     BlockDirection::West,
     BlockDirection::East,
 ];
+
+/// Vanilla `AmethystSoundUtils.onProjectileHit`.
+fn play_projectile_chime(args: &OnProjectileHitArgs<'_>) {
+    args.world.play_sound_raw(
+        Sound::BlockAmethystBlockChime as u16,
+        SoundCategory::Blocks,
+        &args.position.to_centered_f64(),
+        1.0,
+        rand::random::<f32>().mul_add(1.2, 0.5),
+    );
+}
+
+/// The plain block, vanilla `AmethystBlock` itself.
+#[pumpkin_block("minecraft:amethyst_block")]
+pub struct SolidAmethystBlock;
+
+impl BlockBehaviour for SolidAmethystBlock {
+    fn on_projectile_hit(&self, args: OnProjectileHitArgs<'_>) {
+        play_projectile_chime(&args);
+    }
+}
 
 pub struct AmethystBlock;
 
@@ -68,6 +91,13 @@ impl BlockBehaviour for AmethystBlock {
         }
         WallMountedBlock::get_state_for_neighbor_update(self, args)
     }
+
+    fn on_projectile_hit(&self, args: OnProjectileHitArgs<'_>) {
+        // Ice crystals share the shape but not the chime.
+        if args.block != &Block::ICE_CRYSTAL {
+            play_projectile_chime(&args);
+        }
+    }
 }
 
 impl WallMountedBlock for AmethystBlock {
@@ -81,6 +111,10 @@ impl WallMountedBlock for AmethystBlock {
 pub struct BuddingAmethystBlock;
 
 impl BlockBehaviour for BuddingAmethystBlock {
+    fn on_projectile_hit(&self, args: OnProjectileHitArgs<'_>) {
+        play_projectile_chime(&args);
+    }
+
     fn random_tick(&self, args: RandomTickArgs<'_>) {
         if rand::rng().random_range(0..5) == 0 {
             let grow_direction = {
