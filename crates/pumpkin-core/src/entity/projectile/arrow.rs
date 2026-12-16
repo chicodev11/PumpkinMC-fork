@@ -742,6 +742,17 @@ impl ArrowEntity {
                     living.set_arrow_count(living.get_arrow_count() + 1);
                 }
                 self.do_knockback(target.as_ref(), living, cause);
+                // `doPostAttackEffectsWithItemSource` with the bow or crossbow, if there was one.
+                crate::enchantment::EnchantmentHelper::on_projectile_post_attack(
+                    &world,
+                    entity,
+                    Some(cause),
+                    target.as_ref(),
+                    &self
+                        .get_weapon_item()
+                        .unwrap_or_else(|| ItemStack::EMPTY.clone()),
+                    DamageType::ARROW,
+                );
                 self.do_post_hurt_effects(living);
                 if let Some(hit_player) = target.get_player()
                     && let Some(shooter) = self.owner.get_player(&world)

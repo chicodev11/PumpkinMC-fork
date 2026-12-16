@@ -192,7 +192,7 @@ impl EntityBase for WindChargeEntity {
                     .owner
                     .get(&world)
                     .filter(|owner| owner.get_living_entity().is_some());
-                entity.damage_with_context(
+                let hurt = entity.damage_with_context(
                     entity.as_ref(),
                     1.0,
                     DamageType::WIND_CHARGE,
@@ -200,6 +200,14 @@ impl EntityBase for WindChargeEntity {
                     Some(self),
                     owner.as_deref(),
                 );
+                if hurt && entity.get_living_entity().is_some() {
+                    crate::enchantment::EnchantmentHelper::do_post_attack_effects(
+                        entity.as_ref(),
+                        owner.as_deref(),
+                        self,
+                        DamageType::WIND_CHARGE,
+                    );
+                }
                 self.create_explosion(self.get_entity().pos.load());
             }
             ProjectileHit::Block { face, hit_pos, .. } => {

@@ -85,16 +85,31 @@ impl EntityBase for LlamaSpitEntity {
         } = hit
         {
             let world = self.get_entity().world.load();
-            let owner = self.thrown.owner.get(&world);
+            // Only a living owner's spit hurts.
+            let Some(owner) = self
+                .thrown
+                .owner
+                .get(&world)
+                .filter(|owner| owner.get_living_entity().is_some())
+            else {
+                return;
+            };
 
-            let _ = entity.damage_with_context(
+            if entity.damage_with_context(
                 entity.as_ref(),
                 1.0,
                 DamageType::SPIT,
                 Some(hit_pos),
                 Some(self),
-                owner.as_deref(),
-            );
+                Some(owner.as_ref()),
+            ) {
+                crate::enchantment::EnchantmentHelper::do_post_attack_effects(
+                    entity.as_ref(),
+                    Some(owner.as_ref()),
+                    self,
+                    DamageType::SPIT,
+                );
+            }
         }
     }
 }

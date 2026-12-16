@@ -192,6 +192,12 @@ impl EntityBase for FireballEntity {
                 Some(self),
                 owner.as_deref(),
             );
+            crate::enchantment::EnchantmentHelper::do_post_attack_effects(
+                entity.as_ref(),
+                owner.as_deref(),
+                self,
+                damage_type,
+            );
         }
 
         // Vanilla `LargeFireball.onHit`: explodes where the fireball is (the hit point after

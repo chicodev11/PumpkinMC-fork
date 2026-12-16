@@ -15,6 +15,7 @@ use std::sync::atomic::Ordering;
 use super::part::{BODY, HEAD, NECK, TAIL, WING_1, WING_2};
 use super::phase::Phase;
 use super::{EnderDragonEntity, normalized};
+use crate::enchantment::EnchantmentHelper;
 use crate::entity::EntityBase;
 
 impl EnderDragonEntity {
@@ -31,7 +32,7 @@ impl EnderDragonEntity {
             ydd = (ydd / horizontal).clamp(-max, max);
         }
         let mut velocity = entity.velocity.load();
-        velocity.y += ydd * 0.01;
+        velocity.y += ydd * 0.1;
 
         let mut yaw = wrap_degrees(entity.yaw.load());
         let aim = normalized(target - pos);
@@ -199,6 +200,12 @@ impl EnderDragonEntity {
                     Some(self),
                     Some(self),
                 );
+                EnchantmentHelper::do_post_attack_effects(
+                    target.as_ref(),
+                    Some(self),
+                    self,
+                    DamageType::MOB_ATTACK,
+                );
             }
         }
     }
@@ -214,6 +221,12 @@ impl EnderDragonEntity {
                     None,
                     Some(self),
                     Some(self),
+                );
+                EnchantmentHelper::do_post_attack_effects(
+                    target.as_ref(),
+                    Some(self),
+                    self,
+                    DamageType::MOB_ATTACK,
                 );
             }
         }

@@ -643,32 +643,41 @@ impl Mob for WitherEntity {
         self.tick_wither();
     }
 
-    fn pre_damage(&self, damage_type: DamageType, source: Option<&dyn EntityBase>) -> bool {
-        if damage_type.has_tag(&tag::DamageType::MINECRAFT_WITHER_IMMUNE_TO) {
+    /// Vanilla `WitherBoss.hurtServer` up to the damage itself.
+    fn pre_damage_with_context(
+        &self,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) -> bool {
+        let attacker = cause
+            .or(source)
+            .map(|entity| entity.get_entity().entity_type);
+        if damage_type.has_tag(&tag::DamageType::MINECRAFT_WITHER_IMMUNE_TO)
+            || attacker == Some(&EntityType::WITHER)
+        {
             return false;
         }
-
-        if let Some(src) = source {
-            let src_type = src.get_entity().entity_type;
-            if src_type == &EntityType::WITHER {
-                return false;
-            }
-            if src_type.has_tag(&tag::EntityType::MINECRAFT_WITHER_FRIENDS) {
-                return false;
-            }
-            if self.is_powered()
-                && (src_type == &EntityType::ARROW
-                    || src_type == &EntityType::SPECTRAL_ARROW
-                    || src_type == &EntityType::WIND_CHARGE
-                    || src_type == &EntityType::BREEZE_WIND_CHARGE
-                    || src_type == &EntityType::ICE_BALL)
-            {
-                return false;
-            }
+        if self.get_invulnerable_ticks() > 0
+            && !damage_type.has_tag(&tag::DamageType::MINECRAFT_BYPASSES_INVULNERABILITY)
+        {
+            return false;
         }
-
-        self.get_invulnerable_ticks() <= 0
-            || damage_type.has_tag(&tag::DamageType::MINECRAFT_BYPASSES_INVULNERABILITY)
+        // Armored: `AbstractArrow` (tridents too), the player's wind charge and ice balls.
+        if self.is_powered()
+            && source.is_some_and(|source| {
+                let direct = source.get_entity().entity_type;
+                direct == &EntityType::ARROW
+                    || direct == &EntityType::SPECTRAL_ARROW
+                    || direct == &EntityType::TRIDENT
+                    || direct == &EntityType::WIND_CHARGE
+                    || direct == &EntityType::ICE_BALL
+            })
+        {
+            return false;
+        }
+        attacker
+            .is_none_or(|attacker| !attacker.has_tag(&tag::EntityType::MINECRAFT_WITHER_FRIENDS))
     }
 
     fn on_damage(&self, _damage_type: DamageType, _source: Option<&dyn EntityBase>) {

@@ -201,6 +201,28 @@ impl EnchantmentHelper {
         );
     }
 
+    /// Vanilla `doPostAttackEffects`: the attacker's weapon item is the source, and an attack
+    /// without a living attacker only runs the victim's own enchantments.
+    pub fn do_post_attack_effects(
+        victim: &dyn EntityBase,
+        attacker: Option<&dyn EntityBase>,
+        direct_entity: &dyn EntityBase,
+        damage_type: DamageType,
+    ) {
+        let world = victim.get_entity().world.load_full();
+        let weapon = attacker
+            .filter(|attacker| attacker.get_living_entity().is_some())
+            .and_then(EntityBase::weapon_item);
+        Self::apply_post_attack_effects(
+            &world,
+            victim,
+            weapon.as_ref(),
+            attacker,
+            Some(direct_entity),
+            damage_type,
+        );
+    }
+
     fn equipped_stacks(
         living: &LivingEntity,
         player: Option<&Player>,
