@@ -34,7 +34,17 @@ impl DragonEggBlock {
 
             let state = world.get_block_state(&test_pos);
 
-            if state.is_air() && world.is_in_build_limit(test_pos) {
+            // Vanilla `DragonEggBlock.teleport`: air with something below it, inside the world
+            // border and the build height.
+            if state.is_air()
+                && !world.get_block_state(&test_pos.down()).is_air()
+                && world
+                    .worldborder
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .is_within_bounds(f64::from(test_pos.0.x), f64::from(test_pos.0.z), 0.0)
+                && world.is_in_build_limit(test_pos)
+            {
                 let packed_diff = pos.pack_difference_in_position(
                     &test_pos,
                     Self::TELEPORT_RADIUS_XZ,
@@ -43,10 +53,11 @@ impl DragonEggBlock {
                 );
                 world.sync_world_event(WorldEvent::ParticlesDragonEggTeleport, *pos, packed_diff);
                 let current_state = world.get_block_state(pos);
+                // Vanilla flags 2 at the new place, `removeBlock` at the old one.
                 world.set_block_state(
                     &test_pos,
                     current_state.id,
-                    pumpkin_world::world::BlockFlags::NOTIFY_ALL,
+                    pumpkin_world::world::BlockFlags::NOTIFY_LISTENERS,
                 );
                 world.set_block_state(
                     pos,
