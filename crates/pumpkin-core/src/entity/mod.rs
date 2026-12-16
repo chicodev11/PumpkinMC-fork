@@ -6139,9 +6139,14 @@ impl Entity {
         !self.is_removed()
     }
 
+    /// Vanilla `isAffectedByBlocks`; `Vex` and `ShulkerBullet` stay affected by the blocks they
+    /// fly through.
     #[must_use]
     pub fn is_affected_by_blocks(&self) -> bool {
-        !self.is_removed() && !self.no_physics.load(Ordering::Relaxed)
+        !self.is_removed()
+            && (!self.no_physics.load(Ordering::Relaxed)
+                || self.entity_type == &EntityType::VEX
+                || self.entity_type == &EntityType::SHULKER_BULLET)
     }
 
     #[must_use]

@@ -29,6 +29,7 @@ use crate::entity::ai::goal::track_target::TrackTargetGoal;
 use crate::entity::ai::goal::{Controls, Goal, to_goal_ticks};
 use crate::entity::ai::target_match::TargetMatch;
 use crate::entity::ai::target_predicate::TargetPredicate;
+use crate::entity::mob::equipment::RegionalDifficulty;
 use crate::entity::mob::raider;
 use crate::entity::mob::spawn::{EntitySpawnReason, SpawnGroupData};
 use crate::entity::mob::{Mob, MobEntity};
@@ -219,6 +220,8 @@ impl Mob for VexEntity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .insert(EquipmentSlot::MAIN_HAND, 0.0);
+        let difficulty = RegionalDifficulty::at(world, self.get_entity().pos.load());
+        self.populate_default_equipment_enchantments(&difficulty);
         self.default_finalize_spawn(world, group_data)
     }
 
