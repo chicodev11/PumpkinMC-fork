@@ -289,6 +289,17 @@ pub(crate) fn try_pickup_fluid_at(
         return Some(&Item::POWDER_SNOW_BUCKET);
     }
 
+    // Vanilla `BubbleColumnBlock.pickupBlock`: the column becomes air (flags 11) and gives
+    // water.
+    if block == &Block::BUBBLE_COLUMN {
+        world.set_block_state(
+            &block_pos,
+            Block::AIR.default_state.id,
+            BlockFlags::NOTIFY_ALL,
+        );
+        return Some(&Item::WATER_BUCKET);
+    }
+
     // Blocks that always hold water (custom seagrass-like ones) keep it.
     if block.is_waterlogged(state)
         && let Some(state_id) = block.set_waterlogged(state, false)
