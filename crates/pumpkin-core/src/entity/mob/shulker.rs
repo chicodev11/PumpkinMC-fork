@@ -2,32 +2,42 @@ use std::sync::atomic::{AtomicI32, AtomicU8, Ordering};
 use std::sync::{Arc, Weak};
 
 use crossbeam::atomic::AtomicCell;
+use pumpkin_data::attributes::Attributes;
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::EntityType;
-use pumpkin_data::sound::{Sound, SoundCategory};
+use pumpkin_data::game_event::GameEvent;
+use pumpkin_data::sound::Sound;
+use pumpkin_data::tag::Taggable;
 use pumpkin_data::{Block, BlockDirection};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_protocol::java::client::play::CEntityPositionSync;
+use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 
 use rand::RngExt;
 
+use crate::block::entities::shulker_box::progress_delta_aabb;
 use crate::entity::ai::behavior::hunting::{self, Hunt};
+use crate::entity::ai::control::{Control, LookControlTrait};
 use crate::entity::ai::goal::look_around::RandomLookAroundGoal;
 use crate::entity::ai::goal::look_at_entity::LookAtEntityGoal;
 use crate::entity::ai::goal::revenge::RevengeGoal;
-use crate::entity::ai::goal::{Controls, Goal};
+use crate::entity::ai::goal::{Controls, Goal, to_goal_ticks};
 use crate::entity::ai::target_match::TargetMatch;
+use crate::entity::attributes::{Modifier, ModifierOperation};
+use crate::entity::mob::spawn::{EntitySpawnReason, SpawnGroupData};
 use crate::entity::mob::{Mob, MobEntity};
 use crate::entity::projectile::shulker_bullet::ShulkerBulletEntity;
 use crate::entity::{Entity, EntityBase};
+use crate::world::World;
 
 const DEFAULT_ATTACH_FACE: BlockDirection = BlockDirection::Down;
 const NO_COLOR: u8 = 16;
 const PEEK_PER_TICK: f32 = 0.05;
 const MAX_TELEPORT_DISTANCE: i32 = 8;
+const COVERED_ARMOR_MODIFIER_ID: &str = "minecraft:covered";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Axis {
@@ -82,6 +92,38 @@ pub struct ShulkerEntity {
     color: AtomicU8,
     current_peek_amount: AtomicCell<f32>,
     prev_peek_amount: AtomicCell<f32>,
+    last_block_pos: AtomicCell<Option<BlockPos>>,
+}
+
+/// Vanilla `getPhysicalPeek`: how far the lid is out for a peek amount.
+fn physical_peek(amount: f32) -> f32 {
+    ((0.5 + amount) * std::f32::consts::PI)
+        .sin()
+        .mul_add(-0.5, 0.5)
+}
+
+/// Vanilla `entityCanStandOnFace`: the collision shape fills this side, so leaves count and
+/// mud or soul sand do not.
+fn has_full_collision_face(state: &pumpkin_data::BlockState, face: BlockDirection) -> bool {
+    let mut touches = false;
+    for shape in state.get_block_collision_shapes() {
+        let (min, max) = (shape.min, shape.max);
+        let full = |low: f64, high: f64| low <= 0.0 && high >= 1.0;
+        let (touching, covers) = match face {
+            BlockDirection::Down => (min.y <= 0.0, full(min.x, max.x) && full(min.z, max.z)),
+            BlockDirection::Up => (max.y >= 1.0, full(min.x, max.x) && full(min.z, max.z)),
+            BlockDirection::North => (min.z <= 0.0, full(min.x, max.x) && full(min.y, max.y)),
+            BlockDirection::South => (max.z >= 1.0, full(min.x, max.x) && full(min.y, max.y)),
+            BlockDirection::West => (min.x <= 0.0, full(min.z, max.z) && full(min.y, max.y)),
+            BlockDirection::East => (max.x >= 1.0, full(min.z, max.z) && full(min.y, max.y)),
+        };
+        if touching && covers {
+            return true;
+        }
+        touches |= touching;
+    }
+    // Sides made of several boxes, like the back of stairs
+    touches && state.is_side_solid(face)
 }
 
 impl ShulkerEntity {
@@ -94,7 +136,17 @@ impl ShulkerEntity {
             color: AtomicU8::new(NO_COLOR),
             current_peek_amount: AtomicCell::new(0.0),
             prev_peek_amount: AtomicCell::new(0.0),
+            last_block_pos: AtomicCell::new(None),
         };
+        let entity = &shulker.mob_entity.living_entity.entity;
+        // Onto the block grid, which `Entity::set_pos` does for shulkers
+        entity.set_pos(entity.pos.load());
+        *shulker
+            .mob_entity
+            .look_control
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) =
+            Box::new(ShulkerLookControl::default());
         let mob_arc = Arc::new(shulker);
         let mob_weak: Weak<dyn Mob> = {
             let mob_arc: Arc<dyn Mob> = mob_arc.clone();
@@ -156,11 +208,32 @@ impl ShulkerEntity {
 
     pub fn set_attach_face(&self, face: BlockDirection) {
         self.attach_face.store(face as u8, Ordering::Relaxed);
-        let entity = &self.mob_entity.living_entity.entity;
-        entity.set_synced_data(
+        self.mob_entity.living_entity.entity.set_synced_data(
             pumpkin_data::tracked_data::shulker::ATTACH_FACE_ID,
             VarInt(face as i32),
         );
+        self.update_bounding_box();
+    }
+
+    fn scale(&self) -> f32 {
+        self.mob_entity
+            .living_entity
+            .entity
+            .entity_dimension
+            .load()
+            .width
+    }
+
+    /// Vanilla `Shulker.makeBoundingBox`: the shell grows away from its attach face as it opens.
+    fn update_bounding_box(&self) {
+        let entity = &self.mob_entity.living_entity.entity;
+        entity.bounding_box.store(progress_delta_aabb(
+            self.scale(),
+            self.get_attach_face().opposite(),
+            -1.0,
+            physical_peek(self.current_peek_amount.load()),
+            entity.pos.load(),
+        ));
     }
 
     pub fn get_color(&self) -> Option<u8> {
@@ -179,46 +252,49 @@ impl ShulkerEntity {
         self.peek_amount.load(Ordering::Relaxed)
     }
 
+    /// Vanilla `Shulker.setRawPeekAmount`: a closed shell is worth 20 armor.
     pub fn set_raw_peek(&self, amount: u8) {
-        let entity = &self.mob_entity.living_entity.entity;
-        let world = entity.world.load();
-        let pos = entity.pos.load();
+        let living = &self.mob_entity.living_entity;
+        living.update_attribute(&Attributes::ARMOR, |armor| {
+            if amount == 0 {
+                armor.add_or_replace_permanent_modifier(Modifier {
+                    id: COVERED_ARMOR_MODIFIER_ID.to_string(),
+                    amount: 20.0,
+                    operation: ModifierOperation::Add,
+                });
+            } else {
+                armor.remove_modifier(COVERED_ARMOR_MODIFIER_ID);
+            }
+        });
+        crate::entity::attributes::send_attribute_updates_for_living(
+            living,
+            vec![Attributes::ARMOR],
+        );
 
-        if amount == 0 {
-            world.play_sound_fine(
-                Sound::EntityShulkerClose,
-                SoundCategory::Hostile,
-                &pos,
-                1.0,
-                1.0,
-            );
-            world.emit_game_event_with_context(
-                pumpkin_data::game_event::GameEvent::ContainerClose.name(),
-                pos,
-                &crate::world::game_event::GameEventContext {
-                    source_entity: Some(self),
-                },
-            );
-        } else if self.peek_amount.load(Ordering::Relaxed) == 0 {
-            world.play_sound_fine(
-                Sound::EntityShulkerOpen,
-                SoundCategory::Hostile,
-                &pos,
-                1.0,
-                1.0,
-            );
-            world.emit_game_event_with_context(
-                pumpkin_data::game_event::GameEvent::ContainerOpen.name(),
-                pos,
-                &crate::world::game_event::GameEventContext {
-                    source_entity: Some(self),
-                },
-            );
-        }
+        let (sound, event) = if amount == 0 {
+            (Sound::EntityShulkerClose, GameEvent::ContainerClose)
+        } else {
+            (Sound::EntityShulkerOpen, GameEvent::ContainerOpen)
+        };
+        self.play_entity_sound(sound, 1.0, 1.0);
+        let entity = &living.entity;
+        entity.world.load().emit_game_event_with_context(
+            event.name(),
+            entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(self),
+            },
+        );
+        self.set_peek_data(amount);
+    }
 
+    /// The tracked value alone, as vanilla sets it after a teleport: no sound, no armor change.
+    fn set_peek_data(&self, amount: u8) {
         self.peek_amount.store(amount, Ordering::Relaxed);
-
-        entity.set_synced_data(pumpkin_data::tracked_data::shulker::PEEK_ID, amount);
+        self.mob_entity
+            .living_entity
+            .entity
+            .set_synced_data(pumpkin_data::tracked_data::shulker::PEEK_ID, amount);
     }
 
     pub fn is_closed(&self) -> bool {
@@ -244,31 +320,71 @@ impl ShulkerEntity {
         true
     }
 
-    fn find_attachable_face(&self, pos: &BlockPos) -> Option<BlockDirection> {
-        let entity = &self.mob_entity.living_entity.entity;
-        let world = entity.world.load();
-        for dir in BlockDirection::all() {
-            let neighbour = pos.offset_direction(dir);
-            let state = world.get_block_state(&neighbour);
-            if state.is_solid() {
-                return Some(dir);
-            }
+    /// Vanilla `onPeekAmountChange`: the rising lid pushes what stands in its way.
+    fn push_entities_aside(&self) {
+        let physical = physical_peek(self.current_peek_amount.load());
+        let physical_old = physical_peek(self.prev_peek_amount.load());
+        let scale = self.scale();
+        let push = (physical - physical_old) * scale;
+        if push <= 0.0 {
+            return;
         }
-        None
+        let entity = &self.mob_entity.living_entity.entity;
+        let direction = self.get_attach_face().opposite();
+        let area = progress_delta_aabb(scale, direction, physical_old, physical, entity.pos.load());
+        let step = direction.to_offset();
+        let movement = Vector3::new(
+            f64::from(push * step.x as f32),
+            f64::from(push * step.y as f32),
+            f64::from(push * step.z as f32),
+        );
+        for other in entity.world.load().get_entities_at_box(&area) {
+            let base = other.get_entity();
+            if base.entity_id == entity.entity_id
+                || base.entity_type == &EntityType::SHULKER
+                || other.is_spectator()
+                || base.no_physics.load(Ordering::Relaxed)
+                || base.is_passenger_of_same_vehicle(entity)
+            {
+                continue;
+            }
+            base.move_pushed(other.as_ref(), movement, false);
+        }
     }
 
+    /// Vanilla `findAttachableSurface`.
+    fn find_attachable_face(&self, pos: &BlockPos) -> Option<BlockDirection> {
+        BlockDirection::all()
+            .into_iter()
+            .find(|face| self.can_stay_at(pos, *face))
+    }
+
+    /// Vanilla `canStayAt`: a full face to hold on to and room to open completely.
     fn can_stay_at(&self, pos: &BlockPos, face: BlockDirection) -> bool {
         let entity = &self.mob_entity.living_entity.entity;
         let world = entity.world.load();
 
-        let own_state = world.get_block_state(pos);
-        if !own_state.is_air() {
+        let (block, state) = world.get_block_and_state(pos);
+        if !state.is_air() && !(block == &Block::MOVING_PISTON && *pos == entity.block_pos.load()) {
             return false;
         }
-
-        let neighbour = pos.offset_direction(face);
-        let state = world.get_block_state(&neighbour);
-        state.is_solid()
+        let opposite = face.opposite();
+        if !has_full_collision_face(world.get_block_state(&pos.offset_direction(face)), opposite) {
+            return false;
+        }
+        let fully_opened = progress_delta_aabb(
+            self.scale(),
+            opposite,
+            -1.0,
+            1.0,
+            Vector3::new(
+                f64::from(pos.0.x) + 0.5,
+                f64::from(pos.0.y),
+                f64::from(pos.0.z) + 0.5,
+            ),
+        )
+        .contract_all(1.0e-6);
+        world.no_collision(self, fully_opened)
     }
 
     fn find_new_attachment(&self) {
@@ -280,85 +396,95 @@ impl ShulkerEntity {
         }
     }
 
+    /// Vanilla `Shulker.teleportSomewhere`: five tries within 8 blocks.
     pub fn teleport_somewhere(&self) -> bool {
         let entity = &self.mob_entity.living_entity.entity;
+        if self.mob_entity.is_no_ai() || !entity.is_alive() {
+            return false;
+        }
         let base_pos = entity.block_pos.load();
-        let world = entity.world.load();
+        let world = entity.world.load_full();
 
-        let candidates: Vec<(i32, i32, i32)> = {
-            let mut rng = rand::rng();
-            (0..20)
-                .map(|_| {
-                    (
-                        rng.random_range(-MAX_TELEPORT_DISTANCE..=MAX_TELEPORT_DISTANCE),
-                        rng.random_range(-MAX_TELEPORT_DISTANCE..=MAX_TELEPORT_DISTANCE),
-                        rng.random_range(-MAX_TELEPORT_DISTANCE..=MAX_TELEPORT_DISTANCE),
-                    )
-                })
-                .collect()
-        };
+        for _ in 0..5 {
+            let mut random = self.get_random();
+            let mut offset = || random.random_range(-MAX_TELEPORT_DISTANCE..=MAX_TELEPORT_DISTANCE);
+            let candidate = BlockPos::new(
+                base_pos.0.x + offset(),
+                base_pos.0.y + offset(),
+                base_pos.0.z + offset(),
+            );
+            drop(random);
 
-        for (dx, dy, dz) in candidates {
-            let candidate = BlockPos::new(base_pos.0.x + dx, base_pos.0.y + dy, base_pos.0.z + dz);
-
-            let candidate_state = world.get_block_state(&candidate);
-            if !candidate_state.is_air() {
+            if candidate.0.y <= world.get_bottom_y()
+                || !world.get_block_state(&candidate).is_air()
+                || !world
+                    .worldborder
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .contains_block(candidate.0.x, candidate.0.z)
+                || !world.no_collision(
+                    self,
+                    BoundingBox::from_block(&candidate).contract_all(1.0e-6),
+                )
+            {
                 continue;
             }
-
-            if let Some(dir) = self.find_attachable_face(&candidate) {
-                let new_pos = Vector3::new(
-                    f64::from(candidate.0.x) + 0.5,
-                    f64::from(candidate.0.y),
-                    f64::from(candidate.0.z) + 0.5,
-                );
-
-                // Vanilla `Shulker.teleportSomewhere`: the sound plays before moving, from the
-                // old spot; `TELEPORT` and the particles (event 2016) start there too.
-                self.set_attach_face(dir);
-                let old_pos = entity.pos.load();
-                world.play_sound_fine(
-                    Sound::EntityShulkerTeleport,
-                    SoundCategory::Hostile,
-                    &old_pos,
-                    1.0,
-                    1.0,
-                );
-                entity.set_pos(new_pos);
-                world.emit_game_event_with_context(
-                    pumpkin_data::game_event::GameEvent::Teleport.name(),
-                    base_pos.to_centered_f64(),
-                    &crate::world::game_event::GameEventContext {
-                        source_entity: Some(self as &dyn crate::entity::EntityBase),
-                    },
-                );
-                world.sync_world_event(
-                    pumpkin_data::world::WorldEvent::ParticlesShulkerTeleport,
-                    base_pos,
-                    base_pos.pack_difference_in_position(&entity.block_pos.load(), 8, 8, 8),
-                );
-
-                let chunk_pos = entity.chunk_pos.load();
-                world.broadcast_to_chunk(
-                    chunk_pos,
-                    &CEntityPositionSync::new(
-                        entity.entity_id.into(),
-                        new_pos,
-                        Vector3::new(0.0, 0.0, 0.0),
-                        entity.yaw.load(),
-                        entity.pitch.load(),
-                        entity.head_yaw.load(),
-                        entity.on_ground.load(Ordering::Relaxed),
-                    ),
-                );
-
-                entity.last_sent_pos.store(new_pos);
-
-                self.set_raw_peek(0);
-                self.mob_entity.set_target(None);
-
-                return true;
+            let Some(dir) = self.find_attachable_face(&candidate) else {
+                continue;
+            };
+            if world
+                .get_block(&candidate.offset_direction(dir))
+                .has_tag(&pumpkin_data::tag::Block::MINECRAFT_SHULKER_DOES_NOT_TELEPORT_TO)
+            {
+                continue;
             }
+            let new_pos = Vector3::new(
+                f64::from(candidate.0.x) + 0.5,
+                f64::from(candidate.0.y),
+                f64::from(candidate.0.z) + 0.5,
+            );
+            entity.stop_riding();
+
+            // Vanilla `Shulker.teleportSomewhere`: the sound plays before moving, from the
+            // old spot; `TELEPORT` and the particles (event 2016) start there too.
+            self.set_attach_face(dir);
+            self.play_entity_sound(Sound::EntityShulkerTeleport, 1.0, 1.0);
+            entity.set_pos(new_pos);
+            self.update_bounding_box();
+            world.emit_game_event_with_context(
+                pumpkin_data::game_event::GameEvent::Teleport.name(),
+                base_pos.to_centered_f64(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(self as &dyn crate::entity::EntityBase),
+                },
+            );
+            world.sync_world_event(
+                pumpkin_data::world::WorldEvent::ParticlesShulkerTeleport,
+                base_pos,
+                base_pos.pack_difference_in_position(&entity.block_pos.load(), 8, 8, 8),
+            );
+
+            let chunk_pos = entity.chunk_pos.load();
+            world.broadcast_to_chunk(
+                chunk_pos,
+                &CEntityPositionSync::new(
+                    entity.entity_id.into(),
+                    new_pos,
+                    Vector3::new(0.0, 0.0, 0.0),
+                    entity.yaw.load(),
+                    entity.pitch.load(),
+                    entity.head_yaw.load(),
+                    entity.on_ground.load(Ordering::Relaxed),
+                ),
+            );
+
+            entity.last_sent_pos.store(new_pos);
+
+            self.set_peek_data(0);
+            self.last_block_pos.store(Some(candidate));
+            self.mob_entity.set_target(None);
+
+            return true;
         }
         false
     }
@@ -428,19 +554,44 @@ impl Mob for ShulkerEntity {
 
     fn mob_write_nbt(&self, nbt: &mut NbtCompound) {
         nbt.put_byte("AttachFace", self.attach_face.load(Ordering::Relaxed) as i8);
-        nbt.put_byte("PeekAmount", self.peek_amount.load(Ordering::Relaxed) as i8);
+        nbt.put_byte("Peek", self.peek_amount.load(Ordering::Relaxed) as i8);
         nbt.put_byte("Color", self.color.load(Ordering::Relaxed) as i8);
     }
 
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
-        if let Some(face) = nbt.get_byte("AttachFace") {
-            self.attach_face.store(face as u8, Ordering::Relaxed);
-        }
-        if let Some(peek) = nbt.get_byte("PeekAmount") {
-            self.peek_amount.store(peek as u8, Ordering::Relaxed);
-        }
-        if let Some(color) = nbt.get_byte("Color") {
-            self.color.store(color as u8, Ordering::Relaxed);
+        self.set_attach_face(
+            nbt.get_byte("AttachFace")
+                .and_then(|face| BlockDirection::try_from(i32::from(face)).ok())
+                .unwrap_or(DEFAULT_ATTACH_FACE),
+        );
+        self.set_peek_data(nbt.get_byte("Peek").unwrap_or(0) as u8);
+        self.set_color(Some(nbt.get_byte("Color").map_or(NO_COLOR, |c| c as u8)));
+    }
+
+    /// Vanilla `Shulker.finalizeSpawn`.
+    fn finalize_spawn(
+        &self,
+        world: &Arc<World>,
+        _reason: EntitySpawnReason,
+        group_data: Option<SpawnGroupData>,
+    ) -> Option<SpawnGroupData> {
+        let entity = self.get_entity();
+        entity.yaw.store(0.0);
+        entity.head_yaw.store(0.0);
+        self.default_finalize_spawn(world, group_data)
+    }
+
+    /// Vanilla `ShulkerBodyRotationControl` does nothing.
+    fn ticks_body_rotation(&self) -> bool {
+        false
+    }
+
+    /// Vanilla `Shulker.playAmbientSound`: quiet while closed.
+    fn play_ambient_sound(&self) {
+        if !self.is_closed()
+            && let Some(sound) = self.get_ambient_sound()
+        {
+            self.make_sound(sound);
         }
     }
 
@@ -465,12 +616,27 @@ impl Mob for ShulkerEntity {
 
         entity.velocity.store(Vector3::new(0.0, 0.0, 0.0));
 
-        self.update_peek_amount();
-
+        // Vanilla `Shulker.setPos`: any other way to a new block closes the shell
         let pos = entity.block_pos.load();
-        let face = self.get_attach_face();
-        if !self.can_stay_at(&pos, face) {
+        if self
+            .last_block_pos
+            .swap(Some(pos))
+            .is_some_and(|last| last != pos)
+        {
+            self.set_peek_data(0);
+        }
+        if entity.has_vehicle() {
+            // Vanilla `Shulker.startRiding`
+            if self.get_attach_face() != BlockDirection::Down {
+                self.set_attach_face(BlockDirection::Down);
+            }
+        } else if !self.can_stay_at(&pos, self.get_attach_face()) {
             self.find_new_attachment();
+        }
+        let changed = self.update_peek_amount();
+        self.update_bounding_box();
+        if changed {
+            self.push_entities_aside();
         }
         // A shulker never counts as stepping, so it cracks the ice below by hand.
         if self.get_attach_face() == BlockDirection::Down {
@@ -503,19 +669,93 @@ impl Mob for ShulkerEntity {
         }
     }
 
-    fn pre_damage(&self, damage_type: DamageType, _source: Option<&dyn EntityBase>) -> bool {
-        !(self.is_closed() && damage_type == DamageType::ARROW)
+    /// Vanilla `Shulker.hurtServer`: arrows and tridents bounce off a closed shell.
+    fn pre_damage(&self, _damage_type: DamageType, source: Option<&dyn EntityBase>) -> bool {
+        !(self.is_closed()
+            && source.is_some_and(|direct| {
+                let entity_type = direct.get_entity().entity_type;
+                entity_type == &EntityType::ARROW
+                    || entity_type == &EntityType::SPECTRAL_ARROW
+                    || entity_type == &EntityType::TRIDENT
+            }))
+    }
+}
+
+/// Vanilla `ShulkerLookControl`: looks around the axis of the attach face, never up or down.
+#[derive(Default)]
+struct ShulkerLookControl {
+    position: Vector3<f64>,
+    max_yaw_change: f32,
+    look_at_timer: i32,
+}
+
+impl ShulkerLookControl {
+    fn target_yaw(&self, shulker: &ShulkerEntity) -> Option<f32> {
+        let entity = shulker.get_entity();
+        let pos = entity.pos.load();
+        let x = self.position.x - pos.x;
+        let y = self.position.y - entity.get_eye_y();
+        let z = self.position.z - pos.z;
+        let (right, forward) = match shulker.get_attach_face().opposite() {
+            BlockDirection::Up => (x, z),
+            BlockDirection::Down => (x, -z),
+            side => {
+                let normal = side.to_offset();
+                (x * f64::from(normal.z) - z * f64::from(normal.x), -y)
+            }
+        };
+        (right.abs() > 1.0e-5 || forward.abs() > 1.0e-5)
+            .then(|| (-right).atan2(forward).to_degrees() as f32)
+    }
+}
+
+impl Control for ShulkerLookControl {}
+
+impl LookControlTrait for ShulkerLookControl {
+    fn wanted_position(&self) -> Option<Vector3<f64>> {
+        Some(self.position)
     }
 
-    fn modify_incoming_damage(&self, amount: f32, damage_type: DamageType) -> f32 {
-        if self.is_closed() && !crate::entity::living::bypasses_armor_durability(&damage_type) {
-            const ARMOR: f32 = 20.0;
-            let f1 = (ARMOR - amount * 0.5f32).clamp(ARMOR * 0.2f32, 20.0f32);
-            (amount * (1.0f32 - f1 / 25.0f32)).max(0.0)
+    fn is_looking_at_target(&self) -> bool {
+        self.look_at_timer > 0
+    }
+
+    fn tick(&mut self, mob: &dyn Mob) {
+        let entity = mob.get_entity();
+        entity.set_pitch(0.0);
+        let (target, max_change) = if self.look_at_timer > 0 {
+            self.look_at_timer -= 1;
+            let yaw = mob
+                .cast_any()
+                .downcast_ref::<ShulkerEntity>()
+                .and_then(|shulker| self.target_yaw(shulker));
+            (yaw, self.max_yaw_change)
         } else {
-            amount
+            (Some(entity.body_yaw.load()), 10.0)
+        };
+        if let Some(yaw) = target {
+            entity
+                .head_yaw
+                .store(self.change_angle(entity.head_yaw.load(), yaw, max_change));
         }
     }
+
+    fn look_at_with_range(
+        &mut self,
+        x: f64,
+        y: f64,
+        z: f64,
+        max_yaw_change: f32,
+        _max_pitch_change: f32,
+    ) {
+        self.position = Vector3::new(x, y, z);
+        self.max_yaw_change = max_yaw_change;
+        self.look_at_timer = 2;
+    }
+}
+
+fn is_peaceful(mob: &dyn Mob) -> bool {
+    mob.get_entity().world.load().level_info.load().difficulty == pumpkin_util::Difficulty::Peaceful
 }
 
 struct ShulkerAttackGoal {
@@ -542,13 +782,11 @@ impl Goal for ShulkerAttackGoal {
         target
             .as_ref()
             .is_some_and(|t| t.get_living_entity().is_some_and(|l| l.entity.is_alive()))
+            && !is_peaceful(mob)
     }
 
     fn should_continue(&mut self, mob: &dyn Mob) -> bool {
-        let target = mob.get_mob_entity().get_target();
-        target
-            .as_ref()
-            .is_some_and(|t| t.get_living_entity().is_some_and(|l| l.entity.is_alive()))
+        self.can_start(mob)
     }
 
     fn start(&mut self, _mob: &dyn Mob) {
@@ -572,30 +810,32 @@ impl Goal for ShulkerAttackGoal {
         let Some(shulker) = self.shulker.upgrade() else {
             return;
         };
-        let mob_entity = mob.get_mob_entity();
-        let target_arc = mob_entity.get_target();
-
-        let Some(target) = target_arc else {
-            return;
-        };
-
-        if !target.get_entity().is_alive() {
+        if is_peaceful(mob) {
             return;
         }
+        let cooldown = self.attack_cooldown.fetch_sub(1, Ordering::Relaxed) - 1;
+        let mob_entity = mob.get_mob_entity();
+        let Some(target) = mob_entity.get_target() else {
+            return;
+        };
+        mob_entity
+            .look_control
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .look_at_entity_with_range(&target, 180.0, 180.0);
 
         let entity = &mob_entity.living_entity.entity;
-        let shulker_pos = entity.pos.load();
-        let target_pos = target.get_entity().pos.load();
-        let dist_sq = shulker_pos.squared_distance_to_vec(&target_pos);
-
-        if dist_sq > 400.0 {
+        let dist_sq = entity
+            .pos
+            .load()
+            .squared_distance_to_vec(&target.get_entity().pos.load());
+        if dist_sq >= 400.0 {
             mob_entity.set_target(None);
             return;
         }
 
-        let cooldown = self.attack_cooldown.fetch_sub(1, Ordering::Relaxed) - 1;
         if cooldown <= 0 {
-            let new_cd = 20 + mob.get_random().random_range(0..5) * 10;
+            let new_cd = 20 + mob.get_random().random_range(0..10) * 10;
             self.attack_cooldown.store(new_cd, Ordering::Relaxed);
 
             let world = entity.world.load();
@@ -610,13 +850,7 @@ impl Goal for ShulkerAttackGoal {
 
             let pitch =
                 1.0 + (mob.get_random().random::<f32>() - mob.get_random().random::<f32>()) * 0.2;
-            world.play_sound_fine(
-                Sound::EntityShulkerShoot,
-                SoundCategory::Hostile,
-                &shulker_pos,
-                2.0,
-                pitch,
-            );
+            shulker.play_entity_sound(Sound::EntityShulkerShoot, 2.0, pitch);
         }
     }
 }
@@ -644,7 +878,7 @@ impl Goal for ShulkerPeekGoal {
         if has_target {
             return false;
         }
-        if mob.get_random().random_range(0..40) != 0 {
+        if mob.get_random().random_range(0..to_goal_ticks(40)) != 0 {
             return false;
         }
         let pos = mob.get_mob_entity().living_entity.entity.block_pos.load();
@@ -658,7 +892,7 @@ impl Goal for ShulkerPeekGoal {
     }
 
     fn start(&mut self, mob: &dyn Mob) {
-        let duration = 20 * (1 + mob.get_random().random_range(0..3));
+        let duration = to_goal_ticks(20 * (1 + mob.get_random().random_range(0..3)));
         self.peek_time.store(duration, Ordering::Relaxed);
         if let Some(shulker) = self.shulker.upgrade() {
             shulker.set_raw_peek(30);
@@ -715,6 +949,44 @@ mod search_area_tests {
     use super::*;
     use crate::entity::ai::test_support::world;
     use pumpkin_util::math::vector3::Vector3;
+
+    #[test]
+    fn only_complete_collision_faces_hold_a_shulker() {
+        let full = |block: &Block, face| has_full_collision_face(block.default_state, face);
+        assert!(full(&Block::STONE, BlockDirection::Up));
+        assert!(full(&Block::OAK_LEAVES, BlockDirection::North));
+        assert!(!full(&Block::SOUL_SAND, BlockDirection::Up));
+        assert!(!full(&Block::AIR, BlockDirection::Up));
+        assert!(!full(&Block::OAK_FENCE, BlockDirection::Up));
+    }
+
+    #[tokio::test]
+    async fn shell_grows_away_from_its_attach_face_and_armors_when_closed()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let folder = tempfile::tempdir()?;
+        let world = world(&folder);
+        let shulker = ShulkerEntity::new(Entity::new(
+            world.clone(),
+            Vector3::new(0.2, 64.3, 0.9),
+            &EntityType::SHULKER,
+        ));
+        let living = &shulker.mob_entity.living_entity;
+        assert_eq!(living.entity.pos.load(), Vector3::new(0.5, 64.0, 0.5));
+
+        shulker.set_raw_peek(0);
+        assert!((living.get_attribute_value(&Attributes::ARMOR) - 20.0).abs() < 1.0e-6);
+        shulker.set_raw_peek(100);
+        assert!(living.get_attribute_value(&Attributes::ARMOR).abs() < 1.0e-6);
+
+        while shulker.update_peek_amount() {}
+        shulker.set_attach_face(BlockDirection::Down);
+        let open = living.entity.bounding_box.load();
+        assert!((open.min.y - 64.0).abs() < 1.0e-5 && (open.max.y - 66.0).abs() < 1.0e-5);
+        shulker.set_attach_face(BlockDirection::Up);
+        let open = living.entity.bounding_box.load();
+        assert!((open.min.y - 63.0).abs() < 1.0e-5 && (open.max.y - 65.0).abs() < 1.0e-5);
+        Ok(())
+    }
 
     #[tokio::test]
     async fn target_box_is_flattened_along_the_attach_face()

@@ -7,6 +7,7 @@ use std::sync::{
 
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::entity::EntityType;
+use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::tag::{self, Taggable};
@@ -171,7 +172,10 @@ impl FoxEntity {
 
             goal_selector.add_goal(
                 0,
-                Box::new(FoxGoal::new(SwimGoal::default()).on_start(Self::clear_states)),
+                Box::new(
+                    FoxGoal::new(SwimGoal::default().in_water_above(0.25))
+                        .on_start(Self::clear_states),
+                ),
             );
             goal_selector.add_goal(
                 0,
@@ -444,6 +448,37 @@ impl FoxEntity {
             .get(&pumpkin_data::data_component_impl::EquipmentSlot::MAIN_HAND)
     }
 
+    /// Vanilla `populateDefaultEquipmentSlots`: one fox in five carries something.
+    fn populate_mouth(&self) {
+        let mut random = self.get_random();
+        if random.random::<f32>() >= 0.2 {
+            return;
+        }
+        let odds = random.random::<f32>();
+        let item = if odds < 0.05 {
+            &Item::EMERALD
+        } else if odds < 0.2 {
+            &Item::EGG
+        } else if odds < 0.4 {
+            if random.random::<bool>() {
+                &Item::RABBIT_FOOT
+            } else {
+                &Item::RABBIT_HIDE
+            }
+        } else if odds < 0.6 {
+            &Item::WHEAT
+        } else if odds < 0.8 {
+            &Item::LEATHER
+        } else {
+            &Item::FEATHER
+        };
+        drop(random);
+        self.mob_entity.set_item_slot(
+            &pumpkin_data::data_component_impl::EquipmentSlot::MAIN_HAND,
+            ItemStack::new(1, item),
+        );
+    }
+
     /// Vanilla `canEat`.
     fn can_eat(&self, stack: &ItemStack) -> bool {
         is_consumable_food(stack)
@@ -598,6 +633,7 @@ impl Mob for FoxEntity {
             self.set_age(BABY_START_AGE);
         }
         self.set_target_goals();
+        self.populate_mouth();
         self.mob_entity.finalize_spawn_base();
         Some(SpawnGroupData::Fox {
             variant,
@@ -720,6 +756,42 @@ impl Mob for FoxEntity {
 
     fn on_bred_by(&self, player: Uuid) {
         self.add_trusted(player);
+    }
+
+    fn on_offspring_spawned_from_egg(&self, spawner: &Player, offspring: &dyn Mob) {
+        if let Some(cub) = offspring.cast_any().downcast_ref::<Self>() {
+            cub.add_trusted(spawner.gameprofile.id);
+        }
+    }
+
+    /// Vanilla `FoxLookControl`: a sleeping fox keeps its head still.
+    fn ticks_look_control(&self) -> bool {
+        !self.is_sleeping()
+    }
+
+    /// Vanilla `Fox.playAmbientSound`: the screech carries twice as far.
+    fn play_ambient_sound(&self) {
+        if let Some(sound) = self.get_ambient_sound() {
+            if sound == Sound::EntityFoxScreech {
+                let pitch = self.mob_entity.living_entity.get_pitch();
+                self.play_entity_sound(sound, 2.0, pitch);
+            } else {
+                self.make_sound(sound);
+            }
+        }
+    }
+
+    /// Vanilla `Fox.dropAllDeathLoot`: what it carries always falls, whatever the game rules.
+    fn on_die(&self, _source: Option<&dyn EntityBase>) {
+        let held = self.held_item();
+        if held.is_empty() {
+            return;
+        }
+        self.mob_entity.set_item_slot(
+            &pumpkin_data::data_component_impl::EquipmentSlot::MAIN_HAND,
+            ItemStack::EMPTY.clone(),
+        );
+        self.get_entity().spawn_at_location(held);
     }
 
     fn mob_init_data_tracker(&self) {

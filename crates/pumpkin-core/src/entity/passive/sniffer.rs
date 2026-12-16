@@ -33,6 +33,7 @@ use crate::entity::{
         memory::{MemoryModuleId, MemoryStatus, PackedMemories, types, walk_target::WalkTarget},
         sensing::SensorType,
     },
+    ai::pathfinder::node::PathType,
     item::ItemEntity,
     mob::{Mob, MobEntity},
     passive::animal::Animal,
@@ -96,12 +97,41 @@ pub struct SnifferEntity {
 
 impl SnifferEntity {
     pub fn new(entity: Entity) -> Arc<Self> {
-        Arc::new(Self {
+        let sniffer = Self {
             mob_entity: MobEntity::new(entity),
             ageable_data: AgeableData::default(),
             state: AtomicI32::new(SnifferState::Idling.id()),
             drop_seed_at_tick: AtomicI32::new(0),
-        })
+        };
+        {
+            let steered = sniffer.mob_entity.steered();
+            let mut navigator = steered.navigator();
+            navigator.set_can_float(true);
+            navigator.set_pathfinding_malus(PathType::Water, -1.0);
+            navigator.set_pathfinding_malus(PathType::DangerPowderSnow, -1.0);
+            navigator.set_pathfinding_malus(PathType::DamageCautious, -1.0);
+            // Vanilla `onPathfindingStart`/`onPathfindingDone`: water is only a way out
+            navigator.set_on_pathfinding_start(Some(|living, navigation| {
+                let entity = &living.entity;
+                if entity.fire_ticks.load(Ordering::Relaxed) > 0
+                    || entity.touching_water.load(Ordering::Relaxed)
+                {
+                    navigation.set_pathfinding_malus(PathType::Water, 0.0);
+                }
+            }));
+            navigator.set_on_pathfinding_done(Some(|_, navigation| {
+                navigation.set_pathfinding_malus(PathType::Water, -1.0);
+            }));
+        }
+        Arc::new(sniffer)
+    }
+
+    /// Vanilla `Sniffer.canMate`: not while sniffing, searching, digging or rising.
+    fn is_free_to_mate(&self) -> bool {
+        matches!(
+            self.get_state(),
+            SnifferState::Idling | SnifferState::Scenting | SnifferState::FeelingHappy
+        )
     }
 
     #[must_use]
@@ -377,6 +407,14 @@ impl Animal for SnifferEntity {
         item_stack.item.has_tag(&tag::Item::MINECRAFT_SNIFFER_FOOD)
     }
 
+    fn can_mate(&self, partner: &dyn EntityBase) -> bool {
+        self.is_free_to_mate()
+            && partner
+                .cast_any()
+                .downcast_ref::<Self>()
+                .is_some_and(Self::is_free_to_mate)
+    }
+
     /// Vanilla `Sniffer.spawnChildFromBreeding` lays an egg instead of a baby.
     fn spawns_offspring(&self) -> bool {
         false
@@ -505,7 +543,30 @@ impl Mob for SnifferEntity {
     }
 
     fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
-        self.animal_interact(player, item_stack)
+        let is_food = self.is_food(item_stack);
+        let consumed = self.animal_interact(player, item_stack);
+        // Vanilla `Sniffer.mobInteract` eats audibly a second time
+        if consumed && is_food {
+            self.play_eating_sound();
+        }
+        consumed
+    }
+
+    fn get_max_head_rotation(&self) -> f32 {
+        50.0
+    }
+
+    /// Vanilla `Sniffer.jumpFromGround`: a push forward from a standing jump.
+    fn on_jump_from_ground(&self) {
+        let entity = self.get_entity();
+        let speed = self
+            .mob_entity
+            .steered()
+            .move_control()
+            .get_speed_modifier();
+        if speed > 0.0 && entity.velocity.load().horizontal_length_squared() < 0.01 {
+            entity.update_velocity_from_input(Vector3::new(0.0, 0.0, 1.0), f64::from(0.1f32));
+        }
     }
 }
 

@@ -135,7 +135,7 @@ impl GoatEntity {
             Entity::new(world.clone(), entity.pos.load(), &EntityType::ITEM),
             self.create_horn(),
             velocity,
-            ItemEntity::DEFAULT_PICKUP_DELAY,
+            0,
         );
         world.spawn_entity(Arc::new(item));
         true
@@ -191,6 +191,32 @@ impl Animal for GoatEntity {
         };
         let pitch = 0.8 + self.get_random().random::<f32>() * 0.4;
         self.play_entity_sound(sound, 1.0, pitch);
+    }
+
+    /// Vanilla `Goat.getBreedOffspring`: screams like the parent picked by a coin toss, or by
+    /// the usual 2%.
+    fn get_breed_offspring(&self, partner: &dyn EntityBase) -> Arc<dyn EntityBase> {
+        let entity = self.get_entity();
+        let kid = Self::new(Entity::new(
+            entity.world.load_full(),
+            entity.pos.load(),
+            &EntityType::GOAT,
+        ));
+        kid.mob_entity
+            .with_brain_tick(&*kid, goat_ai::init_memories);
+        let mut random = self.get_random();
+        let parent_screams = if random.random::<bool>() {
+            self.is_screaming()
+        } else {
+            partner
+                .cast_any()
+                .downcast_ref::<Self>()
+                .is_some_and(Self::is_screaming)
+        };
+        let screaming = parent_screams || random.random::<f64>() < GOAT_SCREAMING_CHANCE;
+        drop(random);
+        kid.set_screaming(screaming);
+        kid
     }
 
     fn is_food(&self, item_stack: &ItemStack) -> bool {

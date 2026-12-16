@@ -382,6 +382,14 @@ impl ShulkerBoxBlockEntity {
             if crate::block::entities::piston::PistonBlockEntity::ignores_pistons(entity.as_ref()) {
                 continue;
             }
+            // Vanilla `Shulker.move`: a shulker box lid makes a shulker teleport
+            if let Some(shulker) = entity
+                .cast_any()
+                .downcast_ref::<crate::entity::mob::shulker::ShulkerEntity>()
+            {
+                shulker.teleport_somewhere();
+                continue;
+            }
             let movement = Vector3::new(
                 (area.max.x - area.min.x + 0.01) * f64::from(step.x),
                 (area.max.y - area.min.y + 0.01) * f64::from(step.y),

@@ -2707,6 +2707,16 @@ impl Entity {
     ///
     /// This function calculates the new position, block position, and chunk position based on the provided coordinates. If any of these values change, the corresponding fields are updated.
     pub fn set_pos(&self, new_position: Vector3<f64>) {
+        // Vanilla `Shulker.setPos`: a shulker sits on the block grid unless it rides something
+        let new_position = if self.entity_type == &EntityType::SHULKER && !self.has_vehicle() {
+            Vector3::new(
+                new_position.x.floor() + 0.5,
+                (new_position.y + 0.5).floor(),
+                new_position.z.floor() + 0.5,
+            )
+        } else {
+            new_position
+        };
         let pos = self.pos.load();
         if pos != new_position {
             self.pos.store(new_position);

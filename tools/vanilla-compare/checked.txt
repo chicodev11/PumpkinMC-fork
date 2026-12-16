@@ -4,11 +4,17 @@ CrossbowAttack febbee3307e6
 CrossbowAttackMob a8b1bac70a7a
 CrossbowItem 3dd866200e6c
 EnderEyeItem 40c629d56162
+Enderman 9d89382cf4c9
+Fox a2032aa1d0f3
+Goat 7524cde4cd8a
 MagmaCube ea2d0271ffd0
+Ocelot 0c1cf03e9ecb
 Parrot 6c42446208f0
 PathfindToRaidGoal 743eb69a52fc
 ProjectileWeaponItem 5299ab6a3390
 Raider c0f7e006e6fd
 RaiderPredicate 28efd196c158
 RangedCrossbowAttackGoal c1ffd5e92eb3
+Shulker a50c37f3828b
 Slime 59bd43188f9b
+Sniffer 1c0c939faf4a

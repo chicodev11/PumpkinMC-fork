@@ -6643,13 +6643,6 @@ mod consumable_effect_tests {
         assert_eq!(random_teleport_coordinate(10.0, 16.0, 1.0), 18.0);
     }
 }
-/// Returns `true` if `damage_type` is in `#minecraft:bypasses_armor` (1.21.11).
-/// These sources bypass armor entirely (fall, drown, freeze, etc.).
-pub(crate) fn bypasses_armor_durability(damage_type: &DamageType) -> bool {
-    // Generated from the `minecraft:bypasses_armor` tag, so data changes follow automatically.
-    damage_type.has_tag(&tag::DamageType::MINECRAFT_BYPASSES_ARMOR)
-}
-
 pub(crate) fn prevents_armor_change(stack: &ItemStack) -> bool {
     stack
         .get_data_component::<EnchantmentsImpl>()
@@ -6732,7 +6725,7 @@ mod tests {
         ];
         for dt in bypassing {
             assert!(
-                bypasses_armor_durability(dt),
+                dt.has_tag(&tag::DamageType::MINECRAFT_BYPASSES_ARMOR),
                 "{} should bypass armor durability",
                 dt.message_id
             );
@@ -6758,7 +6751,7 @@ mod tests {
         ];
         for dt in physical {
             assert!(
-                !bypasses_armor_durability(dt),
+                !dt.has_tag(&tag::DamageType::MINECRAFT_BYPASSES_ARMOR),
                 "{} should NOT bypass armor durability",
                 dt.message_id
             );
