@@ -721,7 +721,7 @@ impl Player {
                 let pos = self.position();
                 let dx = pos.x - f64::from(target.0.x);
                 let dz = pos.z - f64::from(target.0.z);
-                let distance = dx.mul_add(dx, dz * dz).sqrt();
+                let distance = dx.hypot(dz);
                 self.trigger_criterion_event("minecraft:used_ender_eye", |cond| match cond {
                     CriterionConditions::UsedEnderEye { distance: req } => {
                         req.as_ref().is_none_or(|req| req.matches(distance))

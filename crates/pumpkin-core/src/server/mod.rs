@@ -2110,7 +2110,7 @@ mod tests {
         AdvancedConfiguration, BasicConfiguration, Dimension, Server, TelemetryConfig, VanillaData,
     };
     use crate::plugin::{
-        BoxFuture, EventRoHandler,
+        BoxFuture, EventHandler,
         api::events::{EventPriority, world::world_load::WorldUnloadEvent},
     };
     use pumpkin_config::chunk::{AnvilChunkConfig, ChunkConfig};
@@ -2130,7 +2130,7 @@ mod tests {
         ran: AtomicBool,
     }
 
-    impl EventRoHandler<WorldUnloadEvent> for ReopenRegionOnUnload {
+    impl EventHandler<WorldUnloadEvent> for ReopenRegionOnUnload {
         fn handle<'a>(
             &'a self,
             _server: &'a Arc<Server>,
@@ -2174,7 +2174,6 @@ mod tests {
             VanillaData::default(),
             vec![],
         )
-        .await
         .unwrap();
 
         let pos = Vector2::new(64, 64);
@@ -2184,11 +2183,7 @@ mod tests {
         });
         server
             .plugin_manager
-            .register_nonblocking::<WorldUnloadEvent, _>(
-                reopen.clone(),
-                EventPriority::Normal,
-                None,
-            );
+            .register::<WorldUnloadEvent, _>(reopen.clone(), EventPriority::Normal, false);
 
         for retain_world in [false, true] {
             let world = server.create_world("arena".to_owned(), Dimension::OVERWORLD);

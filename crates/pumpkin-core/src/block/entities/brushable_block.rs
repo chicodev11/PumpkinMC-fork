@@ -154,14 +154,13 @@ impl BrushableBlockBlockEntity {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .get_or_insert_with(|| direction.to_index());
-        {
-            let mut progress = self.lock_progress();
-            progress.resets_at = game_time + 40;
-            if game_time < progress.cooldown_ends_at {
-                return false;
-            }
-            progress.cooldown_ends_at = game_time + 10;
+        let mut progress = self.lock_progress();
+        progress.resets_at = game_time + 40;
+        if game_time < progress.cooldown_ends_at {
+            return false;
         }
+        progress.cooldown_ends_at = game_time + 10;
+        drop(progress);
         self.unpack_loot_table(world, user, brush);
         let (previous, current, done) = {
             let mut progress = self.lock_progress();

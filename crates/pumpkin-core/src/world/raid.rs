@@ -628,7 +628,7 @@ impl Raid {
             let player_pos = player.position();
             let dx = sound_pos.x - player_pos.x;
             let dz = sound_pos.z - player_pos.z;
-            let distance = dx.mul_add(dx, dz * dz).sqrt();
+            let distance = dx.hypot(dz);
             let x = (13.0 / distance).mul_add(dx, player_pos.x);
             let z = (13.0 / distance).mul_add(dz, player_pos.z);
             if distance <= 64.0 || self.players_in_raid.contains(&player.gameprofile.id) {
