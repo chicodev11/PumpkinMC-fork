@@ -54,6 +54,21 @@ impl Mob for WitherSkeletonEntity {
         &self.entity.mob_entity
     }
 
+    /// Vanilla `WitherSkeleton.finalizeSpawn`: the base attack damage becomes 4.
+    fn finalize_spawn(
+        &self,
+        world: &Arc<crate::world::World>,
+        _reason: crate::entity::mob::spawn::EntitySpawnReason,
+        group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
+    ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
+        let group_data = self.default_finalize_spawn(world, group_data);
+        self.entity
+            .mob_entity
+            .living_entity
+            .set_attribute_base(&pumpkin_data::attributes::Attributes::ATTACK_DAMAGE, 4.0);
+        group_data
+    }
+
     fn on_attack(&self, target: &dyn EntityBase) {
         if let Some(living) = target.get_living_entity() {
             living.add_effect_with_source(
