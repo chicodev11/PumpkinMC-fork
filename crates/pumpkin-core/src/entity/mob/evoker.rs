@@ -325,71 +325,113 @@ impl Goal for EvokerAttackSpellGoal {
             let angle_towards_target = (dz.atan2(dx)) as f32;
 
             let min_y = evoker_pos.y.min(target_pos.y);
+            let max_y = evoker_pos.y.max(target_pos.y) + 1.0;
             let dist_sq = evoker_pos.squared_distance_to_vec(&target_pos);
             let world = evoker_ent.world.load();
+            let fang = |x: f64, z: f64, angle: f32, delay: u32| {
+                create_spell_entity(&world, &evoker, x, z, min_y, max_y, angle, delay);
+            };
 
-            if dist_sq < 81.0 {
-                // Close range: concentric rings around Evoker
+            // Vanilla `EvokerAttackSpellGoal.performSpellCasting`: rings within 3 blocks.
+            if dist_sq < 9.0 {
                 for i in 0..5 {
                     let angle = angle_towards_target + (i as f32) * std::f32::consts::PI * 0.4;
-                    let spawn_x = evoker_pos.x + (angle.cos() as f64) * 1.5;
-                    let spawn_z = evoker_pos.z + (angle.sin() as f64) * 1.5;
-                    let pos = Vector3::new(spawn_x, min_y, spawn_z);
-
-                    let entity = Entity::from_uuid(
-                        Uuid::new_v4(),
-                        world.clone(),
-                        pos,
-                        &EntityType::EVOKER_FANGS,
+                    fang(
+                        evoker_pos.x + f64::from(angle.cos()) * 1.5,
+                        evoker_pos.z + f64::from(angle.sin()) * 1.5,
+                        angle,
+                        0,
                     );
-                    let fangs =
-                        Arc::new(EvokerFangsEntity::new(entity, 0, angle, Some(evoker_ent)));
-                    world.spawn_entity(fangs);
                 }
-
                 for i in 0..8 {
                     let angle = angle_towards_target
                         + (i as f32) * std::f32::consts::PI * 2.0 / 8.0
-                        + 1.256_637_1;
-                    let spawn_x = evoker_pos.x + (angle.cos() as f64) * 2.5;
-                    let spawn_z = evoker_pos.z + (angle.sin() as f64) * 2.5;
-                    let pos = Vector3::new(spawn_x, min_y, spawn_z);
-
-                    let entity = Entity::from_uuid(
-                        Uuid::new_v4(),
-                        world.clone(),
-                        pos,
-                        &EntityType::EVOKER_FANGS,
+                        + (std::f64::consts::PI * 2.0 / 5.0) as f32;
+                    fang(
+                        evoker_pos.x + f64::from(angle.cos()) * 2.5,
+                        evoker_pos.z + f64::from(angle.sin()) * 2.5,
+                        angle,
+                        3,
                     );
-                    let fangs =
-                        Arc::new(EvokerFangsEntity::new(entity, 3, angle, Some(evoker_ent)));
-                    world.spawn_entity(fangs);
                 }
             } else {
-                // Long range: line of fangs towards target
-                for i in 0..16 {
-                    let reach = 1.25 * ((i + 1) as f64);
-                    let spawn_x = evoker_pos.x + (angle_towards_target.cos() as f64) * reach;
-                    let spawn_z = evoker_pos.z + (angle_towards_target.sin() as f64) * reach;
-                    let pos = Vector3::new(spawn_x, min_y, spawn_z);
-
-                    let entity = Entity::from_uuid(
-                        Uuid::new_v4(),
-                        world.clone(),
-                        pos,
-                        &EntityType::EVOKER_FANGS,
-                    );
-                    let fangs = Arc::new(EvokerFangsEntity::new(
-                        entity,
-                        i as u32,
+                for i in 0..16u32 {
+                    let reach = 1.25 * f64::from(i + 1);
+                    fang(
+                        evoker_pos.x + f64::from(angle_towards_target.cos()) * reach,
+                        evoker_pos.z + f64::from(angle_towards_target.sin()) * reach,
                         angle_towards_target,
-                        Some(evoker_ent),
-                    ));
-                    world.spawn_entity(fangs);
+                        i,
+                    );
                 }
             }
         }
     }
+}
+
+/// Vanilla `EvokerAttackSpellGoal.createSpellEntity`: from `max_y` down to one below
+/// `min_y`, the fangs rise from the first block standing on a sturdy top face (on top of
+/// that block's own collision shape); nothing spawns without one.
+#[expect(clippy::too_many_arguments)]
+fn create_spell_entity(
+    world: &Arc<crate::world::World>,
+    evoker: &Arc<EvokerEntity>,
+    x: f64,
+    z: f64,
+    min_y: f64,
+    max_y: f64,
+    angle: f32,
+    delay: u32,
+) {
+    use pumpkin_util::math::position::BlockPos;
+    let mut pos = BlockPos::floored(x, max_y, z);
+    let mut top_offset = 0.0;
+    let mut success = false;
+    loop {
+        let below = pos.down();
+        if world.is_face_sturdy(&below, pumpkin_data::BlockDirection::Up) {
+            let state = world.get_block_state(&pos);
+            if !state.is_air()
+                && let Some(top) = state
+                    .get_block_collision_shapes()
+                    .map(|shape| shape.max.y)
+                    .reduce(f64::max)
+            {
+                top_offset = top;
+            }
+            success = true;
+            break;
+        }
+        pos = below;
+        if pos.0.y < min_y.floor() as i32 - 1 {
+            break;
+        }
+    }
+    if !success {
+        return;
+    }
+    let evoker_ent = &evoker.mob_entity.living_entity.entity;
+    let spawn = Vector3::new(x, f64::from(pos.0.y) + top_offset, z);
+    let entity = Entity::from_uuid(
+        Uuid::new_v4(),
+        world.clone(),
+        spawn,
+        &EntityType::EVOKER_FANGS,
+    );
+    // `EvokerFangs(..., rotationRadians, ...)` turns the angle into degrees.
+    world.spawn_entity(Arc::new(EvokerFangsEntity::new(
+        entity,
+        delay,
+        angle * (180.0 / std::f32::consts::PI),
+        Some(evoker_ent),
+    )));
+    world.emit_game_event_with_context(
+        pumpkin_data::game_event::GameEvent::EntityPlace.name(),
+        spawn,
+        &crate::world::game_event::GameEventContext {
+            source_entity: Some(evoker.as_ref()),
+        },
+    );
 }
 
 pub struct EvokerSummonSpellGoal {
