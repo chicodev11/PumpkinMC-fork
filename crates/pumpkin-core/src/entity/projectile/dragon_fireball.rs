@@ -109,10 +109,8 @@ impl EntityBase for DragonFireballEntity {
         }
 
         for candidate in candidates {
-            if candidate.get_living_entity().is_none()
-                || !candidate.get_entity().is_alive()
-                || candidate.is_spectator()
-            {
+            // Vanilla `getEntitiesOfClass(LivingEntity)`: spectators are left out, the dying not.
+            if candidate.get_living_entity().is_none() || candidate.is_spectator() {
                 continue;
             }
             let cand_pos = candidate.get_entity().pos.load();

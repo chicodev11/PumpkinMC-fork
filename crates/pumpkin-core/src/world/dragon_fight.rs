@@ -1,27 +1,29 @@
-//! End Dragon fight manager. Handles the dragon lifecycle, end crystal
-//! spawning, boss bar, gateway spawning, respawn sequence, and exit portal.
-//!
-//! Matches vanilla `net.minecraft.world.level.dimension.end.EnderDragonFight` behaviour
-//! and `DragonRespawnStage`.
+//! Vanilla `EnderDragonFight` and `DragonRespawnStage`: the dragon's lifecycle, its boss bar,
+//! the crystals on the spikes, gateways, the exit portal and the respawn ritual.
 
 use std::sync::{Arc, Mutex};
 use tracing::{debug, info};
 use uuid::Uuid;
 
+use pumpkin_data::fluid::Fluid;
 use pumpkin_data::{Block, entity::EntityType, world::WorldEvent};
+use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_util::{
-    math::{position::BlockPos, vector2::Vector2, vector3::Vector3},
+    math::{boundingbox::BoundingBox, position::BlockPos, vector2::Vector2, vector3::Vector3},
     text::TextComponent,
 };
+use pumpkin_world::chunk::ChunkHeightmapType;
+use pumpkin_world::chunk_system::ChunkLoading;
+use pumpkin_world::generation::feature::features::end_spike::JavaRandom;
 use pumpkin_world::world::BlockFlags;
 
 use super::{
     World,
     bossbar::{Bossbar, BossbarColor, BossbarDivisions, BossbarFlags},
 };
+use crate::entity::boss::ender_dragon::EnderDragonEntity;
+use crate::entity::boss::ender_dragon::phase::EnderDragonPhase;
 use crate::entity::{Entity, EntityBase, decoration::end_crystal::EndCrystalEntity};
-
-// ── Constants (match vanilla exactly) ────────────────────────────────────────
 
 pub const MAX_TICKS_BEFORE_DRAGON_RESPAWN: i32 = 1200;
 pub const TIME_BETWEEN_CRYSTAL_SCANS: i32 = 100;
@@ -34,14 +36,14 @@ pub const GATEWAY_Y: i32 = 75;
 pub const DRAGON_SPAWN_Y: i32 = 128;
 pub const ARENA_RADIUS: f64 = 192.0;
 pub const EVENT_DISPLAY_NAME: &str = "entity.minecraft.ender_dragon";
-
-// ── End Spike definition ─────────────────────────────────────────────────────
+/// The saved data the fight is kept in (`data/minecraft/ender_dragon_fight.dat` of the End).
+pub const SAVED_DATA: &str = "ender_dragon_fight";
+/// `DragonRespawnStage`'s beam and roar target, which ignores the fight's origin.
+const RESPAWN_TARGET: BlockPos = BlockPos::new(0, 128, 0);
 
 pub use pumpkin_world::generation::feature::features::end_spike::Spike as EndSpike;
 
-// ── Respawn stage ─────────────────────────────────────────────────────────────
-
-/// Mirrors vanilla `net.minecraft.world.level.dimension.end.DragonRespawnStage`.
+/// Vanilla `DragonRespawnStage`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DragonRespawnStage {
     Start,
@@ -51,10 +53,37 @@ pub enum DragonRespawnStage {
     End,
 }
 
-// ── DragonFight ───────────────────────────────────────────────────────────────
+impl DragonRespawnStage {
+    const NAMES: [(Self, &'static str); 5] = [
+        (Self::Start, "start"),
+        (
+            Self::PreparingToSummonPillars,
+            "preparing_to_summon_pillars",
+        ),
+        (Self::SummoningPillars, "summoning_pillars"),
+        (Self::SummoningDragon, "summoning_dragon"),
+        (Self::End, "end"),
+    ];
+
+    #[must_use]
+    pub fn serialized_name(self) -> &'static str {
+        Self::NAMES
+            .iter()
+            .find(|(stage, _)| *stage == self)
+            .map_or("start", |(_, name)| name)
+    }
+
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::NAMES
+            .iter()
+            .find(|(_, n)| *n == name)
+            .map(|(stage, _)| *stage)
+    }
+}
 
 pub struct DragonFight {
-    // ── Persistent state (SavedData in vanilla) ───────────────────────────────
+    // Saved (vanilla `EnderDragonFight.CODEC`).
     pub needs_state_scanning: bool,
     pub dragon_killed: bool,
     pub previously_killed: bool,
@@ -62,20 +91,24 @@ pub struct DragonFight {
     pub respawn_time: i32,
     pub dragon_uuid: Option<Uuid>,
     pub exit_portal_location: Option<BlockPos>,
-    pub origin: BlockPos,
     pub gateways: Vec<i32>,
     pub respawn_crystals: Vec<Uuid>,
 
-    // ── Transient counters & testing flags ────────────────────────────────────
+    pub origin: BlockPos,
     pub skip_arena_loaded_check: bool,
     pub alive_crystals: i32,
     ticks_since_dragon_seen: i32,
     ticks_since_crystals_scanned: i32,
     ticks_since_last_player_scan: i32,
+    /// Whether the `DRAGON` chunk ticket at the origin is held.
+    arena_ticket: bool,
 
-    // ── Boss bar ──────────────────────────────────────────────────────────────
+    // Vanilla `ServerBossEvent`.
     bossbar_uuid: Uuid,
     bossbar_players: Vec<Uuid>,
+    bossbar_visible: bool,
+    bossbar_progress: f32,
+    bossbar_name: TextComponent,
 }
 
 impl Default for DragonFight {
@@ -84,27 +117,61 @@ impl Default for DragonFight {
     }
 }
 
+fn uuid_to_ints(uuid: Uuid) -> Vec<i32> {
+    let (most, least) = uuid.as_u64_pair();
+    vec![
+        (most >> 32) as i32,
+        most as i32,
+        (least >> 32) as i32,
+        least as i32,
+    ]
+}
+
+fn uuid_from_ints(ints: &[i32]) -> Option<Uuid> {
+    let [a, b, c, d] = ints else {
+        return None;
+    };
+    let most = (u64::from(*a as u32) << 32) | u64::from(*b as u32);
+    let least = (u64::from(*c as u32) << 32) | u64::from(*d as u32);
+    Some(Uuid::from_u64_pair(most, least))
+}
+
+fn int_list(tag: &NbtTag) -> Option<Vec<i32>> {
+    match tag {
+        NbtTag::IntArray(ints) => Some(ints.clone()),
+        NbtTag::List(list) => list
+            .iter()
+            .map(|tag| match tag {
+                NbtTag::Int(value) => Some(*value),
+                _ => None,
+            })
+            .collect(),
+        _ => None,
+    }
+}
+
+/// Vanilla `Util.shuffle` with a `RandomSource.createThreadLocalInstance(seed)`.
+fn shuffled_gateways(seed: u64) -> Vec<i32> {
+    let mut gateways: Vec<i32> = (0..GATEWAY_COUNT as i32).collect();
+    let mut random = JavaRandom::new(seed);
+    for i in (2..=gateways.len()).rev() {
+        let swap_to = random.next_i32(i as i32) as usize;
+        gateways.swap(i - 1, swap_to);
+    }
+    gateways
+}
+
+/// Vanilla `Level.removeBlock`: the block's fluid stays.
+fn remove_block(world: &Arc<World>, pos: &BlockPos) {
+    let left = Fluid::fluid_state_of(world.get_block_state_id(pos))
+        .1
+        .block_state_id;
+    world.set_block_state(pos, left, BlockFlags::NOTIFY_ALL);
+}
+
 impl DragonFight {
     #[must_use]
     pub fn new() -> Self {
-        Self::new_with_seed(0, BlockPos::new(0, 0, 0))
-    }
-
-    #[must_use]
-    pub fn new_with_seed(seed: u64, origin: BlockPos) -> Self {
-        let mut gateways: Vec<i32> = (0..(GATEWAY_COUNT as i32)).collect();
-        // Shuffle gateways with seed or thread-local rng
-        if seed != 0 {
-            use rand::SeedableRng;
-            use rand::seq::SliceRandom;
-            let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
-            gateways.shuffle(&mut rng);
-        } else {
-            use rand::seq::SliceRandom;
-            let mut rng = rand::rng();
-            gateways.shuffle(&mut rng);
-        }
-
         Self {
             needs_state_scanning: true,
             dragon_killed: false,
@@ -113,30 +180,91 @@ impl DragonFight {
             respawn_time: 0,
             dragon_uuid: None,
             exit_portal_location: None,
-            origin,
-            gateways,
+            gateways: Vec::new(),
             respawn_crystals: Vec::new(),
+            origin: BlockPos::new(0, 0, 0),
             skip_arena_loaded_check: false,
             alive_crystals: 0,
             ticks_since_dragon_seen: 0,
             ticks_since_crystals_scanned: 0,
-            // Start above threshold so first tick with players triggers a scan
-            ticks_since_last_player_scan: TIME_BETWEEN_PLAYER_SCANS + 1,
+            ticks_since_last_player_scan: 21,
+            arena_ticket: false,
             bossbar_uuid: Uuid::new_v4(),
             bossbar_players: Vec::new(),
+            bossbar_visible: true,
+            bossbar_progress: 1.0,
+            bossbar_name: TextComponent::translate(EVENT_DISPLAY_NAME, Vec::<TextComponent>::new()),
         }
     }
 
-    pub fn init(&mut self, seed: u64, origin: BlockPos) {
-        use rand::SeedableRng;
-        use rand::seq::SliceRandom;
+    /// Vanilla `EnderDragonFight.CODEC`, with its defaults for what is missing.
+    #[must_use]
+    pub fn from_nbt(nbt: Option<&NbtCompound>) -> Self {
+        let mut fight = Self::new();
+        let Some(nbt) = nbt else {
+            return fight;
+        };
+        fight.needs_state_scanning = nbt.get_bool("needs_state_scanning").unwrap_or(true);
+        fight.dragon_killed = nbt.get_bool("dragon_killed").unwrap_or(false);
+        fight.previously_killed = nbt.get_bool("previously_killed").unwrap_or(false);
+        fight.respawn_stage = nbt
+            .get_string("respawn_stage")
+            .and_then(DragonRespawnStage::from_name);
+        fight.respawn_time = nbt.get_int("respawn_time").unwrap_or(0);
+        fight.dragon_uuid = nbt.get_int_array("dragon_uuid").and_then(uuid_from_ints);
+        fight.exit_portal_location =
+            nbt.get_int_array("exit_portal_location")
+                .and_then(|pos| match pos {
+                    [x, y, z] => Some(BlockPos::new(*x, *y, *z)),
+                    _ => None,
+                });
+        fight.gateways = nbt.get("gateways").and_then(int_list).unwrap_or_default();
+        fight.respawn_crystals = nbt
+            .get_list("respawn_crystals")
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|tag| int_list(tag).as_deref().and_then(uuid_from_ints))
+            .collect();
+        fight
+    }
 
+    #[must_use]
+    pub fn to_nbt(&self) -> NbtCompound {
+        let mut nbt = NbtCompound::new();
+        nbt.put_bool("needs_state_scanning", self.needs_state_scanning);
+        nbt.put_bool("dragon_killed", self.dragon_killed);
+        nbt.put_bool("previously_killed", self.previously_killed);
+        if let Some(stage) = self.respawn_stage {
+            nbt.put_string("respawn_stage", stage.serialized_name().to_string());
+        }
+        nbt.put_int("respawn_time", self.respawn_time);
+        if let Some(uuid) = self.dragon_uuid {
+            nbt.put("dragon_uuid", NbtTag::IntArray(uuid_to_ints(uuid)));
+        }
+        if let Some(pos) = self.exit_portal_location {
+            nbt.put(
+                "exit_portal_location",
+                NbtTag::IntArray(vec![pos.0.x, pos.0.y, pos.0.z]),
+            );
+        }
+        nbt.put("gateways", NbtTag::IntArray(self.gateways.clone()));
+        if !self.respawn_crystals.is_empty() {
+            nbt.put_list(
+                "respawn_crystals",
+                self.respawn_crystals
+                    .iter()
+                    .map(|uuid| NbtTag::IntArray(uuid_to_ints(*uuid)))
+                    .collect(),
+            );
+        }
+        nbt
+    }
+
+    /// Vanilla `init`: the gateways are shuffled once, from the world seed.
+    pub fn init(&mut self, seed: u64, origin: BlockPos) {
         self.origin = origin;
         if self.gateways.is_empty() {
-            let mut new_gateways: Vec<i32> = (0..(GATEWAY_COUNT as i32)).collect();
-            let mut rng = rand::rngs::StdRng::seed_from_u64(seed);
-            new_gateways.shuffle(&mut rng);
-            self.gateways = new_gateways;
+            self.gateways = shuffled_gateways(seed);
         }
     }
 
@@ -151,43 +279,106 @@ impl DragonFight {
         )
     }
 
-    // ── Main tick ─────────────────────────────────────────────────────────────
+    /// Vanilla `EndSpike.getTopBoundingBox`.
+    fn spike_box(spike: &EndSpike) -> BoundingBox {
+        BoundingBox::new(
+            Vector3::new(
+                f64::from(spike.center_x - spike.radius),
+                -2032.0,
+                f64::from(spike.center_z - spike.radius),
+            ),
+            Vector3::new(
+                f64::from(spike.center_x + spike.radius),
+                2031.0,
+                f64::from(spike.center_z + spike.radius),
+            ),
+        )
+    }
 
+    fn crystals_in(world: &World, area: &BoundingBox) -> Vec<Arc<dyn EntityBase>> {
+        world
+            .get_all_at_box(area)
+            .into_iter()
+            .filter(|entity| {
+                entity.get_entity().entity_type == &EntityType::END_CRYSTAL
+                    && !entity.get_entity().is_removed()
+            })
+            .collect()
+    }
+
+    /// The living dragons of the world, vanilla `ServerLevel.getDragons`.
+    fn dragons(world: &World) -> Vec<Arc<dyn EntityBase>> {
+        world
+            .entities
+            .load()
+            .iter()
+            .filter(|entity| {
+                entity.get_entity().entity_type == &EntityType::ENDER_DRAGON
+                    && !entity.get_entity().is_removed()
+                    && entity
+                        .get_living_entity()
+                        .is_some_and(|living| !living.is_dead_or_dying())
+            })
+            .cloned()
+            .collect()
+    }
+
+    // ── Tick ─────────────────────────────────────────────────────────────────
+
+    /// Vanilla `tick`. Crystals the fight itself blew up while it held its lock are counted first.
     pub fn tick(fight_mutex: &Mutex<Self>, world: &Arc<World>) {
+        let pending = std::mem::take(
+            &mut *world
+                .dragon_fight_pending
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
         let mut fight = fight_mutex
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for crystal in pending {
+            fight.on_crystal_destroyed(world, crystal);
+        }
 
-        // 1. Update boss-bar recipients every 20 ticks
+        let visible = !fight.dragon_killed;
+        fight.set_bossbar_visible(world, visible);
         fight.ticks_since_last_player_scan += 1;
         if fight.ticks_since_last_player_scan >= TIME_BETWEEN_PLAYER_SCANS {
             fight.update_players(world);
             fight.ticks_since_last_player_scan = 0;
         }
 
-        // Nothing to do without nearby players
         if fight.bossbar_players.is_empty() {
+            fight.set_arena_ticket(world, false);
             return;
         }
-
+        fight.set_arena_ticket(world, true);
         if !fight.is_arena_loaded(world) {
             return;
         }
-
-        // 2. One-time state scan on the first populated tick
         if fight.needs_state_scanning {
             fight.scan_state(world);
             fight.needs_state_scanning = false;
         }
 
-        // 3. Respawn sequence
         if let Some(stage) = fight.respawn_stage {
-            fight.tick_respawn_stage(world, stage);
+            let crystals: Vec<Arc<dyn EntityBase>> = fight
+                .respawn_crystals
+                .iter()
+                .filter_map(|uuid| world.get_entity_by_uuid(*uuid))
+                .filter(|entity| entity.get_entity().entity_type == &EntityType::END_CRYSTAL)
+                .collect();
+            if crystals.is_empty() {
+                fight.abort_respawn_sequence(world);
+                return;
+            }
+            // Vanilla `respawnStage.tick(..., this.respawnTime++)`: a stage change inside resets
+            // the time to 0 after the increment.
+            let time = fight.respawn_time;
             fight.respawn_time += 1;
-            return;
+            fight.tick_respawn_stage(world, stage, &crystals, time);
         }
 
-        // 4. Normal fight ticking
         if !fight.dragon_killed {
             fight.ticks_since_dragon_seen += 1;
             if fight.dragon_uuid.is_none()
@@ -196,7 +387,6 @@ impl DragonFight {
                 fight.find_or_create_dragon(world);
                 fight.ticks_since_dragon_seen = 0;
             }
-
             fight.ticks_since_crystals_scanned += 1;
             if fight.ticks_since_crystals_scanned >= TIME_BETWEEN_CRYSTAL_SCANS {
                 fight.update_crystal_count(world);
@@ -205,13 +395,32 @@ impl DragonFight {
         }
     }
 
+    /// Vanilla's `DRAGON` ticket, radius 9 around chunk (0, 0), while players are near.
+    fn set_arena_ticket(&mut self, world: &World, held: bool) {
+        if self.arena_ticket == held {
+            return;
+        }
+        self.arena_ticket = held;
+        let level = ChunkLoading::FULL_CHUNK_LEVEL - ARENA_TICKET_LEVEL as i8;
+        let mut loading = world
+            .level
+            .chunk_loading
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if held {
+            loading.add_ticket(Vector2::new(0, 0), level);
+        } else {
+            loading.remove_ticket(Vector2::new(0, 0), level);
+        }
+        loading.send_change();
+    }
+
     // ── State scanning ────────────────────────────────────────────────────────
 
+    /// Vanilla `scanState`: works out a world's fight from what is in it.
     pub fn scan_state(&mut self, world: &Arc<World>) {
         info!("Scanning for legacy world dragon fight...");
-
         let active_portal_exists = Self::has_active_exit_portal(world);
-
         if active_portal_exists {
             info!("Found that the dragon has been killed in this world already.");
             self.previously_killed = true;
@@ -221,36 +430,23 @@ impl DragonFight {
             if self.find_exit_portal(world).is_none() {
                 self.spawn_exit_portal(world, false);
             }
-            self.spawn_crystals(world);
         }
 
-        // Reconcile any live dragon entity.
-        let existing = {
-            let entities = world.entities.load();
-            entities
-                .iter()
-                .find(|e| e.get_entity().entity_type == &EntityType::ENDER_DRAGON)
-                .map(|e| (e.get_entity().entity_uuid, e.clone()))
-        };
-
-        match existing {
-            Some((uuid, _entity)) if !active_portal_exists => {
-                info!("Found that there's a dragon still alive ({:?})", uuid);
-                self.dragon_uuid = Some(uuid);
-                self.dragon_killed = false;
-            }
-            Some((uuid, entity)) => {
-                info!(
-                    "Found that there's a dragon still alive ({:?}), but we have an active portal. Removing it.",
-                    uuid
-                );
-                entity.get_entity().remove();
+        let dragons = Self::dragons(world);
+        if let Some(dragon) = dragons.first() {
+            self.dragon_uuid = Some(dragon.get_entity().entity_uuid);
+            info!(
+                "Found that there's a dragon still alive ({:?})",
+                self.dragon_uuid
+            );
+            self.dragon_killed = false;
+            if !active_portal_exists {
+                info!("But we didn't have a portal, let's remove it.");
+                dragon.get_entity().remove();
                 self.dragon_uuid = None;
-                self.dragon_killed = true;
             }
-            None => {
-                self.dragon_killed = true;
-            }
+        } else {
+            self.dragon_killed = true;
         }
 
         if !self.previously_killed && self.dragon_killed {
@@ -258,8 +454,7 @@ impl DragonFight {
         }
     }
 
-    /// Checks whether an active exit portal (`EndPortalBlockEntity`) exists within an 8-chunk radius
-    /// of the origin, matching vanilla's `hasActiveExitPortal`.
+    /// Vanilla `hasActiveExitPortal`: an end portal block entity in the chunks around (0, 0).
     pub fn has_active_exit_portal(world: &Arc<World>) -> bool {
         for cx in -8i32..=8 {
             for cz in -8i32..=8 {
@@ -267,56 +462,38 @@ impl DragonFight {
                     .block_entities
                     .get(&Vector2::new(cx, cz))
                     .map(|m| m.values().cloned().collect::<Vec<_>>());
-                if let Some(list) = entities {
-                    for be in list {
-                        if be
-                            .as_any()
+                if entities.is_some_and(|list| {
+                    list.iter().any(|be| {
+                        be.as_any()
                             .is::<crate::block::entities::end_portal::EndPortalBlockEntity>()
-                        {
-                            return true;
-                        }
-                    }
+                    })
+                }) {
+                    return true;
                 }
             }
         }
         false
     }
 
-    // ── Exit portal pattern & discovery ───────────────────────────────────────
-
+    /// The exit portal pattern (`exitPortalPattern`), at the centre of its rim layer.
     fn matches_exit_portal_pattern(world: &Arc<World>, pos: BlockPos) -> bool {
         let check = |dx: i32, dy: i32, dz: i32| -> bool {
             let p = BlockPos::new(pos.0.x + dx, pos.0.y + dy, pos.0.z + dz);
             world.get_block(&p) == &Block::BEDROCK
         };
-
-        // Central pillar (height 4: dy 0..=3)
         for dy in 0..=3 {
             if !check(0, dy, 0) {
                 return false;
             }
         }
-
-        // Rim at dy = 0
         for dx in -1..=1 {
-            if !check(dx, 0, -3) || !check(dx, 0, 3) {
+            if !check(dx, 0, -3) || !check(dx, 0, 3) || !check(-3, 0, dx) || !check(3, 0, dx) {
                 return false;
             }
         }
         if !check(-2, 0, -2) || !check(2, 0, -2) || !check(-2, 0, 2) || !check(2, 0, 2) {
             return false;
         }
-        if !check(-3, 0, -1)
-            || !check(3, 0, -1)
-            || !check(-3, 0, 0)
-            || !check(3, 0, 0)
-            || !check(-3, 0, 1)
-            || !check(3, 0, 1)
-        {
-            return false;
-        }
-
-        // Bowl at dy = -1
         for dx in -1..=1 {
             if !check(dx, -1, -2) || !check(dx, -1, 2) {
                 return false;
@@ -329,36 +506,32 @@ impl DragonFight {
                 }
             }
         }
-
         true
     }
 
+    /// Vanilla `findExitPortal`: by the end portals around the origin, else down the column of
+    /// the podium. The location is only taken when none was known.
     pub fn find_exit_portal(&mut self, world: &Arc<World>) -> Option<BlockPos> {
-        if let Some(loc) = self.exit_portal_location
-            && Self::matches_exit_portal_pattern(world, loc)
-        {
-            return Some(loc);
-        }
-
         let origin_chunk_x = self.origin.0.x >> 4;
         let origin_chunk_z = self.origin.0.z >> 4;
-
         for cx in (-8 + origin_chunk_x)..=(8 + origin_chunk_x) {
             for cz in (-8 + origin_chunk_z)..=(8 + origin_chunk_z) {
-                let entities = world
-                    .block_entities
-                    .get(&Vector2::new(cx, cz))
-                    .map(|m| m.iter().map(|(p, be)| (*p, be.clone())).collect::<Vec<_>>());
-                if let Some(list) = entities {
-                    for (pos, be) in list {
-                        if be
-                            .as_any()
-                            .is::<crate::block::entities::end_portal::EndPortalBlockEntity>()
-                            || world.get_block(&pos) == &Block::END_PORTAL
-                        {
-                            let candidate = BlockPos::new(pos.0.x, pos.0.y, pos.0.z);
+                let positions = world.block_entities.get(&Vector2::new(cx, cz)).map(|m| {
+                    m.iter()
+                        .filter(|(_, be)| {
+                            be.as_any()
+                                .is::<crate::block::entities::end_portal::EndPortalBlockEntity>()
+                        })
+                        .map(|(p, _)| *p)
+                        .collect::<Vec<_>>()
+                });
+                for pos in positions.unwrap_or_default() {
+                    // The portal tiles lie in the rim layer, up to 2 from its centre.
+                    for dx in -2..=2 {
+                        for dz in -2..=2 {
+                            let candidate = BlockPos::new(pos.0.x + dx, pos.0.y, pos.0.z + dz);
                             if Self::matches_exit_portal_pattern(world, candidate) {
-                                self.exit_portal_location = Some(candidate);
+                                self.exit_portal_location.get_or_insert(candidate);
                                 return Some(candidate);
                             }
                         }
@@ -367,31 +540,38 @@ impl DragonFight {
             }
         }
 
-        let top_y = world
-            .get_top_block(Vector2::new(self.origin.0.x, self.origin.0.z))
-            .max(100);
-        for y in (40..=top_y).rev() {
-            let candidate = BlockPos::new(self.origin.0.x, y, self.origin.0.z);
+        let (x, z) = (self.origin.0.x, self.origin.0.z);
+        let max_y = world.get_heightmap_height(ChunkHeightmapType::MotionBlocking, x, z) + 1;
+        for y in (world.min_y..=max_y).rev() {
+            let candidate = BlockPos::new(x, y, z);
             if Self::matches_exit_portal_pattern(world, candidate) {
-                self.exit_portal_location = Some(candidate);
+                self.exit_portal_location.get_or_insert(candidate);
                 return Some(candidate);
             }
         }
-
         None
     }
 
+    /// Vanilla `isArenaLoaded`, with its loop that only looks at the row of chunks at z + 8,
+    /// and the entities of the chunks around the origin.
     #[must_use]
     pub fn is_arena_loaded(&self, world: &Arc<World>) -> bool {
         if self.skip_arena_loaded_check {
             return true;
         }
-        let center_chunk_x = self.origin.0.x >> 4;
-        let center_chunk_z = self.origin.0.z >> 4;
-        for dx in -3..=3 {
-            for dz in -3..=3 {
-                let cp = Vector2::new(center_chunk_x + dx, center_chunk_z + dz);
-                if !world.level.is_chunk_loaded(&cp) {
+        let center_x = self.origin.0.x >> 4;
+        let center_z = self.origin.0.z >> 4;
+        for x in (center_x - 8)..=(center_x + 8) {
+            if !world.level.is_chunk_loaded(&Vector2::new(x, center_z + 8)) {
+                return false;
+            }
+        }
+        for dx in -1..=1 {
+            for dz in -1..=1 {
+                if !world
+                    .level
+                    .is_chunk_loaded(&Vector2::new(center_x + dx, center_z + dz))
+                {
                     return false;
                 }
             }
@@ -402,56 +582,38 @@ impl DragonFight {
     // ── Dragon lifecycle ──────────────────────────────────────────────────────
 
     pub fn find_or_create_dragon(&mut self, world: &Arc<World>) {
-        let uuid = {
-            let entities = world.entities.load();
-            entities
-                .iter()
-                .find(|e| e.get_entity().entity_type == &EntityType::ENDER_DRAGON)
-                .map(|e| e.get_entity().entity_uuid)
-        };
-
-        if let Some(u) = uuid {
+        if let Some(dragon) = Self::dragons(world).first() {
             debug!("Haven't seen our dragon, but found another one to use.");
-            self.dragon_uuid = Some(u);
-            self.ticks_since_dragon_seen = 0;
+            self.dragon_uuid = Some(dragon.get_entity().entity_uuid);
         } else {
             debug!("Haven't seen the dragon, respawning it");
             self.create_new_dragon(world);
         }
     }
 
-    pub fn create_new_dragon(&mut self, world: &Arc<World>) -> Option<Uuid> {
-        if !self.previously_killed && self.find_exit_portal(world).is_none() {
-            self.spawn_exit_portal(world, false);
-        }
-
-        let uuid = Uuid::new_v4();
-        let spawn_y = self.origin.0.y + DRAGON_SPAWN_Y;
+    /// Vanilla `createNewDragon`: holding its pattern 128 above the origin, facing anywhere.
+    pub fn create_new_dragon(&mut self, world: &Arc<World>) -> Option<Arc<dyn EntityBase>> {
         let position = Vector3::new(
-            self.origin.0.x as f64 + 0.5,
-            spawn_y as f64,
-            self.origin.0.z as f64 + 0.5,
+            f64::from(self.origin.0.x),
+            f64::from(self.origin.0.y + DRAGON_SPAWN_Y),
+            f64::from(self.origin.0.z),
         );
+        let uuid = Uuid::new_v4();
         let dragon =
             crate::entity::r#type::from_type(&EntityType::ENDER_DRAGON, position, world, uuid);
-
-        if let Some(dragon_entity) = dragon
-            .cast_any()
-            .downcast_ref::<crate::entity::boss::ender_dragon::EnderDragonEntity>(
-        ) {
-            dragon_entity.set_fight_origin(self.exit_portal_location.unwrap_or(self.origin));
-            dragon_entity.set_phase(
-                crate::entity::boss::ender_dragon::phase::EnderDragonPhase::HoldingPattern,
-            );
+        if let Some(ender_dragon) = dragon.cast_any().downcast_ref::<EnderDragonEntity>() {
+            ender_dragon.set_fight_origin(self.origin);
+            ender_dragon.set_phase(EnderDragonPhase::HoldingPattern);
         }
-
-        world.spawn_entity_non_save(dragon);
+        dragon
+            .get_entity()
+            .set_rotation(rand::random::<f32>() * 360.0, 0.0);
         self.dragon_uuid = Some(uuid);
-        self.dragon_killed = false;
-        info!("Spawned ender dragon {:?}.", uuid);
-        Some(uuid)
+        world.spawn_entity(dragon.clone());
+        Some(dragon)
     }
 
+    /// Vanilla `updateDragon`: the boss bar follows the dragon's health and name.
     pub fn update_dragon(
         &mut self,
         world: &Arc<World>,
@@ -463,52 +625,26 @@ impl DragonFight {
         if Some(dragon_uuid) != self.dragon_uuid {
             return;
         }
-
+        self.set_bossbar_progress(world, health / max_health);
         self.ticks_since_dragon_seen = 0;
-        let fraction = if max_health > 0.0 {
-            (health / max_health).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        self.update_bossbar_health(world, fraction);
-
         if let Some(name) = custom_name {
-            self.update_bossbar_title(world, name);
-        }
-
-        if let Some(loc) = self.exit_portal_location
-            && let Some(dragon_uuid) = self.dragon_uuid
-            && let Some(e) = world
-                .entities
-                .load()
-                .iter()
-                .find(|e| e.get_entity().entity_uuid == dragon_uuid)
-            && let Some(dragon) = e
-                .cast_any()
-                .downcast_ref::<crate::entity::boss::ender_dragon::EnderDragonEntity>()
-        {
-            dragon.set_fight_origin(loc);
+            self.set_bossbar_name(world, name.clone());
         }
     }
 
+    /// Vanilla `setDragonKilled`.
     pub fn set_dragon_killed(&mut self, world: &Arc<World>, killed_uuid: Uuid) {
-        if self.dragon_uuid.is_some() && Some(killed_uuid) != self.dragon_uuid {
+        if Some(killed_uuid) != self.dragon_uuid {
             return;
         }
-
-        self.update_bossbar_health(world, 0.0);
-        self.remove_all_bossbar(world);
-
-        // Activate the exit portal.
+        self.set_bossbar_progress(world, 0.0);
+        self.set_bossbar_visible(world, false);
         self.spawn_exit_portal(world, true);
-
-        // Spawn a new end gateway.
         self.spawn_new_gateway(world);
-
-        // Place the dragon egg on the first kill.
         if !self.previously_killed {
-            let podium_pos = self.exit_portal_location.unwrap_or(self.origin);
-            let egg_pos = BlockPos::new(podium_pos.0.x, podium_pos.0.y + 4, podium_pos.0.z);
+            let (x, z) = (self.origin.0.x, self.origin.0.z);
+            let y = world.get_heightmap_height(ChunkHeightmapType::MotionBlocking, x, z) + 1;
+            let egg_pos = BlockPos::new(x, y, z);
             // Paper `DragonEggFormEvent`
             if !world
                 .plugin_event(|| {
@@ -522,134 +658,101 @@ impl DragonFight {
                 world.set_block_state(
                     &egg_pos,
                     Block::DRAGON_EGG.default_state.id,
-                    BlockFlags::NOTIFY_LISTENERS,
+                    BlockFlags::NOTIFY_ALL,
                 );
             }
         }
-
         self.previously_killed = true;
         self.dragon_killed = true;
-        self.dragon_uuid = None;
     }
 
+    /// Vanilla `updateCrystalCount`: the crystals on the spikes.
     pub fn update_crystal_count(&mut self, world: &Arc<World>) {
         self.ticks_since_crystals_scanned = 0;
-        self.alive_crystals = 0;
-
-        let spikes = Self::get_spikes(world);
-        let entities = world.entities.load();
-
-        for spike in &spikes {
-            let (min_x, min_y, min_z, max_x, max_y, max_z) = spike.top_bounding_box();
-            for entity in entities.iter() {
-                if entity.get_entity().entity_type == &EntityType::END_CRYSTAL {
-                    let pos = entity.get_entity().pos.load();
-                    if pos.x >= min_x
-                        && pos.x <= max_x
-                        && pos.y >= min_y
-                        && pos.y <= max_y
-                        && pos.z >= min_z
-                        && pos.z <= max_z
-                    {
-                        self.alive_crystals += 1;
-                    }
-                }
-            }
-        }
-
-        debug!("Found {} end crystals still alive.", self.alive_crystals);
+        self.alive_crystals = Self::get_spikes(world)
+            .iter()
+            .map(|spike| Self::crystals_in(world, &Self::spike_box(spike)).len() as i32)
+            .sum();
+        debug!("Found {} end crystals still alive", self.alive_crystals);
     }
 
-    // ── Crystal destruction ───────────────────────────────────────────────────
-
-    pub fn on_crystal_destroyed(&mut self, world: &Arc<World>, crystal_uuid: Uuid) {
+    /// Vanilla `onCrystalDestroyed`: a crystal of the respawn stops it; any other is counted,
+    /// and the fight's dragon is returned to be told.
+    pub fn on_crystal_destroyed(&mut self, world: &Arc<World>, crystal_uuid: Uuid) -> Option<Uuid> {
         if self.respawn_stage.is_some() && self.respawn_crystals.contains(&crystal_uuid) {
             self.abort_respawn_sequence(world);
+            None
         } else {
             self.update_crystal_count(world);
+            self.dragon_uuid
         }
     }
 
     pub fn abort_respawn_sequence(&mut self, world: &Arc<World>) {
-        debug!("Aborting dragon respawn sequence.");
+        debug!("Aborting respawn sequence");
         self.respawn_stage = None;
         self.respawn_time = 0;
         self.reset_spike_crystals(world);
         self.spawn_exit_portal(world, true);
     }
 
-    // ── Respawn sequence ──────────────────────────────────────────────────────
+    // ── Respawn ───────────────────────────────────────────────────────────────
 
+    /// Vanilla `tryRespawn`: four crystals beside the exit portal, one on each side.
     pub fn try_respawn(&mut self, world: &Arc<World>) {
         if !self.dragon_killed || self.respawn_stage.is_some() {
             return;
         }
-
-        let mut location = self.exit_portal_location;
-        if location.is_none() {
-            debug!("Tried to respawn, but need to find the portal first.");
-            if let Some(found) = self.find_exit_portal(world) {
-                debug!("Found the exit portal & saved its location for next time.");
-                location = Some(found);
-            } else {
-                debug!("Couldn't find a portal, so we made one.");
-                self.spawn_exit_portal(world, true);
-                location = self.exit_portal_location;
+        let location = match self.exit_portal_location {
+            Some(location) => location,
+            None => {
+                debug!("Tried to respawn, but need to find the portal first.");
+                if self.find_exit_portal(world).is_none() {
+                    debug!("Couldn't find a portal, so we made one.");
+                    self.spawn_exit_portal(world, true);
+                } else {
+                    debug!("Found the exit portal & saved its location for next time.");
+                }
+                let Some(location) = self.exit_portal_location else {
+                    return;
+                };
+                location
             }
-        }
-
-        let Some(portal_loc) = location else {
-            return;
         };
 
-        let center = BlockPos::new(portal_loc.0.x, portal_loc.0.y + 1, portal_loc.0.z);
-        let offsets = [
-            (0, -3), // North
-            (0, 3),  // South
-            (-3, 0), // West
-            (3, 0),  // East
-        ];
-
-        let entities = world.entities.load();
+        let center = BlockPos::new(location.0.x, location.0.y + 1, location.0.z);
         let mut crystals = Vec::new();
-
-        for (dx, dz) in offsets {
-            let target_pos = BlockPos::new(center.0.x + dx, center.0.y, center.0.z + dz);
-            let found = entities.iter().find(|e| {
-                if e.get_entity().entity_type != &EntityType::END_CRYSTAL {
-                    return false;
-                }
-                let pos = e.get_entity().pos.load();
-                (pos.x - (target_pos.0.x as f64 + 0.5)).abs() < 1.5
-                    && (pos.y - target_pos.0.y as f64).abs() < 1.5
-                    && (pos.z - (target_pos.0.z as f64 + 0.5)).abs() < 1.5
-            });
-
-            if let Some(crystal) = found {
-                crystals.push(crystal.get_entity().entity_uuid);
-            } else {
+        // `Direction.Plane.HORIZONTAL`: north, east, south, west.
+        for (dx, dz) in [(0, -3), (3, 0), (0, 3), (-3, 0)] {
+            let at = BlockPos::new(center.0.x + dx, center.0.y, center.0.z + dz);
+            let found = Self::crystals_in(world, &BoundingBox::from_block(&at));
+            if found.is_empty() {
                 return;
             }
+            crystals.extend(found.iter().map(|crystal| crystal.get_entity().entity_uuid));
         }
-
         debug!("Found all crystals, respawning dragon.");
         self.respawn_dragon(world, crystals);
     }
 
+    /// Vanilla `respawnDragon`: the old portal goes to end stone and the ritual starts.
     pub fn respawn_dragon(&mut self, world: &Arc<World>, crystals: Vec<Uuid>) {
         if !self.dragon_killed || self.respawn_stage.is_some() {
             return;
         }
-
-        if let Some(loc) = self.find_exit_portal(world).or(self.exit_portal_location) {
-            for dy in -1i32..=4 {
-                for dx in -3i32..=3 {
-                    for dz in -3i32..=3 {
-                        let p = BlockPos::new(loc.0.x + dx, loc.0.y + dy, loc.0.z + dz);
-                        let b = world.get_block(&p);
-                        if b == &Block::BEDROCK || b == &Block::END_PORTAL {
+        // Vanilla repeats while a portal is found; every pass turns one into end stone.
+        for _ in 0..16 {
+            let Some(portal) = self.find_exit_portal(world) else {
+                break;
+            };
+            for dy in -1..=3 {
+                for dx in -3..=3 {
+                    for dz in -3..=3 {
+                        let pos = BlockPos::new(portal.0.x + dx, portal.0.y + dy, portal.0.z + dz);
+                        let block = world.get_block(&pos);
+                        if block == &Block::BEDROCK || block == &Block::END_PORTAL {
                             world.set_block_state(
-                                &p,
+                                &pos,
                                 Block::END_STONE.default_state.id,
                                 BlockFlags::NOTIFY_ALL,
                             );
@@ -658,65 +761,61 @@ impl DragonFight {
                 }
             }
         }
-
         self.respawn_stage = Some(DragonRespawnStage::Start);
         self.respawn_time = 0;
         self.spawn_exit_portal(world, false);
         self.respawn_crystals = crystals;
     }
 
+    /// Vanilla `setRespawnStage`.
     pub fn set_respawn_stage(&mut self, world: &Arc<World>, stage: DragonRespawnStage) {
         if self.respawn_stage.is_none() {
             tracing::warn!("Dragon respawn isn't in progress, can't skip ahead in the animation.");
             return;
         }
-
         self.respawn_time = 0;
         if stage == DragonRespawnStage::End {
             self.respawn_stage = None;
             self.dragon_killed = false;
-            self.create_new_dragon(world);
+            if let Some(dragon) = self.create_new_dragon(world) {
+                for player in world.players.load().iter() {
+                    if self.bossbar_players.contains(&player.gameprofile.id) {
+                        player.trigger_summoned_entity(dragon.as_ref());
+                    }
+                }
+            }
         } else {
             self.respawn_stage = Some(stage);
         }
     }
 
-    #[expect(clippy::too_many_lines)]
-    fn tick_respawn_stage(&mut self, world: &Arc<World>, stage: DragonRespawnStage) {
-        let time = self.respawn_time;
-        let origin_y = self.origin.0.y + DRAGON_SPAWN_Y;
-        let origin_target = BlockPos::new(self.origin.0.x, origin_y, self.origin.0.z);
-
-        let entities = world.entities.load();
-        let mut live_crystals = Vec::new();
-        for uuid in &self.respawn_crystals {
-            if let Some(e) = entities
-                .iter()
-                .find(|e| e.get_entity().entity_uuid == *uuid)
-                && let Some(crystal) = e.cast_any().downcast_ref::<EndCrystalEntity>()
-            {
-                live_crystals.push(crystal);
+    fn set_beams(crystals: &[Arc<dyn EntityBase>], target: Option<BlockPos>) {
+        for crystal in crystals {
+            if let Some(crystal) = crystal.cast_any().downcast_ref::<EndCrystalEntity>() {
+                crystal.set_beam_target(target);
             }
         }
+    }
 
-        if live_crystals.is_empty() {
-            self.abort_respawn_sequence(world);
-            return;
-        }
-
+    /// Vanilla `DragonRespawnStage.tick`.
+    fn tick_respawn_stage(
+        &mut self,
+        world: &Arc<World>,
+        stage: DragonRespawnStage,
+        crystals: &[Arc<dyn EntityBase>],
+        time: i32,
+    ) {
         match stage {
             DragonRespawnStage::Start => {
-                for crystal in &live_crystals {
-                    crystal.set_beam_target(Some(origin_target));
-                }
+                Self::set_beams(crystals, Some(RESPAWN_TARGET));
                 self.set_respawn_stage(world, DragonRespawnStage::PreparingToSummonPillars);
             }
             DragonRespawnStage::PreparingToSummonPillars => {
                 if time < 100 {
-                    if time == 0 || time == 50 || time == 51 || time == 52 || time >= 95 {
+                    if matches!(time, 0 | 50 | 51 | 52) || time >= 95 {
                         world.sync_world_event(
                             WorldEvent::AnimationDragonSummonRoar,
-                            origin_target,
+                            RESPAWN_TARGET,
                             0,
                         );
                     }
@@ -725,68 +824,61 @@ impl DragonFight {
                 }
             }
             DragonRespawnStage::SummoningPillars => {
-                let flag = time % 40 == 0;
-                let flag1 = time % 40 == 39;
-                if flag || flag1 {
-                    let spikes = Self::get_spikes(world);
-                    let j = (time / 40) as usize;
-                    if j < spikes.len() {
-                        let spike = &spikes[j];
-                        if flag {
-                            let spike_target =
-                                BlockPos::new(spike.center_x, spike.height + 1, spike.center_z);
-                            for crystal in &live_crystals {
-                                crystal.set_beam_target(Some(spike_target));
-                            }
-                        } else {
-                            for dx in -10i32..=10 {
-                                for dy in -10i32..=10 {
-                                    for dz in -10i32..=10 {
-                                        let pos = BlockPos::new(
+                let start_of_beam = time % 40 == 0;
+                let end_of_beam = time % 40 == 39;
+                if !start_of_beam && !end_of_beam {
+                    return;
+                }
+                let spikes = Self::get_spikes(world);
+                if let Some(spike) = spikes.get((time / 40) as usize) {
+                    if start_of_beam {
+                        Self::set_beams(
+                            crystals,
+                            Some(BlockPos::new(
+                                spike.center_x,
+                                spike.height + 1,
+                                spike.center_z,
+                            )),
+                        );
+                    } else {
+                        for dx in -10..=10 {
+                            for dy in -10..=10 {
+                                for dz in -10..=10 {
+                                    remove_block(
+                                        world,
+                                        &BlockPos::new(
                                             spike.center_x + dx,
                                             spike.height + dy,
                                             spike.center_z + dz,
-                                        );
-                                        let block = world.get_block(&pos);
-                                        if block != &Block::BEDROCK
-                                            && block != &Block::OBSIDIAN
-                                            && block != &Block::AIR
-                                        {
-                                            world.set_block_state(
-                                                &pos,
-                                                Block::AIR.default_state.id,
-                                                BlockFlags::NOTIFY_ALL,
-                                            );
-                                        }
-                                    }
+                                        ),
+                                    );
                                 }
                             }
-                            world.explode(
-                                Vector3::new(
-                                    spike.center_x as f64 + 0.5,
-                                    spike.height as f64,
-                                    spike.center_z as f64 + 0.5,
-                                ),
-                                5.0,
-                                crate::world::ExplosionInteraction::Block,
-                            );
-
-                            Self::regenerate_spike(world, spike);
                         }
-                    } else if flag {
-                        self.set_respawn_stage(world, DragonRespawnStage::SummoningDragon);
+                        world.explode(
+                            Vector3::new(
+                                f64::from(spike.center_x as f32 + 0.5),
+                                f64::from(spike.height),
+                                f64::from(spike.center_z as f32 + 0.5),
+                            ),
+                            5.0,
+                            crate::world::ExplosionInteraction::Block,
+                        );
+                        Self::place_spike(world, spike, true, Some(RESPAWN_TARGET));
                     }
+                } else if start_of_beam {
+                    self.set_respawn_stage(world, DragonRespawnStage::SummoningDragon);
                 }
             }
             DragonRespawnStage::SummoningDragon => {
                 if time >= 100 {
                     self.set_respawn_stage(world, DragonRespawnStage::End);
                     self.reset_spike_crystals(world);
-                    for crystal in &live_crystals {
-                        crystal.set_beam_target(None);
+                    for crystal in crystals {
+                        Self::set_beams(std::slice::from_ref(crystal), None);
                         let pos = crystal.get_entity().pos.load();
                         world.explode_from(
-                            *crystal,
+                            crystal.as_ref(),
                             pos,
                             6.0,
                             crate::world::ExplosionInteraction::None,
@@ -794,81 +886,83 @@ impl DragonFight {
                         crystal.get_entity().remove();
                     }
                 } else if time >= 80 {
-                    world.sync_world_event(WorldEvent::AnimationDragonSummonRoar, origin_target, 0);
+                    world.sync_world_event(
+                        WorldEvent::AnimationDragonSummonRoar,
+                        RESPAWN_TARGET,
+                        0,
+                    );
                 } else if time == 0 {
-                    let spikes = Self::get_spikes(world);
-                    for spike in &spikes {
-                        let (min_x, min_y, min_z, max_x, max_y, max_z) = spike.top_bounding_box();
-                        for entity in entities.iter() {
-                            if entity.get_entity().entity_type == &EntityType::END_CRYSTAL {
-                                let p = entity.get_entity().pos.load();
-                                if p.x >= min_x
-                                    && p.x <= max_x
-                                    && p.y >= min_y
-                                    && p.y <= max_y
-                                    && p.z >= min_z
-                                    && p.z <= max_z
-                                    && let Some(crystal) =
-                                        entity.cast_any().downcast_ref::<EndCrystalEntity>()
-                                {
-                                    crystal.set_beam_target(Some(origin_target));
-                                }
-                            }
-                        }
-                    }
+                    Self::set_beams(crystals, Some(RESPAWN_TARGET));
                 } else if time < 5 {
-                    world.sync_world_event(WorldEvent::AnimationDragonSummonRoar, origin_target, 0);
+                    world.sync_world_event(
+                        WorldEvent::AnimationDragonSummonRoar,
+                        RESPAWN_TARGET,
+                        0,
+                    );
                 }
             }
             DragonRespawnStage::End => {}
         }
     }
 
-    fn regenerate_spike(world: &Arc<World>, spike: &EndSpike) {
-        let bedrock_pos = BlockPos::new(spike.center_x, spike.height, spike.center_z);
-        world.set_block_state(
-            &bedrock_pos,
-            Block::BEDROCK.default_state.id,
-            BlockFlags::NOTIFY_ALL,
-        );
-
-        let fire_pos = BlockPos::new(spike.center_x, spike.height + 1, spike.center_z);
-        world.set_block_state(
-            &fire_pos,
-            Block::FIRE.default_state.id,
-            BlockFlags::NOTIFY_ALL,
-        );
+    /// Vanilla `EndSpikeFeature.placeSpike` on a live world: the obsidian, the cage of a
+    /// guarded spike, and a crystal on bedrock in fire.
+    fn place_spike(
+        world: &Arc<World>,
+        spike: &EndSpike,
+        crystal_invulnerable: bool,
+        beam_target: Option<BlockPos>,
+    ) {
+        let radius = spike.radius;
+        for y in world.min_y..=(spike.height + 10) {
+            for x in (spike.center_x - radius)..=(spike.center_x + radius) {
+                for z in (spike.center_z - radius)..=(spike.center_z + radius) {
+                    let pos = BlockPos::new(x, y, z);
+                    let (dx, dz) = (x - spike.center_x, z - spike.center_z);
+                    if dx * dx + dz * dz <= radius * radius + 1 && y < spike.height {
+                        world.set_block_state(
+                            &pos,
+                            Block::OBSIDIAN.default_state.id,
+                            BlockFlags::NOTIFY_ALL,
+                        );
+                    } else if y > 65 {
+                        world.set_block_state(
+                            &pos,
+                            Block::AIR.default_state.id,
+                            BlockFlags::NOTIFY_ALL,
+                        );
+                    }
+                }
+            }
+        }
 
         if spike.guarded {
-            for dy in 0i32..=3 {
-                for dx in -2i32..=2 {
-                    for dz in -2i32..=2 {
-                        let x_wall = dx.abs() == 2;
-                        let z_wall = dz.abs() == 2;
-                        let on_top = dy == 3;
-                        if !x_wall && !z_wall && !on_top {
+            for dx in -2i32..=2 {
+                for dz in -2i32..=2 {
+                    for dy in 0i32..=3 {
+                        let x_side = dx.abs() == 2;
+                        let z_side = dz.abs() == 2;
+                        let top = dy == 3;
+                        if !x_side && !z_side && !top {
                             continue;
                         }
-                        let x_edge = x_wall || on_top;
-                        let z_edge = z_wall || on_top;
-
+                        let x_edge = x_side || top;
+                        let z_edge = z_side || top;
                         let mut props =
                             pumpkin_data::block_properties::OakFenceLikeProperties::default(
                                 &Block::IRON_BARS,
                             );
-                        props.north = x_edge && dz != 2;
-                        props.south = x_edge && dz != -2;
-                        props.west = z_edge && dx != 2;
-                        props.east = z_edge && dx != -2;
-
-                        let bar_state = props.to_state_id(&Block::IRON_BARS);
+                        props.north = x_edge && dz != -2;
+                        props.south = x_edge && dz != 2;
+                        props.west = z_edge && dx != -2;
+                        props.east = z_edge && dx != 2;
                         world.set_block_state(
                             &BlockPos::new(
                                 spike.center_x + dx,
                                 spike.height + dy,
                                 spike.center_z + dz,
                             ),
-                            bar_state,
+                            props.to_state_id(&Block::IRON_BARS),
                             BlockFlags::NOTIFY_ALL,
                         );
                     }
@@ -879,263 +973,209 @@ impl DragonFight {
         let entity = Entity::new(
             world.clone(),
             Vector3::new(
-                spike.center_x as f64 + 0.5,
-                (spike.height + 1) as f64,
-                spike.center_z as f64 + 0.5,
+                f64::from(spike.center_x) + 0.5,
+                f64::from(spike.height + 1),
+                f64::from(spike.center_z) + 0.5,
             ),
             &EntityType::END_CRYSTAL,
         );
+        entity.set_rotation(rand::random::<f32>() * 360.0, 0.0);
         let crystal = Arc::new(EndCrystalEntity::new(entity));
-        crystal.set_show_bottom(true);
-        crystal.set_invulnerable(false);
-        world.spawn_entity_non_save(crystal);
+        crystal.set_beam_target(beam_target);
+        crystal.set_invulnerable(crystal_invulnerable);
+        let crystal_pos = crystal.get_entity().block_pos.load();
+        world.spawn_entity(crystal);
+        world.set_block_state(
+            &BlockPos::new(crystal_pos.0.x, crystal_pos.0.y - 1, crystal_pos.0.z),
+            Block::BEDROCK.default_state.id,
+            BlockFlags::NOTIFY_ALL,
+        );
+        let fire = crate::block::blocks::fire::FireBlockBase::get_state(world, &crystal_pos);
+        world.set_block_state(&crystal_pos, fire, BlockFlags::NOTIFY_ALL);
     }
 
+    /// Vanilla `resetSpikeCrystals`.
     pub fn reset_spike_crystals(&self, world: &Arc<World>) {
-        let spikes = Self::get_spikes(world);
-        let entities = world.entities.load();
-
-        for spike in &spikes {
-            let (min_x, min_y, min_z, max_x, max_y, max_z) = spike.top_bounding_box();
-            for entity in entities.iter() {
-                if entity.get_entity().entity_type == &EntityType::END_CRYSTAL {
-                    let p = entity.get_entity().pos.load();
-                    if p.x >= min_x
-                        && p.x <= max_x
-                        && p.y >= min_y
-                        && p.y <= max_y
-                        && p.z >= min_z
-                        && p.z <= max_z
-                        && let Some(crystal) = entity.cast_any().downcast_ref::<EndCrystalEntity>()
-                    {
-                        crystal.set_invulnerable(false);
-                        crystal.set_beam_target(None);
-                    }
+        for spike in &Self::get_spikes(world) {
+            for crystal in Self::crystals_in(world, &Self::spike_box(spike)) {
+                if let Some(crystal) = crystal.cast_any().downcast_ref::<EndCrystalEntity>() {
+                    crystal.set_invulnerable(false);
+                    crystal.set_beam_target(None);
                 }
             }
         }
     }
 
-    // ── Gateway spawning ──────────────────────────────────────────────────────
+    // ── Gateways and the exit portal ──────────────────────────────────────────
 
     pub fn remove_all_gateways(&mut self) {
         self.gateways.clear();
     }
 
+    /// Vanilla `spawnNewGateway`: the next of the 20, none once they are used up.
     pub fn spawn_new_gateway(&mut self, world: &Arc<World>) {
-        use rand::seq::SliceRandom;
-
-        if self.gateways.is_empty() {
-            let mut new_gateways: Vec<i32> = (0..(GATEWAY_COUNT as i32)).collect();
-            let mut rng = rand::rng();
-            new_gateways.shuffle(&mut rng);
-            self.gateways = new_gateways;
-        }
-
         if let Some(gateway) = self.gateways.pop() {
             let angle =
-                2.0 * (-std::f64::consts::PI + (std::f64::consts::PI / 20.0) * gateway as f64);
+                2.0 * (-std::f64::consts::PI + 0.157_079_632_679_489_66 * f64::from(gateway));
             let x = (GATEWAY_DISTANCE * angle.cos()).floor() as i32;
             let z = (GATEWAY_DISTANCE * angle.sin()).floor() as i32;
-            let pos = BlockPos::new(x, GATEWAY_Y, z);
-            info!("Spawning new end gateway at pos {:?}", pos);
-            Self::spawn_new_gateway_at(world, pos);
+            Self::spawn_new_gateway_at(world, BlockPos::new(x, GATEWAY_Y, z));
         }
     }
 
+    /// Vanilla `EndGatewayFeature` of `end_gateway_delayed`, after the spawn animation.
     pub fn spawn_new_gateway_at(world: &Arc<World>, pos: BlockPos) {
         world.sync_world_event(WorldEvent::AnimationEndGatewaySpawn, pos, 0);
-
-        for dx in -1i32..=1 {
+        for dz in -1i32..=1 {
             for dy in -2i32..=2 {
-                for dz in -1i32..=1 {
+                for dx in -1i32..=1 {
                     let same_x = dx == 0;
                     let same_y = dy == 0;
                     let same_z = dz == 0;
-                    let end = dy.abs() == 2;
-                    let target = BlockPos::new(pos.0.x + dx, pos.0.y + dy, pos.0.z + dz);
-
-                    if same_x && same_y && same_z {
-                        world.set_block_state(
-                            &target,
-                            Block::END_GATEWAY.default_state.id,
-                            BlockFlags::NOTIFY_LISTENERS,
-                        );
+                    let is_end = dy.abs() == 2;
+                    let block = if same_x && same_y && same_z {
+                        &Block::END_GATEWAY
                     } else if same_y {
-                        world.set_block_state(
-                            &target,
-                            Block::AIR.default_state.id,
-                            BlockFlags::NOTIFY_LISTENERS,
-                        );
-                    } else if (end && same_x && same_z) || ((same_x || same_z) && !end) {
-                        world.set_block_state(
-                            &target,
-                            Block::BEDROCK.default_state.id,
-                            BlockFlags::NOTIFY_LISTENERS,
-                        );
+                        &Block::AIR
+                    } else if (is_end && same_x && same_z) || ((same_x || same_z) && !is_end) {
+                        &Block::BEDROCK
                     } else {
-                        world.set_block_state(
-                            &target,
-                            Block::AIR.default_state.id,
-                            BlockFlags::NOTIFY_LISTENERS,
-                        );
-                    }
+                        &Block::AIR
+                    };
+                    world.set_block_state(
+                        &BlockPos::new(pos.0.x + dx, pos.0.y + dy, pos.0.z + dz),
+                        block.default_state.id,
+                        BlockFlags::NOTIFY_ALL,
+                    );
                 }
             }
         }
     }
 
-    // ── Crystal spawning ──────────────────────────────────────────────────────
-
-    pub fn spawn_crystals(&mut self, world: &Arc<World>) {
-        let spikes = Self::get_spikes(world);
-        let entities = world.entities.load();
-        for spike in &spikes {
-            let bb = spike.top_bounding_box();
-            let already_has_crystal = entities.iter().any(|e| {
-                if e.get_entity().entity_type == &EntityType::END_CRYSTAL {
-                    let pos = e.get_entity().pos.load();
-                    pos.x >= bb.0
-                        && pos.x <= bb.3
-                        && pos.y >= bb.1
-                        && pos.y <= bb.4
-                        && pos.z >= bb.2
-                        && pos.z <= bb.5
-                } else {
-                    false
-                }
-            });
-
-            if already_has_crystal {
-                continue;
-            }
-
-            let crystal_entity = Entity::new(
-                world.clone(),
-                Vector3::new(
-                    spike.center_x as f64 + 0.5,
-                    (spike.height + 1) as f64,
-                    spike.center_z as f64 + 0.5,
-                ),
-                &EntityType::END_CRYSTAL,
-            );
-            let crystal = Arc::new(EndCrystalEntity::new(crystal_entity));
-            crystal.set_show_bottom(spike.guarded);
-            crystal.set_invulnerable(false);
-            world.spawn_entity(crystal);
-        }
-    }
-
-    // ── Exit portal ───────────────────────────────────────────────────────────
-
+    /// Vanilla `spawnExitPortal`: found below the podium's top, past any bedrock down to 63.
     pub fn spawn_exit_portal(&mut self, world: &Arc<World>, active: bool) {
-        if self.exit_portal_location.is_none() {
-            let mut portal_y = 65;
-            for y in (50..=100).rev() {
-                let b = world.get_block(&BlockPos::new(self.origin.0.x, y, self.origin.0.z));
-                if b == &Block::END_STONE || b == &Block::BEDROCK {
-                    portal_y = y;
-                    break;
-                }
+        let location = *self.exit_portal_location.get_or_insert_with(|| {
+            let (x, z) = (self.origin.0.x, self.origin.0.z);
+            let mut y =
+                world.get_heightmap_height(ChunkHeightmapType::MotionBlockingNoLeaves, x, z);
+            while world.get_block(&BlockPos::new(x, y, z)) == &Block::BEDROCK && y > 63 {
+                y -= 1;
             }
-
-            self.exit_portal_location =
-                Some(BlockPos::new(self.origin.0.x, portal_y, self.origin.0.z));
-        }
-
-        if let Some(loc) = self.exit_portal_location {
-            super::end_podium::place(world, loc, active);
-        }
+            BlockPos::new(x, y.max(world.min_y + 1), z)
+        });
+        super::end_podium::place(world, location, active);
     }
 
-    // ── Boss-bar management ───────────────────────────────────────────────────
+    // ── Boss bar (vanilla `ServerBossEvent`) ──────────────────────────────────
 
     fn make_bossbar(&self) -> Bossbar {
         Bossbar {
             uuid: self.bossbar_uuid,
-            title: TextComponent::translate(
-                "entity.minecraft.ender_dragon",
-                Vec::<TextComponent>::new(),
-            ),
-            health: 1.0,
+            title: self.bossbar_name.clone(),
+            health: self.bossbar_progress,
             color: BossbarColor::Pink,
             division: BossbarDivisions::NoDivision,
-            flags: BossbarFlags::DRAGON_BAR | BossbarFlags::CREATE_FOG | BossbarFlags::DARKEN_SKY,
+            // `setPlayBossMusic(true).setCreateWorldFog(true)`: no darkened sky.
+            flags: BossbarFlags::DRAGON_BAR | BossbarFlags::CREATE_FOG,
         }
     }
 
-    fn update_bossbar_health(&self, world: &Arc<World>, health: f32) {
+    fn for_bossbar_players(&self, world: &World, action: impl Fn(&crate::entity::player::Player)) {
         for player in world.players.load().iter() {
             if self.bossbar_players.contains(&player.gameprofile.id) {
-                player.update_bossbar_health(&self.bossbar_uuid, health);
+                action(player);
             }
         }
     }
 
-    fn update_bossbar_title(&self, world: &Arc<World>, title: &TextComponent) {
-        for player in world.players.load().iter() {
-            if self.bossbar_players.contains(&player.gameprofile.id) {
-                player.update_bossbar_title(&self.bossbar_uuid, title.clone());
-            }
+    fn set_bossbar_visible(&mut self, world: &World, visible: bool) {
+        if visible == self.bossbar_visible {
+            return;
+        }
+        self.bossbar_visible = visible;
+        if visible {
+            let bar = self.make_bossbar();
+            self.for_bossbar_players(world, |player| player.send_bossbar(&bar));
+        } else {
+            let uuid = self.bossbar_uuid;
+            self.for_bossbar_players(world, |player| player.remove_bossbar(uuid));
         }
     }
 
-    fn remove_all_bossbar(&mut self, world: &Arc<World>) {
-        for player in world.players.load().iter() {
-            if self.bossbar_players.contains(&player.gameprofile.id) {
-                player.remove_bossbar(self.bossbar_uuid);
-            }
+    fn set_bossbar_progress(&mut self, world: &World, progress: f32) {
+        if progress == self.bossbar_progress {
+            return;
         }
-        self.bossbar_players.clear();
+        self.bossbar_progress = progress;
+        if self.bossbar_visible {
+            let uuid = self.bossbar_uuid;
+            self.for_bossbar_players(world, |player| {
+                player.update_bossbar_health(&uuid, progress);
+            });
+        }
     }
 
+    fn set_bossbar_name(&mut self, world: &World, name: TextComponent) {
+        if name == self.bossbar_name {
+            return;
+        }
+        self.bossbar_name = name.clone();
+        if self.bossbar_visible {
+            let uuid = self.bossbar_uuid;
+            self.for_bossbar_players(world, |player| {
+                player.update_bossbar_title(&uuid, name.clone());
+            });
+        }
+    }
+
+    /// Vanilla `updatePlayers`: the living players within 192 blocks of the spawn point above
+    /// the origin.
     fn update_players(&mut self, world: &Arc<World>) {
         let players = world.players.load();
-        let target_y = self.origin.0.y as f64 + DRAGON_SPAWN_Y as f64;
-        let origin_x = self.origin.0.x as f64;
-        let origin_z = self.origin.0.z as f64;
-
+        let center = Vector3::new(
+            f64::from(self.origin.0.x),
+            f64::from(self.origin.0.y + DRAGON_SPAWN_Y),
+            f64::from(self.origin.0.z),
+        );
         let current: Vec<Uuid> = players
             .iter()
-            .filter(|p| {
-                let pos = p.living_entity.entity.pos.load();
-                let dx = pos.x - origin_x;
-                let dy = pos.y - target_y;
-                let dz = pos.z - origin_z;
-                dx * dx + dy * dy + dz * dz < ARENA_RADIUS * ARENA_RADIUS
+            .filter(|player| {
+                let entity = &player.living_entity.entity;
+                !entity.is_removed()
+                    && !player.living_entity.is_dead_or_dying()
+                    && entity.pos.load().squared_distance_to_vec(&center)
+                        <= ARENA_RADIUS * ARENA_RADIUS
             })
-            .map(|p| p.gameprofile.id)
+            .map(|player| player.gameprofile.id)
             .collect();
 
-        // Add newly-in-range players
-        for &uid in &current {
-            if !self.bossbar_players.contains(&uid) {
-                if !self.dragon_killed
-                    && let Some(p) = players.iter().find(|p| p.gameprofile.id == uid)
-                {
-                    p.send_bossbar(&self.make_bossbar());
+        let bar = self.make_bossbar();
+        for player in players.iter() {
+            let id = player.gameprofile.id;
+            if current.contains(&id) && !self.bossbar_players.contains(&id) {
+                if self.bossbar_visible {
+                    player.send_bossbar(&bar);
                 }
-                self.bossbar_players.push(uid);
+                self.bossbar_players.push(id);
             }
         }
-
-        // Remove out-of-range players
-        let to_remove: Vec<Uuid> = self
+        let gone: Vec<Uuid> = self
             .bossbar_players
             .iter()
-            .filter(|uid| !current.contains(uid))
+            .filter(|id| !current.contains(id))
             .copied()
             .collect();
-
-        for uid in &to_remove {
-            if let Some(player) = players.iter().find(|player| &player.gameprofile.id == uid) {
+        for id in gone {
+            if self.bossbar_visible
+                && let Some(player) = players.iter().find(|player| player.gameprofile.id == id)
+            {
                 player.remove_bossbar(self.bossbar_uuid);
             }
-            self.bossbar_players.retain(|u| u != uid);
+            self.bossbar_players.retain(|other| *other != id);
         }
     }
 
-    // ── Public queries ────────────────────────────────────────────────────────
+    // ── Queries ───────────────────────────────────────────────────────────────
 
     #[must_use]
     pub const fn alive_crystals(&self) -> i32 {
@@ -1155,5 +1195,53 @@ impl DragonFight {
     #[must_use]
     pub const fn dragon_uuid(&self) -> Option<Uuid> {
         self.dragon_uuid
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_data_round_trips() {
+        let mut fight = DragonFight::new();
+        fight.needs_state_scanning = false;
+        fight.dragon_killed = true;
+        fight.previously_killed = true;
+        fight.respawn_stage = Some(DragonRespawnStage::SummoningPillars);
+        fight.respawn_time = 42;
+        fight.dragon_uuid = Some(Uuid::from_u128(0x0123_4567_89ab_cdef_fedc_ba98_7654_3210));
+        fight.exit_portal_location = Some(BlockPos::new(0, 61, 0));
+        fight.gateways = vec![3, 1, 2];
+        fight.respawn_crystals = vec![Uuid::from_u128(7)];
+        let read = DragonFight::from_nbt(Some(&fight.to_nbt()));
+        assert!(!read.needs_state_scanning);
+        assert!(read.dragon_killed && read.previously_killed);
+        assert_eq!(
+            read.respawn_stage,
+            Some(DragonRespawnStage::SummoningPillars)
+        );
+        assert_eq!(read.respawn_time, 42);
+        assert_eq!(read.dragon_uuid, fight.dragon_uuid);
+        assert_eq!(read.exit_portal_location, fight.exit_portal_location);
+        assert_eq!(read.gateways, vec![3, 1, 2]);
+        assert_eq!(read.respawn_crystals, fight.respawn_crystals);
+    }
+
+    #[test]
+    fn missing_saved_data_scans_the_world() {
+        let fight = DragonFight::from_nbt(Some(&NbtCompound::new()));
+        assert!(fight.needs_state_scanning);
+        assert!(fight.gateways.is_empty());
+    }
+
+    #[test]
+    fn gateways_are_a_seeded_shuffle_of_all_twenty() {
+        let gateways = shuffled_gateways(12345);
+        let mut sorted = gateways.clone();
+        sorted.sort_unstable();
+        assert_eq!(sorted, (0..20).collect::<Vec<_>>());
+        assert_eq!(gateways, shuffled_gateways(12345));
+        assert_ne!(gateways, shuffled_gateways(54321));
     }
 }

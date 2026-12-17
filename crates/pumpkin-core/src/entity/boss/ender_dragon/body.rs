@@ -1,13 +1,13 @@
 //! The dragon's body in flight: how it steers, where its parts go and what they run into.
 
-use pumpkin_data::Block;
 use pumpkin_data::damage::DamageType;
+use pumpkin_data::fluid::Fluid;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::world::WorldEvent;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
-use pumpkin_util::math::wrap_degrees;
+use pumpkin_util::math::{self, wrap_degrees};
 use pumpkin_world::world::BlockFlags;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -36,12 +36,12 @@ impl EnderDragonEntity {
 
         let mut yaw = wrap_degrees(entity.yaw.load());
         let aim = normalized(target - pos);
-        let (sin, cos) = yaw.to_radians().sin_cos();
+        let (sin, cos) = (math::sin(yaw.to_radians()), math::cos(yaw.to_radians()));
         let dir = normalized(Vector3::new(f64::from(sin), velocity.y, -f64::from(cos)));
         let dot = ((dir.dot(&aim) as f32 + 0.5) / 1.5).max(0.0);
         if xdd.abs() > 1.0E-5 || zdd.abs() > 1.0E-5 {
-            let delta =
-                wrap_degrees(180.0 - xdd.atan2(zdd).to_degrees() as f32 - yaw).clamp(-50.0, 50.0);
+            let delta = wrap_degrees(180.0 - (math::atan2(xdd, zdd) as f32).to_degrees() - yaw)
+                .clamp(-50.0, 50.0);
             yaw += self.add_yaw_acceleration(delta * phase.turn_speed(self)) * 0.1;
         }
         entity.yaw.store(yaw);
@@ -49,7 +49,8 @@ impl EnderDragonEntity {
         // `moveRelative` along (0, 0, -1): dragons fly with their tail first in their own frame.
         let span = (2.0 / (dist_sq + 1.0)) as f32;
         let speed = f64::from(0.06 * (dot * span + (1.0 - span)));
-        let (sin, cos) = yaw.to_radians().sin_cos();
+        // `getInputVector` of (0, 0, -1), with `Mth`'s sine table.
+        let (sin, cos) = (math::sin(yaw.to_radians()), math::cos(yaw.to_radians()));
         velocity.x += speed * f64::from(sin);
         velocity.z -= speed * f64::from(cos);
 
@@ -87,13 +88,13 @@ impl EnderDragonEntity {
             )
         };
         let tilt = ((p5.y - p10.y) as f32 * 10.0).to_radians();
-        let (ss_tilt, cc_tilt) = (f64::from(tilt.sin()), f64::from(tilt.cos()));
+        let (ss_tilt, cc_tilt) = (f64::from(math::sin(tilt)), f64::from(math::cos(tilt)));
 
         let entity = &self.mob_entity.living_entity.entity;
         let yaw = entity.yaw.load();
         let (ss1, cc1) = {
-            let (sin, cos) = yaw.to_radians().sin_cos();
-            (f64::from(sin), f64::from(cos))
+            let rot = yaw.to_radians();
+            (f64::from(math::sin(rot)), f64::from(math::cos(rot)))
         };
         self.set_part(BODY, Vector3::new(ss1 * 0.5, 0.0, -cc1 * 0.5));
         self.set_part(WING_1, Vector3::new(cc1 * 4.5, 2.0, ss1 * 4.5));
@@ -112,8 +113,8 @@ impl EnderDragonEntity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let (ss2, cc2) = {
-            let (sin, cos) = (yaw.to_radians() - accel * 0.01).sin_cos();
-            (f64::from(sin), f64::from(cos))
+            let rot = yaw.to_radians() - accel * 0.01;
+            (f64::from(math::sin(rot)), f64::from(math::cos(rot)))
         };
         let y_offset = if self.phase_type().is_sitting() {
             -1.0
@@ -133,7 +134,7 @@ impl EnderDragonEntity {
 
         for (i, sample) in tails.iter().enumerate() {
             let rot = yaw.to_radians() + wrap_degrees(sample.y_rot - p5.y_rot).to_radians();
-            let (ss, cc) = (f64::from(rot.sin()), f64::from(rot.cos()));
+            let (ss, cc) = (f64::from(math::sin(rot)), f64::from(math::cos(rot)));
             let dd = (i + 1) as f64 * 2.0;
             self.set_part(
                 TAIL + i,
@@ -191,7 +192,15 @@ impl EnderDragonEntity {
             if target.get_player().is_some() {
                 entity.send_velocity();
             }
-            if !sitting && (self as &dyn EntityBase).do_teams_allow_damage(target.as_ref()) {
+            // Vanilla: not hurt by a mob in the last two ticks, by the target's own clock.
+            let recently_hurt = target.get_living_entity().is_some_and(|living| {
+                living.get_last_hurt_by_mob_timestamp()
+                    >= entity.tick_count.load(Ordering::Relaxed) - 2
+            });
+            if !sitting
+                && !recently_hurt
+                && (self as &dyn EntityBase).do_teams_allow_damage(target.as_ref())
+            {
                 target.damage_with_context(
                     target.as_ref(),
                     5.0,
@@ -249,8 +258,10 @@ impl EnderDragonEntity {
                 continue;
             }
             if griefing && !block.has_tag(&tag::Block::MINECRAFT_DRAGON_IMMUNE) {
-                world.set_block_state(&pos, Block::AIR.default_state.id, BlockFlags::NOTIFY_ALL);
-                destroyed = true;
+                // Vanilla `removeBlock`: what was there turns into its fluid, so water stays.
+                let state_id = world.get_block_state_id(&pos);
+                let left = Fluid::fluid_state_of(state_id).1.block_state_id;
+                destroyed |= world.set_block_state(&pos, left, BlockFlags::NOTIFY_ALL) != left;
             } else {
                 hit_wall = true;
             }

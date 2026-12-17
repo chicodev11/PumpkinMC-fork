@@ -206,6 +206,12 @@ fn next_path_target(path: &mut DragonPath) -> Option<Vector3<f64>> {
     ))
 }
 
+/// The block position of the podium top (`podium` gives its bottom centre), where vanilla
+/// looks for the player nearest to the egg.
+fn egg_corner(egg: Vector3<f64>) -> Vector3<f64> {
+    Vector3::new(egg.x.floor(), egg.y, egg.z.floor())
+}
+
 /// Keeps a node index on its ring: the outer one, or the middle one by `& 7`.
 const fn on_ring(index: i32, outer: bool) -> usize {
     if outer {

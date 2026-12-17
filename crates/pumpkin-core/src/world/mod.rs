@@ -316,6 +316,9 @@ pub struct World {
     pub ticks_per_spawn: [std::sync::atomic::AtomicI64; 8],
     /// End Dragon fight manager (only present in `THE_END` dimension).
     pub dragon_fight: Option<std::sync::Mutex<dragon_fight::DragonFight>>,
+    /// Crystals destroyed while the fight held its own lock (its explosions), counted by the
+    /// fight's next tick.
+    pub dragon_fight_pending: std::sync::Mutex<Vec<Uuid>>,
     pub spawn_state: ArcSwap<SpawnState>,
     natural_spawn_chunk_cache: std::sync::Mutex<NaturalSpawnChunkCache>,
     pub active_chunks: RwLock<Arc<FxHashSet<Vector2<i32>>>>,
@@ -514,6 +517,25 @@ impl World {
         }
     }
 
+    /// Writes the End's fight (`data/minecraft/ender_dragon_fight.dat`).
+    pub fn save_dragon_fight(&self) {
+        let Some(fight) = &self.dragon_fight else {
+            return;
+        };
+        let data = fight
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_nbt();
+        if let Err(e) = pumpkin_world::world_info::data_files::write_saved_data(
+            &self.level.level_folder.dim_folder,
+            dragon_fight::SAVED_DATA,
+            data,
+            self.level_info.load().data_version,
+        ) {
+            error!("Failed to save ender_dragon_fight.dat: {e}");
+        }
+    }
+
     /// Writes the border's saved data (`data/minecraft/world_border.dat`).
     pub fn save_world_border(&self) {
         let mut data = self
@@ -571,8 +593,18 @@ impl World {
         // Load portal POI from disk (PoiStorage::new automatically loads from disk if files exist)
         let portal_poi = portal::PortalPoiStorage::new(level.level_folder.poi_folder.clone());
         let poi_chunk_receiver = level.chunk_listener.add_global_chunk_listener();
-        let dragon_fight = (dimension.minecraft_name == Dimension::THE_END.minecraft_name)
-            .then(|| std::sync::Mutex::new(dragon_fight::DragonFight::new()));
+        // Vanilla `ServerLevel`: the End's fight from its saved data, inited with the world seed.
+        let dragon_fight =
+            (dimension.minecraft_name == Dimension::THE_END.minecraft_name).then(|| {
+                let saved = pumpkin_world::world_info::data_files::read_saved_data(
+                    &level.level_folder.dim_folder,
+                    dragon_fight::SAVED_DATA,
+                )
+                .map(|(data, _)| data);
+                let mut fight = dragon_fight::DragonFight::from_nbt(saved.as_ref());
+                fight.init(level.seed.0, BlockPos::new(0, 0, 0));
+                std::sync::Mutex::new(fight)
+            });
 
         let custom_data_path = level
             .level_folder
@@ -645,6 +677,7 @@ impl World {
             spawn_limits: std::array::from_fn(|_| std::sync::atomic::AtomicI32::new(-1)),
             ticks_per_spawn: std::array::from_fn(|_| std::sync::atomic::AtomicI64::new(-1)),
             dragon_fight,
+            dragon_fight_pending: std::sync::Mutex::new(Vec::new()),
             spawn_state: ArcSwap::new(Arc::new(SpawnState::empty())),
             natural_spawn_chunk_cache: std::sync::Mutex::new(NaturalSpawnChunkCache::default()),
             active_chunks: RwLock::new(Arc::default()),
@@ -1079,6 +1112,7 @@ impl World {
 
         self.save_world_border();
         self.save_raids();
+        self.save_dragon_fight();
         self.save_structure_references();
         self.save_scoreboard();
 
@@ -9594,6 +9628,7 @@ impl World {
     pub async fn save(&self) {
         self.save_world_border();
         self.save_raids();
+        self.save_dragon_fight();
         self.save_structure_references();
         self.save_scoreboard();
         let entities = self.entities.load_full();

@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::chunk::ChunkHeightmapType;
 
-use super::{EnderDragonPhase, Phase, circling_node, next_path_target, on_ring};
+use super::{EnderDragonPhase, Phase, circling_node, egg_corner, next_path_target, on_ring};
 use crate::entity::ai::target_predicate::TargetPredicate;
 use crate::entity::boss::ender_dragon::path::DragonPath;
 use crate::entity::boss::ender_dragon::{EnderDragonEntity, Vector3Ext};
@@ -39,7 +39,7 @@ impl HoldingPatternPhase {
             return true;
         }
         let targeting = TargetPredicate::create_attackable().ignore_visibility();
-        let Some(player) = dragon.nearest_player(egg, &targeting, |_| true) else {
+        let Some(player) = dragon.nearest_player(egg_corner(egg), &targeting, |_| true) else {
             return false;
         };
         let dist = (egg + Vector3::new(0.0, 0.5, 0.0))

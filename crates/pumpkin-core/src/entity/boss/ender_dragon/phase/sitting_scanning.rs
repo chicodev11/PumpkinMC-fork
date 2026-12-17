@@ -28,7 +28,8 @@ fn turn_toward(dragon: &EnderDragonEntity, at_x: f64, at_z: f64) {
     let entity = &dragon.mob_entity.living_entity.entity;
     let yaw = entity.yaw.load();
     let delta =
-        wrap_degrees_f64(180.0 - x.atan2(z).to_degrees() - f64::from(yaw)).clamp(-100.0, 100.0);
+        wrap_degrees_f64(180.0 - pumpkin_util::math::atan2(x, z).to_degrees() - f64::from(yaw))
+            .clamp(-100.0, 100.0);
     let dist = x.hypot(z) as f32 + 1.0;
     let rate = 0.7 / dist.min(40.0) / dist;
     let accel = dragon.add_yaw_acceleration(delta as f32 * rate);

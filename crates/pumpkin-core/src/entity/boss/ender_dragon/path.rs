@@ -45,15 +45,16 @@ impl DragonPath {
 /// The ring position of a node, without its height: 12 at 60 blocks, 8 at 40 and 4 at 20.
 fn node_ring_pos(index: usize) -> (i32, i32, i32) {
     let (radius, step, offset, height) = match index {
-        0..=11 => (60.0f32, PI / 12.0, 0, 5),
+        0..=11 => (60.0f32, 0.261_799_4, 0, 5),
         12..=19 => (40.0, PI / 8.0, 12, 15),
         _ => (20.0, PI / 4.0, 20, 5),
     };
     let angle = 2.0 * (-PI + step * (index - offset) as f32);
+    // Vanilla `Mth.cos`/`Mth.sin`: the sine table, which can floor to another block.
     (
-        (radius * angle.cos()).floor() as i32,
+        (radius * pumpkin_util::math::cos(angle)).floor() as i32,
         height,
-        (radius * angle.sin()).floor() as i32,
+        (radius * pumpkin_util::math::sin(angle)).floor() as i32,
     )
 }
 
@@ -108,41 +109,140 @@ pub fn find_path(
 ) -> Option<DragonPath> {
     let to = nodes[end];
     let mut g = [0.0f32; NODE_COUNT];
-    let mut f = [0.0f32; NODE_COUNT];
     let mut came_from = [None; NODE_COUNT];
     let mut closed = [false; NODE_COUNT];
-    let mut open = [false; NODE_COUNT];
-    f[start] = dist(nodes[start], to);
-    open[start] = true;
+    let mut heap = NodeHeap::default();
+    heap.insert(start, dist(nodes[start], to));
     let mut closest = start;
 
-    while let Some(current) = (0..NODE_COUNT)
-        .filter(|&i| open[i])
-        .min_by(|&a, &b| f[a].total_cmp(&f[b]))
-    {
-        if current == end {
-            return Some(reconstruct(nodes, &came_from, end, final_node));
+    while let Some(current) = heap.pop() {
+        // Vanilla `Node.equals`: by position, so a node at the goal's spot is the goal.
+        if nodes[current] == to {
+            return Some(reconstruct(nodes, &came_from, current, final_node));
         }
-        open[current] = false;
-        closed[current] = true;
         if dist(nodes[current], to) < dist(nodes[closest], to) {
             closest = current;
         }
+        closed[current] = true;
         for next in first_allowed..NODE_COUNT {
             if NODE_ADJACENCY[current] & (1 << next) == 0 || closed[next] {
                 continue;
             }
             let tentative = g[current] + dist(nodes[current], nodes[next]);
-            if !open[next] || tentative < g[next] {
+            let in_open = heap.contains(next);
+            if !in_open || tentative < g[next] {
                 came_from[next] = Some(current);
                 g[next] = tentative;
-                f[next] = tentative + dist(nodes[next], to);
-                open[next] = true;
+                let f = tentative + dist(nodes[next], to);
+                if in_open {
+                    heap.change_cost(next, f);
+                } else {
+                    heap.insert(next, f);
+                }
             }
         }
     }
 
     (closest != start).then(|| reconstruct(nodes, &came_from, closest, final_node))
+}
+
+/// Vanilla `BinaryHeap` over node indices: its sift order decides which of equally good
+/// nodes is taken first, and so which way round the ring the dragon flies.
+#[derive(Default)]
+struct NodeHeap {
+    heap: Vec<usize>,
+    f: [f32; NODE_COUNT],
+    index: [Option<usize>; NODE_COUNT],
+}
+
+impl NodeHeap {
+    const fn contains(&self, node: usize) -> bool {
+        self.index[node].is_some()
+    }
+
+    fn insert(&mut self, node: usize, f: f32) {
+        self.f[node] = f;
+        self.heap.push(node);
+        self.index[node] = Some(self.heap.len() - 1);
+        self.up_heap(self.heap.len() - 1);
+    }
+
+    fn pop(&mut self) -> Option<usize> {
+        if self.heap.is_empty() {
+            return None;
+        }
+        let popped = self.heap.swap_remove(0);
+        self.index[popped] = None;
+        if !self.heap.is_empty() {
+            self.index[self.heap[0]] = Some(0);
+            self.down_heap(0);
+        }
+        Some(popped)
+    }
+
+    fn change_cost(&mut self, node: usize, f: f32) {
+        let old = self.f[node];
+        self.f[node] = f;
+        if let Some(at) = self.index[node] {
+            if f < old {
+                self.up_heap(at);
+            } else {
+                self.down_heap(at);
+            }
+        }
+    }
+
+    fn place(&mut self, at: usize, node: usize) {
+        self.heap[at] = node;
+        self.index[node] = Some(at);
+    }
+
+    fn up_heap(&mut self, mut at: usize) {
+        let node = self.heap[at];
+        let cost = self.f[node];
+        while at > 0 {
+            let parent_at = (at - 1) >> 1;
+            let parent = self.heap[parent_at];
+            if cost >= self.f[parent] {
+                break;
+            }
+            self.place(at, parent);
+            at = parent_at;
+        }
+        self.place(at, node);
+    }
+
+    fn down_heap(&mut self, mut at: usize) {
+        let node = self.heap[at];
+        let cost = self.f[node];
+        loop {
+            let left_at = 1 + (at << 1);
+            let right_at = left_at + 1;
+            if left_at >= self.heap.len() {
+                break;
+            }
+            let left = self.heap[left_at];
+            let left_cost = self.f[left];
+            let right_cost = self
+                .heap
+                .get(right_at)
+                .map_or(f32::INFINITY, |&r| self.f[r]);
+            if left_cost < right_cost {
+                if left_cost >= cost {
+                    break;
+                }
+                self.place(at, left);
+                at = left_at;
+            } else {
+                if right_cost >= cost {
+                    break;
+                }
+                self.place(at, self.heap[right_at]);
+                at = right_at;
+            }
+        }
+        self.place(at, node);
+    }
 }
 
 fn reconstruct(

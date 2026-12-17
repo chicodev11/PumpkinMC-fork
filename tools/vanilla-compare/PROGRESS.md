@@ -1,27 +1,27 @@
 # 바닐라 대조 진행 현황 (vanilla-compare)
 
 생성: 2026-12-17, `node tools/vanilla-compare/compare.mjs scan <srcs> --top 100000 --none` 결과 (26.4 디컴파일 소스, 4422개 .java 파일).
-다시 만들려면 같은 명령을 돌리면 됩니다. 도구는 "힌트"입니다: 숫자/사운드/파티클/메서드 이름이 Rust 쪽에 없으면 차이 후보로 잡고,
-클라이언트 전용 코드나 데이터로 옮겨간 값도 잡힙니다. 숫자가 맞는데 로직이 틀린 경우는 못 잡습니다.
+다시 만들려면 같은 명령을 돌리면 됩니다. 2026-12-17부터는 영역 단위로 메서드마다 직접 대조하고, 끝난 클래스를 `done`으로 기록합니다 (도구는 순서만 정함).
+도구 기준: 숫자/사운드/파티클/메서드 이름이 Rust 쪽에 없으면 차이 후보로 잡습니다. 클라이언트 전용 코드도 잡히고, 숫자가 맞는데 로직이 틀린 경우는 못 잡습니다.
 
 ## 요약
 
 | 구분 | 개수 | 뜻 |
 |---|---|---|
-| 대조 완료 (checked.txt) | 81 | 메서드 단위로 바닐라와 비교하고 고친 클래스. 바닐라가 바뀌면 다시 목록에 뜸 |
-| 차이 후보 있음 (안 함) | 578 | Rust 대응 파일은 있는데 도구가 빠진 값/메서드를 찾은 클래스 |
-| Rust 대응 없음 | 1806 | 이름으로 대응 파일을 못 찾음. 미구현이거나, 이름이 달라서 못 찾았거나, 클라이언트/데이터/코덱 전용 |
-| 나머지 | 1957 | 도구 기준 차이 없음, 또는 interface/enum/record라 스캔 대상 아님 |
+| 대조 완료 (checked.txt) | 107 | 메서드 단위로 바닐라와 비교하고 고친 클래스. 바닐라가 바뀌면 다시 목록에 뜸 |
+| 차이 후보 있음 (안 함) | 560 | Rust 대응 파일은 있는데 도구가 빠진 값/메서드를 찾은 클래스 |
+| Rust 대응 없음 | 1804 | 이름으로 대응 파일을 못 찾음. 미구현이거나, 이름이 달라서 못 찾았거나, 클라이언트/데이터/코덱 전용 |
+| 나머지 | 1951 | 도구 기준 차이 없음, 또는 interface/enum/record라 스캔 대상 아님 |
 
 참고: checked.txt는 2026-12-16부터 기록. 그 전의 대조 작업(26.4 포트에서 바뀐 서버 클래스 전부, 2026-12-13/14 "every vanilla difference" 패스, 몹/블록별 포트 등)은 FORK_TODO.md "Done"과 FORK_DONE.md에 있고 여기 "완료" 수에는 안 들어갑니다. 그래서 "차이 후보 있음"에 있어도 예전에 이미 본 클래스일 수 있습니다.
 
-## 대조 완료 (81)
+## 대조 완료 (107)
 
-AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractHurtingProjectile, AbstractNautilus, AbstractPiglin, AbstractVillager, Allay, ArmorStand, Bat, BeehiveBlock, BeehiveBlockEntity, BellBlock, BellBlockEntity, Blaze, Bogged, BoneMealItem, Breeze, BrushItem, BrushableBlock, BrushableBlockEntity, CampfireBlockEntity, CelebrateVillagersSurvivedRaid, ChiseledBookShelfBlock, ComposterBlock, Creeper, CrossbowAttack, CrossbowAttackMob, CrossbowItem, Drowned, ElderGuardian, EnderEyeItem, Enderman, Entity, Evoker, EvokerFangs, ExperienceOrb, FoodData, Fox, Ghast, Goat, Guardian, HoneyBlock, LivingEntity, MagmaCube, Mob, Ocelot, Parched, Parrot, PathfindToRaidGoal, PathfinderMob, Phantom, Piglin, Player, ProjectileWeaponItem, PumpkinBlock, Raider, RaiderPredicate, RangedCrossbowAttackGoal, Ravager, ServerPlayer, Shulker, ShulkerBoxBlockEntity, Slime, Sniffer, SpellcasterIllager, Spider, Squid, Strider, TurtleEggBlock, Vex, VillageSiege, Villager, WanderingTrader, WanderingTraderSpawner, Witch, WitherBoss, WitherSkeleton, Zombie, ZombieVillager
+AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractDragonPhaseInstance, AbstractDragonSittingPhase, AbstractHorse, AbstractHurtingProjectile, AbstractNautilus, AbstractPiglin, AbstractVillager, Allay, ArmorStand, Bat, BeehiveBlock, BeehiveBlockEntity, BellBlock, BellBlockEntity, Blaze, Bogged, BoneMealItem, Breeze, BrushItem, BrushableBlock, BrushableBlockEntity, CampfireBlockEntity, CelebrateVillagersSurvivedRaid, ChiseledBookShelfBlock, ComposterBlock, Creeper, CrossbowAttack, CrossbowAttackMob, CrossbowItem, DragonChargePlayerPhase, DragonDeathPhase, DragonFireball, DragonFlightHistory, DragonHoldingPatternPhase, DragonHoverPhase, DragonLandingApproachPhase, DragonLandingPhase, DragonPhaseInstance, DragonRespawnStage, DragonSittingAttackingPhase, DragonSittingFlamingPhase, DragonSittingScanningPhase, DragonStrafePlayerPhase, DragonTakeoffPhase, Drowned, ElderGuardian, EndCrystal, EndGatewayFeature, EndPodiumFeature, EndSpikeFeature, EnderDragon, EnderDragonFight, EnderDragonPart, EnderDragonPhase, EnderDragonPhaseManager, EnderEyeItem, Enderman, Entity, Evoker, EvokerFangs, ExperienceOrb, FoodData, Fox, Ghast, Goat, Guardian, HoneyBlock, LivingEntity, MagmaCube, Mob, Ocelot, Parched, Parrot, PathfindToRaidGoal, PathfinderMob, Phantom, Piglin, Player, ProjectileWeaponItem, PumpkinBlock, Raider, RaiderPredicate, RangedCrossbowAttackGoal, Ravager, ServerPlayer, Shulker, ShulkerBoxBlockEntity, Slime, Sniffer, SpellcasterIllager, Spider, Squid, Strider, TurtleEggBlock, Vex, VillageSiege, Villager, WanderingTrader, WanderingTraderSpawner, Witch, WitherBoss, WitherSkeleton, Zombie, ZombieVillager
 
-## 차이 후보 있음, 아직 안 함 (578)
+## 차이 후보 있음, 아직 안 함 (560)
 
-점수 = 빠진 항목 가중치 합(높을수록 먼저 볼 만함). 괄호 뒤는 빠진 것 상위 몇 개.
+점수 = 빠진 항목 가중치 합(높을수록 먼저 볼 만함). 콜론 뒤는 빠진 것 상위 몇 개.
 
 ### world/level/block (112)
 
@@ -189,23 +189,6 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 - [ ] StringUtil (9): number 256, number 167, formatTickDuration, lineCount, filterText
 - [ ] BlockUtil (7): getLargestRectangleAround, getLimit, getMaxRectangleLocation, getTopConnectedBlock, packDifferenceInPosition, checkDifferenceInBounds
 
-### world/entity/boss/enderdragon/phases (14)
-
-- [ ] DragonSittingFlamingPhase (26): number 8, number 6, number 0.08, number 0.6, number 0.19634955, number 0.25
-- [ ] DragonStrafePlayerPhase (23): number 180, number 1017, number 8, number 6, number 12, number 7
-- [ ] DragonHoldingPatternPhase (20): number 64.0, number 8, number 6, number 12, number 7, number 20.0
-- [ ] DragonLandingPhase (20): number 4, number 8, number 0.08, number 0.3, number 0.19634955, ParticleTypes.DRAGON_BREATH
-- [ ] DragonDeathPhase (14): number 10, number 8.0, number 4.0, ParticleTypes.EXPLOSION_EMITTER, doClientTick, doServerTick
-- [ ] DragonTakeoffPhase (14): number 10.0, number 12, number 7, number 20.0, doServerTick, navigateToNextPathNode
-- [ ] DragonSittingAttackingPhase (13): number 2.5, number 0.8, number 0.3, SoundEvents.ENDER_DRAGON_GROWL, doServerTick
-- [ ] DragonLandingApproachPhase (5): number 20.0, doServerTick, navigateToNextPathNode
-- [ ] DragonSittingScanningPhase (4): number 0.8, doServerTick
-- [ ] EnderDragonPhase (2): createInstance, create
-- [ ] AbstractDragonSittingPhase (1): onHurt
-- [ ] DragonChargePlayerPhase (1): doServerTick
-- [ ] DragonHoverPhase (1): doServerTick
-- [ ] EnderDragonPhaseManager (1): getPhase
-
 ### world/item (25)
 
 - [ ] Item (39): number 0.38, SoundEvents.SPEAR_WOOD_USE, SoundEvents.SPEAR_WOOD_HIT, SoundEvents.SPEAR_HIT, SoundEvents.SPEAR_WOOD_ATTACK, SoundEvents.SPEAR_ATTACK
@@ -248,8 +231,8 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 - [ ] ServerLevel (25): number 65536, number 100000, getNextEntityId, getCurrentDifficultyAt, tickNonPassenger, saveLevelData
 - [ ] WorldGenRegion (16): number 3, number 15, getFluidState, getBlockEntity, warnIfReadOutsideWriteZone, findBlocksIn
 - [ ] ServerChunkCache (11): storeInCache, getChunk, getChunkNow, getChunkFuture, getChunkFutureMainThread, broadcastChangedChunks
-- [ ] ServerBossEvent (8): setColor, setOverlay, setDarkenScreen, setPlayBossMusic, setCreateWorldFog, broadcast
 - [ ] ChunkHolder (7): addSendDependency, addSaveDependency, blockChanged, sectionLightChanged, broadcastChanges, scheduleFullChunkPromotion
+- [ ] ServerBossEvent (6): setColor, setOverlay, setDarkenScreen, broadcast, addPlayer, removePlayer
 - [ ] ServerPlayerGameMode (4): changeGameModeForPlayer, debugLogging, abortDestroyBlock, destroyAndAck
 - [ ] PlayerSpawnFinder (2): scheduleNext, scheduleCandidate
 
@@ -493,11 +476,6 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 
 - [ ] StructureTemplate (28): number 820, number 16, createFromWorld, fillFromWorld, addToLists, buildInfoList
 
-### world/entity/boss/enderdragon (2)
-
-- [ ] EnderDragon (24): number 0.2617994, number 13, number 21, number 23, SoundEvents.ENDER_DRAGON_FLAP, SoundEvents.ENDER_DRAGON_GROWL
-- [ ] EndCrystal (1): onDestroyedBy
-
 ### world/entity/monster/illager (4)
 
 - [ ] Illusioner (17): number 13, number 16, number 0.3333333333333333, ParticleTypes.CLOUD, SoundEvents.ILLUSIONER_MIRROR_MOVE, getIllusionOffsets
@@ -562,12 +540,6 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 
 - [ ] Wolf (18): number 56, number 1.5393804, number 0.55, ParticleTypes.SPLASH, getTexture, applyImplicitComponents
 
-### world/phys (3)
-
-- [ ] AABB (11): number 1.0E-7, inflate, minmax, clip, getDirection, clipPoint
-- [ ] Vec3 (5): distanceToSqr, xRot, zRot, directionFromRotation, align
-- [ ] BlockHitResult (2): decode, encode
-
 ### world/entity/ai/attributes (4)
 
 - [ ] AttributeInstance (7): setBaseValue, addModifier, addOrUpdateTransientModifier, addPermanentModifiers, removeModifiers, getValue
@@ -589,6 +561,12 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 - [ ] AbstractArrow (12): number 2147483647, ParticleTypes.CRIT, hitTargetsOrDeflectSelf, resetPiercedEntities, hitBlockEnchantmentEffects, tryPickup
 - [ ] Arrow (3): number 600
 - [ ] ThrownTrident (2): isAcceptibleReturnOwner, hitBlockEnchantmentEffects
+
+### world/phys (3)
+
+- [ ] AABB (11): number 1.0E-7, inflate, minmax, clip, getDirection, clipPoint
+- [ ] Vec3 (4): distanceToSqr, zRot, directionFromRotation, align
+- [ ] BlockHitResult (2): decode, encode
 
 ### world (5)
 
@@ -618,15 +596,6 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 ### world/entity/animal/rabbit (1)
 
 - [ ] Rabbit (14): number 180, number 20, number 100, getJumpPower, playAttackSound, applyImplicitComponent
-
-### world/level/pathfinder (6)
-
-- [ ] Node (4): number 255, createDebugStreamCodec
-- [ ] PathTypeCache (3): number 4095
-- [ ] WalkNodeEvaluator (3): getPathTypeStatic, checkNeighbourBlocks, getPathTypeFromState
-- [ ] BinaryHeap (2): upHeap, downHeap
-- [ ] FlyNodeEvaluator (1): iteratePathfindingStartNodeCandidatePositions
-- [ ] Path (1): DebugData
 
 ### world/ticks (1)
 
@@ -666,6 +635,14 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 
 - [ ] EnvironmentAttributeSystem (11): bakeLayerSampler, addDynamicLayers, describeModifier, kindName, addConstantLayer, addConstantEntry
 - [ ] WeatherAttributes (1): addBuiltinLayers
+
+### world/level/pathfinder (5)
+
+- [ ] Node (4): number 255, createDebugStreamCodec
+- [ ] PathTypeCache (3): number 4095
+- [ ] WalkNodeEvaluator (3): getPathTypeStatic, checkNeighbourBlocks, getPathTypeFromState
+- [ ] FlyNodeEvaluator (1): iteratePathfindingStartNodeCandidatePositions
+- [ ] Path (1): DebugData
 
 ### world/entity/ai (1)
 
@@ -759,13 +736,6 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 
 - [ ] BehaviorBuilder (8): create, getRequiredMemories, lift1, tryTrigger, map, ap2
 
-### world/entity/projectile/hurtingprojectile (4)
-
-- [ ] DragonFireball (3): number 0.25
-- [ ] LargeFireball (2): killFromHeight, onHitEntity
-- [ ] SmallFireball (2): onHitEntity, onHitBlock
-- [ ] WitherSkull (1): onHitEntity
-
 ### world/timeline (1)
 
 - [ ] Timeline (7): validateRegistry, validateInternal, getPeriodCount, registerTimeMarkers, createTrackSampler, TimeMarkerInfo
@@ -848,6 +818,12 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 
 - [ ] HurtByTargetGoal (3): canUse, start, alertOthers
 - [ ] NearestAttackableTargetGoal (2): canUse, findTarget
+
+### world/entity/projectile/hurtingprojectile (3)
+
+- [ ] LargeFireball (2): killFromHeight, onHitEntity
+- [ ] SmallFireball (2): onHitEntity, onHitBlock
+- [ ] WitherSkull (1): onHitEntity
 
 ### core/component (1)
 
@@ -1030,7 +1006,7 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 
 - [ ] RotationSegment (1): convertToDirection
 
-## Rust 대응 없음 (1806)
+## Rust 대응 없음 (1804)
 
 미구현만 있는 게 아닙니다: 다른 이름으로 구현된 것, 클라이언트 전용, 코덱/데이터 클래스가 섞여 있습니다.
 
@@ -1195,7 +1171,6 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 - **world/level/chunk/status** (5): ChunkDependencies, ChunkPyramid, ChunkStatus, ChunkStatusTasks, ChunkStep
 - **world/level/chunk/storage** (10): EntityStorage, IOWorker, RecreatingSimpleRegionStorage, RegionBitmap, RegionFile, RegionFileStorage, RegionFileVersion, SectionStorage, SerializableChunkData, SimpleRegionStorage
 - **world/level/dimension** (2): BuiltinDimensionTypes, DimensionDefaults
-- **world/level/dimension/end** (1): EnderDragonFight
 - **world/level/entity** (8): ChunkEntities, EntityLookup, EntitySection, EntitySectionStorage, EntityTickList, LevelEntityGetterAdapter, PersistentEntitySectionManager, TransientEntitySectionManager
 - **world/level/gameevent** (4): BlockPositionSource, DynamicGameEventListener, EntityPositionSource, EuclideanGameEventListenerRegistry
 - **world/level/gamerules** (2): GameRule, GameRuleMap
@@ -1205,7 +1180,7 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractHorse, AbstractH
 - **world/level/levelgen/densityfunction** (6): DensityBuffer, DensityBufferPool, DensityFunctionCompiler, DensityFunctions, SamplerContext, ScopedDensityBuffer
 - **world/level/levelgen/densityfunction/op** (1): SplineFunction
 - **world/level/levelgen/densityfunction/op/upscale** (1): Upscaler
-- **world/level/levelgen/feature** (11): AbstractOreFeature, EndSpikeFeature, FallenTreeFeature, FeatureCountTracker, LargeSpeleothemFeature, OreFeature, ScatteredOreFeature, SpeleothemUtils, TreeFeature, VegetationPatchFeature, WaterloggedVegetationPatchFeature
+- **world/level/levelgen/feature** (10): AbstractOreFeature, FallenTreeFeature, FeatureCountTracker, LargeSpeleothemFeature, OreFeature, ScatteredOreFeature, SpeleothemUtils, TreeFeature, VegetationPatchFeature, WaterloggedVegetationPatchFeature
 - **world/level/levelgen/feature/featuresize** (4): FeatureSize, FeatureSizeType, ThreeLayersFeatureSize, TwoLayersFeatureSize
 - **world/level/levelgen/feature/foliageplacers** (14): AcaciaFoliagePlacer, BlobFoliagePlacer, BushFoliagePlacer, CherryFoliagePlacer, DarkOakFoliagePlacer, FancyFoliagePlacer, FoliagePlacer, FoliagePlacerType, MegaJungleFoliagePlacer, MegaPineFoliagePlacer, PineFoliagePlacer, PoplarFoliagePlacer, RandomSpreadFoliagePlacer, SpruceFoliagePlacer
 - **world/level/levelgen/feature/rootplacers** (3): MangroveRootPlacer, RootPlacer, RootPlacerType

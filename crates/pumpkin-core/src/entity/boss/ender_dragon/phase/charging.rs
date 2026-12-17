@@ -40,14 +40,18 @@ impl Phase for ChargingPhase {
             dragon.set_phase(EnderDragonPhase::HoldingPattern);
             return;
         };
+        // Vanilla `timeSinceCharge > 0 && timeSinceCharge++ >= 10`: the count goes up in the
+        // test, and once more below while still out of range.
         if state.time_since_charge > 0 {
+            let before = state.time_since_charge;
             state.time_since_charge += 1;
-            if state.time_since_charge > CHARGE_RECOVERY_TIME {
+            if before >= CHARGE_RECOVERY_TIME {
                 drop(state);
                 dragon.set_phase(EnderDragonPhase::HoldingPattern);
+                return;
             }
-            return;
         }
+        // Vanilla also counts collisions, which a dragon (`noPhysics`) never has.
         if !(100.0..=22500.0).contains(&target.distance_squared(dragon.position())) {
             state.time_since_charge += 1;
         }

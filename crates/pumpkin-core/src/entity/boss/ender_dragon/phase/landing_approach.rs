@@ -5,10 +5,10 @@ use std::sync::{Mutex, MutexGuard};
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::chunk::ChunkHeightmapType;
 
-use super::{EnderDragonPhase, Phase, next_path_target};
+use super::{EnderDragonPhase, Phase, egg_corner, next_path_target};
 use crate::entity::ai::target_predicate::TargetPredicate;
 use crate::entity::boss::ender_dragon::path::DragonPath;
-use crate::entity::boss::ender_dragon::{EnderDragonEntity, Vector3Ext};
+use crate::entity::boss::ender_dragon::{EnderDragonEntity, Vector3Ext, normalized};
 
 #[derive(Default)]
 struct State {
@@ -32,14 +32,13 @@ impl LandingApproachPhase {
         let current = dragon.find_closest_node();
         let egg = dragon.podium(ChunkHeightmapType::MotionBlockingNoLeaves);
         let targeting = TargetPredicate::create_attackable().ignore_visibility();
-        let aim = dragon.nearest_player(egg, &targeting, |_| true).map_or(
-            Vector3::new(40.0, egg.y, 0.0),
-            |player| {
+        let aim = dragon
+            .nearest_player(egg_corner(egg), &targeting, |_| true)
+            .map_or(Vector3::new(40.0, egg.y, 0.0), |player| {
                 let at = player.living_entity.entity.pos.load();
-                let length = at.x.hypot(at.z).max(1.0E-4);
-                Vector3::new(-at.x / length * 40.0, 105.0, -at.z / length * 40.0)
-            },
-        );
+                let aim = normalized(Vector3::new(at.x, 0.0, at.z));
+                Vector3::new(-aim.x * 40.0, 105.0, -aim.z * 40.0)
+            });
         let end = dragon.find_closest_node_to(aim);
         let final_node = Vector3::new(
             egg.x.floor() as i32,

@@ -8,7 +8,7 @@ use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_util::math::boundingbox::EntityDimensions;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
-use pumpkin_util::math::wrap_degrees;
+use pumpkin_util::math::{self, wrap_degrees};
 use pumpkin_world::chunk::ChunkHeightmapType;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -38,7 +38,9 @@ use phase::{EnderDragonPhase, PhaseManager};
 pub const DEATH_TIMER_MAX: i32 = 200;
 const CRYSTAL_RANGE: f64 = 32.0;
 
-fn normalized(vector: Vector3<f64>) -> Vector3<f64> {
+/// Vanilla `Vec3.normalize`: zero below a length of 1.0E-5.
+#[must_use]
+pub fn normalized(vector: Vector3<f64>) -> Vector3<f64> {
     if vector.length_squared() < 1.0E-10 {
         Vector3::new(0.0, 0.0, 0.0)
     } else {
@@ -58,8 +60,14 @@ pub fn horizontal_aim_angle(dragon: &EnderDragonEntity, target: Vector3<f64>) ->
         .yaw
         .load()
         .to_radians();
-    let dir = Vector3::new(f64::from(yaw.sin()), 0.0, -f64::from(yaw.cos()));
-    (dir.dot(&aim) as f32).acos().to_degrees() + 0.5
+    // Vanilla `Mth.sin`/`Mth.cos` and a double `acos` of the float dot product.
+    let dir = normalized(Vector3::new(
+        f64::from(math::sin(yaw)),
+        0.0,
+        -f64::from(math::cos(yaw)),
+    ));
+    let dot = dir.dot(&aim) as f32;
+    (f64::from(dot).acos().to_degrees() as f32) + 0.5
 }
 
 /// The dragon's parts for a projectile, which never hits the dragon's own box; anything else is
@@ -353,12 +361,15 @@ impl EnderDragonEntity {
         *accel
     }
 
+    /// Vanilla `Entity.calculateViewVector`, with `Mth`'s sine table.
     fn view_vector(x_rot: f32, y_rot: f32) -> Vector3<f64> {
-        let (pitch, yaw) = (x_rot.to_radians(), y_rot.to_radians());
+        let (pitch, yaw) = (x_rot.to_radians(), -y_rot.to_radians());
+        let (cos_y, sin_y) = (math::cos(yaw), math::sin(yaw));
+        let (cos_x, sin_x) = (math::cos(pitch), math::sin(pitch));
         Vector3::new(
-            f64::from(-yaw.sin() * pitch.cos()),
-            f64::from(-pitch.sin()),
-            f64::from(yaw.cos() * pitch.cos()),
+            f64::from(sin_y * cos_x),
+            f64::from(-sin_x),
+            f64::from(cos_y * cos_x),
         )
     }
 
