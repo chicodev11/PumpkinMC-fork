@@ -1263,6 +1263,7 @@ impl BlockRegistry {
         position: &BlockPos,
         state: &BlockState,
         hit_pos: &Vector3<f64>,
+        face: &BlockDirection,
         server: &Server,
     ) {
         if let Some(pumpkin_block) = self.get_pumpkin_block(block.id) {
@@ -1274,6 +1275,7 @@ impl BlockRegistry {
                 position,
                 projectile,
                 hit_pos,
+                face,
             });
         }
     }

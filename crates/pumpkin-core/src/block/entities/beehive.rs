@@ -316,7 +316,8 @@ impl BeehiveBlockEntity {
         world.play_sound(
             Sound::BlockBeehiveEnter,
             SoundCategory::Blocks,
-            &self.position.to_centered_f64(),
+            // Vanilla `addOccupant` plays it at the block's corner.
+            &self.position.to_f64(),
         );
         world.emit_game_event(
             GameEvent::BlockChange.name(),

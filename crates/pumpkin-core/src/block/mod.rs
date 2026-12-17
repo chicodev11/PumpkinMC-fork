@@ -309,6 +309,8 @@ pub struct OnProjectileHitArgs<'a> {
     pub position: &'a BlockPos,
     pub projectile: &'a dyn EntityBase,
     pub hit_pos: &'a Vector3<f64>,
+    /// The face the projectile hit.
+    pub face: &'a BlockDirection,
 }
 
 pub struct OnEntityStepArgs<'a> {

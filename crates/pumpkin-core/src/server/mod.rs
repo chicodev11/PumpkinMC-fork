@@ -2181,9 +2181,11 @@ mod tests {
             pos,
             ran: AtomicBool::new(false),
         });
-        server
-            .plugin_manager
-            .register::<WorldUnloadEvent, _>(reopen.clone(), EventPriority::Normal, false);
+        server.plugin_manager.register::<WorldUnloadEvent, _>(
+            reopen.clone(),
+            EventPriority::Normal,
+            false,
+        );
 
         for retain_world in [false, true] {
             let world = server.create_world("arena".to_owned(), Dimension::OVERWORLD);

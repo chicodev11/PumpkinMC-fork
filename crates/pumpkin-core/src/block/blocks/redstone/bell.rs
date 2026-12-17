@@ -18,6 +18,7 @@ use pumpkin_data::sound::SoundCategory;
 use pumpkin_data::{Block, BlockDirection, BlockState, BlockStateId};
 use pumpkin_macros::pumpkin_block;
 use pumpkin_util::math::position::BlockPos;
+use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::world::{BlockAccessor, BlockFlags};
 
 pub(crate) fn ring_bell(
@@ -319,7 +320,17 @@ impl BlockBehaviour for BellBlock {
         }
     }
 
+    /// Vanilla `BellBlock.onProjectileHit` -> `onHit(.., true)`: only a proper hit rings.
     fn on_projectile_hit(&self, args: OnProjectileHitArgs<'_>) {
+        let props = BellLikeProperties::from_state_id(args.state.id);
+        let cursor_y = (args.hit_pos.y - f64::from(args.position.0.y)) as f32;
+        let hit = BlockHitResult {
+            face: args.face,
+            cursor_pos: &Vector3::new(0.0, cursor_y, 0.0),
+        };
+        if !is_point_on_bell(&hit, props.attachment, props.facing) {
+            return;
+        }
         let player = args
             .projectile
             .get_projectile_owner()
@@ -327,7 +338,7 @@ impl BlockBehaviour for BellBlock {
         if ring_bell(
             *args.position,
             args.world,
-            None,
+            args.face.to_horizontal_facing(),
             player
                 .as_ref()
                 .map(|p| p.clone() as Arc<dyn crate::entity::EntityBase>),

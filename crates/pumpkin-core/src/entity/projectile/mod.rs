@@ -343,11 +343,13 @@ fn on_hit(projectile: &dyn EntityBase, hit: ProjectileHit, server: &Server) {
             }
             *hit_pos
         }
-        ProjectileHit::Block { pos, hit_pos, .. } => {
+        ProjectileHit::Block {
+            pos, hit_pos, face, ..
+        } => {
             let (block, state) = world.get_block_and_state(pos);
             world
                 .block_registry
-                .on_projectile_hit(block, &world, projectile, pos, state, hit_pos, server);
+                .on_projectile_hit(block, &world, projectile, pos, state, hit_pos, face, server);
             pos.to_centered_f64()
         }
     };
