@@ -593,18 +593,8 @@ impl World {
         // Load portal POI from disk (PoiStorage::new automatically loads from disk if files exist)
         let portal_poi = portal::PortalPoiStorage::new(level.level_folder.poi_folder.clone());
         let poi_chunk_receiver = level.chunk_listener.add_global_chunk_listener();
-        // Vanilla `ServerLevel`: the End's fight from its saved data, inited with the world seed.
-        let dragon_fight =
-            (dimension.minecraft_name == Dimension::THE_END.minecraft_name).then(|| {
-                let saved = pumpkin_world::world_info::data_files::read_saved_data(
-                    &level.level_folder.dim_folder,
-                    dragon_fight::SAVED_DATA,
-                )
-                .map(|(data, _)| data);
-                let mut fight = dragon_fight::DragonFight::from_nbt(saved.as_ref());
-                fight.init(level.seed.0, BlockPos::new(0, 0, 0));
-                std::sync::Mutex::new(fight)
-            });
+        let dragon_fight = (dimension.minecraft_name == Dimension::THE_END.minecraft_name)
+            .then(|| std::sync::Mutex::new(dragon_fight::DragonFight::load(&level)));
 
         let custom_data_path = level
             .level_folder

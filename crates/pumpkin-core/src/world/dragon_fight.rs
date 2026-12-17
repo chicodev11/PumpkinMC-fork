@@ -260,6 +260,19 @@ impl DragonFight {
         nbt
     }
 
+    /// The End's fight from its saved data, inited with the world seed (vanilla `ServerLevel`).
+    #[must_use]
+    pub fn load(level: &pumpkin_world::level::Level) -> Self {
+        let saved = pumpkin_world::world_info::data_files::read_saved_data(
+            &level.level_folder.dim_folder,
+            SAVED_DATA,
+        )
+        .map(|(data, _)| data);
+        let mut fight = Self::from_nbt(saved.as_ref());
+        fight.init(level.seed.0, BlockPos::new(0, 0, 0));
+        fight
+    }
+
     /// Vanilla `init`: the gateways are shuffled once, from the world seed.
     pub fn init(&mut self, seed: u64, origin: BlockPos) {
         self.origin = origin;
@@ -628,7 +641,7 @@ impl DragonFight {
         self.set_bossbar_progress(world, health / max_health);
         self.ticks_since_dragon_seen = 0;
         if let Some(name) = custom_name {
-            self.set_bossbar_name(world, name.clone());
+            self.set_bossbar_name(world, name);
         }
     }
 
@@ -703,21 +716,17 @@ impl DragonFight {
         if !self.dragon_killed || self.respawn_stage.is_some() {
             return;
         }
-        let location = match self.exit_portal_location {
-            Some(location) => location,
-            None => {
-                debug!("Tried to respawn, but need to find the portal first.");
-                if self.find_exit_portal(world).is_none() {
-                    debug!("Couldn't find a portal, so we made one.");
-                    self.spawn_exit_portal(world, true);
-                } else {
-                    debug!("Found the exit portal & saved its location for next time.");
-                }
-                let Some(location) = self.exit_portal_location else {
-                    return;
-                };
-                location
+        if self.exit_portal_location.is_none() {
+            debug!("Tried to respawn, but need to find the portal first.");
+            if self.find_exit_portal(world).is_none() {
+                debug!("Couldn't find a portal, so we made one.");
+                self.spawn_exit_portal(world, true);
+            } else {
+                debug!("Found the exit portal & saved its location for next time.");
             }
+        }
+        let Some(location) = self.exit_portal_location else {
+            return;
         };
 
         let center = BlockPos::new(location.0.x, location.0.y + 1, location.0.z);
@@ -1115,8 +1124,8 @@ impl DragonFight {
         }
     }
 
-    fn set_bossbar_name(&mut self, world: &World, name: TextComponent) {
-        if name == self.bossbar_name {
+    fn set_bossbar_name(&mut self, world: &World, name: &TextComponent) {
+        if *name == self.bossbar_name {
             return;
         }
         self.bossbar_name = name.clone();
