@@ -137,6 +137,28 @@ impl WitchEntity {
             .set_synced_data(tracked_data::witch::DATA_USING_ITEM, drinking);
     }
 
+    /// Vanilla `SPEED_MODIFIER_DRINKING`: -0.25 movement speed while a potion is drunk.
+    fn set_drinking_slowdown(&self, drinking: bool) {
+        use crate::entity::attributes::{Modifier, ModifierOperation};
+        use pumpkin_data::attributes::Attributes;
+        const DRINKING_ID: &str = "minecraft:drinking";
+        let living = &self.mob_entity.living_entity;
+        living.update_attribute(&Attributes::MOVEMENT_SPEED, |inst| {
+            inst.remove_modifier(DRINKING_ID);
+            if drinking {
+                inst.add_or_replace_modifier(Modifier {
+                    id: DRINKING_ID.to_string(),
+                    amount: -0.25,
+                    operation: ModifierOperation::Add,
+                });
+            }
+        });
+        crate::entity::attributes::send_attribute_updates_for_living(
+            living,
+            vec![Attributes::MOVEMENT_SPEED],
+        );
+    }
+
     #[must_use]
     pub fn is_drinking_potion(&self) -> bool {
         self.drinking_potion.load(Ordering::Relaxed)
@@ -291,6 +313,7 @@ impl Mob for WitchEntity {
             let remaining = self.using_time.fetch_sub(1, Ordering::Relaxed) - 1;
             if remaining <= 0 {
                 self.set_drinking_potion(false);
+                self.set_drinking_slowdown(false);
                 if let Some(witch) = caller.cast_any().downcast_ref::<Self>() {
                     let living = &witch.mob_entity.living_entity;
                     let mut equipment = living
@@ -340,22 +363,31 @@ impl Mob for WitchEntity {
                 }
             }
         } else {
+            // Vanilla rolls a fresh float for every candidate.
             let mut potion: Option<&'static Potion> = None;
-            let r: f32 = rand::random();
+            let burned_recently = || {
+                entity.fire_ticks.load(Ordering::Relaxed) > 0
+                    || living
+                        .get_last_damage_source_within(40)
+                        .is_some_and(|(damage_type, _)| {
+                            damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_FIRE)
+                        })
+            };
 
-            if r < 0.15
-                && entity.touching_water.load(Ordering::Relaxed)
+            if rand::random::<f32>() < 0.15
+                && entity.is_submerged_in_water()
                 && !living.has_effect(&StatusEffect::WATER_BREATHING)
             {
                 potion = Some(&Potion::WATER_BREATHING);
-            } else if r < 0.15
-                && entity.fire_ticks.load(Ordering::Relaxed) > 0
+            } else if rand::random::<f32>() < 0.15
+                && burned_recently()
                 && !living.has_effect(&StatusEffect::FIRE_RESISTANCE)
             {
                 potion = Some(&Potion::FIRE_RESISTANCE);
-            } else if r < 0.05 && living.health.load() < living.get_max_health() {
+            } else if rand::random::<f32>() < 0.05 && living.health.load() < living.get_max_health()
+            {
                 potion = Some(&Potion::HEALING);
-            } else if r < 0.5
+            } else if rand::random::<f32>() < 0.5
                 && let Some(target) = self.mob_entity.get_target()
                 && !living.has_effect(&StatusEffect::SPEED)
             {
@@ -399,8 +431,15 @@ impl Mob for WitchEntity {
 
                 if !entity.silent.load(Ordering::Relaxed) {
                     let pos = entity.pos.load();
-                    world.play_sound(Sound::EntityWitchDrink, SoundCategory::Hostile, &pos);
+                    world.play_sound_fine(
+                        Sound::EntityWitchDrink,
+                        SoundCategory::Hostile,
+                        &pos,
+                        1.0,
+                        0.8 + rand::random::<f32>() * 0.4,
+                    );
                 }
+                self.set_drinking_slowdown(true);
             }
         }
     }

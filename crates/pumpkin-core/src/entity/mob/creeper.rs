@@ -128,8 +128,10 @@ impl CreeperEntity {
             interaction,
             crate::world::explosion::ExplosionOptions::from_source(self),
         );
-        entity.remove();
         self.spawn_lingering_cloud(&world, pos);
+        // Vanilla `explodeCreeper`: `triggerOnDeathMobEffects(KILLED)`, then `discard`.
+        self.mob_entity.living_entity.trigger_on_death_mob_effects();
+        entity.remove();
     }
 }
 

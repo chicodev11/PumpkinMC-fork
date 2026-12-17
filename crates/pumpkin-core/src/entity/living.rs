@@ -3699,24 +3699,26 @@ impl LivingEntity {
             // Broadcast death message if it's a player and the gamerule is enabled
             self.broadcast_death_message(&*dyn_self, damage_type, source, cause, death_message);
 
-            // Trigger on_mob_death for active status effects
-            let active_effects_vec: Vec<_> = {
-                let effects = self
-                    .active_effects
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                effects
-                    .values()
-                    .map(|e| (e.effect_type, e.amplifier))
-                    .collect()
-            };
-            for (effect_type, amplifier) in active_effects_vec {
-                if let Some(mob_effect) = crate::entity::effect::get_mob_effect(effect_type) {
-                    mob_effect.on_mob_death(self, amplifier, &damage_type);
-                }
-            }
+            // The effects stay until the body is removed (`triggerOnDeathMobEffects`).
+        }
+    }
 
-            self.reset_effects_and_attributes();
+    /// Vanilla `LivingEntity.triggerOnDeathMobEffects` for `RemovalReason.KILLED`: Oozing,
+    /// Weaving and Wind Charged act when the body goes (after the death animation, when a
+    /// creeper explodes, or when a dead player respawns, whose respawn then clears them).
+    pub fn trigger_on_death_mob_effects(&self) {
+        let effects: Vec<_> = self
+            .active_effects
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .values()
+            .map(|effect| (effect.effect_type, effect.amplifier))
+            .collect();
+        let damage_type = self.get_last_damage_type().unwrap_or(DamageType::GENERIC);
+        for (effect_type, amplifier) in effects {
+            if let Some(mob_effect) = crate::entity::effect::get_mob_effect(effect_type) {
+                mob_effect.on_mob_death(self, amplifier, &damage_type);
+            }
         }
     }
 
@@ -6103,6 +6105,7 @@ impl EntityBase for LivingEntity {
                     EntityStatus::Poof,
                     ActorEventID::GroundDust,
                 );
+                self.trigger_on_death_mob_effects();
                 self.entity.remove();
             }
         }

@@ -5393,6 +5393,11 @@ impl World {
 
     #[allow(clippy::too_many_lines)]
     pub async fn respawn_player(self: &Arc<Self>, player: &Arc<Player>, alive: bool) {
+        // Vanilla `PlayerList.respawn` removes the dead player with `KILLED`, which runs its
+        // on-death effects where it died.
+        if !alive {
+            player.living_entity.trigger_on_death_mob_effects();
+        }
         let last_death_location = player
             .last_death_location
             .lock()

@@ -3617,8 +3617,13 @@ impl Entity {
         if was_on_fire && fire_ticks <= 0 {
             self.play_on_fire_extinguished_sound(caller);
         }
-        // Vanilla: an entity not burning (nor lit this tick) waits `getFireImmuneTicks` in
-        // fire before it catches: 20 ticks for players, none for anything else.
+        self.reset_fire_wait(fire_ticks, previous_fire_ticks);
+    }
+
+    /// Vanilla `applyEffectsFromBlocks`: an entity not burning (nor lit this tick) waits
+    /// `getFireImmuneTicks` in fire before it catches: 20 ticks for players, none for
+    /// anything else.
+    fn reset_fire_wait(&self, fire_ticks: i32, previous_fire_ticks: i32) {
         let on_fire = fire_ticks > 0 && !self.is_fire_immune();
         if !on_fire && fire_ticks <= previous_fire_ticks {
             let immune_ticks = if self.entity_type == &EntityType::PLAYER {
