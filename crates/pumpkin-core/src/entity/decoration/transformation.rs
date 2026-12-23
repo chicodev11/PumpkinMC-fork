@@ -151,6 +151,7 @@ struct Givens {
 }
 
 impl Givens {
+    #[expect(clippy::imprecise_flops, reason = "vanilla rounds each step like this")]
     fn from_unnormalized(sin_half: f32, cos_half: f32) -> Self {
         let w = 1.0 / (sin_half * sin_half + cos_half * cos_half).sqrt();
         Self {
@@ -206,7 +207,7 @@ fn eigenvalue_jacobi(m: &mut Matrix3, steps: usize) -> Quaternion {
             if m[a][b] * m[a][b] + m[b][a] * m[b][a] <= 1.0e-6 {
                 continue;
             }
-            let mut givens = Givens::approximate(m[a][a], 0.5 * (m[a][b] + m[b][a]), m[b][b]);
+            let mut givens = Givens::approximate(m[a][a], f32::midpoint(m[a][b], m[b][a]), m[b][b]);
             if axis == 1 {
                 givens = givens.inverse();
             }

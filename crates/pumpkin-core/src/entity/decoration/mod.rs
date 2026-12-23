@@ -104,18 +104,19 @@ fn read_attached_pos(entity: &Entity, nbt: &NbtCompound) {
     let Some(shape) = entity.hanging_shape() else {
         return;
     };
-    let pos = if let Some(tag) = nbt.get("block_pos") {
-        block_pos_from_tag(tag).filter(|pos| {
-            let distance = pos.0.to_f64() - entity.block_pos.load().0.to_f64();
-            distance.length_squared() < 256.0
-        })
-    } else {
-        nbt.get_list("Pos").and_then(|pos| {
-            let mut pos = pos.iter().map(NbtTag::extract_double);
+    let pos = nbt.get("block_pos").map_or_else(
+        || {
+            let mut pos = nbt.get_list("Pos")?.iter().map(NbtTag::extract_double);
             let center = Vector3::new(pos.next()??, pos.next()??, pos.next()??);
             Some(shape.block_at(hanging_facing(entity), center))
-        })
-    };
+        },
+        |tag| {
+            block_pos_from_tag(tag).filter(|pos| {
+                let distance = pos.0.to_f64() - entity.block_pos.load().0.to_f64();
+                distance.length_squared() < 256.0
+            })
+        },
+    );
     if let Some(pos) = pos {
         entity.set_hanging_shape(HangingShape { pos, ..shape });
     } else {

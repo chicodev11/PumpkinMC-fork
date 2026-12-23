@@ -48,7 +48,7 @@ use crate::entity::mob::cube_mob::{
 };
 use crate::entity::mob::spawn::{EntitySpawnReason, SpawnGroupData};
 use crate::entity::mob::{Mob, MobEntity, conversion};
-use crate::entity::player::advancement::trigger::AdvancementTrigger;
+use crate::entity::player::advancement::trigger::{AdvancementTrigger, EntityRef, TriggerStack};
 use crate::entity::projectile::arrow::ArrowEntity;
 use crate::entity::shearable::Shearable;
 use crate::entity::tnt::TNTEntity;
@@ -1248,14 +1248,10 @@ impl Mob for SulfurCubeEntity {
                     entity.pos.load(),
                 );
                 let _ = player.damage_item_stack(item_stack, 1);
-                if let Some(target) =
-                    crate::entity::player::advancement::trigger::EntityRef::of(self)
-                {
+                if let Some(target) = EntityRef::of(self) {
                     player.trigger_advancement(AdvancementTrigger::PlayerShearedEquipment {
                         entity: target,
-                        item: crate::entity::player::advancement::trigger::TriggerStack(
-                            sheared_item,
-                        ),
+                        item: TriggerStack(sheared_item),
                     });
                 }
                 return true;
