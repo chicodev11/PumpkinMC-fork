@@ -82,7 +82,7 @@ impl ItemBehaviour for FlintAndSteelItem {
                 } else {
                     GameEvent::BlockPlace
                 };
-                world.emit_game_event(event.name(), pos.to_f64());
+                world.emit_block_game_event(Some(player), event, &pos);
             },
             &world,
             location,
@@ -91,7 +91,7 @@ impl ItemBehaviour for FlintAndSteelItem {
         );
 
         if ignited && player.gamemode.load() != pumpkin_util::GameMode::Creative {
-            let _ = item.damage_item(1);
+            let _ = player.damage_item_stack(item, 1);
         }
 
         if ignited {

@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use crate::block::entities::mob_spawner::MobSpawnerBlockEntity;
-use crate::entity::experience_orb::ExperienceOrbEntity;
 use pumpkin_macros::pumpkin_block;
 use pumpkin_util::GameMode;
 
@@ -39,11 +38,6 @@ impl BlockBehaviour for SpawnerBlock {
                 args.position,
                 pumpkin_data::item_stack::ItemStack::new(1, &pumpkin_data::item::Item::SPAWNER),
             );
-            return;
-        }
-        if survival && args.world.level_info.load().game_rules.block_drops {
-            let xp_count = 15 + rand::random_range(0..15) + rand::random_range(0..15);
-            ExperienceOrbEntity::spawn(args.world, args.position.to_centered_f64(), xp_count);
         }
     }
 }

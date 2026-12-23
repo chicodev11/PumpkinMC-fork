@@ -1,3 +1,4 @@
+use crate::block::PlayerPlacedArgs;
 use std::sync::{Arc, atomic::Ordering};
 
 use super::redstone::block_receives_redstone_power;
@@ -6,8 +7,8 @@ use crate::command::CommandSender;
 use crate::entity::EntityBase;
 use crate::{
     block::{
-        BlockBehaviour, BlockMetadata, CanPlaceAtArgs, NormalUseArgs, OnNeighborUpdateArgs,
-        OnPlaceArgs, OnScheduledTickArgs, PlacedArgs, registry::BlockActionResult,
+        BlockBehaviour, BlockMetadata, NormalUseArgs, OnNeighborUpdateArgs, OnPlaceArgs,
+        OnScheduledTickArgs, PlacedArgs, registry::BlockActionResult,
     },
     server::Server,
     world::World,
@@ -16,7 +17,7 @@ use crate::{
 use pumpkin_data::block_properties::{CommandBlockLikeProperties, Facing};
 use pumpkin_data::{Block, BlockId, BlockState, BlockStateId, FacingExt, Rotation};
 
-use pumpkin_util::{GameMode, PermissionLvl, math::position::BlockPos};
+use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::tick::TickPriority;
 use tracing::warn;
 
@@ -135,26 +136,30 @@ impl CommandBlock {
         world.schedule_block_tick(block, *pos, 1, TickPriority::Normal);
     }
 
-    fn execute(
+    /// Vanilla `BaseCommandBlock.performCommand`: false when it already ran this tick.
+    fn perform_command(
         server: &Arc<Server>,
-        world: Arc<World>,
-        block_entity: Arc<dyn BlockEntity>,
-        command: &str,
-    ) {
-        let command_blocks_work = { world.level_info.load().game_rules.command_blocks_work };
-        if !command_blocks_work {
-            return;
-        }
-
-        let Ok(command_entity) = Arc::downcast::<CommandBlockEntity>(block_entity) else {
-            warn!("Failed to downcast block entity to CommandBlockEntity");
-            return;
-        };
-
-        // Vanilla `BaseCommandBlock.performCommand`: at most once per game tick.
+        world: &Arc<World>,
+        command_entity: Arc<CommandBlockEntity>,
+    ) -> bool {
         let game_time = world.get_world_age();
         if command_entity.last_execution.load(Ordering::Acquire) == game_time {
-            return;
+            return false;
+        }
+        let command = command_entity
+            .command
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if command.eq_ignore_ascii_case("Searge") {
+            "#itzlipofutzli".clone_into(
+                &mut command_entity
+                    .last_output
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+            );
+            command_entity.success_count.store(1, Ordering::Release);
+            return true;
         }
         command_entity.success_count.store(0, Ordering::Release);
         command_entity.last_execution.store(
@@ -165,73 +170,87 @@ impl CommandBlock {
             },
             Ordering::Release,
         );
-        if !command.is_empty() {
-            let source = CommandSender::CommandBlock(command_entity, world).into_source(server);
-
+        if world.level_info.load().game_rules.command_blocks_work && !command.is_empty() {
+            command_entity
+                .last_output
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clear();
+            let source =
+                CommandSender::CommandBlock(command_entity, world.clone()).into_source(server);
             server
                 .command_dispatcher
                 .load()
-                .handle_command(&source, command);
+                .handle_command(&source, &command);
         }
+        true
     }
 
-    fn chain_execute(server: &Arc<Server>, world: &Arc<World>, start: BlockPos) {
-        let mut i = u16::MAX;
-        let mut pos = start;
+    /// Vanilla `CommandBlock.execute`: the block's own command, then the chain in front of it.
+    fn execute(
+        server: &Arc<Server>,
+        world: &Arc<World>,
+        command_entity: Arc<CommandBlockEntity>,
+        pos: BlockPos,
+        facing: Facing,
+    ) {
+        let has_command = !command_entity
+            .command
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .is_empty();
+        if has_command {
+            Self::perform_command(server, world, command_entity);
+        } else {
+            command_entity.success_count.store(0, Ordering::Release);
+        }
+        Self::execute_chain(server, world, pos, facing);
+    }
 
-        while i > 0 {
-            let command_blocks_work = { world.level_info.load().game_rules.command_blocks_work };
-            if !command_blocks_work {
+    /// Vanilla `CommandBlock.executeChain`.
+    fn execute_chain(
+        server: &Arc<Server>,
+        world: &Arc<World>,
+        mut pos: BlockPos,
+        mut direction: Facing,
+    ) {
+        let limit = world
+            .level_info
+            .load()
+            .game_rules
+            .max_command_sequence_length
+            .max(0);
+        let mut remaining = limit;
+        while remaining > 0 {
+            remaining -= 1;
+            pos = pos.offset(direction.to_block_direction().to_offset());
+            let (block, state_id) = world.get_block_and_state_id(&pos);
+            if block != &Block::CHAIN_COMMAND_BLOCK {
                 return;
             }
-            let (block, state_id) = world.get_block_and_state_id(&pos);
-
-            if block.id != Block::CHAIN_COMMAND_BLOCK.id {
-                break;
-            }
-            let Some(block_entity) = world.get_block_entity(&pos) else {
-                warn!("Missing command block entity");
-                break;
-            };
-
-            let Some(command_entity) = block_entity.as_any().downcast_ref::<CommandBlockEntity>()
+            let Some(command_entity) = world
+                .get_block_entity(&pos)
+                .and_then(|entity| Arc::downcast::<CommandBlockEntity>(entity).ok())
             else {
-                warn!("Block entity at {} is not a command block", pos);
-                break;
+                return;
             };
-            let powered = command_entity.powered.load(Ordering::Relaxed);
-            let auto = command_entity.auto.load(Ordering::Relaxed);
             let props = CommandBlockLikeProperties::from_state_id(state_id);
-
-            if powered || auto {
-                let condition_met = Self::mark_condition_met(world, command_entity, &pos);
-                if condition_met {
-                    let command = command_entity
-                        .command
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .clone();
-                    let Some(entity) = world.get_block_entity(&pos) else {
-                        warn!("Command block entity disappeared during execution");
-                        break;
-                    };
-                    Self::execute(server, world.clone(), entity, &command);
+            if command_entity.powered.load(Ordering::Relaxed)
+                || command_entity.auto.load(Ordering::Relaxed)
+            {
+                if Self::mark_condition_met(world, &command_entity, &pos) {
+                    if !Self::perform_command(server, world, command_entity) {
+                        return;
+                    }
+                    world.update_neighbour_for_output_signal(&pos, block);
                 } else if props.conditional {
                     command_entity.success_count.store(0, Ordering::Release);
                 }
             }
-
-            // Vanilla follows each chain block's own FACING, allowing chains to turn.
-            pos = pos.offset(props.facing.to_block_direction().to_offset());
-
-            i -= 1;
-            if i == 0 {
-                warn!(
-                    "Command block chain executed {} times (the maximum)!",
-                    u16::MAX
-                );
-            }
+            // Each chain block's own facing leads on, so chains can turn.
+            direction = props.facing;
         }
+        warn!("Command Block chain tried to execute more than {limit} steps!");
     }
 }
 
@@ -255,12 +274,26 @@ impl BlockBehaviour for CommandBlock {
 
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
         {
-            if args.player.permission_lvl.load() < PermissionLvl::Two {
+            if !args.player.can_use_game_master_blocks() {
                 return BlockActionResult::Pass;
             }
             let Some(block_entity) = args.world.get_block_entity(args.position) else {
                 return BlockActionResult::Pass;
             };
+            // Vanilla `ServerPlayer.openCommandBlock`: only this player gets the command.
+            if let Some(command) = block_entity.as_any().downcast_ref::<CommandBlockEntity>() {
+                let mut nbt = pumpkin_nbt::compound::NbtCompound::new();
+                command.write_sync_nbt(&mut nbt);
+                let bytes = pumpkin_nbt::Nbt::from(nbt).write_unnamed();
+                args.player.try_send_client_packet(
+                    &pumpkin_protocol::java::client::play::CBlockEntityData::new(
+                        *args.position,
+                        pumpkin_protocol::codec::var_int::VarInt(block_entity.get_id() as i32),
+                        bytes.as_ref().into(),
+                    ),
+                );
+            }
+            // Bedrock clients read the command from the block actor.
             args.world.update_block_entity(&block_entity);
             BlockActionResult::SuccessServer
         }
@@ -268,11 +301,6 @@ impl BlockBehaviour for CommandBlock {
 
     fn on_neighbor_update(&self, args: OnNeighborUpdateArgs<'_>) {
         {
-            let command_blocks_work =
-                { args.world.level_info.load().game_rules.command_blocks_work };
-            if !command_blocks_work {
-                return;
-            }
             if let Some(block_entity) = args.world.get_block_entity(args.position) {
                 if block_entity.resource_location() != CommandBlockEntity::ID {
                     return;
@@ -296,10 +324,6 @@ impl BlockBehaviour for CommandBlock {
     }
 
     fn on_scheduled_tick(&self, args: OnScheduledTickArgs<'_>) {
-        let command_blocks_work = { args.world.level_info.load().game_rules.command_blocks_work };
-        if !command_blocks_work {
-            return;
-        }
         let Some(block_entity) = args.world.get_block_entity(args.position) else {
             return;
         };
@@ -334,20 +358,15 @@ impl BlockBehaviour for CommandBlock {
         };
 
         if should_execute {
-            let command = command_entity
-                .command
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .clone();
-            let world = args.world.clone();
-            let position = *args.position;
-            let facing = props.facing;
-            Self::execute(&server, world.clone(), block_entity.clone(), &command);
-            Self::chain_execute(
-                &server,
-                &world,
-                position.offset(facing.to_block_direction().to_offset()),
-            );
+            if let Ok(command_entity) = Arc::downcast::<CommandBlockEntity>(block_entity.clone()) {
+                Self::execute(
+                    &server,
+                    args.world,
+                    command_entity,
+                    *args.position,
+                    props.facing,
+                );
+            }
         } else if props.conditional {
             command_entity.success_count.store(0, Ordering::Release);
         }
@@ -363,53 +382,55 @@ impl BlockBehaviour for CommandBlock {
             .update_neighbour_for_output_signal(args.position, block);
     }
 
-    fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
-        if let Some(player) = args.player
-            && player.gamemode.load() == GameMode::Creative
+    fn placed(&self, args: PlacedArgs<'_>) {
+        // Switching the mode keeps the entity.
+        if !args
+            .world
+            .get_block_entity(args.position)
+            .is_some_and(|entity| entity.as_any().is::<CommandBlockEntity>())
         {
-            return true;
+            args.world
+                .add_block_entity(Arc::new(CommandBlockEntity::new(
+                    *args.position,
+                    true,
+                    false,
+                )));
         }
-
-        false
     }
 
-    fn placed(&self, args: PlacedArgs<'_>) {
-        let send_command_feedback = args
-            .world
-            .level_info
-            .load()
-            .game_rules
-            .send_command_feedback;
-
-        let command_entity = if let Some(block_entity) = args.world.get_block_entity(args.position)
-            && let Ok(existing) = Arc::downcast::<CommandBlockEntity>(block_entity)
-        {
-            existing
-                .track_output
-                .store(send_command_feedback, Ordering::Relaxed);
-            if args.block.id == Block::CHAIN_COMMAND_BLOCK.id {
-                existing.auto.store(true, Ordering::Relaxed);
-            }
-            existing
-        } else {
-            let entity = Arc::new(CommandBlockEntity::new(
-                *args.position,
-                send_command_feedback,
-                args.block.id == Block::CHAIN_COMMAND_BLOCK.id,
-            ));
-            args.world.add_block_entity(entity.clone());
-            entity
+    /// Vanilla `CommandBlock.setPlacedBy`: an item without block entity data starts with the
+    /// world's feedback rule, and a chain block always active.
+    fn player_placed(&self, args: PlayerPlacedArgs<'_>) {
+        let Some(entity) = args.world.get_block_entity(args.position) else {
+            return;
         };
-
-        if args.world.level_info.load().game_rules.command_blocks_work {
-            Self::update(
-                args.world,
-                args.block,
-                &command_entity,
-                args.position,
-                block_receives_redstone_power(args.world, args.position),
+        let Some(command_entity) = entity.as_any().downcast_ref::<CommandBlockEntity>() else {
+            return;
+        };
+        if !args.item_stack.is_some_and(|stack| {
+            stack
+                .get_data_component::<pumpkin_data::data_component_impl::BlockEntityDataImpl>()
+                .is_some()
+        }) {
+            command_entity.track_output.store(
+                args.world
+                    .level_info
+                    .load()
+                    .game_rules
+                    .send_command_feedback,
+                Ordering::Relaxed,
             );
+            command_entity
+                .auto
+                .store(args.block == &Block::CHAIN_COMMAND_BLOCK, Ordering::Relaxed);
         }
+        Self::update(
+            args.world,
+            args.block,
+            command_entity,
+            args.position,
+            block_receives_redstone_power(args.world, args.position),
+        );
     }
 
     fn get_comparator_output(&self, args: crate::block::GetComparatorOutputArgs<'_>) -> Option<u8> {
@@ -424,7 +445,8 @@ impl BlockBehaviour for CommandBlock {
                 |entity| {
                     let command_block_entity: Option<&CommandBlockEntity> =
                         entity.as_any().downcast_ref();
-                    command_block_entity.map(|e| e.success_count.load(Ordering::Acquire) as u8)
+                    command_block_entity
+                        .map(|e| e.success_count.load(Ordering::Acquire).min(255) as u8)
                 },
             )
         }

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use pumpkin_data::block_properties::NetherWartLikeProperties;
 use pumpkin_data::dimension::Dimension;
 use pumpkin_data::tag::{self, Taggable};
-use pumpkin_data::{Block, BlockDirection, BlockId, BlockStateId, Enchantment};
+use pumpkin_data::{Block, BlockDirection, BlockId, BlockStateId};
 use pumpkin_util::GameMode;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::tick::TickPriority;
@@ -24,22 +24,21 @@ pub fn melt(world: &Arc<World>, position: &BlockPos) {
     if !world.block_fade_allowed(position) {
         return;
     }
+    world.emit_game_event(
+        pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+        position.to_centered_f64(),
+    );
     if world.water_evaporates(position) {
         world.set_block_state(position, BlockStateId::AIR, BlockFlags::NOTIFY_ALL);
         return;
     }
-    // Vanilla `IceBlock.melt`: water, a neighbour update at the position itself and
-    // `BLOCK_DESTROY`.
+    // Vanilla `IceBlock.melt`: water and a neighbour update at the position itself.
     world.set_block_state(
         position,
         Block::WATER.default_state.id,
         BlockFlags::NOTIFY_ALL,
     );
     world.update_neighbor(position, &Block::WATER);
-    world.emit_game_event(
-        pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
-        position.to_centered_f64(),
-    );
 }
 
 /// Returns whether the frosted ice block at `pos` has fewer adjacent frosted ice blocks than `limit`.
@@ -133,7 +132,8 @@ impl BlockBehaviour for IceBlock {
             return;
         }
         let held_item = args.player.inventory().held_item();
-        let has_silk_touch = held_item.get_enchantment_level(&Enchantment::SILK_TOUCH) > 0;
+        let has_silk_touch =
+            held_item.has_enchantment_tag(&tag::Enchantment::MINECRAFT_PREVENTS_ICE_MELTING);
         if !has_silk_touch {
             if args.world.water_evaporates(args.position) {
                 args.world.set_block_state(

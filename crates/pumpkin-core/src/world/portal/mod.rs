@@ -56,11 +56,17 @@ impl PortalType {
                 match entity_type.id {
                     id if id == pumpkin_data::entity::EntityType::PLAYER.id => (current_world
                         .get_player_by_id(entity.get_entity().entity_id))
-                    .map_or(80, |player| match player.gamemode.load() {
-                        pumpkin_util::GameMode::Creative => {
+                    .map_or(80, |player| {
+                        // Creative and spectator mode are invulnerable
+                        if player
+                            .abilities
+                            .lock()
+                            .is_ok_and(|abilities| abilities.invulnerable)
+                        {
                             level_info.game_rules.players_nether_portal_creative_delay as u32
+                        } else {
+                            level_info.game_rules.players_nether_portal_default_delay as u32
                         }
-                        _ => level_info.game_rules.players_nether_portal_default_delay as u32,
                     }),
                     _ => 0,
                 }
@@ -99,25 +105,36 @@ impl PortalType {
                             .get_or_fetch_chunk(center_chunk, |_| ())
                             .await;
 
-                        // Generate/regenerate the obsidian platform (5x5 obsidian at Y=48, and 5x5x3 air above it)
-                        for dx in -2..=2 {
+                        // `EndPlatformFeature.createEndPlatform`: only what differs is replaced,
+                        // with its drops.
+                        if !caller.is_spectator() {
                             for dz in -2..=2 {
-                                for dy in -1..3 {
-                                    let block = if dy == -1 {
-                                        Block::OBSIDIAN
-                                    } else {
-                                        Block::AIR
-                                    };
-                                    let target_pos = BlockPos::new(
-                                        platform_pos.0.x + dx,
-                                        platform_pos.0.y + dy,
-                                        platform_pos.0.z + dz,
-                                    );
-                                    dest_world.set_block_state(
-                                        &target_pos,
-                                        block.default_state.id,
-                                        BlockFlags::NOTIFY_ALL,
-                                    );
+                                for dx in -2..=2 {
+                                    for dy in -1..3 {
+                                        let block = if dy == -1 {
+                                            &Block::OBSIDIAN
+                                        } else {
+                                            &Block::AIR
+                                        };
+                                        let target_pos = BlockPos::new(
+                                            platform_pos.0.x + dx,
+                                            platform_pos.0.y + dy,
+                                            platform_pos.0.z + dz,
+                                        );
+                                        if dest_world.get_block(&target_pos) == block {
+                                            continue;
+                                        }
+                                        dest_world.break_block(
+                                            &target_pos,
+                                            None,
+                                            BlockFlags::NOTIFY_ALL,
+                                        );
+                                        dest_world.set_block_state(
+                                            &target_pos,
+                                            block.default_state.id,
+                                            BlockFlags::NOTIFY_ALL,
+                                        );
+                                    }
                                 }
                             }
                         }
@@ -129,44 +146,63 @@ impl PortalType {
                             pitch: None,
                         })
                     } else {
-                        // Leaving the End through the exit portal: return to overworld spawn
-                        if let Some(player) =
-                            current_level.get_player_by_id(caller.get_entity().entity_id)
-                        {
-                            match player.client.as_ref() {
-                                crate::net::ClientPlatform::Java(client) => {
-                                    if let Ok(data) = client.serialize_packet(&pumpkin_protocol::java::client::play::CGameEvent::new(
-                                        pumpkin_protocol::java::client::play::GameEvent::WinGame,
-                                        1.0,
-                                    )) {
-                                        client.try_enqueue_packet(data);
-                                    }
-                                }
-                                crate::net::ClientPlatform::Bedrock(client) => {
-                                    if let Ok(data) = client.serialize_packet(
-                                        &pumpkin_protocol::bedrock::client::CShowCredits {
-                                            player_runtime_id: (caller.get_entity().entity_id
-                                                as u64)
-                                                .into(),
-                                            credits_state: 0.into(),
-                                        },
-                                    ) {
-                                        client.try_enqueue_packet(data);
-                                    }
-                                }
+                        // Leaving the End through the exit portal: a player goes where they
+                        // would respawn, anything else to the world spawn.
+                        let (spawn, spawn_yaw, spawn_pitch) = {
+                            let info = dest_world.level_info.load();
+                            (
+                                BlockPos::new(info.spawn_x, info.spawn_y, info.spawn_z),
+                                info.spawn_yaw,
+                                info.spawn_pitch,
+                            )
+                        };
+                        let entity = caller.get_entity();
+                        if let Some(player) = current_level.get_player_by_id(entity.entity_id) {
+                            // Java players saw the credits before (`EndPortalBlock.entityInside`).
+                            if let crate::net::ClientPlatform::Bedrock(client) =
+                                player.client.as_ref()
+                                && !player
+                                    .seen_credits
+                                    .swap(true, std::sync::atomic::Ordering::Relaxed)
+                                && let Ok(data) = client.serialize_packet(
+                                    &pumpkin_protocol::bedrock::client::CShowCredits {
+                                        player_runtime_id: (entity.entity_id as u64).into(),
+                                        credits_state: 0.into(),
+                                    },
+                                )
+                            {
+                                client.try_enqueue_packet(data);
                             }
+                            if let Some(respawn) = player.calculate_respawn_point(false).await {
+                                let new_world = dest_world.server.upgrade().map_or_else(
+                                    || dest_world.clone(),
+                                    |server| server.get_world_from_dimension(&respawn.dimension),
+                                );
+                                return Some(TeleportTransition {
+                                    new_world,
+                                    position: respawn.position,
+                                    yaw: Some(respawn.yaw),
+                                    pitch: Some(respawn.pitch),
+                                });
+                            }
+                            let position =
+                                crate::world::spawn_finder::find_player_spawn(&dest_world, spawn)
+                                    .await;
+                            return Some(TeleportTransition {
+                                new_world: dest_world,
+                                position,
+                                yaw: Some(spawn_yaw),
+                                pitch: Some(spawn_pitch),
+                            });
                         }
-
-                        let info = dest_world.level_info.load();
+                        let position =
+                            crate::world::spawn_finder::entity_spawn_position(&dest_world, spawn)
+                                .await;
                         Some(TeleportTransition {
                             new_world: dest_world,
-                            position: Vector3::new(
-                                f64::from(info.spawn_x) + 0.5,
-                                f64::from(info.spawn_y),
-                                f64::from(info.spawn_z) + 0.5,
-                            ),
-                            yaw: None,
-                            pitch: None,
+                            position,
+                            yaw: Some(entity.yaw.load() + spawn_yaw),
+                            pitch: Some(entity.pitch.load() + spawn_pitch),
                         })
                     }
                 } else {

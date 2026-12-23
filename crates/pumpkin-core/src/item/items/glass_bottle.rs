@@ -1,11 +1,9 @@
 use std::any::Any;
 
-use crate::block::registry::BlockActionResult;
 use crate::entity::EntityBase;
 use crate::entity::player::Player;
-use crate::item::items::bucket::create_filled_result;
 use crate::item::{ItemBehaviour, ItemMetadata};
-use crate::server::Server;
+use pumpkin_data::Block;
 use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::PotionContentsImpl;
 use pumpkin_data::game_event::GameEvent;
@@ -14,9 +12,6 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::potion::Potion;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::statistic::StatisticCategory;
-use pumpkin_data::{Block, BlockDirection, BlockId};
-use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::math::vector3::Vector3;
 
 /// A potion holding water; the contents component is what names it and makes it
 /// brewable.
@@ -160,6 +155,9 @@ impl ItemBehaviour for GlassBottleItem {
 
         if !hit.is_miss {
             let hit_pos = hit.block_pos;
+            if !world.may_interact(player, &hit_pos) {
+                return;
+            }
             let (block, state_id) = world.get_block_and_state_id(&hit_pos);
             if block.id == Block::WATER.id || block.is_waterlogged(state_id) {
                 // Vanilla BottleItem.use: level.playSound(player, ..).
@@ -167,41 +165,12 @@ impl ItemBehaviour for GlassBottleItem {
                     player,
                     Sound::ItemBottleFill,
                     SoundCategory::Neutral,
-                    &hit_pos.to_f64(),
+                    &player.position(),
                 );
-                world.emit_game_event(GameEvent::FluidPickup.name(), hit_pos.to_f64());
+                world.emit_block_game_event(Some(player), GameEvent::FluidPickup, &hit_pos);
                 Self::turn_bottle_into_item(player, hand, held, water_bottle());
             }
         }
-    }
-
-    fn use_on_block(
-        &self,
-        item: &mut ItemStack,
-        player: &Player,
-        location: BlockPos,
-        _face: BlockDirection,
-        _cursor_pos: Vector3<f32>,
-        _block: &Block,
-        _server: &Server,
-    ) -> BlockActionResult {
-        let world = player.world();
-        let (block, state_id) = world.get_block_and_state_id(&location);
-
-        if block.id != BlockId::WATER && !block.is_waterlogged(state_id) {
-            return BlockActionResult::Pass;
-        }
-
-        world.play_sound_expect(
-            player,
-            Sound::ItemBottleFill,
-            SoundCategory::Neutral,
-            &location.to_f64(),
-        );
-        world.emit_game_event(GameEvent::FluidPickup.name(), location.to_f64());
-        player.increment_stat(StatisticCategory::Used, i32::from(Item::GLASS_BOTTLE.id), 1);
-        create_filled_result(item, player, water_bottle(), true);
-        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn Any {

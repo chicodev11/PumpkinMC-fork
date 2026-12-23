@@ -19,9 +19,9 @@ use crate::entity::projectile::may_interact;
 use crate::world::World;
 use crate::{
     block::{
-        BlockBehaviour, BlockIsReplacing, GetInsideCollisionShapeArgs,
-        GetStateForNeighborUpdateArgs, OnEntityCollisionArgs, OnPlaceArgs, OnProjectileHitArgs,
-        PathComputationType, PlacedArgs, UseWithItemArgs, registry::BlockActionResult,
+        BlockBehaviour, GetStateForNeighborUpdateArgs, OnEntityCollisionArgs, OnPlaceArgs,
+        OnProjectileHitArgs, PathComputationType, PlacedArgs, UseWithItemArgs,
+        registry::BlockActionResult,
     },
     entity::EntityBase,
 };
@@ -125,9 +125,12 @@ impl BlockBehaviour for CampfireBlock {
         {
             args.world
                 .sync_world_event(WorldEvent::SoundExtinguishFire, *args.position, 0);
-            args.world.emit_game_event(
+            args.world.emit_game_event_with_context(
                 GameEvent::BlockChange.name(),
                 args.position.to_centered_f64(),
+                &crate::world::game_event::GameEventContext {
+                    source_entity: Some(args.player.as_ref()),
+                },
             );
             props.lit = false;
             args.world.set_block_state(
@@ -140,10 +143,6 @@ impl BlockBehaviour for CampfireBlock {
         }
 
         BlockActionResult::PassToDefaultBlockAction
-    }
-
-    fn get_inside_collision_shape(&self, _args: GetInsideCollisionShapeArgs<'_>) -> BoundingBox {
-        BoundingBox::new(Vector3::new(0.0, 0.0, 0.0), Vector3::new(1.0, 0.4375, 1.0))
     }
 
     fn on_entity_collision(&self, args: OnEntityCollisionArgs<'_>) {
@@ -199,7 +198,7 @@ impl BlockBehaviour for CampfireBlock {
     }
 
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
-        let is_replacing_water = matches!(args.replacing, BlockIsReplacing::Water(_));
+        let is_replacing_water = args.replacing.water_source();
         let mut props = CampfireLikeProperties::from_state_id(args.block.default_state.id);
         props.waterlogged = is_replacing_water;
         props.signal_fire = is_signal_fire_base_block(args.world.get_block(&args.position.down()));
@@ -214,7 +213,6 @@ impl BlockBehaviour for CampfireBlock {
     ) -> BlockStateId {
         let mut props = CampfireLikeProperties::from_state_id(args.state_id);
         if props.waterlogged {
-            props.lit = false;
             args.world.schedule_fluid_tick(
                 &Fluid::WATER,
                 *args.position,

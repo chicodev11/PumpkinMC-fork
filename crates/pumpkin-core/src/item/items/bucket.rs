@@ -24,7 +24,7 @@ use pumpkin_util::{
     GameMode, Hand,
     math::{position::BlockPos, vector3::Vector3},
 };
-use pumpkin_world::{tick::TickPriority, world::BlockFlags};
+use pumpkin_world::world::BlockFlags;
 use uuid::Uuid;
 
 use crate::world::World;
@@ -281,10 +281,15 @@ pub(crate) fn try_pickup_fluid_at(
     let (block, state) = world.get_block_and_state_id(&block_pos);
 
     if block == &Block::POWDER_SNOW {
-        world.break_block(
+        world.set_block_state(
             &block_pos,
-            None,
-            BlockFlags::NOTIFY_ALL | BlockFlags::SKIP_DROPS,
+            Block::AIR.default_state.id,
+            BlockFlags::NOTIFY_ALL,
+        );
+        world.sync_world_event(
+            pumpkin_data::world::WorldEvent::ParticlesAndSoundDestroyBlock,
+            block_pos,
+            i32::from(state.as_u16()),
         );
         return Some(&Item::POWDER_SNOW_BUCKET);
     }
@@ -305,7 +310,20 @@ pub(crate) fn try_pickup_fluid_at(
         && let Some(state_id) = block.set_waterlogged(state, false)
     {
         world.set_block_state(&block_pos, state_id, BlockFlags::NOTIFY_ALL);
-        world.schedule_fluid_tick(&Fluid::WATER, block_pos, 5, TickPriority::Normal);
+        let (block, state) = world.get_block_and_state(&block_pos);
+        if !world.block_registry.can_place_at(
+            None,
+            Some(world),
+            world.as_ref(),
+            None,
+            block,
+            state,
+            &block_pos,
+            None,
+            None,
+        ) {
+            world.break_block(&block_pos, None, BlockFlags::NOTIFY_ALL);
+        }
         return Some(&Item::WATER_BUCKET);
     }
 
@@ -408,18 +426,39 @@ fn try_place_powder_snow(
             target_pos,
         ),
     }
-    world.emit_game_event(GameEvent::FluidPlace.name(), target_pos.to_f64());
+    world.emit_block_game_event(
+        player.map(|p| p as &dyn EntityBase),
+        GameEvent::FluidPlace,
+        &target_pos,
+    );
     Some(target_pos)
 }
 
 /// Vanilla `LiquidBlockContainer.canPlaceLiquid` for a block that can be waterlogged: not a
-/// double slab, and a barrier only for a creative player.
+/// double slab, and a barrier only for a creative player. A waterlogged block takes the water
+/// too, without changing.
 fn can_place_water_in(block: &Block, state: &BlockState, player: Option<&Player>) -> bool {
     block.is_waterloggable()
-        && !block.is_waterlogged(state.id)
         && !crate::block::fluid::physics::is_double_slab(state.id)
         && (block.id != Block::BARRIER.id
             || player.is_some_and(|player| player.gamemode.load() == GameMode::Creative))
+}
+
+/// Vanilla `BucketItem.use`: no use inside the spawn protection, and an adventure player needs
+/// `can_place_on`.
+fn may_use_bucket(
+    world: &World,
+    player: &Player,
+    hand: Hand,
+    pos: &BlockPos,
+    direction: BlockDirection,
+) -> bool {
+    world.may_interact(player, pos)
+        && player.may_use_item_at(
+            &pos.offset(direction.to_offset()),
+            direction,
+            &player.inventory.get_stack_in_hand(hand),
+        )
 }
 
 fn try_place_liquid(
@@ -466,44 +505,12 @@ fn try_place_liquid(
         return Some(place_pos);
     }
 
+    if !world.is_in_build_limit(place_pos) {
+        return None;
+    }
+
     if can_waterlog_target {
-        let state_id = if target_block.has_tag(&tag::Block::MINECRAFT_CAMPFIRES) {
-            let mut props = pumpkin_data::block_properties::CampfireLikeProperties::from_state_id(
-                target_state.id,
-            );
-            if props.lit {
-                world.play_sound(
-                    Sound::EntityGenericExtinguishFire,
-                    SoundCategory::Blocks,
-                    &place_pos.to_centered_f64(),
-                );
-                world.emit_game_event(GameEvent::BlockChange.name(), place_pos.to_centered_f64());
-                props.lit = false;
-            }
-            props.waterlogged = true;
-            props.to_state_id(target_block)
-        } else if target_block.has_tag(&tag::Block::MINECRAFT_CANDLES) {
-            let mut props = pumpkin_data::block_properties::CandleLikeProperties::from_state_id(
-                target_state.id,
-            );
-            if props.lit {
-                world.play_sound(
-                    Sound::BlockCandleExtinguish,
-                    SoundCategory::Blocks,
-                    &place_pos.to_centered_f64(),
-                );
-                world.emit_game_event(GameEvent::BlockChange.name(), place_pos.to_centered_f64());
-                props.lit = false;
-            }
-            props.waterlogged = true;
-            props.to_state_id(target_block)
-        } else {
-            target_block
-                .set_waterlogged(target_state.id, true)
-                .unwrap_or(target_state.id)
-        };
-        world.set_block_state(&place_pos, state_id, BlockFlags::NOTIFY_ALL);
-        world.schedule_fluid_tick(&Fluid::WATER, place_pos, 5, TickPriority::Normal);
+        crate::block::fluid::place_water_in(world, &place_pos, target_state.id);
         return Some(place_pos);
     }
 
@@ -546,7 +553,11 @@ fn finish_empty_filled_bucket(
         };
 
         play(get_empty_sound(item), sound_category);
-        world.emit_game_event(GameEvent::FluidPlace.name(), place_pos.to_f64());
+        world.emit_block_game_event(
+            player.map(|p| p as &dyn EntityBase),
+            GameEvent::FluidPlace,
+            &place_pos,
+        );
     } else if get_mob_for_bucket(item).is_some() && evaporated {
         play(get_empty_sound(item), SoundCategory::Neutral);
     }
@@ -579,7 +590,11 @@ fn finish_empty_filled_bucket(
             apply_mob_bucket_components(bucket_stack, mob.as_ref(), player);
             world.spawn_entity(mob);
         }
-        world.emit_game_event(GameEvent::EntityPlace.name(), place_pos.to_f64());
+        world.emit_block_game_event(
+            player.map(|p| p as &dyn EntityBase),
+            GameEvent::EntityPlace,
+            &place_pos,
+        );
     }
 }
 
@@ -628,6 +643,9 @@ impl ItemBehaviour for EmptyBucketItem {
         }
 
         let block_pos = hit.block_pos;
+        if !may_use_bucket(&world, player, hand, &block_pos, hit.direction) {
+            return;
+        }
 
         let Some(filled_item) = try_pickup_fluid_at(&world, block_pos) else {
             return;
@@ -655,7 +673,7 @@ impl ItemBehaviour for EmptyBucketItem {
             SoundCategory::Blocks,
             block_pos,
         );
-        world.emit_game_event(GameEvent::FluidPickup.name(), block_pos.to_f64());
+        world.emit_block_game_event(Some(player), GameEvent::FluidPickup, &block_pos);
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
 
         give_player_bucket_item(player, hand, filled_item);
@@ -719,6 +737,9 @@ impl ItemBehaviour for FilledBucketItem {
 
         let pos = hit.block_pos;
         let direction = hit.direction;
+        if !may_use_bucket(&world, player, hand, &pos, direction) {
+            return;
+        }
         let is_sneaking = player.get_entity().is_sneaking();
 
         // Paper fires PlayerBucketEmptyEvent before the fluid is placed, and a cancel stops it.

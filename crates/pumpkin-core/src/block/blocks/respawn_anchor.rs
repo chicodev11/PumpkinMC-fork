@@ -38,9 +38,10 @@ impl BlockBehaviour for RespawnAnchorBlock {
             props.to_state_id(args.block),
             BlockFlags::NOTIFY_ALL,
         );
-        args.world.emit_game_event(
-            pumpkin_data::game_event::GameEvent::BlockChange.name(),
-            args.position.to_centered_f64(),
+        args.world.emit_block_game_event(
+            Some(args.player.as_ref()),
+            pumpkin_data::game_event::GameEvent::BlockChange,
+            args.position,
         );
 
         args.item_stack
@@ -124,6 +125,44 @@ impl BlockBehaviour for RespawnAnchorBlock {
 
     fn is_pathfindable(&self, _state: &BlockState, _computation_type: PathComputationType) -> bool {
         false
+    }
+}
+
+/// Vanilla `RESPAWN_HORIZONTAL_OFFSETS`, tried level with the anchor, below and above it.
+const RESPAWN_HORIZONTAL_OFFSETS: [(i32, i32); 8] = [
+    (0, -1),
+    (-1, 0),
+    (0, 1),
+    (1, 0),
+    (-1, -1),
+    (1, -1),
+    (-1, 1),
+    (1, 1),
+];
+
+impl RespawnAnchorBlock {
+    /// Vanilla `RespawnAnchorBlock.findStandUpPosition`.
+    #[must_use]
+    pub fn find_stand_up_position(
+        entity_type: &'static pumpkin_data::entity::EntityType,
+        world: &crate::world::World,
+        pos: &BlockPos,
+    ) -> Option<pumpkin_util::math::vector3::Vector3<f64>> {
+        let find = |check_dangerous| {
+            [0, -1, 1]
+                .into_iter()
+                .flat_map(|y| RESPAWN_HORIZONTAL_OFFSETS.map(|(x, z)| (x, y, z)))
+                .chain([(0, 1, 0)])
+                .find_map(|(x, y, z)| {
+                    crate::entity::dismount_helper::find_safe_dismount_location(
+                        entity_type,
+                        world,
+                        &BlockPos::new(pos.0.x + x, pos.0.y + y, pos.0.z + z),
+                        check_dangerous,
+                    )
+                })
+        };
+        find(true).or_else(|| find(false))
     }
 }
 

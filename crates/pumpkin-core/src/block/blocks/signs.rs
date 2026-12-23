@@ -11,8 +11,10 @@ use pumpkin_data::BlockId;
 use pumpkin_data::BlockStateId;
 use pumpkin_data::FacingExt;
 use pumpkin_data::HorizontalFacingExt;
+use pumpkin_data::Property;
+use pumpkin_data::block_properties::{Axis, Facing};
 use pumpkin_data::fluid::Fluid;
-use pumpkin_data::tag::Taggable;
+use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::translation;
 use pumpkin_inventory::screen_handler::InventoryPlayer;
 use pumpkin_macros::pumpkin_block_from_tag;
@@ -53,90 +55,89 @@ use pumpkin_protocol::java::client::play::{COpenSignEditor, CPlayShowDialog};
 #[pumpkin_block_from_tag("minecraft:all_signs")]
 pub struct SignBlock;
 
-/// Helper struct to hold support detection results
-struct SupportInfo {
-    above_is_valid: bool,
-    side_direction: Option<BlockDirection>,
+/// The four kinds of sign block, each with its own support in vanilla.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SignKind {
+    Standing,
+    Wall,
+    CeilingHanging,
+    WallHanging,
 }
 
-/// Helper struct for sign placement configuration
+impl SignKind {
+    fn of(block: &Block) -> Self {
+        if block.has_tag(&tag::Block::MINECRAFT_WALL_HANGING_SIGNS) {
+            Self::WallHanging
+        } else if block.has_tag(&tag::Block::MINECRAFT_CEILING_HANGING_SIGNS) {
+            Self::CeilingHanging
+        } else if block.has_tag(&tag::Block::MINECRAFT_WALL_SIGNS) {
+            Self::Wall
+        } else {
+            Self::Standing
+        }
+    }
+
+    const fn is_hanging(self) -> bool {
+        matches!(self, Self::CeilingHanging | Self::WallHanging)
+    }
+
+    /// Vanilla `canSurvive` of the four sign blocks. A hanging sign on a wall never falls: its
+    /// support only matters when it is placed.
+    fn can_survive(
+        self,
+        accessor: &dyn BlockAccessor,
+        position: &BlockPos,
+        facing: Option<BlockDirection>,
+    ) -> bool {
+        match self {
+            Self::Standing => accessor.get_block_state(&position.down()).is_solid(),
+            Self::Wall => facing.is_some_and(|facing| {
+                accessor
+                    .get_block_state(&position.offset(facing.opposite().to_offset()))
+                    .is_solid()
+            }),
+            Self::CeilingHanging => {
+                let above = position.up();
+                // The shape of a hanging sign reaches the centre of the block below it.
+                accessor
+                    .get_block(&above)
+                    .has_tag(&tag::Block::MINECRAFT_ALL_HANGING_SIGNS)
+                    || accessor.is_face_sturdy_center(&above, BlockDirection::Down)
+            }
+            Self::WallHanging => true,
+        }
+    }
+}
+
+/// Placement state of a sign block.
 struct SignPlacement {
     block_id: BlockId,
-    facing: Option<pumpkin_data::block_properties::Facing>,
+    facing: Option<Facing>,
     rotation: Option<u8>,
     attached: bool,
     waterlogged: bool,
 }
 
 impl SignBlock {
-    /// Checks if a block can provide support for a sign.
-    fn is_valid_support(
-        world: &World,
-        pos: &BlockPos,
-        direction: BlockDirection,
-        is_hanging: bool,
-    ) -> bool {
-        let (block, state) = world.get_block_and_state(pos);
-
-        // Plain signs test the legacy-solid flag, mirroring `isSolid` in
-        // `StandingSignBlock::canSurvive` / `WallSignBlock::canSurvive`.
-        if !is_hanging {
-            return state.is_solid();
-        }
-
-        let is_permissive = block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_LEAVES)
-            || block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_SIGNS);
-
-        match direction {
-            BlockDirection::Up => world.is_face_sturdy(pos, BlockDirection::Down) || is_permissive,
-            BlockDirection::Down => {
-                world.is_face_sturdy_center(pos, BlockDirection::Up) || is_permissive
-            }
-            _ => world.is_face_sturdy(pos, direction.opposite()) || is_permissive,
-        }
-    }
-
-    /// Detects available support points around a position.
-    fn detect_support(world: &World, position: &BlockPos, is_hanging: bool) -> SupportInfo {
-        let block_above = world.get_block(&position.up());
-        let above_is_valid = world.is_face_sturdy(&position.up(), BlockDirection::Down)
-            || block_above.has_tag(&pumpkin_data::tag::Block::MINECRAFT_SIGNS)
-            || block_above.has_tag(&pumpkin_data::tag::Block::MINECRAFT_LEAVES);
-
-        let mut side_direction = None;
-        for direction in BlockDirection::horizontal() {
-            let pos = position.offset(direction.to_offset());
-            if Self::is_valid_support(
-                world,
-                &pos,
-                direction.opposite().to_block_direction(),
-                is_hanging,
-            ) {
-                side_direction = Some(direction);
-                break;
-            }
-        }
-
-        SupportInfo {
-            above_is_valid,
-            side_direction: side_direction.map(|d| d.to_block_direction()),
-        }
-    }
-
-    /// Vanilla `WallHangingSignBlock.getStateForPlacement`: the first horizontal nearest looking
-    /// direction off the clicked face's axis whose opposite facing can attach to a side neighbour.
-    fn wall_hanging_facing(args: &OnPlaceArgs) -> Option<BlockDirection> {
-        for dir in args.nearest_looking_directions() {
-            let dir = dir.to_block_direction();
-            if !dir.is_horizontal() || dir == args.direction || dir == args.direction.opposite() {
-                continue;
-            }
-            let facing = dir.opposite();
-            if Self::wall_hanging_can_place(args.world, args.position, facing) {
-                return Some(facing);
-            }
-        }
-        None
+    /// Vanilla `getStateForPlacement` of the two wall blocks: the facing opposite the first
+    /// horizontal nearest looking direction that fits.
+    fn wall_facing(args: &OnPlaceArgs<'_>, kind: SignKind) -> Option<BlockDirection> {
+        args.nearest_looking_directions()
+            .into_iter()
+            .map(|direction| direction.to_block_direction())
+            .filter(BlockDirection::is_horizontal)
+            // A hanging sign can't hang off the face that was clicked, only beside it.
+            .filter(|direction| {
+                kind != SignKind::WallHanging || direction.to_axis() != args.direction.to_axis()
+            })
+            .map(|direction| direction.opposite())
+            .find(|&facing| {
+                if kind == SignKind::WallHanging {
+                    Self::wall_hanging_can_place(args.world, args.position, facing)
+                } else {
+                    kind.can_survive(args.world, args.position, Some(facing))
+                }
+            })
     }
 
     /// Vanilla `WallHangingSignBlock.canPlace`.
@@ -159,134 +160,85 @@ impl SignBlock {
         face: BlockDirection,
     ) -> bool {
         let (block, state) = world.get_block_and_state(pos);
-        if block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_WALL_HANGING_SIGNS) {
-            return get_wall_support_direction(block, state.id)
-                .is_some_and(|d| d == facing || d == facing.opposite());
+        if block.has_tag(&tag::Block::MINECRAFT_WALL_HANGING_SIGNS) {
+            return sign_facing(block, state.id).is_some_and(|d| d.to_axis() == facing.to_axis());
         }
         world.is_face_sturdy(pos, face)
     }
 
-    /// Determines the block variant and placement properties for a sign.
-    fn determine_placement(args: &OnPlaceArgs, support: &SupportInfo) -> Option<SignPlacement> {
-        let is_hanging = args.block.name.contains("hanging");
-        let is_sneaking = args.player.get_entity().is_sneaking();
-
-        // Select block variant
-        let (block_id, wall_hanging_facing) = if is_hanging {
-            Self::select_hanging_variant(args, support)?
+    /// Vanilla `CeilingHangingSignBlock.getStateForPlacement`: rotation and `attached`.
+    fn ceiling_orientation(args: &OnPlaceArgs<'_>) -> (u8, bool) {
+        let entity = args.player.get_entity();
+        let sneaking = entity.is_sneaking();
+        let (above, above_state) = args.world.get_block_and_state(&args.position.up());
+        let direction = entity.get_horizontal_facing().to_block_direction();
+        // Below another hanging sign on the same axis the chains run straight on.
+        let runs_straight_on = above.has_tag(&tag::Block::MINECRAFT_ALL_HANGING_SIGNS)
+            && sign_axis(above, above_state.id) == Some(direction.to_axis());
+        let attached =
+            sneaking || (!runs_straight_on && !above_state.is_side_solid(BlockDirection::Down));
+        let rotation = if attached {
+            entity.get_flipped_rotation_16()
         } else {
-            (Self::select_standing_variant(args, support), None)
+            match direction {
+                BlockDirection::North => 0,
+                BlockDirection::East => 4,
+                BlockDirection::West => 12,
+                _ => 8,
+            }
         };
-
-        let actual_block = Block::from_id(block_id);
-        let is_wall_hanging = is_hanging && actual_block.name.contains("wall_hanging");
-
-        // Calculate orientation
-        let (facing, rotation, attached) = if is_wall_hanging {
-            (wall_hanging_facing.map(|d| d.to_facing()), None, false)
-        } else if is_hanging {
-            Self::calculate_ceiling_orientation(args, is_sneaking)
-        } else if actual_block.name.contains("wall") {
-            Self::calculate_wall_orientation(args)
-        } else {
-            Self::calculate_standing_orientation(args)
-        };
-
-        Some(SignPlacement {
-            block_id,
-            facing,
-            rotation,
-            attached,
-            waterlogged: args.replacing.water_source(),
-        })
+        (rotation, attached)
     }
 
-    /// Selects the hanging sign variant like vanilla `HangingSignItem` (a
-    /// `StandingAndWallBlockItem` attached UP): walk the nearest looking directions, skip DOWN,
-    /// take the ceiling sign on UP and the wall-hanging sign on a horizontal direction, whichever
-    /// valid one comes first.
-    fn select_hanging_variant(
-        args: &OnPlaceArgs,
-        support: &SupportInfo,
-    ) -> Option<(BlockId, Option<BlockDirection>)> {
-        let wall_facing = Self::wall_hanging_facing(args);
-        for dir in args.nearest_looking_directions() {
-            match dir.to_block_direction() {
-                BlockDirection::Down => {}
-                BlockDirection::Up => {
-                    if support.above_is_valid {
-                        return Some((args.block.id, None)); // Ceiling hanging
-                    }
+    /// Vanilla `StandingAndWallBlockItem.getPlacementState`: walks the nearest looking
+    /// directions; the one the item is attached to (up for hanging signs, down for the others)
+    /// picks the free block, a horizontal one the wall block, the opposite one nothing.
+    fn placement(args: &OnPlaceArgs<'_>) -> Option<SignPlacement> {
+        let (free, wall, attached_to) = if SignKind::of(args.block).is_hanging() {
+            (
+                SignKind::CeilingHanging,
+                SignKind::WallHanging,
+                BlockDirection::Up,
+            )
+        } else {
+            (SignKind::Standing, SignKind::Wall, BlockDirection::Down)
+        };
+        let waterlogged = args.replacing.water_source();
+        let wall_facing = Self::wall_facing(args, wall);
+        for direction in args.nearest_looking_directions() {
+            let direction = direction.to_block_direction();
+            if direction == attached_to {
+                if free.can_survive(args.world, args.position, None) {
+                    let (rotation, attached) = if free == SignKind::CeilingHanging {
+                        Self::ceiling_orientation(args)
+                    } else {
+                        (args.player.get_entity().get_flipped_rotation_16(), false)
+                    };
+                    return Some(SignPlacement {
+                        block_id: args.block.id,
+                        facing: None,
+                        rotation: Some(rotation),
+                        attached,
+                        waterlogged,
+                    });
                 }
-                _ => {
-                    if wall_facing.is_some() {
-                        return Some((get_sign_variant(args.block, true), wall_facing));
-                    }
-                }
+            } else if direction != attached_to.opposite()
+                && let Some(facing) = wall_facing
+            {
+                return Some(SignPlacement {
+                    block_id: get_sign_variant(args.block, wall == SignKind::WallHanging),
+                    facing: Some(facing.to_facing()),
+                    rotation: None,
+                    attached: false,
+                    waterlogged,
+                });
             }
         }
         None
     }
 
-    /// Selects the appropriate standing sign variant.
-    fn select_standing_variant(args: &OnPlaceArgs, support: &SupportInfo) -> BlockId {
-        if args.direction.is_horizontal() && support.side_direction.is_some() {
-            get_sign_variant(args.block, false) // Wall sign
-        } else {
-            args.block.id // Standing sign
-        }
-    }
-
-    /// Calculates orientation for ceiling-hanging signs.
-    fn calculate_ceiling_orientation(
-        args: &OnPlaceArgs,
-        is_sneaking: bool,
-    ) -> (
-        Option<pumpkin_data::block_properties::Facing>,
-        Option<u8>,
-        bool,
-    ) {
-        let rotation = if is_sneaking {
-            args.player.get_entity().get_flipped_rotation_16()
-        } else {
-            // Snap to nearest cardinal
-            let index = args.player.get_entity().get_flipped_rotation_16();
-            ((index + 2) / 4 * 4) % 16
-        };
-
-        let is_angled = rotation % 4 != 0;
-        let attached = is_angled || is_sneaking;
-
-        (None, Some(rotation), attached)
-    }
-
-    /// Calculates orientation for wall signs.
-    const fn calculate_wall_orientation(
-        args: &OnPlaceArgs,
-    ) -> (
-        Option<pumpkin_data::block_properties::Facing>,
-        Option<u8>,
-        bool,
-    ) {
-        let facing = args.direction.opposite().to_facing();
-        (Some(facing), None, false)
-    }
-
-    /// Calculates orientation for standing signs.
-    fn calculate_standing_orientation(
-        args: &OnPlaceArgs,
-    ) -> (
-        Option<pumpkin_data::block_properties::Facing>,
-        Option<u8>,
-        bool,
-    ) {
-        let rotation = args.player.get_entity().get_flipped_rotation_16();
-        (None, Some(rotation), false)
-    }
-
     /// Applies placement properties to a block.
     fn apply_placement_properties(block: &Block, placement: &SignPlacement) -> BlockStateId {
-        use pumpkin_data::Property;
         [
             placement.facing.map(Property::Facing),
             placement
@@ -301,19 +253,38 @@ impl SignBlock {
             block.with_property(id, value).unwrap_or(id)
         })
     }
+
+    /// Vanilla `shouldTryToChainAnotherHangingSign`: a hanging sign used on another one is
+    /// placed instead of editing it.
+    fn chains_hanging_sign(
+        args: &UseWithItemArgs<'_>,
+        state_id: BlockStateId,
+        sign: &SignEntityRef<'_>,
+        text: &Text,
+    ) -> bool {
+        if !args
+            .item_stack
+            .item
+            .has_tag(&tag::Item::MINECRAFT_HANGING_SIGNS)
+            || (sign.is_waxed()
+                && text.has_any_click_commands(args.player.is_text_filtering_enabled()))
+        {
+            return false;
+        }
+        match SignKind::of(args.block) {
+            SignKind::CeilingHanging => args.hit.face == &BlockDirection::Down,
+            SignKind::WallHanging => sign_facing(args.block, state_id)
+                .is_none_or(|facing| facing.to_axis() != args.hit.face.to_axis()),
+            _ => false,
+        }
+    }
 }
 
 impl BlockBehaviour for SignBlock {
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
-        let is_hanging = args.block.name.contains("hanging");
-        let support = Self::detect_support(args.world, args.position, is_hanging);
-
-        let Some(placement) = Self::determine_placement(&args, &support) else {
-            return BlockStateId::AIR; // Invalid placement
-        };
-
-        let actual_block = Block::from_id(placement.block_id);
-        Self::apply_placement_properties(actual_block, &placement)
+        Self::placement(&args).map_or(BlockStateId::AIR, |placement| {
+            Self::apply_placement_properties(Block::from_id(placement.block_id), &placement)
+        })
     }
 
     fn placed(&self, args: PlacedArgs<'_>) {
@@ -348,120 +319,33 @@ impl BlockBehaviour for SignBlock {
     }
 
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
-        let is_hanging = args.block.name.contains("hanging");
-        let is_wall_sign = args.block.name.contains("wall");
-
+        let kind = SignKind::of(args.block);
         if args.player.is_none() {
-            let support_dir = if is_wall_sign {
-                get_wall_support_direction(args.block, args.state.id)
-            } else if is_hanging {
-                Some(BlockDirection::Up)
-            } else {
-                Some(BlockDirection::Down)
-            };
-            let Some(dir) = support_dir else {
-                return false;
-            };
-            let support_pos = args.position.offset(dir.to_offset());
-            let (block, state) = args.block_accessor.get_block_and_state(&support_pos);
-            if !is_hanging {
-                return state.is_solid();
-            }
-            let is_permissive = block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_LEAVES)
-                || block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_ALL_SIGNS);
-            return match dir {
-                BlockDirection::Up => {
-                    crate::block::can_support_center(
-                        args.block_accessor,
-                        &support_pos,
-                        BlockDirection::Down,
-                    ) || is_permissive
-                }
-                _ => {
-                    args.block_accessor
-                        .is_face_sturdy(&support_pos, dir.opposite())
-                        || is_permissive
-                }
-            };
+            return kind.can_survive(
+                args.block_accessor,
+                args.position,
+                sign_facing(args.block, args.state.id),
+            );
         }
-
-        // Hanging signs placed by a player: vanilla `HangingSignItem` tries the ceiling sign and
-        // every wall-hanging facing in the player's look order, so allow placement when any of
-        // them can attach; `on_place` picks the one vanilla would.
-        if is_hanging && !is_wall_sign {
-            let above = args.position.up();
-            return args
-                .block_accessor
-                .is_face_sturdy_center(&above, BlockDirection::Down)
-                || {
-                    let above_block = args.block_accessor.get_block(&above);
-                    above_block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_ALL_SIGNS)
-                        || above_block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_LEAVES)
-                }
-                || BlockDirection::horizontal().into_iter().any(|d| {
+        // Placed by a player: any of the item's blocks may fit, `on_place` picks the one.
+        if kind.is_hanging() {
+            SignKind::CeilingHanging.can_survive(args.block_accessor, args.position, None)
+                || BlockDirection::horizontal().into_iter().any(|facing| {
                     Self::wall_hanging_can_place(
                         args.block_accessor,
                         args.position,
-                        d.to_block_direction(),
+                        facing.to_block_direction(),
                     )
-                });
-        }
-
-        let clicked_face = args
-            .use_item_on
-            .and_then(|u| pumpkin_data::BlockDirection::try_from(u.face.0).ok())
-            .unwrap_or(pumpkin_data::BlockDirection::Up);
-
-        // Detection for floor-to-wall attachment (broken rn)
-        if is_hanging && clicked_face == BlockDirection::Up {
-            for d in pumpkin_data::BlockDirection::horizontal() {
-                let wall_pos = args.position.offset(d.to_offset());
-                let block = args.block_accessor.get_block(&wall_pos);
-                if args
-                    .block_accessor
-                    .is_face_sturdy(&wall_pos, d.opposite().to_block_direction())
-                    || block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_LEAVES)
-                    || block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_ALL_SIGNS)
-                {
-                    return true;
-                }
-            }
-        }
-
-        // Standard support validation with permissive tags
-        let support_pos = match clicked_face {
-            BlockDirection::Up => args.position.down(),
-            BlockDirection::Down => args.position.up(),
-            _ => args.position.offset(clicked_face.opposite().to_offset()),
-        };
-
-        let (block, state) = args.block_accessor.get_block_and_state(&support_pos);
-        let is_permissive = block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_LEAVES)
-            || block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_ALL_SIGNS);
-
-        match clicked_face {
-            // Standing signs need a legacy-solid block below,
-            // mirroring `isSolid` in `StandingSignBlock::canSurvive`.
-            BlockDirection::Up => !is_hanging && state.is_solid(),
-            BlockDirection::Down => {
-                is_hanging
-                    && (crate::block::can_support_center(
+                })
+        } else {
+            SignKind::Standing.can_survive(args.block_accessor, args.position, None)
+                || BlockDirection::horizontal().into_iter().any(|facing| {
+                    SignKind::Wall.can_survive(
                         args.block_accessor,
-                        &support_pos,
-                        BlockDirection::Down,
-                    ) || is_permissive)
-            }
-            _ => {
-                if is_hanging {
-                    args.block_accessor
-                        .is_face_sturdy(&support_pos, clicked_face.opposite())
-                        || is_permissive
-                } else {
-                    // Wall signs need a legacy-solid block behind them,
-                    // mirroring `isSolid` in `WallSignBlock::canSurvive`.
-                    state.is_solid()
-                }
-            }
+                        args.position,
+                        Some(facing.to_block_direction()),
+                    )
+                })
         }
     }
 
@@ -482,64 +366,17 @@ impl BlockBehaviour for SignBlock {
             );
         }
 
-        let is_hanging = args.block.name.contains("hanging");
-        let is_wall_sign = args.block.name.contains("wall");
-
-        // Determine the expected support direction
-        let support_dir = if is_wall_sign {
-            // Look up the 'facing' property to find the support behind the wall sign
-            get_wall_support_direction(args.block, args.state_id)
-        } else if is_hanging {
-            // Ceiling-hanging signs always look Up
-            Some(BlockDirection::Up)
-        } else {
-            // Standing signs always look Down
-            Some(BlockDirection::Down)
+        let kind = SignKind::of(args.block);
+        let facing = sign_facing(args.block, args.state_id);
+        let support = match kind {
+            SignKind::Standing => Some(BlockDirection::Down),
+            SignKind::CeilingHanging => Some(BlockDirection::Up),
+            SignKind::Wall => facing.map(|facing| facing.opposite()),
+            SignKind::WallHanging => None,
         };
-
-        if let Some(dir) = support_dir
-            && args.direction == dir
-        {
-            let support_pos = args.position.offset(dir.to_offset());
-            let support_state = args.world.get_block_state(&support_pos);
-
-            let is_leaf = args
-                .world
-                .get_block(&support_pos)
-                .has_tag(&pumpkin_data::tag::Block::MINECRAFT_LEAVES);
-
-            let is_sign = args
-                .world
-                .get_block(&support_pos)
-                .has_tag(&pumpkin_data::tag::Block::MINECRAFT_ALL_SIGNS);
-
-            let is_valid = match dir {
-                BlockDirection::Up => {
-                    crate::block::can_support_center(args.world, &support_pos, BlockDirection::Down)
-                        || is_leaf
-                        || is_sign
-                }
-                // Standing signs survive on a legacy-solid block,
-                // mirroring `isSolid` in `StandingSignBlock::canSurvive`.
-                BlockDirection::Down => support_state.is_solid(),
-                _ => {
-                    if is_hanging {
-                        args.world.is_face_sturdy(&support_pos, dir.opposite())
-                            || is_leaf
-                            || is_sign
-                    } else {
-                        // Wall signs survive on a legacy-solid block,
-                        // mirroring `isSolid` in `WallSignBlock::canSurvive`.
-                        support_state.is_solid()
-                    }
-                }
-            };
-
-            if !is_valid {
-                return BlockStateId::AIR;
-            }
+        if support == Some(args.direction) && !kind.can_survive(args.world, args.position, facing) {
+            return BlockStateId::AIR;
         }
-
         args.state_id
     }
 
@@ -608,6 +445,16 @@ impl BlockBehaviour for SignBlock {
             return BlockActionResult::Pass;
         };
 
+        let is_front_text =
+            is_facing_front_text(args.world, args.position, args.block, args.player);
+        if Self::chains_hanging_sign(
+            &args,
+            args.world.get_block_state_id(args.position),
+            &sign_entity,
+            sign_entity.get_text(is_front_text),
+        ) {
+            return BlockActionResult::Pass;
+        }
         let Some(pumpkin_item) = args
             .server
             .item_registry
@@ -655,6 +502,11 @@ impl BlockBehaviour for SignBlock {
                     args.position,
                     text,
                     sign_entity.allow_op_features(),
+                );
+                args.player.increment_stat(
+                    pumpkin_data::statistic::StatisticCategory::Used,
+                    i32::from(args.item_stack.item.id),
+                    1,
                 );
                 if !args.player.has_infinite_materials() {
                     args.item_stack.decrement(1);
@@ -872,20 +724,30 @@ fn execute_click_commands_if_present(
     has_click_command
 }
 
-/// Returns the direction of the block supporting the wall sign.
-fn get_wall_support_direction(block: &Block, state_id: BlockStateId) -> Option<BlockDirection> {
-    block.properties(state_id).and_then(|props| {
-        let prop_map = props.to_props();
-        prop_map.into_iter().find_map(|p| match p {
-            pumpkin_data::Property::Facing(f) => Some(match f {
-                pumpkin_data::block_properties::Facing::North => BlockDirection::South,
-                pumpkin_data::block_properties::Facing::South => BlockDirection::North,
-                pumpkin_data::block_properties::Facing::East => BlockDirection::West,
-                _ => BlockDirection::East, // West and default case
-            }),
+/// The `facing` of a wall sign.
+fn sign_facing(block: &Block, state_id: BlockStateId) -> Option<BlockDirection> {
+    block
+        .properties(state_id)?
+        .to_props()
+        .into_iter()
+        .find_map(|property| match property {
+            Property::Facing(facing) => Some(facing.to_block_direction()),
             _ => None,
         })
-    })
+}
+
+/// The axis a sign faces along; none for one turned by less than a quarter.
+fn sign_axis(block: &Block, state_id: BlockStateId) -> Option<Axis> {
+    block
+        .properties(state_id)?
+        .to_props()
+        .into_iter()
+        .find_map(|property| match property {
+            Property::Facing(facing) => Some(facing.to_block_direction().to_axis()),
+            Property::Rotation(0 | 8) => Some(Axis::Z),
+            Property::Rotation(4 | 12) => Some(Axis::X),
+            _ => None,
+        })
 }
 
 /// Helper to convert a regular sign to its wall variant.
@@ -937,7 +799,15 @@ fn is_facing_front_text(
             };
         }
     }
-    let bounding_box = Vector3::new(0.5, 0.5, 0.5);
+    // `getSignHitboxCenterPosition`: a wall sign's own shape, the block's centre for the others
+    let mut bounding_box = Vector3::new(0.5, 0.5, 0.5);
+    if SignKind::of(block) == SignKind::Wall
+        && let Some(facing) = sign_facing(block, state_id)
+    {
+        let offset = facing.to_offset();
+        bounding_box.x -= f64::from(offset.x) * 0.4375;
+        bounding_box.z -= f64::from(offset.z) * 0.4375;
+    }
 
     let d = player.eye_position().x - (f64::from(location.0.x) + bounding_box.x);
     let d1 = player.eye_position().z - (f64::from(location.0.z) + bounding_box.z);

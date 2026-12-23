@@ -60,6 +60,18 @@ impl BlockBehaviour for MultifaceBlock {
     }
 
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
+        // Vanilla `canSurvive`: every face it has must be attached.
+        if args.player.is_none() && args.direction.is_none() {
+            let faces = active_directions(GlowLichenLikeProperties::from_state_id(args.state.id));
+            return !faces.is_empty()
+                && faces.into_iter().all(|face| {
+                    can_attach_to(
+                        args.block_accessor,
+                        &args.position.offset(face.to_offset()),
+                        face,
+                    )
+                });
+        }
         get_attach_direction(
             args.block_accessor,
             args.position,
@@ -193,7 +205,7 @@ fn can_attach_to(
     support_pos: &BlockPos,
     direction: BlockDirection,
 ) -> bool {
-    block_accessor.is_face_sturdy(support_pos, direction.opposite())
+    crate::block::blocks::vine::is_acceptable_neighbour(block_accessor, support_pos, direction)
 }
 
 fn active_directions(props: GlowLichenLikeProperties) -> FxHashSet<BlockDirection> {

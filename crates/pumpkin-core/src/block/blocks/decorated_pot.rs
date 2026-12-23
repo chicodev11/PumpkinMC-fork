@@ -57,7 +57,7 @@ impl DecoratedPotBlock {
             world.set_block_state(
                 position,
                 cracked_id,
-                BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK | BlockFlags::UPDATE_KNOWN_SHAPE,
+                BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK,
             );
             return BlockState::from_id(cracked_id);
         }
@@ -154,9 +154,10 @@ impl BlockBehaviour for DecoratedPotBlock {
         );
         args.world
             .update_neighbour_for_output_signal(args.position, args.block);
-        args.world.emit_game_event(
-            GameEvent::BlockChange.name(),
-            args.position.to_centered_f64(),
+        args.world.emit_block_game_event(
+            Some(args.player.as_ref()),
+            GameEvent::BlockChange,
+            args.position,
         );
         BlockActionResult::Success
     }
@@ -175,9 +176,10 @@ impl BlockBehaviour for DecoratedPotBlock {
             );
             args.world
                 .add_synced_block_event(*args.position, EVENT_POT_WOBBLES, WOBBLE_NEGATIVE);
-            args.world.emit_game_event(
-                GameEvent::BlockChange.name(),
-                args.position.to_centered_f64(),
+            args.world.emit_block_game_event(
+                Some(args.player.as_ref()),
+                GameEvent::BlockChange,
+                args.position,
             );
             return BlockActionResult::Success;
         }
@@ -197,7 +199,7 @@ impl BlockBehaviour for DecoratedPotBlock {
             args.world.set_block_state(
                 args.position,
                 props.to_state_id(args.block),
-                BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK | BlockFlags::UPDATE_KNOWN_SHAPE,
+                BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK,
             );
             args.world
                 .break_block(args.position, None, BlockFlags::NOTIFY_ALL);

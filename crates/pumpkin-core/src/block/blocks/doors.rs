@@ -4,8 +4,6 @@ use pumpkin_data::block_properties::Axis;
 use pumpkin_data::block_properties::DoorHinge;
 use pumpkin_data::block_properties::DoubleBlockHalf;
 use pumpkin_data::block_properties::HorizontalFacing;
-use pumpkin_data::sound::Sound;
-use pumpkin_data::sound::SoundCategory;
 use pumpkin_data::tag::Taggable;
 use pumpkin_data::{Block, BlockState, tag};
 use pumpkin_macros::pumpkin_block_from_tag;
@@ -21,9 +19,10 @@ use crate::block::GetStateForNeighborUpdateArgs;
 use crate::block::NormalUseArgs;
 use crate::block::OnNeighborUpdateArgs;
 use crate::block::OnPlaceArgs;
-use crate::block::OnStateReplacedArgs;
 use crate::block::PathComputationType;
-use crate::block::PlacedArgs;
+use crate::block::PlayerPlacedArgs;
+use crate::block::blocks::block_set_type::BlockSetType;
+use crate::block::blocks::plant::tall_plant::prevent_drop_from_bottom_part;
 use crate::block::blocks::redstone::block_receives_redstone_power;
 use crate::block::registry::BlockActionResult;
 use crate::entity::player::Player;
@@ -38,80 +37,18 @@ fn toggle_door(player: &Player, world: &Arc<World>, block_pos: &BlockPos) {
     let (block, block_state) = world.get_block_and_state_id(block_pos);
     let mut door_props = DoorProperties::from_state_id(block_state);
     door_props.open = !door_props.open;
-
-    let other_half = match door_props.half {
-        DoubleBlockHalf::Upper => BlockDirection::Down,
-        DoubleBlockHalf::Lower => BlockDirection::Up,
-    };
-    let other_pos = block_pos.offset(other_half.to_offset());
-
-    let (other_block, other_state_id) = world.get_block_and_state_id(&other_pos);
-    let mut other_door_props = DoorProperties::from_state_id(other_state_id);
-    other_door_props.open = door_props.open;
-
-    world.play_block_sound_expect(
-        player,
-        get_sound(block, door_props.open),
-        SoundCategory::Blocks,
-        *block_pos,
-    );
-
+    // The other half follows through its shape update.
     world.set_block_state(
         block_pos,
         door_props.to_state_id(block),
         BlockFlags::NOTIFY_LISTENERS,
     );
-    world.set_block_state(
-        &other_pos,
-        other_door_props.to_state_id(other_block),
-        BlockFlags::NOTIFY_LISTENERS,
+    world.play_open_close_sound(
+        Some(player),
+        BlockSetType::of(block).door_sound(door_props.open),
+        *block_pos,
     );
-    // Vanilla `useWithoutItem`: the game event after the block change, from the player.
-    emit_door_event(world, block_pos, door_props.open, Some(player));
-}
-
-/// `level.gameEvent(source, open ? BLOCK_OPEN : BLOCK_CLOSE, pos)`.
-fn emit_door_event(
-    world: &World,
-    block_pos: &BlockPos,
-    open: bool,
-    source: Option<&dyn crate::entity::EntityBase>,
-) {
-    let game_event = if open {
-        pumpkin_data::game_event::GameEvent::BlockOpen
-    } else {
-        pumpkin_data::game_event::GameEvent::BlockClose
-    };
-    world.emit_game_event_with_context(
-        game_event.name(),
-        block_pos.to_centered_f64(),
-        &crate::world::game_event::GameEventContext {
-            source_entity: source,
-        },
-    );
-}
-
-fn can_open_door(block: &Block) -> bool {
-    block != &Block::IRON_DOOR
-}
-
-// Todo: The sounds should be from BlockSetType
-fn get_sound(block: &Block, open: bool) -> Sound {
-    if open {
-        if block.has_tag(&tag::Block::MINECRAFT_WOODEN_DOORS) {
-            Sound::BlockWoodenDoorOpen
-        } else if block == &Block::IRON_DOOR {
-            Sound::BlockIronDoorOpen
-        } else {
-            Sound::BlockCopperDoorOpen
-        }
-    } else if block.has_tag(&tag::Block::MINECRAFT_WOODEN_DOORS) {
-        Sound::BlockWoodenDoorClose
-    } else if block == &Block::IRON_DOOR {
-        Sound::BlockIronDoorClose
-    } else {
-        Sound::BlockCopperDoorClose
-    }
+    world.emit_open_close_event(Some(player), door_props.open, block_pos);
 }
 
 #[expect(clippy::pedantic)]
@@ -178,8 +115,9 @@ pub struct DoorBlock;
 impl DoorBlock {
     #[must_use]
     pub fn is_wooden_door(world: &World, block_pos: &BlockPos) -> bool {
+        // Vanilla `isWoodenDoor`: any door that opens by hand, copper doors included.
         let block = world.get_block(block_pos);
-        block.has_tag(&tag::Block::MINECRAFT_WOODEN_DOORS)
+        block.has_tag(&tag::Block::MINECRAFT_DOORS) && BlockSetType::of(block).can_open_by_hand()
     }
 
     #[must_use]
@@ -210,32 +148,13 @@ impl DoorBlock {
         }
         door_props.open = open;
 
-        let other_half = match door_props.half {
-            DoubleBlockHalf::Upper => BlockDirection::Down,
-            DoubleBlockHalf::Lower => BlockDirection::Up,
-        };
-        let other_pos = block_pos.offset(other_half.to_offset());
-
-        let (other_block, other_state_id) = world.get_block_and_state_id(&other_pos);
-
         world.set_block_state(
             block_pos,
             door_props.to_state_id(block),
             BlockFlags::NOTIFY_LISTENERS,
         );
-
-        if other_block.id == block.id {
-            let mut other_door_props = DoorProperties::from_state_id(other_state_id);
-            other_door_props.open = open;
-            world.set_block_state(
-                &other_pos,
-                other_door_props.to_state_id(other_block),
-                BlockFlags::NOTIFY_LISTENERS,
-            );
-        }
-
-        world.play_block_sound(get_sound(block, open), SoundCategory::Blocks, *block_pos);
-        emit_door_event(world, block_pos, open, source);
+        world.play_open_close_sound(None, BlockSetType::of(block).door_sound(open), *block_pos);
+        world.emit_open_close_event(source, open, block_pos);
     }
 }
 
@@ -244,7 +163,7 @@ impl BlockBehaviour for DoorBlock {
     /// opens by hand and is not powered.
     fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
         let (block, state) = args.world.get_block_and_state_id(args.position);
-        if block != args.block || !can_open_door(block) {
+        if block != args.block || !BlockSetType::of(block).can_open_by_hand() {
             return;
         }
         let props = DoorProperties::from_state_id(state);
@@ -267,11 +186,20 @@ impl BlockBehaviour for DoorBlock {
     }
 
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
+        if DoorProperties::from_state_id(args.state.id).half == DoubleBlockHalf::Upper {
+            return args.block_accessor.get_block(&args.position.down()) == args.block;
+        }
+        if args.player.is_some() {
+            let up_pos = args.position.up();
+            if args
+                .world
+                .is_some_and(|world| up_pos.0.y > world.get_top_y())
+                || !args.block_accessor.get_block_state(&up_pos).replaceable()
+            {
+                return false;
+            }
+        }
         has_support(args.block_accessor, args.position)
-            && args
-                .block_accessor
-                .get_block_state(&args.position.up())
-                .replaceable()
     }
 
     fn multi_place_extra(
@@ -286,22 +214,19 @@ impl BlockBehaviour for DoorBlock {
         vec![(position.up(), upper.to_state_id(block))]
     }
 
-    fn placed(&self, args: PlacedArgs<'_>) {
-        {
-            let mut door_props = DoorProperties::from_state_id(args.state_id);
-            door_props.half = DoubleBlockHalf::Upper;
-
-            args.world.set_block_state(
-                &args.position.offset(BlockDirection::Up.to_offset()),
-                door_props.to_state_id(args.block),
-                BlockFlags::NOTIFY_ALL | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK,
-            );
-        }
+    fn player_placed(&self, args: PlayerPlacedArgs<'_>) {
+        let mut door_props = DoorProperties::from_state_id(args.state_id);
+        door_props.half = DoubleBlockHalf::Upper;
+        args.world.set_block_state(
+            &args.position.up(),
+            door_props.to_state_id(args.block),
+            BlockFlags::NOTIFY_ALL,
+        );
     }
 
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
         {
-            if !can_open_door(args.block) {
+            if !BlockSetType::of(args.block).can_open_by_hand() {
                 return BlockActionResult::Pass;
             }
 
@@ -311,95 +236,48 @@ impl BlockBehaviour for DoorBlock {
         }
     }
 
-    fn broken(&self, args: BrokenArgs<'_>) {
-        let door_props = DoorProperties::from_state_id(args.state.id);
-        let other_half_pos = match door_props.half {
-            DoubleBlockHalf::Upper => args.position.down(),
-            DoubleBlockHalf::Lower => args.position.up(),
-        };
-
-        let (other_block, other_state) = args.world.get_block_and_state(&other_half_pos);
-        if other_block.id != args.block.id {
-            args.world.update_neighbors(&other_half_pos, None);
-            return; // Neighbor is already gone or is a different block
+    fn player_will_destroy(&self, args: BrokenArgs<'_>) {
+        if args.player.gamemode.load() == GameMode::Creative
+            || !args
+                .player
+                .can_harvest(args.state, Block::from_state_id(args.state.id))
+        {
+            let upper = DoorProperties::from_state_id(args.state.id).half == DoubleBlockHalf::Upper;
+            prevent_drop_from_bottom_part(&args, upper, |state| {
+                DoorProperties::from_state_id(state).half == DoubleBlockHalf::Lower
+            });
         }
-
-        let other_props = DoorProperties::from_state_id(other_state.id);
-        if other_props.half == door_props.half {
-            return;
-        }
-
-        let is_creative = args.player.gamemode.load() == GameMode::Creative;
-        let flags = if door_props.half == DoubleBlockHalf::Upper && !is_creative {
-            BlockFlags::NOTIFY_ALL
-        } else {
-            BlockFlags::SKIP_DROPS | BlockFlags::NOTIFY_ALL
-        };
-
-        args.world
-            .break_block(&other_half_pos, Some(args.player), flags);
     }
 
     fn on_neighbor_update(&self, args: OnNeighborUpdateArgs<'_>) {
         let block_state = args.world.get_block_state(args.position);
         let mut door_props = DoorProperties::from_state_id(block_state.id);
-        let other_half = match door_props.half {
-            DoubleBlockHalf::Upper => BlockDirection::Down,
-            DoubleBlockHalf::Lower => BlockDirection::Up,
+        let other_pos = match door_props.half {
+            DoubleBlockHalf::Upper => args.position.down(),
+            DoubleBlockHalf::Lower => args.position.up(),
         };
-        let other_pos = args.position.offset(other_half.to_offset());
-        let (other_block, other_state_id) = args.world.get_block_and_state_id(&other_pos);
-
-        if other_block.id != args.block.id {
-            return;
-        }
-
         let powered = block_receives_redstone_power(args.world, args.position)
             || block_receives_redstone_power(args.world, &other_pos);
-
-        if door_props.powered != powered {
-            let sound_half = if door_props.open {
-                DoubleBlockHalf::Lower
-            } else {
-                DoubleBlockHalf::Upper
-            };
-
-            let mut other_door_props = DoorProperties::from_state_id(other_state_id);
-
-            door_props.powered = powered;
-            other_door_props.powered = powered;
-
-            if door_props.open != powered {
-                door_props.open = powered;
-                other_door_props.open = powered;
-
-                if door_props.half == sound_half {
-                    args.world.play_block_sound(
-                        get_sound(args.block, powered),
-                        SoundCategory::Blocks,
-                        *args.position,
-                    );
-                    let game_event = if powered {
-                        pumpkin_data::game_event::GameEvent::BlockOpen
-                    } else {
-                        pumpkin_data::game_event::GameEvent::BlockClose
-                    };
-                    args.world
-                        .emit_game_event(game_event.name(), args.position.to_centered_f64());
-                }
-            }
-
-            args.world.set_block_state(
-                args.position,
-                door_props.to_state_id(args.block),
-                BlockFlags::NOTIFY_ALL,
-            );
-            args.world.set_block_state(
-                &other_pos,
-                other_door_props.to_state_id(other_block),
-                BlockFlags::NOTIFY_ALL,
-            );
+        if args.source_block == args.block || powered == door_props.powered {
+            return;
         }
+        if powered != door_props.open {
+            args.world.play_open_close_sound(
+                None,
+                BlockSetType::of(args.block).door_sound(powered),
+                *args.position,
+            );
+            args.world
+                .emit_open_close_event(None, powered, args.position);
+        }
+        door_props.powered = powered;
+        door_props.open = powered;
+        // The other half follows through its shape update.
+        args.world.set_block_state(
+            args.position,
+            door_props.to_state_id(args.block),
+            BlockFlags::NOTIFY_LISTENERS,
+        );
     }
 
     fn get_state_for_neighbor_update(
@@ -416,40 +294,16 @@ impl BlockBehaviour for DoorBlock {
             {
                 return BlockStateId::AIR;
             }
-        } else if Block::from_state_id(args.neighbor_state_id).id == args.block.id
+        } else if Block::from_state_id(args.neighbor_state_id).has_tag(&tag::Block::MINECRAFT_DOORS)
             && DoorProperties::from_state_id(args.neighbor_state_id).half != lv
         {
             let mut new_state = DoorProperties::from_state_id(args.neighbor_state_id);
             new_state.half = lv;
-            return new_state.to_state_id(args.block);
+            return new_state.to_state_id(Block::from_state_id(args.neighbor_state_id));
         } else {
             return BlockStateId::AIR;
         }
         args.state_id
-    }
-
-    fn on_state_replaced(&self, args: OnStateReplacedArgs<'_>) {
-        if args.moved {
-            return;
-        }
-
-        let door_props = DoorProperties::from_state_id(args.old_state_id);
-        let other_half_pos = match door_props.half {
-            DoubleBlockHalf::Upper => args.position.down(),
-            DoubleBlockHalf::Lower => args.position.up(),
-        };
-
-        let (other_block, other_state) = args.world.get_block_and_state(&other_half_pos);
-        if other_block.id == args.block.id {
-            let other_props = DoorProperties::from_state_id(other_state.id);
-            if other_props.half != door_props.half {
-                args.world.break_block(
-                    &other_half_pos,
-                    None,
-                    BlockFlags::SKIP_DROPS | BlockFlags::NOTIFY_ALL,
-                );
-            }
-        }
     }
 
     fn is_pathfindable(&self, state: &BlockState, computation_type: PathComputationType) -> bool {

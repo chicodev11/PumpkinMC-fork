@@ -118,7 +118,7 @@ impl BlockBehaviour for ChorusFlowerBlock {
                     args.world.set_block_state(
                         args.position,
                         plant_state_id,
-                        BlockFlags::NOTIFY_ALL,
+                        BlockFlags::NOTIFY_LISTENERS,
                     );
                     place_grown_flower(args.world, &above, current_age);
                 } else if current_age < 4 {
@@ -156,7 +156,7 @@ impl BlockBehaviour for ChorusFlowerBlock {
                         args.world.set_block_state(
                             args.position,
                             plant_state_id,
-                            BlockFlags::NOTIFY_ALL,
+                            BlockFlags::NOTIFY_LISTENERS,
                         );
                     } else {
                         place_dead_flower(args.world, args.position);
@@ -175,7 +175,7 @@ pub fn place_grown_flower(world: &Arc<World>, pos: &BlockPos, age: u8) {
     world.set_block_state(
         pos,
         props.to_state_id(&Block::CHORUS_FLOWER),
-        BlockFlags::NOTIFY_ALL,
+        BlockFlags::NOTIFY_LISTENERS,
     );
     world.sync_world_event(WorldEvent::SoundChorusGrow, *pos, 0);
 }
@@ -186,7 +186,7 @@ pub fn place_dead_flower(world: &Arc<World>, pos: &BlockPos) {
     world.set_block_state(
         pos,
         props.to_state_id(&Block::CHORUS_FLOWER),
-        BlockFlags::NOTIFY_ALL,
+        BlockFlags::NOTIFY_LISTENERS,
     );
     world.sync_world_event(WorldEvent::SoundChorusDeath, *pos, 0);
 }

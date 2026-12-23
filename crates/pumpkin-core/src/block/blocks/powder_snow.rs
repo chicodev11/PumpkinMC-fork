@@ -119,9 +119,14 @@ impl BlockBehaviour for PowderSnowBlock {
             }
         }
 
-        if entity.fire_ticks.load(std::sync::atomic::Ordering::Relaxed) > 0 {
-            let can_destroy = args.entity.get_player().is_some()
-                || args.world.level_info.load().game_rules.mob_griefing;
+        if entity.is_on_fire() {
+            let can_destroy = (args.entity.get_player().is_some()
+                || args.world.level_info.load().game_rules.mob_griefing)
+                && crate::entity::projectile::entity_may_interact(
+                    args.entity,
+                    args.world,
+                    args.position,
+                );
             if can_destroy {
                 let _ = args.world.break_block(
                     args.position,

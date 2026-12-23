@@ -305,7 +305,10 @@ impl ItemBehaviour for SpawnEggItem {
             if hit_block != &Block::WATER && hit_block != &Block::LAVA {
                 return;
             }
-            if is_disallowed_in_peaceful(entity_type, &world) {
+            if !world.may_interact(player, &hit_pos)
+                || !player.may_use_item_at(&hit_pos, hit.direction, &stack)
+                || is_disallowed_in_peaceful(entity_type, &world)
+            {
                 return;
             }
 
@@ -365,7 +368,7 @@ impl ItemBehaviour for SpawnEggItem {
                 {
                     spawner.set_entity_type(entity_type);
                     world.update_block_entity(&block_entity);
-                    world.emit_game_event(GameEvent::BlockChange.name(), location.to_f64());
+                    world.emit_block_game_event(Some(player), GameEvent::BlockChange, &location);
                     item.decrement_unless_creative(player.gamemode.load(), 1);
                     return BlockActionResult::Success;
                 }
@@ -375,7 +378,7 @@ impl ItemBehaviour for SpawnEggItem {
                 {
                     trial_spawner.set_entity_type(entity_type, &world);
                     world.update_block_entity(&block_entity);
-                    world.emit_game_event(GameEvent::BlockChange.name(), location.to_f64());
+                    world.emit_block_game_event(Some(player), GameEvent::BlockChange, &location);
                     item.decrement_unless_creative(player.gamemode.load(), 1);
                     return BlockActionResult::Success;
                 }
@@ -419,7 +422,7 @@ impl ItemBehaviour for SpawnEggItem {
                 world.get_player_by_uuid(player.gameprofile.id),
             ) {
                 item.decrement_unless_creative(player.gamemode.load(), 1);
-                world.emit_game_event(GameEvent::EntityPlace.name(), spawn_block_pos.to_f64());
+                world.emit_block_game_event(Some(player), GameEvent::EntityPlace, &spawn_block_pos);
             }
             BlockActionResult::Success
         } else {

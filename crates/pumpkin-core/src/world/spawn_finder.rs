@@ -79,6 +79,18 @@ pub async fn find_player_spawn(world: &World, suggestion: BlockPos) -> Vector3<f
     fixup_spawn_height(world, suggestion)
 }
 
+/// Vanilla `Entity.adjustSpawnLocation`: on top of the column at the world spawn.
+pub async fn entity_spawn_position(world: &World, spawn: BlockPos) -> Vector3<f64> {
+    load_chunk(world, spawn.0.x, spawn.0.z).await;
+    let y = height(
+        world,
+        ChunkHeightmapType::MotionBlockingNoLeaves,
+        spawn.0.x,
+        spawn.0.z,
+    );
+    bottom_center(BlockPos::new(spawn.0.x, y, spawn.0.z))
+}
+
 async fn load_chunk(world: &World, x: i32, z: i32) {
     world
         .level

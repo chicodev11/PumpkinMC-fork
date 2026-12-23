@@ -119,7 +119,7 @@ impl LecternController for LecternPageController {
         if let Some(entity) = self.entity() {
             entity.page.store(0, Ordering::Relaxed);
         }
-        LecternBlock::set_has_book(&self.world, &self.position, false);
+        LecternBlock::set_has_book(&self.world, &self.position, false, None);
     }
 }
 
@@ -158,7 +158,7 @@ impl LecternBlock {
     /// The lectern strongly powers the block below it, so its neighbors need
     /// updating whenever the power or book state changes.
     fn update_neighbors_below(world: &Arc<World>, position: &BlockPos) {
-        world.update_neighbors(&position.down(), None);
+        world.update_neighbors_at(&position.down(), &Block::LECTERN, None);
     }
 
     /// Emits the vanilla page-turn redstone pulse: powered for two game ticks.
@@ -181,7 +181,12 @@ impl LecternBlock {
     }
 
     /// Sets `has_book`, dropping any pending pulse like vanilla `resetBookState`.
-    pub(crate) fn set_has_book(world: &Arc<World>, position: &BlockPos, has_book: bool) {
+    pub(crate) fn set_has_book(
+        world: &Arc<World>,
+        position: &BlockPos,
+        has_book: bool,
+        source: Option<&dyn crate::entity::EntityBase>,
+    ) {
         let (block, state_id) = world.get_block_and_state_id(position);
         if block != &Block::LECTERN {
             return;
@@ -190,7 +195,7 @@ impl LecternBlock {
         props.powered = false;
         props.has_book = has_book;
         world.set_block_state(position, props.to_state_id(block), BlockFlags::NOTIFY_ALL);
-        world.emit_game_event(GameEvent::BlockChange.name(), position.to_centered_f64());
+        world.emit_block_game_event(source, GameEvent::BlockChange, position);
         Self::update_neighbors_below(world, position);
     }
 }
@@ -209,6 +214,17 @@ impl BlockBehaviour for LecternBlock {
             .entity
             .get_horizontal_facing()
             .opposite();
+        // A copied lectern that already holds a book, placed by an operator
+        props.has_book = args.player.can_use_game_master_blocks()
+            && args
+                .player
+                .inventory()
+                .get_stack_in_hand(
+                    pumpkin_util::Hand::from_packet_id(args.use_item_on.hand.0)
+                        .unwrap_or(pumpkin_util::Hand::Right),
+                )
+                .get_data_component::<pumpkin_data::data_component_impl::BlockEntityDataImpl>()
+                .is_some_and(|data| data.nbt.get("Book").is_some());
         props.to_state_id(args.block)
     }
 
@@ -263,6 +279,16 @@ impl BlockBehaviour for LecternBlock {
     fn use_with_item(&self, args: UseWithItemArgs<'_>) -> BlockActionResult {
         let item_stack = &mut *args.item_stack;
         if !item_stack.item.has_tag(&tag::Item::MINECRAFT_LECTERN_BOOKS) {
+            let props =
+                LecternLikeProperties::from_state_id(args.world.get_block_state(args.position).id);
+            // An empty main hand does nothing to a lectern without a book.
+            if !props.has_book
+                && item_stack.is_empty()
+                && args.equipment_slot
+                    == &pumpkin_data::data_component_impl::EquipmentSlot::MAIN_HAND
+            {
+                return BlockActionResult::Pass;
+            }
             return BlockActionResult::PassToDefaultBlockAction;
         }
 
@@ -314,7 +340,7 @@ impl BlockBehaviour for LecternBlock {
         }
         lectern.set_stack(0, book);
 
-        Self::set_has_book(args.world, args.position, true);
+        Self::set_has_book(args.world, args.position, true, Some(args.player.as_ref()));
         args.world
             .play_block_sound(Sound::ItemBookPut, SoundCategory::Blocks, *args.position);
 

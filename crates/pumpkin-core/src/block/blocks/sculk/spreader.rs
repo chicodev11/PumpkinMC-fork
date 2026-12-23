@@ -1,10 +1,10 @@
 //! Vanilla `SculkSpreader`, `SculkBehaviour`, and the charge handling of `SculkBlock` and
 //! `SculkVeinBlock`: experience from deaths near a catalyst turns into creeping sculk.
 
+use super::multiface_spreader::is_water_source;
 use std::sync::Arc;
 
 use pumpkin_data::block_properties::{GlowLichenLikeProperties, SculkShriekerLikeProperties};
-use pumpkin_data::fluid::Fluid;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::world::WorldEvent;
@@ -67,8 +67,8 @@ impl ChargeCursor {
         Self {
             pos,
             charge,
-            update_delay: 1,
-            decay_delay: 0,
+            update_delay: 0,
+            decay_delay: 1,
             facings: None,
         }
     }
@@ -86,9 +86,9 @@ impl ChargeCursor {
         });
         Some(Self {
             pos: BlockPos::new(pos[0], pos[1], pos[2]),
-            charge: nbt.get_int("charge")?.clamp(0, MAX_CHARGE),
+            charge: nbt.get_int("charge").unwrap_or(0).clamp(0, MAX_CHARGE),
             update_delay: nbt.get_int("update_delay").unwrap_or(1).max(0),
-            decay_delay: nbt.get_int("decay_delay").unwrap_or(1).clamp(0, 2),
+            decay_delay: nbt.get_int("decay_delay").unwrap_or(1).clamp(0, 1),
             facings,
         })
     }
@@ -338,12 +338,7 @@ impl Behaviour {
             }
             (Self::Default, Some(faces)) if !faces.is_empty() => {
                 let block_state = world.get_block_state(pos);
-                (block_state.is_air()
-                    || world
-                        .get_fluid_and_fluid_state(pos)
-                        .0
-                        .matches_type(&Fluid::WATER))
-                    && regrow(world, pos, faces)
+                (block_state.is_air() || is_water_source(world, pos)) && regrow(world, pos, faces)
             }
             _ => VEIN_SPREADER.spread_all(world, pos, state) > 0,
         }
@@ -425,7 +420,19 @@ fn attempt_place_sculk(world: &Arc<World>, pos: &BlockPos, rng: &mut impl Rng) -
             continue;
         }
         let sculk = Block::SCULK.default_state.id;
+        let previous_height = world
+            .get_block_state(&target)
+            .get_block_collision_shapes()
+            .map(|shape| shape.max.y)
+            .fold(0.0, f64::max);
         world.set_block_state(&target, sculk, BlockFlags::NOTIFY_ALL);
+        // `Block.pushEntitiesUp`: soul sand and mud are lower than sculk.
+        crate::block::blocks::farmland::push_entities_up_slice(
+            world,
+            &target,
+            previous_height,
+            1.0,
+        );
         world.play_block_sound(Sound::BlockSculkSpread, SoundCategory::Blocks, target);
         VEIN_SPREADER.spread_all(world, &target, sculk);
         let opposite = direction.opposite();
@@ -519,11 +526,7 @@ fn random_growth_state(world: &World, pos: &BlockPos, rng: &mut impl Rng) -> Blo
 fn can_place_growth(world: &World, pos: &BlockPos) -> bool {
     let above = pos.up();
     let above_state = world.get_block_state(&above);
-    let water_above = world.get_block(&above) == &Block::WATER
-        && world
-            .get_fluid_and_fluid_state(&above)
-            .0
-            .matches_type(&Fluid::WATER);
+    let water_above = world.get_block(&above) == &Block::WATER && is_water_source(world, &above);
     if !above_state.is_air() && !water_above {
         return false;
     }
@@ -533,7 +536,7 @@ fn can_place_growth(world: &World, pos: &BlockPos) -> bool {
         pos.offset(Vector3::new(4, 2, 4)),
     ) {
         let block = world.get_block(&pos);
-        if block == &Block::SCULK_SENSOR || block == &Block::SCULK_SHRIEKER {
+        if block.has_tag(&tag::Block::MINECRAFT_SCULK_GROWTH_INHIBITORS) {
             growths += 1;
         }
         if growths > 2 {

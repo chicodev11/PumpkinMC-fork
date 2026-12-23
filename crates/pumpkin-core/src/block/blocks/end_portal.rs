@@ -19,6 +19,23 @@ impl BlockBehaviour for EndPortalBlock {
     }
 
     fn on_entity_collision(&self, args: OnEntityCollisionArgs<'_>) {
+        // Vanilla `EndPortalBlock.entityInside`: the first way out of the End rolls the credits.
+        if args.world.dimension.minecraft_name == Dimension::THE_END.minecraft_name
+            && args.entity.can_use_portal()
+            && args.entity.get_player().is_some_and(|player| {
+                player.client.java().is_some()
+                    && !player
+                        .seen_credits
+                        .load(std::sync::atomic::Ordering::Relaxed)
+            })
+            && let Some(player) = args
+                .world
+                .get_player_by_id(args.entity.get_entity().entity_id)
+        {
+            player.show_end_credits();
+            return;
+        }
+
         let target_world =
             if args.world.dimension.minecraft_name == Dimension::THE_END.minecraft_name {
                 args.server.get_world_from_dimension(&Dimension::OVERWORLD)

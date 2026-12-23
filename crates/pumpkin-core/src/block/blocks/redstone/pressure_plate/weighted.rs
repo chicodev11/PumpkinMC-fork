@@ -1,4 +1,3 @@
-use pumpkin_data::sound::Sound;
 use pumpkin_data::{Block, BlockDirection, BlockId, BlockState, BlockStateId};
 use pumpkin_util::math::position::BlockPos;
 
@@ -49,7 +48,7 @@ impl BlockBehaviour for WeightedPressurePlateBlock {
         let output = self.get_redstone_output(args.block, state.id);
         if output > 0 {
             let (block, state) = args.world.get_block_and_state(args.position);
-            Self.update_plate_state(args.world, args.position, block, state, output);
+            Self.update_plate_state(None, args.world, args.position, block, state, output);
         }
     }
 
@@ -123,13 +122,6 @@ impl PressurePlate for WeightedPressurePlateBlock {
         let mut props = PressurePlateProps::from_state_id(state.id);
         props.power = output;
         props.to_state_id(block)
-    }
-
-    fn click_sounds(&self, _block: &Block) -> (Sound, Sound) {
-        (
-            Sound::BlockMetalPressurePlateClickOn,
-            Sound::BlockMetalPressurePlateClickOff,
-        )
     }
 
     fn tick_rate(&self) -> u8 {

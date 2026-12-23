@@ -9,6 +9,18 @@ impl JavaClient {
         match client_status.action_id.0 {
             SClientCommand::PERFORM_RESPAWN => {
                 // Perform respawn
+                if player.won_game.swap(false, Ordering::Relaxed) {
+                    // Back from the end credits, with everything the player had.
+                    let player = player.clone();
+                    let Some(server) = player.world().server.upgrade() else {
+                        return;
+                    };
+                    server.spawn_task(async move {
+                        player.world().clone().respawn_player(&player, true).await;
+                        player.send_abilities_update();
+                    });
+                    return;
+                }
                 if player.living_entity.health.load() > 0.0 {
                     return;
                 }

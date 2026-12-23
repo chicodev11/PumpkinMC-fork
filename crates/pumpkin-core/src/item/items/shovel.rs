@@ -56,13 +56,13 @@ impl ItemBehaviour for ShovelItem {
             }
 
             world.set_block_state(&location, result.new_state_id, BlockFlags::NOTIFY_ALL);
-            world.emit_game_event(GameEvent::BlockChange.name(), location.to_f64());
+            world.emit_block_game_event(Some(player), GameEvent::BlockChange, &location);
             damage = result.entry.item_damage_per_use;
             changed = true;
         }
 
         if changed && player.gamemode.load() != GameMode::Creative {
-            let _ = item.damage_item(i32::from(damage));
+            let _ = player.damage_item_stack(item, i32::from(damage));
         }
 
         if changed {

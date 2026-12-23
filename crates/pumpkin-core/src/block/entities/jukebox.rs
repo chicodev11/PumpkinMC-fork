@@ -6,7 +6,6 @@ use pumpkin_data::data_component_impl::JukeboxPlayableImpl;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::tag::Taggable;
 use pumpkin_nbt::compound::NbtCompound;
-use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::math::position::BlockPos;
 use rand::RngExt;
 
@@ -169,20 +168,6 @@ impl BlockEntity for JukeboxBlockEntity {
 
     fn is_dirty(&self) -> bool {
         self.dirty.load(Ordering::Relaxed)
-    }
-
-    fn chunk_data_nbt(&self) -> Option<NbtCompound> {
-        let mut nbt = NbtCompound::new();
-        if let Ok(record) = self.record_stack.try_lock()
-            && let Some(record_nbt) = record.to_nbt()
-        {
-            nbt.put("RecordItem", NbtTag::Compound(record_nbt));
-        }
-        nbt.put_long(
-            "ticks_since_song_started",
-            self.ticks_since_song_started.load(Ordering::Relaxed) as i64,
-        );
-        Some(nbt)
     }
 
     fn bedrock_block_actor_data(
@@ -410,7 +395,7 @@ impl JukeboxBlockEntity {
                 world.set_block_state(
                     &self.position,
                     state_id,
-                    pumpkin_world::world::BlockFlags::NOTIFY_ALL,
+                    pumpkin_world::world::BlockFlags::NOTIFY_LISTENERS,
                 );
                 // 26.4: a disc swapped in by a playlist is not a block change.
                 if !inserted || !Self::is_in_playlist_mode(&world, &self.position) {
@@ -429,11 +414,6 @@ impl JukeboxBlockEntity {
                     world.update_neighbors(&self.position, None);
                 } else {
                     self.stop_playing();
-                    world.sync_world_event(
-                        pumpkin_data::world::WorldEvent::SoundStopJukeboxSong,
-                        self.position,
-                        0,
-                    );
                 }
             }
         } else if inserted && let Some(song) = playable_song {
@@ -479,9 +459,6 @@ impl JukeboxBlockEntity {
 }
 
 /// Implements single-slot inventory for jukebox (matches vanilla's `SingleStackInventory`)
-// Vanilla `splitTheItem` is `setTheItem(EMPTY)` (`HAS_RECORD`, then the song stops); `remove_stack`
-// stops first, and `update_stack` only syncs when emptiness flips. Same state at the end of the call
-// (the jukebox redstone-compare scenarios match vanilla).
 impl Inventory for JukeboxBlockEntity {
     /// Vanilla `JukeboxBlockEntity.canPlaceItem`: a playable disc into an empty jukebox.
     fn is_valid_slot_for(&self, slot: usize, stack: &ItemStack) -> bool {
@@ -515,41 +492,17 @@ impl Inventory for JukeboxBlockEntity {
     }
 
     fn remove_stack(&self, _slot: usize) -> ItemStack {
+        // Vanilla `splitTheItem`: `setTheItem(EMPTY)`.
         let _transition = self.lock_record_transition();
-        self.stop_playing();
-        let taken = {
-            let mut record = self
+        let taken = std::mem::replace(
+            &mut *self
                 .record_stack
                 .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let taken = record.clone();
-            *record = ItemStack::EMPTY.clone();
-            taken
-        };
-        if !taken.is_empty()
-            && let Some(world) = self.world.get().and_then(Weak::upgrade)
-        {
-            let (block, state) = world.get_block_and_state(&self.position);
-            if block == &pumpkin_data::Block::JUKEBOX {
-                let mut props =
-                    pumpkin_data::block_properties::JukeboxLikeProperties::from_state_id(state.id);
-                props.has_record = false;
-                let state_id = props.to_state_id(block);
-                world.set_block_state(
-                    &self.position,
-                    state_id,
-                    pumpkin_world::world::BlockFlags::NOTIFY_ALL,
-                );
-                world.sync_world_event(
-                    pumpkin_data::world::WorldEvent::SoundStopJukeboxSong,
-                    self.position,
-                    0,
-                );
-                world.emit_game_event(
-                    pumpkin_data::game_event::GameEvent::BlockChange.name(),
-                    self.position.to_centered_f64(),
-                );
-            }
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+            ItemStack::EMPTY.clone(),
+        );
+        if !taken.is_empty() {
+            self.sync_record_state(ItemStack::EMPTY);
         }
         self.mark_dirty();
         taken
@@ -587,10 +540,6 @@ impl Inventory for JukeboxBlockEntity {
             (updated, changed, record.clone())
         };
         if inserted_or_removed {
-            // Taking the record out stops the song, like `remove_stack`.
-            if record.is_empty() {
-                self.stop_playing();
-            }
             self.sync_record_state(&record);
         }
         updated
@@ -717,10 +666,11 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         let folder = tempfile::tempdir()?;
         let world = world(&folder);
-        world.level.loaded_chunks.insert(
-            Vector2::new(0, 0),
-            pumpkin_world::chunk::ChunkData::empty_sync(0, 0),
-        );
+        let chunk = pumpkin_world::chunk::ChunkData::empty_sync(0, 0);
+        chunk
+            .section
+            .set_block_absolute_y(0, 64, 0, pumpkin_data::Block::JUKEBOX.default_state.id);
+        world.level.loaded_chunks.insert(Vector2::new(0, 0), chunk);
         let allay = AllayEntity::new(Entity::new(
             world.clone(),
             Vector3::new(1.5, 64.0, 0.5),
@@ -728,6 +678,7 @@ mod tests {
         ));
         world.add_entity_silent(allay.clone());
         let jukebox = JukeboxBlockEntity::new(BlockPos::new(0, 64, 0));
+        jukebox.set_stack(0, ItemStack::new(1, &Item::MUSIC_DISC_CAT));
         jukebox.start_playing(100);
         jukebox.tick(&world);
         assert!(allay.is_dancing());

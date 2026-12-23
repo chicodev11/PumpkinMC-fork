@@ -9,7 +9,7 @@ use crate::block::blocks::beehive::BeehiveBlock;
 use crate::block::blocks::bonemealable_feature_placer::BonemealableFeaturePlacerBlock;
 use crate::block::blocks::brewing_stand::BrewingStandBlock;
 use crate::block::blocks::brushable_block::BrushableBlock;
-use crate::block::blocks::bubble_column::BubbleColumnBlock;
+use crate::block::blocks::bubble_column::{BubbleColumnBlock, LiquidBlock};
 use crate::block::blocks::cake::CakeBlock;
 use crate::block::blocks::campfire::CampfireBlock;
 use crate::block::blocks::candle_cakes::CandleCakeBlock;
@@ -430,6 +430,7 @@ pub fn default_registry() -> Arc<BlockRegistry> {
     manager.register(RootedDirtBlock);
     manager.register(NyliumBlock);
     manager.register(BubbleColumnBlock);
+    manager.register(LiquidBlock);
     manager.register(NetherrackBlock);
 
     manager.register(FallingBlock);
@@ -556,6 +557,17 @@ fn with_fallback_state(
 }
 
 /// [`can_replace_with_other_block`], asking a custom block's `can-be-replaced` callback first.
+/// The water a placed block replaces; seagrass and bubble columns hold a source too.
+fn replaced_water(block: &Block, state: &BlockState) -> Option<BlockIsReplacing> {
+    if block == &Block::WATER {
+        let props = pumpkin_data::block_properties::WaterLikeProperties::from_state_id(state.id);
+        return Some(BlockIsReplacing::Water(props.level));
+    }
+    let (fluid, fluid_state) = pumpkin_data::fluid::Fluid::fluid_state_of(state.id);
+    (fluid.matches_type(&pumpkin_data::fluid::Fluid::WATER) && fluid_state.is_source)
+        .then_some(BlockIsReplacing::Water(0))
+}
+
 fn can_be_replaced_by_item(
     world: &World,
     block: &Block,
@@ -696,13 +708,10 @@ impl BlockRegistry {
             player,
             use_item_on,
         ) {
-            if clicked_block == &Block::WATER {
-                use pumpkin_data::block_properties::WaterLikeProperties;
-                let water_props = WaterLikeProperties::from_state_id(clicked_block_state.id);
-                Some(BlockIsReplacing::Water(water_props.level))
-            } else {
-                Some(BlockIsReplacing::Other)
-            }
+            Some(
+                replaced_water(clicked_block, clicked_block_state)
+                    .unwrap_or(BlockIsReplacing::Other),
+            )
         } else {
             None
         };
@@ -735,13 +744,8 @@ impl BlockRegistry {
                 use_item_on,
             )
             .then(|| {
-                if previous_block == &Block::WATER {
-                    use pumpkin_data::block_properties::WaterLikeProperties;
-                    let water_props = WaterLikeProperties::from_state_id(previous_block_state.id);
-                    BlockIsReplacing::Water(water_props.level)
-                } else {
-                    BlockIsReplacing::None
-                }
+                replaced_water(previous_block, previous_block_state)
+                    .unwrap_or(BlockIsReplacing::None)
             })
         };
 
@@ -1051,7 +1055,18 @@ impl BlockRegistry {
                     .nbt
                     .get_string("id")
                     .is_none_or(|id| id.strip_prefix("minecraft:").unwrap_or(id) == expected_id);
-                if id_matches {
+                // Vanilla `BlockEntityTypes.OP_ONLY_CUSTOM_DATA`: only operators in creative may
+                // give these their data.
+                let op_only = matches!(
+                    expected_id,
+                    "command_block"
+                        | "lectern"
+                        | "sign"
+                        | "hanging_sign"
+                        | "mob_spawner"
+                        | "trial_spawner"
+                );
+                if id_matches && (!op_only || player.can_use_game_master_blocks()) {
                     let mut nbt = pumpkin_nbt::compound::NbtCompound::new();
                     existing_be.write_internal(&mut nbt);
                     for (k, v) in &block_entity_data.nbt.child_tags {
@@ -1069,6 +1084,7 @@ impl BlockRegistry {
             }
         }
 
+        // Vanilla `BlockItem.place` sends this event last; the state is the placed one.
         self.player_placed(
             &world,
             placed_block,
@@ -1076,12 +1092,18 @@ impl BlockRegistry {
             &final_block_pos,
             face,
             player,
+            held_stack.as_ref(),
         );
 
         player.trigger_advancement(
             crate::entity::player::advancement::trigger::AdvancementTrigger::PlacedBlock {
                 block_id: placed_block.registry_name(),
             },
+        );
+        world.emit_block_game_event(
+            Some(player.as_ref()),
+            pumpkin_data::game_event::GameEvent::BlockPlace,
+            &final_block_pos,
         );
 
         Ok(Some((final_block_pos, new_state)))
@@ -1484,6 +1506,7 @@ impl BlockRegistry {
         block.default_state.id
     }
 
+    #[expect(clippy::too_many_arguments)]
     pub fn player_placed(
         &self,
         world: &Arc<World>,
@@ -1492,6 +1515,7 @@ impl BlockRegistry {
         position: &BlockPos,
         direction: BlockDirection,
         player: &Player,
+        item_stack: Option<&ItemStack>,
     ) {
         let pumpkin_block = self.get_pumpkin_block(block.id);
         if let Some(pumpkin_block) = pumpkin_block {
@@ -1502,6 +1526,7 @@ impl BlockRegistry {
                 position,
                 direction,
                 player,
+                item_stack,
             });
         }
     }

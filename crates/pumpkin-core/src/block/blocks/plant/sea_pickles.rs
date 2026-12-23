@@ -136,6 +136,12 @@ impl BlockBehaviour for SeaPickleBlock {
 
 impl PlantBlockBase for SeaPickleBlock {
     fn can_plant_on_top(&self, block_accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
-        block_accessor.is_face_sturdy_center(pos, BlockDirection::Up)
+        // Vanilla `mayPlaceOn`: anything of the collision shape reaching the top will do, so
+        // stairs and fences hold a pickle too.
+        block_accessor
+            .get_block_state(pos)
+            .get_block_collision_shapes()
+            .any(|shape| shape.min.y < 0.999_999_9 && shape.max.y >= 0.999_999_9)
+            || block_accessor.is_face_sturdy(pos, BlockDirection::Up)
     }
 }

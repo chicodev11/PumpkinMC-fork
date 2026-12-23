@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use pumpkin_data::game_event::GameEvent;
-use pumpkin_data::sound::{Sound, SoundCategory};
+use pumpkin_data::sound::SoundCategory;
 use pumpkin_data::{Block, BlockDirection, BlockState, BlockStateId};
 use pumpkin_util::math::{boundingbox::BoundingBox, position::BlockPos};
 use pumpkin_world::{
@@ -10,7 +10,8 @@ use pumpkin_world::{
 };
 
 use crate::{
-    block::{OnEntityCollisionArgs, OnStateReplacedArgs},
+    block::{OnEntityCollisionArgs, OnStateReplacedArgs, blocks::block_set_type::BlockSetType},
+    entity::EntityBase,
     world::World,
 };
 
@@ -37,19 +38,29 @@ pub(crate) trait PressurePlate {
         }
         let output = self.get_redstone_output(args.block, args.state.id);
         if output == 0 {
-            self.update_plate_state(args.world, args.position, args.block, args.state, output);
+            self.update_plate_state(
+                Some(args.entity),
+                args.world,
+                args.position,
+                args.block,
+                args.state,
+                output,
+            );
         }
     }
 
     fn on_state_replaced_pp(&self, args: OnStateReplacedArgs<'_>) {
         if !args.moved && self.get_redstone_output(args.block, args.old_state_id) > 0 {
-            args.world.update_neighbors(args.position, None);
-            args.world.update_neighbors(&args.position.down(), None);
+            args.world
+                .update_neighbors_at(args.position, args.block, None);
+            args.world
+                .update_neighbors_at(&args.position.down(), args.block, None);
         }
     }
 
     fn update_plate_state(
         &self,
+        source: Option<&dyn EntityBase>,
         world: &Arc<World>,
         pos: &BlockPos,
         block: &Block,
@@ -77,19 +88,19 @@ pub(crate) trait PressurePlate {
             };
             let state = self.set_redstone_output(block, state, next_output);
             world.set_block_state(pos, state, BlockFlags::NOTIFY_LISTENERS);
-            world.update_neighbors(pos, None);
-            world.update_neighbors(&pos.down(), None);
+            world.update_neighbors_at(pos, block, None);
+            world.update_neighbors_at(&pos.down(), block, None);
 
             let was_pressed = output > 0;
             let is_pressed = next_output > 0;
             if !is_pressed && was_pressed {
-                let (_, click_off) = self.click_sounds(block);
-                world.play_block_sound(click_off, SoundCategory::Blocks, *pos);
-                world.emit_game_event(GameEvent::BlockDeactivate.name(), pos.to_centered_f64());
+                let sound = BlockSetType::of(block).pressure_plate_sound(false);
+                world.play_block_sound(sound, SoundCategory::Blocks, *pos);
+                world.emit_block_game_event(source, GameEvent::BlockDeactivate, pos);
             } else if is_pressed && !was_pressed {
-                let (click_on, _) = self.click_sounds(block);
-                world.play_block_sound(click_on, SoundCategory::Blocks, *pos);
-                world.emit_game_event(GameEvent::BlockActivate.name(), pos.to_centered_f64());
+                let sound = BlockSetType::of(block).pressure_plate_sound(true);
+                world.play_block_sound(sound, SoundCategory::Blocks, *pos);
+                world.emit_block_game_event(source, GameEvent::BlockActivate, pos);
             }
         }
         if has_output {
@@ -99,7 +110,7 @@ pub(crate) trait PressurePlate {
 
     fn can_pressure_plate_place_at(world: &dyn BlockAccessor, block_pos: &BlockPos) -> bool {
         let down_pos = block_pos.down();
-        world.is_face_sturdy(&down_pos, BlockDirection::Up)
+        crate::block::can_support_rigid_block(world, &down_pos)
             || crate::block::can_support_center(world, &down_pos, BlockDirection::Up)
     }
 
@@ -108,8 +119,6 @@ pub(crate) trait PressurePlate {
     fn set_redstone_output(&self, block: &Block, state: &BlockState, output: u8) -> BlockStateId;
 
     fn calculate_redstone_output(&self, world: &World, block: &Block, pos: &BlockPos) -> u8;
-
-    fn click_sounds(&self, block: &Block) -> (Sound, Sound);
 
     fn tick_rate(&self) -> u8 {
         20

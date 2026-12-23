@@ -43,7 +43,7 @@ pub trait RedstoneGateBlock<T: Send + Sync + BlockProperties + RedstoneGateBlock
         pos: BlockPos,
         _state: &BlockState,
     ) -> bool {
-        world.is_face_sturdy(&pos, BlockDirection::Up)
+        crate::block::can_support_rigid_block(world, &pos)
     }
 
     fn get_weak_redstone_power(&self, args: GetRedstonePowerArgs<'_>) -> u8
@@ -85,6 +85,13 @@ pub trait RedstoneGateBlock<T: Send + Sync + BlockProperties + RedstoneGateBlock
         // neighbour with source `this` (the diode, not the block that poked).
         args.world
             .break_block(args.position, None, BlockFlags::NOTIFY_ALL);
+        for direction in BlockDirection::all() {
+            args.world.update_neighbors_at(
+                &args.position.offset(direction.to_offset()),
+                args.block,
+                None,
+            );
+        }
     }
 
     fn update_powered(&self, world: &World, pos: BlockPos, state: &BlockState, block: &Block);
@@ -132,7 +139,7 @@ pub trait RedstoneGateBlock<T: Send + Sync + BlockProperties + RedstoneGateBlock
         let facing = props.get_facing();
         let front_pos = pos.offset(facing.opposite().to_offset());
         world.update_neighbor(&front_pos, block);
-        world.update_neighbors(&front_pos, Some(facing.to_block_direction()));
+        world.update_neighbors_at(&front_pos, block, Some(facing.to_block_direction()));
     }
 
     fn on_place(&self, player: &Player, block: &Block) -> BlockStateId {

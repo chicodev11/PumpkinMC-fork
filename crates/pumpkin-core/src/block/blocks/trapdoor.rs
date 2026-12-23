@@ -1,3 +1,4 @@
+use crate::block::blocks::block_set_type::BlockSetType;
 use crate::block::blocks::redstone::block_receives_redstone_power;
 use crate::block::registry::BlockActionResult;
 use crate::block::{
@@ -10,9 +11,7 @@ use crate::world::World;
 use pumpkin_data::BlockDirection;
 use pumpkin_data::block_properties::Half;
 use pumpkin_data::fluid::Fluid;
-use pumpkin_data::sound::{Sound, SoundCategory};
-use pumpkin_data::tag::Taggable;
-use pumpkin_data::{Block, BlockState, BlockStateId, tag};
+use pumpkin_data::{Block, BlockState, BlockStateId};
 use pumpkin_macros::pumpkin_block_from_tag;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::tick::TickPriority;
@@ -21,52 +20,49 @@ use std::sync::Arc;
 
 type TrapDoorProperties = pumpkin_data::block_properties::OakTrapdoorLikeProperties;
 
-fn toggle_trapdoor(player: &Player, world: &Arc<World>, block_pos: &BlockPos) {
+/// Vanilla `TrapDoorBlock.toggle`; `player` does not hear the sound their client predicted.
+fn toggle_trapdoor(player: Option<&Player>, world: &Arc<World>, block_pos: &BlockPos) {
     let (block, block_state) = world.get_block_and_state_id(block_pos);
     let mut trapdoor_props = TrapDoorProperties::from_state_id(block_state);
     trapdoor_props.open = !trapdoor_props.open;
-
-    world.play_block_sound_expect(
-        player,
-        get_sound(block, trapdoor_props.open),
-        SoundCategory::Blocks,
-        *block_pos,
-    );
-
-    let game_event = if trapdoor_props.open {
-        pumpkin_data::game_event::GameEvent::BlockOpen
-    } else {
-        pumpkin_data::game_event::GameEvent::BlockClose
-    };
-    world.emit_game_event(game_event.name(), block_pos.to_centered_f64());
-
     world.set_block_state(
         block_pos,
         trapdoor_props.to_state_id(block),
         BlockFlags::NOTIFY_LISTENERS,
     );
-}
-
-fn can_open_trapdoor(block: &Block) -> bool {
-    block != &Block::IRON_TRAPDOOR
-}
-
-fn get_sound(block: &Block, open: bool) -> Sound {
-    if open {
-        if block.has_tag(&tag::Block::MINECRAFT_WOODEN_TRAPDOORS) {
-            Sound::BlockWoodenTrapdoorOpen
-        } else if block == &Block::IRON_TRAPDOOR {
-            Sound::BlockIronTrapdoorOpen
-        } else {
-            Sound::BlockCopperTrapdoorOpen
-        }
-    } else if block.has_tag(&tag::Block::MINECRAFT_WOODEN_TRAPDOORS) {
-        Sound::BlockWoodenTrapdoorClose
-    } else if block == &Block::IRON_TRAPDOOR {
-        Sound::BlockIronTrapdoorClose
-    } else {
-        Sound::BlockCopperTrapdoorClose
+    if trapdoor_props.waterlogged {
+        schedule_water_tick(world, block_pos);
     }
+    play_sound(player, world, block, block_pos, trapdoor_props.open);
+}
+
+/// Vanilla `TrapDoorBlock.playSound`.
+fn play_sound(
+    player: Option<&Player>,
+    world: &World,
+    block: &Block,
+    block_pos: &BlockPos,
+    open: bool,
+) {
+    world.play_open_close_sound(
+        player,
+        BlockSetType::of(block).trapdoor_sound(open),
+        *block_pos,
+    );
+    world.emit_open_close_event(
+        player.map(|player| player as &dyn crate::entity::EntityBase),
+        open,
+        block_pos,
+    );
+}
+
+fn schedule_water_tick(world: &World, block_pos: &BlockPos) {
+    world.schedule_fluid_tick(
+        &Fluid::WATER,
+        *block_pos,
+        Fluid::WATER.flow.tick_delay,
+        TickPriority::Normal,
+    );
 }
 
 #[pumpkin_block_from_tag("minecraft:trapdoors")]
@@ -77,48 +73,21 @@ impl BlockBehaviour for TrapDoorBlock {
     /// flips a trapdoor that opens by hand and is not powered.
     fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
         let (block, state) = args.world.get_block_and_state_id(args.position);
-        if block != args.block || !can_open_trapdoor(block) {
+        if block != args.block || !BlockSetType::of(block).can_open_by_hand() {
             return;
         }
-        let mut props = TrapDoorProperties::from_state_id(state);
-        if props.powered {
-            return;
+        if !TrapDoorProperties::from_state_id(state).powered {
+            toggle_trapdoor(None, args.world, args.position);
         }
-        props.open = !props.open;
-        args.world.set_block_state(
-            args.position,
-            props.to_state_id(block),
-            BlockFlags::NOTIFY_LISTENERS,
-        );
-        if props.waterlogged {
-            args.world.schedule_fluid_tick(
-                &pumpkin_data::fluid::Fluid::WATER,
-                *args.position,
-                pumpkin_data::fluid::Fluid::WATER.flow.tick_delay,
-                pumpkin_world::tick::TickPriority::Normal,
-            );
-        }
-        args.world.play_block_sound(
-            get_sound(block, props.open),
-            SoundCategory::Blocks,
-            *args.position,
-        );
-        let game_event = if props.open {
-            pumpkin_data::game_event::GameEvent::BlockOpen
-        } else {
-            pumpkin_data::game_event::GameEvent::BlockClose
-        };
-        args.world
-            .emit_game_event(game_event.name(), args.position.to_centered_f64());
     }
 
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
         {
-            if !can_open_trapdoor(args.block) {
+            if !BlockSetType::of(args.block).can_open_by_hand() {
                 return BlockActionResult::Pass;
             }
 
-            toggle_trapdoor(args.player, args.world, args.position);
+            toggle_trapdoor(Some(args.player), args.world, args.position);
 
             BlockActionResult::Success
         }
@@ -132,10 +101,7 @@ impl BlockBehaviour for TrapDoorBlock {
 
         // Vanilla TrapDoorBlock.getStateForPlacement. `args.direction` is the clicked face reversed.
         let clicked_face = args.direction.opposite();
-        let replacing_clicked = matches!(
-            args.replacing,
-            crate::block::BlockIsReplacing::Other | crate::block::BlockIsReplacing::Itself(_)
-        );
+        let replacing_clicked = args.replacing_clicked();
         if !replacing_clicked && let Some(facing) = clicked_face.to_horizontal_facing() {
             trapdoor_props.facing = facing;
             trapdoor_props.half = if args.use_item_on.cursor_pos.y > 0.5 {
@@ -178,32 +144,21 @@ impl BlockBehaviour for TrapDoorBlock {
         let block_state = args.world.get_block_state(args.position);
         let mut trapdoor_props = TrapDoorProperties::from_state_id(block_state.id);
         let powered = block_receives_redstone_power(args.world, args.position);
-
-        if powered != trapdoor_props.powered {
-            if powered != trapdoor_props.open {
-                trapdoor_props.open = powered;
-
-                args.world.play_block_sound(
-                    get_sound(args.block, powered),
-                    SoundCategory::Blocks,
-                    *args.position,
-                );
-                let game_event = if powered {
-                    pumpkin_data::game_event::GameEvent::BlockOpen
-                } else {
-                    pumpkin_data::game_event::GameEvent::BlockClose
-                };
-                args.world
-                    .emit_game_event(game_event.name(), args.position.to_centered_f64());
-            }
-
-            trapdoor_props.powered = powered;
-
-            args.world.set_block_state(
-                args.position,
-                trapdoor_props.to_state_id(args.block),
-                BlockFlags::NOTIFY_LISTENERS,
-            );
+        if powered == trapdoor_props.powered {
+            return;
+        }
+        if powered != trapdoor_props.open {
+            trapdoor_props.open = powered;
+            play_sound(None, args.world, args.block, args.position, powered);
+        }
+        trapdoor_props.powered = powered;
+        args.world.set_block_state(
+            args.position,
+            trapdoor_props.to_state_id(args.block),
+            BlockFlags::NOTIFY_LISTENERS,
+        );
+        if trapdoor_props.waterlogged {
+            schedule_water_tick(args.world, args.position);
         }
     }
 

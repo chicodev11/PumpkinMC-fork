@@ -1,7 +1,7 @@
 use std::sync::{Arc, atomic::Ordering};
 
 use pumpkin_data::{
-    Block, BlockDirection, BlockStateId,
+    Block, BlockStateId,
     block_properties::{PotentSulfurLikeProperties, PotentSulfurState},
     fluid::Fluid,
     sound::{Sound, SoundCategory},
@@ -125,12 +125,8 @@ impl BlockBehaviour for PotentSulfurBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        if matches!(args.direction, BlockDirection::Up | BlockDirection::Down) {
-            // The new state's `onPlace` announces an eruption.
-            Self::valid_block_state(args.world, args.position, args.state_id)
-        } else {
-            args.state_id
-        }
+        // The new state's `onPlace` announces an eruption.
+        Self::valid_block_state(args.world, args.position, args.state_id)
     }
 
     fn on_synced_block_event(&self, _args: OnSyncedBlockEventArgs<'_>) -> bool {

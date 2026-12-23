@@ -1,10 +1,11 @@
+use crate::entity::EntityBase;
 use std::sync::{
     Arc,
     atomic::{AtomicI32, Ordering},
 };
 
 use pumpkin_data::{
-    Block, BlockDirection, BlockStateId,
+    Block, BlockStateId,
     block_properties::{PotentSulfurLikeProperties, PotentSulfurState},
     effect::StatusEffect,
     potion::Effect,
@@ -74,12 +75,12 @@ impl BlockEntity for PotentSulfurBlockEntity {
                 Self::tick_wet(world, self.position);
             }
             PotentSulfurState::Dormant => {
-                Self::tick_wet(world, self.position);
                 self.tick_dormant_or_erupting(world, props);
+                Self::tick_wet(world, self.position);
             }
             PotentSulfurState::Erupting => {
-                self.tick_dormant_or_erupting(world, props);
                 Self::tick_erupting(world, self.position);
+                self.tick_dormant_or_erupting(world, props);
             }
             PotentSulfurState::Continuous => {
                 Self::tick_erupting(world, self.position);
@@ -104,8 +105,11 @@ impl PotentSulfurBlockEntity {
     }
 
     fn is_geyser_passable_block(world: &World, pos: &BlockPos) -> bool {
-        !world.is_face_sturdy(pos, BlockDirection::Up)
-            && !world.is_face_sturdy(pos, BlockDirection::Down)
+        world
+            .get_block_state(pos)
+            .get_block_collision_shapes()
+            .next()
+            .is_none()
     }
 
     #[must_use]
@@ -216,19 +220,26 @@ impl PotentSulfurBlockEntity {
         }
         let below_eye_pos = BlockPos::floored(eye_pos.x, eye_pos.y - 1.0, eye_pos.z);
         PotentSulfurBlock::is_water_source_block(world, &below_eye_pos)
+            && world
+                .clip(&pumpkin_world::clip::ClipContext::new(
+                    source_center.sub_raw(0.0, 1.0, 0.0),
+                    eye_pos.sub_raw(0.0, 1.0, 0.0),
+                    pumpkin_world::clip::ClipBlock::Collider,
+                    pumpkin_world::clip::ClipFluid::None,
+                ))
+                .is_miss
     }
 
     fn tick_dormant_or_erupting(&self, world: &Arc<World>, mut props: PotentSulfurLikeProperties) {
         if world.get_world_age() % 20 != 0 {
             return;
         }
+        let Some(source) = Self::find_noxious_gas_source_block(world, self.position) else {
+            return;
+        };
         let mut countdown = self.waiting_countdown.load(Ordering::Relaxed);
         if countdown <= 0 {
-            let water_blocks = Self::find_noxious_gas_source_block(world, self.position)
-                .map_or(ALLOWED_WATER_BLOCKS_ABOVE, |source| {
-                    source.0.y - self.position.0.y - 1
-                })
-                .max(1);
+            let water_blocks = source.0.y - self.position.0.y - 1;
             let seed = world.level.seed.0 ^ (COUNTDOWN_SALT as u64);
             let mut rng = Xoroshiro::from_seed(seed).next_splitter().split_pos(
                 self.position.0.x,
@@ -256,15 +267,21 @@ impl PotentSulfurBlockEntity {
             let new_state_id: BlockStateId = props.to_state_id(&Block::POTENT_SULFUR);
             // `onPlace` announces the eruption.
             world.set_block_state(&self.position, new_state_id, BlockFlags::NOTIFY_ALL);
+            if new_sulfur_state == PotentSulfurState::Dormant {
+                world.emit_block_game_event(
+                    None,
+                    pumpkin_data::game_event::GameEvent::BlockDeactivate,
+                    &self.position,
+                );
+            }
         }
     }
 
     fn tick_erupting(world: &Arc<World>, pos: BlockPos) {
-        let water_blocks = Self::find_noxious_gas_source_block(world, pos)
-            .map_or(ALLOWED_WATER_BLOCKS_ABOVE, |source| {
-                source.0.y - pos.0.y - 1
-            })
-            .max(1);
+        let Some(source) = Self::find_noxious_gas_source_block(world, pos) else {
+            return;
+        };
+        let water_blocks = source.0.y - pos.0.y - 1;
         let max_height = 6 * water_blocks;
         let geyser_force_height = Self::get_unobstructed_block_count(world, pos.up(), max_height);
         if geyser_force_height <= 0 {
@@ -291,19 +308,29 @@ impl PotentSulfurBlockEntity {
         let max_vertical_push =
             f64::from(GEYSER_MAX_VERTICAL_PUSH_FORCE_BASE) + f64::from(water_blocks) * 0.1;
 
+        for player in world.get_players_at_box(&area) {
+            // A player's own client does the launching.
+            if !player.is_spectator() {
+                player
+                    .get_entity()
+                    .check_fall_distance_accumulation(&player.living_entity);
+            }
+        }
         for entity in world.get_entities_at_box(&area) {
             let base = entity.get_entity();
-            if base.is_removed()
-                || entity.is_spectator()
-                || base.has_vehicle()
+            if base.is_removed() || entity.is_spectator() {
+                continue;
+            }
+            if let Some(living) = entity.get_living_entity() {
+                if living.dead.load(Ordering::Relaxed) || living.health.load() <= 0.0 {
+                    continue;
+                }
+                base.check_fall_distance_accumulation(living);
+            }
+            if base.has_vehicle()
                 || base
                     .entity_type
                     .has_tag(&tag::EntityType::MINECRAFT_NOT_AFFECTED_BY_GEYSERS)
-            {
-                continue;
-            }
-            if let Some(living) = entity.get_living_entity()
-                && (living.dead.load(Ordering::Relaxed) || living.health.load() <= 0.0)
             {
                 continue;
             }

@@ -5,7 +5,7 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::tag;
 use pumpkin_data::tag::Taggable;
 use pumpkin_data::{BlockDirection, BlockId, BlockStateId};
-use pumpkin_inventory::{Clearable, Inventory, sync_write_items_to_nbt};
+use pumpkin_inventory::{Clearable, Inventory};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::math::boundingbox::BoundingBox;
@@ -27,6 +27,7 @@ pub struct HopperBlockEntity {
     pub cooldown_time: AtomicI32,
     pub ticked_game_time: AtomicI64,
     pub metadata: super::ContainerMetadata,
+    loot: super::PendingLoot,
 }
 
 #[must_use]
@@ -64,7 +65,9 @@ impl BlockEntity for HopperBlockEntity {
             "TransferCooldown",
             NbtTag::Int(self.cooldown_time.load(Ordering::Relaxed)),
         );
-        self.write_inventory_nbt(nbt, true);
+        if !self.loot.write_nbt(nbt) {
+            self.write_inventory_nbt(nbt, true);
+        }
         self.metadata.write_nbt(nbt);
     }
 
@@ -81,15 +84,18 @@ impl BlockEntity for HopperBlockEntity {
             cooldown_time: AtomicI32::from(nbt.get_int("TransferCooldown").unwrap_or(-1)),
             ticked_game_time: AtomicI64::new(0),
             metadata: super::ContainerMetadata::from_nbt(nbt),
+            loot: super::PendingLoot::from_nbt(nbt),
         };
 
-        pumpkin_inventory::sync_read_items_from_nbt(
-            nbt,
-            hopper
-                .items
-                .get_mut()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        );
+        if hopper.loot.key().is_none() {
+            pumpkin_inventory::sync_read_items_from_nbt(
+                nbt,
+                hopper
+                    .items
+                    .get_mut()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+            );
+        }
 
         hopper
     }
@@ -111,6 +117,15 @@ impl BlockEntity for HopperBlockEntity {
             if let Some(entity) = world.get_block_entity(&self.position)
                 && let Some(hopper) = entity.as_any().downcast_ref::<Self>()
             {
+                // Vanilla reads its own slots through `getItem`, which fills them first.
+                if entity.has_loot_table() {
+                    crate::block::blocks::chests::unpack_chest_loot(
+                        &entity,
+                        world,
+                        &self.position,
+                        None,
+                    );
+                }
                 hopper.try_move_items(properties, world, |hopper| {
                     suck_in_items(
                         world,
@@ -158,18 +173,6 @@ impl BlockEntity for HopperBlockEntity {
         self.dirty.store(false, Ordering::Relaxed);
     }
 
-    fn chunk_data_nbt(&self) -> Option<NbtCompound> {
-        let mut nbt = NbtCompound::new();
-        nbt.put(
-            "TransferCooldown",
-            NbtTag::Int(self.cooldown_time.load(Ordering::Relaxed)),
-        );
-        if let Ok(items) = self.items.try_read() {
-            sync_write_items_to_nbt(items.as_slice(), &mut nbt);
-        }
-        Some(nbt)
-    }
-
     fn bedrock_block_actor_data(
         &self,
         _state_id: pumpkin_data::BlockStateId,
@@ -187,6 +190,7 @@ impl BlockEntity for HopperBlockEntity {
 
     fn apply_item_components(&self, stack: &ItemStack) {
         self.metadata.apply_item_components(stack);
+        self.loot.apply_item_components(stack);
         let mut items = self
             .items
             .write()
@@ -205,6 +209,23 @@ impl BlockEntity for HopperBlockEntity {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         super::collect_container_items_from_slice(&*items, stack);
+    }
+
+    fn unpack_loot_table_with(
+        &self,
+        generate: &mut dyn FnMut(String, i64) -> crate::world::loot::LootRoll,
+    ) {
+        if self.loot.unpack_into(&self.items, generate) {
+            self.mark_dirty();
+        }
+    }
+
+    fn has_loot_table(&self) -> bool {
+        self.loot.key().is_some()
+    }
+
+    fn loot_table_key(&self) -> Option<String> {
+        self.loot.key()
     }
 
     fn get_lock(&self) -> Option<pumpkin_data::data_component_impl::LockImpl> {
@@ -231,6 +252,7 @@ impl HopperBlockEntity {
             cooldown_time: AtomicI32::new(-1),
             ticked_game_time: AtomicI64::new(0),
             metadata: super::ContainerMetadata::default(),
+            loot: super::PendingLoot::default(),
         }
     }
     /// Vanilla `HopperBlockEntity.tryMoveItems`; `suck` is `suckInItems` or, for an item

@@ -20,7 +20,6 @@ use crate::{
         OnScheduledTickArgs, PlacedArgs,
     },
     entity::r#type::from_type,
-    world::World,
 };
 
 const MIN_TADPOLES_SPAWN: u8 = 2;
@@ -29,45 +28,38 @@ const MAX_TADPOLES_SPAWN: u8 = 5;
 const MIN_HATCH_TICK_DELAY: i32 = 3600;
 const MAX_HATCH_TICK_DELAY: i32 = 12000;
 
+/// Vanilla `getRandomTadpolePositionOffset`: clamped, so many tadpoles hatch at the edges.
+fn tadpole_offset() -> f64 {
+    rand::rng()
+        .random::<f64>()
+        .clamp(f64::from(0.2f32), 0.799_999_997_019_767_8)
+}
+
 #[pumpkin_block("minecraft:frogspawn")]
 pub struct FrogspawnBlock;
 
 impl FrogspawnBlock {
+    /// Vanilla `FrogspawnBlock.mayPlaceOn` for the block below `pos`.
     #[must_use]
-    pub fn may_place_on_world(world: &World, pos: &BlockPos) -> bool {
-        Self::supports_frogspawn(world, &pos.down()) && *world.get_fluid(pos) == Fluid::EMPTY
+    pub fn may_place_at(accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
+        Self::supports_frogspawn(accessor, &pos.down())
+            && *Fluid::fluid_state_of(accessor.get_block_state(pos).id).0 == Fluid::EMPTY
     }
 
     /// Vanilla `FrogspawnBlock.supportsFrogSpawn`: a source of a supporting fluid, or a
     /// supporting block.
     #[must_use]
-    pub fn supports_frogspawn(world: &World, pos: &BlockPos) -> bool {
-        let (fluid, fluid_state) = world.get_fluid_and_fluid_state(pos);
+    pub fn supports_frogspawn(accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
+        let (block, state) = accessor.get_block_and_state(pos);
+        let (fluid, fluid_state) = Fluid::fluid_state_of(state.id);
         (fluid_state.is_source && fluid.has_tag(&tag::Fluid::MINECRAFT_SUPPORTS_FROGSPAWN))
-            || world
-                .get_block(pos)
-                .has_tag(&tag::Block::MINECRAFT_SUPPORTS_FROGSPAWN)
-    }
-
-    #[must_use]
-    pub fn may_place_on_accessor(accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
-        let below_pos = pos.down();
-        let (below_block, below_state) = accessor.get_block_and_state(&below_pos);
-        let (here_block, _) = accessor.get_block_and_state(pos);
-        let is_water_source_below =
-            below_block == &Block::WATER && below_state.id == Block::WATER.default_state.id;
-        (is_water_source_below || below_block.has_tag(&tag::Block::MINECRAFT_SUPPORTS_FROGSPAWN))
-            && here_block != &Block::WATER
-            && here_block != &Block::LAVA
+            || block.has_tag(&tag::Block::MINECRAFT_SUPPORTS_FROGSPAWN)
     }
 }
 
 impl BlockBehaviour for FrogspawnBlock {
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
-        args.world.map_or_else(
-            || Self::may_place_on_accessor(args.block_accessor, args.position),
-            |world| Self::may_place_on_world(world, args.position),
-        )
+        Self::may_place_at(args.block_accessor, args.position)
     }
 
     fn placed(&self, args: PlacedArgs<'_>) {
@@ -84,14 +76,14 @@ impl BlockBehaviour for FrogspawnBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        if !Self::may_place_on_world(args.world, args.position) {
+        if !Self::may_place_at(args.world, args.position) {
             return Block::AIR.default_state.id;
         }
         args.state_id
     }
 
     fn on_scheduled_tick(&self, args: OnScheduledTickArgs<'_>) {
-        if !Self::may_place_on_world(args.world, args.position) {
+        if !Self::may_place_at(args.world.as_ref(), args.position) {
             args.world
                 .break_block(args.position, None, BlockFlags::SKIP_DROPS);
             return;
@@ -105,15 +97,15 @@ impl BlockBehaviour for FrogspawnBlock {
         );
         let count = rand::rng().random_range(MIN_TADPOLES_SPAWN..=MAX_TADPOLES_SPAWN);
         for _ in 0..count {
-            let x_offset = rand::rng().random_range(0.2..0.8);
-            let z_offset = rand::rng().random_range(0.2..0.8);
+            let x_offset = tadpole_offset();
+            let z_offset = tadpole_offset();
             let spawn_pos = Vector3::new(
                 f64::from(args.position.0.x) + x_offset,
                 f64::from(args.position.0.y) - 0.5,
                 f64::from(args.position.0.z) + z_offset,
             );
             let tadpole = from_type(&EntityType::TADPOLE, spawn_pos, args.world, Uuid::new_v4());
-            let yaw = rand::rng().random::<f32>() * 360.0;
+            let yaw = rand::rng().random_range(1..361) as f32;
             tadpole.get_entity().set_rotation(yaw, 0.0);
             if let Some(mob) = tadpole.get_mob() {
                 mob.get_mob_entity()

@@ -70,6 +70,74 @@ pub mod vault;
 pub use furnace_like_block_entity::ExperienceContainer;
 pub use pumpkin_inventory::PropertyDelegate;
 
+/// Vanilla `RandomizableContainer`: a pending loot table and its seed.
+#[derive(Default)]
+pub struct PendingLoot {
+    key: std::sync::Mutex<Option<String>>,
+    seed: std::sync::atomic::AtomicI64,
+}
+
+impl PendingLoot {
+    /// Vanilla `tryLoadLootTable`.
+    #[must_use]
+    pub fn from_nbt(nbt: &NbtCompound) -> Self {
+        Self {
+            key: std::sync::Mutex::new(nbt.get_string("LootTable").map(ToString::to_string)),
+            seed: nbt.get_long("LootTableSeed").unwrap_or(0).into(),
+        }
+    }
+
+    /// Vanilla `trySaveLootTable`: whether a table was written, in which case the items are not.
+    pub fn write_nbt(&self, nbt: &mut NbtCompound) -> bool {
+        let Some(key) = self.key() else {
+            return false;
+        };
+        nbt.put_string("LootTable", key);
+        let seed = self.seed.load(std::sync::atomic::Ordering::Relaxed);
+        if seed != 0 {
+            nbt.put_long("LootTableSeed", seed);
+        }
+        true
+    }
+
+    #[must_use]
+    pub fn key(&self) -> Option<String> {
+        self.key
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
+    /// Vanilla `applyImplicitComponents` with `container_loot`.
+    pub fn apply_item_components(&self, stack: &ItemStack) {
+        if let Some(loot) =
+            stack.get_data_component::<pumpkin_data::data_component_impl::ContainerLootImpl>()
+        {
+            *self
+                .key
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(loot.loot_table.clone());
+            self.seed
+                .store(loot.seed, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    /// Fills `items` from the table once; whether there was one.
+    pub fn unpack_into<const N: usize>(
+        &self,
+        items: &std::sync::RwLock<[ItemStack; N]>,
+        generate: &mut dyn FnMut(String, i64) -> crate::world::loot::LootRoll,
+    ) -> bool {
+        crate::world::loot::unpack_loot_into_slots(
+            &self.key,
+            self.seed.load(std::sync::atomic::Ordering::Relaxed),
+            items,
+            generate,
+        )
+        .is_some()
+    }
+}
+
 pub trait BlockEntity: Any + Send + Sync {
     fn write_nbt(&self, nbt: &mut NbtCompound);
     fn from_nbt(nbt: &NbtCompound, position: BlockPos) -> Self
@@ -85,9 +153,8 @@ pub trait BlockEntity: Any + Send + Sync {
     /// Clears the pending loot-table key and runs `generate` with it and the seed.
     /// Implementations reserve the one-time unpack under the loot lock, release both chest locks
     /// before generation, then place into still-empty slots.
-    // Chests, barrels, shulker boxes, dispensers and droppers implement it; decorated pots unpack
-    // through their own `unpack_loot_table`. Vanilla hoppers and crafters can hold loot tables too
-    // (only through commands or data packs) and still ignore them.
+    // Every `RandomizableContainer` implements it; decorated pots unpack
+    // through their own `unpack_loot_table`.
     fn unpack_loot_table_with(
         &self,
         _generate: &mut dyn FnMut(String, i64) -> crate::world::loot::LootRoll,
@@ -337,6 +404,75 @@ impl ContainerMetadata {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
     }
+}
+
+/// Vanilla `BlockEntity.getUpdateTag` taken from the saved NBT, for the chunk packet.
+///
+/// Most block entities send nothing: container contents, commands and loot tables must not reach
+/// clients that have not opened them.
+#[must_use]
+pub fn client_block_entity_nbt(saved: &NbtCompound) -> NbtCompound {
+    let id = saved.get_string("id").unwrap_or_default();
+    let (namespace, name) = id.split_once(':').unwrap_or(("minecraft", id));
+    // Custom types show the `client_nbt` compound their plugin keeps.
+    if namespace != "minecraft" {
+        return saved
+            .get_compound("client_nbt")
+            .cloned()
+            .unwrap_or_default();
+    }
+    let keep: &[&str] = match name {
+        "campfire" => &["Items"],
+        "shelf" => &["Items", "align_items_to_bottom"],
+        "brushable_block" => &["item", "hit_direction"],
+        "trial_spawner" => &["next_mob_spawns_at", "spawn_data"],
+        "vault" => &["shared_data"],
+        "banner"
+        | "beacon"
+        | "conduit"
+        | "creaking_heart"
+        | "decorated_pot"
+        | "end_gateway"
+        | "hanging_sign"
+        | "jigsaw"
+        | "mob_spawner"
+        | "piston"
+        | "sign"
+        | "skull"
+        | "structure_block"
+        | "test_block"
+        | "test_instance_block" => {
+            let mut nbt = saved.clone();
+            for key in [
+                "id",
+                "x",
+                "y",
+                "z",
+                "LootTable",
+                "LootTableSeed",
+                "PumpkinCustomData",
+                "BukkitValues",
+            ] {
+                nbt.child_tags.remove(key);
+            }
+            // Only banners send their components (`saveWithoutMetadata`).
+            if name != "banner" {
+                nbt.child_tags.remove("components");
+            }
+            if name == "mob_spawner" {
+                nbt.child_tags.remove("SpawnPotentials");
+            }
+            return nbt;
+        }
+        _ => &[],
+    };
+    let mut nbt = NbtCompound::new();
+    for key in keep {
+        if let Some(value) = saved.get(key) {
+            nbt.put(key, value.clone());
+        }
+    }
+    nbt
 }
 
 pub fn apply_container_items_to_slice(stack: &ItemStack, items: &mut [ItemStack]) -> bool {
@@ -712,5 +848,47 @@ mod test {
             assert_eq!(stack.get_item().id, Item::DIAMOND.id);
             assert_eq!(stack.item_count, 5);
         }
+    }
+}
+
+#[cfg(test)]
+mod client_nbt_tests {
+    use super::client_block_entity_nbt;
+    use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
+
+    fn saved(id: &str) -> NbtCompound {
+        let mut nbt = NbtCompound::new();
+        nbt.put_string("id", id.to_string());
+        nbt.put_int("x", 1);
+        nbt.put("Items", NbtTag::List(Vec::new()));
+        nbt.put_string("Command", "say hi".to_string());
+        nbt
+    }
+
+    #[test]
+    fn containers_and_command_blocks_send_nothing() {
+        for id in [
+            "minecraft:chest",
+            "minecraft:hopper",
+            "minecraft:command_block",
+        ] {
+            assert!(client_block_entity_nbt(&saved(id)).child_tags.is_empty());
+        }
+    }
+
+    #[test]
+    fn campfires_send_their_items_only() {
+        let nbt = client_block_entity_nbt(&saved("minecraft:campfire"));
+        assert!(nbt.get("Items").is_some());
+        assert_eq!(nbt.child_tags.len(), 1);
+    }
+
+    #[test]
+    fn plugin_types_send_their_client_nbt() {
+        let mut nbt = saved("plugin:thing");
+        let mut client = NbtCompound::new();
+        client.put_int("shown", 3);
+        nbt.put_compound("client_nbt", client);
+        assert_eq!(client_block_entity_nbt(&nbt).get_int("shown"), Some(3));
     }
 }

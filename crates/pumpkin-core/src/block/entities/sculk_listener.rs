@@ -209,7 +209,7 @@ impl VibrationUser for SculkListener {
         _pos: BlockPos,
         event: GameEvent,
         source: Option<Arc<dyn EntityBase>>,
-        _projectile_owner: Option<Arc<dyn EntityBase>>,
+        projectile_owner: Option<Arc<dyn EntityBase>>,
         distance: f32,
     ) {
         // Bukkit `BlockReceiveGameEvent`: plugins may stop the block reacting.
@@ -226,7 +226,8 @@ impl VibrationUser for SculkListener {
         }
         match self.kind {
             SculkListenerKind::Shrieker => {
-                if let Some(player) = source
+                if let Some(player) = projectile_owner
+                    .or(source)
                     .and_then(|source| SculkShriekerBlock::try_get_player(world, source.as_ref()))
                 {
                     SculkShriekerBlock::try_shriek(world, &self.pos, &player);

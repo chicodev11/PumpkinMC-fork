@@ -362,7 +362,7 @@ impl BedBlock {
     }
 
     #[expect(clippy::too_many_lines)]
-    fn use_bed(
+    pub(super) fn use_bed(
         world: &Arc<World>,
         player: &Arc<Player>,
         block: &Block,
@@ -380,13 +380,42 @@ impl BedBlock {
             (position.offset(bed_props.facing.to_offset()), *position)
         };
 
+        // Half a bed does nothing.
+        let other_half = if bed_props.part == BedPart::Head {
+            bed_foot_pos
+        } else {
+            bed_head_pos
+        };
+        let (other_block, other_state_id) = world.get_block_and_state_id(&other_half);
+        if other_block != block
+            || BedProperties::from_state_id(other_state_id).part == bed_props.part
+        {
+            return BlockActionResult::Consume;
+        }
+
+        // `StrawBedBlock` has its own rule, and crumbles where another bed explodes.
+        let is_straw_bed = block == &Block::STRAW_BED;
+        let bed_rule = if is_straw_bed {
+            &world.dimension.straw_bed_rule
+        } else {
+            &world.dimension.bed_rule
+        };
+        if is_straw_bed && bed_rule.destroy_on_use {
+            super::straw_bed::StrawBedBlock::destroy_after_use(world, bed_head_pos);
+            return BlockActionResult::SuccessServer;
+        }
+
         // Explode if bed rule explodes (EnvironmentAttributes.BED_RULE, BedRule.destroyOnUse)
-        if world.dimension.bed_rule.destroy_on_use {
+        if bed_rule.destroy_on_use {
             if Self::bed_fail(player, bed_head_pos, "NOT_POSSIBLE_HERE", true) != Some(true) {
                 return BlockActionResult::SuccessServer;
             }
-            world.break_block(&bed_head_pos, None, BlockFlags::SKIP_DROPS);
-            world.break_block(&bed_foot_pos, None, BlockFlags::SKIP_DROPS);
+            // `level.removeBlock`: no break effect; the other half goes with the head.
+            for pos in [bed_head_pos, bed_foot_pos] {
+                if world.get_block(&pos) == block {
+                    world.set_block_state(&pos, BlockStateId::AIR, BlockFlags::NOTIFY_ALL);
+                }
+            }
 
             // Vanilla `badRespawnPointExplosion`, with fire.
             world.explode_with(
@@ -424,8 +453,8 @@ impl BedBlock {
         }
 
         let is_dark = world.is_dark_outside();
-        let can_sleep = world.dimension.bed_rule.can_sleep(is_dark);
-        let can_set_spawn = world.dimension.bed_rule.can_set_spawn(is_dark);
+        let can_sleep = bed_rule.can_sleep(is_dark);
+        let can_set_spawn = bed_rule.can_set_spawn(is_dark);
 
         // Vanilla `ServerPlayer.startSleepInBed`: too far, then obstructed, then the spawn
         // point, then the bed rule's "no sleep", then monsters.
@@ -492,8 +521,10 @@ impl BedBlock {
         }
 
         // Make sure there are no monsters nearby
+        let is_creative = player.gamemode.load() == GameMode::Creative;
         for entity in world.entities.load().iter() {
-            if !entity_prevents_sleep(entity.get_entity())
+            if is_creative
+                || !entity_prevents_sleep(entity.get_entity())
                 || entity
                     .get_mob()
                     .is_some_and(|mob| !mob.is_preventing_player_rest(player.as_ref()))
@@ -531,12 +562,18 @@ impl BedBlock {
         }
 
         player.sleep(bed_head_pos);
-        player.trigger_advancement(
-            crate::entity::player::advancement::trigger::AdvancementTrigger::SleptInBed,
-        );
+        if can_set_spawn {
+            player.trigger_advancement(
+                crate::entity::player::advancement::trigger::AdvancementTrigger::SleptInBed,
+            );
+        }
         player.increment_stat(
             pumpkin_data::statistic::StatisticCategory::Custom,
-            pumpkin_data::statistic::CustomStatistic::SleepInBed as i32,
+            if is_straw_bed {
+                pumpkin_data::statistic::CustomStatistic::SleepInStrawBed as i32
+            } else {
+                pumpkin_data::statistic::CustomStatistic::SleepInBed as i32
+            },
             1,
         );
         Self::set_occupied(true, world, block, position, state_id);

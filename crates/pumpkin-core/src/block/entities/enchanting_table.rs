@@ -1,11 +1,12 @@
 use super::BlockEntity;
+use pumpkin_data::data_component_impl::{CustomNameImpl, DataComponentImpl};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::position::BlockPos;
 use std::sync::Mutex;
 
 pub struct EnchantingTableBlockEntity {
     pub position: BlockPos,
-    pub custom_name: Mutex<Option<String>>,
+    pub custom_name: Mutex<Option<pumpkin_util::text::TextComponent>>,
 }
 
 impl BlockEntity for EnchantingTableBlockEntity {
@@ -21,7 +22,10 @@ impl BlockEntity for EnchantingTableBlockEntity {
     where
         Self: Sized,
     {
-        let custom_name = nbt.get_string("CustomName").map(ToString::to_string);
+        let custom_name = nbt
+            .get("CustomName")
+            .and_then(CustomNameImpl::read_data)
+            .map(|name| name.name);
         Self {
             position,
             custom_name: Mutex::new(custom_name),
@@ -32,25 +36,20 @@ impl BlockEntity for EnchantingTableBlockEntity {
         if let Ok(name) = self.custom_name.lock()
             && let Some(name) = name.as_ref()
         {
-            nbt.put_string("CustomName", name.clone());
+            nbt.put(
+                "CustomName",
+                CustomNameImpl { name: name.clone() }.write_data(),
+            );
         }
-    }
-
-    fn chunk_data_nbt(&self) -> Option<NbtCompound> {
-        let mut nbt = NbtCompound::new();
-        if let Ok(name) = self.custom_name.try_lock()
-            && let Some(ref name) = *name
-        {
-            nbt.put_string("CustomName", name.clone());
-        }
-        Some(nbt)
     }
 
     fn bedrock_block_actor_data(
         &self,
         _state_id: pumpkin_data::BlockStateId,
     ) -> Option<NbtCompound> {
-        let custom_name = self.custom_name.try_lock().ok().and_then(|g| g.clone());
+        let custom_name = self
+            .get_custom_name()
+            .map(pumpkin_util::text::TextComponent::get_text);
         Some(
             super::bedrock::BedrockBlockActorBuilder::new("EnchantTable", self.position)
                 .movable(false)
@@ -69,7 +68,7 @@ impl BlockEntity for EnchantingTableBlockEntity {
             && let Some(name) = name.as_ref()
         {
             stack.set_data_component(pumpkin_data::data_component_impl::CustomNameImpl {
-                name: pumpkin_util::text::TextComponent::text(name.clone()),
+                name: name.clone(),
             });
         }
     }
@@ -82,16 +81,12 @@ impl BlockEntity for EnchantingTableBlockEntity {
                 .custom_name
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                Some(custom_name.name.clone().get_text());
+                Some(custom_name.name.clone());
         }
     }
 
     fn get_custom_name(&self) -> Option<pumpkin_util::text::TextComponent> {
-        self.custom_name
-            .lock()
-            .ok()
-            .and_then(|g| g.clone())
-            .map(pumpkin_util::text::TextComponent::text)
+        self.custom_name.lock().ok().and_then(|g| g.clone())
     }
 }
 

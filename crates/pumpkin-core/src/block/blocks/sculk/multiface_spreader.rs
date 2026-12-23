@@ -2,6 +2,7 @@
 
 use pumpkin_data::block_properties::GlowLichenLikeProperties;
 use pumpkin_data::fluid::Fluid;
+use pumpkin_data::tag::Taggable;
 use pumpkin_data::{Block, BlockDirection, BlockStateId};
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::world::BlockFlags;
@@ -84,10 +85,14 @@ pub const fn set_face(
 /// Vanilla `MultifaceBlock.canAttachTo`.
 #[must_use]
 pub fn can_attach_to(world: &World, pos: &BlockPos, direction: BlockDirection) -> bool {
-    world.is_face_sturdy(&pos.offset(direction.to_offset()), direction.opposite())
+    crate::block::blocks::vine::is_acceptable_neighbour(
+        world,
+        &pos.offset(direction.to_offset()),
+        direction,
+    )
 }
 
-fn is_water_source(world: &World, pos: &BlockPos) -> bool {
+pub(super) fn is_water_source(world: &World, pos: &BlockPos) -> bool {
     let (fluid, state) = world.get_fluid_and_fluid_state(pos);
     fluid.matches_type(&Fluid::WATER) && state.is_source
 }
@@ -155,11 +160,12 @@ impl MultifaceSpreader {
                 return false;
             }
         }
-        let (fluid, fluid_state) = world.get_fluid_and_fluid_state(spread_pos);
-        if !fluid_state.is_empty && !fluid.matches_type(&Fluid::WATER) {
+        if !world.get_fluid_and_fluid_state(spread_pos).1.is_empty
+            && !is_water_source(world, spread_pos)
+        {
             return false;
         }
-        if block == &Block::FIRE {
+        if block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_FIRE) {
             return false;
         }
         world.get_block_state(spread_pos).replaceable() || default()

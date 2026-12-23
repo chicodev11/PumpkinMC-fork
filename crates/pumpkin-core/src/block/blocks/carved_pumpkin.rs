@@ -301,7 +301,7 @@ fn spawn_golem_in_world(
     summoned_nearby(world, golem.as_ref(), 5.0);
 
     for pos in pattern.cells() {
-        world.update_neighbors(&pos, None);
+        world.update_neighbors_at(&pos, &Block::AIR, None);
     }
 }
 

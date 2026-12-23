@@ -115,23 +115,12 @@ impl MobSpawnerBlockEntity {
             Ordering::Relaxed,
         );
         // Vanilla `BaseSpawner.delay`: the next spawn data comes from the potentials.
-        if !self.spawn_potentials.is_empty() {
-            let total: i32 = self.spawn_potentials.iter().map(|p| p.weight.max(0)).sum();
-            if total > 0 {
-                let mut roll = rand::random_range(0..total);
-                for potential in &self.spawn_potentials {
-                    roll -= potential.weight.max(0);
-                    if roll < 0 {
-                        self.entity_type.store(potential.data.entity_type);
-                        *self
-                            .spawn_data
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                            Some(potential.data.clone());
-                        break;
-                    }
-                }
-            }
+        if let Some(data) = pick_potential(&self.spawn_potentials) {
+            self.entity_type.store(data.entity_type);
+            *self
+                .spawn_data
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(data);
         }
         // Vanilla `BaseSpawner.broadcastEvent(level, pos, 1)`.
         broadcast();
@@ -160,9 +149,8 @@ impl MobSpawnerBlockEntity {
                 return;
             }
 
-            if self.delay.load(Ordering::Relaxed) < 0 {
+            if self.delay.load(Ordering::Relaxed) == -1 {
                 self.update_spawns(broadcast);
-                return;
             }
             if self.delay.load(Ordering::Relaxed) > 0 {
                 self.delay.fetch_sub(1, Ordering::Relaxed);
@@ -361,6 +349,12 @@ impl BlockEntity for MobSpawnerBlockEntity {
     fn tick(&self, world: &Arc<World>) {
         let position = self.position;
         self.tick_at(world, position, &|| {
+            // Vanilla `setNextSpawnData`: clients see the newly picked mob spin.
+            if !self.spawn_potentials.is_empty()
+                && let Some(block_entity) = world.get_block_entity(&position)
+            {
+                world.update_block_entity(&block_entity);
+            }
             world.add_synced_block_event(position, 1, 0);
         });
     }
@@ -419,8 +413,7 @@ impl BlockEntity for MobSpawnerBlockEntity {
             })
             .or_else(|| nbt.get_string("EntityId"))
             .and_then(|id| EntityType::from_name(id.strip_prefix("minecraft:").unwrap_or(id)));
-        let spawn_data = nbt.get_compound("SpawnData").map(SpawnData::from_nbt);
-        let spawn_potentials = nbt
+        let spawn_potentials: Vec<WeightedSpawnData> = nbt
             .get_list("SpawnPotentials")
             .map(|list| {
                 list.iter()
@@ -436,6 +429,15 @@ impl BlockEntity for MobSpawnerBlockEntity {
             })
             .unwrap_or_default();
 
+        // Vanilla `getOrCreateNextSpawnData`: without saved data one of the potentials is picked.
+        let spawn_data = nbt
+            .get_compound("SpawnData")
+            .map(SpawnData::from_nbt)
+            .or_else(|| pick_potential(&spawn_potentials));
+        let entity_type = spawn_data
+            .as_ref()
+            .and_then(|data| data.entity_type)
+            .or(entity_type);
         Self {
             position,
             delay: AtomicI32::new(delay),
@@ -491,6 +493,22 @@ impl BlockEntity for MobSpawnerBlockEntity {
     fn as_any(&self) -> &dyn std::any::Any {
         self
     }
+}
+
+/// A random entry of the spawn potentials by weight, `None` when there are none.
+fn pick_potential(potentials: &[WeightedSpawnData]) -> Option<SpawnData> {
+    let total: i32 = potentials.iter().map(|p| p.weight.max(0)).sum();
+    if total <= 0 {
+        return None;
+    }
+    let mut roll = rand::random_range(0..total);
+    potentials
+        .iter()
+        .find(|potential| {
+            roll -= potential.weight.max(0);
+            roll < 0
+        })
+        .map(|potential| potential.data.clone())
 }
 
 /// Vanilla `SpawnData.CustomSpawnRules`: hostile mobs need a difficulty above peaceful, and

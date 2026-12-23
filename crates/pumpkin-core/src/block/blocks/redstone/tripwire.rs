@@ -1,3 +1,4 @@
+use pumpkin_data::BlockState;
 use std::sync::Arc;
 
 use pumpkin_data::item::Item;
@@ -91,7 +92,7 @@ impl BlockBehaviour for TripwireBlock {
         Self::update(args.world, args.position, args.state_id);
     }
 
-    fn broken(&self, args: BrokenArgs<'_>) {
+    fn player_will_destroy(&self, args: BrokenArgs<'_>) {
         let has_shears = args.player.inventory().held_item().get_item() == &Item::SHEARS;
         if has_shears {
             let mut props = TripwireProperties::from_state_id(args.state.id);
@@ -99,11 +100,12 @@ impl BlockBehaviour for TripwireBlock {
             args.world.set_block_state(
                 args.position,
                 props.to_state_id(args.block),
-                BlockFlags::empty(),
+                BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK,
             );
-            args.world.emit_game_event(
-                pumpkin_data::game_event::GameEvent::Shear.name(),
-                args.position.to_centered_f64(),
+            args.world.emit_block_game_event(
+                Some(args.player.as_ref()),
+                pumpkin_data::game_event::GameEvent::Shear,
+                args.position,
             );
             // The shears wear through `ShearsItem.mineBlock` when the wire breaks.
         }
@@ -135,7 +137,14 @@ impl BlockBehaviour for TripwireBlock {
             return;
         }
 
-        let aabb = BoundingBox::from_block(args.position);
+        let aabb = self
+            .get_inside_collision_shape(GetInsideCollisionShapeArgs {
+                world: args.world,
+                block: args.block,
+                state: BlockState::from_id(state_id),
+                position: args.position,
+            })
+            .at_pos(*args.position);
         let has_entity = args
             .world
             .get_entities_at_box(&aabb)
@@ -155,6 +164,9 @@ impl BlockBehaviour for TripwireBlock {
             args.world
                 .set_block_state(args.position, state_id, BlockFlags::NOTIFY_ALL);
             Self::update(args.world, args.position, state_id);
+            // `checkPressed` leaves a tick behind, so the wire can't be pressed again until then.
+            args.world
+                .schedule_block_tick(args.block, *args.position, 1, TickPriority::Normal);
         }
     }
 

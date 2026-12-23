@@ -9,6 +9,7 @@ pub mod statistics;
 pub use client_move::{ClientMove, ClientMoveOutcome};
 
 use core::f32;
+use pumpkin_data::HorizontalFacingExt;
 use pumpkin_data::data_component_impl::SwingAnimationImpl;
 use std::collections::{HashMap, VecDeque};
 use std::f64::consts::TAU;
@@ -245,7 +246,6 @@ use crate::net::bedrock::play::{
     bedrock_inventory_slot, bedrock_player_inventory_slot, send_bedrock_inventory_slot,
 };
 use pumpkin_data::attributes::Attributes;
-use pumpkin_data::block_properties::HorizontalFacing;
 use pumpkin_data::damage::DamageScaling;
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::data_component_impl::{
@@ -786,6 +786,9 @@ pub struct Player {
     pub fishing_bobber: AtomicI32,
     pub bedrock_skin: arc_swap::ArcSwap<pumpkin_protocol::bedrock::client::Skin>,
     pub seen_credits: AtomicBool,
+    /// Vanilla `wonGame`: the end credits are on screen and the player is out of the world until
+    /// their client asks to respawn.
+    pub won_game: AtomicBool,
     pub warden_spawn_tracker: std::sync::Mutex<WardenSpawnTracker>,
     pub score: AtomicI32,
     pub spawn_extra_particles_on_fall: AtomicBool,
@@ -1204,6 +1207,7 @@ impl Player {
             fishing_bobber: AtomicI32::new(-1),
             bedrock_skin: ArcSwap::new(Arc::new(bedrock_skin)),
             seen_credits: AtomicBool::new(false),
+            won_game: AtomicBool::new(false),
             warden_spawn_tracker: std::sync::Mutex::new(WardenSpawnTracker::default()),
             score: AtomicI32::new(0),
             spawn_extra_particles_on_fall: AtomicBool::new(false),
@@ -1693,6 +1697,14 @@ impl Player {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .increment_custom(statistics::CustomStatistic::LeaveGame, 1);
         let world = self.world();
+        if self.won_game.swap(false, Ordering::Relaxed) {
+            // The credits took the player out of the world, leaving goes through it.
+            world.players.rcu(|players| {
+                let mut players = (**players).clone();
+                players.push(self.clone());
+                players
+            });
+        }
         world.remove_player(self, true).await;
 
         let cylindrical = self.watched_section.load();
@@ -2952,9 +2964,13 @@ impl Player {
     ///   `NoRespawnBlockAvailable` game event and use world spawn).
     ///
     /// # Note
+    /// An anchor loses a charge only with `consume_spawn_block`.
     /// This function does NOT send any packets. The caller is responsible for
     /// sending `NoRespawnBlockAvailable` if this returns `None`.
-    pub async fn calculate_respawn_point(&self) -> Option<CalculatedRespawnPoint> {
+    pub async fn calculate_respawn_point(
+        &self,
+        consume_spawn_block: bool,
+    ) -> Option<CalculatedRespawnPoint> {
         type BedProperties = pumpkin_data::block_properties::WhiteBedLikeProperties;
         type AnchorProperties = pumpkin_data::block_properties::RespawnAnchorLikeProperties;
 
@@ -2989,243 +3005,78 @@ impl Player {
         }
 
         let (block, state_id) = world.get_block_and_state_id(pos);
+        let forced = respawn_point.force;
+        // `RespawnPosAngle.of`: standing up facing the block.
+        let facing_block = |position: Vector3<f64>| {
+            let look = pos.to_f64() - position;
+            CalculatedRespawnPoint {
+                position,
+                yaw: pumpkin_util::math::wrap_degrees(
+                    look.z.atan2(look.x).to_degrees() as f32 - 90.0,
+                ),
+                pitch: 0.0,
+                dimension: respawn_point.dimension.clone(),
+            }
+        };
 
-        // If force is set (from /spawnpoint command), validate position is safe
-        if respawn_point.force {
-            // For forced spawn, check if both the block and block above allow mob spawn
-            let block_state = world.get_block_state(pos);
-            let above_state = world.get_block_state(&pos.up());
+        if block == &Block::RESPAWN_ANCHOR && world.dimension.respawn_anchor_works {
+            let mut props = AnchorProperties::from_state_id(state_id);
+            if forced || props.charges > 0 {
+                let position =
+                    crate::block::blocks::respawn_anchor::RespawnAnchorBlock::find_stand_up_position(
+                        &EntityType::PLAYER,
+                        &world,
+                        pos,
+                    )?;
+                if !forced && consume_spawn_block {
+                    props.charges -= 1;
+                    world.set_block_state(
+                        pos,
+                        props.to_state_id(block),
+                        pumpkin_world::world::BlockFlags::NOTIFY_ALL,
+                    );
+                }
+                return Some(facing_block(position));
+            }
+        }
 
-            // Check if blocks are passable (non-solid or air)
-            let block_safe = block_state.is_air() || !block_state.is_solid();
-            let above_safe = above_state.is_air() || !above_state.is_solid();
+        let bed_rule = if block == &Block::STRAW_BED {
+            Some(&world.dimension.straw_bed_rule)
+        } else if block.has_tag(&tag::Block::MINECRAFT_BEDS) {
+            Some(&world.dimension.bed_rule)
+        } else {
+            None
+        };
+        if bed_rule.is_some_and(|rule| rule.can_set_spawn(world.is_dark_outside())) {
+            return crate::block::blocks::bed::BedBlock::find_stand_up_position(
+                &EntityType::PLAYER,
+                &world,
+                pos,
+                BedProperties::from_state_id(state_id)
+                    .facing
+                    .to_block_direction(),
+                respawn_point.yaw,
+            )
+            .map(facing_block);
+        }
 
-            if block_safe && above_safe {
-                let position = Vector3::new(
+        if !forced {
+            return None;
+        }
+        // `Block.isPossibleToRespawnInThis`
+        let free = |state: &BlockState| !state.is_solid() && !state.liquid();
+        (free(world.get_block_state(pos)) && free(world.get_block_state(&pos.up()))).then(|| {
+            CalculatedRespawnPoint {
+                position: Vector3::new(
                     f64::from(pos.0.x) + 0.5,
                     f64::from(pos.0.y) + 0.1,
                     f64::from(pos.0.z) + 0.5,
-                );
-                debug!(
-                    "Returning forced spawn point at {:?}, dimension: {:?}",
-                    position, respawn_point.dimension
-                );
-                return Some(CalculatedRespawnPoint {
-                    position,
-                    yaw: respawn_point.yaw,
-                    pitch: 0.0,
-                    dimension: respawn_point.dimension.clone(),
-                });
+                ),
+                yaw: respawn_point.yaw,
+                pitch: 0.0,
+                dimension: respawn_point.dimension.clone(),
             }
-            return None;
-        }
-
-        // Handle bed respawn
-        if block.has_tag(&tag::Block::MINECRAFT_BEDS) {
-            let bed_props = BedProperties::from_state_id(state_id);
-            let facing = bed_props.facing;
-
-            // Try positions around the bed based on facing direction
-            // Vanilla tries multiple offset patterns; we use a simplified version
-            if let Some(spawn_pos) = Self::find_bed_spawn_position(&world, pos, facing) {
-                return Some(CalculatedRespawnPoint {
-                    position: spawn_pos,
-                    yaw: respawn_point.yaw,
-                    pitch: 0.0,
-                    dimension: respawn_point.dimension.clone(),
-                });
-            }
-            return None;
-        }
-
-        // Handle respawn anchor (Nether)
-        if block == &Block::RESPAWN_ANCHOR {
-            let anchor_props = AnchorProperties::from_state_id(state_id);
-            let charges = anchor_props.charges;
-
-            // Anchor needs at least 1 charge to work
-            if charges == 0 {
-                return None;
-            }
-
-            // Try positions around the anchor
-            if let Some(spawn_pos) = Self::find_anchor_spawn_position(&world, pos) {
-                // Decrement charges after successful respawn position found
-                let new_charges = charges - 1;
-                let mut new_props = anchor_props;
-                new_props.charges = new_charges;
-                world.set_block_state(
-                    pos,
-                    new_props.to_state_id(block),
-                    pumpkin_world::world::BlockFlags::NOTIFY_ALL,
-                );
-
-                return Some(CalculatedRespawnPoint {
-                    position: spawn_pos,
-                    yaw: respawn_point.yaw,
-                    pitch: 0.0,
-                    dimension: respawn_point.dimension.clone(),
-                });
-            }
-            return None;
-        }
-
-        None
-    }
-
-    /// Find a valid spawn position around a bed.
-    /// Vanilla uses a complex algorithm based on bed facing direction.
-    /// We use a simplified version that tries cardinal directions first.
-    fn find_bed_spawn_position(
-        world: &Arc<crate::world::World>,
-        bed_pos: &BlockPos,
-        facing: HorizontalFacing,
-    ) -> Option<Vector3<f64>> {
-        // Get offsets based on bed facing direction (vanilla-like order)
-        let offsets = Self::get_bed_spawn_offsets(facing);
-
-        for (dx, dz) in offsets {
-            let check_pos = BlockPos(Vector3::new(
-                bed_pos.0.x + dx,
-                bed_pos.0.y,
-                bed_pos.0.z + dz,
-            ));
-
-            if let Some(pos) = Self::find_respawn_pos(world, &check_pos) {
-                return Some(pos);
-            }
-
-            // Also try one block down (for beds on elevated platforms)
-            let check_pos_down = BlockPos(Vector3::new(
-                bed_pos.0.x + dx,
-                bed_pos.0.y - 1,
-                bed_pos.0.z + dz,
-            ));
-            if let Some(pos) = Self::find_respawn_pos(world, &check_pos_down) {
-                return Some(pos);
-            }
-        }
-
-        // Try on the bed itself as last resort
-        if let Some(pos) = Self::find_respawn_pos(world, bed_pos) {
-            return Some(pos);
-        }
-
-        None
-    }
-
-    /// Get spawn position offsets around a bed based on facing direction.
-    /// This is a simplified version of vanilla's getAroundBedOffsets.
-    fn get_bed_spawn_offsets(facing: HorizontalFacing) -> Vec<(i32, i32)> {
-        let (fx, fz) = match facing {
-            HorizontalFacing::North => (0, -1),
-            HorizontalFacing::South => (0, 1),
-            HorizontalFacing::West => (-1, 0),
-            HorizontalFacing::East => (1, 0),
-        };
-
-        // Clockwise rotation
-        let (rx, rz) = (-fz, fx);
-
-        vec![
-            (rx, rz),                   // Right of bed
-            (-rx, -rz),                 // Left of bed
-            (rx - fx, rz - fz),         // Right-back
-            (-rx - fx, -rz - fz),       // Left-back
-            (-fx, -fz),                 // Behind foot
-            (-fx * 2, -fz * 2),         // Further behind
-            (rx + fx, rz + fz),         // Right-front
-            (-rx + fx, -rz + fz),       // Left-front
-            (fx, fz),                   // In front
-            (rx - fx * 2, rz - fz * 2), // Far right-back
-        ]
-    }
-
-    /// Find a valid spawn position around a respawn anchor.
-    fn find_anchor_spawn_position(
-        world: &Arc<crate::world::World>,
-        anchor_pos: &BlockPos,
-    ) -> Option<Vector3<f64>> {
-        // Vanilla VALID_HORIZONTAL_SPAWN_OFFSETS
-        let horizontal_offsets: [(i32, i32); 8] = [
-            (0, -1),
-            (-1, 0),
-            (0, 1),
-            (1, 0),
-            (-1, -1),
-            (1, -1),
-            (-1, 1),
-            (1, 1),
-        ];
-
-        // Try at same level, then one down, then one up
-        for dy in [0, -1, 1] {
-            for (dx, dz) in horizontal_offsets {
-                let check_pos = BlockPos(Vector3::new(
-                    anchor_pos.0.x + dx,
-                    anchor_pos.0.y + dy,
-                    anchor_pos.0.z + dz,
-                ));
-
-                if let Some(pos) = Self::find_respawn_pos(world, &check_pos) {
-                    return Some(pos);
-                }
-            }
-        }
-
-        // Also try directly above the anchor
-        let above_pos = anchor_pos.up();
-        Self::find_respawn_pos(world, &above_pos)
-    }
-
-    /// Check if a position is valid for respawning (vanilla Dismounting.findRespawnPos logic).
-    /// Returns the spawn position if valid, None otherwise.
-    fn find_respawn_pos(world: &Arc<crate::world::World>, pos: &BlockPos) -> Option<Vector3<f64>> {
-        let (block, state) = world.get_block_and_state(pos);
-        let below_state = world.get_block_state(&pos.down());
-
-        // Check if block at position is invalid for spawn (e.g., inside solid block)
-        if block.has_tag(&tag::Block::MINECRAFT_INVALID_SPAWN_INSIDE) {
-            return None;
-        }
-
-        // Check if block above is also invalid
-        let above_block = world.get_block(&pos.up());
-        if above_block.has_tag(&tag::Block::MINECRAFT_INVALID_SPAWN_INSIDE) {
-            return None;
-        }
-
-        // Need solid floor below or at position
-        let has_floor = below_state.is_solid() || state.is_solid();
-        if !has_floor {
-            return None;
-        }
-
-        // Position must not be inside a solid block
-        if state.is_solid() && !state.is_air() {
-            return None;
-        }
-
-        // Create player-sized bounding box at this position
-        let x = f64::from(pos.0.x) + 0.5;
-        let y = f64::from(pos.0.y) + 0.1;
-        let z = f64::from(pos.0.z) + 0.5;
-        let spawn_pos = Vector3::new(x, y, z);
-
-        // Player dimensions: 0.6 wide, 1.8 tall
-        let half_width = 0.3;
-        let height = 1.8;
-        let player_box = BoundingBox::new(
-            Vector3::new(x - half_width, y, z - half_width),
-            Vector3::new(x + half_width, y + height, z + half_width),
-        );
-
-        // Check if the space is empty (no block collisions)
-        if !world.is_space_empty(player_box) {
-            return None;
-        }
-
-        Some(spawn_pos)
+        })
     }
 
     pub fn sleep(&self, bed_head_pos: BlockPos) {
@@ -6547,6 +6398,35 @@ impl Player {
         }) < d * d
     }
 
+    /// Vanilla `ItemStack.canPlaceOnBlockInAdventureMode` for the block at `pos`.
+    #[must_use]
+    pub fn can_place_on_in_adventure(world: &World, stack: &ItemStack, pos: &BlockPos) -> bool {
+        stack
+            .get_data_component::<pumpkin_data::data_component_impl::CanPlaceOnImpl>()
+            .is_some_and(|comp| {
+                comp.matches_block(world.get_block_state_id(pos), &|| {
+                    world.get_block_entity_nbt(pos)
+                })
+            })
+    }
+
+    /// Vanilla `Player.mayUseItemAt`: without building rights the item needs `can_place_on`
+    /// for the block that was clicked to reach `pos`.
+    #[must_use]
+    pub fn may_use_item_at(
+        &self,
+        pos: &BlockPos,
+        direction: pumpkin_data::BlockDirection,
+        stack: &ItemStack,
+    ) -> bool {
+        self.may_build()
+            || Self::can_place_on_in_adventure(
+                &self.world(),
+                stack,
+                &pos.offset(direction.opposite().to_offset()),
+            )
+    }
+
     #[must_use]
     pub fn may_build(&self) -> bool {
         self.abilities.lock().is_ok_and(|a| a.allow_modify_world)
@@ -7074,6 +6954,29 @@ impl Player {
 
     pub fn get_ip(&self) -> String {
         self.client.address().to_string()
+    }
+
+    /// Vanilla `ServerPlayer.showEndCredits`: the player leaves the world until their client
+    /// asks to respawn.
+    pub fn show_end_credits(self: &Arc<Self>) {
+        if self.won_game.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        self.seen_credits.store(true, Ordering::Relaxed);
+        let world = self.world();
+        let Some(server) = world.server.upgrade() else {
+            return;
+        };
+        let player = self.clone();
+        server.spawn_task(async move {
+            world.remove_player(&player, false).await;
+            player
+                .send_client_packet(&pumpkin_protocol::java::client::play::CGameEvent::new(
+                    pumpkin_protocol::java::client::play::GameEvent::WinGame,
+                    0.0,
+                ))
+                .await;
+        });
     }
 
     pub async fn respawn(self: &Arc<Self>) {
@@ -8536,17 +8439,21 @@ impl Player {
         screen_handler_factory: &dyn ScreenHandlerFactory,
         block_pos: Option<BlockPos>,
     ) -> Option<u8> {
-        let custom_name = block_pos
-            .and_then(|pos| self.world().get_block_entity(&pos))
-            .and_then(|be| be.get_custom_name());
+        let block_entities = block_pos.map_or_else(Vec::new, |pos| {
+            crate::block::blocks::chests::menu_block_entities(&self.world(), &pos)
+        });
+        let custom_name = block_entities.iter().find_map(|be| be.get_custom_name());
         let display_name = custom_name.unwrap_or_else(|| screen_handler_factory.get_display_name());
 
         if let Some(pos) = block_pos
-            && let Some(be) = self.world().get_block_entity(&pos)
-            && let Some(lock) = be.get_lock()
             && self.gamemode.load() != GameMode::Spectator
+            && block_entities.iter().any(|be| be.get_lock().is_some())
             && {
-                let locked = !lock.unlocks_with(&self.inventory.held_item());
+                let held_item = self.inventory.held_item();
+                let locked = block_entities
+                    .iter()
+                    .filter_map(|be| be.get_lock())
+                    .any(|lock| !lock.unlocks_with(&held_item));
                 // Paper `BlockLockCheckEvent`: plugins may force the lock open or shut
                 self.plugin_event(|player| {
                     crate::plugin::api::events::block::block_lock_check::BlockLockCheckEvent {

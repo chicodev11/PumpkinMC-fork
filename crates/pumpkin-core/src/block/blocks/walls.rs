@@ -43,7 +43,19 @@ impl BlockBehaviour for WallBlock {
                 TickPriority::Normal,
             );
         }
-        compute_wall_state(wall_props, args.world, args.block, args.position)
+        let side = match args.direction {
+            BlockDirection::Down => return args.state_id,
+            BlockDirection::Up => None,
+            side => side.to_horizontal_facing(),
+        };
+        // The other sides keep what they were connected to.
+        update_wall_state(
+            wall_props,
+            args.world,
+            args.block,
+            args.position,
+            |direction| side == Some(direction),
+        )
     }
 
     fn is_pathfindable(&self, _state: &BlockState, _computation_type: PathComputationType) -> bool {
@@ -52,25 +64,44 @@ impl BlockBehaviour for WallBlock {
 }
 
 pub fn compute_wall_state(
+    wall_props: WallProperties,
+    world: &World,
+    block: &Block,
+    block_pos: &BlockPos,
+) -> BlockStateId {
+    update_wall_state(wall_props, world, block, block_pos, |_| true)
+}
+
+/// Vanilla `WallBlock.updateShape`; only the sides `reconnects` names look at their neighbour.
+fn update_wall_state(
     mut wall_props: WallProperties,
     world: &World,
     block: &Block,
     block_pos: &BlockPos,
+    reconnects: impl Fn(HorizontalFacing) -> bool,
 ) -> BlockStateId {
     let above_pos = block_pos.up();
     let (block_above, block_above_state) = world.get_block_and_state(&above_pos);
     let above = shape_above(block_above, block_above_state, &above_pos);
 
     for direction in HorizontalFacing::all() {
-        let other_block_pos = block_pos.offset(direction.to_offset());
-        let (other_block, other_block_state) = world.get_block_and_state(&other_block_pos);
+        let connected = if reconnects(direction) {
+            let other_block_pos = block_pos.offset(direction.to_offset());
+            let (other_block, other_block_state) = world.get_block_and_state(&other_block_pos);
 
-        let sturdy = world.is_face_sturdy(
-            &other_block_pos,
-            BlockDirection::from_cardinal_direction(direction.opposite()),
-        );
-        let connected = is_connected(block, direction, other_block, other_block_state, sturdy);
-
+            let sturdy = world.is_face_sturdy(
+                &other_block_pos,
+                BlockDirection::from_cardinal_direction(direction.opposite()),
+            );
+            is_connected(block, direction, other_block, other_block_state, sturdy)
+        } else {
+            match direction {
+                HorizontalFacing::North => wall_props.north != NorthWall::None,
+                HorizontalFacing::South => wall_props.south != SouthWall::None,
+                HorizontalFacing::East => wall_props.east != EastWall::None,
+                HorizontalFacing::West => wall_props.west != WestWall::None,
+            }
+        };
         let shape = if connected {
             let raise = is_covered(&above, wall_test_area(direction));
             if raise {
@@ -199,8 +230,7 @@ fn is_connected(
 ) -> bool {
     let not_exception = !is_exception_for_connection(other_block);
     let mut connected = other_block == block
-        || (not_exception
-            && ((other_block_state.is_solid() && other_block_state.is_full_cube()) || sturdy))
+        || (not_exception && sturdy)
         || other_block.has_tag(&tag::Block::MINECRAFT_WALLS)
         || other_block.has_tag(&tag::Block::MINECRAFT_BARS)
         || other_block.has_tag(&tag::Block::C_GLASS_PANES);

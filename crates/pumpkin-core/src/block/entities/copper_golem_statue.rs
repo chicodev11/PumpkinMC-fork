@@ -67,12 +67,6 @@ impl BlockEntity for CopperGolemStatueBlockEntity {
         }
     }
 
-    fn chunk_data_nbt(&self) -> Option<NbtCompound> {
-        let mut nbt = NbtCompound::new();
-        self.write_nbt(&mut nbt);
-        Some(nbt)
-    }
-
     fn collect_item_components(&self, stack: &mut ItemStack) {
         if let Some(name) = self
             .custom_name

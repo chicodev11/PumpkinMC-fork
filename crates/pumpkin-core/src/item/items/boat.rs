@@ -146,40 +146,22 @@ impl ItemBehaviour for BoatItem {
         let dimensions = Self::get_entity_dimensions(entity_type);
         let boat_box = BoundingBox::new_from_pos(hit_vec.x, hit_vec.y, hit_vec.z, &dimensions);
 
-        // Vanilla: if (!world.isSpaceEmpty(lv7, lv7.getBoundingBox())) return FAIL
-        if !world.is_space_empty(boat_box) {
-            return;
-        }
-
-        // Check no collidable entities or other players occupy the space
-        if world.get_entities_at_box(&boat_box).iter().any(|entity| {
-            let ent = entity.get_entity();
-            ent.entity_id != player.entity_id()
-                && ent.entity_type != &EntityType::ITEM
-                && ent.entity_type != &EntityType::EXPERIENCE_ORB
-                && (entity.is_pushable() || entity.can_hit())
-        }) || world
-            .get_players_at_box(&boat_box)
-            .iter()
-            .any(|p| p.entity_id() != player.entity_id() && !p.is_spectator())
-        {
-            return;
-        }
-
+        // Create the boat entity
         let mut stack = player.inventory.get_stack_in_hand(hand);
-
-        // Create and spawn the boat
         let entity = Entity::new(world.clone(), hit_vec, entity_type);
-
-        // Set yaw to player's yaw
         entity.set_rotation(yaw, 0.0);
-
         let boat_entity = Arc::new(BoatEntity::new(entity));
         crate::item::items::spawn_egg::apply_entity_variant(
             &stack,
             boat_entity.as_ref(),
             Some(player),
         );
+        // Vanilla `level.noCollision(boat, box)`: blocks, the border and whatever a boat bumps
+        // into, the player included.
+        if !world.no_collision(boat_entity.as_ref(), boat_box) {
+            return;
+        }
+
         world.spawn_entity(boat_entity);
         world.emit_game_event(GameEvent::EntityPlace.name(), hit_vec);
 

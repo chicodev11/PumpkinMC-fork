@@ -16,7 +16,7 @@ use std::{array::from_fn, sync::Arc};
 use crate::block::entities::BlockEntity;
 use crate::block::viewer::{ViewerCountListener, ViewerCountTracker, ViewerCountTrackerExt};
 use crate::world::World;
-use pumpkin_inventory::{Clearable, Inventory, sync_write_items_to_nbt};
+use pumpkin_inventory::{Clearable, Inventory};
 
 pub struct ShulkerBoxBlockEntity {
     pub position: BlockPos,
@@ -33,7 +33,7 @@ pub struct ShulkerBoxBlockEntity {
     pub metadata: super::ContainerMetadata,
     /// Vanilla `RandomizableContainerBlockEntity.lootTable`: filled on first open.
     loot_table: std::sync::Mutex<Option<String>>,
-    loot_table_seed: i64,
+    loot_table_seed: std::sync::atomic::AtomicI64,
 }
 
 impl BlockEntity for ShulkerBoxBlockEntity {
@@ -52,7 +52,8 @@ impl BlockEntity for ShulkerBoxBlockEntity {
         let mut shulker_box = Self::new(position);
         shulker_box.metadata = super::ContainerMetadata::from_nbt(nbt);
         let loot_table = nbt.get_string("LootTable").map(ToString::to_string);
-        shulker_box.loot_table_seed = nbt.get_long("LootTableSeed").unwrap_or(0);
+        shulker_box.loot_table_seed =
+            std::sync::atomic::AtomicI64::new(nbt.get_long("LootTableSeed").unwrap_or(0));
 
         // Vanilla `tryLoadLootTable`: a pending loot table replaces the saved items.
         if loot_table.is_none() {
@@ -75,7 +76,8 @@ impl BlockEntity for ShulkerBoxBlockEntity {
     ) {
         if crate::world::loot::unpack_loot_into_slots(
             &self.loot_table,
-            self.loot_table_seed,
+            self.loot_table_seed
+                .load(std::sync::atomic::Ordering::Relaxed),
             &self.items,
             generate,
         )
@@ -107,8 +109,11 @@ impl BlockEntity for ShulkerBoxBlockEntity {
             .clone();
         if let Some(key) = loot_table {
             nbt.put_string("LootTable", key);
-            if self.loot_table_seed != 0 {
-                nbt.put_long("LootTableSeed", self.loot_table_seed);
+            let seed = self
+                .loot_table_seed
+                .load(std::sync::atomic::Ordering::Relaxed);
+            if seed != 0 {
+                nbt.put_long("LootTableSeed", seed);
             }
         } else {
             self.write_inventory_nbt(nbt, true);
@@ -203,14 +208,6 @@ impl BlockEntity for ShulkerBoxBlockEntity {
         self.dirty.store(false, Ordering::Relaxed);
     }
 
-    fn chunk_data_nbt(&self) -> Option<NbtCompound> {
-        let mut nbt = NbtCompound::new();
-        if let Ok(items) = self.items.try_read() {
-            sync_write_items_to_nbt(items.as_slice(), &mut nbt);
-        }
-        Some(nbt)
-    }
-
     fn bedrock_block_actor_data(
         &self,
         state_id: pumpkin_data::BlockStateId,
@@ -263,7 +260,7 @@ impl ShulkerBoxBlockEntity {
             viewers: ViewerCountTracker::new(),
             metadata: super::ContainerMetadata::default(),
             loot_table: std::sync::Mutex::new(None),
-            loot_table_seed: 0,
+            loot_table_seed: std::sync::atomic::AtomicI64::new(0),
             animation_status: AtomicU8::new(Self::CLOSED),
             progress: AtomicCell::new(0.0),
             progress_old: AtomicCell::new(0.0),
@@ -353,7 +350,15 @@ impl ShulkerBoxBlockEntity {
 
     /// Vanilla `doNeighborUpdates`: neighbours see the box's new shape.
     fn do_neighbor_updates(world: &Arc<World>, position: &BlockPos) {
-        world.update_neighbors(position, None);
+        let block = world.get_block(position);
+        for direction in BlockDirection::abstract_block_update_order() {
+            world.replace_with_state_for_neighbor_update(
+                &position.offset(direction.to_offset()),
+                direction.opposite(),
+                pumpkin_world::world::BlockFlags::NOTIFY_ALL,
+            );
+        }
+        world.update_neighbors_at(position, block, None);
     }
 
     /// Vanilla `moveCollidedEntities`: the rising lid lifts what stands on it.

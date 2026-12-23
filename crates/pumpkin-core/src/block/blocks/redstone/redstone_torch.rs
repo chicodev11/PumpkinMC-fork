@@ -59,9 +59,14 @@ fn is_toggled_too_frequently_raw(
     if add {
         toggles.push(game_time);
     }
-    toggles.len() >= MAX_RECENT_TOGGLES
+    let count = toggles.len();
+    if count == 0 {
+        map.remove(&key);
+    }
+    count >= MAX_RECENT_TOGGLES
 }
 
+#[cfg(test)]
 fn clear_recent_toggles_raw(world_id: usize, pos: BlockPos) {
     let key = TorchKey { world_id, pos };
     let mut guard = RECENT_TOGGLES
@@ -70,11 +75,6 @@ fn clear_recent_toggles_raw(world_id: usize, pos: BlockPos) {
     if let Some(map) = guard.as_mut() {
         map.remove(&key);
     }
-}
-
-fn clear_recent_toggles(world: &World, pos: BlockPos) {
-    let world_id = std::ptr::from_ref(world) as usize;
-    clear_recent_toggles_raw(world_id, pos);
 }
 
 type RWallTorchProps = pumpkin_data::block_properties::FurnaceLikeProperties;
@@ -182,7 +182,7 @@ impl BlockBehaviour for RedstoneTorchBlock {
 
             if args
                 .world
-                .is_block_tick_scheduled(args.position, args.block)
+                .will_block_tick_this_tick(args.position, args.block)
             {
                 return;
             }
@@ -333,13 +333,12 @@ impl BlockBehaviour for RedstoneTorchBlock {
     }
 
     fn placed(&self, args: PlacedArgs<'_>) {
-        update_neighbors(args.world, args.position);
+        update_neighbors(args.world, args.block, args.position);
     }
 
     fn on_state_replaced(&self, args: OnStateReplacedArgs<'_>) {
         if !args.moved {
-            clear_recent_toggles(args.world, *args.position);
-            update_neighbors(args.world, args.position);
+            update_neighbors(args.world, args.block, args.position);
         }
     }
 }
@@ -350,10 +349,10 @@ pub fn should_be_lit(world: &World, pos: &BlockPos, face: BlockDirection) -> boo
     get_redstone_power(block, state, world, &other_pos, face) == 0
 }
 
-pub fn update_neighbors(world: &Arc<World>, pos: &BlockPos) {
+pub fn update_neighbors(world: &Arc<World>, block: &Block, pos: &BlockPos) {
     for dir in BlockDirection::all() {
         let other_pos = pos.offset(dir.to_offset());
-        world.update_neighbors(&other_pos, None);
+        world.update_neighbors_at(&other_pos, block, None);
     }
 }
 

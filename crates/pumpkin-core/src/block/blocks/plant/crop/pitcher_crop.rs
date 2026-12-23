@@ -1,7 +1,9 @@
+use crate::block::blocks::plant::tall_plant::prevent_drop_from_bottom_part;
 use pumpkin_data::block_properties::{Axis, DoubleBlockHalf, PitcherCropLikeProperties};
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::{Block, BlockDirection, BlockStateId, tag, tag::Taggable};
 use pumpkin_macros::pumpkin_block;
+use pumpkin_util::GameMode;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::world::{BlockAccessor, BlockFlags};
 use rand::RngExt;
@@ -147,27 +149,13 @@ impl BlockBehaviour for PitcherCropBlock {
         args.state_id
     }
 
-    fn broken(&self, args: BrokenArgs<'_>) {
-        let props = PitcherCropLikeProperties::from_state_id(args.state.id);
-        if props.age < 3 {
-            return;
-        }
-        let other_block_pos = match props.half {
-            DoubleBlockHalf::Upper => args.position.down(),
-            DoubleBlockHalf::Lower => args.position.up(),
-        };
-        let (other_block, other_state_id) = args.world.get_block_and_state_id(&other_block_pos);
-        if other_block == args.block {
-            let other_props = PitcherCropLikeProperties::from_state_id(other_state_id);
-            if other_props.half != props.half {
-                args.world.break_block(
-                    &other_block_pos,
-                    None,
-                    BlockFlags::SKIP_DROPS
-                        | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK
-                        | BlockFlags::NOTIFY_ALL,
-                );
-            }
+    fn player_will_destroy(&self, args: BrokenArgs<'_>) {
+        if args.player.gamemode.load() == GameMode::Creative {
+            let upper = PitcherCropLikeProperties::from_state_id(args.state.id).half
+                == DoubleBlockHalf::Upper;
+            prevent_drop_from_bottom_part(&args, upper, |state| {
+                PitcherCropLikeProperties::from_state_id(state).half == DoubleBlockHalf::Lower
+            });
         }
     }
 

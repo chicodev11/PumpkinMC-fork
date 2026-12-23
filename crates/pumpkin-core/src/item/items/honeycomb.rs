@@ -3,6 +3,7 @@ use std::sync::Arc;
 use crate::block::UseWithItemArgs;
 use crate::block::entities::BlockEntity;
 use crate::block::registry::BlockActionResult;
+use crate::entity::EntityBase;
 use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use crate::server::Server;
@@ -130,7 +131,11 @@ fn try_wax_block_by(
                     neighbor_new_state,
                     BlockFlags::NOTIFY_LISTENERS,
                 );
-                world.emit_game_event(GameEvent::BlockChange.name(), neighbor_pos.to_f64());
+                world.emit_block_game_event(
+                    player.map(|p| p as &dyn EntityBase),
+                    GameEvent::BlockChange,
+                    &neighbor_pos,
+                );
                 world.sync_world_event(WorldEvent::ParticlesWaxOn, neighbor_pos, 0);
                 play_wax_sound();
             }
@@ -138,7 +143,11 @@ fn try_wax_block_by(
     }
 
     world.set_block_state(&location, new_state_id, BlockFlags::NOTIFY_ALL);
-    world.emit_game_event(GameEvent::BlockChange.name(), location.to_f64());
+    world.emit_block_game_event(
+        player.map(|p| p as &dyn EntityBase),
+        GameEvent::BlockChange,
+        &location,
+    );
     world.sync_world_event(WorldEvent::ParticlesWaxOn, location, 0);
     play_wax_sound();
     true

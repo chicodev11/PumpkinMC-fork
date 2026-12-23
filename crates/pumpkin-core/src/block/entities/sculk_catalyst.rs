@@ -51,7 +51,13 @@ impl GameEventListener for CatalystListener<'_> {
             return false;
         };
         if !living.experience_consumed.swap(true, Ordering::Relaxed) {
-            let experience = source.get_experience_reward(None);
+            let experience = {
+                let killer = living
+                    .get_last_damage_source()
+                    .filter(|(_, id)| *id != 0)
+                    .and_then(|(_, id)| source.get_entity().world.load().get_entity_by_id(id));
+                source.get_experience_reward(killer.as_deref())
+            };
             if source.should_drop_experience() && experience > 0 {
                 let cursor = BlockPos::floored_v(source_position + Vector3::new(0.0, 0.5, 0.0));
                 // Bukkit `SculkBloomEvent`: plugins may cancel or change the charge.
@@ -71,7 +77,7 @@ impl GameEventListener for CatalystListener<'_> {
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .add_cursors(cursor, bloom.charge.max(0));
                 // Vanilla `tryAwardItSpreadsAdvancement`: the killer earns "It Spreads".
-                if let Some(killer) = living.get_kill_credit()
+                if let Some(killer) = living.get_last_hurt_by_mob()
                     && let Some(player) = killer.get_player()
                 {
                     // With the victim's last damage source, as vanilla.
@@ -96,9 +102,9 @@ impl GameEventListener for CatalystListener<'_> {
                     );
                 }
             }
+            // Vanilla blooms right away; the dying entity's world is this catalyst's world.
+            self.0.bloom(&source.get_entity().world.load_full());
         }
-        // Vanilla blooms right away; the dying entity's world is this catalyst's world.
-        self.0.bloom(&source.get_entity().world.load_full());
         true
     }
 

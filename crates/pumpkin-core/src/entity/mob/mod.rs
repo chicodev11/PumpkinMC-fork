@@ -660,6 +660,26 @@ impl MobEntity {
         previous
     }
 
+    /// Vanilla `Mob.dropPreservedEquipment`: gear with a guaranteed drop falls when the mob is
+    /// taken away.
+    pub fn drop_preserved_equipment(&self) {
+        let slots: Vec<_> = self
+            .living_entity
+            .equipment_drop_chances
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .filter(|(_, chance)| **chance > 1.0)
+            .map(|(slot, _)| slot.clone())
+            .collect();
+        for slot in slots {
+            let stack = self.set_item_slot(&slot, ItemStack::EMPTY.clone());
+            if !stack.is_empty() {
+                self.living_entity.entity.spawn_at_location(stack);
+            }
+        }
+    }
+
     pub fn set_item_slot_and_drop_when_killed(&self, slot: &EquipmentSlot, stack: ItemStack) {
         self.set_item_slot(slot, stack);
         self.set_guaranteed_drop(slot);

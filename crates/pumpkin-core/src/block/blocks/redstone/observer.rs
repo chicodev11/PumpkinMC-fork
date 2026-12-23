@@ -93,7 +93,7 @@ impl BlockBehaviour for ObserverBlock {
                 args.world.set_block_state(
                     args.position,
                     props.to_state_id(args.block),
-                    BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE,
+                    BlockFlags::NOTIFY_LISTENERS | BlockFlags::UPDATE_KNOWN_SHAPE,
                 );
                 Self::update_neighbors(args.world, args.block, args.position, props);
             }
@@ -123,7 +123,7 @@ impl ObserverBlock {
         let opposite_facing_pos = block_pos.offset(facing.opposite().to_offset());
 
         world.update_neighbor(&opposite_facing_pos, block);
-        world.update_neighbors(&opposite_facing_pos, Some(facing));
+        world.update_neighbors_at(&opposite_facing_pos, block, Some(facing));
     }
 
     fn schedule_tick(world: &World, block_pos: &BlockPos) {

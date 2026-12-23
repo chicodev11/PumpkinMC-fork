@@ -546,6 +546,16 @@ pub fn is_redirectable(entity: &Entity) -> bool {
         .has_tag(&tag::EntityType::MINECRAFT_REDIRECTABLE_PROJECTILE)
 }
 
+/// Vanilla `Entity.mayInteract`: players follow spawn protection and the world border,
+/// projectiles their owner, and every other entity always may.
+#[must_use]
+pub fn entity_may_interact(entity: &dyn EntityBase, world: &World, pos: &BlockPos) -> bool {
+    entity.get_player().map_or_else(
+        || may_interact(entity, world, pos),
+        |player| world.may_interact(player, pos),
+    )
+}
+
 /// Whether the projectile may change the block at `pos`. A player's projectile follows spawn protection and the world border, a mob's needs
 /// the `mobGriefing` game rule.
 #[must_use]

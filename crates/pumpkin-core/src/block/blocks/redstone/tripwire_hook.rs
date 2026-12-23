@@ -95,26 +95,7 @@ impl BlockBehaviour for TripwireHookBlock {
         if args.moved || Block::from_state_id(args.old_state_id) == args.block {
             return;
         }
-        let props = TripwireHookProperties::from_state_id(args.old_state_id);
-        if props.powered || props.attached {
-            Self::update(
-                args.world,
-                *args.position,
-                args.old_state_id,
-                true,
-                false,
-                -1,
-                None,
-            );
-        }
-        if props.powered {
-            Self::update_neighbors_on_axis(
-                args.block,
-                args.world,
-                *args.position,
-                props.facing.to_block_direction(),
-            );
-        }
+        Self::removed(args.world, *args.position, args.old_state_id);
     }
 
     #[inline]
@@ -234,6 +215,15 @@ impl TripwireHookBlock {
                 end_hook_pos,
                 BlockDirection::from_cardinal_direction(future_hook_facing),
             );
+            if world.get_block(&start_hook_pos) != &Block::TRIPWIRE_HOOK {
+                // This hook is gone (being broken, or knocked off by the updates above).
+                Self::removed(
+                    world,
+                    start_hook_pos,
+                    future_hook_state.to_state_id(&Block::TRIPWIRE_HOOK),
+                );
+                return;
+            }
             Self::play_sound(
                 world,
                 &end_hook_pos,
@@ -253,7 +243,7 @@ impl TripwireHookBlock {
             start_hook_props.powered,
         );
 
-        if !skip_state_update && world.get_block(&start_hook_pos) == &Block::TRIPWIRE_HOOK {
+        if !skip_state_update {
             let mut future_start_hook_state = future_hook_state;
             future_start_hook_state.facing = start_hook_props.facing;
             world.set_block_state(
@@ -290,6 +280,22 @@ impl TripwireHookBlock {
         }
     }
 
+    /// Vanilla `onRemoved`: detaches the other end of the wire.
+    fn removed(world: &Arc<World>, position: BlockPos, state_id: BlockStateId) {
+        let props = TripwireHookProperties::from_state_id(state_id);
+        if props.powered || props.attached {
+            Self::update(world, position, state_id, true, false, -1, None);
+        }
+        if props.powered {
+            Self::update_neighbors_on_axis(
+                &Block::TRIPWIRE_HOOK,
+                world,
+                position,
+                props.facing.to_block_direction(),
+            );
+        }
+    }
+
     #[expect(clippy::fn_params_excessive_bools)]
     fn play_sound(
         world: &Arc<World>,
@@ -300,7 +306,7 @@ impl TripwireHookBlock {
         off: bool,
     ) {
         let cat = SoundCategory::Blocks;
-        let pos = block_pos.to_f64();
+        let pos = block_pos.to_centered_f64();
         if on && !off {
             world.play_sound_raw(Sound::BlockTripwireClickOn as u16, cat, &pos, 0.4, 0.6);
             world.emit_game_event(GameEvent::BlockActivate.name(), block_pos.to_centered_f64());
@@ -321,13 +327,13 @@ impl TripwireHookBlock {
     }
 
     pub fn update_neighbors_on_axis(
-        _block: &Block,
+        block: &Block,
         world: &Arc<World>,
         block_pos: BlockPos,
         direction: BlockDirection,
     ) {
         let wall_pos = block_pos.offset(direction.opposite().to_offset());
-        world.update_neighbors(&block_pos, None);
-        world.update_neighbors(&wall_pos, None);
+        world.update_neighbors_at(&block_pos, block, None);
+        world.update_neighbors_at(&wall_pos, block, None);
     }
 }

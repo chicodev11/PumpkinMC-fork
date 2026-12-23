@@ -1,3 +1,5 @@
+use crate::block::BrokenArgs;
+use pumpkin_data::item_stack::ItemStack;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -94,6 +96,42 @@ impl BlockBehaviour for ShulkerBoxBlock {
         let mut props = EndRodLikeProperties::default(args.block);
         props.facing = args.direction.to_facing().opposite();
         props.to_state_id(args.block)
+    }
+
+    /// Vanilla `ShulkerBoxBlock.playerWillDestroy`: a filled box broken without drops still leaves
+    /// itself behind, else its loot table is rolled for the player.
+    fn player_will_destroy(&self, args: BrokenArgs<'_>) {
+        let Some(entity) = args.world.get_block_entity(args.position) else {
+            return;
+        };
+        let is_empty = entity
+            .clone()
+            .get_inventory()
+            .is_none_or(|inventory| inventory.is_empty());
+        if args.player.gamemode.load() == pumpkin_util::GameMode::Creative && !is_empty {
+            let mut stack = ItemStack::new(
+                1,
+                pumpkin_data::item::Item::from_id(args.block.item_id)
+                    .unwrap_or(&pumpkin_data::item::Item::AIR),
+            );
+            entity.collect_item_components(&mut stack);
+            args.world
+                .spawn_entity(Arc::new(crate::entity::item::ItemEntity::new(
+                    crate::entity::Entity::new(
+                        args.world.clone(),
+                        args.position.to_centered_f64(),
+                        &pumpkin_data::entity::EntityType::ITEM,
+                    ),
+                    stack,
+                )));
+        } else {
+            crate::block::blocks::chests::unpack_chest_loot(
+                &entity,
+                args.world,
+                args.position,
+                Some(args.player),
+            );
+        }
     }
 
     /// Vanilla `BlockEntity.triggerEvent` through the block event.

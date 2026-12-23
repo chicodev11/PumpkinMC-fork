@@ -77,7 +77,7 @@ fn handle_growing_plant(
 
     let world = player.world();
     world.set_block_state(location, new_state_id, BlockFlags::NOTIFY_ALL);
-    world.emit_game_event(GameEvent::BlockChange.name(), location.to_f64());
+    world.emit_block_game_event(Some(player), GameEvent::BlockChange, location);
     // Vanilla ShearsItem.useOn: level.playSound(player, ..).
     world.play_sound_expect(
         player,
@@ -86,7 +86,7 @@ fn handle_growing_plant(
         &location.to_f64(),
     );
     if player.gamemode.load() != pumpkin_util::GameMode::Creative {
-        let _ = item.damage_item(1);
+        let _ = player.damage_item_stack(item, 1);
     }
     true
 }

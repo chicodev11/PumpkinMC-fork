@@ -1,13 +1,15 @@
+use crate::entity::mob::spawn::{EntitySpawnReason, finalize_spawn};
+use crate::world::natural_spawner::is_valid_spawn_floor;
 use std::sync::{Arc, atomic::Ordering};
 
 use pumpkin_data::{
-    Block, BlockDirection, BlockState, BlockStateId, Rotation,
+    Block, BlockState, BlockStateId, Rotation,
     block_properties::{Axis, HorizontalAxis, NetherPortalLikeProperties},
     dimension::Dimension,
     entity::EntityType,
 };
 use pumpkin_macros::pumpkin_block;
-use pumpkin_util::{Difficulty, GameMode, math::vector3::Vector3};
+use pumpkin_util::{Difficulty, math::vector3::Vector3};
 use rand::RngExt;
 use uuid::Uuid;
 
@@ -17,31 +19,13 @@ use crate::{
         RandomTickArgs,
     },
     entity::{EntityBase, r#type::from_type},
-    world::{World, portal::nether::NetherPortal},
+    world::portal::nether::NetherPortal,
 };
 
 #[pumpkin_block("minecraft:nether_portal")]
 pub struct NetherPortalBlock;
 
-impl NetherPortalBlock {
-    /// Gets the portal delay time based on entity type and gamemode
-    #[must_use]
-    pub fn get_portal_time(world: &Arc<World>, entity: &dyn EntityBase) -> u32 {
-        let entity_type = entity.get_entity().entity_type;
-        let level_info = world.level_info.load();
-        match entity_type.id {
-            id if id == EntityType::PLAYER.id => (world
-                .get_player_by_id(entity.get_entity().entity_id))
-            .map_or(80, |player| match player.gamemode.load() {
-                GameMode::Creative => {
-                    level_info.game_rules.players_nether_portal_creative_delay as u32
-                }
-                _ => level_info.game_rules.players_nether_portal_default_delay as u32,
-            }),
-            _ => 0,
-        }
-    }
-}
+impl NetherPortalBlock {}
 
 impl BlockBehaviour for NetherPortalBlock {
     fn get_state_for_neighbor_update(
@@ -72,6 +56,7 @@ impl BlockBehaviour for NetherPortalBlock {
         let level_info = args.world.level_info.load();
         let difficulty = level_info.difficulty;
         if !level_info.game_rules.spawn_mobs
+            || !level_info.game_rules.spawn_monsters
             || difficulty == Difficulty::Peaceful
             || !args.world.dimension.nether_portal_spawns_piglin
         {
@@ -84,11 +69,10 @@ impl BlockBehaviour for NetherPortalBlock {
             return;
         }
 
-        let player_close = args
+        if !args
             .world
-            .get_closest_player(args.position.to_centered_f64(), 128.0)
-            .is_some();
-        if !player_close {
+            .any_player_close_enough_for_spawning(args.position.chunk_position())
+        {
             return;
         }
 
@@ -97,7 +81,10 @@ impl BlockBehaviour for NetherPortalBlock {
             bottom_pos = bottom_pos.down();
         }
 
-        if args.world.is_face_sturdy(&bottom_pos, BlockDirection::Up) {
+        if is_valid_spawn_floor(
+            args.world.get_block_state(&bottom_pos),
+            &EntityType::ZOMBIFIED_PIGLIN,
+        ) {
             let spawn_pos = Vector3::new(
                 bottom_pos.0.x as f64 + 0.5,
                 (bottom_pos.0.y + 1) as f64,
@@ -109,10 +96,17 @@ impl BlockBehaviour for NetherPortalBlock {
                 args.world,
                 Uuid::new_v4(),
             );
-            mob.get_entity()
-                .portal_cooldown
-                .store(300, Ordering::Relaxed);
-            args.world.spawn_entity(mob);
+            finalize_spawn(&mob, args.world, EntitySpawnReason::Structure, None);
+            args.world.spawn_entity(mob.clone());
+            for entity in [Some(mob.clone()), mob.get_entity().get_vehicle()]
+                .into_iter()
+                .flatten()
+            {
+                let entity = entity.get_entity();
+                entity
+                    .portal_cooldown
+                    .store(entity.default_portal_cooldown(), Ordering::Relaxed);
+            }
         }
     }
 

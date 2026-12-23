@@ -1,3 +1,4 @@
+use crate::block::PlayerPlacedArgs;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -116,6 +117,7 @@ impl CrafterBlock {
         let Some(block_entity) = world.get_block_entity(pos) else {
             return;
         };
+        crate::block::blocks::chests::unpack_chest_loot(&block_entity, world, pos, None);
         let Some(crafter) = block_entity.as_any().downcast_ref::<CrafterBlockEntity>() else {
             return;
         };
@@ -324,6 +326,14 @@ impl BlockBehaviour for CrafterBlock {
         args: GetScreenHandlerFactoryArgs<'_>,
     ) -> Option<Box<dyn ScreenHandlerFactory>> {
         let block_entity = args.world.get_block_entity(args.position)?;
+        if args.player.gamemode.load() != pumpkin_util::GameMode::Spectator {
+            crate::block::blocks::chests::unpack_chest_loot(
+                &block_entity,
+                args.world,
+                args.position,
+                Some(args.player),
+            );
+        }
         let crafter = Arc::downcast::<CrafterBlockEntity>(block_entity).ok()?;
         Some(Box::new(CrafterScreenFactory {
             crafter,
@@ -369,8 +379,10 @@ impl BlockBehaviour for CrafterBlock {
         let crafter_block_entity = CrafterBlockEntity::new(*args.position);
         crafter_block_entity.set_triggered(props.triggered);
         args.world.add_block_entity(Arc::new(crafter_block_entity));
+    }
 
-        if props.triggered {
+    fn player_placed(&self, args: PlayerPlacedArgs<'_>) {
+        if CrafterLikeProperties::from_state_id(args.state_id).triggered {
             args.world.schedule_block_tick(
                 args.block,
                 *args.position,
@@ -425,6 +437,12 @@ impl BlockBehaviour for CrafterBlock {
 
     fn get_comparator_output(&self, args: GetComparatorOutputArgs<'_>) -> Option<u8> {
         if let Some(block_entity) = args.world.get_block_entity(args.position) {
+            crate::block::blocks::chests::unpack_chest_loot(
+                &block_entity,
+                args.world,
+                args.position,
+                None,
+            );
             let crafter = block_entity.as_any().downcast_ref::<CrafterBlockEntity>()?;
             Some(crafter.get_redstone_signal())
         } else {

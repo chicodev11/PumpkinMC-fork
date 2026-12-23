@@ -25,15 +25,19 @@ pub struct CrafterBlockEntity {
     pub dirty: AtomicBool,
     pub comparator_dirty: AtomicBool,
     pub metadata: super::ContainerMetadata,
+    loot: super::PendingLoot,
 }
 
 impl BlockEntity for CrafterBlockEntity {
     fn write_nbt(&self, nbt: &mut NbtCompound) {
-        let items = self
-            .items
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        sync_write_items_to_nbt(items.as_slice(), nbt);
+        if !self.loot.write_nbt(nbt) {
+            let items = self
+                .items
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            sync_write_items_to_nbt(items.as_slice(), nbt);
+        }
+
         nbt.put_int(
             "crafting_ticks_remaining",
             self.crafting_ticks_remaining.load(Ordering::Relaxed),
@@ -74,15 +78,18 @@ impl BlockEntity for CrafterBlockEntity {
             dirty: AtomicBool::new(false),
             comparator_dirty: AtomicBool::new(false),
             metadata: super::ContainerMetadata::from_nbt(nbt),
+            loot: super::PendingLoot::from_nbt(nbt),
         };
 
-        sync_read_items_from_nbt(
-            nbt,
-            crafter
-                .items
-                .get_mut()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        );
+        if crafter.loot.key().is_none() {
+            sync_read_items_from_nbt(
+                nbt,
+                crafter
+                    .items
+                    .get_mut()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+            );
+        }
 
         if let Some(NbtTag::IntArray(disabled)) = nbt.get("disabled_slots") {
             let disabled_array = crafter
@@ -147,30 +154,6 @@ impl BlockEntity for CrafterBlockEntity {
         self.dirty.store(false, Ordering::Relaxed);
     }
 
-    fn chunk_data_nbt(&self) -> Option<NbtCompound> {
-        let mut nbt = NbtCompound::new();
-        if let Ok(items) = self.items.try_read() {
-            sync_write_items_to_nbt(items.as_slice(), &mut nbt);
-        }
-        nbt.put_int(
-            "crafting_ticks_remaining",
-            self.crafting_ticks_remaining.load(Ordering::Relaxed),
-        );
-        nbt.put_int(
-            "triggered",
-            i32::from(self.triggered.load(Ordering::Relaxed)),
-        );
-        if let Ok(disabled) = self.disabled_slots.try_read() {
-            let disabled_vec: Vec<i32> = disabled
-                .iter()
-                .enumerate()
-                .filter_map(|(i, &d)| d.then_some(i as i32))
-                .collect();
-            nbt.put("disabled_slots", NbtTag::IntArray(disabled_vec));
-        }
-        Some(nbt)
-    }
-
     fn bedrock_block_actor_data(
         &self,
         _state_id: pumpkin_data::BlockStateId,
@@ -199,6 +182,7 @@ impl BlockEntity for CrafterBlockEntity {
 
     fn apply_item_components(&self, stack: &ItemStack) {
         self.metadata.apply_item_components(stack);
+        self.loot.apply_item_components(stack);
         let mut items = self
             .items
             .write()
@@ -213,6 +197,23 @@ impl BlockEntity for CrafterBlockEntity {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         super::collect_container_items_from_slice(&*items, stack);
+    }
+
+    fn unpack_loot_table_with(
+        &self,
+        generate: &mut dyn FnMut(String, i64) -> crate::world::loot::LootRoll,
+    ) {
+        if self.loot.unpack_into(&self.items, generate) {
+            self.mark_dirty();
+        }
+    }
+
+    fn has_loot_table(&self) -> bool {
+        self.loot.key().is_some()
+    }
+
+    fn loot_table_key(&self) -> Option<String> {
+        self.loot.key()
     }
 
     fn get_lock(&self) -> Option<pumpkin_data::data_component_impl::LockImpl> {
@@ -243,6 +244,7 @@ impl CrafterBlockEntity {
             dirty: AtomicBool::new(false),
             comparator_dirty: AtomicBool::new(false),
             metadata: super::ContainerMetadata::default(),
+            loot: super::PendingLoot::default(),
         }
     }
 

@@ -151,6 +151,10 @@ pub trait BlockBehaviour: Send + Sync {
     /// Called when a player starts digging this block, except in creative.
     fn attack(&self, _args: AttackArgs<'_>) {}
 
+    /// Vanilla `Block.playerWillDestroy`: a player is about to break this block, which is still in
+    /// the world.
+    fn player_will_destroy(&self, _args: BrokenArgs<'_>) {}
+
     fn broken(&self, _args: BrokenArgs<'_>) {}
 
     fn on_neighbor_update(&self, _args: OnNeighborUpdateArgs<'_>) {}
@@ -429,6 +433,8 @@ pub struct PlayerPlacedArgs<'a> {
     pub position: &'a BlockPos,
     pub direction: BlockDirection,
     pub player: &'a Player,
+    /// The placed item, before it was used up.
+    pub item_stack: Option<&'a ItemStack>,
 }
 
 pub struct OnLandedUponArgs<'a> {
@@ -668,6 +674,20 @@ pub fn spawn_after_break(
         blocks::infested::spawn_infestation(world, pos);
     }
 
+    // Vanilla `SpawnerBlock.spawnAfterBreak`. `gameplay.silk_touch_spawners`: a spawner taken
+    // with Silk Touch gives no XP.
+    if experience
+        && block == &Block::SPAWNER
+        && world.level_info.load().game_rules.block_drops
+        && !(pumpkin_config::gameplay::GameplayConfig::current().silk_touch_spawners
+            && tool.is_some_and(|tool| {
+                tool.get_enchantment_level(&pumpkin_data::Enchantment::SILK_TOUCH) > 0
+            }))
+    {
+        let amount = 15 + rand::random_range(0..15) + rand::random_range(0..15);
+        ExperienceOrbEntity::spawn(world, pos.to_centered_f64(), amount);
+    }
+
     if experience && let Some(experience) = &block.experience {
         let mut random = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(get_seed()));
         let amount = experience.experience.get(&mut random);
@@ -778,6 +798,39 @@ pub fn is_exception_for_connection(block: &Block) -> bool {
         || block.has_tag(&tag::Block::MINECRAFT_SHULKER_BOXES)
 }
 
+/// Vanilla `Block.canSupportRigidBlock`: the outer two pixels of the top face are solid
+/// (`SupportType.RIGID`), as on a full block, a hopper, a cauldron or a composter.
+#[must_use]
+pub fn can_support_rigid_block(block_accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
+    block_accessor.is_face_sturdy(pos, BlockDirection::Up)
+        || has_rigid_top(block_accessor.get_block_state(pos))
+}
+
+fn has_rigid_top(state: &BlockState) -> bool {
+    // Leaves collide as a full block but have an empty support shape.
+    if state.is_air() || Block::from_state_id(state.id).has_tag(&tag::Block::MINECRAFT_LEAVES) {
+        return false;
+    }
+    let tops: Vec<_> = state
+        .get_block_collision_shapes()
+        .filter(|shape| shape.max.y >= 1.0 - 1.0e-7 && shape.min.y < 1.0)
+        .collect();
+    if tops.is_empty() {
+        return false;
+    }
+    let center = |pixel: u8| (f64::from(pixel) + 0.5) / 16.0;
+    let on_edge = |pixel: u8| !(2..14).contains(&pixel);
+    (0..16).all(|x| {
+        (0..16).all(|z| {
+            !(on_edge(x) || on_edge(z))
+                || tops.iter().any(|shape| {
+                    (shape.min.x..=shape.max.x).contains(&center(x))
+                        && (shape.min.z..=shape.max.z).contains(&center(z))
+                })
+        })
+    })
+}
+
 /// Vanilla `Block.canSupportCenter`.
 #[must_use]
 pub fn can_support_center(
@@ -798,11 +851,14 @@ pub fn can_support_center(
 /// entity's own inventory as a comparator would.
 #[must_use]
 pub fn container_comparator_output(args: &GetComparatorOutputArgs<'_>) -> Option<u8> {
-    let inventory = args
-        .world
-        .get_block_entity(args.position)?
-        .get_inventory()?;
-    Some(calculate_comparator_output(inventory.as_ref()))
+    let entity = args.world.get_block_entity(args.position)?;
+    // Vanilla reads the slots through `getItem`, which rolls a pending loot table first.
+    if entity.has_loot_table() {
+        blocks::chests::unpack_chest_loot(&entity, args.world, args.position, None);
+    }
+    Some(calculate_comparator_output(
+        entity.get_inventory()?.as_ref(),
+    ))
 }
 
 pub fn calculate_comparator_output(inventory: &dyn pumpkin_inventory::Inventory) -> u8 {

@@ -75,7 +75,7 @@ impl TNTBlock {
             return false;
         };
         tnt.set_owner(igniter);
-        Self::ignite(world, location, tnt);
+        Self::ignite(world, location, tnt, igniter);
         true
     }
 
@@ -118,7 +118,12 @@ impl TNTBlock {
         Some(tnt)
     }
 
-    fn ignite(world: &Arc<World>, location: &BlockPos, tnt: Arc<TNTEntity>) {
+    fn ignite(
+        world: &Arc<World>,
+        location: &BlockPos,
+        tnt: Arc<TNTEntity>,
+        igniter: Option<&dyn EntityBase>,
+    ) {
         let pos = tnt.get_entity().pos.load();
         world.spawn_entity(tnt);
         world.play_sound(
@@ -126,8 +131,22 @@ impl TNTBlock {
             SoundCategory::Blocks,
             &pos,
         );
-        world.emit_game_event(GameEvent::PrimeFuse.name(), location.to_centered_f64());
+        world.emit_block_game_event(igniter, GameEvent::PrimeFuse, location);
     }
+}
+
+/// Vanilla `ItemStack.canBreakBlockInAdventureMode`.
+fn can_break_in_adventure(
+    item: &pumpkin_data::item_stack::ItemStack,
+    world: &World,
+    position: &BlockPos,
+) -> bool {
+    item.get_data_component::<pumpkin_data::data_component_impl::CanBreakImpl>()
+        .is_some_and(|can_break| {
+            can_break.matches_block(world.get_block_state_id(position), &|| {
+                world.get_block_entity_nbt(position)
+            })
+        })
 }
 
 impl BlockBehaviour for TNTBlock {
@@ -137,11 +156,23 @@ impl BlockBehaviour for TNTBlock {
             return BlockActionResult::PassToDefaultBlockAction;
         }
 
+        let tnt_explodes = args.world.level_info.load().game_rules.tnt_explodes;
+        if tnt_explodes
+            && args.player.gamemode.load() == GameMode::Adventure
+            && !can_break_in_adventure(args.item_stack, args.world, args.position)
+        {
+            return BlockActionResult::Success;
+        }
         if Self::prime(
             args.world,
             args.position,
             Some(args.player.as_ref() as &dyn EntityBase),
         ) {
+            args.player.increment_stat(
+                pumpkin_data::statistic::StatisticCategory::Used,
+                i32::from(item_id),
+                1,
+            );
             if item_id == Item::FLINT_AND_STEEL.id {
                 FlintAndSteelItem::play_sound(args.world, args.position, SoundCategory::Players);
             } else {
@@ -185,11 +216,7 @@ impl BlockBehaviour for TNTBlock {
             let props = TntLikeProperties::from_state_id(args.state.id);
             if props.r#unstable {
                 // `break_block` already swapped the TNT away, so `prime` would find no TNT here.
-                Self::spawn_primed(
-                    args.world,
-                    args.position,
-                    Some(args.player.as_ref() as &dyn EntityBase),
-                );
+                Self::spawn_primed(args.world, args.position, None);
             }
         }
     }
@@ -200,6 +227,18 @@ impl BlockBehaviour for TNTBlock {
             && may_interact(args.projectile, args.world, args.position)
         {
             let owner = args.projectile.get_owner_entity();
+            // An adventure mode player needs a weapon that can break TNT.
+            if owner
+                .as_ref()
+                .and_then(|owner| owner.get_player())
+                .is_some_and(|player| player.gamemode.load() == GameMode::Adventure)
+                && !args
+                    .projectile
+                    .get_projectile_owner()
+                    .is_some_and(|owner| owner.item_can_break(args.world, args.position))
+            {
+                return;
+            }
             Self::prime(args.world, args.position, owner.as_deref());
         }
     }

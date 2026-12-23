@@ -1,16 +1,20 @@
 use crate::block::blocks::plant::PlantBlockBase;
 use crate::block::blocks::plant::big_dripleaf::{BigDripleafBlock, is_water_source};
+use crate::block::blocks::plant::tall_plant::{
+    is_missing_other_half, prevent_drop_from_bottom_part,
+};
 use crate::block::{
     BlockBehaviour, BonemealArgs, BrokenArgs, CanPlaceAtArgs, GetStateForNeighborUpdateArgs,
-    OnPlaceArgs, PlacedArgs,
+    OnPlaceArgs, PlayerPlacedArgs,
 };
 use crate::world::World;
 use pumpkin_data::BlockStateId;
-use pumpkin_data::block_properties::{Axis, DoubleBlockHalf, SmallDripleafLikeProperties};
+use pumpkin_data::block_properties::{DoubleBlockHalf, SmallDripleafLikeProperties};
 use pumpkin_data::fluid::Fluid;
 use pumpkin_data::tag::Taggable;
-use pumpkin_data::{Block, BlockDirection, tag};
+use pumpkin_data::{Block, tag};
 use pumpkin_macros::pumpkin_block;
+use pumpkin_util::GameMode;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::tick::TickPriority;
 use pumpkin_world::world::{BlockAccessor, BlockFlags};
@@ -47,6 +51,11 @@ impl SmallDripleafBlock {
     }
 }
 
+/// Vanilla `LevelReader.isWaterAt`: flowing water counts too.
+fn is_water_at(world: &World, pos: &BlockPos) -> bool {
+    world.get_fluid(pos).has_tag(&tag::Fluid::MINECRAFT_WATER)
+}
+
 impl BlockBehaviour for SmallDripleafBlock {
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
         let props = SmallDripleafLikeProperties::from_state_id(args.state.id);
@@ -80,7 +89,7 @@ impl BlockBehaviour for SmallDripleafBlock {
         let mut small_dripleaf_props = SmallDripleafLikeProperties::default(args.block);
 
         small_dripleaf_props.facing = facing;
-        small_dripleaf_props.waterlogged = args.replacing.water_source();
+        small_dripleaf_props.waterlogged = is_water_at(args.world, args.position);
         small_dripleaf_props.half = DoubleBlockHalf::Lower;
 
         small_dripleaf_props.to_state_id(args.block)
@@ -100,29 +109,14 @@ impl BlockBehaviour for SmallDripleafBlock {
             );
         }
 
-        if args.direction.to_axis() == Axis::Y
-            && (props.half == DoubleBlockHalf::Lower) == (args.direction == BlockDirection::Up)
-        {
-            let neighbor_block = args.world.get_block(args.neighbor_position);
-            if neighbor_block != &Block::SMALL_DRIPLEAF
-                || SmallDripleafLikeProperties::from_state_id(args.neighbor_state_id).half
-                    == props.half
-            {
-                return Block::AIR.default_state.id;
-            }
+        let missing_half = is_missing_other_half(props.half, args.direction, || {
+            Block::from_state_id(args.neighbor_state_id) == args.block
+                && SmallDripleafLikeProperties::from_state_id(args.neighbor_state_id).half
+                    != props.half
+        });
+        if missing_half || !self.can_survive(args.world, args.position, args.state_id) {
+            return BlockStateId::AIR;
         }
-
-        if props.half == DoubleBlockHalf::Lower
-            && args.direction == BlockDirection::Down
-            && !self.can_survive(args.world, args.position, args.state_id)
-        {
-            return Block::AIR.default_state.id;
-        }
-
-        if !self.can_survive(args.world, args.position, args.state_id) {
-            return Block::AIR.default_state.id;
-        }
-
         args.state_id
     }
 
@@ -140,50 +134,27 @@ impl BlockBehaviour for SmallDripleafBlock {
         let up_pos = position.up();
         let mut upper = SmallDripleafLikeProperties::default(&Block::SMALL_DRIPLEAF);
         upper.facing = lower.facing;
-        upper.waterlogged = is_water_source(world, &up_pos);
+        upper.waterlogged = is_water_at(world, &up_pos);
         upper.half = DoubleBlockHalf::Upper;
         vec![(up_pos, upper.to_state_id(&Block::SMALL_DRIPLEAF))]
     }
 
-    fn placed(&self, args: PlacedArgs<'_>) {
-        let lower_small_dripleaf_props = SmallDripleafLikeProperties::from_state_id(args.state_id);
-        if lower_small_dripleaf_props.half != DoubleBlockHalf::Lower {
-            return;
+    fn player_placed(&self, args: PlayerPlacedArgs<'_>) {
+        for (pos, state) in
+            self.multi_place_extra(args.world, args.block, args.state_id, args.position)
+        {
+            args.world
+                .set_block_state(&pos, state, BlockFlags::NOTIFY_ALL);
         }
-
-        let mut upper_small_dripleaf_props =
-            SmallDripleafLikeProperties::default(&Block::SMALL_DRIPLEAF);
-
-        let up_pos = args.position.up();
-        upper_small_dripleaf_props.facing = lower_small_dripleaf_props.facing;
-        upper_small_dripleaf_props.waterlogged = is_water_source(args.world.as_ref(), &up_pos);
-        upper_small_dripleaf_props.half = DoubleBlockHalf::Upper;
-
-        args.world.set_block_state(
-            &up_pos,
-            upper_small_dripleaf_props.to_state_id(&Block::SMALL_DRIPLEAF),
-            BlockFlags::NOTIFY_ALL | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK,
-        );
     }
 
-    fn broken(&self, args: BrokenArgs<'_>) {
-        let props = SmallDripleafLikeProperties::from_state_id(args.state.id);
-        let other_block_pos = match props.half {
-            DoubleBlockHalf::Upper => args.position.down(),
-            DoubleBlockHalf::Lower => args.position.up(),
-        };
-        let (other_block, other_state_id) = args.world.get_block_and_state_id(&other_block_pos);
-        if other_block == &Block::SMALL_DRIPLEAF {
-            let other_props = SmallDripleafLikeProperties::from_state_id(other_state_id);
-            if other_props.half != props.half {
-                args.world.break_block(
-                    &other_block_pos,
-                    None,
-                    BlockFlags::SKIP_DROPS
-                        | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK
-                        | BlockFlags::NOTIFY_ALL,
-                );
-            }
+    fn player_will_destroy(&self, args: BrokenArgs<'_>) {
+        if args.player.gamemode.load() == GameMode::Creative {
+            let upper = SmallDripleafLikeProperties::from_state_id(args.state.id).half
+                == DoubleBlockHalf::Upper;
+            prevent_drop_from_bottom_part(&args, upper, |state| {
+                SmallDripleafLikeProperties::from_state_id(state).half == DoubleBlockHalf::Lower
+            });
         }
     }
 
@@ -210,7 +181,7 @@ impl BlockBehaviour for SmallDripleafBlock {
             args.world.set_block_state(
                 &above,
                 above_state,
-                BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE,
+                BlockFlags::NOTIFY_LISTENERS | BlockFlags::UPDATE_KNOWN_SHAPE,
             );
             BigDripleafBlock::place_with_random_height(args.world, args.position, props.facing);
         } else {

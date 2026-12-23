@@ -58,9 +58,10 @@ impl BlockBehaviour for FlowerPotBlock {
             Block::from_id(potted_block_id).default_state.id,
             BlockFlags::NOTIFY_ALL,
         );
-        args.world.emit_game_event(
-            GameEvent::BlockChange.name(),
-            args.position.to_centered_f64(),
+        args.world.emit_block_game_event(
+            Some(args.player.as_ref()),
+            GameEvent::BlockChange,
+            args.position,
         );
         args.player.increment_stat(
             pumpkin_data::statistic::StatisticCategory::Custom,
@@ -107,9 +108,10 @@ impl BlockBehaviour for FlowerPotBlock {
             Block::FLOWER_POT.default_state.id,
             BlockFlags::NOTIFY_ALL,
         );
-        args.world.emit_game_event(
-            GameEvent::BlockChange.name(),
-            args.position.to_centered_f64(),
+        args.world.emit_block_game_event(
+            Some(args.player.as_ref()),
+            GameEvent::BlockChange,
+            args.position,
         );
         BlockActionResult::Success
     }
@@ -140,6 +142,11 @@ impl BlockBehaviour for FlowerPotBlock {
                 args.position,
                 next_block.default_state.id,
                 BlockFlags::NOTIFY_ALL,
+            );
+            super::plant::eyeblossom::spawn_transform_particle(
+                args.world,
+                args.position,
+                should_be_open,
             );
             args.world.play_sound_fine(
                 sound,

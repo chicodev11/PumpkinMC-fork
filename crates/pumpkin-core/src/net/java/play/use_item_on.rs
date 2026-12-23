@@ -193,6 +193,11 @@ impl JavaClient {
             return Ok(());
         }
 
+        // Vanilla `ItemStack.useOn`: an adventure player needs `can_place_on` for the block.
+        if !player.may_build() && !Player::can_place_on_in_adventure(&world, &item, &position) {
+            return Ok(());
+        }
+
         let item_result = server
             .item_registry
             .use_on_block(&mut item, player, position, face, cursor_pos, block, server);

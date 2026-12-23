@@ -175,7 +175,7 @@ pub fn try_changing_state(world: &Arc<World>, current_block: &Block, pos: &Block
 /// Vanilla `EyeblossomBlock.Type.spawnTransformParticle` for the new type. A trail particle
 /// needs its options (`TrailParticleOption`); without them the client failed to decode the
 /// packet and disconnected.
-fn spawn_transform_particle(world: &World, pos: &BlockPos, opening: bool) {
+pub fn spawn_transform_particle(world: &World, pos: &BlockPos, opening: bool) {
     const OPEN_PARTICLE_COLOR: i32 = 16_545_810;
     const CLOSED_PARTICLE_COLOR: i32 = 6_250_335;
 

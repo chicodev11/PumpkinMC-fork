@@ -26,8 +26,6 @@ pub struct BeaconBlockEntity {
     pub payment: Arc<Mutex<ItemStack>>,
 
     // Vanilla Parity Fields
-    pub custom_name: Mutex<Option<String>>,
-    pub lock_key: Mutex<Option<String>>,
     pub metadata: super::ContainerMetadata,
     pub last_check_y: AtomicI32,
     /// Vanilla `checkingBeamSections` is not empty (the scan in progress still sees the sky).
@@ -54,8 +52,6 @@ impl BeaconBlockEntity {
             levels: AtomicI32::new(0),
             dirty: AtomicBool::new(false),
             payment: Arc::new(Mutex::new(ItemStack::EMPTY.clone())),
-            custom_name: Mutex::new(None),
-            lock_key: Mutex::new(None),
             metadata: super::ContainerMetadata::default(),
             // Vanilla `lastCheckY` starts at 0.
             last_check_y: AtomicI32::new(0),
@@ -383,11 +379,6 @@ impl BlockEntity for BeaconBlockEntity {
             .or_else(|| nbt.get_int("secondary_effect"))
             .map_or(-1, Self::filter_effect);
         let levels = nbt.get_int("Levels").unwrap_or(0);
-        let custom_name = nbt
-            .get_string("CustomName")
-            .or_else(|| nbt.get_string("custom_name"))
-            .map(std::string::ToString::to_string);
-        let lock_key = nbt.get_string("Lock").map(std::string::ToString::to_string);
 
         Self {
             position,
@@ -396,8 +387,6 @@ impl BlockEntity for BeaconBlockEntity {
             levels: AtomicI32::new(levels),
             dirty: AtomicBool::new(false),
             payment: Arc::new(Mutex::new(ItemStack::EMPTY.clone())),
-            custom_name: Mutex::new(custom_name),
-            lock_key: Mutex::new(lock_key),
             metadata: super::ContainerMetadata::from_nbt(nbt),
             // Vanilla `lastCheckY` starts at 0.
             last_check_y: AtomicI32::new(0),
@@ -425,20 +414,6 @@ impl BlockEntity for BeaconBlockEntity {
         }
         nbt.put_int("Levels", self.levels.load(Ordering::Relaxed));
 
-        if let Some(name) = &*self
-            .custom_name
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-        {
-            nbt.put_string("CustomName", name.clone());
-        }
-        if let Some(lock) = &*self
-            .lock_key
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-        {
-            nbt.put_string("Lock", lock.clone());
-        }
         self.metadata.write_nbt(nbt);
     }
 
@@ -563,33 +538,7 @@ impl BlockEntity for BeaconBlockEntity {
 
     fn chunk_data_nbt(&self) -> Option<NbtCompound> {
         let mut nbt = NbtCompound::new();
-        let primary = self.primary_effect.load(Ordering::Relaxed);
-        if primary >= 0 {
-            if let Some(eff) = <StatusEffect as IDSetContent>::from_id(primary as u16) {
-                nbt.put_string("primary_effect", eff.minecraft_name.to_string());
-            } else {
-                nbt.put_int("primary_effect", primary);
-            }
-        }
-        let secondary = self.secondary_effect.load(Ordering::Relaxed);
-        if secondary >= 0 {
-            if let Some(eff) = <StatusEffect as IDSetContent>::from_id(secondary as u16) {
-                nbt.put_string("secondary_effect", eff.minecraft_name.to_string());
-            } else {
-                nbt.put_int("secondary_effect", secondary);
-            }
-        }
-        nbt.put_int("Levels", self.levels.load(Ordering::Relaxed));
-        if let Ok(name) = self.custom_name.try_lock()
-            && let Some(ref name) = *name
-        {
-            nbt.put_string("CustomName", name.clone());
-        }
-        if let Ok(lock) = self.lock_key.try_lock()
-            && let Some(ref lock) = *lock
-        {
-            nbt.put_string("Lock", lock.clone());
-        }
+        self.write_nbt(&mut nbt);
         Some(nbt)
     }
 
@@ -597,13 +546,14 @@ impl BlockEntity for BeaconBlockEntity {
         &self,
         _state_id: pumpkin_data::BlockStateId,
     ) -> Option<NbtCompound> {
-        let name_guard = self.custom_name.lock().ok();
-        let name = name_guard.as_ref().and_then(|n| n.as_deref());
+        let name = self
+            .get_custom_name()
+            .map(pumpkin_util::text::TextComponent::get_text);
         Some(build_beacon_actor(
             self.position,
             self.primary_effect.load(Ordering::Relaxed),
             self.secondary_effect.load(Ordering::Relaxed),
-            name,
+            name.as_deref(),
         ))
     }
 

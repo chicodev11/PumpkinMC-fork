@@ -1,5 +1,4 @@
 use pumpkin_data::BlockStateId;
-use pumpkin_data::block_properties::HorizontalAxis;
 use pumpkin_data::dimension::Dimension;
 use pumpkin_data::environment_attribute::EnvironmentAttribute;
 use pumpkin_data::tag::{self, Taggable};
@@ -18,7 +17,6 @@ use crate::block::{
     OnScheduledTickArgs, PlacedArgs,
 };
 use crate::world::World;
-use crate::world::portal::nether::NetherPortal;
 
 type FireProperties = pumpkin_data::block_properties::FireLikeProperties;
 
@@ -68,6 +66,13 @@ impl FireBlock {
             }
         }
         false
+    }
+
+    /// Vanilla `FireBlock.canSurvive`.
+    #[must_use]
+    pub fn can_survive_at(accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
+        accessor.is_face_sturdy(&pos.down(), BlockDirection::Up)
+            || Self::are_blocks_around_flammable(accessor, pos)
     }
 
     pub fn get_state_for_position(
@@ -200,16 +205,7 @@ impl BlockBehaviour for FireBlock {
             return;
         }
 
-        let dimension = &args.world.dimension;
-        // First lets check if we are in OverWorld or Nether, its not possible to place an Nether portal in other dimensions in Vanilla
-        if (dimension == &Dimension::OVERWORLD || dimension == &Dimension::THE_NETHER)
-            && let Some(portal) =
-                NetherPortal::get_new_portal(args.world, args.position, HorizontalAxis::X)
-        {
-            portal.create(args.world);
-            return;
-        }
-
+        FireBlockBase::on_place(&args);
         args.world.schedule_block_tick(
             args.block,
             *args.position,
@@ -226,17 +222,7 @@ impl BlockBehaviour for FireBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        if self.can_place_at(CanPlaceAtArgs {
-            server: None,
-            world: Some(args.world),
-            block_accessor: args.world,
-            block: &Block::FIRE,
-            state: Block::FIRE.default_state,
-            position: args.position,
-            direction: None,
-            player: None,
-            use_item_on: None,
-        }) {
+        if Self::can_survive_at(args.world, args.position) {
             let age = FireProperties::from_state_id(args.state_id).age;
             Self::get_state_with_age(args.world, args.position, age)
         } else {
@@ -245,13 +231,7 @@ impl BlockBehaviour for FireBlock {
     }
 
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
-        if args
-            .block_accessor
-            .is_face_sturdy(&args.position.down(), BlockDirection::Up)
-        {
-            return true;
-        }
-        Self::are_blocks_around_flammable(args.block_accessor, args.position)
+        Self::can_survive_at(args.block_accessor, args.position)
     }
 
     /// Vanilla `FireBlock.tick`.
@@ -271,17 +251,7 @@ impl BlockBehaviour for FireBlock {
         }
 
         let state_id = world.get_block_state_id(pos);
-        if !self.can_place_at(CanPlaceAtArgs {
-            server: None,
-            world: Some(world),
-            block_accessor: world.as_ref(),
-            block,
-            state: block.default_state,
-            position: pos,
-            direction: None,
-            player: None,
-            use_item_on: None,
-        }) {
+        if !Self::can_survive_at(world.as_ref(), pos) {
             // No return here in vanilla: the tick goes on with the old state.
             world.set_block_state(pos, Block::AIR.default_state.id, BlockFlags::NOTIFY_ALL);
         }
@@ -340,11 +310,8 @@ impl BlockBehaviour for FireBlock {
         }
 
         // Vanilla burns and spreads with the age from before this tick's increase.
-        let extra = if Self::is_increased_burnout_biome(world, pos) {
-            -50
-        } else {
-            0
-        };
+        let increased_burnout = Self::is_increased_burnout_biome(world, pos);
+        let extra = if increased_burnout { -50 } else { 0 };
         for (direction, chance) in [
             (BlockDirection::East, 300),
             (BlockDirection::West, 300),
@@ -375,7 +342,7 @@ impl BlockBehaviour for FireBlock {
                         continue;
                     }
                     let mut odds = (ignite_odds + 40 + difficulty * 7) / (i32::from(age) + 30);
-                    if Self::is_increased_burnout_biome(world, &offset_pos) {
+                    if increased_burnout {
                         odds /= 2;
                     }
                     if odds > 0

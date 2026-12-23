@@ -1,4 +1,5 @@
 use super::BlockEntity;
+use pumpkin_data::data_component_impl::{CustomNameImpl, DataComponentImpl};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::position::BlockPos;
 use std::sync::Mutex;
@@ -7,7 +8,7 @@ pub struct SkullBlockEntity {
     pub position: BlockPos,
     pub note_block_sound: Mutex<Option<String>>,
     pub profile: Mutex<Option<NbtCompound>>,
-    pub custom_name: Mutex<Option<String>>,
+    pub custom_name: Mutex<Option<pumpkin_util::text::TextComponent>>,
 }
 
 impl BlockEntity for SkullBlockEntity {
@@ -26,9 +27,10 @@ impl BlockEntity for SkullBlockEntity {
         let note_block_sound = nbt.get_string("note_block_sound").map(ToString::to_string);
         let profile = nbt.get_compound("profile").cloned();
         let custom_name = nbt
-            .get_string("custom_name")
-            .or_else(|| nbt.get_string("CustomName"))
-            .map(ToString::to_string);
+            .get("custom_name")
+            .or_else(|| nbt.get("CustomName"))
+            .and_then(CustomNameImpl::read_data)
+            .map(|name| name.name);
         Self {
             position,
             note_block_sound: Mutex::new(note_block_sound),
@@ -51,7 +53,10 @@ impl BlockEntity for SkullBlockEntity {
         if let Ok(name) = self.custom_name.lock()
             && let Some(name) = name.as_ref()
         {
-            nbt.put_string("custom_name", name.clone());
+            nbt.put(
+                "custom_name",
+                CustomNameImpl { name: name.clone() }.write_data(),
+            );
         }
     }
 
@@ -70,7 +75,10 @@ impl BlockEntity for SkullBlockEntity {
         if let Ok(name) = self.custom_name.try_lock()
             && let Some(ref name) = *name
         {
-            nbt.put_string("custom_name", name.clone());
+            nbt.put(
+                "custom_name",
+                CustomNameImpl { name: name.clone() }.write_data(),
+            );
         }
         Some(nbt)
     }
@@ -95,7 +103,7 @@ impl BlockEntity for SkullBlockEntity {
             && let Some(name) = name.as_ref()
         {
             stack.set_data_component(pumpkin_data::data_component_impl::CustomNameImpl {
-                name: pumpkin_util::text::TextComponent::text(name.clone()),
+                name: name.clone(),
             });
         }
     }
@@ -111,14 +119,12 @@ impl BlockEntity for SkullBlockEntity {
         }
         if let Some(profile) =
             stack.get_data_component::<pumpkin_data::data_component_impl::ProfileImpl>()
+            && let pumpkin_nbt::tag::NbtTag::Compound(prof) = profile.write_data()
         {
-            use pumpkin_data::data_component_impl::DataComponentImpl;
-            if let pumpkin_nbt::tag::NbtTag::Compound(prof) = profile.write_data() {
-                *self
-                    .profile
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(prof);
-            }
+            *self
+                .profile
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(prof);
         }
         if let Some(custom_name) =
             stack.get_data_component::<pumpkin_data::data_component_impl::CustomNameImpl>()
@@ -127,7 +133,7 @@ impl BlockEntity for SkullBlockEntity {
                 .custom_name
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner) =
-                Some(custom_name.name.clone().get_text());
+                Some(custom_name.name.clone());
         }
     }
 

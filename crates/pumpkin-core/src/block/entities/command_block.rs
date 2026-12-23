@@ -56,7 +56,8 @@ impl CommandBlockEntity {
             .unwrap_or_else(|| pumpkin_util::text::TextComponent::text("@"))
     }
 
-    fn write_sync_nbt(&self, nbt: &mut NbtCompound) {
+    /// Vanilla `BlockEntity.saveCustomOnly`, sent to a player who opens the command block screen.
+    pub fn write_sync_nbt(&self, nbt: &mut NbtCompound) {
         nbt.put_bool("auto", self.auto.load(Ordering::SeqCst));
         nbt.put_string(
             "Command",
@@ -66,19 +67,24 @@ impl CommandBlockEntity {
                 .to_string(),
         );
         nbt.put_bool("conditionMet", self.condition_met.load(Ordering::SeqCst));
-        nbt.put_string(
-            "LastOutput",
-            self.last_output
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .to_string(),
-        );
+        if self.track_output.load(Ordering::SeqCst) {
+            nbt.put_string(
+                "LastOutput",
+                self.last_output
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .to_string(),
+            );
+        }
         nbt.put_bool("powered", self.powered.load(Ordering::SeqCst));
         nbt.put_bool("TrackOutput", self.track_output.load(Ordering::SeqCst));
         let update_last_execution = self.update_last_execution.load(Ordering::SeqCst);
         nbt.put_bool("UpdateLastExecution", update_last_execution);
         if update_last_execution {
-            nbt.put_long("LastExecution", self.last_execution.load(Ordering::SeqCst));
+            let last_execution = self.last_execution.load(Ordering::SeqCst);
+            if last_execution != -1 {
+                nbt.put_long("LastExecution", last_execution);
+            }
         }
         if let Some(name) = self
             .custom_name
@@ -152,12 +158,6 @@ impl BlockEntity for CommandBlockEntity {
 
     fn write_nbt(&self, nbt: &mut NbtCompound) {
         self.write_sync_nbt(nbt);
-    }
-
-    fn chunk_data_nbt(&self) -> Option<NbtCompound> {
-        let mut nbt = NbtCompound::new();
-        self.write_sync_nbt(&mut nbt);
-        Some(nbt)
     }
 
     fn bedrock_block_actor_data(

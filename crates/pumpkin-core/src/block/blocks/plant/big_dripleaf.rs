@@ -24,7 +24,6 @@ use pumpkin_data::tag::Taggable;
 use pumpkin_data::{Block, BlockDirection, tag};
 use pumpkin_macros::pumpkin_block;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::tick::TickPriority;
 use pumpkin_world::world::{BlockAccessor, BlockFlags};
 use rand::RngExt;
@@ -188,7 +187,7 @@ impl BlockBehaviour for BigDripleafBlock {
             );
         }
         if args.direction == BlockDirection::Up
-            && args.world.get_block(args.neighbor_position) == &Block::BIG_DRIPLEAF
+            && Block::from_state_id(args.neighbor_state_id) == &Block::BIG_DRIPLEAF
         {
             let mut stem_props = BigDripleafStemLikeProperties::default(&Block::BIG_DRIPLEAF_STEM);
             stem_props.facing = props.facing;
@@ -273,7 +272,7 @@ fn set_tilt(state_id: BlockStateId, world: &Arc<World>, pos: &BlockPos, new_tilt
     world.set_block_state(
         pos,
         props.to_state_id(&Block::BIG_DRIPLEAF),
-        BlockFlags::NOTIFY_ALL,
+        BlockFlags::NOTIFY_LISTENERS,
     );
     // Vanilla `setTilt`: every tilt but unstable causes a vibration
     if new_tilt != Tilt::Unstable && new_tilt != old_tilt {
@@ -286,9 +285,13 @@ fn set_tilt(state_id: BlockStateId, world: &Arc<World>, pos: &BlockPos, new_tilt
 
 fn play_tilt_sound(world: &Arc<World>, pos: &BlockPos, tilt_sound: Sound) {
     let pitch = rand::rng().random_range(0.8f32..1.2f32);
-    let v = pos.as_vector3();
-    let position = Vector3::new(v.x as f64, v.y as f64, v.z as f64);
-    world.play_sound_fine(tilt_sound, SoundCategory::Blocks, &position, 1f32, pitch);
+    world.play_sound_fine(
+        tilt_sound,
+        SoundCategory::Blocks,
+        &pos.to_centered_f64(),
+        1f32,
+        pitch,
+    );
 }
 fn can_entity_tilt<T: EntityBase + ?Sized>(pos: &BlockPos, entity: &T) -> bool {
     entity.get_entity().on_ground.load(Ordering::Relaxed)

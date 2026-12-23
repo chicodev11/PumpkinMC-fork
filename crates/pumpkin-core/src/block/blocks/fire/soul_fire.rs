@@ -1,6 +1,7 @@
+use crate::block::PlacedArgs;
 use pumpkin_data::BlockStateId;
 use pumpkin_data::tag::Taggable;
-use pumpkin_data::{Block, BlockDirection, tag};
+use pumpkin_data::{Block, tag};
 use pumpkin_macros::pumpkin_block;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::world::BlockAccessor;
@@ -21,13 +22,15 @@ impl SoulFireBlock {
 
     #[must_use]
     pub fn can_survive_at(block_accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
-        let down = pos.down();
-        let block = block_accessor.get_block(&down);
-        Self::is_soul_base(block) && block_accessor.is_face_sturdy(&down, BlockDirection::Up)
+        Self::is_soul_base(block_accessor.get_block(&pos.down()))
     }
 }
 
 impl BlockBehaviour for SoulFireBlock {
+    fn placed(&self, args: PlacedArgs<'_>) {
+        FireBlockBase::on_place(&args);
+    }
+
     fn on_entity_collision(&self, args: OnEntityCollisionArgs<'_>) {
         FireBlockBase::apply_fire_collision(&args, true);
     }

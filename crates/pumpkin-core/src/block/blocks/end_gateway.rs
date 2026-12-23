@@ -11,14 +11,9 @@ pub struct EndGatewayBlock;
 impl BlockBehaviour for EndGatewayBlock {
     fn on_entity_collision(&self, args: OnEntityCollisionArgs<'_>) {
         let entity = args.entity.get_entity();
-        if entity
-            .portal_cooldown
-            .load(std::sync::atomic::Ordering::Relaxed)
-            > 0
-        {
+        if !args.entity.can_use_portal() {
             return;
         }
-
         let Some(block_entity) = args.world.get_block_entity(args.position) else {
             return;
         };
@@ -34,6 +29,20 @@ impl BlockBehaviour for EndGatewayBlock {
         }
 
         end_gateway.trigger_cooldown(args.world, *args.position);
+
+        // `setAsInsidePortal`: standing in a portal keeps the cooldown up, and the gateway has
+        // closed for it all the same.
+        let on_cooldown = entity
+            .portal_cooldown
+            .load(std::sync::atomic::Ordering::Relaxed)
+            > 0;
+        entity.portal_cooldown.store(
+            entity.default_portal_cooldown(),
+            std::sync::atomic::Ordering::Relaxed,
+        );
+        if on_cooldown {
+            return;
+        }
 
         if let Some(mut destination) = end_gateway.get_portal_position(args.world, *args.position) {
             let yaw = entity.yaw.load();

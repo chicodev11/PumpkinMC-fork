@@ -78,19 +78,29 @@ fn try_convert_to_mud(
         SoundCategory::Blocks,
         &location.to_centered_f64(),
     );
+    for _ in 0..5 {
+        world.spawn_particle(
+            location
+                .0
+                .to_f64()
+                .add_raw(rand::random::<f64>(), 1.0, rand::random::<f64>()),
+            Vector3::new(0.0, 0.0, 0.0),
+            1.0,
+            1,
+            pumpkin_data::particle::Particle::Splash,
+        );
+    }
     world.play_sound(
         Sound::ItemBottleEmpty,
         SoundCategory::Blocks,
         &location.to_centered_f64(),
     );
-    world.emit_game_event(GameEvent::FluidPlace.name(), location.to_centered_f64());
+    world.emit_block_game_event(Some(player), GameEvent::FluidPlace, &location);
     world.set_block_state(
         &location,
         Block::MUD.default_state.id,
         BlockFlags::NOTIFY_ALL,
     );
-
-    player.increment_stat(StatisticCategory::Used, i32::from(item.item.id), 1);
 
     let mut glass_bottle = ItemStack::new(1, &Item::GLASS_BOTTLE);
     if item.item_count == 1 && player.gamemode.load() != GameMode::Creative {

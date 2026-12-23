@@ -19,6 +19,9 @@ use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::tick::TickPriority;
 use pumpkin_world::world::BlockFlags;
 
+/// How long a struck rod stays powered (`LightningRodBlock.ACTIVATION_TICKS`).
+const ACTIVATION_TICKS: u8 = 8;
+
 #[pumpkin_block_from_tag("minecraft:lightning_rods")]
 pub struct LightningRodBlock;
 
@@ -50,47 +53,44 @@ impl LightningRodBlock {
     pub fn trigger(world: &Arc<World>, pos: &BlockPos) {
         let (block, state_id) = world.get_block_and_state_id(pos);
         let mut props = LightningRodLikeProperties::from_state_id(state_id);
-        if !props.powered {
-            props.powered = true;
-            world.set_block_state(pos, props.to_state_id(block), BlockFlags::NOTIFY_ALL);
-
-            Self::update_neighbors(world, pos, props);
-
-            // In vanilla, it stays powered for 8 ticks (4 redstone ticks) before scheduled tick turns it off.
-            world.schedule_block_tick(block, *pos, 8, TickPriority::Normal);
-
-            let axis_data = match props.facing.to_block_direction().to_axis() {
-                pumpkin_data::block_properties::Axis::X => 0,
-                pumpkin_data::block_properties::Axis::Y => 1,
-                pumpkin_data::block_properties::Axis::Z => 2,
-            };
-            world.sync_world_event(WorldEvent::ParticlesElectricSpark, *pos, axis_data);
-        }
+        props.powered = true;
+        world.set_block_state(pos, props.to_state_id(block), BlockFlags::NOTIFY_ALL);
+        Self::update_neighbors(world, block, pos, props);
+        world.schedule_block_tick(block, *pos, ACTIVATION_TICKS, TickPriority::Normal);
+        let axis_data = match props.facing.to_block_direction().to_axis() {
+            pumpkin_data::block_properties::Axis::X => 0,
+            pumpkin_data::block_properties::Axis::Y => 1,
+            pumpkin_data::block_properties::Axis::Z => 2,
+        };
+        world.sync_world_event(WorldEvent::ParticlesElectricSpark, *pos, axis_data);
     }
 
-    fn update_neighbors(world: &Arc<World>, pos: &BlockPos, props: LightningRodLikeProperties) {
+    fn update_neighbors(
+        world: &Arc<World>,
+        block: &Block,
+        pos: &BlockPos,
+        props: LightningRodLikeProperties,
+    ) {
         // The block it is attached to is in the opposite of the facing direction
         let attached_pos = pos.offset(props.facing.opposite().to_block_direction().to_offset());
-        world.update_neighbors(&attached_pos, None);
+        world.update_neighbors_at(&attached_pos, block, None);
     }
 }
 
 impl BlockBehaviour for LightningRodBlock {
     fn placed(&self, args: PlacedArgs<'_>) {
-        if args.block != Block::from_state_id(args.old_state_id) {
-            let mut props = LightningRodLikeProperties::from_state_id(args.state_id);
-            if props.powered
-                && !args
-                    .world
-                    .is_block_tick_scheduled(args.position, args.block)
-            {
-                props.powered = false;
-                args.world.set_block_state(
-                    args.position,
-                    props.to_state_id(args.block),
-                    BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE,
-                );
-            }
+        if args.block != Block::from_state_id(args.old_state_id)
+            && LightningRodLikeProperties::from_state_id(args.state_id).powered
+            && !args
+                .world
+                .is_block_tick_scheduled(args.position, args.block)
+        {
+            args.world.schedule_block_tick(
+                args.block,
+                *args.position,
+                ACTIVATION_TICKS,
+                TickPriority::Normal,
+            );
         }
     }
 
@@ -146,7 +146,7 @@ impl BlockBehaviour for LightningRodBlock {
                 props.to_state_id(args.block),
                 BlockFlags::NOTIFY_ALL,
             );
-            Self::update_neighbors(args.world, args.position, props);
+            Self::update_neighbors(args.world, args.block, args.position, props);
         }
     }
 
@@ -157,7 +157,7 @@ impl BlockBehaviour for LightningRodBlock {
     fn on_state_replaced(&self, args: OnStateReplacedArgs<'_>) {
         let props = LightningRodLikeProperties::from_state_id(args.old_state_id);
         if props.powered {
-            Self::update_neighbors(args.world, args.position, props);
+            Self::update_neighbors(args.world, args.block, args.position, props);
         }
     }
 

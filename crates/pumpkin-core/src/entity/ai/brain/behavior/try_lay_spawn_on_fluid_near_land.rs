@@ -31,7 +31,8 @@ pub fn create(spawn_block: &'static Block) -> OneShot {
                 let top_face_empty = !side_state
                     .get_block_collision_shapes()
                     .any(|shape| shape.max.y >= 1.0);
-                if top_face_empty && FrogspawnBlock::supports_frogspawn(tick.world, &side) {
+                if top_face_empty && FrogspawnBlock::supports_frogspawn(tick.world.as_ref(), &side)
+                {
                     let spawn_pos = side.up();
                     if tick.world.get_block_state(&spawn_pos).is_air() {
                         tick.world.set_block_state(

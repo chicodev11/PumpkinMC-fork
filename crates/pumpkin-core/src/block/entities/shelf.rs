@@ -26,9 +26,10 @@ impl BlockEntity for ShelfBlockEntity {
 
     fn write_nbt(&self, nbt: &mut NbtCompound) {
         self.write_inventory_nbt(nbt, true);
-        if self.align_items_to_bottom.load(Ordering::Relaxed) {
-            nbt.put_bool("align_items_to_bottom", true);
-        }
+        nbt.put_bool(
+            "align_items_to_bottom",
+            self.align_items_to_bottom.load(Ordering::Relaxed),
+        );
     }
 
     fn from_nbt(nbt: &pumpkin_nbt::compound::NbtCompound, position: BlockPos) -> Self
@@ -89,9 +90,10 @@ impl BlockEntity for ShelfBlockEntity {
         if let Ok(items) = self.items.try_read() {
             sync_write_items_to_nbt(items.as_slice(), &mut nbt);
         }
-        if self.align_items_to_bottom.load(Ordering::Relaxed) {
-            nbt.put_bool("align_items_to_bottom", true);
-        }
+        nbt.put_bool(
+            "align_items_to_bottom",
+            self.align_items_to_bottom.load(Ordering::Relaxed),
+        );
         Some(nbt)
     }
 
@@ -131,6 +133,14 @@ impl BlockEntity for ShelfBlockEntity {
                 items[idx] = item.clone();
             }
         }
+    }
+
+    fn collect_pick_item_components(&self, stack: &mut ItemStack) {
+        let items = self
+            .items
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        super::collect_container_items_from_slice(&*items, stack);
     }
 
     fn as_any(&self) -> &dyn std::any::Any {

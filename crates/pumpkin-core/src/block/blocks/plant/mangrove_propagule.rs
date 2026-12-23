@@ -69,7 +69,11 @@ impl MangrovePropaguleBlock {
     ) {
         if props.stage == 0 {
             props.stage = 1;
-            world.set_block_state(pos, props.to_state_id(block), BlockFlags::NOTIFY_ALL);
+            world.set_block_state(
+                pos,
+                props.to_state_id(block),
+                BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK,
+            );
         } else {
             use crate::plugin::api::events::world::structure_grow::{StructureGrowEvent, TreeType};
             let mut event = StructureGrowEvent::new(*pos, TreeType::Mangrove, bone_meal);
@@ -130,7 +134,7 @@ impl BlockBehaviour for MangrovePropaguleBlock {
         let state_id = args.world.get_block_state_id(args.position);
         let mut props = MangrovePropaguleLikeProperties::from_state_id(state_id);
         if !props.hanging {
-            if rand::random::<u8>().is_multiple_of(7) {
+            if rand::random_range(0..7) == 0 {
                 Self::advance_tree(args.world, args.position, args.block, props, false);
             }
         } else if props.age < MAX_AGE {
@@ -138,7 +142,7 @@ impl BlockBehaviour for MangrovePropaguleBlock {
             args.world.set_block_state(
                 args.position,
                 props.to_state_id(args.block),
-                BlockFlags::NOTIFY_ALL,
+                BlockFlags::NOTIFY_LISTENERS,
             );
         }
     }
@@ -164,7 +168,7 @@ impl BlockBehaviour for MangrovePropaguleBlock {
             args.world.set_block_state(
                 args.position,
                 props.to_state_id(args.block),
-                BlockFlags::NOTIFY_ALL,
+                BlockFlags::NOTIFY_LISTENERS,
             );
         } else {
             Self::advance_tree(args.world, args.position, args.block, props, true);

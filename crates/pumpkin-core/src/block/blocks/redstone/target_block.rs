@@ -1,5 +1,5 @@
-use pumpkin_data::Block;
 use pumpkin_data::block_properties::TargetProperties;
+use pumpkin_data::{Block, BlockDirection};
 use pumpkin_macros::pumpkin_block;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::tick::TickPriority;
@@ -11,21 +11,15 @@ use crate::block::{
 };
 use crate::entity::projectile::abstract_arrow::is_abstract_arrow;
 
-fn get_redstone_strength(hit_pos: &Vector3<f64>) -> u8 {
+fn get_redstone_strength(hit_pos: &Vector3<f64>, face: BlockDirection) -> u8 {
     let dist_x = ((hit_pos.x - hit_pos.x.floor()) - 0.5).abs();
     let dist_y = ((hit_pos.y - hit_pos.y.floor()) - 0.5).abs();
     let dist_z = ((hit_pos.z - hit_pos.z.floor()) - 0.5).abs();
-
-    // The hit face is on the block boundary where distance from center is greatest (~0.5).
-    // The signal strength is determined by the distance from center on the other two axes.
-    let distance = if dist_x >= dist_y && dist_x >= dist_z {
-        dist_y.max(dist_z)
-    } else if dist_y >= dist_z {
-        dist_x.max(dist_z)
-    } else {
-        dist_x.max(dist_y)
+    let distance = match face {
+        BlockDirection::Up | BlockDirection::Down => dist_x.max(dist_z),
+        BlockDirection::North | BlockDirection::South => dist_x.max(dist_y),
+        BlockDirection::East | BlockDirection::West => dist_y.max(dist_z),
     };
-
     let norm = ((0.5 - distance) / 0.5).clamp(0.0, 1.0);
     let power = (15.0 * norm).ceil() as u8;
     power.max(1)
@@ -57,7 +51,7 @@ impl BlockBehaviour for TargetBlock {
             );
         }
         // Vanilla `updateRedstoneOutput` returns the strength even while a tick is scheduled.
-        let mut power = get_redstone_strength(args.hit_pos);
+        let mut power = get_redstone_strength(args.hit_pos, *args.face);
         if !args
             .world
             .is_block_tick_scheduled(args.position, args.block)
@@ -137,7 +131,7 @@ impl BlockBehaviour for TargetBlock {
                 args.world.set_block_state(
                     args.position,
                     props.to_state_id(args.block),
-                    BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE,
+                    BlockFlags::NOTIFY_LISTENERS | BlockFlags::UPDATE_KNOWN_SHAPE,
                 );
             }
         }
@@ -151,14 +145,29 @@ mod tests {
     #[test]
     fn target_redstone_strength_matches_vanilla_formula() {
         // Center hit gives power 15
-        assert_eq!(get_redstone_strength(&Vector3::new(0.5, 0.5, 0.0)), 15);
+        assert_eq!(
+            get_redstone_strength(&Vector3::new(0.5, 0.5, 0.0), BlockDirection::North),
+            15
+        );
         // Distance 0.1 from center gives power 12
-        assert_eq!(get_redstone_strength(&Vector3::new(0.4, 0.5, 0.0)), 12);
+        assert_eq!(
+            get_redstone_strength(&Vector3::new(0.4, 0.5, 0.0), BlockDirection::North),
+            12
+        );
         // Distance 0.25 from center gives power 8
-        assert_eq!(get_redstone_strength(&Vector3::new(0.25, 0.5, 0.0)), 8);
+        assert_eq!(
+            get_redstone_strength(&Vector3::new(0.25, 0.5, 0.0), BlockDirection::North),
+            8
+        );
         // Distance 0.45 from center gives power 2
-        assert_eq!(get_redstone_strength(&Vector3::new(0.05, 0.5, 0.0)), 2);
+        assert_eq!(
+            get_redstone_strength(&Vector3::new(0.05, 0.5, 0.0), BlockDirection::North),
+            2
+        );
         // Edge hit gives minimum power 1
-        assert_eq!(get_redstone_strength(&Vector3::new(0.0, 0.5, 0.0)), 1);
+        assert_eq!(
+            get_redstone_strength(&Vector3::new(0.0, 0.5, 0.0), BlockDirection::North),
+            1
+        );
     }
 }

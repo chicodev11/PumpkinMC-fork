@@ -1,17 +1,17 @@
+use crate::block::blocks::plant::tall_plant::{
+    is_missing_other_half, prevent_drop_from_bottom_part,
+};
 use pumpkin_data::{
-    Block, BlockDirection, BlockId, BlockStateId,
-    block_properties::{Axis, DoubleBlockHalf, TallSeagrassLikeProperties, WaterLikeProperties},
-    fluid::Fluid,
+    Block, BlockId, BlockStateId,
+    block_properties::{DoubleBlockHalf, TallSeagrassLikeProperties, WaterLikeProperties},
 };
 use pumpkin_macros::pumpkin_block;
+use pumpkin_util::GameMode;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_world::{
-    tick::TickPriority,
-    world::{BlockAccessor, BlockFlags},
-};
+use pumpkin_world::world::{BlockAccessor, BlockFlags};
 
 use crate::block::{
-    BlockBehaviour, BrokenArgs, CanPlaceAtArgs, GetStateForNeighborUpdateArgs, PlacedArgs,
+    BlockBehaviour, BrokenArgs, CanPlaceAtArgs, GetStateForNeighborUpdateArgs, PlayerPlacedArgs,
     blocks::plant::{PlantBlockBase, seagrass::supports_seagrass},
 };
 #[pumpkin_block("minecraft:tall_seagrass")]
@@ -81,70 +81,34 @@ impl BlockBehaviour for TallSeaGrassBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        let props = TallSeagrassLikeProperties::from_state_id(args.state_id);
-        if args.direction.to_axis() == Axis::Y
-            && (props.half == DoubleBlockHalf::Lower) == (args.direction == BlockDirection::Up)
-        {
-            let neighbor_block = args.world.get_block(args.neighbor_position);
-            if neighbor_block != &Block::TALL_SEAGRASS
-                || TallSeagrassLikeProperties::from_state_id(args.neighbor_state_id).half
-                    == props.half
-            {
-                return Block::AIR.default_state.id;
-            }
+        let half = TallSeagrassLikeProperties::from_state_id(args.state_id).half;
+        let missing_half = is_missing_other_half(half, args.direction, || {
+            Block::from_state_id(args.neighbor_state_id) == args.block
+                && TallSeagrassLikeProperties::from_state_id(args.neighbor_state_id).half != half
+        });
+        if missing_half || !Self::can_survive(args.world, args.position, args.state_id) {
+            return BlockStateId::AIR;
         }
-
-        if props.half == DoubleBlockHalf::Lower
-            && args.direction == BlockDirection::Down
-            && !Self::can_survive(args.world, args.position, args.state_id)
-        {
-            return Block::AIR.default_state.id;
-        }
-
-        if !Self::can_survive(args.world, args.position, args.state_id) {
-            return Block::AIR.default_state.id;
-        }
-
-        args.world.schedule_fluid_tick(
-            &Fluid::WATER,
-            *args.position,
-            pumpkin_data::fluid::Fluid::WATER.flow.tick_delay,
-            TickPriority::Normal,
-        );
         args.state_id
     }
 
-    fn placed(&self, args: PlacedArgs<'_>) {
+    fn player_placed(&self, args: PlayerPlacedArgs<'_>) {
         let mut props = TallSeagrassLikeProperties::from_state_id(args.state_id);
-        if props.half != DoubleBlockHalf::Lower {
-            return;
-        }
         props.half = DoubleBlockHalf::Upper;
         args.world.set_block_state(
             &args.position.up(),
             props.to_state_id(args.block),
-            BlockFlags::NOTIFY_ALL | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK,
+            BlockFlags::NOTIFY_ALL,
         );
     }
 
-    fn broken(&self, args: BrokenArgs<'_>) {
-        let props = TallSeagrassLikeProperties::from_state_id(args.state.id);
-        let other_block_pos = match props.half {
-            DoubleBlockHalf::Upper => args.position.down(),
-            DoubleBlockHalf::Lower => args.position.up(),
-        };
-        let (other_block, other_state_id) = args.world.get_block_and_state_id(&other_block_pos);
-        if other_block == &Block::TALL_SEAGRASS {
-            let other_props = TallSeagrassLikeProperties::from_state_id(other_state_id);
-            if other_props.half != props.half {
-                args.world.break_block(
-                    &other_block_pos,
-                    None,
-                    BlockFlags::SKIP_DROPS
-                        | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK
-                        | BlockFlags::NOTIFY_ALL,
-                );
-            }
+    fn player_will_destroy(&self, args: BrokenArgs<'_>) {
+        if args.player.gamemode.load() == GameMode::Creative {
+            let upper = TallSeagrassLikeProperties::from_state_id(args.state.id).half
+                == DoubleBlockHalf::Upper;
+            prevent_drop_from_bottom_part(&args, upper, |state| {
+                TallSeagrassLikeProperties::from_state_id(state).half == DoubleBlockHalf::Lower
+            });
         }
     }
 }

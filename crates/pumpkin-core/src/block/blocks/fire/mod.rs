@@ -1,3 +1,6 @@
+use crate::block::PlacedArgs;
+use pumpkin_data::block_properties::HorizontalAxis;
+use pumpkin_world::world::BlockFlags;
 use std::sync::Arc;
 
 use pumpkin_data::dimension::Dimension;
@@ -114,6 +117,31 @@ impl FireBlockBase {
         }
     }
 
+    /// Vanilla `BaseFireBlock.onPlace`: fire inside a frame opens the portal, and fire that can't
+    /// stay goes out at once.
+    pub fn on_place(args: &PlacedArgs<'_>) {
+        let dimension = &args.world.dimension;
+        if (dimension == &Dimension::OVERWORLD || dimension == &Dimension::THE_NETHER)
+            && let Some(portal) =
+                NetherPortal::get_new_portal(args.world, args.position, HorizontalAxis::X)
+        {
+            portal.create(args.world);
+            return;
+        }
+        let survives = if args.block == &Block::SOUL_FIRE {
+            SoulFireBlock::can_survive_at(args.world.as_ref(), args.position)
+        } else {
+            FireBlock::can_survive_at(args.world.as_ref(), args.position)
+        };
+        if !survives {
+            args.world.set_block_state(
+                args.position,
+                Block::AIR.default_state.id,
+                BlockFlags::NOTIFY_ALL,
+            );
+        }
+    }
+
     pub fn should_light_portal_at(
         world: &Arc<World>,
         block_pos: &BlockPos,
@@ -153,6 +181,8 @@ impl FireBlockBase {
     /// Shared fire collision behavior used by `fire` and `soul_fire`.
     pub fn apply_fire_collision(args: &OnEntityCollisionArgs<'_>, extra_damage_for_living: bool) {
         let base_entity = args.entity.get_entity();
+        // `InsideBlockEffectType.CLEAR_FREEZE`
+        base_entity.set_frozen_ticks(0);
         if !base_entity.is_fire_immune() {
             let ticks = base_entity.fire_ticks.load(Ordering::Relaxed);
 

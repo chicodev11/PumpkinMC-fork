@@ -77,11 +77,8 @@ impl MapBanner {
             .strip_suffix("_wall_banner")
             .or_else(|| block.name.strip_suffix("_banner"))?
             .to_string();
-        let name = banner
-            .custom_name
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
+        let name = crate::block::entities::BlockEntity::get_custom_name(banner)
+            .map(pumpkin_util::text::TextComponent::get_text);
         Some(Self {
             pos: *pos,
             color,

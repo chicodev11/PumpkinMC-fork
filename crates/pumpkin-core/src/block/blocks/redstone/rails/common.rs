@@ -60,7 +60,7 @@ pub(super) fn rail_placement_is_valid(world: &World, block: &Block, pos: &BlockP
 }
 
 pub(super) fn can_place_rail_at(world: &dyn BlockAccessor, pos: &BlockPos) -> bool {
-    world.is_face_sturdy(&pos.down(), BlockDirection::Up)
+    crate::block::can_support_rigid_block(world, &pos.down())
 }
 
 /// Vanilla `BaseRailBlock.getStateForPlacement`: a flat shape along the player's facing.

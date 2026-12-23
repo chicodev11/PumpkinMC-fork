@@ -22,14 +22,13 @@ use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::text::TextComponent;
 use pumpkin_world::tick::TickPriority;
-use pumpkin_world::world::BlockFlags;
 use std::sync::Mutex;
 
 use crate::block::{
-    BlockBehaviour, BrokenArgs, EmitsRedstonePowerArgs, GetComparatorOutputArgs,
-    GetRedstonePowerArgs, GetScreenHandlerFactoryArgs, GetStateForNeighborUpdateArgs,
-    NormalUseArgs, OnPlaceArgs, OnSyncedBlockEventArgs, PathComputationType, PlacedArgs,
-    RandomTickArgs, registry::BlockActionResult,
+    BlockBehaviour, EmitsRedstonePowerArgs, GetComparatorOutputArgs, GetRedstonePowerArgs,
+    GetScreenHandlerFactoryArgs, GetStateForNeighborUpdateArgs, NormalUseArgs, OnPlaceArgs,
+    OnSyncedBlockEventArgs, PathComputationType, PlacedArgs, RandomTickArgs,
+    registry::BlockActionResult,
 };
 use crate::entity::EntityBase;
 use crate::entity::passive::cat::CatEntity;
@@ -360,30 +359,6 @@ fn placed_chest_impl<E: BlockEntity + 'static>(
         let chest = create_entity(*args.position);
         args.world.add_block_entity(Arc::new(chest));
     }
-
-    let chest_props = ChestLikeProperties::from_state_id(args.state_id);
-    let connected_towards = match chest_props.r#type {
-        ChestType::Single => return,
-        ChestType::Left => chest_props.facing.rotate_clockwise(),
-        ChestType::Right => chest_props.facing.rotate_counter_clockwise(),
-    };
-
-    if let Some(mut neighbor_props) = get_chest_properties_if_can_connect(
-        args.world,
-        args.block,
-        args.position,
-        chest_props.facing,
-        connected_towards,
-        ChestType::Single,
-    ) {
-        neighbor_props.r#type = chest_props.r#type.opposite();
-
-        args.world.set_block_state(
-            &args.position.offset(connected_towards.to_offset()),
-            neighbor_props.to_state_id(args.block),
-            BlockFlags::NOTIFY_LISTENERS,
-        );
-    }
 }
 
 /// Direction to the other half of a double chest, `None` for a single chest.
@@ -628,6 +603,27 @@ fn get_chest_screen_handler_factory(
     }))
 }
 
+/// The block entities behind the menu at `position`: a double chest's `RIGHT` half first, then
+/// the other. Vanilla `ChestBlock.MENU_PROVIDER_COMBINER` names the menu after the first with a
+/// custom name and opens it only when both can be opened.
+pub(crate) fn menu_block_entities(world: &World, position: &BlockPos) -> Vec<Arc<dyn BlockEntity>> {
+    let Some(entity) = world.get_block_entity(position) else {
+        return Vec::new();
+    };
+    let (block, state) = world.get_block_and_state(position);
+    if !is_chest_block(block) {
+        return vec![entity];
+    }
+    let props = ChestLikeProperties::from_state_id(state.id);
+    match connected_half(world, block, position, props)
+        .and_then(|other| world.get_block_entity(&other))
+    {
+        Some(other) if props.r#type == ChestType::Right => vec![entity, other],
+        Some(other) => vec![other, entity],
+        None => vec![entity],
+    }
+}
+
 fn normal_use_chest_impl(args: &NormalUseArgs<'_>) -> BlockActionResult {
     // Vanilla awards the stat only when there is a menu, so a blocked chest doesn't count.
     if let Some(factory) = get_chest_screen_handler_factory(GetScreenHandlerFactoryArgs {
@@ -655,29 +651,40 @@ fn normal_use_chest_impl(args: &NormalUseArgs<'_>) -> BlockActionResult {
     BlockActionResult::Success
 }
 
-fn broken_chest_impl(args: &BrokenArgs<'_>) {
-    let chest_props = ChestLikeProperties::from_state_id(args.state.id);
-    let connected_towards = match chest_props.r#type {
-        ChestType::Single => return,
-        ChestType::Left => chest_props.facing.rotate_clockwise(),
-        ChestType::Right => chest_props.facing.rotate_counter_clockwise(),
-    };
-
-    if let Some(mut neighbor_props) = get_chest_properties_if_can_connect(
-        args.world,
-        args.block,
-        args.position,
-        chest_props.facing,
-        connected_towards,
-        chest_props.r#type.opposite(),
-    ) {
-        neighbor_props.r#type = ChestType::Single;
-
-        args.world.set_block_state(
-            &args.position.offset(connected_towards.to_offset()),
-            neighbor_props.to_state_id(args.block),
-            BlockFlags::NOTIFY_LISTENERS,
+/// Vanilla `ChestBlock.updateShape` with `CopperChestBlock.updateShape` (the half joining a copper
+/// chest takes over its block): the halves pair up and part again as shape updates.
+fn chest_state_for_neighbor_update(args: &GetStateForNeighborUpdateArgs<'_>) -> BlockStateId {
+    let mut props = ChestLikeProperties::from_state_id(args.state_id);
+    if props.waterlogged {
+        args.world.schedule_fluid_tick(
+            &Fluid::WATER,
+            *args.position,
+            Fluid::WATER.flow.tick_delay,
+            TickPriority::Normal,
         );
+    }
+    let neighbor = Block::from_state_id(args.neighbor_state_id);
+    let can_connect = chest_can_connect_to(args.block, neighbor);
+    if can_connect && args.direction.is_horizontal() {
+        let neighbor_props = ChestLikeProperties::from_state_id(args.neighbor_state_id);
+        if props.r#type == ChestType::Single
+            && neighbor_props.r#type != ChestType::Single
+            && props.facing == neighbor_props.facing
+            && double_connected_direction(neighbor_props).to_offset()
+                == args.direction.opposite().to_offset()
+        {
+            props.r#type = neighbor_props.r#type.opposite();
+        }
+    } else if double_connected_direction(props).to_offset() == args.direction.to_offset() {
+        props.r#type = ChestType::Single;
+    }
+    if can_connect
+        && props.r#type != ChestType::Single
+        && double_connected_direction(props).to_offset() == args.direction.to_offset()
+    {
+        props.to_state_id(neighbor)
+    } else {
+        props.to_state_id(args.block)
     }
 }
 
@@ -685,6 +692,13 @@ fn broken_chest_impl(args: &BrokenArgs<'_>) {
 pub struct ChestBlock;
 
 impl BlockBehaviour for ChestBlock {
+    fn get_state_for_neighbor_update(
+        &self,
+        args: GetStateForNeighborUpdateArgs<'_>,
+    ) -> BlockStateId {
+        chest_state_for_neighbor_update(&args)
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         on_place_chest_impl(&args)
     }
@@ -706,10 +720,6 @@ impl BlockBehaviour for ChestBlock {
         args: GetScreenHandlerFactoryArgs<'_>,
     ) -> Option<Box<dyn ScreenHandlerFactory>> {
         get_chest_screen_handler_factory(args)
-    }
-
-    fn broken(&self, args: BrokenArgs<'_>) {
-        broken_chest_impl(&args);
     }
 
     fn get_comparator_output(&self, args: GetComparatorOutputArgs<'_>) -> Option<u8> {
@@ -870,38 +880,7 @@ impl BlockBehaviour for CopperChestBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        let mut props = ChestLikeProperties::from_state_id(args.state_id);
-        if props.waterlogged {
-            args.world.schedule_fluid_tick(
-                &Fluid::WATER,
-                *args.position,
-                Fluid::WATER.flow.tick_delay,
-                TickPriority::Normal,
-            );
-        }
-        let neighbor = Block::from_state_id(args.neighbor_state_id);
-        let can_connect = chest_can_connect_to(args.block, neighbor);
-        if can_connect && args.direction.is_horizontal() {
-            let neighbor_props = ChestLikeProperties::from_state_id(args.neighbor_state_id);
-            if props.r#type == ChestType::Single
-                && neighbor_props.r#type != ChestType::Single
-                && props.facing == neighbor_props.facing
-                && double_connected_direction(neighbor_props).to_offset()
-                    == args.direction.opposite().to_offset()
-            {
-                props.r#type = neighbor_props.r#type.opposite();
-            }
-        } else if double_connected_direction(props).to_offset() == args.direction.to_offset() {
-            props.r#type = ChestType::Single;
-        }
-        if can_connect
-            && props.r#type != ChestType::Single
-            && double_connected_direction(props).to_offset() == args.direction.to_offset()
-        {
-            props.to_state_id(neighbor)
-        } else {
-            props.to_state_id(args.block)
-        }
+        chest_state_for_neighbor_update(&args)
     }
 
     fn on_synced_block_event(&self, args: OnSyncedBlockEventArgs<'_>) -> bool {
@@ -921,10 +900,6 @@ impl BlockBehaviour for CopperChestBlock {
         args: GetScreenHandlerFactoryArgs<'_>,
     ) -> Option<Box<dyn ScreenHandlerFactory>> {
         get_chest_screen_handler_factory(args)
-    }
-
-    fn broken(&self, args: BrokenArgs<'_>) {
-        broken_chest_impl(&args);
     }
 
     fn random_tick(&self, args: RandomTickArgs<'_>) {
@@ -965,6 +940,13 @@ impl BlockBehaviour for CopperChestBlock {
 pub struct TrappedChestBlock;
 
 impl BlockBehaviour for TrappedChestBlock {
+    fn get_state_for_neighbor_update(
+        &self,
+        args: GetStateForNeighborUpdateArgs<'_>,
+    ) -> BlockStateId {
+        chest_state_for_neighbor_update(&args)
+    }
+
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         on_place_chest_impl(&args)
     }
@@ -987,10 +969,6 @@ impl BlockBehaviour for TrappedChestBlock {
         args: GetScreenHandlerFactoryArgs<'_>,
     ) -> Option<Box<dyn ScreenHandlerFactory>> {
         get_chest_screen_handler_factory(args)
-    }
-
-    fn broken(&self, args: BrokenArgs<'_>) {
-        broken_chest_impl(&args);
     }
 
     fn emits_redstone_power(&self, _args: EmitsRedstonePowerArgs<'_>) -> bool {

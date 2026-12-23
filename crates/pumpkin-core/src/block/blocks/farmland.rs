@@ -52,7 +52,8 @@ impl BlockBehaviour for FarmlandBlock {
     }
 
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
-        can_place_at(args.block_accessor, args.position)
+        // Vanilla `getStateForPlacement`: a player places dirt where farmland cannot survive.
+        args.player.is_some() || can_place_at(args.block_accessor, args.position)
     }
 
     fn on_landed_upon(&self, args: OnLandedUponArgs<'_>) {

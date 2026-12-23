@@ -527,8 +527,8 @@ impl CreakingHeartBlockEntity {
             } else {
                 c.tear_down();
             }
+            *self.info() = None;
         }
-        *self.info() = None;
     }
 
     /// Vanilla `CreakingHeartBlock.playerWillDestroy`: breaking the heart kills its creaking

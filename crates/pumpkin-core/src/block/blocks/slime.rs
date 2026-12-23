@@ -8,16 +8,14 @@ pub struct SlimeBlock;
 
 impl BlockBehaviour for SlimeBlock {
     fn on_landed_upon(&self, args: OnLandedUponArgs<'_>) {
-        // Vanilla `SlimeBlock.fallOn`: a sneaking entity falls as on any block.
-        let damage_modifier = if args.entity.get_entity().is_sneaking() {
-            1.0
-        } else {
-            0.0
-        };
+        // Vanilla `SlimeBlock.fallOn`: nothing at all for a sneaking entity.
+        if args.entity.get_entity().is_sneaking() {
+            return;
+        }
         crate::entity::cause_fall_damage(
             args.entity,
             args.fall_distance,
-            damage_modifier,
+            0.0,
             pumpkin_data::damage::DamageType::FALL,
         );
     }

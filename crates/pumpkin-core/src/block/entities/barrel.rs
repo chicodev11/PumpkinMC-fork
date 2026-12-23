@@ -18,7 +18,7 @@ use std::{
 
 use crate::block::viewer::{ViewerCountListener, ViewerCountTracker, ViewerCountTrackerExt};
 use crate::world::{BlockFlags, World};
-use pumpkin_inventory::{Clearable, Inventory, sync_write_items_to_nbt};
+use pumpkin_inventory::{Clearable, Inventory};
 
 use super::BlockEntity;
 
@@ -29,7 +29,7 @@ pub struct BarrelBlockEntity {
     pub comparator_dirty: AtomicBool,
     /// Vanilla `RandomizableContainer` loot table, generated the first time the barrel opens.
     loot_table: std::sync::Mutex<Option<String>>,
-    loot_table_seed: i64,
+    loot_table_seed: std::sync::atomic::AtomicI64,
 
     // Viewer
     viewers: ViewerCountTracker,
@@ -55,7 +55,9 @@ impl BlockEntity for BarrelBlockEntity {
             items: RwLock::new(from_fn(|_| ItemStack::EMPTY.clone())),
             dirty: AtomicBool::new(false),
             comparator_dirty: AtomicBool::new(false),
-            loot_table_seed: nbt.get_long("LootTableSeed").unwrap_or(0),
+            loot_table_seed: std::sync::atomic::AtomicI64::new(
+                nbt.get_long("LootTableSeed").unwrap_or(0),
+            ),
             viewers: ViewerCountTracker::new(),
             // Vanilla `tryLoadLootTable`: a pending loot table replaces the saved items.
             loot_table: std::sync::Mutex::new(loot_table.clone()),
@@ -83,8 +85,11 @@ impl BlockEntity for BarrelBlockEntity {
             .clone();
         if let Some(key) = loot_table {
             nbt.put_string("LootTable", key);
-            if self.loot_table_seed != 0 {
-                nbt.put_long("LootTableSeed", self.loot_table_seed);
+            let seed = self
+                .loot_table_seed
+                .load(std::sync::atomic::Ordering::Relaxed);
+            if seed != 0 {
+                nbt.put_long("LootTableSeed", seed);
             }
         } else {
             self.write_inventory_nbt(nbt, true);
@@ -98,7 +103,8 @@ impl BlockEntity for BarrelBlockEntity {
     ) {
         if crate::world::loot::unpack_loot_into_slots(
             &self.loot_table,
-            self.loot_table_seed,
+            self.loot_table_seed
+                .load(std::sync::atomic::Ordering::Relaxed),
             &self.items,
             generate,
         )
@@ -124,6 +130,16 @@ impl BlockEntity for BarrelBlockEntity {
 
     fn apply_item_components(&self, stack: &ItemStack) {
         self.metadata.apply_item_components(stack);
+        if let Some(loot) =
+            stack.get_data_component::<pumpkin_data::data_component_impl::ContainerLootImpl>()
+        {
+            *self
+                .loot_table
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(loot.loot_table.clone());
+            self.loot_table_seed
+                .store(loot.seed, std::sync::atomic::Ordering::Relaxed);
+        }
         let mut items = self
             .items
             .write()
@@ -187,14 +203,6 @@ impl BlockEntity for BarrelBlockEntity {
         self.dirty.store(false, Ordering::Relaxed);
     }
 
-    fn chunk_data_nbt(&self) -> Option<NbtCompound> {
-        let mut nbt = NbtCompound::new();
-        if let Ok(guard) = self.items.try_read() {
-            sync_write_items_to_nbt(&*guard, &mut nbt);
-        }
-        Some(nbt)
-    }
-
     fn bedrock_block_actor_data(
         &self,
         _state_id: pumpkin_data::BlockStateId,
@@ -235,7 +243,7 @@ impl BarrelBlockEntity {
             dirty: AtomicBool::new(false),
             comparator_dirty: AtomicBool::new(false),
             loot_table: std::sync::Mutex::new(None),
-            loot_table_seed: 0,
+            loot_table_seed: std::sync::atomic::AtomicI64::new(0),
             viewers: ViewerCountTracker::new(),
             metadata: super::ContainerMetadata::default(),
         }

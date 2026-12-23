@@ -5,7 +5,6 @@ use pumpkin_data::block_properties::{TrialSpawnerLikeProperties, TrialSpawnerSta
 use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::effect::StatusEffect;
 use pumpkin_data::entity::EntityType;
-use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::potion::Effect;
 use pumpkin_data::sound::{Sound, SoundCategory};
@@ -747,12 +746,14 @@ impl TrialSpawnerStateData {
         self.cooldown_ends_at = 0;
     }
 
-    pub fn reset_after_becoming_ominous(&mut self, game_time: i64) {
+    pub fn reset_after_becoming_ominous(&mut self, game_time: i64, has_ominous_potentials: bool) {
         self.current_mobs.clear();
         self.next_mob_spawns_at = game_time + TrialSpawner::DETECT_PLAYER_SPAWN_BUFFER;
         self.cooldown_ends_at = game_time + TrialSpawnerConfig::TICKS_BETWEEN_ITEM_SPAWNERS;
         self.total_mobs_spawned = 0;
-        self.next_spawn_data = None;
+        if has_ominous_potentials {
+            self.next_spawn_data = None;
+        }
         self.dispensing.0 = None;
     }
 
@@ -1015,11 +1016,17 @@ impl TrialSpawner {
                     block_pos,
                     TrialSpawnerFlameParticle::Normal.encode(),
                 );
+                if let Some(mob) = entity.get_mob() {
+                    mob.get_mob_entity().drop_preserved_equipment();
+                }
                 world.remove_entity(entity.as_ref());
             }
         }
 
-        self.data.reset_after_becoming_ominous(game_time);
+        self.data.reset_after_becoming_ominous(
+            game_time,
+            !self.config.ominous.spawn_potentials.is_empty(),
+        );
         self.data.next_mob_spawns_at =
             game_time + i64::from(self.active_config().ticks_between_spawn);
     }
@@ -1213,50 +1220,43 @@ impl TrialSpawner {
 
         let mut rng = rand::rng();
 
-        let mut chosen_pos = None;
-        for _ in 0..20 {
-            // Vanilla `TrialSpawner.spawnMob`: each axis of `Pos` replaces the random spot.
-            let x = pos_override.first().copied().unwrap_or_else(|| {
-                f64::from(spawner_pos.0.x)
-                    + (rng.random::<f64>() - rng.random::<f64>()) * f64::from(spawn_range)
-                    + 0.5
-            });
-            let y = pos_override
-                .get(1)
-                .copied()
-                .unwrap_or_else(|| f64::from(spawner_pos.0.y + rng.random_range(0..3) - 1));
-            let z = pos_override.get(2).copied().unwrap_or_else(|| {
-                f64::from(spawner_pos.0.z)
-                    + (rng.random::<f64>() - rng.random::<f64>()) * f64::from(spawn_range)
-                    + 0.5
-            });
-            let spawn_pos = Vector3::new(x, y, z);
+        // Vanilla `TrialSpawner.spawnMob`: each axis of `Pos` replaces the random spot.
+        let x = pos_override.first().copied().unwrap_or_else(|| {
+            f64::from(spawner_pos.0.x)
+                + (rng.random::<f64>() - rng.random::<f64>()) * f64::from(spawn_range)
+                + 0.5
+        });
+        let y = pos_override
+            .get(1)
+            .copied()
+            .unwrap_or_else(|| f64::from(spawner_pos.0.y + rng.random_range(0..3) - 1));
+        let z = pos_override.get(2).copied().unwrap_or_else(|| {
+            f64::from(spawner_pos.0.z)
+                + (rng.random::<f64>() - rng.random::<f64>()) * f64::from(spawn_range)
+                + 0.5
+        });
+        let spawn_pos = Vector3::new(x, y, z);
 
-            let bb = entity_type.get_spawn_bounding_box(spawn_pos.x, spawn_pos.y, spawn_pos.z);
-            if !world.is_space_empty(bb) {
-                continue;
-            }
-
-            let center = spawner_pos.to_centered_f64();
-            if !Self::in_line_of_sight(world, center, spawn_pos) {
-                continue;
-            }
-
-            if !crate::entity::r#type::check_spawn_rules(
-                entity_type,
-                world,
-                &BlockPos::floored_v(spawn_pos),
-                world.is_thundering(),
-                crate::entity::mob::spawn::EntitySpawnReason::TrialSpawner,
-            ) {
-                continue;
-            }
-
-            chosen_pos = Some(spawn_pos);
-            break;
+        let bb = entity_type.get_spawn_bounding_box(spawn_pos.x, spawn_pos.y, spawn_pos.z);
+        if !world.is_space_empty(bb) {
+            return None;
         }
 
-        let spawn_pos = chosen_pos?;
+        let center = spawner_pos.to_centered_f64();
+        if !Self::in_line_of_sight(world, center, spawn_pos) {
+            return None;
+        }
+
+        if !crate::entity::r#type::check_spawn_rules(
+            entity_type,
+            world,
+            &BlockPos::floored_v(spawn_pos),
+            world.is_thundering(),
+            crate::entity::mob::spawn::EntitySpawnReason::TrialSpawner,
+        ) {
+            return None;
+        }
+
         let entity_uuid = Uuid::new_v4();
         let entity = crate::entity::r#type::from_type(entity_type, spawn_pos, world, entity_uuid);
 
@@ -1265,6 +1265,12 @@ impl TrialSpawner {
 
         spawn_data.apply_entity_nbt(entity.as_ref());
 
+        if entity
+            .get_mob()
+            .is_some_and(|mob| !mob.check_spawn_obstruction(world))
+        {
+            return None;
+        }
         let mut event =
             crate::plugin::api::events::entity::trial_spawner_spawn::TrialSpawnerSpawnEvent::new(
                 entity.get_entity().entity_id,
@@ -1468,32 +1474,28 @@ impl TrialSpawner {
         spawner_pos: BlockPos,
         ejecting_loot_table: Option<&str>,
     ) {
-        let mut dropped_any = false;
-        if let Some(key) = ejecting_loot_table
-            && let Some(loot_table) = world.get_loot_table(key)
-        {
-            let items = loot_table.generate_loot_with_context(
-                0,
-                &crate::world::loot::LootContextParameters {
-                    world: Some(world),
-                    ..Default::default()
-                },
+        let Some(loot_table) = ejecting_loot_table.and_then(|key| world.get_loot_table(key)) else {
+            return;
+        };
+        let items = loot_table.generate_loot_with_context(
+            0,
+            &crate::world::loot::LootContextParameters {
+                world: Some(world),
+                ..Default::default()
+            },
+        );
+        if items.is_empty() {
+            return;
+        }
+        for stack in items {
+            crate::block::blocks::redstone::dispense_behavior::spawn_dispensed_item(
+                world,
+                stack,
+                2,
+                pumpkin_data::BlockDirection::Up,
+                spawner_pos.to_f64().add(&Vector3::new(0.0, 1.2, 0.0)),
             );
-            for stack in items {
-                world.drop_stack(&spawner_pos, stack);
-                dropped_any = true;
-            }
         }
-
-        if !dropped_any {
-            let key_item = if self.is_ominous {
-                &Item::OMINOUS_TRIAL_KEY
-            } else {
-                &Item::TRIAL_KEY
-            };
-            world.drop_stack(&spawner_pos, ItemStack::new(1, key_item));
-        }
-
         world.sync_world_event(WorldEvent::AnimationTrialSpawnerEjectItem, spawner_pos, 0);
     }
 
@@ -1507,7 +1509,13 @@ impl TrialSpawner {
         self.data.current_mobs.retain(|id| {
             if let Some(entity) = world.get_entity_by_uuid(*id) {
                 let ent = entity.get_entity();
-                if ent.is_alive() && ent.pos.load().squared_distance_to_vec(&center) <= max_dist_sq
+                if ent.is_alive()
+                    && ent
+                        .block_pos
+                        .load()
+                        .to_centered_f64()
+                        .squared_distance_to_vec(&center)
+                        <= max_dist_sq
                 {
                     return true;
                 }

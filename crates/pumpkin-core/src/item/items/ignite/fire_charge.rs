@@ -82,7 +82,7 @@ impl ItemBehaviour for FireChargeItem {
                 } else {
                     GameEvent::BlockPlace
                 };
-                world.emit_game_event(event.name(), pos.to_f64());
+                world.emit_block_game_event(Some(player), event, &pos);
             },
             &world,
             location,

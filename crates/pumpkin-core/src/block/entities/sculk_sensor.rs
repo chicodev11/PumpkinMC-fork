@@ -38,15 +38,6 @@ impl BlockEntity for SculkSensorBlockEntity {
         }
     }
 
-    fn chunk_data_nbt(&self) -> Option<NbtCompound> {
-        let mut nbt = NbtCompound::new();
-        nbt.put_int(
-            "last_vibration_frequency",
-            *self.last_vibration_frequency.try_lock().ok()?,
-        );
-        Some(nbt)
-    }
-
     fn tick(&self, world: &std::sync::Arc<crate::world::World>) {
         self.listener.tick(world);
     }

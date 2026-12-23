@@ -214,24 +214,7 @@ pub fn write_chunk_data(
 
         write.write_var_int(&VarInt(id as i32))?;
 
-        // Custom types show the `client_nbt` compound their plugin keeps.
-        let is_custom = nbt
-            .get_string("id")
-            .and_then(|id| id.split_once(':'))
-            .is_some_and(|(namespace, _)| namespace != "minecraft");
-        let mut client_nbt = if is_custom {
-            nbt.get_compound("client_nbt").cloned().unwrap_or_default()
-        } else {
-            nbt.clone()
-        };
-        client_nbt.child_tags.remove("id");
-        client_nbt.child_tags.remove("x");
-        client_nbt.child_tags.remove("y");
-        client_nbt.child_tags.remove("z");
-        client_nbt.child_tags.remove("LootTable");
-        client_nbt.child_tags.remove("LootTableSeed");
-        client_nbt.child_tags.remove("PumpkinCustomData");
-        client_nbt.child_tags.remove("BukkitValues");
+        let client_nbt = crate::block::entities::client_block_entity_nbt(nbt);
         write_compound_nbt(&mut write, &client_nbt, *version)?;
     }
 

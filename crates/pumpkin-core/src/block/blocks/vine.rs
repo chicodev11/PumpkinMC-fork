@@ -11,7 +11,6 @@ use pumpkin_data::{
     block_properties::VineLikeProperties,
     block_rotation::{Mirror, Rotation},
     game_rules::{GameRule, GameRuleValue},
-    tag::{self, Taggable},
 };
 use pumpkin_macros::pumpkin_block;
 use pumpkin_util::math::position::BlockPos;
@@ -21,9 +20,8 @@ use rand::RngExt;
 #[pumpkin_block("minecraft:vine")]
 pub struct VineBlock;
 
-/// Checks if a neighboring block can support a vine attached to the face towards it.
-///
-/// In vanilla, this is `MultifaceBlock.canAttachTo`: face is full/solid or block is leaves.
+/// Vanilla `MultifaceBlock.canAttachTo`: the neighbour's support shape or its collision shape
+/// fills the face towards this block (leaves have an empty support shape).
 #[must_use]
 pub fn is_acceptable_neighbour(
     world: &dyn BlockAccessor,
@@ -31,9 +29,29 @@ pub fn is_acceptable_neighbour(
     direction_to_neighbour: BlockDirection,
 ) -> bool {
     world.is_face_sturdy(neighbour_pos, direction_to_neighbour.opposite())
-        || world
-            .get_block(neighbour_pos)
-            .has_tag(&tag::Block::MINECRAFT_LEAVES)
+        || collision_fills_face(
+            world.get_block_state(neighbour_pos),
+            direction_to_neighbour.opposite(),
+        )
+}
+
+/// Vanilla `Block.isFaceFull` of the collision shape, for shapes whose face is a single box.
+fn collision_fills_face(state: &BlockState, face: BlockDirection) -> bool {
+    const EPSILON: f64 = 1.0e-7;
+    state.get_block_collision_shapes().any(|shape| {
+        let (min, max) = (shape.min, shape.max);
+        let x = min.x <= EPSILON && max.x >= 1.0 - EPSILON;
+        let y = min.y <= EPSILON && max.y >= 1.0 - EPSILON;
+        let z = min.z <= EPSILON && max.z >= 1.0 - EPSILON;
+        match face {
+            BlockDirection::Down => x && z && min.y <= EPSILON,
+            BlockDirection::Up => x && z && max.y >= 1.0 - EPSILON,
+            BlockDirection::North => x && y && min.z <= EPSILON,
+            BlockDirection::South => x && y && max.z >= 1.0 - EPSILON,
+            BlockDirection::West => y && z && min.x <= EPSILON,
+            BlockDirection::East => y && z && max.x >= 1.0 - EPSILON,
+        }
+    })
 }
 
 /// Checks if a face of the vine at `pos` can be supported by adjacent blocks or hanging from above.
@@ -74,7 +92,8 @@ pub fn get_updated_state(
 ) -> VineLikeProperties {
     let above_pos = pos.up();
     if props.up {
-        props.up = is_acceptable_neighbour(world, &above_pos, BlockDirection::Up);
+        // Vanilla passes `Direction.DOWN` here, so it is the top of the block above that counts.
+        props.up = is_acceptable_neighbour(world, &above_pos, BlockDirection::Down);
     }
 
     let mut above_props: Option<VineLikeProperties> = None;
@@ -398,7 +417,7 @@ impl BlockBehaviour for VineBlock {
                         args.world.set_block_state(
                             &test_pos,
                             new_props.to_state_id(args.block),
-                            BlockFlags::NOTIFY_ALL,
+                            BlockFlags::NOTIFY_LISTENERS,
                         );
                     } else if ccw_has_connecting_face
                         && is_acceptable_neighbour(
@@ -412,7 +431,7 @@ impl BlockBehaviour for VineBlock {
                         args.world.set_block_state(
                             &test_pos,
                             new_props.to_state_id(args.block),
-                            BlockFlags::NOTIFY_ALL,
+                            BlockFlags::NOTIFY_LISTENERS,
                         );
                     } else {
                         let opposite = test_direction.opposite();
@@ -430,7 +449,7 @@ impl BlockBehaviour for VineBlock {
                             args.world.set_block_state(
                                 &cw_test_pos,
                                 new_props.to_state_id(args.block),
-                                BlockFlags::NOTIFY_ALL,
+                                BlockFlags::NOTIFY_LISTENERS,
                             );
                         } else if ccw_has_connecting_face
                             && ccw_test_block.default_state.is_air()
@@ -445,7 +464,7 @@ impl BlockBehaviour for VineBlock {
                             args.world.set_block_state(
                                 &ccw_test_pos,
                                 new_props.to_state_id(args.block),
-                                BlockFlags::NOTIFY_ALL,
+                                BlockFlags::NOTIFY_LISTENERS,
                             );
                         } else if rand::rng().random_range(0.0..1.0f32) < 0.05
                             && is_acceptable_neighbour(
@@ -459,7 +478,7 @@ impl BlockBehaviour for VineBlock {
                             args.world.set_block_state(
                                 &test_pos,
                                 new_props.to_state_id(args.block),
-                                BlockFlags::NOTIFY_ALL,
+                                BlockFlags::NOTIFY_LISTENERS,
                             );
                         }
                     }
@@ -469,7 +488,7 @@ impl BlockBehaviour for VineBlock {
                     args.world.set_block_state(
                         args.position,
                         new_props.to_state_id(args.block),
-                        BlockFlags::NOTIFY_ALL,
+                        BlockFlags::NOTIFY_LISTENERS,
                     );
                 }
             }
@@ -483,7 +502,7 @@ impl BlockBehaviour for VineBlock {
                     args.world.set_block_state(
                         args.position,
                         new_props.to_state_id(args.block),
-                        BlockFlags::NOTIFY_ALL,
+                        BlockFlags::NOTIFY_LISTENERS,
                     );
                     return;
                 }
@@ -512,7 +531,7 @@ impl BlockBehaviour for VineBlock {
                         args.world.set_block_state(
                             &above_pos,
                             above_props.to_state_id(args.block),
-                            BlockFlags::NOTIFY_ALL,
+                            BlockFlags::NOTIFY_LISTENERS,
                         );
                     }
                     return;
@@ -547,7 +566,7 @@ impl BlockBehaviour for VineBlock {
                         args.world.set_block_state(
                             &below_pos,
                             after_props.to_state_id(args.block),
-                            BlockFlags::NOTIFY_ALL,
+                            BlockFlags::NOTIFY_LISTENERS,
                         );
                     }
                 }

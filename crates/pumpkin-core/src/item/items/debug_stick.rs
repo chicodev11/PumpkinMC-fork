@@ -57,16 +57,17 @@ impl DebugStickItem {
         }
 
         let prop_names: Vec<PropertyKey> = prop_list.iter().map(|p| p.key()).collect();
-        let mut stick_state = item
-            .get_data_component::<DebugStickStateImpl>()
-            .cloned()
-            .unwrap_or_default();
-        let selected_prop = stick_state
+        // Vanilla does nothing for a stick without the component.
+        let Some(mut stick_state) = item.get_data_component::<DebugStickStateImpl>().cloned()
+        else {
+            return false;
+        };
+        let stored_prop = stick_state
             .properties
             .iter()
             .find(|(k, _)| k == &block_key || k == block.name)
-            .and_then(|(_, v)| prop_names.iter().find(|p| p.to_str() == v).copied())
-            .unwrap_or(prop_names[0]);
+            .and_then(|(_, v)| prop_names.iter().find(|p| p.to_str() == v).copied());
+        let selected_prop = stored_prop.unwrap_or(prop_names[0]);
 
         if cycle {
             let mut possible_values: Vec<pumpkin_data::Property> = Vec::new();
@@ -113,7 +114,7 @@ impl DebugStickItem {
             world.set_block_state(
                 pos,
                 new_state_id,
-                BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE,
+                BlockFlags::NOTIFY_LISTENERS | BlockFlags::UPDATE_KNOWN_SHAPE,
             );
 
             player.send_system_message_raw(
@@ -127,15 +128,15 @@ impl DebugStickItem {
                 true,
             );
         } else {
-            let cur_idx = prop_names
-                .iter()
-                .position(|name| *name == selected_prop)
-                .unwrap_or(0);
-            let is_backward = player.get_entity().is_sneaking();
-            let new_idx = if is_backward {
-                (cur_idx + prop_names.len() - 1) % prop_names.len()
-            } else {
-                (cur_idx + 1) % prop_names.len()
+            let cur_idx =
+                stored_prop.and_then(|stored| prop_names.iter().position(|name| *name == stored));
+            // Vanilla `Util.findNextInIterable`/`findPreviousInIterable`: with nothing selected
+            // yet, the first (or last) property comes next.
+            let new_idx = match (cur_idx, player.get_entity().is_sneaking()) {
+                (None, false) => 0,
+                (None | Some(0), true) => prop_names.len() - 1,
+                (Some(index), true) => index - 1,
+                (Some(index), false) => (index + 1) % prop_names.len(),
             };
             let new_selected_prop = prop_names[new_idx];
             if let Some((_, val)) = stick_state

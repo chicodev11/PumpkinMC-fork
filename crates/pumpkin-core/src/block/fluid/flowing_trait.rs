@@ -372,18 +372,8 @@ pub trait FlowingFluid: Send + Sync {
         let block = Block::from_state_id(state_id);
         if physics::is_liquid_container(block) {
             // `SimpleWaterloggedBlock.placeLiquid`: only source water, never into a double slab.
-            if self.is_water()
-                && new.is_source()
-                && !physics::is_double_slab(state_id)
-                && let Some(waterlogged) = block.set_waterlogged(state_id, true)
-            {
-                world.set_block_state(pos, waterlogged, BlockFlags::NOTIFY_ALL);
-                world.schedule_fluid_tick(
-                    &Fluid::WATER,
-                    *pos,
-                    Fluid::WATER.flow_in(world.dimension.fast_lava).tick_delay,
-                    TickPriority::Normal,
-                );
+            if self.is_water() && new.is_source() && !physics::is_double_slab(state_id) {
+                super::place_water_in(world, pos, state_id);
             }
             return;
         }

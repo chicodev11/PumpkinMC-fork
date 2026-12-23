@@ -75,12 +75,10 @@ impl VaultConfig {
         let deactivation_range = nbt
             .get_double("deactivation_range")
             .unwrap_or(default.deactivation_range);
-        // Vanilla `VaultConfig.validate`: the deactivation range must not be smaller.
-        let (activation_range, deactivation_range) = if activation_range > deactivation_range {
-            (default.activation_range, default.deactivation_range)
-        } else {
-            (activation_range, deactivation_range)
-        };
+        // Vanilla `VaultConfig.validate`: an invalid config is replaced as a whole.
+        if activation_range > deactivation_range {
+            return default;
+        }
         Self {
             loot_table: nbt
                 .get_string("loot_table")

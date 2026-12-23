@@ -165,8 +165,9 @@ impl BlockBehaviour for RedstoneWireBlock {
                     if old_connected != new_connected
                         && args.world.get_block_state(&relative_pos).is_solid_block()
                     {
-                        args.world.update_neighbors(
+                        args.world.update_neighbors_at(
                             &relative_pos,
+                            &Block::REDSTONE_WIRE,
                             Some(direction.opposite().to_block_direction()),
                         );
                     }

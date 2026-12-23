@@ -29,7 +29,7 @@ impl BlockBehaviour for IronBarsBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        let bars_props = IronBarsProperties::from_state_id(args.state_id);
+        let mut bars_props = IronBarsProperties::from_state_id(args.state_id);
         if bars_props.waterlogged {
             args.world.schedule_fluid_tick(
                 &Fluid::WATER,
@@ -38,7 +38,11 @@ impl BlockBehaviour for IronBarsBlock {
                 TickPriority::Normal,
             );
         }
-        compute_bars_state(bars_props, args.world, args.block, args.position)
+        let Some(direction) = args.direction.to_horizontal_facing() else {
+            return args.state_id;
+        };
+        set_side(&mut bars_props, args.world, args.position, direction);
+        bars_props.to_state_id(args.block)
     }
 
     fn random_tick(&self, args: RandomTickArgs<'_>) {
@@ -57,24 +61,29 @@ pub fn compute_bars_state(
     block_pos: &BlockPos,
 ) -> BlockStateId {
     for direction in BlockDirection::horizontal() {
-        let other_block_pos = block_pos.offset(direction.to_offset());
-        let other_block = world.get_block(&other_block_pos);
-
-        let connected = other_block == block
-            || other_block.has_tag(&tag::Block::MINECRAFT_BARS)
-            || (!is_exception_for_connection(other_block)
-                && world
-                    .is_face_sturdy(&other_block_pos, direction.opposite().to_block_direction()))
-            || other_block.has_tag(&tag::Block::C_GLASS_PANES)
-            || other_block.has_tag(&tag::Block::MINECRAFT_WALLS);
-
-        match direction {
-            HorizontalFacing::North => bars_props.north = connected,
-            HorizontalFacing::South => bars_props.south = connected,
-            HorizontalFacing::West => bars_props.west = connected,
-            HorizontalFacing::East => bars_props.east = connected,
-        }
+        set_side(&mut bars_props, world, block_pos, direction);
     }
-
     bars_props.to_state_id(block)
+}
+
+/// Vanilla `IronBarsBlock.attachsTo` for one side.
+fn set_side(
+    bars_props: &mut IronBarsProperties,
+    world: &World,
+    block_pos: &BlockPos,
+    direction: HorizontalFacing,
+) {
+    let other_block_pos = block_pos.offset(direction.to_offset());
+    let other_block = world.get_block(&other_block_pos);
+    let connected = other_block.has_tag(&tag::Block::MINECRAFT_BARS)
+        || other_block.has_tag(&tag::Block::C_GLASS_PANES)
+        || other_block.has_tag(&tag::Block::MINECRAFT_WALLS)
+        || (!is_exception_for_connection(other_block)
+            && world.is_face_sturdy(&other_block_pos, direction.opposite().to_block_direction()));
+    match direction {
+        HorizontalFacing::North => bars_props.north = connected,
+        HorizontalFacing::South => bars_props.south = connected,
+        HorizontalFacing::West => bars_props.west = connected,
+        HorizontalFacing::East => bars_props.east = connected,
+    }
 }

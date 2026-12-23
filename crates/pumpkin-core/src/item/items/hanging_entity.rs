@@ -53,7 +53,10 @@ impl ItemBehaviour for HangingEntityItem {
         );
 
         if item.item.id == Item::PAINTING.id {
-            if face == BlockDirection::Up || face == BlockDirection::Down {
+            if face == BlockDirection::Up
+                || face == BlockDirection::Down
+                || !player.may_use_item_at(&target_pos, face, item)
+            {
                 return BlockActionResult::Fail;
             }
 
@@ -100,7 +103,9 @@ impl ItemBehaviour for HangingEntityItem {
             world.emit_game_event(GameEvent::EntityPlace.name(), spawn_pos);
             world.spawn_entity(painting);
         } else {
-            if !world.is_in_build_limit(target_pos) {
+            if !world.is_in_build_limit(target_pos)
+                || !player.may_use_item_at(&target_pos, face, item)
+            {
                 return BlockActionResult::Fail;
             }
             let (support_block, support_state) = world.get_block_and_state(&location);

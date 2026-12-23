@@ -326,6 +326,8 @@ pub struct World {
     /// Entities spawned by ticking entities, with their sequential order.
     tick_spawns: std::sync::Mutex<Vec<(u64, i32)>>,
     active_chunk_tracker: std::sync::Mutex<ActiveChunkTracker>,
+    /// Vanilla `LevelTicks.toRunThisTickSet`: the block ticks due this tick that did not run yet.
+    block_ticks_to_run: std::sync::Mutex<FxHashSet<(BlockPos, pumpkin_data::BlockId)>>,
     pub forced_chunks: std::sync::Mutex<FxHashSet<Vector2<i32>>>,
     /// The forced chunks that hold a forced ticket in the chunk loader, synced with
     /// `forced_chunks` by `update_active_chunks`.
@@ -674,6 +676,7 @@ impl World {
             navigation_change_sequence: std::sync::atomic::AtomicU64::new(0),
             tick_spawns: std::sync::Mutex::new(Vec::new()),
             active_chunk_tracker: std::sync::Mutex::new(ActiveChunkTracker::default()),
+            block_ticks_to_run: std::sync::Mutex::new(FxHashSet::default()),
             forced_chunks: std::sync::Mutex::new(FxHashSet::default()),
             forced_chunk_tickets: std::sync::Mutex::new(FxHashSet::default()),
             plugin_chunk_tickets: std::sync::Mutex::new(FxHashMap::default()),
@@ -2264,6 +2267,62 @@ impl World {
         self.play_sound(sound, category, &new_vec);
     }
 
+    /// `level.playSound(player, pos, sound, BLOCKS, 1.0F, random.nextFloat() * 0.1F + 0.9F)`, as
+    /// doors, trapdoors and fence gates play their sounds. `except` is a player whose client
+    /// already played it.
+    pub fn play_open_close_sound(&self, except: Option<&Player>, sound: Sound, position: BlockPos) {
+        let pitch = rng().random::<f32>().mul_add(0.1, 0.9);
+        let position = position.to_centered_f64();
+        match except {
+            Some(player) => self.play_sound_raw_expect(
+                player,
+                sound as u16,
+                SoundCategory::Blocks,
+                &position,
+                1.0,
+                pitch,
+            ),
+            None => self.play_sound_fine(sound, SoundCategory::Blocks, &position, 1.0, pitch),
+        }
+    }
+
+    /// A game event at the centre of a block, caused by `source`.
+    pub fn emit_block_game_event(
+        &self,
+        source: Option<&dyn crate::entity::EntityBase>,
+        game_event: pumpkin_data::game_event::GameEvent,
+        position: &BlockPos,
+    ) {
+        self.emit_game_event_with_context(
+            game_event.name(),
+            position.to_centered_f64(),
+            &game_event::GameEventContext {
+                source_entity: source,
+            },
+        );
+    }
+
+    /// `level.gameEvent(source, open ? BLOCK_OPEN : BLOCK_CLOSE, pos)`.
+    pub fn emit_open_close_event(
+        &self,
+        source: Option<&dyn crate::entity::EntityBase>,
+        open: bool,
+        position: &BlockPos,
+    ) {
+        let game_event = if open {
+            pumpkin_data::game_event::GameEvent::BlockOpen
+        } else {
+            pumpkin_data::game_event::GameEvent::BlockClose
+        };
+        self.emit_game_event_with_context(
+            game_event.name(),
+            position.to_centered_f64(),
+            &game_event::GameEventContext {
+                source_entity: source,
+            },
+        );
+    }
+
     pub fn play_block_sound_expect(
         &self,
         player: &Player,
@@ -2928,8 +2987,21 @@ impl World {
         // 1. Block ticks, then 2. fluid ticks, one at a time in (priority, sub-tick order) like
         // vanilla `LevelTicks.tick`. Running them in parallel made the order of same-tick
         // redstone updates (observers, repeaters, pistons) differ from run to run.
+        self.block_ticks_to_run
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .extend(
+                tick_data
+                    .block_ticks
+                    .iter()
+                    .map(|tick| (tick.position, tick.value.id)),
+            );
         for scheduled_tick in &tick_data.block_ticks {
             let pos = scheduled_tick.position;
+            self.block_ticks_to_run
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .remove(&(pos, scheduled_tick.value.id));
             let block = self.get_block(&pos);
             // Vanilla `tickBlock`: a tick only runs for the block it was scheduled for.
             if block.id != scheduled_tick.value.id
@@ -5450,7 +5522,7 @@ impl World {
         };
 
         // Get respawn position and dimension
-        let calculated = player.calculate_respawn_point().await;
+        let calculated = player.calculate_respawn_point(!alive).await;
         let own_respawn_point = calculated.is_some();
         let (position, yaw, pitch, respawn_dimension) = if let Some(respawn) = calculated {
             (
@@ -5470,15 +5542,11 @@ impl World {
                 player
                     .send_client_packet(&CGameEvent::new(GameEvent::NoRespawnBlockAvailable, 0.0))
                     .await;
-                let mut guard = player
+                // `copyRespawnPosition` is skipped when the respawn block is missing.
+                *player
                     .respawn_point
                     .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if let Some(point) = guard.as_ref()
-                    && !point.force
-                {
-                    *guard = None;
-                }
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
             }
 
             // Vanilla `PlayerSpawnFinder.findSpawn` around the world spawn.
@@ -5668,7 +5736,8 @@ impl World {
         player.set_client_loaded(false);
         // Vanilla `ServerPlayer.restoreFrom`: inventory, experience and score carry over
         // only with `keepInventory` or from a spectator.
-        if !keep_inventory && player.gamemode.load() != pumpkin_util::GameMode::Spectator {
+        if !alive && !keep_inventory && player.gamemode.load() != pumpkin_util::GameMode::Spectator
+        {
             player.set_experience(0, 0.0, 0);
             player.inventory.clear();
             player.set_score(0);
@@ -5678,11 +5747,15 @@ impl World {
         player.get_entity().set_rotation(yaw, pitch);
         player.get_entity().last_pos.store(position);
         // Restore health last so pickups only resume at the respawn position.
-        player.living_entity.reset_state();
+        if !alive {
+            player.living_entity.reset_state();
+        }
 
         player.send_permission_lvl_update();
 
-        player.hunger_manager.restart();
+        if !alive {
+            player.hunger_manager.restart();
+        }
 
         // Vanilla `PlayerList.respawn` / `ServerPlayer.teleport`: the client forgot these with the
         // respawn packet, so difficulty, the experience bar (`resetSentInfo`) and the active
@@ -5693,6 +5766,17 @@ impl World {
 
         // Registered after positioning; a same-dimension respawn keeps its client entities.
         if target_world.uuid == self.uuid {
+            // The credits took the player out of the world.
+            target_world.players.rcu(|players| {
+                let mut players = (**players).clone();
+                if !players
+                    .iter()
+                    .any(|other| other.gameprofile.id == player.gameprofile.id)
+                {
+                    players.push(player.clone());
+                }
+                players
+            });
             // Clients never remove a dead entity themselves, so viewers would keep the corpse.
             target_world
                 .entity_tracker
@@ -7335,7 +7419,8 @@ impl World {
             return None;
         }
 
-        let mut flags = flags;
+        // Vanilla `Level.destroyBlock` and `ServerPlayerGameMode.destroyBlock` set with flag 3.
+        let mut flags = flags | BlockFlags::NOTIFY_ALL;
         if flags.contains(BlockFlags::SKIP_DROPS)
             && cause.is_some_and(|p| p.gamemode.load() == pumpkin_util::GameMode::Creative)
             && self
@@ -7413,6 +7498,20 @@ impl World {
                 cause,
             );
 
+        if let Some(player) = cause
+            && let Some(server) = self.server.upgrade()
+            && let Some(behaviour) = self.block_registry.get_pumpkin_block(broken_block.id)
+        {
+            behaviour.player_will_destroy(crate::block::BrokenArgs {
+                block: broken_block,
+                player,
+                position,
+                server: &server,
+                world: self,
+                state: broken_block_state,
+            });
+        }
+
         let tool = cause.map(|player| player.inventory().held_item());
         if !flags.contains(BlockFlags::SKIP_DROPS) {
             let params = crate::world::loot::LootContextParameters {
@@ -7471,7 +7570,7 @@ impl World {
         }
     }
 
-    fn broadcast_destroy_block_particles(
+    pub(crate) fn broadcast_destroy_block_particles(
         &self,
         position: &BlockPos,
         broken_state_id: BlockStateId,
@@ -7956,6 +8055,15 @@ impl World {
     ) {
         self.level
             .schedule_fluid_tick(fluid, block_pos, delay, priority);
+    }
+
+    /// Vanilla `LevelTicks.willTickThisTick`: a block tick is due this tick and still has to run.
+    /// [`Self::is_block_tick_scheduled`] no longer reports such a tick.
+    pub fn will_block_tick_this_tick(&self, block_pos: &BlockPos, block: &Block) -> bool {
+        self.block_ticks_to_run
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .contains(&(*block_pos, block.id))
     }
 
     pub fn is_block_tick_scheduled(&self, block_pos: &BlockPos, block: &Block) -> bool {
@@ -8950,6 +9058,15 @@ impl World {
             custom.removed();
         }
         if !flags.contains(BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK) {
+            // Vanilla `Containers.dropContents` reads the slots, which rolls a loot table nobody
+            // opened yet. A shulker box keeps its table in the dropped item instead.
+            if entity.has_loot_table()
+                && !entity
+                    .as_any()
+                    .is::<crate::block::entities::shulker_box::ShulkerBoxBlockEntity>()
+            {
+                crate::block::blocks::chests::unpack_chest_loot(&entity, self, position, None);
+            }
             entity.on_block_replaced_with_state(self, position, old_state);
         }
         self.remove_block_entity(position);

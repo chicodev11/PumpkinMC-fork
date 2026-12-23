@@ -20,13 +20,13 @@ impl ScaffoldingBlock {
     pub fn get_distance(world: &dyn BlockAccessor, pos: &BlockPos) -> u8 {
         let below_pos = pos.down();
         let (below_block, below_state) = world.get_block_and_state(&below_pos);
+        let mut min_dist = 7u8;
         if below_block == &Block::SCAFFOLDING {
-            return ScaffoldingLikeProperties::from_state_id(below_state.id).distance;
+            min_dist = ScaffoldingLikeProperties::from_state_id(below_state.id).distance;
         } else if world.is_face_sturdy(&below_pos, BlockDirection::Up) {
             return 0;
         }
 
-        let mut min_dist = 7u8;
         for dir in BlockDirection::horizontal() {
             let neighbor_pos = pos.offset(dir.to_offset());
             let (neighbor_block, neighbor_state) = world.get_block_and_state(&neighbor_pos);

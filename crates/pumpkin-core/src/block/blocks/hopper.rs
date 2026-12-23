@@ -81,6 +81,14 @@ impl BlockBehaviour for HopperBlock {
         args: GetScreenHandlerFactoryArgs<'_>,
     ) -> Option<Box<dyn ScreenHandlerFactory>> {
         let block_entity = args.world.get_block_entity(args.position)?;
+        if args.player.gamemode.load() != pumpkin_util::GameMode::Spectator {
+            crate::block::blocks::chests::unpack_chest_loot(
+                &block_entity,
+                args.world,
+                args.position,
+                Some(args.player),
+            );
+        }
         let inventory = block_entity.get_inventory()?;
         Some(Box::new(HopperBlockScreenFactory(inventory)))
     }

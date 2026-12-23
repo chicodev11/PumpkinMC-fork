@@ -20,7 +20,7 @@ macro_rules! impl_block_entity_for_chest {
             {
                 // Read deferred loot-table fields first.
                 let loot_table_key = nbt.get_string("LootTable").map(|s| s.to_string());
-                let loot_table_seed = nbt.get_long("LootTableSeed").unwrap_or(0);
+                let loot_table_seed = std::sync::atomic::AtomicI64::new(nbt.get_long("LootTableSeed").unwrap_or(0));
 
                 let mut chest = Self {
                     position,
@@ -69,8 +69,9 @@ macro_rules! impl_block_entity_for_chest {
                 if let Some(key) = loot_table_key {
                     // Persist deferred loot: write the key and seed; skip items.
                     nbt.put_string("LootTable", key);
-                    if self.loot_table_seed != 0 {
-                        nbt.put_long("LootTableSeed", self.loot_table_seed);
+                    let seed = self.loot_table_seed.load(std::sync::atomic::Ordering::Relaxed);
+if seed != 0 {
+nbt.put_long("LootTableSeed", seed);
                     }
                 } else {
                     // Loot has already been generated, so persist the actual items.
@@ -125,21 +126,6 @@ macro_rules! impl_block_entity_for_chest {
                     .store(false, std::sync::atomic::Ordering::Relaxed);
             }
 
-            fn chunk_data_nbt(&self) -> Option<pumpkin_nbt::compound::NbtCompound> {
-                let mut nbt = pumpkin_nbt::compound::NbtCompound::new();
-                let has_loot_table = self
-                    .loot_table
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .is_some();
-                if !has_loot_table {
-                    if let Ok(items) = self.items.try_read() {
-                        pumpkin_inventory::sync_write_items_to_nbt(&*items, &mut nbt);
-                    }
-                }
-                Some(nbt)
-            }
-
             fn bedrock_block_actor_data(
                 &self,
                 state_id: pumpkin_data::BlockStateId,
@@ -161,7 +147,7 @@ macro_rules! impl_block_entity_for_chest {
             ) {
                 if $crate::world::loot::unpack_loot_into_slots(
                     &self.loot_table,
-                    self.loot_table_seed,
+                    self.loot_table_seed.load(std::sync::atomic::Ordering::Relaxed),
                     &self.items,
                     |key, seed| generate(key, seed),
                 )
@@ -195,6 +181,7 @@ macro_rules! impl_block_entity_for_chest {
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner) =
                         Some(loot.loot_table.clone());
+self.loot_table_seed.store(loot.seed, std::sync::atomic::Ordering::Relaxed);
                 }
                 let mut items = self
                     .items
@@ -369,12 +356,13 @@ macro_rules! impl_viewer_count_listener_for_chest {
                 // This is controlled by the EMITS_REDSTONE constant on the struct
                 if Self::EMITS_REDSTONE && old != new {
                     // Update direct neighbors
-                    world.update_neighbors(position, None);
+                    let block = world.get_block(position);
+                    world.update_neighbors_at(position, block, None);
 
                     // Also update neighbors of the block below (strongly powered block)
                     // This ensures redstone components adjacent to the block below are notified
                     let below_pos = position.down();
-                    world.update_neighbors(&below_pos, None);
+                    world.update_neighbors_at(&below_pos, block, None);
                 }
             }
         }
@@ -409,7 +397,7 @@ macro_rules! impl_chest_helper_methods {
                     golem_reserved: AtomicBool::new(false),
                     viewers: $crate::block::viewer::ViewerCountTracker::new(),
                     loot_table: StdMutex::new(None),
-                    loot_table_seed: 0,
+                    loot_table_seed: std::sync::atomic::AtomicI64::new(0),
                     metadata: $crate::block::entities::ContainerMetadata::default(),
                 }
             }

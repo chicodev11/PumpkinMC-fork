@@ -1,3 +1,4 @@
+use crate::block::PlayerPlacedArgs;
 use std::sync::Arc;
 
 use pumpkin_data::block_properties::{
@@ -598,6 +599,10 @@ impl BlockBehaviour for WeatheringCopperTrapDoorBlock {
         TrapDoorBlock.on_neighbor_update(args);
     }
 
+    fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
+        TrapDoorBlock.explode(args);
+    }
+
     fn random_tick(&self, args: RandomTickArgs<'_>) {
         change_over_time(args.world, args.position, args.block);
     }
@@ -725,12 +730,26 @@ impl BlockBehaviour for WeatheringCopperDoorBlock {
         DoorBlock.can_place_at(args)
     }
 
-    fn placed(&self, args: PlacedArgs<'_>) {
-        DoorBlock.placed(args);
+    fn player_placed(&self, args: PlayerPlacedArgs<'_>) {
+        DoorBlock.player_placed(args);
     }
 
-    fn broken(&self, args: BrokenArgs<'_>) {
-        DoorBlock.broken(args);
+    fn multi_place_extra(
+        &self,
+        world: &World,
+        block: &Block,
+        state: BlockStateId,
+        position: &BlockPos,
+    ) -> Vec<(BlockPos, BlockStateId)> {
+        DoorBlock.multi_place_extra(world, block, state, position)
+    }
+
+    fn player_will_destroy(&self, args: BrokenArgs<'_>) {
+        DoorBlock.player_will_destroy(args);
+    }
+
+    fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
+        DoorBlock.explode(args);
     }
 
     fn on_neighbor_update(&self, args: OnNeighborUpdateArgs<'_>) {
@@ -742,10 +761,6 @@ impl BlockBehaviour for WeatheringCopperDoorBlock {
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
         DoorBlock.get_state_for_neighbor_update(args)
-    }
-
-    fn on_state_replaced(&self, args: OnStateReplacedArgs<'_>) {
-        DoorBlock.on_state_replaced(args);
     }
 
     fn random_tick(&self, args: RandomTickArgs<'_>) {
@@ -1022,7 +1037,7 @@ impl BlockBehaviour for CopperGolemStatueBlock {
         self.rotate(block, state_id, rotation)
     }
 
-    fn is_pathfindable(&self, _state: &BlockState, _computation_type: PathComputationType) -> bool {
-        false
+    fn is_pathfindable(&self, state: &BlockState, computation_type: PathComputationType) -> bool {
+        computation_type == PathComputationType::Water && state.is_waterlogged()
     }
 }

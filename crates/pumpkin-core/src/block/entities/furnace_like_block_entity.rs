@@ -177,8 +177,8 @@ macro_rules! impl_cooking_block_entity_base {
 
                 if !is_top_items_empty
                     && side_item_stack.are_items_and_components_equal(&recipe.result)
-                    && side_item_stack.item_count < max_count
-                    && side_item_stack.item_count < side_item_stack.get_max_stack_size()
+                    && u32::from(side_item_stack.item_count) + u32::from(recipe.result.item_count)
+                        <= u32::from(max_count.min(recipe.result.get_max_stack_size()))
                 {
                     return true;
                 }
@@ -200,7 +200,7 @@ macro_rules! impl_cooking_block_entity_base {
                         if items[2].are_equal(ItemStack::EMPTY) {
                             items[2] = output_item_stack;
                         } else if items[2].are_items_and_components_equal(&output_item_stack) {
-                            items[2].increment(1);
+                            items[2].increment(output_item_stack.item_count);
                         }
 
                         // Track recipe usage for XP calculation (vanilla RecipesUsed format)
@@ -824,35 +824,6 @@ macro_rules! impl_block_entity_for_cooking {
 
             fn is_dirty(&self) -> bool {
                 self.dirty.load(Ordering::Relaxed)
-            }
-
-            fn chunk_data_nbt(&self) -> Option<pumpkin_nbt::compound::NbtCompound> {
-                let mut nbt = pumpkin_nbt::compound::NbtCompound::new();
-                nbt.put_short("cooking_total_time", self.get_cooking_total_time() as i16);
-                nbt.put_short("cooking_time_spent", self.get_cooking_time_spent() as i16);
-                nbt.put_short("lit_total_time", self.get_lit_total_time() as i16);
-                nbt.put_short("lit_time_remaining", self.get_lit_time_remaining() as i16);
-
-                if let Ok(recipes) = self.recipes_used.lock() {
-                    if !recipes.is_empty() {
-                        let mut recipes_compound = pumpkin_nbt::compound::NbtCompound::new();
-                        for (recipe_id, count) in recipes.iter() {
-                            recipes_compound.put(
-                                recipe_id.as_str(),
-                                pumpkin_nbt::tag::NbtTag::Int(*count as i32),
-                            );
-                        }
-                        nbt.put(
-                            "RecipesUsed",
-                            pumpkin_nbt::tag::NbtTag::Compound(recipes_compound),
-                        );
-                    }
-                }
-
-                if let Ok(guard) = self.items.try_read() {
-                    pumpkin_inventory::sync_write_items_to_nbt(&*guard, &mut nbt);
-                }
-                Some(nbt)
             }
 
             fn bedrock_block_actor_data(&self, _state_id: pumpkin_data::BlockStateId) -> Option<pumpkin_nbt::compound::NbtCompound> {
