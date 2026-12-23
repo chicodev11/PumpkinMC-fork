@@ -5,6 +5,7 @@
 //   node tools/vanilla-compare/compare.mjs show <srcs> <Class> <method>[,<method>...]
 // <srcs> is the folder with the decompiled vanilla sources (FORK_TODO "26.4 port").
 // Classes listed in checked.txt ("Class sha1-of-source") are skipped by scan until vanilla changes them;
+//   the hashes are of Vineflower 1.12.0 output.
 //   node tools/vanilla-compare/compare.mjs done <srcs> <Class>... adds them.
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, basename, dirname, relative } from 'node:path';

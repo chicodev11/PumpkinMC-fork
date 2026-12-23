@@ -114,6 +114,10 @@ impl PlayerScreenHandler {
 }
 
 impl ScreenHandler for PlayerScreenHandler {
+    fn can_take_item_for_pick_all(&self, slot_index: usize) -> bool {
+        slot_index != 0
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }

@@ -1215,6 +1215,9 @@ impl Slot for ResultSlot {
             }
         }
         self.mark_dirty();
+        // Vanilla `CraftingContainer.removeItem` -> `slotsChanged`: the result is worked out
+        // again for what is left, so a Ctrl throw stops when the ingredients run out.
+        self.refill_output();
     }
     fn can_insert(&self, _stack: &ItemStack) -> bool {
         false
@@ -1332,6 +1335,10 @@ impl CraftingTableScreenHandler {
 impl RecipeFinderScreenHandler for CraftingTableScreenHandler {}
 
 impl ScreenHandler for CraftingTableScreenHandler {
+    fn can_take_item_for_pick_all(&self, slot_index: usize) -> bool {
+        slot_index != 0
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -1581,6 +1588,41 @@ mod tests {
         for slot in 4..=9 {
             assert!(grid_stack(&handler, slot).is_empty());
         }
+    }
+
+    #[test]
+    fn throwing_the_result_uses_the_ingredients_once() {
+        let (mut handler, _, player) = test_handler();
+        set_slot(&handler, 1, ItemStack::new(3, &Item::OAK_LOG));
+        refresh_result(&handler);
+        handler.on_slot_click(0, 0, SlotActionType::Throw, &player);
+        assert_eq!(grid_stack(&handler, 1).item_count, 2);
+        let dropped: u8 = player
+            .drops
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+            .map(|stack| stack.item_count)
+            .sum();
+        assert_eq!(dropped, 4);
+        // Ctrl throws until the grid is empty.
+        handler.on_slot_click(0, 1, SlotActionType::Throw, &player);
+        assert!(grid_stack(&handler, 1).is_empty());
+    }
+
+    #[test]
+    fn double_click_takes_partial_stacks_before_full_ones() {
+        let (mut handler, _, player) = test_handler();
+        set_slot(&handler, 10, ItemStack::new(64, &Item::DIRT));
+        set_slot(&handler, 11, ItemStack::new(20, &Item::DIRT));
+        *handler
+            .get_behaviour()
+            .cursor_stack
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = ItemStack::new(10, &Item::DIRT);
+        handler.on_slot_click(12, 0, SlotActionType::PickupAll, &player);
+        assert!(grid_stack(&handler, 11).is_empty());
+        assert_eq!(grid_stack(&handler, 10).item_count, 30);
     }
 
     #[test]

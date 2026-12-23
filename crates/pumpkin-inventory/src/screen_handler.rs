@@ -843,6 +843,11 @@ pub trait ScreenHandler: Send + Sync {
         }
     }
 
+    /// Vanilla `canTakeItemForPickAll`: whether a double click may collect from this slot.
+    fn can_take_item_for_pick_all(&self, _slot_index: usize) -> bool {
+        true
+    }
+
     /// Handles a slot click event.
     ///
     /// Override for custom click handling. Return true to prevent default handling.
@@ -885,35 +890,50 @@ pub trait ScreenHandler: Send + Sync {
         action_type: SlotActionType,
         player: &dyn InventoryPlayer,
     ) {
-        if action_type == SlotActionType::PickupAll && button == 0 {
-            let behavior = self.get_behaviour_mut();
-            let mut cursor_stack = behavior
+        if action_type == SlotActionType::PickupAll {
+            if slot_index < 0 {
+                return;
+            }
+            let behaviour = self.get_behaviour();
+            let mut cursor_stack = behaviour
                 .cursor_stack
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let mut to_pick_up = cursor_stack.get_max_stack_size() - cursor_stack.item_count;
-
-            for (index, slot) in behavior.slots.iter().enumerate() {
-                if to_pick_up == 0 {
-                    break;
+            let clicked = &behaviour.slots[slot_index as usize];
+            // Vanilla: the double click only collects when it hit an empty slot, which it does
+            // once its first click took the stack.
+            if cursor_stack.is_empty() || (clicked.has_stack() && clicked.can_take_items(player)) {
+                return;
+            }
+            let mut order: Vec<usize> = (0..behaviour.slots.len()).collect();
+            if button != 0 {
+                order.reverse();
+            }
+            let max_count = cursor_stack.get_max_stack_size();
+            // Full stacks are left alone until the second pass.
+            for pass in 0..2 {
+                for &index in &order {
+                    if cursor_stack.item_count >= max_count {
+                        break;
+                    }
+                    let slot = &behaviour.slots[index];
+                    let stack = slot.get_cloned_stack();
+                    if stack.is_empty()
+                        || !stack.are_items_and_components_equal(&cursor_stack)
+                        || !slot.can_take_items(player)
+                        || !behaviour.can_grab_from_slot(index)
+                        || !self.can_take_item_for_pick_all(index)
+                        || (pass == 0 && stack.item_count == stack.get_max_stack_size())
+                    {
+                        continue;
+                    }
+                    let taken = slot.safe_take(
+                        stack.item_count,
+                        max_count - cursor_stack.item_count,
+                        player,
+                    );
+                    cursor_stack.increment(taken.item_count);
                 }
-
-                let item_stack = slot.get_cloned_stack();
-                if !item_stack.are_items_and_components_equal(&cursor_stack) {
-                    continue;
-                }
-
-                if !behavior.can_grab_from_slot(index) || !slot.allow_modification(player) {
-                    continue;
-                }
-
-                let taken_stack = slot.safe_take(
-                    item_stack.item_count.min(to_pick_up),
-                    cursor_stack.get_max_stack_size() - cursor_stack.item_count,
-                    player,
-                );
-                to_pick_up -= taken_stack.item_count;
-                cursor_stack.increment(taken_stack.item_count);
             }
         } else if action_type == SlotActionType::QuickCraft {
             let drag_type = button & 3;
@@ -1030,13 +1050,11 @@ pub trait ScreenHandler: Send + Sync {
                             if drop_stack.is_empty() {
                                 break;
                             }
-                            slot.on_take_item(player, &drop_stack);
                             player.drop_item(drop_stack, true);
                         }
                     } else {
                         let drop_stack = slot.safe_take(1, u8::MAX, player);
                         if !drop_stack.is_empty() {
-                            slot.on_take_item(player, &drop_stack);
                             player.drop_item(drop_stack, true);
                         }
                     }

@@ -149,8 +149,20 @@ impl ScreenHandler for BeaconScreenHandler {
                     return ItemStack::EMPTY.clone();
                 }
             } else {
-                // Move from player inventory into the beacon payment slot (slot 0)
-                if !self.insert_item(&mut slot_stack, 0, 1, false) {
+                // Vanilla: a single payment item goes into the empty beacon slot, everything
+                // else moves between the main inventory and the hotbar.
+                let payment = &self.get_behaviour().slots[0];
+                let (start, end) = if !payment.has_stack()
+                    && payment.can_insert(&slot_stack)
+                    && slot_stack.item_count == 1
+                {
+                    (0, 1)
+                } else if (1..28).contains(&slot_index) {
+                    (28, 37)
+                } else {
+                    (1, 28)
+                };
+                if !self.insert_item(&mut slot_stack, start, end, false) {
                     return ItemStack::EMPTY.clone();
                 }
             }

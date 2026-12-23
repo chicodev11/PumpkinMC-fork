@@ -136,10 +136,22 @@ impl MerchantScreenHandler {
         cost
     }
 
-    fn matches_cost(cost: &ItemStack, input: &ItemStack) -> bool {
+    /// Vanilla `ItemCost.test`: the same item with the components the cost asks for; other
+    /// components (a custom name, say) don't matter.
+    fn accepts_item(cost: &ItemStack, input: &ItemStack) -> bool {
         !input.is_empty()
-            && cost.are_items_and_components_equal(input)
-            && input.item_count >= cost.item_count
+            && cost.item == input.item
+            && cost.patch.iter().all(|(id, wanted)| {
+                match (wanted, input.get_data_component_by_id(*id)) {
+                    (Some(wanted), Some(value)) => wanted.equal(value),
+                    (None, None) => true,
+                    _ => false,
+                }
+            })
+    }
+
+    fn matches_cost(cost: &ItemStack, input: &ItemStack) -> bool {
+        Self::accepts_item(cost, input) && input.item_count >= cost.item_count
     }
 
     fn satisfies(
@@ -332,8 +344,7 @@ impl MerchantScreenHandler {
         for slot in &self.get_behaviour().slots[3..] {
             let mut source = slot.get_stack();
             if source.is_empty()
-                || source.item.id != cost.item.id
-                || !cost.are_items_and_components_equal(&source)
+                || !Self::accepts_item(cost, &source)
                 || (!payment.is_empty()
                     && (!source.are_items_and_components_equal(&payment)
                         || !payment.are_items_and_components_equal(&source)))
@@ -384,6 +395,10 @@ impl MerchantScreenHandler {
 }
 
 impl ScreenHandler for MerchantScreenHandler {
+    fn can_take_item_for_pick_all(&self, _slot_index: usize) -> bool {
+        false
+    }
+
     fn as_any(&self) -> &dyn Any {
         self
     }
@@ -506,11 +521,23 @@ impl ScreenHandler for MerchantScreenHandler {
             }
         }
         self.result_taken.store(false, Ordering::Relaxed);
+        // Vanilla `doClick` THROW with Ctrl: it goes on while the same result comes back.
+        let throw_all = slot_index == 2 && button == 1 && action_type == SlotActionType::Throw;
+        let thrown = self.inventory.get_stack(2);
         self.internal_on_slot_click(slot_index, button, action_type, player);
-        if self.result_taken.swap(false, Ordering::Relaxed) {
-            self.complete_trade(player);
-        }
+        let mut traded =
+            self.result_taken.swap(false, Ordering::Relaxed) && self.complete_trade(player);
         self.update_result_slot();
+        while throw_all
+            && traded
+            && self.inventory.get_stack(2).item == thrown.item
+            && self.trade_allowed(player)
+        {
+            self.internal_on_slot_click(slot_index, button, SlotActionType::Throw, player);
+            traded =
+                self.result_taken.swap(false, Ordering::Relaxed) && self.complete_trade(player);
+            self.update_result_slot();
+        }
         self.notify_trade_updated();
         self.send_content_updates();
         if std::mem::take(&mut self.trade_refused) {

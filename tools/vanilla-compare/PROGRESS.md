@@ -2,183 +2,41 @@
 
 생성: 2026-12-17, `node tools/vanilla-compare/compare.mjs scan <srcs> --top 100000 --none` 결과 (26.4 디컴파일 소스, 4422개 .java 파일).
 다시 만들려면 같은 명령을 돌리면 됩니다. 2026-12-17부터는 영역 단위로 메서드마다 직접 대조하고, 끝난 클래스를 `done`으로 기록합니다 (도구는 순서만 정함).
+checked.txt의 해시는 Vineflower 1.12.0으로 디컴파일한 소스 기준입니다 (다른 디컴파일러로는 해시가 달라 전부 다시 목록에 뜹니다).
 도구 기준: 숫자/사운드/파티클/메서드 이름이 Rust 쪽에 없으면 차이 후보로 잡습니다. 클라이언트 전용 코드도 잡히고, 숫자가 맞는데 로직이 틀린 경우는 못 잡습니다.
 
 ## 요약
 
 | 구분 | 개수 | 뜻 |
 |---|---|---|
-| 대조 완료 (checked.txt) | 107 | 메서드 단위로 바닐라와 비교하고 고친 클래스. 바닐라가 바뀌면 다시 목록에 뜸 |
-| 차이 후보 있음 (안 함) | 560 | Rust 대응 파일은 있는데 도구가 빠진 값/메서드를 찾은 클래스 |
+| 대조 완료 (checked.txt) | 355 | 메서드 단위로 바닐라와 비교하고 고친 클래스. 바닐라가 바뀌면 다시 목록에 뜸 |
+| 차이 후보 있음 (안 함) | 379 | Rust 대응 파일은 있는데 도구가 빠진 값/메서드를 찾은 클래스 |
 | Rust 대응 없음 | 1804 | 이름으로 대응 파일을 못 찾음. 미구현이거나, 이름이 달라서 못 찾았거나, 클라이언트/데이터/코덱 전용 |
 | 나머지 | 1951 | 도구 기준 차이 없음, 또는 interface/enum/record라 스캔 대상 아님 |
 
 참고: checked.txt는 2026-12-16부터 기록. 그 전의 대조 작업(26.4 포트에서 바뀐 서버 클래스 전부, 2026-12-13/14 "every vanilla difference" 패스, 몹/블록별 포트 등)은 FORK_TODO.md "Done"과 FORK_DONE.md에 있고 여기 "완료" 수에는 안 들어갑니다. 그래서 "차이 후보 있음"에 있어도 예전에 이미 본 클래스일 수 있습니다.
 
-## 대조 완료 (107)
+## 대조 완료 (355)
 
-AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractDragonPhaseInstance, AbstractDragonSittingPhase, AbstractHorse, AbstractHurtingProjectile, AbstractNautilus, AbstractPiglin, AbstractVillager, Allay, ArmorStand, Bat, BeehiveBlock, BeehiveBlockEntity, BellBlock, BellBlockEntity, Blaze, Bogged, BoneMealItem, Breeze, BrushItem, BrushableBlock, BrushableBlockEntity, CampfireBlockEntity, CelebrateVillagersSurvivedRaid, ChiseledBookShelfBlock, ComposterBlock, Creeper, CrossbowAttack, CrossbowAttackMob, CrossbowItem, DragonChargePlayerPhase, DragonDeathPhase, DragonFireball, DragonFlightHistory, DragonHoldingPatternPhase, DragonHoverPhase, DragonLandingApproachPhase, DragonLandingPhase, DragonPhaseInstance, DragonRespawnStage, DragonSittingAttackingPhase, DragonSittingFlamingPhase, DragonSittingScanningPhase, DragonStrafePlayerPhase, DragonTakeoffPhase, Drowned, ElderGuardian, EndCrystal, EndGatewayFeature, EndPodiumFeature, EndSpikeFeature, EnderDragon, EnderDragonFight, EnderDragonPart, EnderDragonPhase, EnderDragonPhaseManager, EnderEyeItem, Enderman, Entity, Evoker, EvokerFangs, ExperienceOrb, FoodData, Fox, Ghast, Goat, Guardian, HoneyBlock, LivingEntity, MagmaCube, Mob, Ocelot, Parched, Parrot, PathfindToRaidGoal, PathfinderMob, Phantom, Piglin, Player, ProjectileWeaponItem, PumpkinBlock, Raider, RaiderPredicate, RangedCrossbowAttackGoal, Ravager, ServerPlayer, Shulker, ShulkerBoxBlockEntity, Slime, Sniffer, SpellcasterIllager, Spider, Squid, Strider, TurtleEggBlock, Vex, VillageSiege, Villager, WanderingTrader, WanderingTraderSpawner, Witch, WitherBoss, WitherSkeleton, Zombie, ZombieVillager
+AbstractBannerBlock, AbstractBedBlock, AbstractCandleBlock, AbstractCauldronBlock, AbstractContainerMenu, AbstractCubeMob, AbstractDragonPhaseInstance, AbstractDragonSittingPhase, AbstractFurnaceBlock, AbstractFurnaceBlockEntity, AbstractHorse, AbstractHurtingProjectile, AbstractMountInventoryMenu, AbstractNautilus, AbstractPiglin, AbstractVillager, Allay, ArmorStand, BambooSaplingBlock, BambooStalkBlock, BannerBlock, BannerBlockEntity, BarrelBlockEntity, BarrierBlock, BaseCommandBlock, BaseContainerBlockEntity, BaseCoralFanBlock, BaseCoralPlantTypeBlock, BaseCoralWallFanBlock, BaseEntityBlock, BaseFireBlock, BasePressurePlateBlock, BaseRailBlock, BaseSpawner, Bat, BeaconBlockEntity, BeaconMenu, BedBlock, BeehiveBlock, BeehiveBlockEntity, BellBlock, BellBlockEntity, BigDripleafBlock, BigDripleafStemBlock, BlastFurnaceBlock, Blaze, BlockEntityType, BlockItem, BlockSetType, BoatItem, Bogged, BoneMealItem, BottleItem, Breeze, BrewingStandBlockEntity, BrewingStandMenu, BrittleIceBlock, BrushItem, BrushableBlock, BrushableBlockEntity, BubbleColumnBlock, BucketItem, BuddingAmethystBlock, BundleContents, BundleItem, ButtonBlock, CactusBlock, CakeBlock, CalibratedSculkSensorBlock, CalibratedSculkSensorBlockEntity, CampfireBlock, CampfireBlockEntity, CandleBlock, CandleCakeBlock, CartographyTableMenu, CarvedPumpkinBlock, CauldronBlock, CeilingHangingSignBlock, CelebrateVillagersSurvivedRaid, ChestBlock, ChestBlockEntity, ChiseledBookShelfBlock, ChiseledBookShelfBlockEntity, ChorusFlowerBlock, ChorusPlantBlock, CommandBlock, CommandBlockEntity, ComparatorBlock, ComposterBlock, ConduitBlockEntity, ContainerOpenersCounter, CopperBulbBlock, CopperGolemStatueBlock, CoralBlock, CoralFanBlock, CoralPlantBlock, CoralWallFanBlock, CrackingIceBlock, CrafterBlock, CrafterBlockEntity, CrafterMenu, CreakingHeartBlock, CreakingHeartBlockEntity, Creeper, CropBlock, CrossbowAttack, CrossbowAttackMob, CrossbowItem, DaylightDetectorBlock, DebugStickItem, DecoratedPotBlock, DecoratedPotBlockEntity, DefaultRedstoneWireEvaluator, DiodeBlock, DispenserBlock, DispenserBlockEntity, DoorBlock, DoublePlantBlock, DragonChargePlayerPhase, DragonDeathPhase, DragonEggBlock, DragonFireball, DragonFlightHistory, DragonHoldingPatternPhase, DragonHoverPhase, DragonLandingApproachPhase, DragonLandingPhase, DragonPhaseInstance, DragonRespawnStage, DragonSittingAttackingPhase, DragonSittingFlamingPhase, DragonSittingScanningPhase, DragonStrafePlayerPhase, DragonTakeoffPhase, DriedGhastBlock, DropperBlock, Drowned, DyeItem, ElderGuardian, EnchantingTableBlock, EnchantingTableBlockEntity, EnchantmentMenu, EndCrystal, EndGatewayBlock, EndGatewayFeature, EndPlatformFeature, EndPodiumFeature, EndPortalBlock, EndPortalFrameBlock, EndSpikeFeature, EnderChestBlockEntity, EnderDragon, EnderDragonFight, EnderDragonPart, EnderDragonPhase, EnderDragonPhaseManager, EnderEyeItem, Enderman, Entity, Evoker, EvokerFangs, ExperienceOrb, EyeblossomBlock, FarmlandBlock, FenceGateBlock, FireBlock, FireChargeItem, FlintAndSteelItem, FlowerBlock, FlowerPotBlock, FlowingFluid, FoodData, Fox, FrogspawnBlock, FrostedIceBlock, FurnaceBlock, GameMasterBlockItem, Ghast, GlowLichenBlock, Goat, GrassBlock, Guardian, HangingEntityItem, HangingSignBlockEntity, HangingSignItem, HoneyBlock, HoneycombItem, HopperBlock, HopperBlockEntity, IceBlock, IcicleBlock, InfestedBlock, InkSacItem, InstrumentItem, InventoryMenu, IronBarsBlock, Item, ItemUtils, JigsawBlockEntity, JukeboxBlock, JukeboxBlockEntity, JukeboxPlayable, JukeboxSongPlayer, LavaCauldronBlock, LayeredCauldronBlock, LeavesBlock, LecternBlock, LecternBlockEntity, LeverBlock, LightningRodBlock, LiquidBlock, LivingEntity, MaceItem, MagmaBlock, MagmaCube, MangrovePropaguleBlock, MapItem, MerchantMenu, MerchantResultSlot, Mob, MudBlock, MultifaceBlock, MultifaceSpreadeableBlock, MultifaceSpreader, NameTagItem, NetherPortalBlock, NetherWartBlock, NoteBlock, ObserverBlock, Ocelot, Parched, Parrot, PathfindToRaidGoal, PathfinderMob, Phantom, Piglin, PitcherCropBlock, Player, PointedDripstoneBlock, PotentSulfurBlock, PotentSulfurBlockEntity, PotionItem, PowderSnowBlock, PoweredRailBlock, PressurePlateBlock, ProjectileWeaponItem, PumpkinBlock, Raider, RaiderPredicate, RailBlock, RailState, RandomizableContainerBlockEntity, RangedCrossbowAttackGoal, Ravager, RedstoneTorchBlock, RedstoneWallTorchBlock, RedstoneWireBlock, RedstoneWireEvaluator, RepeaterBlock, RespawnAnchorBlock, ResultSlot, SaplingBlock, ScaffoldingBlock, SculkBehaviour, SculkBlock, SculkCatalystBlock, SculkCatalystBlockEntity, SculkSensorBlock, SculkSensorBlockEntity, SculkShriekerBlock, SculkShriekerBlockEntity, SculkSpreader, SculkVeinBlock, SeaPickleBlock, ServerPlayer, ShelfBlock, ShelfBlockEntity, Shulker, ShulkerBoxBlock, ShulkerBoxBlockEntity, SideChainPartBlock, SignBlock, SignBlockEntity, SignText, SignalGetter, SimpleWaterloggedBlock, SkullBlockEntity, SlabBlock, Slime, SlimeBlock, Slot, SmallDripleafBlock, SmokerBlock, Sniffer, SoulFireBlock, SoulSandBlock, SpawnEggItem, SpawnerBlock, SpawnerBlockEntity, SpeleothemBlock, SpellcasterIllager, Spider, SpreadingSnowyBlock, Squid, StairBlock, StandingAndWallBlockItem, StandingSignBlock, StrawBedBlock, Strider, SugarCaneBlock, SulfurSpikeBlock, SweetBerryBushBlock, TallFlowerBlock, TallSeagrassBlock, TargetBlock, TestBlock, TheEndGatewayBlockEntity, TintedGlassBlock, TntBlock, TorchflowerCropBlock, TrapDoorBlock, TrappedChestBlockEntity, TreeGrower, TrialSpawner, TrialSpawnerBlockEntity, TrialSpawnerState, TrialSpawnerStateData, TridentItem, TripWireBlock, TripWireHookBlock, TurtleEggBlock, VaultBlockEntity, VaultConfig, VaultServerData, VaultSharedData, VaultState, Vex, VillageSiege, Villager, VineBlock, WallBannerBlock, WallBlock, WallHangingSignBlock, WallSignBlock, WanderingTrader, WanderingTraderSpawner, WeightedPressurePlateBlock, WindChargeItem, Witch, WitherBoss, WitherRoseBlock, WitherSkeleton, WoodType, Zombie, ZombieVillager
 
-## 차이 후보 있음, 아직 안 함 (560)
+## 차이 후보 있음, 아직 안 함 (379)
 
 점수 = 빠진 항목 가중치 합(높을수록 먼저 볼 만함). 콜론 뒤는 빠진 것 상위 몇 개.
 
-### world/level/block (112)
+### world/level/block (3)
 
-- [ ] CampfireBlock (11): number 20, number 11, SoundEvents.GENERIC_EXTINGUISH_FIRE, entityInside, placeLiquid
-- [ ] FrogspawnBlock (11): number 6, number 361, number 0.7999999970197678, entityInside, spawnTadpoles
-- [ ] RedstoneWireBlock (11): number 0.2, number 0.4375, updateIndirectNeighbourShapes, affectNeighborsAfterRemoval, getSignal, spawnParticlesAlongLine
-- [ ] DoorBlock (10): number 10, number 0.1, number 0.9, playerWillDestroy
-- [ ] GrassBlock (10): number 3, number 0.1, number 0.125, placeBonemealEffect
-- [ ] LayeredCauldronBlock (10): number 16.0, number 1047, entityInside, handleEntityOnFireInside, lowerFillLevel, handlePrecipitation
-- [ ] SculkSpreader (10): number 50, number 144, save, shouldUpdate, getBlockBehaviour, canMoveToPos
-- [ ] SweetBerryBushBlock (10): number 5, number 9, number 0.4, entityInside
-- [ ] FenceGateBlock (9): number 10, number 0.1, number 0.9
-- [ ] LiquidBlock (9): number 1501, number 11, ifMobIsColliding, tryScheduleBubbleBlockColumn, pickupBlock
-- [ ] NetherPortalBlock (9): number 2000, entityInside, getPortalTransitionTime, getPortalDestination, getExitPortal, getDimensionTransitionFromExit
-- [ ] NoteBlock (9): number 1.2, number 24.0, setInstrument, triggerEvent, getCustomSoundId
-- [ ] CarvedPumpkinBlock (8): getWeatherStateFromPattern, getOrCreateSnowGolemBase, getOrCreateSnowGolemFull, getOrCreateIronGolemBase, getOrCreateIronGolemFull, getOrCreateCopperGolemBase
-- [ ] FireBlock (8): number 20, number 60, isValidFireLocation, bootStrap
-- [ ] PowderSnowBlock (8): number 11, number 2001, getCollisionShape, pickupBlock
-- [ ] SculkSensorBlock (8): number 0.2, number 0.8, affectNeighborsAfterRemoval, getAnalogOutputSignal
-- [ ] SpeleothemBlock (8): number 0.0625, calculateTipDirection, calculateSpeleothemThickness, findBlockVertical, createMergedTips, spawnDripParticle
-- [ ] BannerBlock (6): number 180.0, number 16
-- [ ] DragonEggBlock (6): number 1000, number 16777216
-- [ ] ObserverBlock (6): number 18, startSignal, updateNeighborsInFront, affectNeighborsAfterRemoval
-- [ ] SaplingBlock (6): number 7, number 260
-- [ ] SmallDripleafBlock (6): number 18, number 0.1
-- [ ] SpreadingSnowyBlock (6): number 4, number 5
-- [ ] SugarCaneBlock (6): number 3, number 260
-- [ ] TrapDoorBlock (6): number 0.1, number 0.9
-- [ ] ComparatorBlock (5): getOutputSignal, shouldTurnOn, getInputSignal, checkTickOnNeighbor, refreshOutputState
-- [ ] DecoratedPotBlock (5): number 260, getDrops, getCloneItemStack
-- [ ] DiodeBlock (5): checkTickOnNeighbor, getInputSignal, getAlternateSignal, affectNeighborsAfterRemoval, updateNeighborsInFront
-- [ ] LecternBlock (5): tryPlaceBook, placeBook, affectNeighborsAfterRemoval, getAnalogOutputSignal, openScreen
-- [ ] TntBlock (5): number 11, onPlace, playerWillDestroy
-- [ ] BaseRailBlock (4): shouldBeRemoved, affectNeighborsAfterRemoval, rotate, mirror
-- [ ] BigDripleafBlock (4): number 1.2, entityInside
-- [ ] DispenserBlock (4): number 0.7, getDispenseMethods
-- [ ] MultifaceBlock (4): unpack, mapDirections, hasAnyFace, hasAnyVacantFace
-- [ ] PotentSulfurBlock (4): ParticleTypes.SULFUR_BUBBLES, triggerEvent
-- [ ] StrawBedBlock (4): number 2014, getSleepHeight
-- [ ] TripWireHookBlock (4): calculateState, emitState, onRemoved, getDirectSignal
-- [ ] WallBlock (4): topUpdate, sideUpdate, makeWallState, mirror
-- [ ] BambooSaplingBlock (3): number 3
-- [ ] BaseFireBlock (3): fireIgnite, canBePlacedAt, isPortal
 - [ ] Block (3): popResourceFromFace, getShapeForEachState, ShapePairKey
-- [ ] BuddingAmethystBlock (3): number 5
-- [ ] ButtonBlock (3): affectNeighborsAfterRemoval, checkPressed, updateNeighbours
-- [ ] CactusBlock (3): number 260
-- [ ] CakeBlock (3): number 0.1
-- [ ] ChestBlock (3): getBlockType, opennessCombiner, acceptDouble
-- [ ] CoralBlock (3): number 40
 - [ ] DetectorRailBlock (3): entityInside, getDirectSignal, getAnalogOutputSignal
-- [ ] FlowerBlock (3): number 20.0
-- [ ] IcicleBlock (3): ParticleTypes.FALLING_DUST
-- [ ] MudBlock (3): number 0.2
-- [ ] NetherWartBlock (3): number 10
-- [ ] PoweredRailBlock (3): findPoweredRailSignal, isSameRailWithPower, updateState
-- [ ] SeaPickleBlock (3): number 5
-- [ ] SoulSandBlock (3): number 0.2
-- [ ] TestBlock (3): getStateForPlacement, getServerTestBlockEntity, ownSignal
-- [ ] TintedGlassBlock (3): number 15
-- [ ] BarrierBlock (2): pickupBlock, canPlaceLiquid
-- [ ] CauldronBlock (2): shouldHandlePrecipitation, receiveStalactiteDrip
-- [ ] CommandBlock (2): getAnalogOutputSignal, executeChain
-- [ ] CrafterBlock (2): getAnalogOutputSignal, setBlockEntityTriggered
-- [ ] CropBlock (2): getGrowthSpeed, entityInside
-- [ ] EndGatewayBlock (2): entityInside, getPortalDestination
-- [ ] EndPortalBlock (2): entityInside, getPortalDestination
-- [ ] FrostedIceBlock (2): fewerNeigboursThan, shouldEnvironmentIncreaseCracking
-- [ ] JukeboxBlock (2): ownSignal, getAnalogOutputSignal
-- [ ] LeverBlock (2): affectNeighborsAfterRemoval, updateNeighbours
-- [ ] LightningRodBlock (2): onLightningStrike, affectNeighborsAfterRemoval
-- [ ] MultifaceSpreader (2): getSpreadFromFaceTowardDirection, placeBlock
-- [ ] PitcherCropBlock (2): getCollisionShape, entityInside
-- [ ] RedstoneTorchBlock (2): notifyNeighbors, affectNeighborsAfterRemoval
-- [ ] SculkBlock (2): getDecayPenalty, getRandomGrowthState
-- [ ] ShulkerBoxBlock (2): getDrops, getBlockSupportShape
-- [ ] VineBlock (2): copyRandomFaces, canBeReplaced
-- [ ] BaseEntityBlock (1): getMenuProvider
-- [ ] BlastFurnaceBlock (1): openContainer
 - [ ] Blocks (1): wallVariant
-- [ ] BrittleIceBlock (1): stepOn
-- [ ] BubbleColumnBlock (1): updateShape
-- [ ] CandleBlock (1): placeLiquid
-- [ ] ChorusFlowerBlock (1): growTreeRecursive
-- [ ] CopperBulbBlock (1): onPlace
-- [ ] CopperGolemStatueBlock (1): getCloneItemStack
-- [ ] CreakingHeartBlock (1): isSurroundedByLogs
-- [ ] DaylightDetectorBlock (1): tickEntity
-- [ ] DriedGhastBlock (1): placeLiquid
-- [ ] EnchantingTableBlock (1): getMenuProvider
-- [ ] EndPortalFrameBlock (1): getOrCreatePortalShape
-- [ ] EyeblossomBlock (1): entityInside
-- [ ] FarmlandBlock (1): fallOn
-- [ ] FlowerPotBlock (1): opposite
-- [ ] FurnaceBlock (1): openContainer
-- [ ] InfestedBlock (1): getNewStateWithProperties
-- [ ] IronBarsBlock (1): skipRendering
-- [ ] LeavesBlock (1): getOptionalDistanceAt
-- [ ] MagmaBlock (1): stepOn
-- [ ] PressurePlateBlock (1): getSignalStrength
-- [ ] RespawnAnchorBlock (1): findStandUpPosition
-- [ ] ScaffoldingBlock (1): getCollisionShape
-- [ ] SculkShriekerBlock (1): stepOn
-- [ ] ShelfBlock (1): getAnalogOutputSignal
-- [ ] SignBlock (1): getWoodType
-- [ ] SlabBlock (1): canBeReplaced
-- [ ] SlimeBlock (1): stepOn
-- [ ] SmokerBlock (1): openContainer
-- [ ] SpawnerBlock (1): spawnAfterBreak
-- [ ] StairBlock (1): getStairsShape
-- [ ] TallSeagrassBlock (1): getStateForPlacement
-- [ ] TargetBlock (1): onPlace
-- [ ] TorchflowerCropBlock (1): randomTick
-- [ ] WeightedPressurePlateBlock (1): getSignalStrength
-- [ ] WitherRoseBlock (1): entityInside
 
-### world/level/block/entity (39)
+### world/level/block/entity (5)
 
-- [ ] EnchantingTableBlockEntity (25): number 3.0, number 0.1, number 40, number 4, number 0.02, number 0.4
 - [ ] TestInstanceBlockEntity (14): number 818, getTestHolder, setChanged, saveAdditional, getBeamSections, getTransformedSize
-- [ ] SignBlockEntity (12): number 10, getSlotPlayerIsFacing, saveAdditional, loadAdditional, resolveLine, setText
-- [ ] ConduitBlockEntity (10): number 40, number 260, number 0.0375, serverTick
 - [ ] StructureBlockEntity (10): number 816, saveAdditional, loadAdditional, updateBlockState, usedBy, getEnclosingBoundingBox
-- [ ] HangingSignBlockEntity (9): number 9, number 60, SoundEvents.WAXED_HANGING_SIGN_INTERACT_FAIL
-- [ ] AbstractFurnaceBlockEntity (8): loadAdditional, serverTick, consumeFuel, canBurn, canPlaceItem, setRecipeUsed
-- [ ] BaseContainerBlockEntity (8): SoundEvents.CHEST_LOCKED, sendChestLockedNotifications, removeItem, createMenu, applyImplicitComponents, collectImplicitComponents
-- [ ] BeaconBlockEntity (8): SoundEvents.BEACON_POWER_SELECT, storeEffect, loadEffect, saveAdditional, createMenu, collectImplicitComponents
 - [ ] BlockEntity (8): validateBlockState, getPosFromTag, saveWithoutMetadata, saveCustomOnly, saveMetadata, fillCrashReportCategory
-- [ ] CommandBlockEntity (8): number 3, saveAdditional, onModeSwitch, scheduleTick, getMode, removeComponentsFromTag
-- [ ] PotentSulfurBlockEntity (8): number 9.0, ParticleTypes.NOXIOUS_GAS_CLOUD, setLevel, canBeReachedByNoxiousGas
-- [ ] SculkSensorBlockEntity (8): GameEvent.BLOCK_DESTROY, GameEvent.BLOCK_PLACE, canReceiveVibration, onReceiveVibration
-- [ ] ContainerOpenersCounter (7): number 4.0, incrementOpeners, decrementOpeners, hasContainerOpen, recheckOpeners
-- [ ] CrafterBlockEntity (7): smallerStackExist, loadAdditional, saveAdditional, setItem, fillStackedContents, addDisabledSlots
-- [ ] JukeboxBlockEntity (7): number 0.7, notifyItemChangedInJukebox, loadAdditional, saveAdditional, setSongItemWithoutPlaying
-- [ ] BarrelBlockEntity (6): isOwnContainer, saveAdditional, loadAdditional, startOpen, stopOpen, recheckOpen
-- [ ] ChestBlockEntity (6): isOwnContainer, loadAdditional, saveAdditional, triggerEvent, getOpenCount, recheckOpen
-- [ ] LecternBlockEntity (5): removeItem, removeItemNoUpdate, loadAdditional, saveAdditional, getPageCount
-- [ ] SkullBlockEntity (5): saveAdditional, loadAdditional, applyImplicitComponents, collectImplicitComponents, removeComponentsFromTag
-- [ ] CreakingHeartBlockEntity (4): number 40, saveAdditional
-- [ ] EnderChestBlockEntity (4): triggerEvent, startOpen, stopOpen, recheckOpen
-- [ ] SculkShriekerBlockEntity (4): number 8, preRemoveSideEffects
-- [ ] SpawnerBlockEntity (4): number 260, setNextSpawnData
-- [ ] TrialSpawnerBlockEntity (4): loadAdditional, setEntityId, setEntityData, markUpdated
-- [ ] BrewingStandBlockEntity (3): serverTick, getPotionBits, loadAdditional
-- [ ] CalibratedSculkSensorBlockEntity (3): number 16
-- [ ] ChiseledBookShelfBlockEntity (3): loadAdditional, removeItem, setItem
-- [ ] DecoratedPotBlockEntity (3): saveAdditional, loadAdditional, triggerEvent
-- [ ] HopperBlockEntity (3): loadAdditional, saveAdditional, createFlatSlots
-- [ ] RandomizableContainerBlockEntity (3): createMenu, applyImplicitComponents, collectImplicitComponents
-- [ ] SignText (3): getRenderMessages, createTooltip, modifyLines
-- [ ] DispenserBlockEntity (2): loadAdditional, saveAdditional
-- [ ] JigsawBlockEntity (2): saveAdditional, loadAdditional
-- [ ] ShelfBlockEntity (2): loadAdditional, getUpdateTag
-- [ ] BannerBlockEntity (1): saveAdditional
 - [ ] CopperGolemStatueBlockEntity (1): initCopperGolem
 - [ ] TestBlockEntity (1): updateBlockState
-- [ ] TrappedChestBlockEntity (1): signalOpenCount
 
 ### util (6)
 
@@ -189,31 +47,11 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractDragonPhaseInsta
 - [ ] StringUtil (9): number 256, number 167, formatTickDuration, lineCount, filterText
 - [ ] BlockUtil (7): getLargestRectangleAround, getLimit, getMaxRectangleLocation, getTopConnectedBlock, packDifferenceInPosition, checkDifferenceInBounds
 
-### world/item (25)
+### world/item (5)
 
-- [ ] Item (39): number 0.38, SoundEvents.SPEAR_WOOD_USE, SoundEvents.SPEAR_WOOD_HIT, SoundEvents.SPEAR_HIT, SoundEvents.SPEAR_WOOD_ATTACK, SoundEvents.SPEAR_ATTACK
 - [ ] ItemStack (28): number 31, validateStrict, createOptionalStreamCodec, validatedStreamCodec, validateComponents, validateContainedItemSizes
-- [ ] BundleItem (10): number 12, number 13, getWeightSafe, dropContent, onDestroyed, broadcastChangesOnContainerMenu
-- [ ] TridentItem (7): number 180, number 1.1999999, releaseUsing
-- [ ] MapItem (6): number 16384, createNewSavedData, scaleMap, lockMap
-- [ ] BlockItem (5): updateBlockEntityComponents, updateBlockStateFromTag, updateCustomBlockEntityTag, shouldPrintOpWarning, setBlockEntityData
-- [ ] SpawnEggItem (5): number 3, spawnMob, shouldPrintOpWarning
-- [ ] DebugStickItem (4): number 18, canDestroyBlock
-- [ ] FireChargeItem (4): number 0.11485000000000001, asProjectile
-- [ ] HoneycombItem (4): number 11, tryApplyToSign
-- [ ] WindChargeItem (4): number 0.11485000000000001, asProjectile
-- [ ] FlintAndSteelItem (3): number 11
-- [ ] InstrumentItem (3): number 20.0
-- [ ] PotionItem (3): number 5
-- [ ] BoatItem (1): getBoat
-- [ ] DyeItem (1): tryApplyToSign
-- [ ] HangingEntityItem (1): appendHoverText
-- [ ] InkSacItem (1): tryApplyToSign
 - [ ] ItemCooldowns (1): getCooldownPercent
 - [ ] Items (1): registerItem
-- [ ] ItemUtils (1): onContainerDestroyed
-- [ ] MaceItem (1): knockbackPredicate
-- [ ] NameTagItem (1): interactLivingEntity
 - [ ] ScaffoldingBlockItem (1): updatePlacementContext
 - [ ] ShieldItem (1): getName
 
@@ -278,19 +116,9 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractDragonPhaseInsta
 - [ ] RandomStroll (1): strollFlyOrSwim
 - [ ] ShufflingList (1): decode
 
-### world/inventory (11)
+### world/inventory (1)
 
-- [ ] AbstractContainerMenu (32): number 58, addInventoryHotbarSlots, addInventoryExtendedSlots, addStandardInventorySlots, getType, checkContainerSize
-- [ ] CrafterMenu (14): number 17, number 84, number 134, number 35, addSlots, quickMoveStack
-- [ ] BeaconMenu (7): number 37, number 28, quickMoveStack
-- [ ] EnchantmentMenu (5): number 38, clickMenuButton, quickMoveStack
-- [ ] AbstractMountInventoryMenu (4): number 27, quickMoveStack
-- [ ] CartographyTableMenu (4): SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, quickMoveStack
-- [ ] ResultSlot (3): checkTakeAchievements, copyAllInputItems, getRemainingItems
 - [ ] CraftingMenu (2): slotsChanged, quickMoveStack
-- [ ] Slot (2): onQuickCraft, safeInsert
-- [ ] BrewingStandMenu (1): quickMoveStack
-- [ ] MerchantResultSlot (1): mayPickup
 
 ### server/commands (15)
 
@@ -359,10 +187,6 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractDragonPhaseInsta
 
 - [ ] ContextIntProviders (50): number 30, number 65, number 85, number 100, number 67, number 150
 
-### world/level/block/entity/vault (1)
-
-- [ ] VaultBlockEntity (47): number 0.02, number 5, number 0.25, number 0.75, number 0.6, number 0.1
-
 ### world/entity/projectile (7)
 
 - [ ] EyeOfEnder (17): number 0.25, number 0.6, number 0.3, ParticleTypes.BUBBLE, ParticleTypes.PORTAL, setItem
@@ -394,14 +218,12 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractDragonPhaseInsta
 - [ ] MinecartSpawner (1): createTicker
 - [ ] OldMinecartBehavior (1): getPosOffs
 
-### world/level (7)
+### world/level (5)
 
 - [ ] NaturalSpawner (14): number 3, number 6, number 24.0, createState, spawnCategoryForChunk, isValidSpawnPostitionForType
 - [ ] Level (12): number 34, number 1013904223, guardEntityTick, loadedAndEntityCanStandOnFace, getWorldBorderAdjustedRespawnData, hasEntities
 - [ ] ServerExplosion (4): getSeenPercent, canTriggerBlocks, shouldAffectBlocklikeEntities, tryMerge
 - [ ] StructureManager (4): forWorldGenRegion, startsForStructure, fillStartsForStructure, matching
-- [ ] BaseSpawner (3): getOrCreateDisplayEntity, onEventTriggered, getOrCreateNextSpawnData
-- [ ] BaseCommandBlock (2): save, sendSystemMessage
 - [ ] BlockCollisions (2): getChunk, computeNext
 
 ### world/entity/animal/equine (7)
@@ -423,9 +245,8 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractDragonPhaseInsta
 - [ ] DedicatedServer (32): number 4, number 1024, number 512, number 1.0E9, number 5000, number 100
 - [ ] ServerWatchdog (4): number 10000, createWatchdogCrashReport
 
-### world/item/component (5)
+### world/item/component (4)
 
-- [ ] BundleContents (18): number 12, number 11, computeContentWeight, getWeight, getNumberOfItemsToShow, copyWithContents
 - [ ] ItemContainerContents (7): fromSlots, findLastNonEmptySlot, asSlots, createStackFromSlot, copyInto, asMutable
 - [ ] Consumable (5): number 0.21875, startConsuming, canConsume
 - [ ] TypedEntityData (5): decode, encode, asNbtOps, stripId, addToTooltip
@@ -512,9 +333,8 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractDragonPhaseInsta
 - [ ] Warden (18): number 0.55, number 4500.0, number 1200, number 61, SoundEvents.WARDEN_HEARTBEAT, clientDiggingParticles
 - [ ] AngerManagement (2): Sorter, compare
 
-### world/level/material (4)
+### world/level/material (3)
 
-- [ ] FlowingFluid (10): number 127, number 200, number 31, BlockStatePairKey
 - [ ] LavaFluid (6): number 10, number 30
 - [ ] WaterFluid (3): number 5
 - [ ] Fluid (1): getAABB
@@ -695,21 +515,12 @@ AbstractBedBlock, AbstractCandleBlock, AbstractCubeMob, AbstractDragonPhaseInsta
 
 - [ ] SulfurCube (9): ParticleTypes.SULFUR_CUBE_GOO, collectEquipmentChanges, setSpawnSize, getBreedOffspring, applyImplicitComponent, stopNavigation
 
-### world/level/block/grower (1)
-
-- [ ] TreeGrower (9): number 818, number 260, isTwoByTwoSapling, getMinimumHeight, findTwoByTwoSaplingPos
-
 ### world/entity/ai/sensing (4)
 
 - [ ] NearestBedSensor (6): number 20, number 48
 - [ ] GolemSensor (1): checkForNearbyGolem
 - [ ] MobSensor (1): checkForMobsNearby
 - [ ] Sensor (1): updateTargetingConditionRanges
-
-### world/level/block/entity/trialspawner (2)
-
-- [ ] TrialSpawner (6): number 1.2, number 128
-- [ ] TrialSpawnerState (3): spawnOminousOminousItemSpawner, calculatePositionAbove, selectEntityToSpawnItemAbove
 
 ### world/entity/item (3)
 
