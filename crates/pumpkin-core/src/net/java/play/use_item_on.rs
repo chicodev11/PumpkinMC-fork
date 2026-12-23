@@ -1,8 +1,11 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use crate::block::entities::end_gateway::EndGatewayBlockEntity;
 use crate::item::ItemMetadata;
 use crate::item::items::bucket::FilledBucketItem;
 use crate::item::registry::should_try_block_placement;
+use crate::world::portal::PortalType;
+use pumpkin_data::dimension::Dimension;
 
 /// The items other than blocks that vanilla `wasBlockPlacementAttempt` counts as placing one.
 fn places_without_block_item(stack: &ItemStack) -> bool {
@@ -10,6 +13,72 @@ fn places_without_block_item(stack: &ItemStack) -> bool {
     id == Item::FLINT_AND_STEEL.id
         || id == Item::FIRE_CHARGE.id
         || FilledBucketItem::ids().contains(&id)
+}
+
+/// Vanilla `ServerPlayerGameMode.useItemOn`: a spectator who clicks a portal goes through it.
+fn use_portal_as_spectator(
+    player: &Player,
+    block: &Block,
+    world: &Arc<World>,
+    server: &Arc<Server>,
+    position: &BlockPos,
+) {
+    let (portal_type, here, there) = if block == &Block::NETHER_PORTAL {
+        (
+            PortalType::Nether,
+            Dimension::THE_NETHER,
+            Dimension::OVERWORLD,
+        )
+    } else if block == &Block::END_PORTAL {
+        (PortalType::End, Dimension::THE_END, Dimension::OVERWORLD)
+    } else if block == &Block::END_GATEWAY {
+        let destination = world.get_block_entity(position).and_then(|block_entity| {
+            block_entity
+                .as_any()
+                .downcast_ref::<EndGatewayBlockEntity>()
+                .and_then(|gateway| gateway.get_portal_position(world, *position))
+        });
+        leave_camera(player);
+        if let Some(destination) = destination {
+            let entity = player.get_entity();
+            EntityBase::teleport(
+                player,
+                destination,
+                Some(entity.yaw.load()),
+                Some(entity.pitch.load()),
+                world.clone(),
+            );
+        } else {
+            send_cannot_teleport(player);
+        }
+        return;
+    } else {
+        return;
+    };
+    let target = if world.dimension == here { there } else { here };
+    let target = server.get_world_from_dimension(&target);
+    if Arc::ptr_eq(&target, world) {
+        send_cannot_teleport(player);
+        return;
+    }
+    leave_camera(player);
+    player
+        .get_entity()
+        .use_portal_as_spectator(world, target, portal_type, position);
+}
+
+fn leave_camera(player: &Player) {
+    if player.camera_target_id.load().is_some() {
+        player.set_camera_entity_id(player.entity_id());
+    }
+}
+
+fn send_cannot_teleport(player: &Player) {
+    player.send_system_message_raw(
+        &TextComponent::translate(translation::java::SPECTATOR_CANNOT_TELEPORT, [])
+            .color_named(pumpkin_util::text::color::NamedColor::Red),
+        true,
+    );
 }
 
 impl JavaClient {
@@ -76,6 +145,34 @@ impl JavaClient {
             return Err(BlockPlacingError::InvalidHand);
         };
 
+        // Vanilla `handleUseItemOn`: the build limits, spawn protection, and `mayInteract`,
+        // which also fails while a teleport is not confirmed.
+        {
+            let world = player.world();
+            let (top, bottom) = (world.get_top_y(), world.get_bottom_y());
+            if position.0.y > top {
+                player.send_build_limit_message(true, top);
+                return Err(BlockPlacingError::BlockOutOfWorld);
+            }
+            if position.0.y < bottom {
+                player.send_build_limit_message(false, bottom);
+                return Err(BlockPlacingError::BlockOutOfWorld);
+            }
+            if world.is_in_spawn_protection(player, &position) {
+                player.send_spawn_protection_message(&position);
+                return Ok(());
+            }
+            let awaiting_teleport = player
+                .awaiting_teleport
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .is_some();
+            if awaiting_teleport || !world.is_within_border(&position) {
+                player.send_build_limit_message(true, top);
+                return Ok(());
+            }
+        }
+
         if player.gamemode.load() == GameMode::Spectator {
             let entity = &player.get_entity();
             let world = entity.world.load_full();
@@ -103,6 +200,8 @@ impl JavaClient {
                 .get_screen_handler_factory(block, player, &position, server, &world)
             {
                 player.open_handled_screen(factory.as_ref(), Some(position));
+            } else {
+                use_portal_as_spectator(player, block, &world, server, &position);
             }
             return Ok(());
         }

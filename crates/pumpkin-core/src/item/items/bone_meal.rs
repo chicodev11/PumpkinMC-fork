@@ -2,6 +2,7 @@ use std::any::Any;
 use std::sync::Arc;
 
 use crate::block::registry::BlockActionResult;
+use crate::entity::EntityBase;
 use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use crate::server::Server;
@@ -243,7 +244,11 @@ impl ItemBehaviour for BoneMealItem {
         if let Some(original) = original {
             *item = original;
         }
-        world.emit_game_event(GameEvent::ItemInteractFinish.name(), player.position());
+        world.emit_game_event_by(
+            Some(player as &dyn EntityBase),
+            GameEvent::ItemInteractFinish.name(),
+            player.position(),
+        );
         world.sync_world_event(WorldEvent::ParticlesAndSoundPlantGrowth, pos, 15);
         BlockActionResult::SuccessServer
     }

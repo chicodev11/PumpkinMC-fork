@@ -104,7 +104,8 @@ impl BlockBehaviour for CampfireBlock {
                     pumpkin_data::statistic::CustomStatistic::InteractWithCampfire as i32,
                     1,
                 );
-                args.world.emit_game_event(
+                args.world.emit_game_event_by(
+                    Some(args.player.as_ref() as &dyn EntityBase),
                     GameEvent::BlockChange.name(),
                     args.position.to_centered_f64(),
                 );

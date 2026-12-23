@@ -1352,111 +1352,6 @@ impl MobEntity {
             >= DAYLIGHT_BRIGHTNESS
     }
 
-    fn transfer_player_leashes(&self, player: &Arc<Player>, can_be_leashed: bool) -> bool {
-        let entity = &self.living_entity.entity;
-        let player_entity = player.get_entity();
-        if !player_entity.is_sneaking() || !can_be_leashed || self.living_entity.is_baby() {
-            return false;
-        }
-        let world = entity.world.load();
-        let Some(this) = world.get_entity_by_id(entity.entity_id) else {
-            return false;
-        };
-        let mut any_leashed = false;
-        for mob in crate::entity::leashable_in_area(
-            &world,
-            entity.bounding_box.load().get_center(),
-            player_entity.entity_id,
-        ) {
-            if crate::entity::can_have_a_leash_attached_to(mob.as_ref(), this.as_ref())
-                && mob
-                    .get_entity()
-                    .leash_to_if_held_by(player_entity.entity_id, &this)
-            {
-                any_leashed = true;
-            }
-        }
-        if any_leashed {
-            world.emit_game_event(GameEvent::EntityAction.name(), entity.pos.load());
-            world.play_sound(
-                Sound::ItemLeadTied,
-                SoundCategory::Neutral,
-                &entity.pos.load(),
-            );
-            // `SUCCESS_SERVER.withoutItem()`
-            player.interaction_without_item.store(true, Relaxed);
-        }
-        any_leashed
-    }
-
-    fn interact_leash(
-        &self,
-        player: &Arc<Player>,
-        item_stack: &mut ItemStack,
-        can_be_leashed: bool,
-    ) -> Option<bool> {
-        let entity = &self.living_entity.entity;
-
-        let holder = entity.get_leash_holder();
-        if holder
-            .as_ref()
-            .is_some_and(|holder| holder.get_entity().entity_id == player.entity_id())
-        {
-            if !entity.unleash() {
-                return Some(false);
-            }
-            if player.gamemode.load() != pumpkin_util::GameMode::Creative {
-                entity.spawn_at_location(ItemStack::new(1, &Item::LEAD));
-            }
-            emit_entity_interact(entity, player);
-            entity.world.load().play_sound(
-                Sound::ItemLeadUntied,
-                SoundCategory::Neutral,
-                &entity.pos.load(),
-            );
-            // `SUCCESS.withoutItem()`
-            player.interaction_without_item.store(true, Relaxed);
-            return Some(true);
-        }
-
-        if item_stack.get_item() == &Item::LEAD
-            && can_be_leashed
-            && holder
-                .as_ref()
-                .is_none_or(|holder| holder.get_player().is_none())
-        {
-            let world = entity.world.load();
-            if world
-                .get_entity_by_id(entity.entity_id)
-                .is_some_and(|this| {
-                    crate::entity::can_have_a_leash_attached_to(this.as_ref(), player.as_ref())
-                })
-            {
-                let new_holder: Arc<dyn EntityBase> = player.clone();
-                if !entity.fire_leash_event(&new_holder) {
-                    return Some(false);
-                }
-                if entity.has_leash_data() && !entity.drop_leash() {
-                    return Some(false);
-                }
-                if !entity.attach_leash_if_free(&new_holder) {
-                    return Some(false);
-                }
-                if player.gamemode.load() != pumpkin_util::GameMode::Creative {
-                    item_stack.decrement(1);
-                }
-                entity.world.load().play_sound(
-                    Sound::ItemLeadTied,
-                    SoundCategory::Neutral,
-                    &entity.pos.load(),
-                );
-                return Some(true);
-            }
-        }
-
-        None
-    }
-
     pub fn check_despawn(&self, mob: &dyn Mob) {
         let entity = &self.living_entity.entity;
 
@@ -1533,6 +1428,7 @@ pub fn is_allowed_in_peaceful(entity_type: &EntityType) -> bool {
         &EntityType::ENDERMAN,
         &EntityType::ENDERMITE,
         &EntityType::EVOKER,
+        &EntityType::FROSTBITE,
         &EntityType::GHAST,
         &EntityType::GIANT,
         &EntityType::GUARDIAN,
@@ -2247,7 +2143,7 @@ pub trait Mob: EntityBase + Send + Sync {
 
         let _ = player.damage_held_stack(shears, 1, hand);
         mob_entity.set_item_slot(&slot, ItemStack::EMPTY.clone());
-        world.emit_game_event(GameEvent::Unequip.name(), entity.pos.load());
+        world.emit_entity_game_event(entity, GameEvent::Unequip);
         world.emit_game_event_with_context(
             GameEvent::Shear.name(),
             entity.pos.load(),
@@ -2640,8 +2536,10 @@ pub trait Mob: EntityBase + Send + Sync {
 
     fn mob_on_passenger_removed(&self, _passenger: &dyn EntityBase) {}
 
-    fn mob_custom_dismount_location(&self, _passenger: &dyn EntityBase) -> Option<Vector3<f64>> {
-        None
+    fn mob_custom_dismount_location(&self, passenger: &dyn EntityBase) -> Option<Vector3<f64>> {
+        self.as_animal().map(|_| {
+            crate::entity::dismount_helper::animal_dismount_location(self.get_entity(), passenger)
+        })
     }
 
     /// Vanilla `GhastMoveControl.shouldBeStopped`: the happy ghast holds still while waiting.
@@ -3717,18 +3615,14 @@ impl<T: Mob + Send + 'static> EntityBase for T {
             emit_entity_interact(entity, player);
             return Some(true);
         }
-        if self
-            .get_mob_entity()
-            .transfer_player_leashes(player, self.can_be_leashed())
-        {
+        if crate::entity::leash::transfer_player_leashes(entity, player, self.can_be_leashed()) {
             return Some(true);
         }
         if let Some(handled) = super::interact_with_shears(self, player, item_stack, hand) {
             return Some(handled);
         }
         if let Some(handled) =
-            self.get_mob_entity()
-                .interact_leash(player, item_stack, self.can_be_leashed())
+            crate::entity::leash::interact_leash(entity, player, item_stack, self.can_be_leashed())
         {
             return Some(handled);
         }
@@ -3911,7 +3805,7 @@ pub trait RangedAttackMob: Mob + Send + Sync {
     fn perform_ranged_attack(&self, target: &Arc<dyn EntityBase>, power: f32);
 }
 
-fn emit_entity_interact(entity: &Entity, player: &Arc<Player>) {
+pub(crate) fn emit_entity_interact(entity: &Entity, player: &Arc<Player>) {
     entity.world.load().emit_game_event_with_context(
         GameEvent::EntityInteract.name(),
         entity.pos.load(),

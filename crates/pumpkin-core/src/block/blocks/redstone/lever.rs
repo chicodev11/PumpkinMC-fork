@@ -4,6 +4,7 @@ use crate::block::{
     CanPlaceAtArgs, EmitsRedstonePowerArgs, GetRedstonePowerArgs, GetStateForNeighborUpdateArgs,
     OnPlaceArgs, OnStateReplacedArgs, blocks::abstract_wall_mounting::WallMountedBlock,
 };
+use crate::entity::EntityBase;
 use pumpkin_data::{
     Block, BlockDirection, BlockStateId, HorizontalFacingExt,
     block_properties::{AttachFace, LeverLikeProperties},
@@ -39,12 +40,12 @@ impl BlockBehaviour for LeverBlock {
     /// Vanilla `LeverBlock.onExplosionHit`: a wind charge flips the lever.
     fn explode(&self, args: crate::block::ExplodeArgs<'_>) {
         if args.world.get_block(args.position) == args.block {
-            Self::pull(args.world, args.position);
+            Self::pull(args.world, args.position, None);
         }
     }
 
     fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
-        Self::pull(args.world, args.position);
+        Self::pull(args.world, args.position, Some(args.player.as_ref()));
         BlockActionResult::Success
     }
 
@@ -107,7 +108,7 @@ impl WallMountedBlock for LeverBlock {
 }
 
 impl LeverBlock {
-    pub(crate) fn pull(world: &Arc<World>, block_pos: &BlockPos) {
+    pub(crate) fn pull(world: &Arc<World>, block_pos: &BlockPos, player: Option<&dyn EntityBase>) {
         let (block, state) = world.get_block_and_state_id(block_pos);
 
         let mut lever_props = LeverLikeProperties::from_state_id(state);
@@ -127,7 +128,7 @@ impl LeverBlock {
         } else {
             GameEvent::BlockDeactivate
         };
-        world.emit_game_event(game_event.name(), block_pos.to_centered_f64());
+        world.emit_game_event_by(player, game_event.name(), block_pos.to_centered_f64());
     }
 
     fn update_neighbors(

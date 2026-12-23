@@ -7,7 +7,7 @@ use pumpkin_util::math::vector3::Vector3;
 use crate::{
     entity::{
         Entity, EntityBase,
-        area_effect_cloud::AreaEffectCloudEntity,
+        area_effect_cloud::{AreaEffectCloudEntity, CloudSettings},
         living::LivingEntity,
         projectile::{HurtingProjectile, ProjectileHit, ThrownItemEntity, owner::ProjectileOwner},
     },
@@ -127,7 +127,19 @@ impl EntityBase for DragonFireballEntity {
             .map(|o| o.get_entity());
 
         let cloud_entity = Entity::new(world.clone(), cloud_pos, &EntityType::AREA_EFFECT_CLOUD);
-        let cloud = AreaEffectCloudEntity::create_dragon_breath(cloud_entity, living_owner);
+        let cloud: Arc<dyn EntityBase> = AreaEffectCloudEntity::with_settings(
+            cloud_entity,
+            living_owner,
+            CloudSettings {
+                custom_particle: Some(CloudSettings::dragon_breath_particle()),
+                radius: 3.0,
+                duration: 600,
+                radius_per_tick: (7.0 - 3.0) / 600.0,
+                potion_duration_scale: 0.25,
+                ..CloudSettings::default()
+            }
+            .with_harming(1),
+        );
 
         // Paper `EnderDragonFireballHitEvent`: the living entities in the splash range
         if let Some(server) = world.server.upgrade()

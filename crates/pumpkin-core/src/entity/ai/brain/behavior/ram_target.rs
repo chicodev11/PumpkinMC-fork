@@ -179,7 +179,7 @@ impl Behavior for RamTarget {
                         target.as_ref(),
                         tick.world,
                         damage,
-                        DamageType::MOB_ATTACK_NO_AGGRO,
+                        DamageType::MOB_ATTACK,
                         None,
                         Some(entity),
                         Some(entity),

@@ -14,7 +14,7 @@ use pumpkin_world::world::BlockFlags;
 #[pumpkin_block_from_tag("minecraft:flower_pots")]
 pub struct FlowerPotBlock;
 
-fn get_plant_item_from_potted_block(block: &Block) -> Option<&'static Item> {
+pub(crate) fn get_plant_item_from_potted_block(block: &Block) -> Option<&'static Item> {
     let suffix = block.name.strip_prefix("potted_")?;
     let item_key = match suffix {
         "azalea_bush" => "azalea",

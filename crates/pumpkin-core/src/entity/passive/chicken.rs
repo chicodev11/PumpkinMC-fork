@@ -391,7 +391,7 @@ impl Mob for ChickenEntity {
                 entity
                     .world
                     .load()
-                    .emit_game_event(GameEvent::EntityPlace.name(), entity.pos.load());
+                    .emit_entity_game_event(entity, GameEvent::EntityPlace);
             }
             self.egg_lay_time
                 .store(rng.random_range(EGG_LAY_TIME), Ordering::Relaxed);

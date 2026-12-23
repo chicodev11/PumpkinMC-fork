@@ -1,7 +1,7 @@
 use crate::block::blocks::bubble_column;
-use crate::entity::mob::spawn::{EntitySpawnReason, finalize_spawn};
 use crate::entity::projectile::owner::ProjectileOwner;
 use pumpkin_util::math::position::BlockPos;
+use std::sync::atomic::Ordering;
 
 use crate::entity::projectile::ProjectileHit;
 use crate::{
@@ -14,13 +14,11 @@ use crate::{
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::{EntityPose, EntityStatus};
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::particle::Particle;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 use pumpkin_util::math::vector3::Vector3;
 
 const GRAVITY: f64 = 0.03;
-const PARTICLE_COUNT: i32 = 32;
 const ENDERMITE_SPAWN_CHANCE: f32 = 0.05;
 
 pub struct EnderPearlEntity {
@@ -119,11 +117,12 @@ impl EntityBase for EnderPearlEntity {
     }
 
     fn tick(&self, caller: &dyn EntityBase, server: &Server) {
-        // `ThrownEnderpearl.tick`: a dead player's pearls vanish with `ender_pearls_vanish_on_death`
-        // (vanilla also spares a player who won the game; Pumpkin has no such state).
+        // `ThrownEnderpearl.tick`: a dead player's pearls vanish with `ender_pearls_vanish_on_death`,
+        // unless they won the game.
         if let Some(owner) = self.get_owner_entity()
             && let Some(player) = owner.get_player()
             && !player.living_entity.is_alive()
+            && !player.won_game.load(Ordering::Relaxed)
             && player
                 .world()
                 .level_info
@@ -153,29 +152,6 @@ impl EntityBase for EnderPearlEntity {
         let world = entity.world.load();
 
         let attacker = self.get_owner_entity();
-
-        // Spawn portal particles at hit position
-        let hit_pos = hit.hit_pos();
-        for _ in 0..PARTICLE_COUNT {
-            let offset = Vector3::new(
-                rand::random::<f32>() as f64 - 0.5,
-                rand::random::<f32>() as f64 * 2.0,
-                rand::random::<f32>() as f64 - 0.5,
-            );
-            let speed = Vector3::new(
-                rand::random::<f64>() - 0.5,
-                0.0,
-                rand::random::<f64>() - 0.5,
-            );
-
-            world.spawn_particle(
-                hit_pos.add(&offset),
-                Vector3::new(speed.x as f32, speed.y as f32, speed.z as f32),
-                1.0,
-                1,
-                Particle::Portal,
-            );
-        }
 
         let teleport_pos = entity.last_pos.load();
 
@@ -216,16 +192,16 @@ impl EntityBase for EnderPearlEntity {
                         owner.get_entity().pitch.load(),
                     );
                     let endermite = EndermiteEntity::new(entity);
-                    finalize_spawn(
-                        &(endermite.clone() as std::sync::Arc<dyn EntityBase>),
-                        &world,
-                        EntitySpawnReason::Triggered,
-                        None,
-                    );
                     world.spawn_entity(endermite);
                 }
             }
 
+            if entity.portal_cooldown.load(Ordering::Relaxed) > 0 {
+                let owner = owner.get_entity();
+                owner
+                    .portal_cooldown
+                    .store(owner.default_portal_cooldown(), Ordering::Relaxed);
+            }
             // In vanilla, teleport handles everything including sound
             owner.teleport(
                 teleport_pos,

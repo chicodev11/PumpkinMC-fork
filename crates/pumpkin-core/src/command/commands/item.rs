@@ -7,7 +7,6 @@ use pumpkin_util::PermissionLvl;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
-use pumpkin_util::text::hover::HoverEvent;
 
 use crate::command::argument_builder::{
     ArgumentBuilder, LiteralArgumentBuilder, RequiredArgumentBuilder, argument, command, literal,
@@ -23,6 +22,7 @@ use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
 use crate::entity::EntityBase;
+use crate::item::display_name::display_name;
 use crate::world::loot::slots::{
     ItemProvider, ItemProviderEnd, SlotCollection, SlotProvider, provide_slots,
 };
@@ -193,7 +193,7 @@ impl ItemAccessor {
         // Vanilla `CommandResponseTracker` with `NON_ZERO` elements.
         let total: i32 = counts.iter().sum();
         let changed = counts.iter().filter(|count| **count > 0).count();
-        let item = known_item.map(item_display_name);
+        let item = known_item.map(display_name);
         if changed == 0 {
             return Err(item.map_or_else(
                 || ERROR_NO_CHANGES.create_without_context(),
@@ -246,18 +246,6 @@ impl ItemAccessor {
 
 fn pos_args(pos: BlockPos) -> [TextComponent; 3] {
     [pos.0.x, pos.0.y, pos.0.z].map(|value| TextComponent::text(value.to_string()))
-}
-
-/// Vanilla `ItemStack.getDisplayName`.
-fn item_display_name(stack: &ItemStack) -> TextComponent {
-    TextComponent::text("[")
-        .add_child(stack.item.translated_name())
-        .add_child(TextComponent::text("]"))
-        .hover_event(HoverEvent::ShowItem {
-            id: stack.item.registry_key.to_string().into(),
-            count: Some(i32::from(stack.item_count)),
-            components: None,
-        })
 }
 
 /// The loot context of the command's source.

@@ -31,6 +31,22 @@ impl JavaClient {
                     let position = player_action.position;
                     let entity = &player.get_entity();
                     let world = entity.world.load_full();
+                    if position.0.y > world.get_top_y() {
+                        self.sync_block_state_to_client(&world, position);
+                        self.update_sequence(player_action.sequence.0);
+                        return;
+                    }
+                    if world.is_in_spawn_protection(player, &position) {
+                        player.send_spawn_protection_message(&position);
+                        self.sync_block_state_to_client(&world, position);
+                        self.update_sequence(player_action.sequence.0);
+                        return;
+                    }
+                    if !world.is_within_border(&position) {
+                        self.sync_block_state_to_client(&world, position);
+                        self.update_sequence(player_action.sequence.0);
+                        return;
+                    }
                     let (block, state) = world.get_block_and_state(&position);
                     // A new dig replaces a server-driven one on another block.
                     let previous = *player
@@ -313,10 +329,16 @@ impl JavaClient {
                     self.update_sequence(player_action.sequence.0);
                 }
                 Status::DropItem => {
+                    if player.is_spectator() {
+                        return;
+                    }
                     player.mark_right_click_action();
                     player.drop_held_item(false);
                 }
                 Status::DropItemStack => {
+                    if player.is_spectator() {
+                        return;
+                    }
                     player.mark_right_click_action();
                     player.drop_held_item(true);
                 }
@@ -335,6 +357,9 @@ impl JavaClient {
                     player.living_entity.clear_active_hand();
                 }
                 Status::SwapItem => {
+                    if player.is_spectator() {
+                        return;
+                    }
                     player.swap_item();
                 }
                 // 26.4 `ServerPlayer.cancelUsingItem`: `stopUsingItem` without `releaseUsing`.
@@ -347,6 +372,9 @@ impl JavaClient {
                     }
 
                     let stack = player.inventory().held_item();
+                    if player.cannot_attack_with_item(&stack, 5.0) {
+                        return;
+                    }
                     server.item_registry.on_spear_jab(&stack, player);
                 }
                 // Only the face changes; it is the data of the mining world events.

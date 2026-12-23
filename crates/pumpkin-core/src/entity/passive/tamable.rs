@@ -180,29 +180,8 @@ pub trait TamableAnimal: Animal {
             .get_data_component::<FoodImpl>()
             .map_or(default_heal, |food| healing_factor * food.nutrition as f32);
         item_stack.decrement_unless_creative(player.gamemode.load(), 1);
-        self.get_mob_entity().living_entity.heal(heal);
+        self.get_mob_entity().living_entity.heal_naturally(heal);
         self.play_eating_sound();
-    }
-
-    fn spawn_taming_particles(&self, success: bool) {
-        use pumpkin_data::particle::Particle;
-        use pumpkin_util::math::vector3::Vector3;
-        let mob_entity = self.get_mob_entity();
-        let entity = &mob_entity.living_entity.entity;
-        let world = entity.world.load();
-        let pos = entity.pos.load();
-        let particle = if success {
-            Particle::Heart
-        } else {
-            Particle::Smoke
-        };
-        world.spawn_particle(
-            pos + Vector3::new(0.0, f64::from(entity.height()) * 0.5, 0.0),
-            Vector3::new(0.5, 0.5, 0.5),
-            0.02,
-            7,
-            particle,
-        );
     }
 
     fn write_tamable_nbt(&self, nbt: &mut NbtCompound) {
@@ -216,8 +195,10 @@ pub trait TamableAnimal: Animal {
         if let Some(owner) = nbt.get_uuid("Owner") {
             self.set_owner(Some(owner));
             self.set_tame(true);
-        } else if let Some(is_tame) = nbt.get_bool("IsTame") {
-            self.set_tame(is_tame);
+        } else {
+            self.set_owner(None);
+            self.set_tame(false);
+            self.apply_taming_side_effects();
         }
         let sitting = nbt.get_bool("Sitting").unwrap_or(false);
         self.set_ordered_to_sit(sitting);

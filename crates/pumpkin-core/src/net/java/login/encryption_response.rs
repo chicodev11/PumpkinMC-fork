@@ -75,6 +75,15 @@ impl PendingConnection {
     }
 }
 
+/// Vanilla `PlayerList.DUPLICATE_LOGIN_DISCONNECT_MESSAGE`
+pub(in crate::net::java) fn duplicate_login_message() -> TextComponent {
+    TextComponent::translate_cross(
+        translation::java::MULTIPLAYER_DISCONNECT_DUPLICATE_LOGIN,
+        translation::bedrock::DISCONNECTIONSCREEN_LOGGEDINOTHERLOCATION,
+        [],
+    )
+}
+
 /// Kick message for a failed session server check.
 pub(super) fn auth_error_message(error: AuthError) -> TextComponent {
     match error {
@@ -93,7 +102,7 @@ pub(super) fn auth_error_message(error: AuthError) -> TextComponent {
 }
 
 impl PendingConnection {
-    /// Vanilla `verifyLoginAndFinishConnectionSetup`: rejects duplicate players, then finishes.
+    /// Finishes the login with the profile the session server gave, if one is known.
     pub(super) async fn verify_and_finish_login(
         &mut self,
         server: &Arc<Server>,
@@ -101,34 +110,6 @@ impl PendingConnection {
         let Some(profile) = self.gameprofile.clone() else {
             return Some(PacketHandlerResult::Stop);
         };
-
-        if let Some(online_player) = &server.get_player_by_uuid(profile.id) {
-            debug!(
-                "Player (IP '{}', username '{}') tried to log in with the same UUID ('{}') as an online player (username '{}')",
-                &self.address, &profile.name, &profile.id, &online_player.gameprofile.name
-            );
-            self.kick(TextComponent::translate_cross(
-                translation::java::MULTIPLAYER_DISCONNECT_DUPLICATE_LOGIN,
-                translation::bedrock::DISCONNECTIONSCREEN_LOGGEDINOTHERLOCATION,
-                [],
-            ))
-            .await;
-            return Some(PacketHandlerResult::Stop);
-        }
-
-        if let Some(online_player) = &server.get_player_by_name(&profile.name) {
-            debug!(
-                "A player (IP '{}', attempted username '{}') tried to log in with the same username as an online player (UUID '{}', username '{}')",
-                &self.address, &profile.name, &profile.id, &online_player.gameprofile.name
-            );
-            self.kick(TextComponent::translate_cross(
-                translation::java::MULTIPLAYER_DISCONNECT_DUPLICATE_LOGIN,
-                translation::bedrock::DISCONNECTIONSCREEN_LOGGEDINOTHERLOCATION,
-                [],
-            ))
-            .await;
-            return Some(PacketHandlerResult::Stop);
-        }
 
         self.finish_login(server, &profile).await
     }
@@ -189,6 +170,19 @@ impl PendingConnection {
             return Some(PacketHandlerResult::Stop);
         }
 
+        // Vanilla `verifyLoginAndFinishConnectionSetup`: the bans, whitelist and player limit,
+        // then a player with the same profile leaves for the new one.
+        if let Some(reason) =
+            crate::net::can_not_join(profile, &self.address, server, server.max_players()).await
+        {
+            self.kick(reason).await;
+            return Some(PacketHandlerResult::Stop);
+        }
+        if !Self::evict_previous_session(server, profile).await {
+            self.kick(duplicate_login_message()).await;
+            return Some(PacketHandlerResult::Stop);
+        }
+
         // 26.4 `verifyLoginAndFinishConnectionSetup`: `ClientboundSetupCompressionPacket` goes
         // first, both sides switch at login acknowledgement (`loginFinishedPacketEnableOptions`).
         let mut options = 0;
@@ -224,10 +218,6 @@ impl PendingConnection {
         // Clients before 1.20.2 have no configuration state and enter play right away.
         if self.version.load() < JavaMinecraftVersion::V_1_20_2 {
             self.connection_state.store(ConnectionState::Play);
-            if let Some(reason) = crate::net::can_not_join(profile, &self.address, server).await {
-                self.kick(reason).await;
-                return Some(PacketHandlerResult::Stop);
-            }
             return Some(PacketHandlerResult::ReadyToPlay(
                 profile.clone(),
                 self.config.clone().unwrap_or_default(),

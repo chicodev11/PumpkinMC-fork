@@ -18,24 +18,6 @@ impl PendingConnection {
         }
         self.login_started = true;
 
-        let max_players = server.max_players();
-        if crate::net::server_full_kick(
-            server,
-            &login_start.name,
-            login_start.uuid.to_string(),
-            max_players > 0 && server.get_player_count() >= max_players as usize,
-        )
-        .await
-        {
-            self.kick(TextComponent::translate_cross(
-                translation::java::MULTIPLAYER_DISCONNECT_SERVER_FULL,
-                translation::bedrock::DISCONNECTIONSCREEN_SERVERFULL,
-                [],
-            ))
-            .await;
-            return Some(PacketHandlerResult::Stop);
-        }
-
         if !is_valid_player_name(&login_start.name) {
             self.kick(TextComponent::text("Invalid characters in username"))
                 .await;

@@ -323,7 +323,7 @@ pub trait AbstractHorse: Animal + AgeableMob {
         if self.get_random().random_range(0..HEAL_CHANCE) == 0
             && living.death_time.load(Relaxed) == 0
         {
-            living.heal(1.0);
+            living.heal_naturally(1.0);
         }
         if self.can_eat_grass() {
             self.tick_grass_eating();
@@ -479,7 +479,7 @@ pub trait AbstractHorse: Animal + AgeableMob {
         }
         let living = &self.get_mob_entity().living_entity;
         if living.health.load() < living.get_max_health() && heal > 0.0 {
-            living.heal(heal);
+            living.heal_naturally(heal);
             item_used = true;
         }
         if self.is_baby() && age_up > 0 && !self.is_age_locked() {
@@ -500,7 +500,7 @@ pub trait AbstractHorse: Animal + AgeableMob {
             entity
                 .world
                 .load()
-                .emit_game_event(GameEvent::Eat.name(), entity.pos.load());
+                .emit_entity_game_event(entity, GameEvent::Eat);
         }
         item_used
     }
@@ -536,7 +536,7 @@ pub trait AbstractHorse: Animal + AgeableMob {
         {
             world.play_sound_event(&sound, self.sound_source(), &entity.pos.load());
         }
-        world.emit_game_event(GameEvent::Equip.name(), entity.pos.load());
+        world.emit_entity_game_event(entity, GameEvent::Equip);
     }
 
     fn do_player_ride(&self, player: &Arc<Player>) {
@@ -963,9 +963,7 @@ pub fn cause_fall_damage(
 /// Vanilla `AbstractHorse.getDismountLocationForPassenger`: beside the horse on the rider's
 /// main hand side, else the other side, else where the horse stands.
 pub fn horse_dismount_location(mob: &dyn Mob, passenger: &dyn EntityBase) -> Vector3<f64> {
-    use crate::entity::dismount_helper::{
-        block_floor_height, can_dismount_to, is_block_floor_valid,
-    };
+    use crate::entity::dismount_helper::{can_dismount_to, is_block_floor_valid};
     use pumpkin_data::entity::EntityPose;
 
     let entity = mob.get_entity();
@@ -1016,7 +1014,7 @@ pub fn horse_dismount_location(mob: &dyn Mob, passenger: &dyn EntityBase) -> Vec
             let mut block =
                 BlockPos::floored_v(Vector3::new(target_x, bounding_box.min.y, target_z));
             loop {
-                let floor = block_floor_height(&world, &block);
+                let floor = world.get_dismount_height(&block);
                 if f64::from(block.0.y) + floor > jump_limit {
                     break;
                 }

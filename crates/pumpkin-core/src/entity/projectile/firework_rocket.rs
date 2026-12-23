@@ -1,4 +1,7 @@
 use crate::entity::projectile::owner::ProjectileOwner;
+use crate::entity::projectile::{
+    ProjectileHit, get_hit_result_on_move_vector, hit_target_or_deflect_self, update_rotation,
+};
 use crate::{
     entity::{Entity, EntityBase, projectile::ThrownItemEntity},
     server::Server,
@@ -10,6 +13,7 @@ use pumpkin_data::entity::EntityStatus;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::{Sound, SoundCategory};
+use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
 use pumpkin_protocol::codec::optional_int::OptionalInt;
@@ -17,6 +21,7 @@ use pumpkin_util::{
     math::vector3::Vector3,
     random::{RandomGenerator, RandomImpl, get_seed, xoroshiro128::Xoroshiro},
 };
+use pumpkin_world::clip::{ClipBlock, ClipContext, ClipFluid};
 use std::sync::{
     RwLock,
     atomic::{AtomicBool, AtomicU32, Ordering},
@@ -82,7 +87,7 @@ impl FireworkRocketEntity {
         let mut random = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(get_seed()));
         let life_time = Self::compute_lifetime(&stack, &mut random);
 
-        let thrown = ThrownItemEntity::new(entity, shooter, GRAVITY);
+        let thrown = ThrownItemEntity::owned(entity, shooter, GRAVITY);
         thrown.entity.set_velocity(Vector3::new(
             random.next_triangular(0.0, 0.002_297),
             0.05,
@@ -103,7 +108,7 @@ impl FireworkRocketEntity {
         let mut random = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(get_seed()));
         let life_time = Self::compute_lifetime(&stack, &mut random);
 
-        let thrown = ThrownItemEntity::new(entity, shooter, GRAVITY);
+        let thrown = ThrownItemEntity::owned(entity, shooter, GRAVITY);
         Self {
             entity: thrown,
             life: 0.into(),
@@ -150,16 +155,69 @@ impl FireworkRocketEntity {
         entity.remove();
     }
 
-    fn deal_explosion_damage(&self, world: &World) {
-        let explosion_count = {
-            let stack = self
-                .item_stack
-                .read()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            stack
-                .get_data_component::<FireworksImpl>()
-                .map_or(0, |fw| fw.explosions.len())
+    fn explosion_count(&self) -> usize {
+        self.item_stack
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_data_component::<FireworksImpl>()
+            .map_or(0, |fireworks| fireworks.explosions.len())
+    }
+
+    /// Vanilla `isAttachedToEntity`: pulls a gliding `shooter` along and stays in its hand.
+    fn follow(&self, shooter: &dyn EntityBase, world: &World) {
+        let entity = self.get_entity();
+        let base = shooter.get_entity();
+        let mut hand = Vector3::default();
+        if base.is_fall_flying() {
+            if !self.boost_cancelled(world) {
+                let look = base.rotation().to_f64();
+                // Boost from the client motion, the server doesn't simulate player flight
+                let motion = base.known_movement();
+                base.set_velocity(motion + (look * 0.1 + (look * 1.5 - motion) * 0.5));
+            }
+            if let Some(player) = shooter.get_player() {
+                hand = Self::hand_offset(player);
+            }
+        }
+        entity.set_pos(base.pos.load() + hand);
+        entity.set_velocity(base.velocity.load());
+    }
+
+    fn boost_cancelled(&self, world: &World) -> bool {
+        let Some(player) = self.entity.owner.get_player(world) else {
+            return false;
         };
+        let Some(server) = world.server.upgrade() else {
+            return false;
+        };
+        let mut event =
+            crate::plugin::api::events::player::player_elytra_boost::PlayerElytraBoostEvent {
+                player,
+                firework_id: self.get_entity().entity_id,
+                cancelled: false,
+            };
+        server.plugin_manager.fire_blocking(&server, &mut event);
+        event.cancelled
+    }
+
+    /// Vanilla `getHandHoldingItemAngle(FIREWORK_ROCKET)`
+    fn hand_offset(player: &crate::entity::player::Player) -> Vector3<f64> {
+        let is_rocket = |stack: &ItemStack| stack.item.id == Item::FIREWORK_ROCKET.id;
+        let inventory = player.inventory();
+        let only_off_hand =
+            is_rocket(&inventory.off_hand_item()) && !is_rocket(&inventory.held_item());
+        let right_handed = player.config.load().main_hand == pumpkin_util::Hand::Right;
+        let side = if right_handed == only_off_hand {
+            -80.0
+        } else {
+            80.0
+        };
+        let yaw = -(player.get_entity().yaw.load() + side).to_radians();
+        Vector3::new(f64::from(yaw.sin()), 0.0, f64::from(yaw.cos())) * 0.5
+    }
+
+    fn deal_explosion_damage(&self, world: &World) {
+        let explosion_count = self.explosion_count();
         if explosion_count == 0 {
             return;
         }
@@ -199,6 +257,21 @@ impl FireworkRocketEntity {
             let target_pos = target_entity.pos.load();
             let dist_sq = rocket_pos.squared_distance_to_vec(&target_pos);
             if dist_sq > 25.0 {
+                continue;
+            }
+            // Vanilla: the feet or the middle in sight, through no collision shape.
+            let sees = |height: f64| {
+                let to = Vector3::new(target_pos.x, target_entity.get_y(height), target_pos.z);
+                !world
+                    .clip(&ClipContext::new(
+                        rocket_pos,
+                        to,
+                        ClipBlock::Collider,
+                        ClipFluid::None,
+                    ))
+                    .is_hit()
+            };
+            if !sees(0.0) && !sees(0.5) {
                 continue;
             }
             let dist = dist_sq.sqrt();
@@ -261,55 +334,57 @@ impl EntityBase for FireworkRocketEntity {
     }
 
     fn tick(&self, caller: &dyn EntityBase, server: &Server) {
-        self.entity.process_tick(caller, server);
-
         let entity = self.get_entity();
-        let world = entity.world.load();
-        let mut velocity = entity.velocity.load();
-
-        if let Some(shooter_id) = self.attached_to_entity {
-            if let Some(shooter) = world.get_entity_by_id(shooter_id) {
-                let shooter = shooter.get_entity();
-
-                if shooter.is_fall_flying() {
-                    let mut boost_cancelled = false;
-                    if let Some(player) = self.entity.owner.get_player(&world)
-                        && let Some(server) = world.server.upgrade()
-                    {
-                        let mut event = crate::plugin::api::events::player::player_elytra_boost::PlayerElytraBoostEvent {
-                            player,
-                            firework_id: entity.entity_id,
-                            cancelled: false,
-                        };
-                        server.plugin_manager.fire_blocking(&server, &mut event);
-                        if event.cancelled {
-                            boost_cancelled = true;
-                        }
-                    }
-                    if !boost_cancelled {
-                        let rotation = shooter.rotation().to_f64();
-                        // Boost from the client motion, the server doesn't simulate player flight
-                        let shooter_vel = shooter.known_movement();
-
-                        let new_shooter_vel =
-                            shooter_vel + (rotation * 0.1 + (rotation * 1.5 - shooter_vel) * 0.5);
-
-                        shooter.set_velocity(new_shooter_vel);
-
-                        entity.set_pos(shooter.pos.load());
-                        entity.set_velocity(new_shooter_vel);
-                    }
-                }
-            }
-        } else if !self.shot_at_angle.load(Ordering::Relaxed) {
-            velocity.x *= 1.15;
-            velocity.z *= 1.15;
-            velocity.y += 0.04;
-            entity.set_velocity(velocity);
+        self.entity.owner.tick(entity);
+        entity.tick(caller, server);
+        if entity.is_removed() {
+            return;
         }
-
-        let current_life = self.life.fetch_add(1, Ordering::Relaxed);
-        if current_life == 0 && !entity.silent.load(Ordering::Relaxed) {
+        let world = entity.world.load();
+        let find_hit = || {
+            get_hit_result_on_move_vector(
+                caller,
+                |other| self.entity.can_hit_entity(&world, other),
+                ClipBlock::Collider,
+            )
+        };
+        let hit = if self.attached_to_entity.is_some() {
+            if let Some(shooter) = self
+                .attached_to_entity
+                .and_then(|shooter| world.get_entity_by_id(shooter))
+            {
+                self.follow(shooter.as_ref(), &world);
+            }
+            find_hit()
+        } else {
+            let mut movement = entity.velocity.load();
+            if !self.shot_at_angle.load(Ordering::Relaxed) {
+                let acceleration = if entity.horizontal_collision.load(Ordering::Relaxed) {
+                    1.0
+                } else {
+                    1.15
+                };
+                movement = movement
+                    .multiply(acceleration, 1.0, acceleration)
+                    .add_raw(0.0, 0.04, 0.0);
+                entity.set_velocity(movement);
+            }
+            let hit = find_hit();
+            entity.move_entity(caller, movement);
+            entity.tick_block_collisions(caller);
+            entity.set_velocity(movement);
+            hit
+        };
+        if let Some(hit) = hit
+            && !entity.no_physics.load(Ordering::Relaxed)
+            && entity.is_alive()
+        {
+            hit_target_or_deflect_self(caller, hit, server);
+            entity.velocity_dirty.store(true, Ordering::Relaxed);
+        }
+        update_rotation(entity, false);
+        let life = self.life.fetch_add(1, Ordering::Relaxed);
+        if life == 0 && !entity.silent.load(Ordering::Relaxed) {
             world.play_sound_fine(
                 Sound::EntityFireworkRocketLaunch,
                 SoundCategory::Ambient,
@@ -318,7 +393,7 @@ impl EntityBase for FireworkRocketEntity {
                 1.0,
             );
         }
-        if current_life > self.life_time.load(Ordering::Relaxed) {
+        if life + 1 > self.life_time.load(Ordering::Relaxed) && !entity.is_removed() {
             self.explode_and_remove(&world);
         }
     }
@@ -335,8 +410,43 @@ impl EntityBase for FireworkRocketEntity {
         self
     }
 
-    fn on_hit(&self, _hit: crate::entity::projectile::ProjectileHit) {
-        let world = self.get_entity().world.load();
+    fn on_hit(&self, hit: crate::entity::projectile::ProjectileHit) {
+        let world = self.get_entity().world.load_full();
+        if let ProjectileHit::Block { pos, .. } = &hit {
+            let (block, state) = world.get_block_and_state(pos);
+            if let Some(server) = world.server.upgrade() {
+                world
+                    .block_registry
+                    .on_entity_collision(block, &world, self, pos, state, &server);
+            }
+            // A plain rocket just stays until its time is up.
+            if self.explosion_count() == 0 {
+                return;
+            }
+        }
         self.explode_and_remove(&world);
+    }
+
+    fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
+        nbt.put_int("Life", self.life.load(Ordering::Relaxed) as i32);
+        nbt.put_int("LifeTime", self.life_time.load(Ordering::Relaxed) as i32);
+        if let Some(item) = self.projectile_item().and_then(|item| item.to_nbt()) {
+            nbt.put_compound("FireworksItem", item);
+        }
+        nbt.put_bool("ShotAtAngle", self.shot_at_angle.load(Ordering::Relaxed));
+    }
+
+    fn read_custom_nbt(&self, nbt: &NbtCompound) {
+        let ticks = |key: &str| nbt.get_int(key).unwrap_or(0).max(0) as u32;
+        self.life.store(ticks("Life"), Ordering::Relaxed);
+        self.life_time.store(ticks("LifeTime"), Ordering::Relaxed);
+        *self
+            .item_stack
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = nbt
+            .get_compound("FireworksItem")
+            .and_then(ItemStack::read_item_stack)
+            .unwrap_or_else(|| ItemStack::new(1, &Item::FIREWORK_ROCKET));
+        self.set_shot_at_angle(nbt.get_bool("ShotAtAngle").unwrap_or(false));
     }
 }

@@ -329,7 +329,7 @@ impl Mob for IronGolemEntity {
         }
         let living = &self.mob_entity.living_entity;
         let health_before = living.health.load();
-        living.heal(IRON_INGOT_HEAL_AMOUNT);
+        living.heal_naturally(IRON_INGOT_HEAL_AMOUNT);
         if living.health.load() == health_before {
             return false;
         }

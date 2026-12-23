@@ -118,6 +118,14 @@ impl EntityBase for LeashKnotEntity {
         self.drop_item();
     }
 
+    fn break_when_moved(&self) -> bool {
+        if !self.entity.is_removed() {
+            self.entity.kill_by(self, None);
+            self.drop_item();
+        }
+        true
+    }
+
     fn interact(&self, player: &Arc<Player>, _item_stack: &mut ItemStack) -> bool {
         let world = player.world();
 
@@ -155,7 +163,13 @@ impl EntityBase for LeashKnotEntity {
             return false;
         }
 
-        world.emit_game_event(GameEvent::BlockAttach.name(), self.entity.pos.load());
+        world.emit_game_event_with_context(
+            GameEvent::BlockAttach.name(),
+            self.entity.pos.load(),
+            &crate::world::game_event::GameEventContext {
+                source_entity: Some(player.as_ref()),
+            },
+        );
         Self::play_placement_sound(&self.entity);
         true
     }

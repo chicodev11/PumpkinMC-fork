@@ -25,13 +25,6 @@ impl PendingConnection {
                 Ok((profile, new_address)) => {
                     self.gameprofile = Some(profile.clone());
                     self.address = new_address;
-                    if !Self::evict_previous_session(server, &profile).await {
-                        self.kick(TextComponent::text(
-                            "Your previous session is still closing, please try again",
-                        ))
-                        .await;
-                        return Some(PacketHandlerResult::Stop);
-                    }
                     self.finish_login(server, &profile).await
                 }
                 Err(error) => {
@@ -49,13 +42,6 @@ impl PendingConnection {
                 Ok((profile, new_address)) => {
                     self.gameprofile = Some(profile.clone());
                     self.address = new_address;
-                    if !Self::evict_previous_session(server, &profile).await {
-                        self.kick(TextComponent::text(
-                            "Your previous session is still closing, please try again",
-                        ))
-                        .await;
-                        return Some(PacketHandlerResult::Stop);
-                    }
                     self.finish_login(server, &profile).await
                 }
                 Err(error) => {
@@ -78,18 +64,21 @@ impl PendingConnection {
     ///
     /// Returns `false` when the old session is still there after the timeout (for example when a
     /// plugin cancelled the kick); the caller must then reject the new login.
-    async fn evict_previous_session(server: &Arc<Server>, profile: &GameProfile) -> bool {
+    pub(super) async fn evict_previous_session(
+        server: &Arc<Server>,
+        profile: &GameProfile,
+    ) -> bool {
         let Some(old_player) = server.get_player_by_uuid(profile.id) else {
             return true;
         };
         tracing::warn!(
-            "Disconnecting stale session for {} ({}) on new login",
+            "Disconnecting the previous session for {} ({}) on new login",
             profile.name,
             profile.id
         );
         old_player.kick(
-            crate::DisconnectReason::Kicked,
-            &TextComponent::text("Logged in from another location"),
+            crate::DisconnectReason::LoggedInOtherLocation,
+            &super::encryption_response::duplicate_login_message(),
         );
         let deadline = tokio::time::Instant::now() + Self::SESSION_EVICTION_TIMEOUT;
         while server.get_player_by_uuid(profile.id).is_some() {

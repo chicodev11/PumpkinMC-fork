@@ -1,4 +1,7 @@
+pub mod absorption;
+pub mod bad_omen;
 pub mod freezing;
+pub mod heal_or_harm;
 pub mod hunger;
 pub mod infested;
 pub mod oozing;
@@ -52,6 +55,14 @@ pub static INFESTED: infested::InfestedMobEffect = infested::InfestedMobEffect;
 pub static OOZING: oozing::OozingMobEffect = oozing::OozingMobEffect;
 pub static WEAVING: weaving::WeavingMobEffect = weaving::WeavingMobEffect;
 pub static WIND_CHARGED: wind_charged::WindChargedMobEffect = wind_charged::WindChargedMobEffect;
+pub static ABSORPTION: absorption::AbsorptionMobEffect = absorption::AbsorptionMobEffect;
+pub static BAD_OMEN: bad_omen::BadOmenMobEffect = bad_omen::BadOmenMobEffect;
+pub static INSTANT_HEALTH: heal_or_harm::HealOrHarmMobEffect = heal_or_harm::HealOrHarmMobEffect {
+    effect: &StatusEffect::INSTANT_HEALTH,
+};
+pub static INSTANT_DAMAGE: heal_or_harm::HealOrHarmMobEffect = heal_or_harm::HealOrHarmMobEffect {
+    effect: &StatusEffect::INSTANT_DAMAGE,
+};
 pub static FREEZING: freezing::FreezingMobEffect = freezing::FreezingMobEffect;
 
 #[must_use]
@@ -78,6 +89,14 @@ pub fn get_mob_effect(effect: &'static StatusEffect) -> Option<&'static dyn MobE
         Some(&WIND_CHARGED)
     } else if effect == &StatusEffect::FREEZING {
         Some(&FREEZING)
+    } else if effect == &StatusEffect::ABSORPTION {
+        Some(&ABSORPTION)
+    } else if effect == &StatusEffect::BAD_OMEN {
+        Some(&BAD_OMEN)
+    } else if effect == &StatusEffect::INSTANT_HEALTH {
+        Some(&INSTANT_HEALTH)
+    } else if effect == &StatusEffect::INSTANT_DAMAGE {
+        Some(&INSTANT_DAMAGE)
     } else {
         None
     }
@@ -111,15 +130,13 @@ impl NBTStorageInit for pumpkin_data::potion::Effect {
             warn!("Unable to read effect. Unknown effect type: {effect_id}");
             return None;
         };
-        let Some(show_icon) = nbt.get_byte("show_icon") else {
-            warn!("Unable to read effect. Show icon is not present");
-            return None;
-        };
         let amplifier = nbt.get_int("amplifier").unwrap_or(0) as u8;
         let duration = nbt.get_int("duration").unwrap_or(0);
         let ambient = nbt.get_byte("ambient").unwrap_or(0) == 1;
         let show_particles = nbt.get_byte("show_particles").unwrap_or(1) == 1;
-        let show_icon = show_icon == 1;
+        let show_icon = nbt
+            .get_byte("show_icon")
+            .map_or(show_particles, |show_icon| show_icon == 1);
         Some(Self {
             effect_type,
             duration,

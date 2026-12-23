@@ -632,7 +632,7 @@ impl PotionContentsImpl {
                         let duration = effect_tag.get_int("duration").unwrap_or(0);
                         let ambient = effect_tag.get_bool("ambient").unwrap_or(false);
                         let show_particles = effect_tag.get_bool("show_particles").unwrap_or(true);
-                        let show_icon = effect_tag.get_bool("show_icon").unwrap_or(true);
+                        let show_icon = effect_tag.get_bool("show_icon").unwrap_or(show_particles);
                         Some(StatusEffectInstance {
                             effect_id: id,
                             amplifier,
@@ -657,7 +657,15 @@ impl DataComponentImpl for PotionContentsImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
         if let Some(potion_id) = self.potion_id {
-            compound.put_int("potion", potion_id);
+            match u8::try_from(potion_id)
+                .ok()
+                .and_then(crate::potion::Potion::from_id)
+            {
+                Some(potion) => {
+                    compound.put_string("potion", format!("minecraft:{}", potion.name));
+                }
+                None => compound.put_int("potion", potion_id),
+            }
         }
         if let Some(color) = self.custom_color {
             compound.put_int("custom_color", color);

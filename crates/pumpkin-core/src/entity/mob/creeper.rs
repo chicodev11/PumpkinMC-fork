@@ -1,3 +1,4 @@
+use crate::entity::area_effect_cloud::{AreaEffectCloudEntity, CloudSettings};
 use std::sync::{
     Arc, Weak,
     atomic::{AtomicBool, AtomicI32, Ordering},
@@ -149,16 +150,7 @@ impl CreeperEntity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .values()
-            .map(|effect| {
-                (
-                    effect.effect_type,
-                    effect.duration,
-                    effect.amplifier,
-                    effect.ambient,
-                    effect.show_particles,
-                    effect.show_icon,
-                )
-            })
+            .cloned()
             .collect();
         if effects.is_empty() {
             return;
@@ -168,19 +160,19 @@ impl CreeperEntity {
             pos,
             &pumpkin_data::entity::EntityType::AREA_EFFECT_CLOUD,
         );
-        // Radius 2.5 shrinking to 0 over 300 ticks, -0.5 per use, 10-tick wait; the cloud
-        // applies a quarter of each duration.
-        let cloud = crate::entity::area_effect_cloud::AreaEffectCloudEntity::create(
-            cloud_entity,
-            ItemStack::EMPTY.clone(),
-            effects,
-            300,
-            2.5,
-            20,
-            10,
-            -0.5,
-            0,
+        let settings = effects.iter().fold(
+            CloudSettings {
+                radius: 2.5,
+                radius_on_use: -0.5,
+                wait_time: 10,
+                duration: 300,
+                potion_duration_scale: 0.25,
+                radius_per_tick: -2.5 / 300.0,
+                ..CloudSettings::default()
+            },
+            CloudSettings::with_effect,
         );
+        let cloud = AreaEffectCloudEntity::with_settings(cloud_entity, None, settings);
         world.spawn_entity(cloud);
     }
 }

@@ -1,7 +1,5 @@
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
-use crate::command::argument_types::coordinates::block_pos::{
-    BlockPosArgumentType, OUT_OF_BOUNDS_ERROR_TYPE,
-};
+use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
 use crate::command::argument_types::resource_key::{BIOME_REGISTRY, ResourceKeyArgument};
 use crate::command::argument_types::resource_or_tag::{ResourceOrTag, ResourceOrTagArgument};
 use crate::command::context::command_context::CommandContext;
@@ -40,14 +38,10 @@ struct FillBiomeExecutor {
 
 impl CommandExecutor for FillBiomeExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        let from_pos = BlockPosArgumentType::get_block_pos(context, "from")?;
-        let to_pos = BlockPosArgumentType::get_block_pos(context, "to")?;
+        let from_pos = BlockPosArgumentType::get_loaded_block_pos(context, "from")?;
+        let to_pos = BlockPosArgumentType::get_loaded_block_pos(context, "to")?;
 
         let world = context.world();
-        if !world.is_in_build_limit(from_pos) || !world.is_in_build_limit(to_pos) {
-            return Err(OUT_OF_BOUNDS_ERROR_TYPE.create_without_context());
-        }
-
         let min_x = from_pos.0.x.min(to_pos.0.x);
         let max_x = from_pos.0.x.max(to_pos.0.x);
         let min_y = from_pos.0.y.min(to_pos.0.y);

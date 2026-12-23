@@ -4,7 +4,7 @@ use rsa::signature::Verifier;
 use sha1::Sha1;
 use std::num::NonZero;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::Ordering;
 use thiserror::Error;
 use tracing::{Level, debug, error, info, trace, warn};
 

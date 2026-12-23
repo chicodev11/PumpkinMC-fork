@@ -666,10 +666,7 @@ impl SulfurCubeEntity {
         self.fuse.store(fuse, Ordering::Relaxed);
         entity.set_synced_data(tracked_data::sulfur_cube::MAX_FUSE, fuse);
         self.play_sound(Sound::EntityTntPrimed);
-        world.emit_game_event(
-            GameEvent::PrimeFuse.name(),
-            entity.block_pos.load().to_centered_f64(),
-        );
+        world.emit_entity_game_event(entity, GameEvent::PrimeFuse);
         true
     }
 
@@ -1245,7 +1242,11 @@ impl Mob for SulfurCubeEntity {
                 let Some(sheared_item) = Self::shear(self) else {
                     return false;
                 };
-                world.emit_game_event(GameEvent::Shear.name(), entity.pos.load());
+                world.emit_game_event_by(
+                    Some(player.as_ref() as &dyn EntityBase),
+                    GameEvent::Shear.name(),
+                    entity.pos.load(),
+                );
                 let _ = player.damage_item_stack(item_stack, 1);
                 if let Some(target) =
                     crate::entity::player::advancement::trigger::EntityRef::of(self)
@@ -1284,10 +1285,10 @@ impl Mob for SulfurCubeEntity {
                 let equipped = self.equip_item(&swallow);
                 if equipped && !keep_original {
                     item_stack.decrement_unless_creative(player.gamemode.load(), 1);
-                    self.get_entity().world.load().emit_game_event(
-                        GameEvent::EntityInteract.name(),
-                        self.get_entity().block_pos.load().to_centered_f64(),
-                    );
+                    self.get_entity()
+                        .world
+                        .load()
+                        .emit_entity_game_event(self.get_entity(), GameEvent::EntityInteract);
                 }
                 return equipped;
             }

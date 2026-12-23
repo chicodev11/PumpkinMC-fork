@@ -396,10 +396,14 @@ pub async fn server_full_kick(server: &Arc<Server>, name: &str, uuid: String, fu
     !event.allowed
 }
 
+/// Vanilla `PlayerList.canPlayerLogin`: why a player may not join, if anything. `max_players`
+/// is the player limit of the player's edition.
+#[expect(clippy::too_many_lines)]
 pub async fn can_not_join(
     profile: &GameProfile,
     address: &SocketAddr,
     server: &Arc<Server>,
+    max_players: u32,
 ) -> Option<TextComponent> {
     const FORMAT_DESCRIPTION: &[time::format_description::FormatItem<'static>] = time::macros::format_description!(
         "[year]-[month]-[day] at [hour]:[minute]:[second] [offset_hour sign:mandatory]:[offset_minute]"
@@ -503,7 +507,25 @@ pub async fn can_not_join(
         });
     }
 
-    None
+    // Vanilla `canBypassPlayerLimit`: an operator with that flag.
+    let full = max_players > 0
+        && server.get_player_count() >= max_players as usize
+        && !server
+            .data
+            .operator_config
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_entry(&profile.id)
+            .is_some_and(|op| op.bypasses_player_limit);
+    server_full_kick(server, &profile.name, profile.id.to_string(), full)
+        .await
+        .then(|| {
+            TextComponent::translate_cross(
+                translation::java::MULTIPLAYER_DISCONNECT_SERVER_FULL,
+                translation::bedrock::DISCONNECTIONSCREEN_SERVERFULL,
+                [],
+            )
+        })
 }
 
 #[derive(Error, Debug)]

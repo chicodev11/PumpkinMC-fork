@@ -1,22 +1,31 @@
+use crate::block::entities::BlockEntity;
+use crate::command::argument_types::resource_or_id::{
+    ERROR_NO_SUCH_ELEMENT, ResourceOrIdArgumentType,
+};
+use crate::entity::Entity;
+use crate::entity::item::ItemEntity;
+use crate::item::display_name::display_name;
+use crate::world::loot::{LootTableHandle, generate_loot_from_handle};
+use pumpkin_data::damage::DamageType;
+use pumpkin_data::data_component_impl::EquipmentSlot;
+use pumpkin_data::entity::EntityType;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::translation;
 use pumpkin_inventory::Inventory;
+use pumpkin_util::Hand;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
-use pumpkin_util::text::hover::HoverEvent;
+use std::sync::Arc;
 
 use crate::command::argument_builder::{
     ArgumentBuilder, LiteralArgumentBuilder, argument, command, literal,
 };
-use crate::command::argument_types::argument_type::JavaClientArgumentType;
-use crate::command::argument_types::client_parsed::{ClientParsed, IdStringArgumentType};
 use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
 use crate::command::argument_types::coordinates::vec3::Vec3ArgumentType;
 use crate::command::argument_types::core::integer::IntegerArgumentType;
-use crate::command::argument_types::core::string::StringArgumentType;
 use crate::command::argument_types::entity::EntityArgumentType;
 use crate::command::argument_types::item::ItemStackArgumentType;
 use crate::command::argument_types::slot::SlotArgumentType;
@@ -25,8 +34,6 @@ use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
-use crate::command::suggestion::provider::{SuggestionProvider, SuggestionProviderResult};
-use crate::command::suggestion::suggestions::SuggestionsBuilder;
 use crate::entity::EntityBase;
 use crate::world::loot::LootContextParameters;
 use crate::world::loot::slots::{SlotAccess, entity_slot};
@@ -35,28 +42,6 @@ use pumpkin_protocol::java::client::play::LootContextSet;
 const DESCRIPTION: &str =
     "Drops the given loot table into the specified inventory or into the world.";
 const PERMISSION: &str = "minecraft:command.loot";
-
-static ERROR_INVALID_LOOT_TABLE: CommandErrorType<1> = CommandErrorType::new(
-    translation::bedrock::COMMANDS_LOOT_FAILURE_INVALIDLOOTTABLE,
-    "Loot table '%s' not found",
-);
-
-struct LootTableSuggestionProvider;
-
-impl SuggestionProvider for LootTableSuggestionProvider {
-    fn suggest(
-        &self,
-        context: &CommandContext,
-        mut builder: SuggestionsBuilder,
-    ) -> SuggestionProviderResult {
-        let server = context.server();
-        let custom_names = server.datapack_manager.get_loot_table_names();
-        for name in custom_names {
-            builder = builder.suggest(name);
-        }
-        builder.build()
-    }
-}
 
 static ERROR_NO_HELD_ITEMS: CommandErrorType<1> = CommandErrorType::new(
     translation::java::COMMANDS_DROP_NO_HELD_ITEMS,
@@ -119,46 +104,101 @@ fn distribute_to_container(inventory: &dyn Inventory, mut stack: ItemStack) -> b
         if stack.is_empty() {
             break;
         }
+        if !inventory.is_valid_slot_for(i, &stack) {
+            continue;
+        }
         let mut slot_stack = inventory.get_stack(i);
         if slot_stack.is_empty() {
             inventory.set_stack(i, stack);
             changed = true;
             break;
         }
-        if slot_stack.get_item().id == stack.get_item().id {
-            let max_stack_size = stack.get_max_stack_size();
-            let space = max_stack_size.saturating_sub(slot_stack.item_count);
-            if space > 0 {
-                let to_add = stack.item_count.min(space);
-                slot_stack.item_count += to_add;
-                stack.item_count -= to_add;
-                inventory.set_stack(i, slot_stack);
-                changed = true;
-            }
+        if slot_stack.item_count <= slot_stack.get_max_stack_size()
+            && slot_stack.are_items_and_components_equal(&stack)
+        {
+            let space = stack
+                .get_max_stack_size()
+                .saturating_sub(slot_stack.item_count);
+            let to_add = stack.item_count.min(space);
+            slot_stack.item_count += to_add;
+            stack.item_count -= to_add;
+            inventory.set_stack(i, slot_stack);
+            changed = true;
         }
     }
     changed
 }
 
+/// Vanilla `getSourceHandItem`.
 fn get_hand_item(
     context: &CommandContext,
-    is_mainhand: bool,
-) -> Result<Option<ItemStack>, CommandSyntaxError> {
-    context.source.as_player().map_or_else(
-        || {
-            let display_name = TextComponent::text("Server");
-            Err(ERROR_NO_HELD_ITEMS.create_without_context(display_name))
-        },
-        |player| {
-            let stack = if is_mainhand {
-                let slot = player.inventory().get_selected_slot() as usize;
-                player.inventory().get_stack(slot)
-            } else {
-                player.inventory().get_stack(40)
-            };
-            Ok(Some(stack))
-        },
-    )
+    slot: &EquipmentSlot,
+) -> Result<ItemStack, CommandSyntaxError> {
+    let entity = context.source.entity_or_err()?;
+    if let Some(player) = entity.get_player() {
+        return Ok(player.inventory().get_stack_in_hand(match slot {
+            EquipmentSlot::OffHand(_) => Hand::Left,
+            _ => Hand::Right,
+        }));
+    }
+    let Some(living) = entity.get_living_entity() else {
+        return Err(ERROR_NO_HELD_ITEMS.create_without_context(entity.get_display_name()));
+    };
+    Ok(living
+        .entity_equipment
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(slot))
+}
+
+/// The tool named by the command.
+fn get_tool(context: &CommandContext, tool: ToolSource) -> Result<ItemStack, CommandSyntaxError> {
+    Ok(match tool {
+        ToolSource::None => ItemStack::EMPTY.clone(),
+        ToolSource::Item => {
+            let mut stack = ItemStackArgumentType::get(context, "tool")?;
+            stack.item_count = 1;
+            stack
+        }
+        ToolSource::MainHand => get_hand_item(context, &EquipmentSlot::MAIN_HAND)?,
+        ToolSource::OffHand => get_hand_item(context, &EquipmentSlot::OFF_HAND)?,
+    })
+}
+
+/// The table given as `loot_table`, by id or written inline.
+fn get_loot_table(context: &CommandContext) -> Result<LootTableHandle, CommandSyntaxError> {
+    let table = ResourceOrIdArgumentType::get(context, "loot_table")?;
+    table
+        .name
+        .as_ref()
+        .map_or_else(
+            || {
+                crate::data::datapack::loot_table_loader::parse_loot_table(&table.value.to_string())
+                    .map(|table| LootTableHandle::Dynamic(Arc::new(table)))
+            },
+            |id| context.server().datapack_manager.get_loot_table(id),
+        )
+        .ok_or_else(|| {
+            ERROR_NO_SUCH_ELEMENT.create_without_context(
+                TextComponent::text(table.name.clone().unwrap_or_default()),
+                TextComponent::text("minecraft:loot_table"),
+            )
+        })
+}
+
+fn get_container(context: &CommandContext) -> Result<Arc<dyn Inventory>, CommandSyntaxError> {
+    let pos = BlockPosArgumentType::get_loaded_block_pos(context, "targetPos")?;
+    context
+        .world()
+        .get_block_entity(&pos)
+        .and_then(BlockEntity::get_inventory)
+        .ok_or_else(|| {
+            ERROR_NOT_CONTAINER.create_without_context(
+                TextComponent::text(pos.0.x.to_string()),
+                TextComponent::text(pos.0.y.to_string()),
+                TextComponent::text(pos.0.z.to_string()),
+            )
+        })
 }
 
 /// Vanilla `LootCommand.setSlots`: slots without a drop are emptied.
@@ -178,365 +218,207 @@ fn replace_entity_slots(
 }
 
 fn send_callback(context: &CommandContext, drops: &[ItemStack], table_id: Option<&str>) {
-    let msg = match (drops.len(), table_id) {
-        (1, Some(table)) => {
-            let drop = &drops[0];
-            let item = drop.item;
-            let item_name = item.registry_key;
-            let display_comp = TextComponent::text("[")
-                .add_child(item.translated_name())
-                .add_child(TextComponent::text("]"))
-                .hover_event(HoverEvent::ShowItem {
-                    id: item_name.to_string().into(),
-                    count: Some(drop.item_count as i32),
-                    components: None,
-                });
-            TextComponent::translate_cross(
-                translation::java::COMMANDS_DROP_SUCCESS_SINGLE_WITH_TABLE,
-                translation::bedrock::COMMANDS_LOOT_SUCCESS,
-                [
-                    TextComponent::text(drop.item_count.to_string()),
-                    display_comp,
-                    TextComponent::text(table.to_string()),
-                ],
-            )
-        }
-        (1, None) => {
-            let drop = &drops[0];
-            let item = drop.item;
-            let item_name = item.registry_key;
-            let display_comp = TextComponent::text("[")
-                .add_child(item.translated_name())
-                .add_child(TextComponent::text("]"))
-                .hover_event(HoverEvent::ShowItem {
-                    id: item_name.to_string().into(),
-                    count: Some(drop.item_count as i32),
-                    components: None,
-                });
-            TextComponent::translate_cross(
-                translation::java::COMMANDS_DROP_SUCCESS_SINGLE,
-                translation::bedrock::COMMANDS_LOOT_SUCCESS,
-                [
-                    TextComponent::text(drop.item_count.to_string()),
-                    display_comp,
-                ],
-            )
-        }
-        (count, Some(table)) => TextComponent::translate_cross(
-            translation::java::COMMANDS_DROP_SUCCESS_MULTIPLE_WITH_TABLE,
-            translation::bedrock::COMMANDS_LOOT_SUCCESS,
-            [
-                TextComponent::text(count.to_string()),
-                TextComponent::text(table.to_string()),
+    let (key, mut args) = if let [drop] = drops {
+        (
+            if table_id.is_some() {
+                translation::java::COMMANDS_DROP_SUCCESS_SINGLE_WITH_TABLE
+            } else {
+                translation::java::COMMANDS_DROP_SUCCESS_SINGLE
+            },
+            vec![
+                TextComponent::text(drop.item_count.to_string()),
+                display_name(drop),
             ],
-        ),
-        (count, None) => TextComponent::translate_cross(
-            translation::java::COMMANDS_DROP_SUCCESS_MULTIPLE,
-            translation::bedrock::COMMANDS_LOOT_SUCCESS,
-            [TextComponent::text(count.to_string())],
-        ),
+        )
+    } else {
+        (
+            if table_id.is_some() {
+                translation::java::COMMANDS_DROP_SUCCESS_MULTIPLE_WITH_TABLE
+            } else {
+                translation::java::COMMANDS_DROP_SUCCESS_MULTIPLE
+            },
+            vec![TextComponent::text(drops.len().to_string())],
+        )
     };
-    context.source.send_feedback(msg, true);
+    args.extend(table_id.map(|table| TextComponent::text(table.to_string())));
+    context.source.send_feedback(
+        TextComponent::translate_cross(key, translation::bedrock::COMMANDS_LOOT_SUCCESS, args),
+        false,
+    );
 }
 
-impl CommandExecutor for LootExecutor {
-    #[expect(clippy::too_many_lines)]
-    fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        let mut drops = Vec::new();
-        let mut table_id_for_callback: Option<String> = None;
+fn block_center(pos: BlockPos) -> Vector3<f64> {
+    pos.0.to_f64().add_raw(0.5, 0.5, 0.5)
+}
 
-        match self.source {
-            Source::Fish { tool } => {
-                let loot_table_str = StringArgumentType::get(context, "loot_table")?;
-                let key = if loot_table_str.contains(':') {
-                    loot_table_str.to_string()
-                } else {
-                    format!("minecraft:{loot_table_str}")
+impl Source {
+    /// Rolls the loot; with the id of the table for the sources that name it.
+    fn roll(
+        self,
+        context: &CommandContext,
+    ) -> Result<(Vec<ItemStack>, Option<String>), CommandSyntaxError> {
+        let source = &context.source;
+        let world = context.world();
+        let params = LootContextParameters {
+            world: Some(world),
+            this_entity: source.entity.as_deref(),
+            position: Some(source.position),
+            ..Default::default()
+        };
+        let roll = |table: &LootTableHandle, params: &LootContextParameters| {
+            generate_loot_from_handle(table, 0, params)
+        };
+        match self {
+            Self::Fish { tool } => {
+                let table = get_loot_table(context)?;
+                let pos = BlockPosArgumentType::get_loaded_block_pos(context, "pos")?;
+                let params = LootContextParameters {
+                    position: Some(block_center(pos)),
+                    tool: Some(get_tool(context, tool)?),
+                    ..params
                 };
-
-                let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
-                let tool_stack = match tool {
-                    ToolSource::None => None,
-                    ToolSource::Item => Some(ItemStackArgumentType::get(context, "tool")?),
-                    ToolSource::MainHand => get_hand_item(context, true)?,
-                    ToolSource::OffHand => get_hand_item(context, false)?,
-                };
-
-                let loot_table = context
+                Ok((roll(&table, &params), None))
+            }
+            Self::Loot => Ok((roll(&get_loot_table(context)?, &params), None)),
+            Self::Kill => {
+                let target = EntityArgumentType::get_entity(context, "target")?;
+                let key = target
+                    .get_mob()
+                    .and_then(|mob| {
+                        mob.get_mob_entity()
+                            .death_loot_table
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .clone()
+                    })
+                    .unwrap_or_else(|| {
+                        format!(
+                            "minecraft:entities/{}",
+                            target.get_entity().entity_type.resource_name
+                        )
+                    });
+                let table = context
                     .server()
                     .datapack_manager
                     .get_loot_table(&key)
                     .ok_or_else(|| {
-                        ERROR_INVALID_LOOT_TABLE
-                            .create_without_context(TextComponent::text(loot_table_str.to_string()))
+                        ERROR_NO_ENTITY_LOOT_TABLE.create_without_context(target.get_display_name())
                     })?;
-
+                let killer = source.entity.as_deref();
                 let params = LootContextParameters {
-                    world: Some(context.world()),
-                    position: Some(Vector3::new(
-                        f64::from(pos.0.x) + 0.5,
-                        f64::from(pos.0.y) + 0.5,
-                        f64::from(pos.0.z) + 0.5,
-                    )),
-                    tool: Some(tool_stack.unwrap_or_else(|| ItemStack::EMPTY.clone())),
-                    ..Default::default()
+                    this_entity: Some(target.as_ref()),
+                    killer_entity: killer,
+                    direct_killer_entity: killer,
+                    killed_by_player: Some(killer.is_some_and(|k| k.get_player().is_some())),
+                    damage_type: Some(DamageType::MAGIC),
+                    is_on_fire: Some(
+                        target
+                            .get_entity()
+                            .fire_ticks
+                            .load(std::sync::atomic::Ordering::Relaxed)
+                            > 0,
+                    ),
+                    ..params
                 };
-                let seed: i64 = rand::random();
-                drops = crate::world::loot::generate_loot_from_handle(&loot_table, seed, &params);
+                Ok((roll(&table, &params), Some(key)))
             }
-            Source::Loot => {
-                let loot_table_str = StringArgumentType::get(context, "loot_table")?;
-                let key = if loot_table_str.contains(':') {
-                    loot_table_str.to_string()
-                } else {
-                    format!("minecraft:{loot_table_str}")
-                };
-
-                let loot_table = context
-                    .server()
-                    .datapack_manager
-                    .get_loot_table(&key)
-                    .ok_or_else(|| {
-                        ERROR_INVALID_LOOT_TABLE
-                            .create_without_context(TextComponent::text(loot_table_str.to_string()))
-                    })?;
-
-                let params = LootContextParameters {
-                    world: Some(context.world()),
-                    position: context.source.as_player().map(|p| p.position()),
-                    ..Default::default()
-                };
-                let seed: i64 = rand::random();
-                drops = crate::world::loot::generate_loot_from_handle(&loot_table, seed, &params);
-            }
-            Source::Kill => {
-                let target_entities = EntityArgumentType::get_entities(context, "target")?;
-                let killer = context.source.as_player();
-                let killer_tool = killer.as_ref().map(|p| {
-                    p.inventory()
-                        .get_stack(p.inventory().get_selected_slot() as usize)
-                });
-                let params = LootContextParameters {
-                    world: Some(context.world()),
-                    killed_by_player: Some(killer.is_some()),
-                    tool: killer_tool,
-                    position: killer.as_ref().map(|p| p.position()),
-                    ..Default::default()
-                };
-
-                let mut last_key = None;
-                for entity in &target_entities {
-                    let resource_name = entity.get_entity().entity_type.resource_name;
-                    let key = format!("minecraft:entities/{resource_name}");
-                    if let Some(loot_table) = context.server().datapack_manager.get_loot_table(&key)
-                    {
-                        let params = LootContextParameters {
-                            this_entity: Some(entity.as_ref()),
-                            killer_entity: killer
-                                .as_ref()
-                                .map(|player| player.as_ref() as &dyn crate::entity::EntityBase),
-                            direct_killer_entity: killer
-                                .as_ref()
-                                .map(|player| player.as_ref() as &dyn crate::entity::EntityBase),
-                            position: Some(entity.get_entity().pos.load()),
-                            is_on_fire: Some(
-                                entity
-                                    .get_entity()
-                                    .fire_ticks
-                                    .load(std::sync::atomic::Ordering::Relaxed)
-                                    > 0,
-                            ),
-                            ..params.clone()
-                        };
-                        let seed: i64 = rand::random();
-                        drops.extend(crate::world::loot::generate_loot_from_handle(
-                            &loot_table,
-                            seed,
-                            &params,
-                        ));
-                        last_key = Some(key);
-                    }
-                }
-
-                if drops.is_empty() && last_key.is_none() {
-                    let display_name = target_entities.first().map_or_else(
-                        || TextComponent::text("selected entity"),
-                        |target| target.as_ref().get_display_name(),
-                    );
-                    return Err(ERROR_NO_ENTITY_LOOT_TABLE.create_without_context(display_name));
-                }
-                table_id_for_callback = last_key;
-            }
-            Source::Mine { tool } => {
-                let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
-                let world = context.world();
-                let block_state = world.get_block_state(&pos);
+            Self::Mine { tool } => {
+                let pos = BlockPosArgumentType::get_loaded_block_pos(context, "pos")?;
+                let tool = get_tool(context, tool)?;
                 let block = world.get_block(&pos);
-                let key = block.loot_table.ok_or_else(|| {
-                    ERROR_NO_BLOCK_LOOT_TABLE
-                        .create_without_context(TextComponent::text(block.name.to_string()))
-                })?;
-
-                let loot_table = context
+                let no_table = || {
+                    ERROR_NO_BLOCK_LOOT_TABLE.create_without_context(TextComponent::translate(
+                        format!("block.minecraft.{}", block.name),
+                        [],
+                    ))
+                };
+                let key = block.loot_table.ok_or_else(no_table)?;
+                let table = context
                     .server()
                     .datapack_manager
                     .get_loot_table(key)
-                    .ok_or_else(|| {
-                        ERROR_NO_BLOCK_LOOT_TABLE
-                            .create_without_context(TextComponent::text(block.name.to_string()))
-                    })?;
-
-                let tool_stack = match tool {
-                    ToolSource::None => None,
-                    ToolSource::Item => Some(ItemStackArgumentType::get(context, "tool")?),
-                    ToolSource::MainHand => get_hand_item(context, true)?,
-                    ToolSource::OffHand => get_hand_item(context, false)?,
-                };
-
+                    .ok_or_else(no_table)?;
                 let params = LootContextParameters {
-                    world: Some(context.world()),
-                    block_state: Some(block_state),
-                    tool: Some(tool_stack.unwrap_or_else(|| ItemStack::EMPTY.clone())),
-                    position: Some(Vector3::new(
-                        f64::from(pos.0.x) + 0.5,
-                        f64::from(pos.0.y) + 0.5,
-                        f64::from(pos.0.z) + 0.5,
-                    )),
-                    ..Default::default()
+                    block_state: Some(world.get_block_state(&pos)),
+                    block_entity: world.get_block_entity(&pos),
+                    tool: Some(tool),
+                    position: Some(block_center(pos)),
+                    ..params
                 };
-                let seed: i64 = rand::random();
-                drops = crate::world::loot::generate_loot_from_handle(&loot_table, seed, &params);
-                table_id_for_callback = Some(key.to_string());
+                Ok((roll(&table, &params), Some(key.to_string())))
             }
         }
+    }
+}
+
+impl CommandExecutor for LootExecutor {
+    fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
+        let (drops, table_id) = self.source.roll(context)?;
+        let mut used_items = Vec::new();
+        let count = |has_count: bool| -> Result<usize, CommandSyntaxError> {
+            Ok(if has_count {
+                IntegerArgumentType::get(context, "count")? as usize
+            } else {
+                drops.len()
+            })
+        };
 
         match self.target {
             Target::Give => {
                 let targets = EntityArgumentType::get_players(context, "players")?;
-                let mut used_items = Vec::new();
                 for stack in &drops {
                     for player in &targets {
-                        let mut remaining = stack.clone();
-                        player.inventory().insert_stack_anywhere(&mut remaining);
-                        if !remaining.is_empty() {
-                            player.drop_item(remaining);
+                        if player.inventory().insert_stack_anywhere(&mut stack.clone()) {
+                            used_items.push(stack.clone());
                         }
-                        used_items.push(stack.clone());
                     }
                 }
-                send_callback(context, &used_items, table_id_for_callback.as_deref());
-                Ok(used_items.len() as i32)
             }
             Target::Spawn => {
                 let pos = Vec3ArgumentType::get_vector3(context, "targetPos")?;
                 let world = context.world();
-                let block_pos = BlockPos::new(
-                    pos.x.floor() as i32,
-                    pos.y.floor() as i32,
-                    pos.z.floor() as i32,
-                );
                 for stack in &drops {
-                    world.drop_stack(&block_pos, stack.clone());
+                    let entity = Entity::new(world.clone(), pos, &EntityType::ITEM);
+                    world.spawn_entity(Arc::new(ItemEntity::new(entity, stack.clone())));
                 }
-                send_callback(context, &drops, table_id_for_callback.as_deref());
-                Ok(drops.len() as i32)
+                used_items.clone_from(&drops);
             }
             Target::Insert => {
-                let pos = BlockPosArgumentType::get_block_pos(context, "targetPos")?;
-                let world = context.world().clone();
-                let block_entity = world.get_block_entity(&pos).ok_or_else(|| {
-                    ERROR_NOT_CONTAINER.create_without_context(
-                        TextComponent::text(pos.0.x.to_string()),
-                        TextComponent::text(pos.0.y.to_string()),
-                        TextComponent::text(pos.0.z.to_string()),
-                    )
-                })?;
-                let inventory = block_entity.get_inventory().ok_or_else(|| {
-                    ERROR_NOT_CONTAINER.create_without_context(
-                        TextComponent::text(pos.0.x.to_string()),
-                        TextComponent::text(pos.0.y.to_string()),
-                        TextComponent::text(pos.0.z.to_string()),
-                    )
-                })?;
-
-                let mut used_items = Vec::new();
+                let inventory = get_container(context)?;
                 for stack in &drops {
                     if distribute_to_container(inventory.as_ref(), stack.clone()) {
+                        inventory.mark_dirty();
                         used_items.push(stack.clone());
                     }
                 }
-                send_callback(context, &used_items, table_id_for_callback.as_deref());
-                Ok(used_items.len() as i32)
             }
             Target::ReplaceBlock { has_count } => {
-                let pos = BlockPosArgumentType::get_block_pos(context, "targetPos")?;
                 let slot = SlotArgumentType::get(context, "slot")?;
-                let count = if has_count {
-                    IntegerArgumentType::get(context, "count")? as usize
-                } else {
-                    drops.len()
-                };
-
-                let world = context.world().clone();
-                let block_entity = world.get_block_entity(&pos).ok_or_else(|| {
-                    ERROR_NOT_CONTAINER.create_without_context(
-                        TextComponent::text(pos.0.x.to_string()),
-                        TextComponent::text(pos.0.y.to_string()),
-                        TextComponent::text(pos.0.z.to_string()),
-                    )
-                })?;
-                let inventory = block_entity.get_inventory().ok_or_else(|| {
-                    ERROR_NOT_CONTAINER.create_without_context(
-                        TextComponent::text(pos.0.x.to_string()),
-                        TextComponent::text(pos.0.y.to_string()),
-                        TextComponent::text(pos.0.z.to_string()),
-                    )
-                })?;
-
+                let count = count(has_count)?;
+                let inventory = get_container(context)?;
                 if slot >= inventory.size() {
                     return Err(ERROR_NO_SUCH_SLOT
                         .create_without_context(TextComponent::text(slot.to_string())));
                 }
-
-                let mut used_items = Vec::new();
-                for i in 0..count {
-                    let s = slot + i;
-                    if s < inventory.size() {
-                        let to_add = if i < drops.len() {
-                            drops[i].clone()
-                        } else {
-                            ItemStack::EMPTY.clone()
-                        };
-                        inventory.set_stack(s, to_add.clone());
-                        used_items.push(to_add);
+                for i in 0..count.min(inventory.size() - slot) {
+                    let stack = drops.get(i).unwrap_or(ItemStack::EMPTY);
+                    if inventory.is_valid_slot_for(slot + i, stack) {
+                        inventory.set_stack(slot + i, stack.clone());
+                        used_items.push(stack.clone());
                     }
                 }
-                send_callback(context, &used_items, table_id_for_callback.as_deref());
-                Ok(used_items.len() as i32)
             }
             Target::ReplaceEntity { has_count } => {
                 let entities = EntityArgumentType::get_entities(context, "entities")?;
                 let slot = SlotArgumentType::get(context, "slot")?;
-                let count = if has_count {
-                    IntegerArgumentType::get(context, "count")? as usize
-                } else {
-                    drops.len()
-                };
-
-                let mut used_items = Vec::new();
+                let count = count(has_count)?;
                 for target in &entities {
                     replace_entity_slots(target.as_ref(), slot, count, &drops, &mut used_items);
                 }
-
-                if used_items.is_empty() && !entities.is_empty() {
-                    return Err(ERROR_NO_SUCH_SLOT
-                        .create_without_context(TextComponent::text(slot.to_string())));
-                }
-
-                send_callback(context, &used_items, table_id_for_callback.as_deref());
-                Ok(used_items.len() as i32)
             }
         }
+        send_callback(context, &used_items, table_id.as_deref());
+        Ok(used_items.len() as i32)
     }
 }
 
@@ -545,12 +427,8 @@ fn add_sources(target: Target) -> Vec<LiteralArgumentBuilder> {
         literal("fish").then(
             argument(
                 "loot_table",
-                ClientParsed::new(
-                    IdStringArgumentType,
-                    JavaClientArgumentType::LootTable(LootContextSet::Fishing),
-                ),
+                ResourceOrIdArgumentType::LootTable(LootContextSet::Fishing),
             )
-            .suggests(LootTableSuggestionProvider)
             .then(
                 argument("pos", BlockPosArgumentType)
                     .executes(LootExecutor {
@@ -584,18 +462,14 @@ fn add_sources(target: Target) -> Vec<LiteralArgumentBuilder> {
         literal("loot").then(
             argument(
                 "loot_table",
-                ClientParsed::new(
-                    IdStringArgumentType,
-                    JavaClientArgumentType::LootTable(LootContextSet::Chest),
-                ),
+                ResourceOrIdArgumentType::LootTable(LootContextSet::Chest),
             )
-            .suggests(LootTableSuggestionProvider)
             .executes(LootExecutor {
                 target,
                 source: Source::Loot,
             }),
         ),
-        literal("kill").then(argument("target", EntityArgumentType::Entities).executes(
+        literal("kill").then(argument("target", EntityArgumentType::Entity).executes(
             LootExecutor {
                 target,
                 source: Source::Kill,

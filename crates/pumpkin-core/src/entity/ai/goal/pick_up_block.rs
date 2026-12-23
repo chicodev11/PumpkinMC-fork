@@ -4,7 +4,6 @@ use super::{Goal, to_goal_ticks};
 use crate::entity::EntityBase;
 use crate::entity::mob::Mob;
 use crate::entity::mob::enderman::EndermanEntity;
-use crate::world::game_event::GameEventContext;
 use pumpkin_data::BlockStateId;
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::tag::{self, Taggable};
@@ -104,12 +103,11 @@ impl Goal for PickUpBlockGoal {
 
         world.set_block_state(&target_pos, BlockStateId::AIR, BlockFlags::NOTIFY_ALL);
         let source: &dyn EntityBase = enderman.as_ref();
-        world.emit_game_event_with_context(
-            GameEvent::BlockDestroy.name(),
+        world.emit_game_event_on_block(
+            Some(source),
+            GameEvent::BlockDestroy,
             target_pos.to_centered_f64(),
-            &GameEventContext {
-                source_entity: Some(source),
-            },
+            block.default_state,
         );
         enderman.set_carried_block(Some(block.default_state.id));
     }

@@ -62,7 +62,7 @@ impl ItemBehaviour for EnderPearlItem {
         pearl.set_item_stack(stack.copy_with_count(1));
         pearl
             .thrown
-            .set_velocity_from(pitch, yaw, ROLL, POWER, DIVERGENCE);
+            .shoot_from_rotation(player.get_entity(), pitch, yaw, ROLL, POWER, DIVERGENCE);
         let projectile: Arc<dyn crate::entity::EntityBase> = Arc::new(pearl);
         // Paper `PlayerLaunchProjectileEvent`
         let Some(consume) = player.launch_projectile_event(&stack, &projectile) else {

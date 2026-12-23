@@ -301,7 +301,8 @@ impl BeehiveBlockEntity {
             // Vanilla `addOccupant` plays it at the block's corner.
             &self.position.to_f64(),
         );
-        world.emit_game_event(
+        world.emit_game_event_by(
+            Some(bee as &dyn EntityBase),
             GameEvent::BlockChange.name(),
             self.position.to_centered_f64(),
         );
@@ -370,7 +371,8 @@ impl BeehiveBlockEntity {
                 SoundCategory::Blocks,
                 &self.position.to_centered_f64(),
             );
-            world.emit_game_event(
+            world.emit_game_event_by(
+                Some(bee.as_ref() as &dyn EntityBase),
                 GameEvent::BlockChange.name(),
                 self.position.to_centered_f64(),
             );

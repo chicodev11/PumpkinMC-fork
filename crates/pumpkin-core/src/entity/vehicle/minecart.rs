@@ -9,7 +9,11 @@ mod spawner;
 mod tnt;
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+
+use crossbeam::atomic::AtomicCell;
+use pumpkin_data::sound::{Sound, SoundCategory};
+use pumpkin_protocol::codec::var_int::VarInt;
 
 use pumpkin_protocol::java::client::play::MinecartStep;
 use pumpkin_protocol::java::server::play::SPlayerInput;
@@ -30,7 +34,6 @@ use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::{Block, BlockStateId};
 use pumpkin_inventory::Inventory;
 use pumpkin_nbt::compound::NbtCompound;
-use pumpkin_util::GameMode;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -133,6 +136,9 @@ pub struct MinecartEntity {
     kind: MinecartKind,
     /// Vanilla `flipped` (`FlippedRotation`): the cart faces against its yaw.
     flipped: AtomicBool,
+    /// Vanilla `DisplayState`: the block shown instead of the cart's own.
+    display_state: AtomicCell<Option<BlockStateId>>,
+    display_offset: AtomicI32,
     /// The movement of the `minecart_improvements` experiment, if it is enabled. Vanilla also
     /// picks the behavior when the cart is created.
     new_movement: Option<NewMovement>,
@@ -149,7 +155,34 @@ enum MinecartKind {
     Other,
 }
 
+impl MinecartKind {
+    /// Vanilla `getDefaultDisplayOffset`.
+    const fn default_display_offset(&self) -> i32 {
+        match self {
+            Self::Chest(_) => 8,
+            Self::Hopper(_) => 1,
+            _ => 6,
+        }
+    }
+}
+
 impl MinecartEntity {
+    fn send_display_metadata(&self) {
+        let entity = &self.vehicle.entity;
+        entity.set_synced_data(
+            pumpkin_data::tracked_data::minecart::DATA_ID_CUSTOM_DISPLAY_BLOCK,
+            VarInt(
+                self.display_state
+                    .load()
+                    .map_or(0, |state| i32::from(state.as_u16())),
+            ),
+        );
+        entity.set_synced_data(
+            pumpkin_data::tracked_data::minecart::DATA_ID_DISPLAY_OFFSET,
+            VarInt(self.display_offset.load(Ordering::Relaxed)),
+        );
+    }
+
     pub fn new(mut entity: Entity) -> Self {
         entity.blocks_building = true;
         let kind = match entity.entity_type.id {
@@ -178,8 +211,11 @@ impl MinecartEntity {
             .upgrade()
             .is_some_and(|server| server.is_feature_enabled("minecraft:minecart_improvements"))
             .then(NewMovement::default);
+        let display_offset = kind.default_display_offset();
         Self {
             vehicle: VehicleEntity::new(entity),
+            display_state: AtomicCell::new(None),
+            display_offset: AtomicI32::new(display_offset),
             kind,
             flipped: AtomicBool::new(false),
             new_movement,
@@ -638,7 +674,7 @@ impl MinecartEntity {
         match &self.kind {
             MinecartKind::Hopper(minecart) => minecart.set_enabled(!powered),
             MinecartKind::CommandBlock(minecart) if powered => minecart.activate(entity),
-            MinecartKind::Tnt(minecart) if powered => minecart.prime(entity, 80),
+            MinecartKind::Tnt(minecart) if powered => minecart.prime(entity, None),
             MinecartKind::Rideable(_) if powered => {
                 let passenger_ids: Vec<i32> = entity
                     .passengers
@@ -654,6 +690,10 @@ impl MinecartEntity {
                     self.vehicle.set_hurt_dir(-self.vehicle.get_hurt_dir());
                     self.vehicle.set_hurt_time(10);
                     self.vehicle.set_damage(50.0);
+                    self.vehicle
+                        .entity
+                        .velocity_dirty
+                        .store(true, Ordering::SeqCst);
                     self.vehicle.send_wobble_metadata();
                 }
             }
@@ -725,7 +765,7 @@ impl EntityBase for MinecartEntity {
             && f64::from(fall_distance) >= 3.0
         {
             let power = f64::from(fall_distance) / 10.0;
-            minecart.explode(caller, power * power, None);
+            minecart.explode(caller, power * power, minecart.ignition_source());
         }
         if self
             .vehicle
@@ -754,8 +794,30 @@ impl EntityBase for MinecartEntity {
             .then_some(LOWERED_PASSENGER_ATTACHMENT)
     }
 
+    fn custom_dismount_location(&self, passenger: &dyn EntityBase) -> Option<Vector3<f64>> {
+        Some(crate::entity::dismount_helper::minecart_dismount_location(
+            &self.vehicle.entity,
+            self.flipped.load(Ordering::Relaxed),
+            passenger,
+        ))
+    }
+
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
+        if let Some(state) = self.display_state.load() {
+            nbt.put_compound(
+                "DisplayState",
+                pumpkin_world::block::BlockStateCodec::state_to_nbt(state),
+            );
+        }
+        let display_offset = self.display_offset.load(Ordering::Relaxed);
+        if display_offset != self.kind.default_display_offset() {
+            nbt.put_int("DisplayOffset", display_offset);
+        }
         nbt.put_bool("FlippedRotation", self.flipped.load(Ordering::Relaxed));
+        nbt.put_bool(
+            "HasTicked",
+            self.vehicle.entity.first_tick.load(Ordering::Relaxed),
+        );
         match &self.kind {
             MinecartKind::Chest(minecart) => minecart.write_nbt(nbt),
             MinecartKind::CommandBlock(minecart) => minecart.write_nbt(nbt),
@@ -768,9 +830,24 @@ impl EntityBase for MinecartEntity {
     }
 
     fn read_custom_nbt(&self, nbt: &NbtCompound) {
-        if let Some(flipped) = nbt.get_bool("FlippedRotation") {
-            self.flipped.store(flipped, Ordering::Relaxed);
-        }
+        self.display_state.store(
+            nbt.get_compound("DisplayState")
+                .and_then(pumpkin_world::block::BlockStateCodec::state_from_nbt),
+        );
+        self.display_offset.store(
+            nbt.get_int("DisplayOffset")
+                .unwrap_or_else(|| self.kind.default_display_offset()),
+            Ordering::Relaxed,
+        );
+        self.send_display_metadata();
+        self.flipped.store(
+            nbt.get_bool("FlippedRotation").unwrap_or(false),
+            Ordering::Relaxed,
+        );
+        self.vehicle.entity.first_tick.store(
+            nbt.get_bool("HasTicked").unwrap_or(false),
+            Ordering::Relaxed,
+        );
         match &self.kind {
             MinecartKind::Chest(minecart) => minecart.read_nbt(nbt),
             MinecartKind::CommandBlock(minecart) => minecart.read_nbt(&self.vehicle.entity, nbt),
@@ -822,7 +899,15 @@ impl EntityBase for MinecartEntity {
                     crate::plugin::api::events::entity::entity_combust::CombustCause::Lava,
                 );
             }
-            entity.damage(self, 4.0, DamageType::LAVA);
+            if self.damage(self, 4.0, DamageType::LAVA) && !entity.is_silent() {
+                entity.world.load().play_sound_fine(
+                    Sound::EntityGenericBurn,
+                    SoundCategory::Neutral,
+                    &entity.pos.load(),
+                    0.4,
+                    2.0 + rand::random::<f32>() * 0.4,
+                );
+            }
             if entity.is_removed() {
                 return;
             }
@@ -847,7 +932,7 @@ impl EntityBase for MinecartEntity {
                 if entity.horizontal_collision.load(Ordering::Relaxed)
                     && speed_squared >= f64::from(0.01f32)
                 {
-                    minecart.explode(self, speed_squared, None);
+                    minecart.explode(self, speed_squared, minecart.ignition_source());
                 }
             }
             _ => {}
@@ -1031,12 +1116,13 @@ impl EntityBase for MinecartEntity {
         }
     }
 
-    fn is_collidable(&self, _entity: Option<Box<dyn EntityBase>>) -> bool {
-        true
-    }
-
     fn init_data_tracker(&self) {
         self.vehicle.send_wobble_metadata();
+        if self.display_state.load().is_some()
+            || self.display_offset.load(Ordering::Relaxed) != self.kind.default_display_offset()
+        {
+            self.send_display_metadata();
+        }
         match &self.kind {
             MinecartKind::CommandBlock(minecart) => {
                 minecart.init_data_tracker(&self.vehicle.entity);
@@ -1054,83 +1140,58 @@ impl EntityBase for MinecartEntity {
 
     fn damage_with_context(
         &self,
-        _caller: &dyn EntityBase,
+        caller: &dyn EntityBase,
         amount: f32,
         damage_type: DamageType,
         _position: Option<Vector3<f64>>,
         source: Option<&dyn EntityBase>,
         cause: Option<&dyn EntityBase>,
     ) -> bool {
-        let creative = source
-            .and_then(EntityBase::get_player)
-            .is_some_and(|player| player.gamemode.load() == GameMode::Creative);
-
+        let cause = cause.or(source);
+        let velocity = self.vehicle.entity.velocity.load();
+        let world = self.vehicle.entity.world.load();
+        let cause_entity =
+            || cause.and_then(|cause| world.get_entity_by_id(cause.get_entity().entity_id));
+        // Vanilla `MinecartTNT.damageSourceIgnitesTnt`.
+        let ignites = matches!(self.kind, MinecartKind::Tnt(_))
+            && match source.map(EntityBase::get_entity) {
+                Some(direct) if crate::entity::projectile::is_projectile(direct.entity_type) => {
+                    direct.is_on_fire()
+                }
+                _ => {
+                    damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_FIRE)
+                        || damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_EXPLOSION)
+                }
+            };
         if let MinecartKind::Tnt(minecart) = &self.kind
             && let Some(projectile) = source
             && is_abstract_arrow(projectile.get_entity().entity_type)
             && projectile.get_entity().is_on_fire()
         {
-            let world = self.vehicle.entity.world.load();
-            let cause =
-                cause.and_then(|cause| world.get_entity_by_id(cause.get_entity().entity_id));
             minecart.explode(
                 self,
                 projectile.get_entity().velocity.load().length_squared(),
-                cause,
+                cause_entity(),
             );
-            if self.vehicle.entity.is_removed() {
-                return true;
-            }
         }
-
-        let will_break = self.vehicle.entity.is_alive()
-            && (creative || self.vehicle.get_damage() + amount * 10.0 > 40.0);
-
-        if let MinecartKind::Tnt(minecart) = &self.kind
-            && will_break
-            && !creative
-        {
-            let velocity = self.vehicle.entity.velocity.load();
-            let speed_squared = velocity.x.mul_add(velocity.x, velocity.z * velocity.z);
-            let ignites = damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_FIRE)
-                || damage_type.has_tag(&tag::DamageType::MINECRAFT_IS_EXPLOSION)
-                || self.vehicle.entity.fire_ticks.load(Ordering::Relaxed) > 0;
-            if ignites || speed_squared >= 0.01 {
-                self.vehicle.apply_damage_wobble(amount);
-                let fuse = rand::rng().random_range(0..20) + rand::rng().random_range(0..20);
-                if self
-                    .vehicle
-                    .entity
-                    .world
-                    .load()
-                    .level_info
-                    .load()
-                    .game_rules
-                    .tnt_explodes
+        self.vehicle
+            .hurt(amount, &damage_type, cause, ignites, &|| {
+                if let MinecartKind::Tnt(minecart) = &self.kind
+                    && (ignites || velocity.horizontal_length_squared() >= f64::from(0.01f32))
                 {
-                    minecart.prime(&self.vehicle.entity, fuse);
-                } else {
-                    minecart.set_fuse(fuse);
+                    if !minecart.is_primed() {
+                        minecart.prime(&self.vehicle.entity, cause_entity());
+                        minecart.set_fuse(
+                            rand::rng().random_range(0..20) + rand::rng().random_range(0..20),
+                        );
+                    }
+                    return;
                 }
-                return true;
-            }
-        }
-
-        let damaged = self.vehicle.damage_with_context(amount, source);
-
-        if will_break && !creative && self.vehicle.entity.is_removed() {
-            let world = self.vehicle.entity.world.load();
-            // Vanilla `ContainerEntity.chestVehicleDestroyed`: a player breaking it angers piglins
-            if self.container().is_some()
-                && let Some(player) = source
-                    .and_then(EntityBase::get_player)
-                    .and_then(|player| world.get_player_by_uuid(player.gameprofile.id))
-            {
-                crate::entity::mob::piglin_ai::anger_nearby_piglins(&world, &player, true);
-            }
-        }
-
-        damaged
+                self.vehicle.destroy(caller, cause);
+                if self.container().is_some() {
+                    self.vehicle.anger_piglins(source);
+                }
+            })
     }
 
     fn interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {

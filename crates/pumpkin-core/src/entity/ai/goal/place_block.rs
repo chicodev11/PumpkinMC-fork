@@ -6,7 +6,6 @@ use crate::entity::mob::Mob;
 use crate::entity::mob::enderman::EndermanEntity;
 use crate::entity::predicate::EntityPredicate;
 use crate::world::World;
-use crate::world::game_event::GameEventContext;
 use pumpkin_data::block_properties::is_air;
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::{Block, BlockState, BlockStateId};
@@ -88,12 +87,11 @@ impl Goal for PlaceBlockGoal {
 
         world.set_block_state(&target_pos, carried, BlockFlags::NOTIFY_ALL);
         let source: &dyn EntityBase = enderman.as_ref();
-        world.emit_game_event_with_context(
-            GameEvent::BlockPlace.name(),
+        world.emit_game_event_on_block(
+            Some(source),
+            GameEvent::BlockPlace,
             target_pos.to_centered_f64(),
-            &GameEventContext {
-                source_entity: Some(source),
-            },
+            pumpkin_data::BlockState::from_id(carried),
         );
         enderman.set_carried_block(None);
     }

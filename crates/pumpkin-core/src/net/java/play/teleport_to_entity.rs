@@ -17,15 +17,27 @@ impl JavaClient {
             return;
         }
 
-        if let Some(target_player) = server.get_player_by_uuid(packet.target) {
-            let target_pos = target_player.living_entity.entity.pos.load();
-            let target_yaw = target_player.living_entity.entity.yaw.load();
-            let target_pitch = target_player.living_entity.entity.pitch.load();
-
-            let target_id = target_player.living_entity.entity.entity_id;
-            player.set_camera_entity_id(target_id);
-
-            player.request_teleport(target_pos, target_yaw, target_pitch);
+        // Vanilla `getEntity` in every level: any entity, not only players.
+        let target = server.worlds.load().iter().find_map(|world| {
+            let target = world
+                .get_player_by_uuid(packet.target)
+                .map(|player| player as Arc<dyn EntityBase>)
+                .or_else(|| world.get_entity_by_uuid(packet.target))?;
+            Some((world.clone(), target))
+        });
+        if let Some((world, target)) = target {
+            // `teleportTo(.., resetCamera = true)`
+            if player.camera_target_id.load().is_some() {
+                player.set_camera_entity_id(player.entity_id());
+            }
+            let entity = target.get_entity();
+            EntityBase::teleport(
+                player.as_ref(),
+                entity.pos.load(),
+                Some(entity.yaw.load()),
+                Some(entity.pitch.load()),
+                world,
+            );
         }
     }
 }

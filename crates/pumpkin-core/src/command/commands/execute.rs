@@ -13,22 +13,23 @@
     clippy::struct_excessive_bools
 )]
 
+use crate::block::entities::BlockEntity;
 use crate::command::argument_builder::{
     ArgumentBuilder, LiteralArgumentBuilder, RequiredArgumentBuilder, argument, command, literal,
 };
 use crate::command::argument_types::argument_type::JavaClientArgumentType;
 use crate::command::argument_types::block_predicate::BlockPredicateArgumentType;
 use crate::command::argument_types::client_parsed::ClientParsed;
-use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
+use crate::command::argument_types::coordinates::block_pos::{
+    BlockPosArgumentType, NOT_LOADED_ERROR_TYPE,
+};
 use crate::command::argument_types::coordinates::rotation::RotationArgumentType;
 use crate::command::argument_types::coordinates::swizzle::SwizzleArgumentType;
 use crate::command::argument_types::coordinates::vec3::Vec3ArgumentType;
 use crate::command::argument_types::core::double::DoubleArgumentType;
 use crate::command::argument_types::core::string::StringArgumentType;
 use crate::command::argument_types::entity::EntityArgumentType;
-use crate::command::argument_types::entity_anchor::{
-    EntityAnchor, EntityAnchorArgumentType, EntityAnchorExt,
-};
+use crate::command::argument_types::entity_anchor::{EntityAnchor, EntityAnchorArgumentType};
 use crate::command::argument_types::function::FunctionArgumentType;
 use crate::command::argument_types::identifier::IdentifierArgumentType;
 use crate::command::argument_types::item_predicate::ItemPredicateArgumentType;
@@ -43,10 +44,7 @@ use crate::command::argument_types::resource_or_id::ResourceOrIdArgumentType;
 use crate::command::argument_types::resource_or_tag::{ResourceOrTag, ResourceOrTagArgument};
 use crate::command::argument_types::score_holder::ScoreHolderArgumentType;
 use crate::command::commands::bossbar::{BossbarIdArgumentType, ERROR_UNKNOWN_BOSSBAR};
-use crate::command::commands::data::{
-    BlockDataAccessor, DataAccessor, EntityDataAccessor, StorageDataAccessor,
-};
-use crate::command::commands::data::{TargetKind, make_target_arg};
+use crate::command::commands::data::{DataAccessor, TargetKind, make_target_arg};
 use crate::command::commands::function;
 use crate::command::commands::item::{ArgSide, HolderKind};
 use crate::command::context::command_context::CommandContext;
@@ -61,10 +59,17 @@ use crate::command::node::{
     CommandExecutor, CommandExecutorResult, RedirectModifier, RedirectModifierResult, Redirection,
 };
 use crate::entity::EntityBase;
-use crate::entity::r#type::from_type;
+use crate::entity::area_effect_cloud::AreaEffectCloudEntity;
+use crate::entity::interaction::InteractionEntity;
+use crate::entity::mob::vex::VexEntity;
+use crate::entity::projectile::evoker_fangs::EvokerFangsEntity;
+use crate::world::loot::{LootContextParameters, evaluate_predicate_value};
 use crate::world::scoreboard::Scoreboard;
 use crate::world::stopwatches::Stopwatches;
+use pumpkin_data::Block;
+use pumpkin_data::block_properties::blocks_movement;
 use pumpkin_data::translation;
+use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::identifier::Identifier;
@@ -72,14 +77,27 @@ use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
+use pumpkin_world::chunk::ChunkHeightmapType;
 use std::sync::Arc;
-use uuid::Uuid;
 
 const DESCRIPTION: &str = "Execute a command with a modified context.";
 const PERMISSION: &str = "minecraft:command.execute";
 
 static ERROR_INVALID_DIMENSION: CommandErrorType<1> =
     CommandErrorType::new("argument.dimension.invalid", "argument.dimension.invalid");
+
+/// Vanilla `StringRepresentableArgument.ERROR_INVALID_VALUE`.
+const ERROR_INVALID_HEIGHTMAP: CommandErrorType<1> = CommandErrorType::new(
+    translation::java::ARGUMENT_ENUM_INVALID,
+    translation::java::ARGUMENT_ENUM_INVALID,
+);
+
+const MAX_TEST_AREA: i64 = 32768;
+
+const ERROR_AREA_TOO_LARGE: CommandErrorType<2> = CommandErrorType::new(
+    translation::java::COMMANDS_EXECUTE_BLOCKS_TOOBIG,
+    translation::java::COMMANDS_EXECUTE_BLOCKS_TOOBIG,
+);
 
 const ERROR_CONDITIONAL_FAILED: CommandErrorType<0> = CommandErrorType::new(
     translation::java::COMMANDS_EXECUTE_CONDITIONAL_FAIL,
@@ -91,19 +109,13 @@ const ERROR_CONDITIONAL_FAILED_COUNT: CommandErrorType<1> = CommandErrorType::ne
     translation::java::COMMANDS_EXECUTE_CONDITIONAL_FAIL_COUNT,
 );
 
-fn execute_as_modifier(context: &CommandContext) -> crate::command::node::RedirectModifierResult {
-    let targets = EntityArgumentType::get_optional_entities(context, "targets")?;
-    let mut sources = Vec::new();
-    for target in targets {
-        let mut source = context.source.as_ref().clone();
-        let display_name = target.get_display_name();
-        let name = target.get_name().get_text();
-        source.entity = Some(target.clone());
-        source.name = name;
-        source.display_name = display_name;
-        sources.push(Arc::new(source));
-    }
-    Ok(sources)
+fn execute_as_modifier(context: &CommandContext) -> RedirectModifierResult {
+    Ok(
+        EntityArgumentType::get_optional_entities(context, "targets")?
+            .into_iter()
+            .map(|target| Arc::new(context.source.as_ref().clone().with_entity(target)))
+            .collect(),
+    )
 }
 
 fn execute_at_modifier(context: &CommandContext) -> crate::command::node::RedirectModifierResult {
@@ -120,7 +132,9 @@ fn execute_at_modifier(context: &CommandContext) -> crate::command::node::Redire
     Ok(sources)
 }
 
-fn execute_in_modifier(context: &CommandContext) -> crate::command::node::RedirectModifierResult {
+fn dimension_argument(
+    context: &CommandContext,
+) -> Result<Arc<crate::world::World>, CommandSyntaxError> {
     let dimension_key = ResourceKeyArgument::get_registry_key(
         context,
         "dimension",
@@ -128,17 +142,23 @@ fn execute_in_modifier(context: &CommandContext) -> crate::command::node::Redire
         &ERROR_INVALID_DIMENSION,
     )?;
     let dimension_name = dimension_key.identifier.to_string();
-    let server = context.server();
-    let target_world = server.world_by_key(&dimension_name);
+    context
+        .server()
+        .world_by_key(&dimension_name)
+        .ok_or_else(|| {
+            ERROR_INVALID_DIMENSION.create_without_context(TextComponent::text(dimension_name))
+        })
+}
 
-    target_world.as_ref().map_or_else(
-        || Err(ERROR_INVALID_DIMENSION.create_without_context(TextComponent::text(dimension_name))),
-        |target_world| {
-            let mut source = context.source.as_ref().clone();
-            source.world = Some(target_world.clone());
-            Ok(vec![Arc::new(source)])
-        },
-    )
+/// Vanilla `CommandSourceStack.withLevel`: the position is scaled between the dimensions.
+fn execute_in_modifier(context: &CommandContext) -> RedirectModifierResult {
+    let target_world = dimension_argument(context)?;
+    let mut source = context.source.as_ref().clone();
+    let scale = source.world().dimension.coordinate_scale / target_world.dimension.coordinate_scale;
+    source.position.x *= scale;
+    source.position.z *= scale;
+    source.world = Some(target_world);
+    Ok(vec![Arc::new(source)])
 }
 
 fn execute_positioned_modifier(
@@ -164,18 +184,47 @@ fn execute_positioned_as_modifier(
     Ok(sources)
 }
 
-fn execute_positioned_over_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
+fn execute_positioned_over_modifier(context: &CommandContext) -> RedirectModifierResult {
+    let heightmap = StringArgumentType::get(context, "heightmap")?;
     let mut source = context.source.as_ref().clone();
-    let pos = source.position;
-    let block_x = pos.x.floor() as i32;
-    let block_z = pos.z.floor() as i32;
-
-    if let Some(ref world) = source.world {
-        let top_y = world.get_top_block(Vector2::new(block_x, block_z));
-        source.position.y = (top_y + 1) as f64;
+    let world = source.world();
+    let block_x = source.position.x.floor() as i32;
+    let block_z = source.position.z.floor() as i32;
+    if !world
+        .level
+        .is_chunk_loaded(&Vector2::new(block_x >> 4, block_z >> 4))
+    {
+        return Err(NOT_LOADED_ERROR_TYPE.create_without_context());
     }
+    let height = match heightmap {
+        "world_surface" => {
+            world.get_heightmap_height(ChunkHeightmapType::WorldSurface, block_x, block_z)
+        }
+        "motion_blocking" => {
+            world.get_heightmap_height(ChunkHeightmapType::MotionBlocking, block_x, block_z)
+        }
+        "motion_blocking_no_leaves" => {
+            world.get_heightmap_height(ChunkHeightmapType::MotionBlockingNoLeaves, block_x, block_z)
+        }
+        "ocean_floor" => {
+            // Not kept in chunks: the topmost block that blocks movement.
+            let mut y =
+                world.get_heightmap_height(ChunkHeightmapType::MotionBlocking, block_x, block_z);
+            while y > world.min_y {
+                let state = world.get_block_state(&BlockPos::new(block_x, y - 1, block_z));
+                if blocks_movement(state, state.id.to_block_id()) {
+                    break;
+                }
+                y -= 1;
+            }
+            y
+        }
+        other => {
+            return Err(ERROR_INVALID_HEIGHTMAP
+                .create_without_context(TextComponent::text(other.to_string())));
+        }
+    };
+    source.position.y = f64::from(height);
     Ok(vec![Arc::new(source)])
 }
 
@@ -203,32 +252,6 @@ fn execute_rotated_as_modifier(
     Ok(sources)
 }
 
-/// The number of matched entities, `None` when there is none.
-fn count_entities(context: &CommandContext) -> Result<Option<i32>, CommandSyntaxError> {
-    let targets = EntityArgumentType::get_optional_entities(context, "entities")?;
-    Ok((!targets.is_empty()).then(|| i32::try_from(targets.len()).unwrap_or(i32::MAX)))
-}
-
-fn execute_if_entity_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if count_entities(context)?.is_some() {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_unless_entity_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if count_entities(context)?.is_none() {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
 fn execute_align_modifier(
     context: &CommandContext,
 ) -> crate::command::node::RedirectModifierResult {
@@ -249,183 +272,28 @@ fn execute_anchored_modifier(
     Ok(vec![Arc::new(source)])
 }
 
-fn execute_facing_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
+fn execute_facing_modifier(context: &CommandContext) -> RedirectModifierResult {
     let pos = Vec3ArgumentType::get_vector3(context, "pos")?;
-    let mut source = context.source.as_ref().clone();
-
-    let dx = pos.x - source.position.x;
-    let dy = pos.y - source.position.y;
-    let dz = pos.z - source.position.z;
-
-    let xz_dist = dx.hypot(dz);
-    let yaw = (dz.atan2(dx).to_degrees() as f32) - 90.0;
-    let pitch = -(dy.atan2(xz_dist).to_degrees() as f32);
-
-    source.rotation = Vector2::new(yaw, pitch);
-    Ok(vec![Arc::new(source)])
+    Ok(vec![Arc::new(
+        context.source.as_ref().clone().with_looking_at_pos(pos),
+    )])
 }
 
-fn execute_facing_entity_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
+fn execute_facing_entity_modifier(context: &CommandContext) -> RedirectModifierResult {
     let targets = EntityArgumentType::get_optional_entities(context, "targets")?;
     let anchor = EntityAnchorArgumentType::get(context, "anchor")?;
-    let mut sources = Vec::new();
-
-    for target in targets {
-        let target_pos = anchor.position_at_entity(target.get_entity());
-        let mut source = context.source.as_ref().clone();
-
-        let dx = target_pos.x - source.position.x;
-        let dy = target_pos.y - source.position.y;
-        let dz = target_pos.z - source.position.z;
-
-        let xz_dist = dx.hypot(dz);
-        let yaw = (dz.atan2(dx).to_degrees() as f32) - 90.0;
-        let pitch = -(dy.atan2(xz_dist).to_degrees() as f32);
-
-        source.rotation = Vector2::new(yaw, pitch);
-        sources.push(Arc::new(source));
-    }
-    Ok(sources)
-}
-
-fn execute_if_block_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
-    let expected = BlockPredicateArgumentType::get(context, "block")?;
-
-    if let Some(ref world) = context.source.world {
-        let state_id = world.get_block_state_id(&pos);
-        if expected.test(state_id, || world.get_block_entity_nbt(&pos)) {
-            return Ok(vec![context.source.clone()]);
-        }
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_block_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
-    let expected = BlockPredicateArgumentType::get(context, "block")?;
-
-    if let Some(ref world) = context.source.world {
-        let state_id = world.get_block_state_id(&pos);
-        if !expected.test(state_id, || world.get_block_entity_nbt(&pos)) {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_if_loaded_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
-
-    if let Some(ref world) = context.source.world
-        && world.is_loaded(&pos)
-    {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_loaded_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
-
-    if let Some(ref world) = context.source.world {
-        if !world.is_loaded(&pos) {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_if_dimension_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let dimension_key = ResourceKeyArgument::get_registry_key(
-        context,
-        "dimension",
-        &Identifier::vanilla_static("dimension"),
-        &ERROR_INVALID_DIMENSION,
-    )?;
-    let dimension_name = dimension_key.identifier.to_string();
-
-    if let Some(ref world) = context.source.world
-        && context.server().world_key(world) == dimension_name
-    {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_dimension_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let dimension_key = ResourceKeyArgument::get_registry_key(
-        context,
-        "dimension",
-        &Identifier::vanilla_static("dimension"),
-        &ERROR_INVALID_DIMENSION,
-    )?;
-    let dimension_name = dimension_key.identifier.to_string();
-
-    if let Some(ref world) = context.source.world {
-        if context.server().world_key(world) != dimension_name {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_if_biome_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
-    let biome_arg = context.get_argument::<ResourceOrTag>("biome")?.clone();
-
-    if let Some(ref world) = context.source.world {
-        let biome = world.get_biome(&pos);
-        let targets = biome_arg.biome_ids();
-
-        if targets.contains(&biome.id) {
-            return Ok(vec![context.source.clone()]);
-        }
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_biome_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
-    let biome_arg = context.get_argument::<ResourceOrTag>("biome")?.clone();
-
-    if let Some(ref world) = context.source.world {
-        let biome = world.get_biome(&pos);
-        let targets = biome_arg.biome_ids();
-
-        if !targets.contains(&biome.id) {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
+    Ok(targets
+        .iter()
+        .map(|target| {
+            Arc::new(
+                context
+                    .source
+                    .as_ref()
+                    .clone()
+                    .with_looking_at_entity(target, anchor),
+            )
+        })
+        .collect())
 }
 
 fn get_score_value(
@@ -454,11 +322,17 @@ fn get_score(
     get_score_value(&scoreboard, target, objective)
 }
 
-struct ConditionalExecutor(fn(&CommandContext) -> RedirectModifierResult);
+/// Vanilla `ExecuteCommand.CommandPredicate`.
+type Condition = fn(&CommandContext) -> Result<bool, CommandSyntaxError>;
+
+struct ConditionalExecutor {
+    expected: bool,
+    test: Condition,
+}
 
 impl CommandExecutor for ConditionalExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        if (self.0)(context)?.is_empty() {
+        if (self.test)(context)? != self.expected {
             return Err(ERROR_CONDITIONAL_FAILED.create_without_context());
         }
         context.source.send_feedback(
@@ -516,16 +390,304 @@ where
     }
 }
 
+/// Vanilla `ExecuteCommand.expect`.
+fn expect(context: &CommandContext, expected: bool, result: bool) -> RedirectModifierResult {
+    Ok(if result == expected {
+        vec![context.source.clone()]
+    } else {
+        vec![]
+    })
+}
+
+/// Vanilla `ExecuteCommand.addConditional`.
 fn add_conditional(
     builder: RequiredArgumentBuilder,
-    modifier: fn(&CommandContext) -> RedirectModifierResult,
+    expected: bool,
+    test: Condition,
 ) -> RequiredArgumentBuilder {
     builder
         .fork(
             Redirection::Root,
-            RedirectModifier::Custom(Arc::new(modifier)),
+            RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
+                expect(context, expected, test(context)?)
+            })),
         )
-        .executes(ConditionalExecutor(modifier))
+        .executes(ConditionalExecutor { expected, test })
+}
+
+/// A condition with vanilla's numeric handler: `count` is `None` when nothing matched.
+fn add_numeric_conditional<B: ArgumentBuilder>(
+    builder: B,
+    expected: bool,
+    count: impl Fn(&CommandContext) -> Result<Option<i32>, CommandSyntaxError>
+    + Copy
+    + Send
+    + Sync
+    + 'static,
+) -> B {
+    builder
+        .fork(
+            Redirection::Root,
+            RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
+                expect(context, expected, count(context)?.is_some())
+            })),
+        )
+        .executes(NumericConditionalExecutor { expected, count })
+}
+
+/// Vanilla `createNumericConditionalHandler` with its fork: passes when `count` is above zero.
+fn add_count_condition(
+    builder: RequiredArgumentBuilder,
+    expected: bool,
+    count: impl Fn(&CommandContext) -> Result<i32, CommandSyntaxError> + Copy + Send + Sync + 'static,
+) -> RequiredArgumentBuilder {
+    add_numeric_conditional(builder, expected, move |context: &CommandContext| {
+        Ok(Some(count(context)?).filter(|count| *count > 0))
+    })
+}
+
+fn test_block(context: &CommandContext) -> Result<bool, CommandSyntaxError> {
+    let pos = BlockPosArgumentType::get_loaded_block_pos(context, "pos")?;
+    let predicate = BlockPredicateArgumentType::get(context, "block")?;
+    let world = context.world();
+    Ok(predicate.test(world.get_block_state_id(&pos), || {
+        world.get_block_entity_nbt(&pos)
+    }))
+}
+
+fn test_biome(context: &CommandContext) -> Result<bool, CommandSyntaxError> {
+    let pos = BlockPosArgumentType::get_loaded_block_pos(context, "pos")?;
+    let biomes = context.get_argument::<ResourceOrTag>("biome")?.biome_ids();
+    Ok(biomes.contains(&context.world().get_biome(&pos).id))
+}
+
+/// Vanilla `isChunkLoaded`: the chunk ticks entities.
+fn test_loaded(context: &CommandContext) -> Result<bool, CommandSyntaxError> {
+    let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
+    Ok(context.world().is_position_entity_ticking(&pos))
+}
+
+fn test_dimension(context: &CommandContext) -> Result<bool, CommandSyntaxError> {
+    Ok(Arc::ptr_eq(&dimension_argument(context)?, context.world()))
+}
+
+/// Vanilla `checkCustomPredicate`.
+fn test_predicate(context: &CommandContext) -> Result<bool, CommandSyntaxError> {
+    let predicate = ResourceOrIdArgumentType::get(context, "predicate")?;
+    let source = &context.source;
+    let params = LootContextParameters {
+        world: Some(source.world().as_ref()),
+        this_entity: source.entity.as_deref(),
+        position: Some(source.position),
+        ..Default::default()
+    };
+    Ok(evaluate_predicate_value(&predicate.value, &params))
+}
+
+fn target_score(context: &CommandContext) -> Result<Option<i32>, CommandSyntaxError> {
+    let holder = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
+    let objective = ObjectiveArgumentType::get(context, "targetObjective")?;
+    get_score(context, &holder, objective)
+}
+
+fn test_score_range(context: &CommandContext) -> Result<bool, CommandSyntaxError> {
+    let range = IntRangeArgumentType::get(context, "range")?;
+    Ok(target_score(context)?.is_some_and(|score| range.matches(score)))
+}
+
+fn test_scores(
+    context: &CommandContext,
+    operation: fn(&i32, &i32) -> bool,
+) -> Result<bool, CommandSyntaxError> {
+    let target = target_score(context)?;
+    let holder = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
+    let objective = ObjectiveArgumentType::get(context, "sourceObjective")?;
+    let source = get_score(context, &holder, objective)?;
+    Ok(target
+        .zip(source)
+        .is_some_and(|(target, source)| operation(&target, &source)))
+}
+
+fn count_entities(context: &CommandContext) -> Result<i32, CommandSyntaxError> {
+    let targets = EntityArgumentType::get_optional_entities(context, "entities")?;
+    Ok(i32::try_from(targets.len()).unwrap_or(i32::MAX))
+}
+
+/// Vanilla `checkRegions`: the number of compared blocks, `None` when the regions differ.
+fn count_blocks_match(
+    context: &CommandContext,
+    masked: bool,
+) -> Result<Option<i32>, CommandSyntaxError> {
+    let start = BlockPosArgumentType::get_loaded_block_pos(context, "start")?.0;
+    let end = BlockPosArgumentType::get_loaded_block_pos(context, "end")?.0;
+    let destination = BlockPosArgumentType::get_loaded_block_pos(context, "destination")?.0;
+    let world = context.world();
+    let (min_x, max_x) = (start.x.min(end.x), start.x.max(end.x));
+    let (min_y, max_y) = (start.y.min(end.y), start.y.max(end.y));
+    let (min_z, max_z) = (start.z.min(end.z), start.z.max(end.z));
+    let area = [(min_x, max_x), (min_y, max_y), (min_z, max_z)]
+        .into_iter()
+        .map(|(min, max)| i64::from(max) - i64::from(min) + 1)
+        .product::<i64>();
+    if area > MAX_TEST_AREA {
+        return Err(ERROR_AREA_TOO_LARGE.create_without_context(
+            TextComponent::text(MAX_TEST_AREA.to_string()),
+            TextComponent::text(area.to_string()),
+        ));
+    }
+    let mut count = 0;
+    for z in min_z..=max_z {
+        for y in min_y..=max_y {
+            for x in min_x..=max_x {
+                let source_pos = BlockPos::new(x, y, z);
+                let destination_pos = BlockPos::new(
+                    x - min_x + destination.x,
+                    y - min_y + destination.y,
+                    z - min_z + destination.z,
+                );
+                let state = world.get_block_state_id(&source_pos);
+                if masked && state == Block::AIR.default_state.id {
+                    continue;
+                }
+                if state != world.get_block_state_id(&destination_pos) {
+                    return Ok(None);
+                }
+                if let Some(block_entity) = world.get_block_entity(&source_pos) {
+                    let Some(other) = world.get_block_entity(&destination_pos) else {
+                        return Ok(None);
+                    };
+                    if block_entity.resource_location() != other.resource_location()
+                        || saved_data(block_entity.as_ref()) != saved_data(other.as_ref())
+                    {
+                        return Ok(None);
+                    }
+                }
+                count += 1;
+            }
+        }
+    }
+    Ok(Some(count))
+}
+
+/// A block entity's data without its position (`saveCustomOnly` and the components).
+fn saved_data(block_entity: &dyn BlockEntity) -> NbtCompound {
+    let mut nbt = NbtCompound::new();
+    block_entity.write_nbt(&mut nbt);
+    nbt
+}
+
+/// Vanilla `ExecuteCommand.addConditionals`: everything after `if` or `unless`.
+fn add_conditionals(parent: LiteralArgumentBuilder, expected: bool) -> LiteralArgumentBuilder {
+    let mut objective = argument("targetObjective", ObjectiveArgumentType);
+    for (operator, test) in [
+        ("=", (|context| test_scores(context, i32::eq)) as Condition),
+        ("<", |context| test_scores(context, i32::lt)),
+        ("<=", |context| test_scores(context, i32::le)),
+        (">", |context| test_scores(context, i32::gt)),
+        (">=", |context| test_scores(context, i32::ge)),
+    ] {
+        objective = objective.then(literal(operator).then(
+            argument("source", ScoreHolderArgumentType::Single).then(add_conditional(
+                argument("sourceObjective", ObjectiveArgumentType),
+                expected,
+                test,
+            )),
+        ));
+    }
+    let objective = objective.then(literal("matches").then(add_conditional(
+        argument("range", IntRangeArgumentType),
+        expected,
+        test_score_range,
+    )));
+
+    let mut data = literal("data");
+    for (kind, name) in [
+        (TargetKind::Block, "block"),
+        (TargetKind::Entity, "entity"),
+        (TargetKind::Storage, "storage"),
+    ] {
+        data = data.then(literal(name).then(make_target_arg(kind, "source").then(
+            add_count_condition(
+                argument("path", NbtPathArgumentType),
+                expected,
+                move |context: &CommandContext| {
+                    let path = context.get_argument::<NbtPath>("path")?;
+                    let data = kind.access(context, "source")?.get_data()?;
+                    Ok(path.count_matching(&NbtTag::Compound(data)) as i32)
+                },
+            ),
+        )));
+    }
+
+    item_conditions(parent, expected)
+        .then(function_condition(expected))
+        .then(
+            literal("block").then(argument("pos", BlockPosArgumentType).then(add_conditional(
+                argument("block", BlockPredicateArgumentType),
+                expected,
+                test_block,
+            ))),
+        )
+        .then(
+            literal("biome").then(argument("pos", BlockPosArgumentType).then(add_conditional(
+                argument("biome", ResourceOrTagArgument(BIOME_REGISTRY.clone())),
+                expected,
+                test_biome,
+            ))),
+        )
+        .then(literal("loaded").then(add_conditional(
+            argument("pos", BlockPosArgumentType),
+            expected,
+            test_loaded,
+        )))
+        .then(literal("dimension").then(add_conditional(
+            argument("dimension", ResourceKeyArgument(DIMENSION_REGISTRY)),
+            expected,
+            test_dimension,
+        )))
+        .then(
+            literal("score")
+                .then(argument("target", ScoreHolderArgumentType::Single).then(objective)),
+        )
+        .then(
+            literal("blocks").then(
+                argument("start", BlockPosArgumentType).then(
+                    argument("end", BlockPosArgumentType).then(
+                        argument("destination", BlockPosArgumentType)
+                            .then(add_numeric_conditional(
+                                literal("all"),
+                                expected,
+                                |context: &CommandContext| count_blocks_match(context, false),
+                            ))
+                            .then(add_numeric_conditional(
+                                literal("masked"),
+                                expected,
+                                |context: &CommandContext| count_blocks_match(context, true),
+                            )),
+                    ),
+                ),
+            ),
+        )
+        .then(literal("entity").then(add_count_condition(
+            argument("entities", EntityArgumentType::Entities),
+            expected,
+            count_entities,
+        )))
+        .then(literal("predicate").then(add_conditional(
+            argument("predicate", ResourceOrIdArgumentType::Predicate),
+            expected,
+            test_predicate,
+        )))
+        .then(data)
+        .then(
+            literal("stopwatch").then(argument("id", IdentifierArgumentType).then(
+                add_conditional(
+                    argument("range", FloatRangeArgumentType),
+                    expected,
+                    check_stopwatch_matches,
+                ),
+            )),
+        )
 }
 
 /// The `if|unless items` and `if|unless slots` conditions.
@@ -568,415 +730,6 @@ fn item_conditions(mut parent: LiteralArgumentBuilder, expected: bool) -> Litera
     parent
 }
 
-/// Vanilla `createNumericConditionalHandler` with its fork: passes when `count` is above zero.
-fn add_count_condition(
-    builder: RequiredArgumentBuilder,
-    expected: bool,
-    count: impl Fn(&CommandContext) -> Result<i32, CommandSyntaxError> + Copy + Send + Sync + 'static,
-) -> RequiredArgumentBuilder {
-    builder
-        .fork(
-            Redirection::Root,
-            RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
-                Ok(if (count(context)? > 0) == expected {
-                    vec![context.source.clone()]
-                } else {
-                    vec![]
-                })
-            })),
-        )
-        .executes(NumericConditionalExecutor {
-            expected,
-            count: move |context: &CommandContext| {
-                Ok(Some(count(context)?).filter(|count| *count > 0))
-            },
-        })
-}
-
-fn execute_if_score_matches_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let range = IntRangeArgumentType::get(context, "range")?;
-
-    if let Some(score) = get_score(context, &target, target_obj)? {
-        if range.matches(score) {
-            return Ok(vec![context.source.clone()]);
-        }
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_score_matches_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let range = IntRangeArgumentType::get(context, "range")?;
-
-    if let Some(score) = get_score(context, &target, target_obj)? {
-        if !range.matches(score) {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_if_score_eq_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a == b {
-            return Ok(vec![context.source.clone()]);
-        }
-    }
-    Ok(vec![])
-}
-
-fn execute_if_score_lt_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a < b {
-            return Ok(vec![context.source.clone()]);
-        }
-    }
-    Ok(vec![])
-}
-
-fn execute_if_score_le_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a <= b {
-            return Ok(vec![context.source.clone()]);
-        }
-    }
-    Ok(vec![])
-}
-
-fn execute_if_score_gt_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a > b {
-            return Ok(vec![context.source.clone()]);
-        }
-    }
-    Ok(vec![])
-}
-
-fn execute_if_score_ge_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a >= b {
-            return Ok(vec![context.source.clone()]);
-        }
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_score_eq_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a != b {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_score_lt_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a >= b {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_score_le_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a > b {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_score_gt_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a <= b {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-fn execute_unless_score_ge_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let target = ScoreHolderArgumentType::get_score_holder(context, "target")?.name;
-    let target_obj = ObjectiveArgumentType::get(context, "targetObjective")?;
-    let target_score = get_score(context, &target, target_obj)?;
-    let source = ScoreHolderArgumentType::get_score_holder(context, "source")?.name;
-    let source_obj = ObjectiveArgumentType::get(context, "sourceObjective")?;
-
-    if let (Some(a), Some(b)) = (target_score, get_score(context, &source, source_obj)?) {
-        if a < b {
-            return Ok(vec![context.source.clone()]);
-        }
-    } else {
-        return Ok(vec![context.source.clone()]);
-    }
-    Ok(vec![])
-}
-
-/// The number of compared blocks, `None` when the regions differ.
-fn count_blocks_match(
-    context: &CommandContext,
-    masked: bool,
-) -> Result<Option<i32>, CommandSyntaxError> {
-    let start = BlockPosArgumentType::get_block_pos(context, "start")?;
-    let end = BlockPosArgumentType::get_block_pos(context, "end")?;
-    let destination = BlockPosArgumentType::get_block_pos(context, "destination")?;
-
-    if let Some(ref world) = context.source.world {
-        let min_x = start.0.x.min(end.0.x);
-        let max_x = start.0.x.max(end.0.x);
-        let min_y = start.0.y.min(end.0.y);
-        let max_y = start.0.y.max(end.0.y);
-        let min_z = start.0.z.min(end.0.z);
-        let max_z = start.0.z.max(end.0.z);
-
-        let dx = destination.0.x - min_x;
-        let dy = destination.0.y - min_y;
-        let dz = destination.0.z - min_z;
-
-        let mut count = 0i32;
-        for y in min_y..=max_y {
-            for z in min_z..=max_z {
-                for x in min_x..=max_x {
-                    let src_pos = BlockPos::new(x, y, z);
-                    let dst_pos = BlockPos::new(x + dx, y + dy, z + dz);
-                    let src_block = world.get_block(&src_pos);
-                    let dst_block = world.get_block(&dst_pos);
-
-                    if masked && src_block.is_air() {
-                        continue;
-                    }
-                    if src_block != dst_block {
-                        return Ok(None);
-                    }
-                    count = count.saturating_add(1);
-                }
-            }
-        }
-        return Ok(Some(count));
-    }
-    Ok(None)
-}
-
-fn execute_if_blocks_all_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if count_blocks_match(context, false)?.is_some() {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_if_blocks_masked_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if count_blocks_match(context, true)?.is_some() {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_unless_blocks_all_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if count_blocks_match(context, false)?.is_none() {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_unless_blocks_masked_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if count_blocks_match(context, true)?.is_none() {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn check_data_matches(
-    context: &CommandContext,
-    is_block: bool,
-    is_entity: bool,
-) -> Result<bool, CommandSyntaxError> {
-    let path = context.get_argument::<NbtPath>("path")?;
-    let tags = if is_block {
-        let pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
-        let world = context.source.world().clone();
-        let accessor = BlockDataAccessor::new(pos, world)?;
-        let data = accessor.get_data()?;
-        path.get(&NbtTag::Compound(data))?
-    } else if is_entity {
-        let entity = EntityArgumentType::get_entity(context, "target")?;
-        let accessor = EntityDataAccessor::new(entity);
-        let data = accessor.get_data()?;
-        path.get(&NbtTag::Compound(data))?
-    } else {
-        let id = context.get_argument::<Identifier>("id")?;
-        let server = context.server().clone();
-        let accessor = StorageDataAccessor::new(id.to_string(), server);
-        let data = accessor.get_data()?;
-        path.get(&NbtTag::Compound(data))?
-    };
-    Ok(!tags.is_empty())
-}
-
-fn execute_if_data_block_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if check_data_matches(context, true, false)? {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_if_data_entity_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if check_data_matches(context, false, true)? {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_if_data_storage_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if check_data_matches(context, false, false)? {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_unless_data_block_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if !check_data_matches(context, true, false)? {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_unless_data_entity_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if !check_data_matches(context, false, true)? {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_unless_data_storage_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if !check_data_matches(context, false, false)? {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
 fn check_stopwatch_matches(context: &CommandContext) -> Result<bool, CommandSyntaxError> {
     let id = context.get_argument::<Identifier>("id")?;
     let range = FloatRangeArgumentType::get(context, "range")?;
@@ -995,194 +748,103 @@ fn check_stopwatch_matches(context: &CommandContext) -> Result<bool, CommandSynt
     Ok(range.matches(elapsed))
 }
 
-fn execute_if_stopwatch_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if check_stopwatch_matches(context)? {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_unless_stopwatch_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    if !check_stopwatch_matches(context)? {
-        Ok(vec![context.source.clone()])
-    } else {
-        Ok(vec![])
-    }
-}
-
-fn execute_summon_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
+fn execute_summon_modifier(context: &CommandContext) -> RedirectModifierResult {
     let entity_type = ResourceArgument::get_summonable_entity_type(context, "entity")?;
-    let entity = from_type(
-        entity_type,
-        context.source.position,
-        context.source.world(),
-        Uuid::new_v4(),
-    );
-    context.source.world().spawn_entity(entity.clone());
-    let mut source = context.source.as_ref().clone();
-    source.entity = Some(entity);
-    Ok(vec![Arc::new(source)])
+    let entity = super::summon::create_entity(context, entity_type, context.source.position, None)?;
+    Ok(vec![Arc::new(
+        context.source.as_ref().clone().with_entity(entity),
+    )])
 }
 
-fn execute_on_owner_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let mut sources = Vec::new();
-    if let Some(ref entity) = context.source.entity {
-        let world = context.source.world();
-        if let Some(mob) = entity.get_mob() {
-            if let Some(owner_uuid) = mob.get_owner_uuid() {
-                if let Some(owner) = world.get_player_by_uuid(owner_uuid) {
-                    let mut source = context.source.as_ref().clone();
-                    let name = owner.get_name().get_text();
-                    let display_name = owner.get_display_name();
-                    source.entity = Some(owner);
-                    source.name = name;
-                    source.display_name = display_name;
-                    sources.push(Arc::new(source));
-                }
-            }
-        }
+/// Vanilla `TraceableEntity.getOwner`.
+fn traced_owner(entity: &dyn EntityBase) -> Option<Arc<dyn EntityBase>> {
+    let world = entity.get_entity().world.load();
+    if let Some(owner) = entity.get_projectile_owner() {
+        return owner.get(&world);
     }
-    Ok(sources)
-}
-
-fn execute_on_leasher_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let mut sources = Vec::new();
-    if let Some(ref entity) = context.source.entity {
-        if let Some(leasher) = entity.get_entity().get_leash_holder() {
-            let mut source = context.source.as_ref().clone();
-            let name = leasher.get_name().get_text();
-            let display_name = leasher.get_display_name();
-            source.entity = Some(leasher);
-            source.name = name;
-            source.display_name = display_name;
-            sources.push(Arc::new(source));
-        }
+    let any = entity.cast_any();
+    if let Some(fangs) = any.downcast_ref::<EvokerFangsEntity>() {
+        return fangs.owner.get(&world);
     }
-    Ok(sources)
-}
-
-fn execute_on_target_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let mut sources = Vec::new();
-    if let Some(ref entity) = context.source.entity {
-        if let Some(mob) = entity.get_mob() {
-            if let Some(target) = mob.get_mob_entity().get_target() {
-                let mut source = context.source.as_ref().clone();
-                let name = target.get_name().get_text();
-                let display_name = target.get_display_name();
-                source.entity = Some(target);
-                source.name = name;
-                source.display_name = display_name;
-                sources.push(Arc::new(source));
-            }
-        }
+    if let Some(cloud) = any.downcast_ref::<AreaEffectCloudEntity>() {
+        return cloud.owner.get(&world);
     }
-    Ok(sources)
-}
-
-fn execute_on_attacker_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let mut sources = Vec::new();
-    if let Some(ref entity) = context.source.entity {
-        if let Some(living) = entity.get_living_entity()
-            && let Some(attacker) = living.get_last_hurt_by_mob()
-        {
-            let mut source = context.source.as_ref().clone();
-            let name = attacker.get_name().get_text();
-            let display_name = attacker.get_display_name();
-            source.entity = Some(attacker);
-            source.name = name;
-            source.display_name = display_name;
-            sources.push(Arc::new(source));
-        }
+    if let Some(vex) = any.downcast_ref::<VexEntity>() {
+        return vex.get_owner();
     }
-    Ok(sources)
+    // Items; every other entity has no owner here.
+    entity.get_tnt_owner().or_else(|| entity.get_owner_entity())
 }
 
-fn execute_on_vehicle_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let mut sources = Vec::new();
-    if let Some(ref entity) = context.source.entity {
-        if let Some(vehicle) = entity.get_entity().get_vehicle() {
-            let mut source = context.source.as_ref().clone();
-            let name = vehicle.get_name().get_text();
-            let display_name = vehicle.get_display_name();
-            source.entity = Some(vehicle);
-            source.name = name;
-            source.display_name = display_name;
-            sources.push(Arc::new(source));
-        }
+/// Vanilla `OwnableEntity.getOwner`.
+fn tame_owner(entity: &dyn EntityBase) -> Option<Arc<dyn EntityBase>> {
+    if let Some(vex) = entity.cast_any().downcast_ref::<VexEntity>() {
+        return vex.get_owner();
     }
-    Ok(sources)
-}
-
-fn execute_on_controller_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let mut sources = Vec::new();
-    if let Some(ref entity) = context.source.entity {
-        if let Some(controller) = entity
-            .get_entity()
-            .passengers
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .first()
-            .cloned()
-        {
-            let mut source = context.source.as_ref().clone();
-            let name = controller.get_name().get_text();
-            let display_name = controller.get_display_name();
-            source.entity = Some(controller);
-            source.name = name;
-            source.display_name = display_name;
-            sources.push(Arc::new(source));
-        }
+    let uuid = entity.get_mob()?.get_owner_uuid()?;
+    let world = entity.get_entity().world.load();
+    if let Some(player) = world.get_player_by_uuid(uuid) {
+        return Some(player);
     }
-    Ok(sources)
+    world.get_entity_by_uuid(uuid)
 }
 
-fn execute_on_origin_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    execute_on_owner_modifier(context)
-}
-
-fn execute_on_passengers_modifier(
-    context: &CommandContext,
-) -> crate::command::node::RedirectModifierResult {
-    let mut sources = Vec::new();
-    if let Some(ref entity) = context.source.entity {
-        let passengers = entity
-            .get_entity()
-            .passengers
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
-        for passenger in passengers {
-            let mut source = context.source.as_ref().clone();
-            let name = passenger.get_name().get_text();
-            let display_name = passenger.get_display_name();
-            source.entity = Some(passenger);
-            source.name = name;
-            source.display_name = display_name;
-            sources.push(Arc::new(source));
-        }
+/// Vanilla `Targeting.getTarget`.
+fn target_of(entity: &dyn EntityBase) -> Option<Arc<dyn EntityBase>> {
+    if let Some(interaction) = entity.cast_any().downcast_ref::<InteractionEntity>() {
+        let player = interaction.get_target()?.player;
+        let world = entity.get_entity().world.load();
+        return world
+            .get_player_by_uuid(player)
+            .map(|player| player as Arc<dyn EntityBase>);
     }
-    Ok(sources)
+    entity.get_mob()?.get_mob_entity().get_target()
+}
+
+/// Vanilla `Attackable.getLastAttacker`.
+fn last_attacker(entity: &dyn EntityBase) -> Option<Arc<dyn EntityBase>> {
+    if let Some(interaction) = entity.cast_any().downcast_ref::<InteractionEntity>() {
+        let player = interaction.get_last_attacker()?.player;
+        let world = entity.get_entity().world.load();
+        return world
+            .get_player_by_uuid(player)
+            .map(|player| player as Arc<dyn EntityBase>);
+    }
+    entity.get_living_entity()?.get_last_hurt_by_mob()
+}
+
+/// Vanilla `expandOneToOneEntityRelation`.
+fn relation(related: fn(&dyn EntityBase) -> Option<Arc<dyn EntityBase>>) -> RedirectModifier {
+    RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
+        let source = &context.source;
+        Ok(source
+            .entity
+            .as_ref()
+            .and_then(|entity| related(entity.as_ref()))
+            .filter(|entity| !entity.get_entity().is_removed())
+            .map(|entity| Arc::new(source.as_ref().clone().with_entity(entity)))
+            .into_iter()
+            .collect())
+    }))
+}
+
+/// Vanilla `expandOneToManyEntityRelation` over the passengers.
+fn execute_on_passengers_modifier(context: &CommandContext) -> RedirectModifierResult {
+    let source = &context.source;
+    let Some(entity) = &source.entity else {
+        return Ok(vec![]);
+    };
+    let passengers = entity
+        .get_entity()
+        .passengers
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    Ok(passengers
+        .into_iter()
+        .filter(|passenger| !passenger.get_entity().is_removed())
+        .map(|passenger| Arc::new(source.as_ref().clone().with_entity(passenger)))
+        .collect())
 }
 
 #[allow(clippy::too_many_lines)]
@@ -1628,478 +1290,29 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
         ))
         .then(
             literal("on")
-                .then(literal("owner").fork(
-                    Redirection::Root,
-                    RedirectModifier::Custom(Arc::new(execute_on_owner_modifier)),
-                ))
+                .then(literal("owner").fork(Redirection::Root, relation(tame_owner)))
                 .then(literal("leasher").fork(
                     Redirection::Root,
-                    RedirectModifier::Custom(Arc::new(execute_on_leasher_modifier)),
+                    relation(|entity| entity.get_entity().get_leash_holder()),
                 ))
-                .then(literal("target").fork(
-                    Redirection::Root,
-                    RedirectModifier::Custom(Arc::new(execute_on_target_modifier)),
-                ))
-                .then(literal("attacker").fork(
-                    Redirection::Root,
-                    RedirectModifier::Custom(Arc::new(execute_on_attacker_modifier)),
-                ))
+                .then(literal("target").fork(Redirection::Root, relation(target_of)))
+                .then(literal("attacker").fork(Redirection::Root, relation(last_attacker)))
                 .then(literal("vehicle").fork(
                     Redirection::Root,
-                    RedirectModifier::Custom(Arc::new(execute_on_vehicle_modifier)),
+                    relation(|entity| entity.get_entity().get_vehicle()),
                 ))
                 .then(literal("controller").fork(
                     Redirection::Root,
-                    RedirectModifier::Custom(Arc::new(execute_on_controller_modifier)),
+                    relation(EntityBase::get_controlling_passenger),
                 ))
-                .then(literal("origin").fork(
-                    Redirection::Root,
-                    RedirectModifier::Custom(Arc::new(execute_on_origin_modifier)),
-                ))
+                .then(literal("origin").fork(Redirection::Root, relation(traced_owner)))
                 .then(literal("passengers").fork(
                     Redirection::Root,
                     RedirectModifier::Custom(Arc::new(execute_on_passengers_modifier)),
                 )),
         )
-        .then(
-            item_conditions(literal("if"), true)
-                .then(function_condition(true))
-                .then(
-                    literal("entity").then(
-                        argument("entities", EntityArgumentType::Entities)
-                            .fork(
-                                Redirection::Root,
-                                RedirectModifier::Custom(Arc::new(execute_if_entity_modifier)),
-                            )
-                            .executes(NumericConditionalExecutor {
-                                expected: true,
-                                count: count_entities,
-                            }),
-                    ),
-                )
-                .then(
-                    literal("block").then(
-                        argument("pos", BlockPosArgumentType).then(
-                            argument("block", BlockPredicateArgumentType)
-                                .fork(
-                                    Redirection::Root,
-                                    RedirectModifier::Custom(Arc::new(execute_if_block_modifier)),
-                                )
-                                .executes(ConditionalExecutor(execute_if_block_modifier)),
-                        ),
-                    ),
-                )
-                .then(
-                    literal("loaded").then(
-                        argument("pos", BlockPosArgumentType)
-                            .fork(
-                                Redirection::Root,
-                                RedirectModifier::Custom(Arc::new(execute_if_loaded_modifier)),
-                            )
-                            .executes(ConditionalExecutor(execute_if_loaded_modifier)),
-                    ),
-                )
-                .then(
-                    literal("dimension").then(
-                        argument("dimension", ResourceKeyArgument(DIMENSION_REGISTRY))
-                            .fork(
-                                Redirection::Root,
-                                RedirectModifier::Custom(Arc::new(execute_if_dimension_modifier)),
-                            )
-                            .executes(ConditionalExecutor(execute_if_dimension_modifier)),
-                    ),
-                )
-                .then(
-                    literal("biome").then(
-                        argument("pos", BlockPosArgumentType).then(
-                            argument("biome", ResourceOrTagArgument(BIOME_REGISTRY.clone()))
-                                .fork(
-                                    Redirection::Root,
-                                    RedirectModifier::Custom(Arc::new(execute_if_biome_modifier)),
-                                )
-                                .executes(ConditionalExecutor(execute_if_biome_modifier)),
-                        ),
-                    ),
-                )
-                .then(
-                    literal("blocks").then(
-                        argument("start", BlockPosArgumentType).then(
-                            argument("end", BlockPosArgumentType).then(
-                                argument("destination", BlockPosArgumentType)
-                                    .then(
-                                        literal("all")
-                                            .fork(
-                                                Redirection::Root,
-                                                RedirectModifier::Custom(Arc::new(
-                                                    execute_if_blocks_all_modifier,
-                                                )),
-                                            )
-                                            .executes(NumericConditionalExecutor {
-                                                expected: true,
-                                                count: |context: &CommandContext| {
-                                                    count_blocks_match(context, false)
-                                                },
-                                            }),
-                                    )
-                                    .then(
-                                        literal("masked")
-                                            .fork(
-                                                Redirection::Root,
-                                                RedirectModifier::Custom(Arc::new(
-                                                    execute_if_blocks_masked_modifier,
-                                                )),
-                                            )
-                                            .executes(NumericConditionalExecutor {
-                                                expected: true,
-                                                count: |context: &CommandContext| {
-                                                    count_blocks_match(context, true)
-                                                },
-                                            }),
-                                    ),
-                            ),
-                        ),
-                    ),
-                )
-                .then(
-                    literal("score").then(
-                        argument("target", ScoreHolderArgumentType::Single).then(
-                            argument("targetObjective", ObjectiveArgumentType)
-                                .then(literal("matches").then(add_conditional(
-                                    argument("range", IntRangeArgumentType),
-                                    execute_if_score_matches_modifier,
-                                )))
-                                .then(literal("=").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_if_score_eq_modifier,
-                                        ),
-                                    ),
-                                ))
-                                .then(literal("<").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_if_score_lt_modifier,
-                                        ),
-                                    ),
-                                ))
-                                .then(literal("<=").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_if_score_le_modifier,
-                                        ),
-                                    ),
-                                ))
-                                .then(literal(">").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_if_score_gt_modifier,
-                                        ),
-                                    ),
-                                ))
-                                .then(literal(">=").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_if_score_ge_modifier,
-                                        ),
-                                    ),
-                                )),
-                        ),
-                    ),
-                )
-                .then(
-                    literal("data")
-                        .then(
-                            literal("block").then(
-                                argument("pos", BlockPosArgumentType).then(
-                                    argument("path", NbtPathArgumentType)
-                                        .fork(
-                                            Redirection::Root,
-                                            RedirectModifier::Custom(Arc::new(
-                                                execute_if_data_block_modifier,
-                                            )),
-                                        )
-                                        .executes(ConditionalExecutor(
-                                            execute_if_data_block_modifier,
-                                        )),
-                                ),
-                            ),
-                        )
-                        .then(
-                            literal("entity").then(
-                                argument("target", EntityArgumentType::Entity).then(
-                                    argument("path", NbtPathArgumentType)
-                                        .fork(
-                                            Redirection::Root,
-                                            RedirectModifier::Custom(Arc::new(
-                                                execute_if_data_entity_modifier,
-                                            )),
-                                        )
-                                        .executes(ConditionalExecutor(
-                                            execute_if_data_entity_modifier,
-                                        )),
-                                ),
-                            ),
-                        )
-                        .then(
-                            literal("storage").then(
-                                argument("id", IdentifierArgumentType).then(
-                                    argument("path", NbtPathArgumentType)
-                                        .fork(
-                                            Redirection::Root,
-                                            RedirectModifier::Custom(Arc::new(
-                                                execute_if_data_storage_modifier,
-                                            )),
-                                        )
-                                        .executes(ConditionalExecutor(
-                                            execute_if_data_storage_modifier,
-                                        )),
-                                ),
-                            ),
-                        ),
-                )
-                .then(
-                    literal("stopwatch").then(
-                        argument("id", IdentifierArgumentType).then(
-                            argument("range", FloatRangeArgumentType)
-                                .fork(
-                                    Redirection::Root,
-                                    RedirectModifier::Custom(Arc::new(
-                                        execute_if_stopwatch_modifier,
-                                    )),
-                                )
-                                .executes(ConditionalExecutor(execute_if_stopwatch_modifier)),
-                        ),
-                    ),
-                ),
-        )
-        .then(
-            item_conditions(literal("unless"), false)
-                .then(function_condition(false))
-                .then(
-                    literal("entity").then(
-                        argument("entities", EntityArgumentType::Entities)
-                            .fork(
-                                Redirection::Root,
-                                RedirectModifier::Custom(Arc::new(execute_unless_entity_modifier)),
-                            )
-                            .executes(NumericConditionalExecutor {
-                                expected: false,
-                                count: count_entities,
-                            }),
-                    ),
-                )
-                .then(
-                    literal("block").then(
-                        argument("pos", BlockPosArgumentType).then(
-                            argument("block", BlockPredicateArgumentType)
-                                .fork(
-                                    Redirection::Root,
-                                    RedirectModifier::Custom(Arc::new(
-                                        execute_unless_block_modifier,
-                                    )),
-                                )
-                                .executes(ConditionalExecutor(execute_unless_block_modifier)),
-                        ),
-                    ),
-                )
-                .then(
-                    literal("loaded").then(
-                        argument("pos", BlockPosArgumentType)
-                            .fork(
-                                Redirection::Root,
-                                RedirectModifier::Custom(Arc::new(execute_unless_loaded_modifier)),
-                            )
-                            .executes(ConditionalExecutor(execute_unless_loaded_modifier)),
-                    ),
-                )
-                .then(
-                    literal("dimension").then(
-                        argument("dimension", ResourceKeyArgument(DIMENSION_REGISTRY))
-                            .fork(
-                                Redirection::Root,
-                                RedirectModifier::Custom(Arc::new(
-                                    execute_unless_dimension_modifier,
-                                )),
-                            )
-                            .executes(ConditionalExecutor(execute_unless_dimension_modifier)),
-                    ),
-                )
-                .then(
-                    literal("biome").then(
-                        argument("pos", BlockPosArgumentType).then(
-                            argument("biome", ResourceOrTagArgument(BIOME_REGISTRY.clone()))
-                                .fork(
-                                    Redirection::Root,
-                                    RedirectModifier::Custom(Arc::new(
-                                        execute_unless_biome_modifier,
-                                    )),
-                                )
-                                .executes(ConditionalExecutor(execute_unless_biome_modifier)),
-                        ),
-                    ),
-                )
-                .then(
-                    literal("blocks").then(
-                        argument("start", BlockPosArgumentType).then(
-                            argument("end", BlockPosArgumentType).then(
-                                argument("destination", BlockPosArgumentType)
-                                    .then(
-                                        literal("all")
-                                            .fork(
-                                                Redirection::Root,
-                                                RedirectModifier::Custom(Arc::new(
-                                                    execute_unless_blocks_all_modifier,
-                                                )),
-                                            )
-                                            .executes(NumericConditionalExecutor {
-                                                expected: false,
-                                                count: |context: &CommandContext| {
-                                                    count_blocks_match(context, false)
-                                                },
-                                            }),
-                                    )
-                                    .then(
-                                        literal("masked")
-                                            .fork(
-                                                Redirection::Root,
-                                                RedirectModifier::Custom(Arc::new(
-                                                    execute_unless_blocks_masked_modifier,
-                                                )),
-                                            )
-                                            .executes(NumericConditionalExecutor {
-                                                expected: false,
-                                                count: |context: &CommandContext| {
-                                                    count_blocks_match(context, true)
-                                                },
-                                            }),
-                                    ),
-                            ),
-                        ),
-                    ),
-                )
-                .then(
-                    literal("score").then(
-                        argument("target", ScoreHolderArgumentType::Single).then(
-                            argument("targetObjective", ObjectiveArgumentType)
-                                .then(literal("matches").then(add_conditional(
-                                    argument("range", IntRangeArgumentType),
-                                    execute_unless_score_matches_modifier,
-                                )))
-                                .then(literal("=").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_unless_score_eq_modifier,
-                                        ),
-                                    ),
-                                ))
-                                .then(literal("<").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_unless_score_lt_modifier,
-                                        ),
-                                    ),
-                                ))
-                                .then(literal("<=").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_unless_score_le_modifier,
-                                        ),
-                                    ),
-                                ))
-                                .then(literal(">").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_unless_score_gt_modifier,
-                                        ),
-                                    ),
-                                ))
-                                .then(literal(">=").then(
-                                    argument("source", ScoreHolderArgumentType::Single).then(
-                                        add_conditional(
-                                            argument("sourceObjective", ObjectiveArgumentType),
-                                            execute_unless_score_ge_modifier,
-                                        ),
-                                    ),
-                                )),
-                        ),
-                    ),
-                )
-                .then(
-                    literal("data")
-                        .then(
-                            literal("block").then(
-                                argument("pos", BlockPosArgumentType).then(
-                                    argument("path", NbtPathArgumentType)
-                                        .fork(
-                                            Redirection::Root,
-                                            RedirectModifier::Custom(Arc::new(
-                                                execute_unless_data_block_modifier,
-                                            )),
-                                        )
-                                        .executes(ConditionalExecutor(
-                                            execute_unless_data_block_modifier,
-                                        )),
-                                ),
-                            ),
-                        )
-                        .then(
-                            literal("entity").then(
-                                argument("target", EntityArgumentType::Entity).then(
-                                    argument("path", NbtPathArgumentType)
-                                        .fork(
-                                            Redirection::Root,
-                                            RedirectModifier::Custom(Arc::new(
-                                                execute_unless_data_entity_modifier,
-                                            )),
-                                        )
-                                        .executes(ConditionalExecutor(
-                                            execute_unless_data_entity_modifier,
-                                        )),
-                                ),
-                            ),
-                        )
-                        .then(
-                            literal("storage").then(
-                                argument("id", IdentifierArgumentType).then(
-                                    argument("path", NbtPathArgumentType)
-                                        .fork(
-                                            Redirection::Root,
-                                            RedirectModifier::Custom(Arc::new(
-                                                execute_unless_data_storage_modifier,
-                                            )),
-                                        )
-                                        .executes(ConditionalExecutor(
-                                            execute_unless_data_storage_modifier,
-                                        )),
-                                ),
-                            ),
-                        ),
-                )
-                .then(
-                    literal("stopwatch").then(
-                        argument("id", IdentifierArgumentType).then(
-                            argument("range", FloatRangeArgumentType)
-                                .fork(
-                                    Redirection::Root,
-                                    RedirectModifier::Custom(Arc::new(
-                                        execute_unless_stopwatch_modifier,
-                                    )),
-                                )
-                                .executes(ConditionalExecutor(execute_unless_stopwatch_modifier)),
-                        ),
-                    ),
-                ),
-        );
-
+        .then(add_conditionals(literal("if"), true))
+        .then(add_conditionals(literal("unless"), false));
     let execute_node_id = dispatcher.register(builder);
 
     set_redirects_to_execute(

@@ -1,10 +1,12 @@
 use crate::entity::projectile::owner::ProjectileOwner;
 use std::sync::{Arc, RwLock};
 
+use crate::item::potion::PotionContents;
 use crate::{
     entity::{Entity, EntityBase, projectile::ThrownItemEntity},
     server::Server,
 };
+use pumpkin_data::data_component_impl::{PotionContentsImpl, PotionDurationScaleImpl};
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
@@ -20,14 +22,12 @@ pub(crate) fn potion_splash_events(
     world: &crate::world::World,
     entity: &Entity,
     stack: &ItemStack,
-    color: i32,
 ) {
     use pumpkin_data::world::WorldEvent;
-    let instant = stack
-        .get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
-        .and_then(|contents| contents.potion_id)
-        .and_then(|id| u8::try_from(id).ok())
-        .and_then(pumpkin_data::potion::Potion::from_id)
+    let contents = stack.get_data_component::<PotionContentsImpl>();
+    let color = contents.map_or(PotionContents::BASE_COLOR, PotionContents::color);
+    let instant = contents
+        .and_then(PotionContents::base_potion)
         .is_some_and(|potion| {
             potion
                 .effects
@@ -88,17 +88,6 @@ impl SplashPotionEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         *write = item_stack;
     }
-
-    pub fn hurts_water_sensitive_entities(&self) -> bool {
-        let stack = self
-            .item_stack
-            .read()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        potion_has_tag(
-            &stack,
-            &pumpkin_data::tag::Potion::MINECRAFT_HURTS_WATER_SENSITIVE_ENTITIES,
-        )
-    }
 }
 
 /// Vanilla `PotionContents.is(PotionTags.REHYDRATES_AXOLOTLS)`.
@@ -109,14 +98,88 @@ fn rehydrates_axolotls(stack: &ItemStack) -> bool {
     )
 }
 
-fn potion_has_tag(stack: &ItemStack, tag: &'static pumpkin_data::tag::Tag) -> bool {
+pub(crate) fn potion_has_tag(stack: &ItemStack, tag: &'static pumpkin_data::tag::Tag) -> bool {
     let (names, ids) = (tag.values(), tag.ids());
     stack
-        .get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
-        .and_then(|contents| contents.potion_id)
-        .and_then(|id| u8::try_from(id).ok())
-        .and_then(pumpkin_data::potion::Potion::from_id)
+        .get_data_component::<PotionContentsImpl>()
+        .filter(|contents| contents.custom_effects.is_empty())
+        .and_then(PotionContents::base_potion)
         .is_some_and(|potion| names.contains(&potion.name) || ids.contains(&u16::from(potion.id)))
+}
+
+/// Vanilla `AbstractThrownPotion.affectEntitiesAround` without the axolotls: hurts those that
+/// water hurts and puts out those on fire, within 4 blocks. `false` when a plugin cancelled it.
+pub(crate) fn affect_entities_around(
+    world: &Arc<crate::world::World>,
+    potion: &dyn EntityBase,
+    stack: &ItemStack,
+    owner: Option<&dyn EntityBase>,
+) -> bool {
+    let hurts = potion_has_tag(
+        stack,
+        &pumpkin_data::tag::Potion::MINECRAFT_HURTS_WATER_SENSITIVE_ENTITIES,
+    );
+    let extinguishes = potion_has_tag(
+        stack,
+        &pumpkin_data::tag::Potion::MINECRAFT_EXTINGUISHES_ENTITIES,
+    );
+    if !hurts && !extinguishes {
+        return true;
+    }
+    let entity = potion.get_entity();
+    let potion_pos = entity.pos.load();
+    let around: Vec<Arc<dyn EntityBase>> = world
+        .get_all_at_box(&entity.bounding_box.load().expand(4.0, 2.0, 4.0))
+        .into_iter()
+        .filter(|other| {
+            other.get_living_entity().is_some()
+                && !other.is_spectator()
+                && (other.is_sensitive_to_water() || other.get_entity().is_on_fire())
+                && other
+                    .get_entity()
+                    .pos
+                    .load()
+                    .squared_distance_to_vec(&potion_pos)
+                    < 16.0
+        })
+        .collect();
+    if hurts {
+        let mut to_damage: Vec<Arc<dyn EntityBase>> = around
+            .iter()
+            .filter(|other| other.is_sensitive_to_water())
+            .cloned()
+            .collect();
+        // Paper `WaterBottleSplashEvent`: change who gets hurt, or cancel the splash
+        match world.entity_event(entity.entity_id, |potion| {
+            crate::plugin::api::events::entity::water_bottle_splash::WaterBottleSplashEvent {
+                potion,
+                to_damage: to_damage.clone(),
+                cancelled: false,
+            }
+        }) {
+            Some(event) if event.cancelled => return false,
+            Some(event) => to_damage = event.to_damage,
+            None => {}
+        }
+        for other in to_damage {
+            other.damage_with_context(
+                other.as_ref(),
+                1.0,
+                pumpkin_data::damage::DamageType::INDIRECT_MAGIC,
+                None,
+                Some(potion),
+                owner,
+            );
+        }
+    }
+    if extinguishes {
+        for other in around {
+            if other.get_entity().is_on_fire() && other.get_entity().is_alive() {
+                other.get_entity().extinguish();
+            }
+        }
+    }
+    true
 }
 
 /// Vanilla `AbstractThrownPotion.affectEntitiesAround`: a potion that rehydrates axolotls gives
@@ -296,179 +359,121 @@ impl EntityBase for SplashPotionEntity {
         let owner = self.thrown.owner.get(&world);
         extinguish_fire_if_water_potion(&world, &hit, &stack, owner.as_deref());
 
-        let effects = crate::item::potion::PotionContents::read_potion_effects(&stack);
-
-        // Calculate color: custom_color if present, else blend of effects, else default water color
-        let mut color = 0x385dc6; // default water-like color
-        if let Some(pc) =
-            stack.get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
-        {
-            if let Some(c) = pc.custom_color {
-                color = c;
-            } else if !effects.is_empty() {
-                let mut r_sum = 0.0;
-                let mut g_sum = 0.0;
-                let mut b_sum = 0.0;
-                let count = effects.len() as f32;
-                for (eff, _, _, _, _, _) in &effects {
-                    let c = eff.color;
-                    r_sum += ((c >> 16) & 0xFF) as f32;
-                    g_sum += ((c >> 8) & 0xFF) as f32;
-                    b_sum += (c & 0xFF) as f32;
-                }
-                let r = (r_sum / count) as i32;
-                let g = (g_sum / count) as i32;
-                let b = (b_sum / count) as i32;
-                color = (r << 16) | (g << 8) | b;
-            }
-        } else if !effects.is_empty() {
-            let mut r_sum = 0.0;
-            let mut g_sum = 0.0;
-            let mut b_sum = 0.0;
-            let count = effects.len() as f32;
-            for (eff, _, _, _, _, _) in &effects {
-                let c = eff.color;
-                r_sum += ((c >> 16) & 0xFF) as f32;
-                g_sum += ((c >> 8) & 0xFF) as f32;
-                b_sum += (c & 0xFF) as f32;
-            }
-            let r = (r_sum / count) as i32;
-            let g = (g_sum / count) as i32;
-            let b = (b_sum / count) as i32;
-            color = (r << 16) | (g << 8) | b;
+        if !affect_entities_around(&world, self, &stack, owner.as_deref()) {
+            return;
         }
-
-        potion_splash_events(&world, self.get_entity(), &stack, color);
-        let block_pos = BlockPos(Vector3::new(
-            hit_pos.x.floor() as i32,
-            hit_pos.y.floor() as i32,
-            hit_pos.z.floor() as i32,
-        ));
-
-        if self.hurts_water_sensitive_entities() {
-            let owner = self.thrown.owner.get(&world);
-            let potion_pos = self.get_entity().pos.load();
-            let search_box = self.get_entity().bounding_box.load().expand(4.0, 2.0, 4.0);
-            let mut to_damage: Vec<Arc<dyn EntityBase>> = world
-                .get_all_at_box(&search_box)
-                .into_iter()
-                .filter(|entity| {
-                    entity.get_living_entity().is_some()
-                        && entity.is_sensitive_to_water()
-                        && entity
-                            .get_entity()
-                            .pos
-                            .load()
-                            .squared_distance_to_vec(&potion_pos)
-                            < 16.0
-                })
-                .collect();
-            // Paper `WaterBottleSplashEvent`: change who gets hurt, or cancel the splash
-            match world.entity_event(self.get_entity().entity_id, |potion| {
-                crate::plugin::api::events::entity::water_bottle_splash::WaterBottleSplashEvent {
-                    potion,
-                    to_damage: to_damage.clone(),
-                    cancelled: false,
-                }
-            }) {
-                Some(event) if event.cancelled => return,
-                Some(event) => to_damage = event.to_damage,
-                None => {}
-            }
-            for entity in to_damage {
-                {
-                    entity.damage_with_context(
-                        entity.as_ref(),
-                        1.0,
-                        pumpkin_data::damage::DamageType::INDIRECT_MAGIC,
-                        None,
-                        Some(self),
-                        owner.as_deref(),
-                    );
-                }
-            }
-        }
-
-        // If no effects, just splash (like water bottles)
+        let effects = PotionContents::read_potion_effects(&stack);
         let potion_bounds = self.get_entity().bounding_box.load();
         if effects.is_empty() {
             rehydrate_axolotls_around(&world, &potion_bounds, &stack, &[]);
+            potion_splash_events(&world, self.get_entity(), &stack);
             return;
         }
 
-        let radius = 4.0f64;
-        let min = Vector3::new(hit_pos.x - radius, hit_pos.y - radius, hit_pos.z - radius);
-        let max = Vector3::new(hit_pos.x + radius, hit_pos.y + radius, hit_pos.z + radius);
-        let aabb = BoundingBox::new(min, max);
-
-        // Gather entity and player candidates
-        let mut candidates = world.get_entities_at_box(&aabb);
-        let players = world.get_players_at_box(&aabb);
-        for p in players {
-            candidates.push(p as Arc<dyn EntityBase>);
-        }
-
-        let mut affected: Vec<(Arc<dyn EntityBase>, f32)> = Vec::new();
-        for cand in candidates {
-            if cand.get_living_entity().is_some() {
-                let pos = cand.get_entity().pos.load();
-                let dx = pos.x - hit_pos.x;
-                let dy = pos.y - hit_pos.y;
-                let dz = pos.z - hit_pos.z;
-                let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-                if dist <= radius {
-                    let scale = (1.0f32 - (dist as f32 / radius as f32)).max(0.0);
-                    affected.push((cand, scale));
-                }
-            }
-        }
+        // Vanilla `ThrownSplashPotion.onHitAsPotion`: the distance between the boxes counts.
+        let duration_scale = stack
+            .get_data_component::<PotionDurationScaleImpl>()
+            .map_or(1.0, |component| component.scale);
+        let hit_bounds = potion_bounds.shift(hit_pos - self.get_entity().pos.load());
+        let margin = super::compute_margin(self.get_entity());
+        let mut affected: Vec<(Arc<dyn EntityBase>, f64)> = world
+            .get_all_at_box(&hit_bounds.expand(4.0, 2.0, 4.0))
+            .into_iter()
+            .filter(|other| !other.is_spectator() && PotionContents::affects(other.as_ref()))
+            .filter_map(|other| {
+                let bounds = other
+                    .get_entity()
+                    .bounding_box
+                    .load()
+                    .expand(margin, margin, margin);
+                let distance_squared = box_distance_squared(&hit_bounds, &bounds);
+                (distance_squared < 16.0).then(|| (other, 1.0 - distance_squared.sqrt() / 4.0))
+            })
+            .collect();
 
         let mut removed_by_plugin: Vec<i32> = Vec::new();
-        let affected_ids: Vec<i32> = affected
-            .iter()
-            .map(|(c, _)| c.get_entity().entity_id)
-            .collect();
         if let Some(server) = world.server.upgrade() {
             let mut event =
                 crate::plugin::api::events::entity::potion_splash::PotionSplashEvent::new(
                     self.get_entity().entity_id,
-                    block_pos,
+                    BlockPos::floored_v(hit_pos),
                     stack.item.registry_key.to_string(),
-                    affected_ids,
+                    affected
+                        .iter()
+                        .map(|(other, _)| other.get_entity().entity_id)
+                        .collect(),
                 );
             server.plugin_manager.fire_blocking(&server, &mut event);
             if event.cancelled {
+                potion_splash_events(&world, self.get_entity(), &stack);
                 return;
             }
-            removed_by_plugin = affected
-                .iter()
-                .map(|(c, _)| c.get_entity().entity_id)
-                .filter(|id| !event.affected_entities.contains(id))
-                .collect();
-            affected.retain(|(c, _)| event.affected_entities.contains(&c.get_entity().entity_id));
+            affected.retain(|(other, _)| {
+                let id = other.get_entity().entity_id;
+                let kept = event.affected_entities.contains(&id);
+                if !kept {
+                    removed_by_plugin.push(id);
+                }
+                kept
+            });
         }
         // Only a splash that no plugin cancelled rehydrates, and not the entities a plugin took
-        // out of it (a water potion with a custom effect goes through the event above).
+        // out of it.
         rehydrate_axolotls_around(&world, &potion_bounds, &stack, &removed_by_plugin);
 
-        let owner = self.thrown.owner.get(&world);
-        let effect_source: &dyn crate::entity::EntityBase = owner.as_deref().unwrap_or(self);
-        for (cand, scale) in affected {
-            if let Some(living) = cand.get_living_entity() {
-                crate::item::potion::PotionContents::apply_effects_to(
-                    living,
-                    effects.clone(),
-                    scale,
-                    crate::item::potion::PotionApplicationSource::Normal,
-                    Some(crate::entity::living::EffectSource {
-                        direct: self,
-                        owner: owner.as_deref(),
-                    }),
-                    Some(effect_source),
-                );
+        let effect_source: &dyn EntityBase = owner.as_deref().unwrap_or(self);
+        for (other, scale) in affected {
+            let Some(living) = other.get_living_entity() else {
+                continue;
+            };
+            for &(effect_type, duration, amplifier, ambient, show_particles, _) in &effects {
+                if effect_type.instantaneous {
+                    living.apply_instantaneous_effect(
+                        effect_type,
+                        amplifier,
+                        scale,
+                        crate::entity::living::EffectSource {
+                            direct: self,
+                            owner: owner.as_deref(),
+                        },
+                    );
+                    continue;
+                }
+                let duration = if duration == -1 || duration == 0 {
+                    duration
+                } else {
+                    (scale * f64::from(duration) * f64::from(duration_scale) + 0.5) as i32
+                };
+                // `endsWithin(20)`
+                if duration == -1 || duration > 20 {
+                    living.add_effect_with_source(
+                        pumpkin_data::potion::Effect {
+                            effect_type,
+                            duration,
+                            amplifier,
+                            ambient,
+                            show_particles,
+                            show_icon: show_particles,
+                            blend: false,
+                        },
+                        Some(effect_source),
+                    );
+                }
             }
         }
+        potion_splash_events(&world, self.get_entity(), &stack);
     }
+}
+
+/// Vanilla `AABB.distanceToSqr(AABB)`: the gap between two boxes.
+fn box_distance_squared(a: &BoundingBox, b: &BoundingBox) -> f64 {
+    let gap = |a_min: f64, a_max: f64, b_min: f64, b_max: f64| {
+        (a_min - b_max).max(b_min - a_max).max(0.0)
+    };
+    let x = gap(a.min.x, a.max.x, b.min.x, b.max.x);
+    let y = gap(a.min.y, a.max.y, b.min.y, b.max.y);
+    let z = gap(a.min.z, a.max.z, b.min.z, b.max.z);
+    x * x + y * y + z * z
 }
 
 #[cfg(test)]

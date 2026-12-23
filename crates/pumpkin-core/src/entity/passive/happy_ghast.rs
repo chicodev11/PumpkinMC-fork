@@ -713,7 +713,7 @@ impl Mob for HappyGhastEntity {
                     600
                 };
             if entity.tick_count.load(Ordering::Relaxed) % interval == 0 {
-                living.heal(1.0);
+                living.heal_naturally(1.0);
             }
         }
     }

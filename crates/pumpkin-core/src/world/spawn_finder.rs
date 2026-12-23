@@ -108,7 +108,7 @@ fn bottom_center(pos: BlockPos) -> Vector3<f64> {
 
 /// Vanilla `fixupSpawnHeight`: up out of anything solid or wet, then down onto the ground.
 fn fixup_spawn_height(world: &World, suggestion: BlockPos) -> Vector3<f64> {
-    let top = world.dimension.min_y + world.dimension.height;
+    let top = world.dimension.min_y + world.dimension.height - 1;
     let bottom = world.dimension.min_y;
     let mut pos = suggestion;
     while !no_collision_no_liquid(world, pos) && pos.0.y < top {

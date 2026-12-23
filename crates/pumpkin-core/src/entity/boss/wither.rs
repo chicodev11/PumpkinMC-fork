@@ -448,7 +448,7 @@ impl WitherEntity {
 
             self.set_invulnerable_ticks(new_count);
             if tick_count % 10 == 0 {
-                self.mob_entity.living_entity.heal(10.0);
+                self.mob_entity.living_entity.heal_naturally(10.0);
             }
         } else {
             let living = &self.mob_entity.living_entity;
@@ -579,7 +579,7 @@ impl WitherEntity {
             }
 
             if tick_count % 20 == 0 {
-                living.heal(1.0);
+                living.heal_naturally(1.0);
             }
             let max_health = living.get_max_health();
             let health = living.health.load();

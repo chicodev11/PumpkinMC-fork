@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use crate::entity::EntityBase;
 use crate::{
     block::{
         BlockBehaviour, CanPlaceAtArgs, GetComparatorOutputArgs, GetStateForNeighborUpdateArgs,
@@ -49,7 +50,11 @@ impl CakeBlock {
             1,
         );
         player.hunger_manager.eat(player, 2, 0.4);
-        world.emit_game_event(GameEvent::Eat.name(), location.to_centered_f64());
+        world.emit_game_event_by(
+            Some(player as &dyn EntityBase),
+            GameEvent::Eat.name(),
+            location.to_centered_f64(),
+        );
 
         let mut properties = CakeLikeProperties::from_state_id(state_id);
         if properties.bites < 6 {
@@ -65,7 +70,11 @@ impl CakeBlock {
                 Block::AIR.default_state.id,
                 BlockFlags::NOTIFY_ALL,
             );
-            world.emit_game_event(GameEvent::BlockDestroy.name(), location.to_centered_f64());
+            world.emit_game_event_by(
+                Some(player as &dyn EntityBase),
+                GameEvent::BlockDestroy.name(),
+                location.to_centered_f64(),
+            );
         }
         BlockActionResult::Success
     }
@@ -96,7 +105,8 @@ impl BlockBehaviour for CakeBlock {
                     candle_cake.default_state.id,
                     BlockFlags::NOTIFY_ALL,
                 );
-                args.world.emit_game_event(
+                args.world.emit_game_event_by(
+                    Some(args.player.as_ref() as &dyn EntityBase),
                     GameEvent::BlockChange.name(),
                     args.position.to_centered_f64(),
                 );

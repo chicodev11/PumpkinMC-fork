@@ -2,13 +2,17 @@ use crate::entity::projectile::owner::ProjectileOwner;
 use std::sync::atomic::Ordering;
 
 use pumpkin_data::damage::DamageType;
-use pumpkin_util::math::vector3::Vector3;
+use pumpkin_util::math::{position::BlockPos, vector3::Vector3};
+use pumpkin_world::clip::ClipBlock;
 
 use crate::{
     entity::{
         Entity, EntityBase,
         living::LivingEntity,
-        projectile::{ProjectileHit, ThrownItemEntity},
+        projectile::{
+            ProjectileHit, ThrownItemEntity, get_hit_result_on_move_vector,
+            hit_target_or_deflect_self, update_rotation,
+        },
     },
     server::Server,
 };
@@ -57,12 +61,42 @@ impl EntityBase for LlamaSpitEntity {
         Some(&self.thrown.owner)
     }
 
+    /// Vanilla `LlamaSpit.tick`: it flies on through what it hits, only a block stops it.
     fn tick(&self, caller: &dyn EntityBase, server: &Server) {
-        if self.get_entity().touching_water.load(Ordering::Relaxed) {
-            self.get_entity().remove();
+        const AIR_DRAG: f64 = 0.99f32 as f64;
+        let entity = self.get_entity();
+        self.thrown.owner.tick(entity);
+        entity.tick(caller, server);
+        if entity.is_removed() {
             return;
         }
-        self.thrown.process_tick(caller, server);
+        let world = entity.world.load();
+        let movement = entity.velocity.load();
+        let hit = get_hit_result_on_move_vector(
+            caller,
+            |other| self.thrown.can_hit_entity(&world, other),
+            ClipBlock::Collider,
+        );
+        if let Some(hit) = hit {
+            hit_target_or_deflect_self(caller, hit, server);
+        }
+        update_rotation(entity, false);
+        let bounding_box = entity.bounding_box.load();
+        let touches_air =
+            BlockPos::iterate(bounding_box.min_block_pos(), bounding_box.max_block_pos())
+                .any(|pos| world.get_block_state(&pos).is_air());
+        if !touches_air || entity.touching_water.load(Ordering::Relaxed) {
+            entity.remove();
+        }
+        if entity.is_removed() {
+            return;
+        }
+        let mut velocity = movement * AIR_DRAG;
+        if !entity.has_no_gravity() {
+            velocity.y -= LLAMA_SPIT_GRAVITY;
+        }
+        entity.velocity.store(velocity);
+        entity.set_pos(entity.pos.load() + movement);
     }
 
     fn get_entity(&self) -> &Entity {
@@ -78,6 +112,9 @@ impl EntityBase for LlamaSpitEntity {
     }
 
     fn on_hit(&self, hit: ProjectileHit) {
+        if matches!(hit, ProjectileHit::Block { .. }) {
+            self.get_entity().remove();
+        }
         if let ProjectileHit::Entity {
             ref entity,
             hit_pos,

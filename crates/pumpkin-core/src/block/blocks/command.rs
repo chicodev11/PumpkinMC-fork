@@ -2,7 +2,7 @@ use crate::block::PlayerPlacedArgs;
 use std::sync::{Arc, atomic::Ordering};
 
 use super::redstone::block_receives_redstone_power;
-use crate::block::entities::{BlockEntity, command_block::CommandBlockEntity};
+use crate::block::entities::command_block::CommandBlockEntity;
 use crate::command::CommandSender;
 use crate::entity::EntityBase;
 use crate::{
@@ -104,8 +104,13 @@ impl CommandBlock {
         ) {
             return;
         }
+        Self::schedule(world, command_block, pos);
+    }
+
+    /// Vanilla `CommandBlockEntity.scheduleTick`
+    pub(crate) fn schedule(world: &World, command_block: &CommandBlockEntity, pos: &BlockPos) {
         Self::mark_condition_met(world, command_block, pos);
-        world.schedule_block_tick(block, *pos, 1, TickPriority::Normal);
+        world.schedule_block_tick(world.get_block(pos), *pos, 1, TickPriority::Normal);
     }
 
     /// Mirrors vanilla CommandBlock.setPoweredAndUpdate: only a power edge mutates

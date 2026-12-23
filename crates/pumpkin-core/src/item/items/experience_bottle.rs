@@ -49,7 +49,7 @@ impl ItemBehaviour for ExperienceBottleItem {
 
         bottle
             .thrown
-            .set_velocity_from(pitch, yaw, ROLL, POWER, DIVERGENCE);
+            .shoot_from_rotation(player.get_entity(), pitch, yaw, ROLL, POWER, DIVERGENCE);
         let projectile: Arc<dyn crate::entity::EntityBase> = Arc::new(bottle);
         // Paper `PlayerLaunchProjectileEvent`
         let Some(consume) = player.launch_projectile_event(&stack, &projectile) else {

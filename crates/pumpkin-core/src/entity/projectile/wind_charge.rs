@@ -139,6 +139,14 @@ impl EntityBase for WindChargeEntity {
         Some(&self.thrown_item_entity.owner)
     }
 
+    fn write_custom_nbt(&self, nbt: &mut pumpkin_nbt::compound::NbtCompound) {
+        self.thrown_item_entity.write_nbt(nbt);
+    }
+
+    fn read_custom_nbt(&self, nbt: &pumpkin_nbt::compound::NbtCompound) {
+        self.thrown_item_entity.read_nbt(nbt);
+    }
+
     fn on_deflection(&self, by_attack: bool) {
         self.thrown_item_entity.on_deflection(by_attack);
     }
@@ -192,6 +200,11 @@ impl EntityBase for WindChargeEntity {
                     .owner
                     .get(&world)
                     .filter(|owner| owner.get_living_entity().is_some());
+                if let Some(living_owner) =
+                    owner.as_ref().and_then(|owner| owner.get_living_entity())
+                {
+                    living_owner.set_last_hurt_mob(entity.get_entity());
+                }
                 let hurt = entity.damage_with_context(
                     entity.as_ref(),
                     1.0,

@@ -1,5 +1,6 @@
 use std::any::Any;
 
+use crate::entity::EntityBase;
 use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use pumpkin_data::data_component_impl::{CustomDataImpl, InstrumentImpl};
@@ -74,7 +75,11 @@ impl ItemBehaviour for GoatHornItem {
             volume,
             1.0,
         );
-        world.emit_game_event(GameEvent::InstrumentPlay.name(), pos);
+        world.emit_game_event_by(
+            Some(player as &dyn EntityBase),
+            GameEvent::InstrumentPlay.name(),
+            pos,
+        );
         if duration > 0 {
             player.start_cooldown(cooldown_group, duration);
         }

@@ -51,7 +51,7 @@ struct ListExecutor;
 impl CommandExecutor for ListExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let world = context.source.world();
-        let dimension = world.dimension.minecraft_name.to_string();
+        let dimension = context.server().world_key(world);
         let transmitters = world
             .waypoints
             .lock()

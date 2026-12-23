@@ -113,10 +113,7 @@ impl Behavior for ChargeAttack {
         let Some(target) = tick.state.get(types::ATTACK_TARGET).cloned() else {
             return false;
         };
-        if target
-            .get_mob()
-            .is_some_and(crate::entity::mob::Mob::is_tamed)
-        {
+        if tick.mob.is_tamed() {
             return false;
         }
         let pos = tick.mob.get_entity().pos.load();

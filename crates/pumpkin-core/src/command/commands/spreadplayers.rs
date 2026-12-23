@@ -226,24 +226,43 @@ async fn spread_positions(
     Ok(())
 }
 
-/// Returns the average distance from each pile to its closest neighbor.
-fn average_min_distance(piles: &[Pile]) -> f64 {
-    if piles.len() < 2 {
-        return 0.0;
-    }
-    let mut total = 0.0;
-    for pile in piles {
-        let mut closest = f64::MAX;
-        for other in piles {
-            if !std::ptr::eq(pile, other) {
-                closest = closest.min(pile.distance(other));
-            }
-        }
-        total += closest;
-    }
-    #[expect(clippy::cast_precision_loss)]
-    let count = piles.len() as f64;
-    total / count
+/// The distance from a pile to its closest neighbour.
+fn closest_distance(piles: &[Pile], index: usize) -> f64 {
+    piles
+        .iter()
+        .enumerate()
+        .filter(|&(other, _)| other != index)
+        .map(|(_, other)| piles[index].distance(other))
+        .fold(f64::MAX, f64::min)
+}
+
+/// Which pile every target goes to: its own one, or its team's (vanilla
+/// `setPlayerPositions`; everything but players counts as teamless).
+fn assign_piles(teams: Option<Vec<Option<String>>>, targets: usize) -> Vec<usize> {
+    let Some(teams) = teams else {
+        return (0..targets).collect();
+    };
+    let mut seen: Vec<Option<String>> = Vec::new();
+    teams
+        .into_iter()
+        .map(|team| {
+            seen.iter()
+                .position(|other| *other == team)
+                .unwrap_or_else(|| {
+                    seen.push(team);
+                    seen.len() - 1
+                })
+        })
+        .collect()
+}
+
+/// Java's `%.2f`.
+fn two_decimals(value: f64) -> TextComponent {
+    TextComponent::text(if value.is_infinite() {
+        "Infinity".to_string()
+    } else {
+        format!("{value:.2}")
+    })
 }
 
 struct SpreadPlayersExecutor {
@@ -251,6 +270,7 @@ struct SpreadPlayersExecutor {
 }
 
 impl CommandExecutor for SpreadPlayersExecutor {
+    #[expect(clippy::too_many_lines)]
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let center = Vec2ArgumentType::get_vector2(context, ARG_CENTER)?;
         let spread_distance = f64::from(FloatArgumentType::get(context, ARG_SPREAD_DISTANCE)?);
@@ -283,7 +303,19 @@ impl CommandExecutor for SpreadPlayersExecutor {
             min_y + world.dimension.height
         };
 
-        let pile_count = if respect_teams { 1 } else { targets.len() };
+        let assigned = assign_piles(
+            respect_teams.then(|| {
+                targets
+                    .iter()
+                    .map(|target| target.get_player().and_then(|_| target.get_team_name()))
+                    .collect()
+            }),
+            targets.len(),
+        );
+        let pile_count = assigned.iter().max().map_or(0, |last| last + 1);
+        // Vanilla prints the center's floats as they are.
+        let center_text = [center_x, center_z].map(|value| format!("{:?}", value as f32));
+        let [center_x_text, center_z_text] = center_text.clone();
         let error_type = if respect_teams {
             &FAILED_TEAMS_ERROR_TYPE
         } else {
@@ -292,9 +324,9 @@ impl CommandExecutor for SpreadPlayersExecutor {
         let spread_failure = move |min_distance: f64| {
             error_type.create_without_context(
                 TextComponent::text(pile_count.to_string()),
-                TextComponent::text(format!("{center_x:.2}")),
-                TextComponent::text(format!("{center_z:.2}")),
-                TextComponent::text(format!("{min_distance:.2}")),
+                TextComponent::text(center_text[0].clone()),
+                TextComponent::text(center_text[1].clone()),
+                two_decimals(min_distance),
             )
         };
         // A safe ground block must be strictly below max_height.
@@ -318,8 +350,9 @@ impl CommandExecutor for SpreadPlayersExecutor {
                 return;
             }
 
-            for (index, target) in targets.iter().enumerate() {
-                let pile = piles[index % pile_count];
+            let mut distance = 0.0;
+            for (target, &index) in targets.iter().zip(&assigned) {
+                let pile = piles[index];
                 let (y, _) = pile.read_column(&world, max_height).await;
                 target.teleport(
                     Vector3::new(pile.x.floor() + 0.5, f64::from(y), pile.z.floor() + 0.5),
@@ -327,9 +360,15 @@ impl CommandExecutor for SpreadPlayersExecutor {
                     None,
                     world.clone(),
                 );
+                distance += closest_distance(&piles, index);
             }
 
-            let average_distance = average_min_distance(&piles);
+            #[expect(clippy::cast_precision_loss)]
+            let average_distance = if targets.len() < 2 {
+                0.0
+            } else {
+                distance / targets.len() as f64
+            };
 
             let success_key = if respect_teams {
                 translation::java::COMMANDS_SPREADPLAYERS_SUCCESS_TEAMS
@@ -343,9 +382,9 @@ impl CommandExecutor for SpreadPlayersExecutor {
                     success_key,
                     [
                         TextComponent::text(pile_count.to_string()),
-                        TextComponent::text(format!("{center_x:.2}")),
-                        TextComponent::text(format!("{center_z:.2}")),
-                        TextComponent::text(format!("{average_distance:.2}")),
+                        TextComponent::text(center_x_text.clone()),
+                        TextComponent::text(center_z_text.clone()),
+                        two_decimals(average_distance),
                     ],
                 ),
                 true,

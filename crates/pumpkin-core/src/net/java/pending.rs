@@ -56,6 +56,7 @@ const BRAND_CHANNEL_PREFIX: &str = "minecraft:brand";
 /// without closing would otherwise hold its descriptor for the lifetime of the
 /// server. The timer covers silence rather than the whole handshake: it is reset
 /// on every packet, so a slow but progressing login is never cut off.
+const SLOW_LOGIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 const HANDSHAKE_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 pub struct PendingConnection {
@@ -375,8 +376,7 @@ impl PendingConnection {
                 .await;
             }
             ConnectionState::Config => {
-                self.send_packet_now(&CConfigDisconnect::new(&reason.get_text()))
-                    .await;
+                self.send_packet_now(&CConfigDisconnect::new(&reason)).await;
             }
             ConnectionState::Play => {
                 self.send_packet_now(&CPlayDisconnect::new(&reason)).await;
@@ -433,7 +433,28 @@ impl PendingConnection {
             return PacketHandlerResult::Stop;
         }
 
-        while let Some(packet) = self.get_packet().await {
+        let mut login_deadline = None;
+        loop {
+            // Vanilla `ServerLoginPacketListenerImpl.tick`: a login may take 600 ticks.
+            let packet = if self.connection_state.load() == ConnectionState::Login {
+                let deadline = *login_deadline
+                    .get_or_insert_with(|| tokio::time::Instant::now() + SLOW_LOGIN_TIMEOUT);
+                let Ok(packet) = tokio::time::timeout_at(deadline, self.get_packet()).await else {
+                    self.kick(TextComponent::translate_cross(
+                        pumpkin_data::translation::java::MULTIPLAYER_DISCONNECT_SLOW_LOGIN,
+                        pumpkin_data::translation::java::MULTIPLAYER_DISCONNECT_SLOW_LOGIN,
+                        [],
+                    ))
+                    .await;
+                    break;
+                };
+                packet
+            } else {
+                self.get_packet().await
+            };
+            let Some(packet) = packet else {
+                break;
+            };
             if !self.packet_limiter.check_packet() {
                 warn!(
                     "Pending client {} exceeded packet rate limit (rate: {}/s)",
@@ -686,7 +707,13 @@ impl PendingConnection {
                 };
                 let config = self.config.clone().unwrap_or_default();
                 self.connection_state.store(ConnectionState::Play);
-                let mut reason = can_not_join(&profile, &self.address, server).await;
+                if server.get_player_by_uuid(profile.id).is_some() {
+                    self.kick(super::login::encryption_response::duplicate_login_message())
+                        .await;
+                    return Ok(Some(PacketHandlerResult::Stop));
+                }
+                let mut reason =
+                    can_not_join(&profile, &self.address, server, server.max_players()).await;
                 // Paper `PlayerConnectionValidateLoginEvent`
                 if let Some(event) = self
                     .connection_event(server, |name, uuid| {
@@ -810,38 +837,20 @@ impl PendingConnection {
         let resource_config = &server.advanced_config.resource_pack.java;
         if resource_config.enabled {
             use pumpkin_protocol::java::server::config::ResourcePackResponseResult;
+            // Vanilla `handleResourcePackResponse`: only a declined required pack disconnects;
+            // every other final answer goes on (the client itself leaves when a required pack
+            // did not load).
             match packet.response_result() {
-                ResourcePackResponseResult::Downloaded
-                | ResourcePackResponseResult::DownloadSuccess
-                | ResourcePackResponseResult::Discarded
-                | ResourcePackResponseResult::Unknown(_) => {
-                    self.start_known_packs(server).await;
+                ResourcePackResponseResult::Accepted | ResourcePackResponseResult::Downloaded => {}
+                ResourcePackResponseResult::Declined if resource_config.force => {
+                    self.kick(TextComponent::translate_cross(
+                        pumpkin_data::translation::java::MULTIPLAYER_REQUIREDTEXTUREPROMPT_DISCONNECT,
+                        pumpkin_data::translation::java::MULTIPLAYER_REQUIREDTEXTUREPROMPT_DISCONNECT,
+                        [],
+                    ))
+                    .await;
                 }
-                ResourcePackResponseResult::Accepted => {}
-                ResourcePackResponseResult::Declined => {
-                    if resource_config.force {
-                        self.kick(TextComponent::text("Required resource pack was declined"))
-                            .await;
-                    } else {
-                        self.start_known_packs(server).await;
-                    }
-                }
-                ResourcePackResponseResult::DownloadFail => {
-                    if resource_config.force {
-                        self.kick(TextComponent::text("Failed to download resource pack"))
-                            .await;
-                    } else {
-                        self.start_known_packs(server).await;
-                    }
-                }
-                ResourcePackResponseResult::InvalidUrl => {
-                    self.kick(TextComponent::text("Invalid resource pack URL"))
-                        .await;
-                }
-                ResourcePackResponseResult::ReloadFailed => {
-                    self.kick(TextComponent::text("Failed to reload resource pack"))
-                        .await;
-                }
+                _ => self.start_known_packs(server).await,
             }
         }
     }

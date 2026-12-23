@@ -301,7 +301,7 @@ pub fn force_schedule_vibration<U: VibrationUser + ?Sized>(
 }
 
 /// Vanilla `Listener.scheduleVibration` / `VibrationSelector.addCandidate`: the closest
-/// vibration of the tick wins.
+/// vibration of the tick wins, then the one with the higher frequency.
 fn schedule_vibration<U: VibrationUser + ?Sized>(
     user: &U,
     world: &World,
@@ -316,11 +316,16 @@ fn schedule_vibration<U: VibrationUser + ?Sized>(
         .vibration_data()
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if data
-        .candidate
-        .as_ref()
-        .is_none_or(|(previous, tick)| *tick == time && distance < previous.distance)
-    {
+    if data.candidate.as_ref().is_none_or(|(previous, tick)| {
+        *tick == time
+            && match distance.total_cmp(&previous.distance) {
+                std::cmp::Ordering::Less => true,
+                std::cmp::Ordering::Equal => {
+                    game_event_frequency(event) > game_event_frequency(previous.event)
+                }
+                std::cmp::Ordering::Greater => false,
+            }
+    }) {
         data.candidate = Some((
             VibrationInfo {
                 event,
@@ -437,13 +442,18 @@ pub fn tick<U: VibrationUser + ?Sized>(user: &U) {
                     })
                 })
             };
+            // Vanilla `distanceBetweenInBlocks`: from block to block.
+            let origin = BlockPos::floored_v(event.pos);
+            let destination = BlockPos::floored_v(user.vibration_position());
+            #[expect(clippy::cast_possible_truncation, reason = "vanilla returns a float")]
+            let distance = (origin.0 - destination.0).to_f64().length() as f32;
             user.on_receive_vibration(
                 &world,
-                BlockPos::floored_v(event.pos),
+                origin,
                 event.event,
                 event.source_entity.or_else(|| find(event.source)),
                 find(event.projectile_owner),
-                event.distance,
+                distance,
             );
         }
     }

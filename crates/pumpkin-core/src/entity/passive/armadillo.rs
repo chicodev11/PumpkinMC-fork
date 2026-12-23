@@ -267,10 +267,7 @@ impl ArmadilloEntity {
             }
         }
         world.play_sound(Sound::EntityArmadilloBrush, SoundCategory::Neutral, &pos);
-        world.emit_game_event(
-            pumpkin_data::game_event::GameEvent::EntityInteract.name(),
-            pos,
-        );
+        world.emit_entity_game_event(entity, GameEvent::EntityInteract);
         true
     }
 
@@ -327,7 +324,7 @@ impl ArmadilloEntity {
                 for stack in drops {
                     entity.spawn_at_location(stack);
                 }
-                world.emit_game_event(GameEvent::EntityPlace.name(), entity.pos.load());
+                world.emit_entity_game_event(entity, GameEvent::EntityPlace);
             }
         }
         self.scute_time

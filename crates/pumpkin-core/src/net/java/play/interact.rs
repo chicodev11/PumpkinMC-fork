@@ -1,5 +1,21 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use pumpkin_util::version::JavaMinecraftVersion;
+
+/// Vanilla `Player.interactOn` for a spectator: only an entity with a menu reacts.
+fn open_menu_as_spectator(player: &Arc<Player>, target: &Arc<dyn EntityBase>) {
+    use pumpkin_data::entity::EntityType;
+    if let Some(boat) = target
+        .cast_any()
+        .downcast_ref::<crate::entity::vehicle::boat::BoatEntity>()
+    {
+        boat.open_custom_inventory_screen(player);
+    } else if [&EntityType::CHEST_MINECART, &EntityType::HOPPER_MINECART]
+        .contains(&target.get_entity().entity_type)
+    {
+        target.interact(player, &mut ItemStack::EMPTY.clone());
+    }
+}
 
 impl JavaClient {
     #[expect(clippy::too_many_lines)]
@@ -36,11 +52,18 @@ impl JavaClient {
 
         if let Some(target) = target {
             // Vanilla isWithinEntityInteractionRange(box, 3.0)
-            if !player.can_interact_with_entity(target.as_ref(), 3.0) {
+            if !world.is_within_border(&target.get_entity().block_pos.load())
+                || !player.can_interact_with_entity(target.as_ref(), 3.0)
+            {
                 return;
             }
             if player.gamemode.load() == GameMode::Spectator {
-                player.set_camera_entity_id(entity_id.0);
+                // Clients since 26.1 have a packet of their own to look through an entity.
+                if self.version.load() < JavaMinecraftVersion::V_26_1 {
+                    player.set_camera_entity_id(entity_id.0);
+                } else {
+                    open_menu_as_spectator(player, &target);
+                }
                 return;
             }
             send_cancellable_blocking! {{
@@ -129,6 +152,17 @@ impl JavaClient {
                                 server
                                     .item_registry
                                     .use_on_entity(&mut stack, player, event.target.clone());
+                                // Vanilla `Player.interactOn`: an item that did something to
+                                // the entity is felt.
+                                if !stack.are_equal(&before) {
+                                    world.emit_game_event_with_context(
+                                        pumpkin_data::game_event::GameEvent::EntityInteract.name(),
+                                        event.target.get_entity().pos.load(),
+                                        &crate::world::game_event::GameEventContext {
+                                            source_entity: Some(player.as_ref()),
+                                        },
+                                    );
+                                }
                             }
                             if interacted || !stack.are_equal(&before) {
                                 use crate::entity::player::advancement::trigger::{

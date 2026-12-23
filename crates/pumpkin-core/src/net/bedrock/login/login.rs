@@ -225,33 +225,23 @@ impl BedrockClient {
             .upsert(profile.id, profile.name.clone());
 
         let max_players = server.advanced_config.networking.bedrock.max_players;
-        if crate::net::server_full_kick(
-            server,
-            &profile.name,
-            profile.id.to_string(),
-            max_players > 0 && server.get_player_count() >= max_players as usize,
-        )
-        .await
+        if let Some(reason) =
+            crate::net::can_not_join(profile, &self.address, server, max_players).await
         {
-            if self.is_sub_client() {
+            let full = matches!(
+                &*reason.0.content,
+                pumpkin_util::text::TextContent::Translate { translate, .. }
+                    if translate.as_ref() == translation::java::MULTIPLAYER_DISCONNECT_SERVER_FULL
+            );
+            if full && self.is_sub_client() {
                 self.send_packet(&CPlayStatus::ServerFullSubClient).await;
             }
-            self.kick(
-                DisconnectReason::ServerFull,
-                TextComponent::translate_cross(
-                    translation::java::MULTIPLAYER_DISCONNECT_SERVER_FULL,
-                    translation::bedrock::DISCONNECTIONSCREEN_SERVERFULL,
-                    [],
-                )
-                .get_text(),
-            )
-            .await;
-            return false;
-        }
-
-        if let Some(reason) = crate::net::can_not_join(profile, &self.address, server).await {
-            self.kick(DisconnectReason::NotAllowed, reason.get_text())
-                .await;
+            let code = if full {
+                DisconnectReason::ServerFull
+            } else {
+                DisconnectReason::NotAllowed
+            };
+            self.kick(code, reason.get_text()).await;
             return false;
         }
 

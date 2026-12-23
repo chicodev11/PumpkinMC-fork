@@ -12,6 +12,7 @@ use crate::world::loot::LootContextParameters;
 use std::sync::Arc;
 
 pub mod blocks;
+pub mod clone_item;
 pub mod custom;
 pub mod entities;
 pub mod fluid;
@@ -545,6 +546,8 @@ pub struct GetInsideCollisionShapeArgs<'a> {
 #[derive(Clone)]
 pub struct BlockEvent {
     pub pos: BlockPos,
+    /// The block the event is for; another one there ignores it.
+    pub block: pumpkin_data::BlockId,
     pub r#type: u8,
     pub data: u8,
 }

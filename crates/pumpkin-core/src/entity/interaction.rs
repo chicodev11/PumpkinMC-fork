@@ -9,7 +9,14 @@ use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_util::math::{boundingbox::EntityDimensions, vector3::Vector3};
 
 use crate::{
-    entity::{Entity, EntityBase, living::LivingEntity, player::Player},
+    entity::{
+        Entity, EntityBase,
+        living::LivingEntity,
+        player::{
+            Player,
+            advancement::trigger::{AdvancementTrigger, EntityRef, HurtInfo},
+        },
+    },
     server::Server,
 };
 
@@ -305,8 +312,25 @@ impl EntityBase for InteractionEntity {
                 player: player.gameprofile.id,
                 timestamp,
             });
+            if let Some(entity) = EntityRef::of(self) {
+                player.trigger_advancement(AdvancementTrigger::PlayerHurtEntity {
+                    entity,
+                    damage: HurtInfo {
+                        damage_type: DamageType::GENERIC,
+                        direct: None,
+                        attacker: None,
+                        dealt: 1.0,
+                        taken: 1.0,
+                        blocked: false,
+                    },
+                });
+            }
         }
         false
+    }
+
+    fn is_ignoring_block_triggers(&self) -> bool {
+        true
     }
 
     fn interact(&self, player: &Arc<Player>, _item_stack: &mut ItemStack) -> bool {

@@ -8,7 +8,7 @@ use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 
 use super::{EnderDragonPhase, Phase};
-use crate::entity::area_effect_cloud::AreaEffectCloudEntity;
+use crate::entity::area_effect_cloud::{AreaEffectCloudEntity, CloudSettings};
 use crate::entity::boss::ender_dragon::{EnderDragonEntity, part::HEAD};
 use crate::entity::{Entity, EntityBase};
 
@@ -55,18 +55,19 @@ impl SittingFlamingPhase {
             }
         }
         let at = Vector3::new(x, y.floor() + 1.0, z);
-        let cloud = AreaEffectCloudEntity::dragon_breath(
-            Entity::new(world.clone(), at, &EntityType::AREA_EFFECT_CLOUD),
-            FLAME_RADIUS,
-            FLAME_DURATION,
-            0.0,
-            0,
-        );
-        if let Some(flame) = cloud.cast_any().downcast_ref::<AreaEffectCloudEntity>() {
-            flame
-                .owner
-                .set(Some(&dragon.mob_entity.living_entity.entity));
-        }
+        let cloud: std::sync::Arc<dyn crate::entity::EntityBase> =
+            AreaEffectCloudEntity::with_settings(
+                Entity::new(world.clone(), at, &EntityType::AREA_EFFECT_CLOUD),
+                Some(&dragon.mob_entity.living_entity.entity),
+                CloudSettings {
+                    custom_particle: Some(CloudSettings::dragon_breath_particle()),
+                    radius: FLAME_RADIUS,
+                    duration: FLAME_DURATION,
+                    potion_duration_scale: 0.25,
+                    ..CloudSettings::default()
+                }
+                .with_harming(0),
+            );
         // Paper `EnderDragonFlameEvent`
         let cancelled = world
             .entity_event(dragon.mob_entity.living_entity.entity.entity_id, |dragon| {

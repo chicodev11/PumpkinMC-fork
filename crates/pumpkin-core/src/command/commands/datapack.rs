@@ -5,6 +5,7 @@ use pumpkin_util::PermissionLvl;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
 use pumpkin_util::text::color::NamedColor;
+use pumpkin_util::text::hover::HoverEvent;
 use tracing::error;
 
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
@@ -17,7 +18,7 @@ use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
 use crate::command::suggestion::provider::{SuggestionProvider, SuggestionProviderResult};
 use crate::command::suggestion::suggestions::SuggestionsBuilder;
-use crate::data::datapack::DATA_PACK_FORMAT;
+use crate::data::datapack::{DATA_PACK_FORMAT, DatapackManager};
 use crate::server::Server;
 
 const DESCRIPTION: &str = "Controls loaded data packs.";
@@ -71,26 +72,26 @@ static ERROR_CREATE_IO_FAILURE: CommandErrorType<1> = CommandErrorType::new(
 );
 
 fn get_enabled_packs(server: &Server) -> Vec<String> {
-    crate::data::datapack::DatapackManager::get_enabled_packs(server)
+    DatapackManager::get_enabled_packs(server)
 }
 
 fn get_available_packs(server: &Server) -> Vec<String> {
-    crate::data::datapack::DatapackManager::get_available_packs(server)
+    DatapackManager::get_available_packs(server)
 }
 
 fn find_pack_name(server: &Server, input: &str) -> Option<String> {
-    crate::data::datapack::DatapackManager::find_pack_name(server, input)
+    DatapackManager::find_pack_name(server, input)
 }
 
 /// Vanilla `DataPackCommand.getPack` after the enabled check: a feature pack can't be disabled,
 /// and no pack whose flags this world doesn't have is accepted.
 fn check_flags(server: &Server, pack: &str, enabling: bool) -> Result<(), CommandSyntaxError> {
-    if !enabling && crate::data::datapack::DatapackManager::is_feature_pack(pack) {
+    if !enabling && DatapackManager::is_feature_pack(pack) {
         return Err(
             ERROR_DISABLE_FEATURE.create_without_context(TextComponent::text(pack.to_owned()))
         );
     }
-    let missing = match crate::data::datapack::DatapackManager::missing_features(server, pack) {
+    let missing = match DatapackManager::missing_features(server, pack) {
         Some(missing) => missing,
         // An enabled pack that became unreadable requests nothing, so it stays removable.
         None if !enabling => Vec::new(),
@@ -110,8 +111,41 @@ fn check_flags(server: &Server, pack: &str, enabling: bool) -> Result<(), Comman
     ]))
 }
 
-fn format_pack(name: &str) -> TextComponent {
-    TextComponent::text(format!("[{name}]")).color_named(NamedColor::Green)
+/// Vanilla `PackLocationInfo.createChatLink`.
+fn format_pack(server: &Server, name: &str, enabled: bool) -> TextComponent {
+    // A pack that became unreadable only has its id.
+    let (title, description) = DatapackManager::get_pack_info(server, name).map_or_else(
+        || (name.to_string(), String::new()),
+        |info| (info.name, info.description),
+    );
+    pack_link(name, title, description, enabled)
+}
+
+fn pack_link(name: &str, title: String, description: String, enabled: bool) -> TextComponent {
+    TextComponent::text(name.to_string())
+        .wrap_in_square_brackets()
+        .color_named(if enabled {
+            NamedColor::Green
+        } else {
+            NamedColor::Red
+        })
+        .insertion(escape_if_required(name))
+        .hover_event(HoverEvent::show_text(
+            TextComponent::text(title)
+                .add_child(TextComponent::text("\n"))
+                .add_child(TextComponent::text(description)),
+        ))
+}
+
+/// Brigadier `StringArgumentType.escapeIfRequired`.
+fn escape_if_required(input: &str) -> String {
+    if input
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.' | '+'))
+    {
+        return input.to_string();
+    }
+    format!("\"{}\"", input.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 struct AvailablePackSuggestionProvider;
@@ -124,11 +158,7 @@ impl SuggestionProvider for AvailablePackSuggestionProvider {
     ) -> SuggestionProviderResult {
         let server = context.server();
         for pack in get_available_packs(server) {
-            if pack.contains(' ') || pack.contains('/') {
-                builder = builder.suggest(format!("\"{pack}\""));
-            } else {
-                builder = builder.suggest(pack.clone());
-            }
+            builder = builder.suggest(escape_if_required(&pack));
             if let Some(short) = pack.strip_prefix("file/") {
                 if short.contains(' ') {
                     builder = builder.suggest(format!("\"{short}\""));
@@ -151,11 +181,7 @@ impl SuggestionProvider for EnabledPackSuggestionProvider {
     ) -> SuggestionProviderResult {
         let server = context.server();
         for pack in get_enabled_packs(server) {
-            if pack.contains(' ') || pack.contains('/') {
-                builder = builder.suggest(format!("\"{pack}\""));
-            } else {
-                builder = builder.suggest(pack.clone());
-            }
+            builder = builder.suggest(escape_if_required(&pack));
             if let Some(short) = pack.strip_prefix("file/") {
                 if short.contains(' ') {
                     builder = builder.suggest(format!("\"{short}\""));
@@ -187,7 +213,7 @@ impl CommandExecutor for DatapackListExecutor {
             ListFilter::All => {
                 send_enabled_list(context, &enabled);
                 send_available_list(context, &available);
-                Ok(enabled.len() as i32)
+                Ok((enabled.len() + available.len()) as i32)
             }
             ListFilter::Enabled => {
                 send_enabled_list(context, &enabled);
@@ -212,8 +238,12 @@ fn send_enabled_list(context: &CommandContext<'_>, enabled: &[String]) {
             false,
         );
     } else {
-        let packs_component =
-            TextComponent::join_with_comma(enabled.iter().map(|p| format_pack(p)).collect());
+        let packs_component = TextComponent::join_with_comma(
+            enabled
+                .iter()
+                .map(|p| format_pack(context.server(), p, true))
+                .collect(),
+        );
         context.source.send_feedback(
             TextComponent::translate_cross(
                 translation::java::COMMANDS_DATAPACK_LIST_ENABLED_SUCCESS,
@@ -239,8 +269,12 @@ fn send_available_list(context: &CommandContext<'_>, available: &[String]) {
             false,
         );
     } else {
-        let packs_component =
-            TextComponent::join_with_comma(available.iter().map(|p| format_pack(p)).collect());
+        let packs_component = TextComponent::join_with_comma(
+            available
+                .iter()
+                .map(|p| format_pack(context.server(), p, false))
+                .collect(),
+        );
         context.source.send_feedback(
             TextComponent::translate_cross(
                 translation::java::COMMANDS_DATAPACK_LIST_AVAILABLE_SUCCESS,
@@ -308,7 +342,7 @@ impl CommandExecutor for DatapackEnableExecutor {
             TextComponent::translate_cross(
                 translation::java::COMMANDS_DATAPACK_MODIFY_ENABLE,
                 translation::java::COMMANDS_DATAPACK_MODIFY_ENABLE,
-                [format_pack(&resolved_name)],
+                [format_pack(server, &resolved_name, true)],
             ),
             true,
         );
@@ -394,7 +428,7 @@ impl CommandExecutor for DatapackEnableExistingExecutor {
             TextComponent::translate_cross(
                 translation::java::COMMANDS_DATAPACK_MODIFY_ENABLE,
                 translation::java::COMMANDS_DATAPACK_MODIFY_ENABLE,
-                [format_pack(&target_pack)],
+                [format_pack(server, &target_pack, true)],
             ),
             true,
         );
@@ -410,10 +444,8 @@ impl CommandExecutor for DatapackDisableExecutor {
         let name_str = StringArgumentType::get(context, "name")?;
         let server = context.server();
 
-        let Some(target_pack) =
-            crate::data::datapack::DatapackManager::find_pack_to_disable(server, name_str)
-        else {
-            return Err(ERROR_DISABLE_FAILED
+        let Some(target_pack) = DatapackManager::find_pack_to_disable(server, name_str) else {
+            return Err(ERROR_UNKNOWN_DATAPACK
                 .create_without_context(TextComponent::text(name_str.to_string())));
         };
 
@@ -424,7 +456,7 @@ impl CommandExecutor for DatapackDisableExecutor {
         }
 
         // TODO vanilla lets `vanilla` be disabled; Pumpkin always loads its embedded packs.
-        if crate::data::datapack::DatapackManager::is_embedded_pack(&target_pack) {
+        if DatapackManager::is_embedded_pack(&target_pack) {
             return Err(
                 ERROR_DISABLE_FAILED.create_without_context(TextComponent::text(target_pack))
             );
@@ -451,7 +483,7 @@ impl CommandExecutor for DatapackDisableExecutor {
             TextComponent::translate_cross(
                 translation::java::COMMANDS_DATAPACK_MODIFY_DISABLE,
                 translation::java::COMMANDS_DATAPACK_MODIFY_DISABLE,
-                [format_pack(&target_pack)],
+                [format_pack(server, &target_pack, true)],
             ),
             true,
         );
@@ -658,7 +690,7 @@ mod tests {
 
     #[test]
     fn format_pack_brackets() {
-        let formatted = format_pack("vanilla");
+        let formatted = pack_link("vanilla", "vanilla".into(), String::new(), true);
         assert!(formatted.to_pretty_console().contains("[vanilla]"));
     }
 

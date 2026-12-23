@@ -54,8 +54,26 @@ impl JavaClient {
             player_screen_handler.send_content_updates();
             drop(player_screen_handler);
         } else if is_negative && is_legal {
-            // Item drop
-            player.drop_item(item_stack);
+            // Vanilla `dropSpamThrottler`: 20 a drop, 1 less each tick, up to 1480.
+            let now = player.tick_counter.load(Ordering::Relaxed);
+            let allowed = {
+                let mut throttle = self
+                    .creative_drops
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let count = (throttle.1 - (now - throttle.0)).max(0);
+                let allowed = count < 1480;
+                *throttle = (now, if allowed { count + 20 } else { count });
+                allowed
+            };
+            if allowed {
+                player.drop_item(item_stack);
+            } else {
+                warn!(
+                    "Player {} was dropping items too fast in creative mode, ignoring.",
+                    player.gameprofile.name
+                );
+            }
         }
         Ok(())
     }

@@ -203,6 +203,12 @@ impl ItemEntity {
         self.set_pickup_delay(INFINITE_PICKUP_DELAY);
     }
 
+    /// Vanilla `makeFakeItem`: never picked up and gone on the next tick.
+    pub fn make_fake_item(&self) {
+        self.set_never_pick_up();
+        self.item_age.store(5999, Ordering::Relaxed);
+    }
+
     /// Vanilla `setUnlimitedLifetime`.
     pub fn set_unlimited_lifetime(&self) {
         self.item_age.store(INFINITE_LIFETIME, Ordering::Relaxed);
@@ -836,7 +842,11 @@ impl EntityBase for ItemEntity {
             }
         };
 
-        world.emit_game_event(GameEvent::EntityDamage.name(), entity.pos.load());
+        world.emit_game_event_by(
+            cause.or(source),
+            GameEvent::EntityDamage.name(),
+            entity.pos.load(),
+        );
         if destroyed {
             self.on_destroyed(&world);
             entity.remove();

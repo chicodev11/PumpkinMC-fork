@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use crate::block::registry::BlockActionResult;
+use crate::entity::EntityBase;
 use crate::entity::decoration::leash_knot::LeashKnotEntity;
 use crate::entity::player::Player;
 use crate::entity::{can_have_a_leash_attached_to, leashable_in_area};
@@ -47,7 +48,11 @@ impl LeadItem {
 
         if any_leashed {
             LeashKnotEntity::play_placement_sound(active_knot.get_entity());
-            world.emit_game_event(GameEvent::BlockAttach.name(), center);
+            world.emit_game_event_by(
+                Some(player as &dyn EntityBase),
+                GameEvent::BlockAttach.name(),
+                center,
+            );
             return BlockActionResult::SuccessServer;
         }
 

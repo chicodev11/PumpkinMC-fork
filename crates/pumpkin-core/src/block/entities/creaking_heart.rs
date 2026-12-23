@@ -332,7 +332,11 @@ impl CreakingHeartBlockEntity {
             true,
         )?;
         let entity = creaking.get_entity();
-        world.emit_game_event(GameEvent::EntityPlace.name(), entity.pos.load());
+        world.emit_game_event_by(
+            Some(creaking.as_ref() as &dyn EntityBase),
+            GameEvent::EntityPlace.name(),
+            entity.pos.load(),
+        );
         // Entity event 60: `LivingEntity.makePoofParticles`.
         world.broadcast_to_chunk(
             entity.chunk_pos.load(),

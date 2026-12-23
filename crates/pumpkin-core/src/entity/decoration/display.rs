@@ -13,10 +13,16 @@ use pumpkin_protocol::{
 use pumpkin_util::{math::vector3::Vector3, text::TextComponent};
 use pumpkin_world::block::BlockStateCodec;
 
+use super::transformation::Transformation;
 use crate::{
     entity::{Entity, EntityBase, living::LivingEntity},
     server::Server,
 };
+
+/// Ticks a display may take to glide to where it was teleported.
+const MAX_TELEPORT_DURATION: i32 = 59;
+/// Vanilla `TextDisplay.INITIAL_BACKGROUND`: a quarter opaque black.
+const DEFAULT_BACKGROUND: i32 = 0x4000_0000;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Vector3fSerializer(pub f32, pub f32, pub f32);
@@ -488,15 +494,10 @@ impl DisplayEntity {
         );
     }
 
-    #[expect(clippy::too_many_lines)]
     pub fn write_display_nbt(&self, nbt: &mut NbtCompound) {
         nbt.put_int(
             "interpolation_duration",
             self.interpolation_duration.load(Ordering::Relaxed),
-        );
-        nbt.put_int(
-            "start_interpolation",
-            self.interpolation_start_delta_ticks.load(Ordering::Relaxed),
         );
         nbt.put_float(
             "view_range",
@@ -548,171 +549,77 @@ impl DisplayEntity {
 
         let brightness = self.brightness.load(Ordering::Relaxed);
         if brightness != -1 {
-            let block = brightness & 0xF;
-            let sky = (brightness >> 4) & 0xF;
+            let block = (brightness >> 4) & 0xF;
+            let sky = (brightness >> 20) & 0xF;
             let mut b_compound = NbtCompound::new();
             b_compound.put_int("block", block);
             b_compound.put_int("sky", sky);
             nbt.put("brightness", NbtTag::Compound(b_compound));
         }
 
-        let glow_color_override = self.glow_color_override.load(Ordering::Relaxed);
-        if glow_color_override != -1 {
-            nbt.put_int("glow_color_override", glow_color_override);
-        }
+        nbt.put_int(
+            "glow_color_override",
+            self.glow_color_override.load(Ordering::Relaxed),
+        );
 
-        let mut transform = NbtCompound::new();
-        let trans = *self
-            .translation
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        transform.put(
-            "translation",
-            NbtTag::List(vec![trans.x.into(), trans.y.into(), trans.z.into()]),
-        );
-        let scale = *self
-            .scale
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        transform.put(
-            "scale",
-            NbtTag::List(vec![scale.x.into(), scale.y.into(), scale.z.into()]),
-        );
-        let left_rot = *self
-            .left_rotation
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        transform.put(
-            "left_rotation",
-            NbtTag::List(vec![
-                left_rot[0].into(),
-                left_rot[1].into(),
-                left_rot[2].into(),
-                left_rot[3].into(),
-            ]),
-        );
-        let right_rot = *self
-            .right_rotation
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        transform.put(
-            "right_rotation",
-            NbtTag::List(vec![
-                right_rot[0].into(),
-                right_rot[1].into(),
-                right_rot[2].into(),
-                right_rot[3].into(),
-            ]),
-        );
-        nbt.put("transformation", NbtTag::Compound(transform));
+        let transformation = Transformation {
+            translation: self.get_translation(),
+            left_rotation: self.get_left_rotation(),
+            scale: self.get_scale(),
+            right_rotation: self.get_right_rotation(),
+        };
+        nbt.put("transformation", transformation.write());
     }
 
-    #[expect(clippy::too_many_lines)]
+    /// Vanilla `readAdditionalSaveData`: what is missing goes back to its default, and players
+    /// that see the display get the changes.
     pub fn read_display_nbt(&self, nbt: &NbtCompound) {
-        if let Some(dur) = nbt.get_int("interpolation_duration") {
-            self.interpolation_duration.store(dur, Ordering::Relaxed);
-        }
-        if let Some(start) = nbt.get_int("start_interpolation") {
-            self.interpolation_start_delta_ticks
-                .store(start, Ordering::Relaxed);
-        }
-        if let Some(vr) = nbt.get_float("view_range") {
-            *self
-                .view_range
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) = vr;
-        }
-        if let Some(sr) = nbt.get_float("shadow_radius") {
-            *self
-                .shadow_radius
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) = sr;
-        }
-        if let Some(ss) = nbt.get_float("shadow_strength") {
-            *self
-                .shadow_strength
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) = ss;
-        }
-        if let Some(w) = nbt.get_float("width") {
-            *self
-                .width
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) = w;
-        }
-        if let Some(h) = nbt.get_float("height") {
-            *self
-                .height
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) = h;
-        }
-        if let Some(glow) = nbt.get_int("glow_color_override") {
-            self.glow_color_override.store(glow, Ordering::Relaxed);
-        }
-        if let Some(bb) = nbt.get_string("billboard") {
-            let mode = match bb {
-                "vertical" => 1,
-                "horizontal" => 2,
-                "center" => 3,
-                _ => 0,
+        let transformation = nbt
+            .get("transformation")
+            .and_then(Transformation::read)
+            .unwrap_or(Transformation::IDENTITY);
+        self.set_translation(transformation.translation);
+        self.set_left_rotation(transformation.left_rotation);
+        self.set_scale(transformation.scale);
+        self.set_right_rotation(transformation.right_rotation);
+        self.set_interpolation_duration(nbt.get_int("interpolation_duration").unwrap_or(0));
+        self.set_interpolation_start_delta_ticks(nbt.get_int("start_interpolation").unwrap_or(0));
+        self.set_teleport_duration(
+            nbt.get_int("teleport_duration")
+                .unwrap_or(0)
+                .clamp(0, MAX_TELEPORT_DURATION),
+        );
+        self.set_billboard(match nbt.get_string("billboard") {
+            Some("vertical") => 1,
+            Some("horizontal") => 2,
+            Some("center") => 3,
+            _ => 0,
+        });
+        self.set_view_range(nbt.get_float("view_range").unwrap_or(1.0));
+        self.set_shadow_radius(nbt.get_float("shadow_radius").unwrap_or(0.0));
+        self.set_shadow_strength(nbt.get_float("shadow_strength").unwrap_or(1.0));
+        self.set_display_width(nbt.get_float("width").unwrap_or(0.0));
+        self.set_display_height(nbt.get_float("height").unwrap_or(0.0));
+        self.set_glow_color_override(nbt.get_int("glow_color_override").unwrap_or(-1));
+        let brightness = nbt.get_compound("brightness").and_then(|brightness| {
+            let light = |key| {
+                brightness
+                    .get_int(key)
+                    .filter(|level| (0..=15).contains(level))
             };
-            self.billboard.store(mode, Ordering::Relaxed);
-        }
+            Some(light("block")? << 4 | light("sky")? << 20)
+        });
+        self.set_brightness(brightness.unwrap_or(-1));
+    }
 
-        if let Some(b) = nbt.get_compound("brightness") {
-            let block = b.get_int("block").unwrap_or(0);
-            let sky = b.get_int("sky").unwrap_or(0);
-            self.brightness
-                .store((sky << 4) | (block & 0xF), Ordering::Relaxed);
-        }
-
-        if let Some(transform) = nbt.get_compound("transformation") {
-            if let Some(t_list) = transform.get_list("translation")
-                && t_list.len() >= 3
-            {
-                let x = t_list[0].extract_float().unwrap_or(0.0);
-                let y = t_list[1].extract_float().unwrap_or(0.0);
-                let z = t_list[2].extract_float().unwrap_or(0.0);
-                *self
-                    .translation
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Vector3::new(x, y, z);
-            }
-            if let Some(s_list) = transform.get_list("scale")
-                && s_list.len() >= 3
-            {
-                let x = s_list[0].extract_float().unwrap_or(1.0);
-                let y = s_list[1].extract_float().unwrap_or(1.0);
-                let z = s_list[2].extract_float().unwrap_or(1.0);
-                *self
-                    .scale
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Vector3::new(x, y, z);
-            }
-            if let Some(lr_list) = transform.get_list("left_rotation")
-                && lr_list.len() >= 4
-            {
-                let x = lr_list[0].extract_float().unwrap_or(0.0);
-                let y = lr_list[1].extract_float().unwrap_or(0.0);
-                let z = lr_list[2].extract_float().unwrap_or(0.0);
-                let w = lr_list[3].extract_float().unwrap_or(1.0);
-                *self
-                    .left_rotation
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = [x, y, z, w];
-            }
-            if let Some(rr_list) = transform.get_list("right_rotation")
-                && rr_list.len() >= 4
-            {
-                let x = rr_list[0].extract_float().unwrap_or(0.0);
-                let y = rr_list[1].extract_float().unwrap_or(0.0);
-                let z = rr_list[2].extract_float().unwrap_or(0.0);
-                let w = rr_list[3].extract_float().unwrap_or(1.0);
-                *self
-                    .right_rotation
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner) = [x, y, z, w];
-            }
+    /// Vanilla `Display.tick`.
+    fn tick(&self) {
+        if self
+            .entity
+            .get_vehicle()
+            .is_some_and(|vehicle| vehicle.get_entity().is_removed())
+        {
+            self.entity.stop_riding();
         }
     }
 }
@@ -759,10 +666,16 @@ impl EntityBase for BlockDisplayEntity {
                 .and_then(BlockStateCodec::state_from_nbt)
                 .map_or(0, |state| i32::from(state.as_u16()))
         });
-        self.block_state.store(state, Ordering::Relaxed);
+        self.set_block_state(state);
     }
 
-    fn tick(&self, _caller: &dyn EntityBase, _server: &Server) {}
+    fn tick(&self, _caller: &dyn EntityBase, _server: &Server) {
+        self.display.tick();
+    }
+
+    fn is_ignoring_block_triggers(&self) -> bool {
+        true
+    }
 
     fn init_data_tracker(&self) {
         self.display.init_display_data_tracker();
@@ -870,30 +783,43 @@ impl EntityBase for ItemDisplayEntity {
             6 => "gui",
             7 => "ground",
             8 => "fixed",
+            9 => "on_shelf",
             _ => "none",
         };
         nbt.put_string("item_display", display_mode_str.to_string());
+        if let Some(item) = self.get_item().to_nbt() {
+            nbt.put_compound("item", item);
+        }
     }
 
     fn read_custom_nbt(&self, nbt: &NbtCompound) {
         self.display.read_display_nbt(nbt);
-        if let Some(mode_str) = nbt.get_string("item_display") {
-            let mode = match mode_str {
-                "thirdperson_lefthand" => 1,
-                "thirdperson_righthand" => 2,
-                "firstperson_lefthand" => 3,
-                "firstperson_righthand" => 4,
-                "head" => 5,
-                "gui" => 6,
-                "ground" => 7,
-                "fixed" => 8,
-                _ => 0,
-            };
-            self.item_display.store(mode, Ordering::Relaxed);
-        }
+        self.set_item(
+            nbt.get_compound("item")
+                .and_then(ItemStack::read_item_stack)
+                .unwrap_or_else(|| ItemStack::EMPTY.clone()),
+        );
+        self.set_item_display_mode(match nbt.get_string("item_display") {
+            Some("thirdperson_lefthand") => 1,
+            Some("thirdperson_righthand") => 2,
+            Some("firstperson_lefthand") => 3,
+            Some("firstperson_righthand") => 4,
+            Some("head") => 5,
+            Some("gui") => 6,
+            Some("ground") => 7,
+            Some("fixed") => 8,
+            Some("on_shelf") => 9,
+            _ => 0,
+        });
     }
 
-    fn tick(&self, _caller: &dyn EntityBase, _server: &Server) {}
+    fn tick(&self, _caller: &dyn EntityBase, _server: &Server) {
+        self.display.tick();
+    }
+
+    fn is_ignoring_block_triggers(&self) -> bool {
+        true
+    }
 
     fn init_data_tracker(&self) {
         self.display.init_display_data_tracker();
@@ -968,7 +894,7 @@ impl TextDisplayEntity {
             display: DisplayEntity::new(entity),
             text: Mutex::new(TextComponent::text("")),
             line_width: AtomicI32::new(200),
-            background: AtomicI32::new(1_073_741_824),
+            background: AtomicI32::new(DEFAULT_BACKGROUND),
             text_opacity: AtomicI8::new(-1),
             flags: AtomicU8::new(0),
         })
@@ -1110,15 +1036,10 @@ impl TextDisplayEntity {
 impl EntityBase for TextDisplayEntity {
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
         self.display.write_display_nbt(nbt);
-        let text_json_res = pumpkin_util::serde_json::to_string(
-            &*self
-                .text
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        nbt.put(
+            "text",
+            crate::entity::component_to_saved_nbt(&self.get_text()),
         );
-        if let Ok(text_json) = text_json_res {
-            nbt.put_string("text", text_json);
-        }
         nbt.put_int("line_width", self.line_width.load(Ordering::Relaxed));
         nbt.put_int("background", self.background.load(Ordering::Relaxed));
         nbt.put_byte("text_opacity", self.text_opacity.load(Ordering::Relaxed));
@@ -1139,23 +1060,9 @@ impl EntityBase for TextDisplayEntity {
 
     fn read_custom_nbt(&self, nbt: &NbtCompound) {
         self.display.read_display_nbt(nbt);
-        if let Some(text_json) = nbt.get_string("text")
-            && let Ok(component) = pumpkin_util::serde_json::from_str(text_json)
-        {
-            *self
-                .text
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) = component;
-        }
-        if let Some(lw) = nbt.get_int("line_width") {
-            self.line_width.store(lw, Ordering::Relaxed);
-        }
-        if let Some(bg) = nbt.get_int("background") {
-            self.background.store(bg, Ordering::Relaxed);
-        }
-        if let Some(opacity) = nbt.get_byte("text_opacity") {
-            self.text_opacity.store(opacity, Ordering::Relaxed);
-        }
+        self.set_line_width(nbt.get_int("line_width").unwrap_or(200));
+        self.set_text_opacity(nbt.get_byte("text_opacity").unwrap_or(-1));
+        self.set_background_color(nbt.get_int("background").unwrap_or(DEFAULT_BACKGROUND));
 
         let mut flags = 0u8;
         if nbt.get_bool("shadow").unwrap_or(false) {
@@ -1175,9 +1082,30 @@ impl EntityBase for TextDisplayEntity {
             }
         }
         self.flags.store(flags, Ordering::Relaxed);
+        self.display.entity.set_synced_data(
+            pumpkin_data::tracked_data::text_display::TEXT_DISPLAY_FLAGS,
+            flags,
+        );
+
+        // Vanilla keeps the old text when the new one is missing or can't be resolved.
+        if let Some(text) = nbt
+            .get("text")
+            .map(crate::entity::component_from_saved_nbt)
+            .and_then(|text| {
+                crate::command::resolve_component::resolve_for_entity(&self.display.entity, &text)
+            })
+        {
+            self.set_text(text);
+        }
     }
 
-    fn tick(&self, _caller: &dyn EntityBase, _server: &Server) {}
+    fn tick(&self, _caller: &dyn EntityBase, _server: &Server) {
+        self.display.tick();
+    }
+
+    fn is_ignoring_block_triggers(&self) -> bool {
+        true
+    }
 
     fn init_data_tracker(&self) {
         self.display.init_display_data_tracker();

@@ -358,8 +358,8 @@ impl CommandSource {
         let pitch = -delta.y.atan2(horizontal_len).to_degrees();
         let yaw = delta.z.atan2(delta.x).to_degrees() - 90.0;
         self.with_rotation(Vector2::new(
-            wrap_degrees(pitch as f32),
             wrap_degrees(yaw as f32),
+            wrap_degrees(pitch as f32),
         ))
     }
 

@@ -394,6 +394,7 @@ impl FishingBobberEntity {
 
         entity.move_entity(caller, entity.velocity.load());
         entity.tick_block_collisions(caller);
+        super::update_rotation(entity, false);
         if self.hook_state.load(Ordering::Relaxed) == STATE_FLYING
             && (entity.on_ground.load(Ordering::Relaxed)
                 || entity.horizontal_collision.load(Ordering::Relaxed))

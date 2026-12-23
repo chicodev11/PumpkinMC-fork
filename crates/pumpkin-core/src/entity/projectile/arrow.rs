@@ -1,7 +1,9 @@
 use crate::block::blocks::bubble_column;
 use crate::entity::projectile::owner::ProjectileOwner;
+use crossbeam::atomic::AtomicCell;
 use std::sync::Arc;
 use std::sync::RwLock;
+use std::sync::atomic::AtomicI32;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering};
 
 use crate::enchantment::EnchantmentHelper;
@@ -57,18 +59,24 @@ pub struct ArrowEntity {
     pub owner: ProjectileOwner,
     pub item_stack: RwLock<ItemStack>,
     pub base_damage: AtomicU64,
-    pub pickup: ArrowPickup,
+    pub pickup: AtomicCell<ArrowPickup>,
     pub is_critical: AtomicBool,
     pub pierce_level: AtomicU8,
     pub flight: ArrowFlight,
     pub weapon: RwLock<Option<ItemStack>>,
     /// Vanilla `AbstractArrow.soundEvent`: `CROSSBOW_HIT` for crossbow bolts.
-    pub hit_sound: crossbeam::atomic::AtomicCell<Sound>,
+    pub hit_sound: AtomicCell<Sound>,
+    /// How long a spectral arrow makes its target glow.
+    glowing_duration: AtomicI32,
 }
 
 impl ArrowEntity {
     const ARROW_BASE_DAMAGE: f64 = 2.0;
     const WATER_INERTIA: f64 = 0.6;
+    const GLOWING_DURATION: i32 = 200;
+    /// How long a tipped arrow keeps its potion in the ground.
+    const EXPOSED_POTION_DECAY_TIME: u32 = 600;
+    const EVENT_POTION_PUFF: i8 = 0;
     /// Seconds a flame arrow burns.
     const FLAME_SECONDS: f32 = 100.0;
     /// Seconds a burning arrow sets its target on fire.
@@ -90,12 +98,13 @@ impl ArrowEntity {
             owner: ProjectileOwner::with_item(owner, item_stack),
             item_stack: RwLock::new(item_stack.copy_with_count(1)),
             base_damage: AtomicU64::new(Self::ARROW_BASE_DAMAGE.to_bits()),
-            pickup,
+            pickup: AtomicCell::new(pickup),
             is_critical: AtomicBool::new(false),
             pierce_level: AtomicU8::new(0),
             flight: ArrowFlight::new(),
             weapon: RwLock::new(None),
-            hit_sound: crossbeam::atomic::AtomicCell::new(Sound::EntityArrowHit),
+            hit_sound: AtomicCell::new(Sound::EntityArrowHit),
+            glowing_duration: AtomicI32::new(Self::GLOWING_DURATION),
         }
     }
 
@@ -136,12 +145,13 @@ impl ArrowEntity {
             owner: ProjectileOwner::with_item(Some(shooter), item_stack),
             item_stack: RwLock::new(item_stack.copy_with_count(1)),
             base_damage: AtomicU64::new(Self::ARROW_BASE_DAMAGE.to_bits()),
-            pickup,
+            pickup: AtomicCell::new(pickup),
             is_critical: AtomicBool::new(false),
             pierce_level: AtomicU8::new(0),
             flight: ArrowFlight::new(),
             weapon: RwLock::new(weapon),
-            hit_sound: crossbeam::atomic::AtomicCell::new(Sound::EntityArrowHit),
+            hit_sound: AtomicCell::new(Sound::EntityArrowHit),
+            glowing_duration: AtomicI32::new(Self::GLOWING_DURATION),
         }
     }
 
@@ -206,10 +216,10 @@ impl ArrowEntity {
         item_stack.copy_with_count(1)
     }
 
-    const fn spectral_glowing_effect() -> pumpkin_data::potion::Effect {
+    fn spectral_glowing_effect(&self) -> pumpkin_data::potion::Effect {
         pumpkin_data::potion::Effect {
             effect_type: &pumpkin_data::effect::StatusEffect::GLOWING,
-            duration: 200,
+            duration: self.glowing_duration.load(Ordering::Relaxed),
             amplifier: 0,
             ambient: false,
             show_particles: true,
@@ -254,30 +264,15 @@ impl ArrowEntity {
         if let Some(pc) =
             item_stack.get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
         {
-            if let Some(color) = pc.custom_color {
-                return color;
-            }
-            let effects = crate::item::potion::PotionContents::read_potion_effects(item_stack);
-            if effects.is_empty() {
+            // Vanilla compares with `PotionContents.EMPTY`.
+            if pc.potion_id.is_none()
+                && pc.custom_effects.is_empty()
+                && pc.custom_name.is_none()
+                && pc.custom_color.is_none()
+            {
                 return -1;
             }
-            let mut r = 0;
-            let mut g = 0;
-            let mut b = 0;
-            let mut total = 0;
-            for (effect, _, amplifier, _, _, _) in effects {
-                let color = effect.color;
-                let weight = (amplifier as i32) + 1;
-                r += weight * ((color >> 16) & 0xFF);
-                g += weight * ((color >> 8) & 0xFF);
-                b += weight * (color & 0xFF);
-                total += weight;
-            }
-            if total == 0 {
-                -1
-            } else {
-                ((r / total) << 16) | ((g / total) << 8) | (b / total)
-            }
+            crate::item::potion::PotionContents::color(pc)
         } else {
             -1
         }
@@ -450,7 +445,13 @@ impl EntityBase for ArrowEntity {
             "PierceLevel",
             self.pierce_level.load(Ordering::Relaxed) as i8,
         );
-        nbt.put_byte("pickup", self.pickup.to_byte() as i8);
+        nbt.put_byte("pickup", self.pickup.load().to_byte() as i8);
+        if let Some(weapon) = self.get_weapon_item().and_then(|weapon| weapon.to_nbt()) {
+            nbt.put_compound("weapon", weapon);
+        }
+        if self.entity.entity_type == &EntityType::SPECTRAL_ARROW {
+            nbt.put_int("Duration", self.glowing_duration.load(Ordering::Relaxed));
+        }
         nbt.put_string(
             "SoundEvent",
             format!("minecraft:{}", self.hit_sound.load().to_name()),
@@ -470,6 +471,22 @@ impl EntityBase for ArrowEntity {
         if let Some(damage) = nbt.get_double("damage") {
             self.set_base_damage(damage);
         }
+        self.pickup.store(
+            nbt.get_byte("pickup")
+                .map_or(ArrowPickup::Disallowed, |pickup| {
+                    ArrowPickup::from_byte(pickup as u8)
+                }),
+        );
+        *self
+            .weapon
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = nbt
+            .get_compound("weapon")
+            .and_then(ItemStack::read_item_stack);
+        self.glowing_duration.store(
+            nbt.get_int("Duration").unwrap_or(Self::GLOWING_DURATION),
+            Ordering::Relaxed,
+        );
         self.flight.read_nbt(nbt);
         if let Some(sound) = nbt
             .get_string("SoundEvent")
@@ -569,11 +586,12 @@ impl EntityBase for ArrowEntity {
 
     fn tick(&self, caller: &dyn EntityBase, server: &Server) {
         abstract_arrow::tick(self, caller, server);
+        self.tick_exposed_potion();
     }
 
     fn on_hit(&self, hit: ProjectileHit) {
         match hit {
-            ProjectileHit::Block { pos, .. } => self.on_hit_block(&pos),
+            ProjectileHit::Block { pos, hit_pos, .. } => self.on_hit_block(&pos, hit_pos),
             ProjectileHit::Entity {
                 entity: target,
                 hit_pos,
@@ -603,7 +621,7 @@ impl EntityBase for ArrowEntity {
         }
 
         // Check pickup rules
-        match self.pickup {
+        match self.pickup.load() {
             ArrowPickup::Disallowed => return,
             ArrowPickup::CreativeOnly if !player.is_creative() => return,
             _ => {}
@@ -640,12 +658,12 @@ impl EntityBase for ArrowEntity {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut stack = Self::pickup_item_stack(&item_stack);
-        if player.is_creative() || player.inventory.insert_stack_anywhere(&mut stack) {
-            player.increment_stat(
-                pumpkin_data::statistic::StatisticCategory::PickedUp,
-                stack.item.id as i32,
-                1,
-            );
+        // Vanilla `tryPickup`: a creative-only arrow is just taken away. A full creative
+        // inventory swallows the rest.
+        if self.pickup.load() == ArrowPickup::CreativeOnly
+            || player.inventory.insert_stack_anywhere(&mut stack)
+            || player.is_creative()
+        {
             player.living_entity.send_pickup_animation(&self.entity, 1);
 
             // Remove arrow entity after pickup
@@ -659,8 +677,48 @@ impl EntityBase for ArrowEntity {
 }
 
 impl ArrowEntity {
-    fn on_hit_block(&self, _pos: &BlockPos) {
+    /// Vanilla `Arrow.tick`: a tipped arrow loses its potion after a while in the ground.
+    fn tick_exposed_potion(&self) {
+        if self.entity.entity_type != &EntityType::ARROW
+            || !self.flight.is_in_ground()
+            || self.flight.in_ground_time.load(Ordering::Relaxed) < Self::EXPOSED_POTION_DECAY_TIME
+        {
+            return;
+        }
+        let mut stack = self
+            .item_stack
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if Self::get_effect_color(&stack) == -1 {
+            return;
+        }
+        *stack = ItemStack::new(1, &Item::ARROW);
+        drop(stack);
+        self.entity.world.load().send_to_tracking_players_and_self(
+            &self.entity,
+            &pumpkin_protocol::java::client::play::CEntityStatus::new(
+                self.entity.entity_id,
+                Self::EVENT_POTION_PUFF,
+            ),
+        );
+        self.entity
+            .set_synced_data(pumpkin_data::tracked_data::arrow::ID_EFFECT_COLOR, -1);
+    }
+
+    fn on_hit_block(&self, pos: &BlockPos, hit_pos: Vector3<f64>) {
+        if let Some(weapon) = self.get_weapon_item() {
+            let world = self.entity.world.load();
+            EnchantmentHelper::on_trident_hit_block(
+                &world,
+                &self.entity,
+                self.owner.get_player(&world).as_ref(),
+                pos,
+                hit_pos,
+                &weapon,
+            );
+        }
         abstract_arrow::stick_in_block(self, self.hit_sound.load());
+        self.hit_sound.store(Sound::EntityArrowHit);
         self.set_critical(false);
         self.set_pierce_level(0);
     }
@@ -713,6 +771,9 @@ impl ArrowEntity {
         }
 
         let target_entity = target.get_entity();
+        if let Some(living_owner) = owner.as_ref().and_then(|owner| owner.get_living_entity()) {
+            living_owner.set_last_hurt_mob(target_entity);
+        }
         let fire_ticks = target_entity.fire_ticks.load(Ordering::Relaxed);
         if self.is_on_fire()
             && let Some(seconds) = crate::entity::combust_by_entity(
@@ -810,12 +871,15 @@ impl ArrowEntity {
                 Vector3::new(0.2, 0.2, 0.2),
             );
             if entity.velocity.load().length_squared() < 1.0e-7 {
-                if self.pickup == ArrowPickup::Allowed {
+                if self.pickup.load() == ArrowPickup::Allowed {
                     let item_stack = self
                         .item_stack
                         .read()
                         .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    entity.spawn_at_location(Self::pickup_item_stack(&item_stack));
+                    entity.spawn_at_location_with_offset(
+                        Self::pickup_item_stack(&item_stack),
+                        Vector3::new(0.0, f64::from(0.1f32), 0.0),
+                    );
                 }
                 entity.remove();
             }
@@ -843,7 +907,7 @@ impl ArrowEntity {
             Some(source),
         );
         if self.entity.entity_type.id == EntityType::SPECTRAL_ARROW.id {
-            living.add_effect_with_source(Self::spectral_glowing_effect(), Some(source));
+            living.add_effect_with_source(self.spectral_glowing_effect(), Some(source));
         }
     }
 
@@ -977,9 +1041,19 @@ mod tests {
         assert!(pickup.are_items_and_components_equal(&payload));
     }
 
-    #[test]
-    fn spectral_arrow_applies_vanilla_glowing_effect() {
-        let effect = ArrowEntity::spectral_glowing_effect();
+    #[tokio::test]
+    async fn spectral_arrow_applies_vanilla_glowing_effect() -> Result<(), std::io::Error> {
+        let folder = tempfile::tempdir()?;
+        let world = crate::entity::ai::test_support::world(&folder);
+        let effect = ArrowEntity::new(
+            crate::entity::Entity::new(
+                world.clone(),
+                pumpkin_util::math::vector3::Vector3::new(0.0, 64.0, 0.0),
+                &EntityType::SPECTRAL_ARROW,
+            ),
+            None,
+        )
+        .spectral_glowing_effect();
 
         assert_eq!(
             effect.effect_type,
@@ -989,6 +1063,8 @@ mod tests {
         assert_eq!(effect.amplifier, 0);
         assert!(effect.show_particles);
         assert!(effect.show_icon);
+        world.level.shutdown().await;
+        Ok(())
     }
 
     #[test]

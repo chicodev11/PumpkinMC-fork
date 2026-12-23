@@ -122,6 +122,22 @@ fn lerp(t: f64, start: f64, end: f64) -> f64 {
 }
 
 impl EntityBase for EyeOfEnder {
+    fn write_custom_nbt(&self, nbt: &mut pumpkin_nbt::compound::NbtCompound) {
+        if let Some(item) = self.projectile_item().and_then(|item| item.to_nbt()) {
+            nbt.put_compound("Item", item);
+        }
+    }
+
+    fn read_custom_nbt(&self, nbt: &pumpkin_nbt::compound::NbtCompound) {
+        *self
+            .item_stack
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = nbt
+            .get_compound("Item")
+            .and_then(ItemStack::read_item_stack)
+            .unwrap_or_else(|| ItemStack::new(1, &Item::ENDER_EYE));
+    }
+
     fn projectile_item(&self) -> Option<ItemStack> {
         Some(
             self.item_stack

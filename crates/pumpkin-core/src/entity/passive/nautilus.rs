@@ -769,7 +769,7 @@ pub(super) fn interact_abstract_nautilus<M: Animal>(
                 .get_data_component::<pumpkin_data::data_component_impl::FoodImpl>()
                 .map_or(1.0, |food| 2.0 * food.nutrition as f32);
             use_player_item(item_stack);
-            mob_entity.living_entity.heal(heal);
+            mob_entity.living_entity.heal_naturally(heal);
             mob.play_eating_sound();
             return true;
         }

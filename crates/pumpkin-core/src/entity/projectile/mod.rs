@@ -6,10 +6,10 @@ use crate::world::World;
 use crate::world::game_event::GameEventContext;
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::BlockDirection;
+use pumpkin_data::entity::EntityType;
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_nbt::compound::NbtCompound;
-use pumpkin_protocol::java::client::play::CEntityVelocity;
 use pumpkin_util::GameMode;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::{position::BlockPos, vector3::Vector3};
@@ -65,6 +65,33 @@ pub fn apply_on_projectile_spawned(
     }
 }
 
+/// Whether `entity_type` is one of the `Projectile` subclasses.
+#[must_use]
+pub fn is_projectile(entity_type: &EntityType) -> bool {
+    [
+        &EntityType::ARROW,
+        &EntityType::SPECTRAL_ARROW,
+        &EntityType::TRIDENT,
+        &EntityType::SNOWBALL,
+        &EntityType::EGG,
+        &EntityType::ENDER_PEARL,
+        &EntityType::EXPERIENCE_BOTTLE,
+        &EntityType::SPLASH_POTION,
+        &EntityType::LINGERING_POTION,
+        &EntityType::FIREBALL,
+        &EntityType::SMALL_FIREBALL,
+        &EntityType::DRAGON_FIREBALL,
+        &EntityType::WITHER_SKULL,
+        &EntityType::WIND_CHARGE,
+        &EntityType::BREEZE_WIND_CHARGE,
+        &EntityType::LLAMA_SPIT,
+        &EntityType::SHULKER_BULLET,
+        &EntityType::FISHING_BOBBER,
+        &EntityType::FIREWORK_ROCKET,
+    ]
+    .contains(&entity_type)
+}
+
 pub struct ThrownItemEntity {
     pub entity: Entity,
     pub owner: owner::ProjectileOwner,
@@ -88,6 +115,28 @@ impl ThrownItemEntity {
             owner: owner::ProjectileOwner::new(Some(owner)),
             gravity,
         }
+    }
+
+    /// Vanilla `Projectile.shootFromRotation`: adds the shooter's own motion.
+    pub fn shoot_from_rotation(
+        &self,
+        shooter: &Entity,
+        pitch: f32,
+        yaw: f32,
+        roll: f32,
+        speed: f32,
+        divergence: f32,
+    ) {
+        self.set_velocity_from(pitch, yaw, roll, speed, divergence);
+        let motion = shooter.known_movement();
+        let on_ground = shooter.on_ground.load(Ordering::Relaxed);
+        self.entity
+            .velocity
+            .store(self.entity.velocity.load().add_raw(
+                motion.x,
+                if on_ground { 0.0 } else { motion.y },
+                motion.z,
+            ));
     }
 
     pub fn set_velocity_from(&self, pitch: f32, yaw: f32, roll: f32, speed: f32, divergence: f32) {
@@ -170,9 +219,6 @@ impl ThrownItemEntity {
         entity.set_pos(new_pos);
         update_rotation(entity, false);
         entity.tick_block_collisions(caller);
-
-        let packet = CEntityVelocity::new(entity.entity_id.into(), velocity);
-        world.broadcast_to_chunk(entity.chunk_pos.load(), &packet);
 
         if let Some(hit) = hit
             && entity.is_alive()
@@ -324,7 +370,7 @@ fn hit_cancelled(projectile: &dyn EntityBase, hit: &ProjectileHit, world: &Arc<W
 
 fn on_hit(projectile: &dyn EntityBase, hit: ProjectileHit, server: &Server) {
     let world = projectile.get_entity().world.load();
-    let land_pos = match &hit {
+    let (land_pos, landed_on) = match &hit {
         ProjectileHit::Entity {
             entity, hit_pos, ..
         } => {
@@ -332,16 +378,23 @@ fn on_hit(projectile: &dyn EntityBase, hit: ProjectileHit, server: &Server) {
                 && let Some(owner) = projectile.get_projectile_owner()
             {
                 let shooter = owner.get(&world);
+                // Vanilla `ShulkerBullet.onRedirectProjectile`: along the bullet's own movement.
+                let (deflection, deflecting) =
+                    if projectile.get_entity().entity_type == &EntityType::SHULKER_BULLET {
+                        (ProjectileDeflection::MomentumDeflect, Some(projectile))
+                    } else {
+                        (ProjectileDeflection::AimDeflect, shooter.as_deref())
+                    };
                 deflect(
                     entity.as_ref(),
-                    ProjectileDeflection::AimDeflect,
-                    shooter.as_deref(),
+                    deflection,
+                    deflecting,
                     owner.uuid(),
                     true,
                     Vector3::new(1.0, 1.0, 1.0),
                 );
             }
-            *hit_pos
+            (*hit_pos, None)
         }
         ProjectileHit::Block {
             pos, hit_pos, face, ..
@@ -350,17 +403,26 @@ fn on_hit(projectile: &dyn EntityBase, hit: ProjectileHit, server: &Server) {
             world
                 .block_registry
                 .on_projectile_hit(block, &world, projectile, pos, state, hit_pos, face, server);
-            pos.to_centered_f64()
+            (pos.to_centered_f64(), Some(*pos))
         }
     };
     projectile.on_hit(hit);
-    world.emit_game_event_with_context(
-        GameEvent::ProjectileLand.name(),
-        land_pos,
-        &GameEventContext {
-            source_entity: Some(projectile),
-        },
-    );
+    if let Some(pos) = landed_on {
+        world.emit_game_event_on_block(
+            Some(projectile),
+            GameEvent::ProjectileLand,
+            land_pos,
+            world.get_block_state(&pos),
+        );
+    } else {
+        world.emit_game_event_with_context(
+            GameEvent::ProjectileLand.name(),
+            land_pos,
+            &GameEventContext {
+                source_entity: Some(projectile),
+            },
+        );
+    }
 }
 
 /// A projectile that speeds itself up along its direction instead of falling: fireballs, wither
@@ -490,9 +552,6 @@ impl HurtingProjectile {
         if should_burn {
             entity.set_on_fire_for(1.0);
         }
-
-        let packet = CEntityVelocity::new(entity.entity_id.into(), velocity);
-        world.broadcast_to_chunk(entity.chunk_pos.load(), &packet);
 
         if let Some(hit) = hit
             && entity.is_alive()

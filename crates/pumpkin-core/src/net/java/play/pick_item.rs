@@ -2,6 +2,48 @@
 use super::*;
 use pumpkin_data::tag::Taggable;
 
+/// Vanilla `Entity.getPickResult`
+fn pick_result(target: &dyn crate::entity::EntityBase) -> Option<ItemStack> {
+    use crate::entity::decoration::{cushion::CushionEntity, item_frame::ItemFrameEntity};
+    use pumpkin_data::entity::{EntityType, entity_from_egg, spawn_egg_ids};
+    if let Some(frame) = target.cast_any().downcast_ref::<ItemFrameEntity>() {
+        let framed = frame.get_item();
+        return Some(if framed.is_empty() {
+            frame.get_frame_item_stack_with_data()
+        } else {
+            framed
+        });
+    }
+    if let Some(cushion) = target.cast_any().downcast_ref::<CushionEntity>() {
+        return Some(ItemStack::new(
+            1,
+            CushionEntity::item_for_color(cushion.color()),
+        ));
+    }
+    let entity_type = target.get_entity().entity_type;
+    let item = match entity_type {
+        t if t == &EntityType::LEASH_KNOT => &Item::LEAD,
+        t if t == &EntityType::SPAWNER_MINECART => &Item::MINECART,
+        t if t == &EntityType::PAINTING
+            || t == &EntityType::ARMOR_STAND
+            || t == &EntityType::END_CRYSTAL
+            || t.resource_name.ends_with("minecart")
+            || t.resource_name.ends_with("_boat")
+            || t.resource_name.ends_with("_raft") =>
+        {
+            Item::from_registry_key(t.resource_name)?
+        }
+        _ => {
+            let egg = spawn_egg_ids()
+                .iter()
+                .copied()
+                .find(|egg| entity_from_egg(*egg).is_some_and(|t| t.id == entity_type.id))?;
+            Item::from_id(egg)?
+        }
+    };
+    Some(ItemStack::new(1, item))
+}
+
 impl JavaClient {
     pub fn handle_pick_item_from_block(
         &self,
@@ -23,11 +65,13 @@ impl JavaClient {
                     .filter(|_| block.item_id != 0)
                     .map(|item| ItemStack::new(1, item))
             })
-        } else if block.item_id == 0 {
-            // Invalid block id (blocks such as tall seagrass)
-            None
         } else {
-            Item::from_id(block.item_id).map(|item| ItemStack::new(1, item))
+            Some(crate::block::clone_item::clone_item_stack(
+                &world,
+                &pick_item.pos,
+                state_id,
+                player.is_creative() && pick_item.include_data,
+            ))
         };
 
         // Plugins may replace (or cancel) the pick.
@@ -63,22 +107,15 @@ impl JavaClient {
             );
             statue.get_item(&mut stack, props.copper_golem_pose);
         }
-        // Vanilla `addCustomNbtData` for a creative pick with data.
-        if player.gamemode.load() == GameMode::Creative
-            && pick_item.include_data
-            && let Some(block_entity) = world.get_block_entity(&pick_item.pos)
-        {
-            let mut nbt = pumpkin_nbt::compound::NbtCompound::new();
-            block_entity.write_nbt(&mut nbt);
-            if !nbt.is_empty() {
-                nbt.put_string("id", block_entity.resource_location().to_string());
-                stack.set_data_component(pumpkin_data::data_component_impl::BlockEntityDataImpl {
-                    nbt,
-                });
-            }
-            block_entity.collect_pick_item_components(&mut stack);
+        if player.is_creative() && pick_item.include_data {
+            crate::block::clone_item::add_block_data(&world, &pick_item.pos, &mut stack);
         }
 
+        Self::try_pick_item(player, stack);
+    }
+
+    /// Vanilla `tryPickItem`
+    fn try_pick_item(player: &Player, stack: ItemStack) {
         let slot_with_stack = player.inventory().get_slot_with_stack(&stack);
 
         if slot_with_stack != -1 {
@@ -108,38 +145,18 @@ impl JavaClient {
         player: &Arc<Player>,
         pick_item: &SPickItemFromEntity,
     ) {
-        use pumpkin_data::entity::{entity_from_egg, spawn_egg_ids};
-
         let world = player.world();
         let Some(target) = world.get_entity_by_id(pick_item.id.0) else {
             return;
         };
 
-        let p_eye = player.get_entity().get_eye_pos();
-        let t_eye = target.get_eye_pos();
-        let dx = p_eye.x - t_eye.x;
-        let dy = p_eye.y - t_eye.y;
-        let dz = p_eye.z - t_eye.z;
-        if dx * dx + dy * dy + dz * dz > 64.0 {
+        if !player.can_interact_with_entity(target.as_ref(), 3.0) {
             return;
-        }
-
-        let target_type_id = target.get_entity().entity_type.id;
-        let mut found_egg: Option<u16> = None;
-        for &egg_id in &spawn_egg_ids() {
-            if let Some(et) = entity_from_egg(egg_id)
-                && et.id == target_type_id
-            {
-                found_egg = Some(egg_id);
-                break;
-            }
         }
 
         // Plugins may replace (or cancel) the pick, also for entities without a spawn egg
         // (furniture hitboxes).
-        let mut stack = found_egg
-            .and_then(Item::from_id)
-            .map_or_else(|| ItemStack::EMPTY.clone(), |item| ItemStack::new(1, item));
+        let mut stack = pick_result(target.as_ref()).unwrap_or_else(|| ItemStack::EMPTY.clone());
         if let Some(server) = world.server.upgrade() {
             let mut event =
                 crate::plugin::api::events::player::player_pick_entity::PlayerPickEntityEvent::new(
@@ -156,28 +173,7 @@ impl JavaClient {
         }
 
         if !stack.is_empty() {
-            let slot_with_stack = player.inventory().get_slot_with_stack(&stack);
-
-            if slot_with_stack != -1 {
-                if PlayerInventory::is_valid_hotbar_index(slot_with_stack as usize) {
-                    player.inventory.set_selected_slot(slot_with_stack as u8);
-                } else {
-                    player
-                        .inventory
-                        .swap_slot_with_hotbar(slot_with_stack as usize);
-                }
-            } else if player.gamemode.load() == GameMode::Creative {
-                player.inventory.swap_stack_with_hotbar(stack);
-            }
-
-            player.try_send_client_packet(&CSetSelectedSlot::new(
-                player.inventory.get_selected_slot() as i8,
-            ));
-            player
-                .player_screen_handler
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .send_content_updates();
+            Self::try_pick_item(player, stack);
         }
     }
 }

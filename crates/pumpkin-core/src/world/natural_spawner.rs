@@ -1301,7 +1301,7 @@ pub fn is_valid_empty_spawn_block(
     if Block::from_state_id(state.id).has_tag(&MINECRAFT_PREVENT_MOB_SPAWNING_INSIDE) {
         return false;
     }
-    !is_block_dangerous(entity_type, state)
+    !crate::entity::dismount_helper::is_block_dangerous(entity_type, state)
 }
 
 #[must_use]
@@ -1321,29 +1321,6 @@ pub(crate) fn is_valid_spawn_floor(
         SpawnFloorPredicate::PolarBear => entity_type == &EntityType::POLAR_BEAR,
         SpawnFloorPredicate::FireImmune => entity_type.fire_immune,
     }
-}
-
-fn is_block_dangerous(entity_type: &'static EntityType, state: &'static BlockState) -> bool {
-    let block = Block::from_state_id(state.id);
-    if block.has_tag(entity_type.immune_to) {
-        return false;
-    }
-    if !entity_type.fire_immune && is_burning_block(block) {
-        return true;
-    }
-    block.id == Block::WITHER_ROSE.id
-        || block.id == Block::SWEET_BERRY_BUSH.id
-        || block.id == Block::CACTUS.id
-        || block.id == Block::POWDER_SNOW.id
-}
-
-fn is_burning_block(block: &Block) -> bool {
-    block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_FIRE)
-        || block.id == Block::LAVA.id
-        || block.id == Block::MAGMA_BLOCK.id
-        || block.id == Block::LAVA_CAULDRON.id
-        || block.id == Block::CAMPFIRE.id
-        || block.id == Block::SOUL_CAMPFIRE.id
 }
 
 #[cfg(test)]

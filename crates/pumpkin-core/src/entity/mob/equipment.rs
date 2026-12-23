@@ -822,10 +822,11 @@ pub fn equip_on_target(mob: &dyn Mob, player: &Player, stack: &mut ItemStack) ->
             None => world.play_sound_event(equip_sound, SoundCategory::Neutral, &pos),
         }
     }
-    entity
-        .world
-        .load()
-        .emit_game_event(GameEvent::Equip.name(), entity.pos.load());
+    entity.world.load().emit_game_event_by(
+        Some(mob as &dyn EntityBase),
+        GameEvent::Equip.name(),
+        entity.pos.load(),
+    );
     true
 }
 

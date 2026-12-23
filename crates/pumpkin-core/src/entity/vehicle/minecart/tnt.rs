@@ -2,11 +2,9 @@ use std::sync::atomic::{AtomicI32, Ordering};
 
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::entity::EntityStatus;
-use pumpkin_data::particle::Particle;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
-use pumpkin_util::math::vector3::Vector3;
 use rand::RngExt;
 
 use std::sync::Arc;
@@ -16,20 +14,36 @@ use crate::world::{Explosion, ExplosionInteraction};
 
 pub(super) struct TntMinecart {
     fuse: AtomicI32,
+    /// Who lit it: vanilla `ignitionSource`.
+    ignition_source: std::sync::Mutex<Option<Arc<dyn EntityBase>>>,
     explosion_power: AtomicCell<f32>,
     explosion_speed_factor: AtomicCell<f32>,
 }
 
 impl TntMinecart {
+    const DEFAULT_FUSE: i32 = 80;
+
+    pub(super) fn is_primed(&self) -> bool {
+        self.fuse.load(Ordering::Relaxed) > -1
+    }
+
+    pub(super) fn ignition_source(&self) -> Option<Arc<dyn EntityBase>> {
+        self.ignition_source
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+
     pub(super) const fn new() -> Self {
         Self {
             fuse: AtomicI32::new(-1),
+            ignition_source: std::sync::Mutex::new(None),
             explosion_power: AtomicCell::new(4.0),
             explosion_speed_factor: AtomicCell::new(1.0),
         }
     }
 
-    pub(super) fn prime(&self, entity: &Entity, fuse: i32) {
+    pub(super) fn prime(&self, entity: &Entity, cause: Option<Arc<dyn EntityBase>>) {
         if self.fuse.load(Ordering::Relaxed) >= 0
             || !entity
                 .world
@@ -42,14 +56,22 @@ impl TntMinecart {
             return;
         }
 
-        self.fuse.store(fuse, Ordering::Relaxed);
+        self.fuse.store(Self::DEFAULT_FUSE, Ordering::Relaxed);
+        if let Some(cause) = cause {
+            self.ignition_source
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .get_or_insert(cause);
+        }
         let world = entity.world.load();
         world.send_entity_status(entity, EntityStatus::TntPrime, ActorEventID::PrimeTNTCart);
-        world.play_sound(
-            Sound::EntityTntPrimed,
-            SoundCategory::Blocks,
-            &entity.pos.load(),
-        );
+        if !entity.is_silent() {
+            world.play_sound(
+                Sound::EntityTntPrimed,
+                SoundCategory::Blocks,
+                &entity.pos.load(),
+            );
+        }
     }
 
     pub(super) fn tick(&self, minecart: &dyn EntityBase) -> bool {
@@ -57,21 +79,12 @@ impl TntMinecart {
         let fuse = self.fuse.load(Ordering::Relaxed);
         if fuse > 0 {
             self.fuse.store(fuse - 1, Ordering::Relaxed);
-            let mut smoke_pos = entity.pos.load();
-            smoke_pos.y += 0.5;
-            entity.world.load().spawn_particle(
-                smoke_pos,
-                Vector3::new(0.0, 0.0, 0.0),
-                0.0,
-                1,
-                Particle::Smoke,
-            );
         } else if fuse == 0 {
             let velocity = entity.velocity.load();
             self.explode(
                 minecart,
                 velocity.x.mul_add(velocity.x, velocity.z * velocity.z),
-                None,
+                self.ignition_source(),
             );
             return true;
         }

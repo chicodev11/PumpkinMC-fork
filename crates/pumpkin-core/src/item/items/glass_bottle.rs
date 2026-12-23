@@ -2,6 +2,7 @@ use std::any::Any;
 
 use crate::entity::EntityBase;
 use crate::entity::player::Player;
+use crate::entity::player::advancement::trigger::{AdvancementTrigger, EntityRef, TriggerStack};
 use crate::item::{ItemBehaviour, ItemMetadata};
 use pumpkin_data::Block;
 use pumpkin_data::data_component::DataComponent;
@@ -105,36 +106,30 @@ impl ItemBehaviour for GlassBottleItem {
                 .cast_any()
                 .downcast_ref::<crate::entity::area_effect_cloud::AreaEffectCloudEntity>(
             ) && cloud.entity.is_alive()
-                && cloud
-                    .item_stack
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .item
-                    .id
-                    == Item::DRAGON_BREATH.id
+                // Vanilla: only the ender dragon's own breath.
+                && cloud.owner.get(&world).is_some_and(|owner| {
+                    owner.get_entity().entity_type
+                        == &pumpkin_data::entity::EntityType::ENDER_DRAGON
+                })
             {
-                let mut radius = cloud
-                    .radius
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                *radius -= 0.5;
-                let new_radius = *radius;
-                drop(radius);
-                if new_radius <= 0.0 {
-                    cloud.entity.remove();
-                } else {
-                    cloud.entity.set_synced_data(
-                        pumpkin_data::tracked_data::area_effect_cloud::RADIUS,
-                        new_radius,
-                    );
-                }
+                cloud.set_radius(cloud.radius() - 0.5);
 
                 world.play_sound(
                     Sound::ItemBottleFillDragonbreath,
                     SoundCategory::Neutral,
                     &player.position(),
                 );
-                world.emit_game_event(GameEvent::FluidPickup.name(), player.position());
+                world.emit_game_event_with_context(
+                    GameEvent::FluidPickup.name(),
+                    player.position(),
+                    &crate::world::game_event::GameEventContext {
+                        source_entity: Some(player),
+                    },
+                );
+                player.trigger_advancement(AdvancementTrigger::PlayerInteractedWithEntity {
+                    entity: EntityRef(candidate.clone()),
+                    item: TriggerStack(held.clone()),
+                });
                 Self::turn_bottle_into_item(
                     player,
                     hand,

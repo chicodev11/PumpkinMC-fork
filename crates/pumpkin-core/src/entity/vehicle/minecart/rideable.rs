@@ -12,7 +12,6 @@ impl RideableMinecart {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .is_empty()
-            || player.get_entity().has_vehicle()
         {
             return false;
         }
@@ -25,7 +24,6 @@ impl RideableMinecart {
             return false;
         };
 
-        entity.add_passenger(vehicle, passenger as Arc<dyn EntityBase>);
-        true
+        crate::entity::start_riding(&(passenger as Arc<dyn EntityBase>), &vehicle, true)
     }
 }

@@ -59,7 +59,7 @@ impl ItemBehaviour for IceBallItem {
         ice_ball.set_item_stack(stack.copy_with_count(1));
         ice_ball
             .thrown
-            .set_velocity_from(pitch, yaw, 0.0, POWER, 1.0);
+            .shoot_from_rotation(player.get_entity(), pitch, yaw, 0.0, POWER, 1.0);
         let projectile: Arc<dyn crate::entity::EntityBase> = Arc::new(ice_ball);
         // Paper `PlayerLaunchProjectileEvent`
         let Some(consume) = player.launch_projectile_event(&stack, &projectile) else {

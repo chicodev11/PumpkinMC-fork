@@ -1,10 +1,11 @@
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use pumpkin_data::{
     Block, BlockState, BlockStateId,
     attributes::Attributes,
     damage::DamageType,
-    entity::EntityType,
+    entity::{EntityPose, EntityType},
     fluid::Fluid,
     item_stack::ItemStack,
     particle::Particle,
@@ -612,6 +613,60 @@ impl<'a> Explosion<'a> {
         positions
     }
 
+    /// Vanilla `Entity.ignoreExplosion`.
+    fn is_ignored_by(
+        &self,
+        world: &World,
+        entity_base: &dyn EntityBase,
+        indirect: &IndirectSource<'_>,
+    ) -> bool {
+        let entity = entity_base.get_entity();
+        let entity_type = entity.entity_type;
+        let mob_griefing = world.level_info.load().game_rules.mob_griefing;
+        // Vanilla `ServerExplosion.shouldAffectBlocklikeEntities`.
+        let affects_blocklike = || {
+            let wind_charge = self.source.is_some_and(|source| {
+                let source_type = source.get_entity().entity_type;
+                source_type == &EntityType::WIND_CHARGE
+                    || source_type == &EntityType::BREEZE_WIND_CHARGE
+            });
+            !wind_charge
+                && (mob_griefing
+                    || matches!(
+                        self.block_interaction,
+                        BlockInteraction::Destroy | BlockInteraction::DestroyWithDecay
+                    ))
+        };
+        if entity_type == &EntityType::ITEM {
+            !affects_blocklike()
+        } else if entity_type == &EntityType::ARMOR_STAND {
+            !affects_blocklike() || entity.invisible.load(Ordering::Relaxed)
+        } else if entity_type == &EntityType::PAINTING
+            || entity_type == &EntityType::ITEM_FRAME
+            || entity_type == &EntityType::GLOW_ITEM_FRAME
+            || entity_type == &EntityType::LEASH_KNOT
+            || entity_type == &EntityType::CUSHION
+        {
+            self.source
+                .is_some_and(|source| source.get_entity().is_in_water())
+                || !affects_blocklike()
+        } else if entity_type == &EntityType::WARDEN {
+            matches!(
+                entity.pose.load(),
+                EntityPose::Digging | EntityPose::Emerging
+            )
+        } else if entity_type.boat.is_some()
+            || crate::entity::vehicle::minecart::is_minecart(entity_type)
+        {
+            !mob_griefing
+                && indirect
+                    .get()
+                    .is_some_and(|cause| cause.get_mob().is_some())
+        } else {
+            false
+        }
+    }
+
     #[expect(clippy::too_many_lines)]
     fn damage_entities(&self, world: &Arc<World>) {
         // Explosion is too small
@@ -645,6 +700,10 @@ impl<'a> Explosion<'a> {
 
         for entity_base in entities {
             if entity_base.is_immune_to_explosion() {
+                continue;
+            }
+
+            if self.is_ignored_by(world, entity_base.as_ref(), &indirect) {
                 continue;
             }
 

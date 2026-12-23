@@ -372,6 +372,17 @@ impl PartialEq for World {
 
 impl Eq for World {}
 
+/// Vanilla `ServerLevel.sendParticles`: the player's block is within 32 blocks of the particles.
+fn sees_particles_at(player: &Player, position: Vector3<f64>) -> bool {
+    player
+        .get_entity()
+        .block_pos
+        .load()
+        .to_centered_f64()
+        .squared_distance_to_vec(&position)
+        < 32.0 * 32.0
+}
+
 impl World {
     const TAB_LIST_ADD_FLAGS: u8 = PlayerInfoFlags::ADD_PLAYER.bits()
         | PlayerInfoFlags::UPDATE_LISTED.bits()
@@ -1060,23 +1071,44 @@ impl World {
     /// Vanilla `ServerLevel.mayInteract`: outside spawn protection and inside the world border.
     #[must_use]
     pub fn may_interact(&self, player: &Player, position: &BlockPos) -> bool {
-        !self.is_in_spawn_protection(player, position)
-            && self.worldborder.lock().is_ok_and(|border| {
-                border.is_within_bounds(f64::from(position.0.x), f64::from(position.0.z), 0.0)
-            })
+        !self.is_in_spawn_protection(player, position) && self.is_within_border(position)
     }
 
+    /// Vanilla `WorldBorder.isWithinBounds(BlockPos)`.
+    #[must_use]
+    pub fn is_within_border(&self, position: &BlockPos) -> bool {
+        self.worldborder.lock().is_ok_and(|border| {
+            border.is_within_bounds(f64::from(position.0.x), f64::from(position.0.z), 0.0)
+        })
+    }
+
+    /// Vanilla `DedicatedServer.isUnderSpawnProtection`: only in the spawn's dimension, only
+    /// once the server has an operator, and never for one.
     #[must_use]
     pub fn is_in_spawn_protection(&self, player: &Player, position: &BlockPos) -> bool {
-        if player.permission_lvl.load() == pumpkin_util::permission::PermissionLvl::Four {
+        if self.level_info.load().spawn_dimension != self.dimension.minecraft_name {
             return false;
         }
 
         let Some(server) = self.server.upgrade() else {
             return false;
         };
+        {
+            let ops = server
+                .data
+                .operator_config
+                .read()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if ops.ops.is_empty() || ops.get_entry(&player.gameprofile.id).is_some() {
+                return false;
+            }
+        }
 
-        let radius = server.basic_config.spawn_protection;
+        let radius = server
+            .management_hub
+            .settings
+            .spawn_protection_radius
+            .load(Ordering::Relaxed);
         if radius == 0 {
             return false;
         }
@@ -1580,22 +1612,29 @@ impl World {
     /// Vanilla `Level.blockEvent`: queued in a linked set, so an identical pending event is
     /// not added twice.
     pub fn add_synced_block_event(&self, pos: BlockPos, r#type: u8, data: u8) {
+        let block = self.get_block(&pos).id;
         let mut queue = self
             .synced_block_event_queue
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if queue
-            .iter()
-            .any(|event| event.pos == pos && event.r#type == r#type && event.data == data)
-        {
+        if queue.iter().any(|event| {
+            event.pos == pos && event.block == block && event.r#type == r#type && event.data == data
+        }) {
             return;
         }
-        queue.push(BlockEvent { pos, r#type, data });
+        queue.push(BlockEvent {
+            pos,
+            block,
+            r#type,
+            data,
+        });
     }
 
     /// Vanilla `runBlockEvents`: runs until the queue is empty, so events queued by an event
     /// (a piston moving another) run in the same flush.
     pub fn flush_synced_block_events(self: &Arc<Self>) {
+        // Events outside the block-ticking chunks wait for the next tick.
+        let mut waiting = Vec::new();
         loop {
             // Taken out of the lock so events can queue more without deadlocking.
             let events = {
@@ -1606,15 +1645,35 @@ impl World {
                 std::mem::take(&mut *queue)
             };
             if events.is_empty() {
-                return;
+                break;
             }
-            self.run_block_events(events);
+            let (ticking, idle): (Vec<_>, Vec<_>) = {
+                let active_chunks = self
+                    .active_chunks
+                    .read()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                events
+                    .into_iter()
+                    .partition(|event| active_chunks.contains(&event.pos.chunk_position()))
+            };
+            waiting.extend(idle);
+            self.run_block_events(ticking);
+        }
+        if !waiting.is_empty() {
+            self.synced_block_event_queue
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .extend(waiting);
         }
     }
 
     fn run_block_events(self: &Arc<Self>, events: Vec<BlockEvent>) {
         for event in events {
             let block = self.get_block(&event.pos);
+            // Vanilla `doBlockEvent`: only for the block the event was meant for.
+            if block.id != event.block {
+                continue;
+            }
             if !self.block_registry.on_synced_block_event(
                 block,
                 self,
@@ -1731,6 +1790,30 @@ impl World {
                 ClientPlatform::Java(_) => None,
             }),
         );
+    }
+
+    /// Runs `f` for every world of the server (this one alone without a server). The tab list
+    /// and system messages are server-wide in vanilla (`PlayerList.broadcastAll`).
+    fn for_each_server_world(&self, mut f: impl FnMut(&Self)) {
+        if let Some(server) = self.server.upgrade() {
+            for world in server.worlds.load().iter() {
+                f(world);
+            }
+        } else {
+            f(self);
+        }
+    }
+
+    /// Vanilla `PlayerList.broadcastAll`.
+    pub fn broadcast_server_wide<P: ClientPacket>(&self, packet: &P) {
+        self.for_each_server_world(|world| world.broadcast_packet_all(packet));
+    }
+
+    /// Everyone on the server, whatever their world.
+    fn server_players(&self) -> Vec<Arc<Player>> {
+        let mut players = Vec::new();
+        self.for_each_server_world(|world| players.extend(world.players.load().iter().cloned()));
+        players
     }
 
     pub fn broadcast_system_message(&self, message: &TextComponent, overlay: bool) {
@@ -1909,6 +1992,17 @@ impl World {
         );
     }
 
+    /// Vanilla `ServerLevel.sendParticles`: to the players whose block is within 32 blocks.
+    fn broadcast_particles(&self, position: Vector3<f64>, packet: &CParticle<'_>) {
+        let players = self.players.load();
+        Self::broadcast_java_players(
+            packet,
+            players
+                .iter()
+                .filter(|player| sees_particles_at(player, position)),
+        );
+    }
+
     pub fn spawn_particle(
         &self,
         position: Vector3<f64>,
@@ -1918,6 +2012,9 @@ impl World {
         particle: Particle,
     ) {
         for player in self.players.load().iter() {
+            if !sees_particles_at(player, position) {
+                continue;
+            }
             player.spawn_particle(position, offset, max_speed, particle_count, particle);
         }
     }
@@ -1943,7 +2040,7 @@ impl World {
             (particle.to_id() as i32).into(),
             data,
         );
-        self.broadcast_packet_all(&packet);
+        self.broadcast_particles(position, &packet);
     }
 
     /// Spawns `minecraft:block` particles textured like the given block state.
@@ -1969,7 +2066,7 @@ impl World {
             (pumpkin_data::particle::Particle::Block.to_id() as i32).into(),
             &data,
         );
-        self.broadcast_packet_all(&packet);
+        self.broadcast_particles(position, &packet);
     }
 
     /// Spawns `minecraft:item` particles textured like `stack`.
@@ -1998,7 +2095,7 @@ impl World {
             (pumpkin_data::particle::Particle::Item.to_id() as i32).into(),
             &data,
         );
-        self.broadcast_packet_all(&packet);
+        self.broadcast_particles(position, &packet);
     }
 
     pub fn play_sound(&self, sound: Sound, category: SoundCategory, position: &Vector3<f64>) {
@@ -2140,7 +2237,7 @@ impl World {
             &[],
         )
         .with_axis_speed(speed, randomization);
-        self.broadcast_packet_all(&packet);
+        self.broadcast_particles(pos, &packet);
     }
 
     /// Spawns a cluster of particles in the world for all players in range.
@@ -2162,7 +2259,7 @@ impl World {
             (particle.to_id() as i32).into(),
             &[],
         );
-        self.broadcast_packet_all(&packet);
+        self.broadcast_particles(pos, &packet);
     }
 
     /// Plays a Bedrock level sound for players close enough to hear it.
@@ -3681,7 +3778,16 @@ impl World {
         if spawn_list.is_empty() {
             return;
         }
-        // Vanilla `canSpawnEntitiesInChunk`: the caller only passes active (entity-ticking) chunks.
+        // Vanilla `canSpawnEntitiesInChunk`: the caller only passes active (entity-ticking)
+        // chunks; the whole chunk must lie inside the border.
+        let (min, max) = (chunk_pos * 16, chunk_pos * 16 + Vector2::new(15, 15));
+        let in_border = self.worldborder.lock().is_ok_and(|border| {
+            border.is_within_bounds(f64::from(min.x), f64::from(min.y), 0.0)
+                && border.is_within_bounds(f64::from(max.x), f64::from(max.y), 0.0)
+        });
+        if !in_border {
+            return;
+        }
         spawn_for_chunk(
             self,
             chunk_pos,
@@ -4599,34 +4705,15 @@ impl World {
             }],
         };
 
-        let gamemode = player.gamemode.load();
-        self.broadcast_packet_except_editioned(
-            &[gameprofile.id],
-            &CPlayerInfoUpdate::new(
-                (PlayerInfoFlags::ADD_PLAYER
-                    | PlayerInfoFlags::UPDATE_GAME_MODE
-                    | PlayerInfoFlags::UPDATE_LISTED
-                    | PlayerInfoFlags::UPDATE_LATENCY
-                    | PlayerInfoFlags::UPDATE_LIST_PRIORITY
-                    | PlayerInfoFlags::UPDATE_HAT)
-                    .bits(),
-                &[pumpkin_protocol::java::client::play::Player {
-                    uuid: gameprofile.id,
-                    actions: &[
-                        PlayerAction::AddPlayer {
-                            name: &gameprofile.name,
-                            properties: &gameprofile.properties.load(),
-                        },
-                        PlayerAction::UpdateGameMode(VarInt(gamemode as i32)),
-                        PlayerAction::UpdateListed(true),
-                        PlayerAction::UpdateLatency(VarInt(0)),
-                        PlayerAction::UpdateListOrder(VarInt(0)),
-                        PlayerAction::UpdateHat(true),
-                    ],
-                }],
-            ),
-            &bedrock_player_list,
-        );
+        Self::with_player_list_entry(&player, |java, _| {
+            self.for_each_server_world(|world| {
+                world.broadcast_packet_except_editioned(
+                    &[gameprofile.id],
+                    java,
+                    &bedrock_player_list,
+                );
+            });
+        });
 
         // Vanilla `level.addNewPlayer`: in-range viewers get the spawn from the tracker.
         self.entity_tracker
@@ -4648,9 +4735,8 @@ impl World {
         );
 
         // 2. Spawn existing players for our new Bedrock client
-        let players = self.players.load();
-
-        for existing_player in players
+        for existing_player in self
+            .server_players()
             .iter()
             .filter(|p| p.gameprofile.id != gameprofile.id)
         {
@@ -4675,7 +4761,9 @@ impl World {
         server.plugin_manager.fire(server, &mut event).await;
 
         if !event.cancelled {
-            self.broadcast_system_message(&event.join_message, false);
+            self.for_each_server_world(|world| {
+                world.broadcast_system_message(&event.join_message, false);
+            });
             info!("{}", event.join_message.to_pretty_console());
         }
     }
@@ -4801,7 +4889,7 @@ impl World {
             PlayerAction::UpdateListed(true),
             PlayerAction::UpdateLatency(VarInt(0)),
             PlayerAction::UpdateListOrder(VarInt(0)),
-            PlayerAction::UpdateHat(true),
+            PlayerAction::UpdateHat(player.is_hat_shown()),
         ];
         let java_player = [pumpkin_protocol::java::client::play::Player {
             uuid: gameprofile.id,
@@ -4809,7 +4897,9 @@ impl World {
         }];
         let player_info_update = CPlayerInfoUpdate::new(Self::TAB_LIST_ADD_FLAGS, &java_player);
 
-        self.broadcast_editioned(&player_info_update, &bedrock_player_list);
+        self.for_each_server_world(|world| {
+            world.broadcast_editioned(&player_info_update, &bedrock_player_list);
+        });
 
         // If the player has a custom tab_list_name, send an update for it
         if let Some(tab_list_name) = player.get_tab_list_name() {
@@ -4818,7 +4908,7 @@ impl World {
                 uuid: gameprofile.id,
                 actions: &actions,
             }];
-            self.broadcast_packet_all(&CPlayerInfoUpdate::new(
+            self.broadcast_server_wide(&CPlayerInfoUpdate::new(
                 PlayerInfoFlags::UPDATE_DISPLAY_NAME.bits(),
                 &java_player,
             ));
@@ -4827,7 +4917,7 @@ impl World {
         // Here, we send all the infos of players who already joined.
         let mut players_tab_list_names = Vec::new();
         {
-            let players = self.players.load();
+            let players = self.server_players();
             let mut data_to_process = Vec::new();
             for p in players
                 .iter()
@@ -4865,13 +4955,11 @@ impl World {
                 player_actions.extend([
                     PlayerAction::UpdateGameMode(VarInt(player.gamemode.load() as i32)),
                     PlayerAction::UpdateListed(player.tab_list_listed.load(Ordering::Relaxed)),
-                    PlayerAction::UpdateLatency(VarInt(
-                        player.tab_list_latency.load(Ordering::Relaxed),
-                    )),
+                    PlayerAction::UpdateLatency(VarInt(player.shown_latency())),
                     PlayerAction::UpdateListOrder(VarInt(
                         player.tab_list_order.load(Ordering::Relaxed),
                     )),
-                    PlayerAction::UpdateHat(true),
+                    PlayerAction::UpdateHat(player.is_hat_shown()),
                 ]);
                 drop(chat_session);
 
@@ -5001,10 +5089,6 @@ impl World {
             .iter()
             .filter(|c| c.gameprofile.id != id)
         {
-            Self::with_player_list_entry(existing_player, |java, bedrock| {
-                player.client.try_enqueue_packet_editioned(java, bedrock);
-            });
-
             let config = existing_player.config.load();
             let mut buf = Vec::new();
             {
@@ -5194,7 +5278,9 @@ impl World {
         server.plugin_manager.fire(server, &mut event).await;
 
         if !event.cancelled {
-            self.broadcast_system_message(&event.join_message, false);
+            self.for_each_server_world(|world| {
+                world.broadcast_system_message(&event.join_message, false);
+            });
             info!(
                 player = %player.gameprofile.name,
                 uuid = %player.gameprofile.id,
@@ -5901,7 +5987,13 @@ impl World {
             (old_sleeping > 0 || sleeping > 0) && (old_active != active || old_sleeping != sleeping)
         };
         // Vanilla `announceSleepStatus`, only where nights can be slept through
-        if !changed || self.dimension.has_fixed_time {
+        let can_sleep_through_nights = self
+            .level_info
+            .load()
+            .game_rules
+            .players_sleeping_percentage
+            <= 100;
+        if !changed || self.dimension.has_fixed_time || !can_sleep_through_nights {
             return;
         }
         let message = if sleeping >= self.sleepers_needed(active) {
@@ -6474,9 +6566,9 @@ impl World {
             },
             PlayerAction::UpdateGameMode(VarInt(player.gamemode.load() as i32)),
             PlayerAction::UpdateListed(player.tab_list_listed.load(Ordering::Relaxed)),
-            PlayerAction::UpdateLatency(VarInt(player.tab_list_latency.load(Ordering::Relaxed))),
+            PlayerAction::UpdateLatency(VarInt(player.shown_latency())),
             PlayerAction::UpdateListOrder(VarInt(player.tab_list_order.load(Ordering::Relaxed))),
-            PlayerAction::UpdateHat(true),
+            PlayerAction::UpdateHat(player.is_hat_shown()),
         ];
         let entry = [pumpkin_protocol::java::client::play::Player {
             uuid: profile.id,
@@ -6488,23 +6580,9 @@ impl World {
         )
     }
 
-    /// Publishes a player from another world -> tab list first, Java drops spawns without it.
+    /// Publishes a player from another world. The tab list is server-wide, so everyone here
+    /// has its entry already.
     pub fn add_arriving_player(&self, player: &Arc<Player>) {
-        let id = player.gameprofile.id;
-        Self::with_player_list_entry(player, |java, bedrock| {
-            self.broadcast_packet_except_editioned(&[id], java, bedrock);
-        });
-        for existing in self
-            .players
-            .load()
-            .iter()
-            .filter(|p| p.gameprofile.id != id)
-        {
-            Self::with_player_list_entry(existing, |java, bedrock| {
-                player.client.try_enqueue_packet_editioned(java, bedrock);
-            });
-        }
-
         self.entity_tracker
             .add_entity(&(player.clone() as Arc<dyn EntityBase>), self);
     }
@@ -6609,7 +6687,15 @@ impl World {
                 }],
             };
 
-            self.broadcast_editioned(&CRemovePlayerInfo::new(&[uuid]), &bedrock_remove_player);
+            // A player who only changes worlds stays in the tab list.
+            if fire_event {
+                self.for_each_server_world(|world| {
+                    world.broadcast_editioned(
+                        &CRemovePlayerInfo::new(&[uuid]),
+                        &bedrock_remove_player,
+                    );
+                });
+            }
 
             self.broadcast_editioned(
                 &CRemoveEntities::new(&[entity_id.into()]),
@@ -6629,7 +6715,7 @@ impl World {
                     server.plugin_manager.fire(&server, &mut event).await;
 
                     if !event.cancelled {
-                        for player in self.players.load().iter() {
+                        for player in self.server_players() {
                             player.send_system_message(&event.leave_message);
                         }
                         info!("{}", event.leave_message.to_pretty_console());
@@ -7540,13 +7626,11 @@ impl World {
         let broken_state_id = self.set_block_state(position, new_state_id, flags);
         // Vanilla `Block.playerWillDestroy` / `Level.destroyBlock`: the break is heard
         if broken_state_id != new_state_id {
-            self.emit_game_event_with_context(
-                pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+            self.emit_game_event_on_block(
+                cause.map(|player| player.as_ref() as &dyn crate::entity::EntityBase),
+                pumpkin_data::game_event::GameEvent::BlockDestroy,
                 position.to_centered_f64(),
-                &crate::world::game_event::GameEventContext {
-                    source_entity: cause
-                        .map(|player| player.as_ref() as &dyn crate::entity::EntityBase),
-                },
+                broken_block_state,
             );
         }
         if let Some((player, entity)) = block_entity
@@ -9703,12 +9787,64 @@ impl World {
         );
     }
 
-    pub fn emit_game_event_with_context(
+    /// Vanilla `Level.gameEvent(source, event, pos)`: `source` is who a warden hunts and who a
+    /// shrieker reacts to.
+    pub fn emit_game_event_by<'a>(
+        &self,
+        source: impl Into<Option<&'a dyn crate::entity::EntityBase>>,
+        event_key: impl Into<String>,
+        position: Vector3<f64>,
+    ) {
+        self.emit_game_event_with_context(
+            event_key,
+            position,
+            &game_event::GameEventContext {
+                source_entity: source.into(),
+            },
+        );
+    }
+
+    /// Vanilla `Entity.gameEvent(event)`: the entity itself is the source.
+    pub fn emit_entity_game_event(
+        &self,
+        entity: &crate::entity::Entity,
+        event: pumpkin_data::game_event::GameEvent,
+    ) {
+        self.emit_game_event_by(
+            self.get_entity_by_id(entity.entity_id).as_deref(),
+            event.name(),
+            entity.pos.load(),
+        );
+    }
+
+    /// Vanilla `Level.gameEvent` with the affected block in the context: vibrations from wool and
+    /// carpets are dampened.
+    pub fn emit_game_event_on_block(
+        &self,
+        source: Option<&dyn crate::entity::EntityBase>,
+        game_event: pumpkin_data::game_event::GameEvent,
+        position: Vector3<f64>,
+        state: &pumpkin_data::BlockState,
+    ) {
+        let context = game_event::GameEventContext {
+            source_entity: source,
+        };
+        if let Some((kind, position)) = self.fire_game_event(game_event.name(), position)
+            && !state
+                .id
+                .to_block()
+                .has_tag(&tag::Block::MINECRAFT_DAMPENS_VIBRATIONS)
+        {
+            self.post_game_event(kind, position, &context);
+        }
+    }
+
+    /// Lets plugins change or cancel a game event before anything hears it.
+    fn fire_game_event(
         &self,
         event_key: impl Into<String>,
         position: Vector3<f64>,
-        context: &game_event::GameEventContext<'_>,
-    ) {
+    ) -> Option<(pumpkin_data::game_event::GameEvent, Vector3<f64>)> {
         let mut event = crate::plugin::api::events::world::generic_game::GenericGameEvent::new(
             event_key.into(),
             position,
@@ -9717,10 +9853,20 @@ impl World {
             server.plugin_manager.fire_blocking(&server, &mut event);
         }
         if event.cancelled {
-            return;
+            return None;
         }
-        if let Some(kind) = pumpkin_data::game_event::GameEvent::from_name(&event.event_key) {
-            self.post_game_event(kind, event.position, context);
+        pumpkin_data::game_event::GameEvent::from_name(&event.event_key)
+            .map(|kind| (kind, event.position))
+    }
+
+    pub fn emit_game_event_with_context(
+        &self,
+        event_key: impl Into<String>,
+        position: Vector3<f64>,
+        context: &game_event::GameEventContext<'_>,
+    ) {
+        if let Some((kind, position)) = self.fire_game_event(event_key, position) {
+            self.post_game_event(kind, position, context);
         }
     }
 

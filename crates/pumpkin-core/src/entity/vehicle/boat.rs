@@ -23,7 +23,6 @@ use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_protocol::java::client::play::Metadata;
-use pumpkin_util::GameMode;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -139,6 +138,7 @@ impl BoatEntity {
                     source_entity: Some(player.as_ref()),
                 },
             );
+            crate::entity::mob::piglin_ai::anger_nearby_piglins(&world, player, true);
         }
         opened
     }
@@ -595,13 +595,34 @@ impl EntityBase for BoatEntity {
             .cloned()
     }
 
+    /// Vanilla `Entity.interact`: leads and shears come before boarding.
+    fn interact_with_hand(
+        &self,
+        player: &Arc<Player>,
+        item_stack: &mut ItemStack,
+        hand: pumpkin_util::Hand,
+    ) -> Option<bool> {
+        let entity = &self.vehicle.entity;
+        if crate::entity::leash::transfer_player_leashes(entity, player, true) {
+            return Some(true);
+        }
+        crate::entity::interact_with_shears(self, player, item_stack, hand)
+            .or_else(|| crate::entity::leash::interact_leash(entity, player, item_stack, true))
+    }
+
+    fn support_quad_leash(&self) -> bool {
+        true
+    }
+
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
+        self.vehicle.entity.write_leash_data(nbt);
         if let Some(inventory) = &self.inventory {
             inventory.write_nbt(nbt);
         }
     }
 
     fn read_custom_nbt(&self, nbt: &NbtCompound) {
+        self.vehicle.entity.read_leash_data(nbt);
         if let Some(inventory) = &self.inventory {
             inventory.read_nbt(nbt);
         }
@@ -624,6 +645,10 @@ impl EntityBase for BoatEntity {
     }
 
     fn drop_contents_on_removal(&self) {
+        // Vanilla `AbstractBoat.remove`
+        if self.vehicle.entity.is_leashed() {
+            self.vehicle.entity.drop_leash();
+        }
         if let Some(container) = &self.inventory {
             container.drop_contents(&self.vehicle.entity);
         }
@@ -670,6 +695,7 @@ impl EntityBase for BoatEntity {
         // Hurt time / damage decay, then vanilla `super.tick()` (`Entity.baseTick`).
         self.vehicle.tick();
         entity.tick(caller, server);
+        entity.tick_leash(self);
         if entity.is_removed() {
             return;
         }
@@ -734,6 +760,71 @@ impl EntityBase for BoatEntity {
     /// Vanilla `AbstractBoat.onAboveBubbleColumn`: the column arms the bubble timer; the splash
     /// sound and particles are client-side, the `splash` game event (1 in 100 per tick, not
     /// under water) is the server's part, credited to the controlling passenger.
+    fn custom_dismount_location(&self, passenger: &dyn EntityBase) -> Option<Vector3<f64>> {
+        Some(crate::entity::dismount_helper::boat_dismount_location(
+            &self.vehicle.entity,
+            passenger,
+        ))
+    }
+
+    /// Vanilla `AbstractBoat.positionRider`: mobs face with the boat, animals sideways in a full one.
+    fn on_rider_positioned(&self, passenger: &dyn EntityBase) {
+        let passenger_entity = passenger.get_entity();
+        if passenger_entity
+            .entity_type
+            .has_tag(&tag::EntityType::MINECRAFT_CAN_TURN_IN_BOATS)
+        {
+            return;
+        }
+        let Some(mob) = passenger.get_mob() else {
+            return;
+        };
+        let entity = &self.vehicle.entity;
+        let mut yaw = entity.yaw.load();
+        let passenger_count = entity
+            .passengers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .len();
+        if mob.as_animal().is_some() && passenger_count == self.max_passengers() {
+            yaw += if passenger_entity.entity_id % 2 == 0 {
+                90.0
+            } else {
+                270.0
+            };
+        }
+        passenger_entity.body_yaw.store(yaw);
+        passenger_entity.yaw.store(yaw);
+        let head = passenger_entity.head_yaw.load();
+        let max = mob.get_max_head_rotation();
+        let turned = pumpkin_util::math::wrap_degrees(yaw - head);
+        passenger_entity
+            .head_yaw
+            .store(yaw - turned.clamp(-max, max));
+    }
+
+    /// Vanilla `AbstractBoat.modifyPassengerFluidInteractionBox`: only what sticks out of the boat
+    /// gets wet, unless the boat is under water.
+    fn passenger_fluid_interaction_box(&self, passenger_box: BoundingBox) -> Option<BoundingBox> {
+        if matches!(
+            self.status.load(),
+            Some(BoatStatus::UnderWater | BoatStatus::UnderFlowingWater)
+        ) {
+            return Some(passenger_box);
+        }
+        let top = self.vehicle.entity.bounding_box.load().max.y;
+        (top < passenger_box.max.y).then(|| {
+            BoundingBox::new(
+                Vector3::new(
+                    passenger_box.min.x,
+                    passenger_box.min.y.max(top),
+                    passenger_box.min.z,
+                ),
+                passenger_box.max,
+            )
+        })
+    }
+
     fn on_above_bubble_column(&self, drag_down: bool, _pos: &BlockPos) {
         self.above_bubble_column.store(true, Ordering::Relaxed);
         self.bubble_column_down.store(drag_down, Ordering::Relaxed);
@@ -741,7 +832,11 @@ impl EntityBase for BoatEntity {
             self.set_bubble_time(60);
         }
         let entity = &self.vehicle.entity;
-        if !entity.is_under_water() && rand::random_range(0..100) == 0 {
+        if !matches!(
+            self.status.load(),
+            Some(BoatStatus::UnderWater | BoatStatus::UnderFlowingWater)
+        ) && rand::random_range(0..100) == 0
+        {
             let controller = self.get_controlling_passenger();
             entity.world.load().emit_game_event_with_context(
                 GameEvent::Splash.name(),
@@ -775,71 +870,52 @@ impl EntityBase for BoatEntity {
 
     fn damage_with_context(
         &self,
-        _caller: &dyn EntityBase,
+        caller: &dyn EntityBase,
         amount: f32,
-        _damage_type: DamageType,
+        damage_type: DamageType,
         _position: Option<Vector3<f64>>,
         source: Option<&dyn EntityBase>,
-        _cause: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
     ) -> bool {
-        let creative = source
-            .and_then(EntityBase::get_player)
-            .is_some_and(|player| player.gamemode.load() == GameMode::Creative);
-        let will_break = self.vehicle.entity.is_alive()
-            && (creative || self.vehicle.get_damage() + amount * 10.0 > 40.0);
-
-        let damaged = self.vehicle.damage_with_context(amount, source);
-
-        if will_break && !creative && self.vehicle.entity.is_removed() {
-            let world = self.vehicle.entity.world.load();
-            // Vanilla `chestVehicleDestroyed`: a player breaking it angers piglins
-            if self.inventory.is_some()
-                && let Some(player) = source
-                    .and_then(EntityBase::get_player)
-                    .and_then(|player| world.get_player_by_uuid(player.gameprofile.id))
-            {
-                crate::entity::mob::piglin_ai::anger_nearby_piglins(&world, &player, true);
+        let cause = cause.or(source);
+        self.vehicle.hurt(amount, &damage_type, cause, false, &|| {
+            self.vehicle.destroy(caller, cause);
+            if self.inventory.is_some() {
+                self.vehicle.anger_piglins(source);
             }
-        }
-
-        damaged
+        })
     }
 
     fn interact(&self, player: &Arc<Player>, _item_stack: &mut ItemStack) -> bool {
-        let can_add_passenger = self.out_of_control_ticks.load() < TIME_TO_EJECT
-            && !player.get_entity().has_vehicle()
-            && self
-                .vehicle
-                .entity
-                .passengers
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .len()
-                < self.max_passengers();
-
-        if self.inventory.is_some() && (!can_add_passenger || player.get_entity().is_sneaking()) {
-            let _ = self.open_custom_inventory_screen(player);
+        let sneaking = player.get_entity().is_sneaking();
+        // Vanilla `canAddPassenger`.
+        let can_add_passenger = self
+            .vehicle
+            .entity
+            .passengers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .len()
+            < self.max_passengers()
+            && !self.vehicle.entity.is_submerged_in_water();
+        if !sneaking && self.out_of_control_ticks.load() < TIME_TO_EJECT {
+            let world = self.vehicle.entity.world.load();
+            if let Some(vehicle) = world.get_entity_by_id(self.vehicle.entity.entity_id)
+                && let Some(passenger) = world.get_player_by_id(player.entity_id())
+                && crate::entity::start_riding(
+                    &(passenger as Arc<dyn EntityBase>),
+                    &vehicle,
+                    can_add_passenger,
+                )
+            {
+                return true;
+            }
+        }
+        if self.inventory.is_some() && (!can_add_passenger || sneaking) {
+            self.open_custom_inventory_screen(player);
             return true;
         }
-
-        if player.get_entity().is_sneaking() || !can_add_passenger {
-            return false;
-        }
-
-        let world = self.vehicle.entity.world.load();
-        let Some(vehicle) = world.get_entity_by_id(self.vehicle.entity.entity_id) else {
-            return false;
-        };
-
-        let Some(passenger) = world.get_player_by_id(player.entity_id()) else {
-            return false;
-        };
-
-        self.vehicle
-            .entity
-            .add_passenger(vehicle, passenger as Arc<dyn EntityBase>);
-
-        true
+        false
     }
 
     fn set_paddle_state(&self, left: bool, right: bool) {

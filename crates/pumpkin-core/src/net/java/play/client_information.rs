@@ -26,6 +26,7 @@ impl JavaClient {
                     allow_server_listings: client_information.server_listing,
                 }
             });
+            let hat_was_shown = player.is_hat_shown();
             let (update_settings, update_watched, main_hand_changed, locale_changed) = {
                 // 1. Load current snapshot
                 let current_config = player.config.load();
@@ -74,6 +75,20 @@ impl JavaClient {
                 )
             };
 
+            if player.is_hat_shown() != hat_was_shown {
+                use pumpkin_protocol::java::client::play::{
+                    CPlayerInfoUpdate, Player as PlayerEntry, PlayerAction, PlayerInfoFlags,
+                };
+                player
+                    .world()
+                    .broadcast_server_wide(&CPlayerInfoUpdate::new(
+                        PlayerInfoFlags::UPDATE_HAT.bits(),
+                        &[PlayerEntry {
+                            uuid: player.gameprofile.id,
+                            actions: &[PlayerAction::UpdateHat(player.is_hat_shown())],
+                        }],
+                    ));
+            }
             if update_watched {
                 chunker::update_position(player);
             }

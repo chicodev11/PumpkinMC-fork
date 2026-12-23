@@ -187,7 +187,7 @@ impl TrackedEntity {
     ) -> Self {
         let base = entity.get_entity();
         let entity_id = base.entity_id;
-        let pos = base.pos.load();
+        let pos = base.tracking_position();
         let on_ground = base.on_ground.load(Relaxed);
         let bedrock_pos = entity.bedrock_pos();
         let rot = [
@@ -255,7 +255,7 @@ impl TrackedEntity {
         if !is_player {
             self.send_bedrock_move(entity, world);
         }
-        let pos = entity.pos.load();
+        let pos = entity.tracking_position();
         // `InterpolationTracker.updateTracking`: living entities record bounces as steps.
         if self.stepped {
             self.update_tracking(entity, pos);
@@ -372,7 +372,7 @@ impl TrackedEntity {
     ) {
         entity.send_dirty_entity_data();
         if steps.is_empty() {
-            let pos = entity.pos.load();
+            let pos = entity.tracking_position();
             let velocity = entity.velocity.load();
             let moved = (pos - entity.last_sent_pos.load()).length_squared() >= 7.629_394_531_25e-6
                 || self.tick_count.load(Relaxed).is_multiple_of(60);

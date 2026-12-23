@@ -1,6 +1,24 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
 
+/// Vanilla `ChatFormatting.stripFormatting`: removes `§` followed by a format code.
+fn strip_formatting(line: &str) -> String {
+    let mut stripped = String::with_capacity(line.len());
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '§'
+            && chars
+                .peek()
+                .is_some_and(|code| "0123456789abcdefklmnor".contains(code.to_ascii_lowercase()))
+        {
+            chars.next();
+        } else {
+            stripped.push(c);
+        }
+    }
+    stripped
+}
+
 impl JavaClient {
     pub fn handle_sign_update(&self, player: &Player, sign_data: &SUpdateSign<'_>) {
         // `ServerGamePacketListenerImpl#updateSignText` resets the action time before validating.
@@ -51,10 +69,10 @@ impl JavaClient {
         }
 
         let lines = vec![
-            sign_data.line_1.to_string(),
-            sign_data.line_2.to_string(),
-            sign_data.line_3.to_string(),
-            sign_data.line_4.to_string(),
+            strip_formatting(sign_data.line_1),
+            strip_formatting(sign_data.line_2),
+            strip_formatting(sign_data.line_3),
+            strip_formatting(sign_data.line_4),
         ];
 
         if let Some(player_arc) = world.get_player_by_uuid(player.gameprofile.id) {
@@ -74,10 +92,10 @@ impl JavaClient {
         let text = sign_entity.get_text(sign_data.is_front_text);
 
         let new_messages = [
-            Box::<str>::from(sign_data.line_1),
-            Box::<str>::from(sign_data.line_2),
-            Box::<str>::from(sign_data.line_3),
-            Box::<str>::from(sign_data.line_4),
+            strip_formatting(sign_data.line_1).into_boxed_str(),
+            strip_formatting(sign_data.line_2).into_boxed_str(),
+            strip_formatting(sign_data.line_3).into_boxed_str(),
+            strip_formatting(sign_data.line_4).into_boxed_str(),
         ];
 
         text.set_client_messages(&new_messages);
@@ -86,5 +104,16 @@ impl JavaClient {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
         world.update_block_entity(&block_entity);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_formatting;
+
+    #[test]
+    fn only_format_codes_are_stripped() {
+        assert_eq!(strip_formatting("§aGreen §Lbold§r"), "Green bold");
+        assert_eq!(strip_formatting("§z 5§"), "§z 5§");
     }
 }

@@ -1,22 +1,28 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, atomic::Ordering};
 
-use crate::{
-    entity::{Entity, EntityBase, projectile::owner::EntityReference},
-    server::Server,
+use pumpkin_command::argument_types::particle_options::ParticleOptions;
+use pumpkin_data::damage::DamageType;
+use pumpkin_data::data_component_impl::{
+    DataComponentImpl, PotionContentsImpl, StatusEffectInstance,
 };
 use pumpkin_data::effect::StatusEffect;
-use pumpkin_util::math::boundingbox::BoundingBox;
+use pumpkin_data::particle::Particle;
+use pumpkin_data::potion::Effect;
+use pumpkin_data::tracked_data;
+use pumpkin_nbt::compound::NbtCompound;
+use pumpkin_protocol::codec::var_int::VarInt;
+use pumpkin_util::math::boundingbox::EntityDimensions;
 use pumpkin_util::math::vector3::Vector3;
 
-type EffectEntry = (&'static StatusEffect, i32, u8, bool, bool, bool);
-use pumpkin_data::item_stack::ItemStack;
+use crate::entity::living::EffectSource;
+use crate::entity::{Entity, EntityBase, projectile::owner::EntityReference};
+use crate::item::potion::PotionContents;
+use crate::server::Server;
 
+/// A particle with its options as entity metadata.
 #[derive(Clone)]
-struct ParticleMeta {
-    particle_id: pumpkin_protocol::codec::var_int::VarInt,
-    data: Box<[u8]>,
-}
+struct ParticleMeta(ParticleOptions);
 
 impl pumpkin_protocol::java::client::play::MetadataSerializer for ParticleMeta {
     fn write_metadata(
@@ -25,169 +31,298 @@ impl pumpkin_protocol::java::client::play::MetadataSerializer for ParticleMeta {
         _version: &pumpkin_util::version::JavaMinecraftVersion,
     ) -> Result<(), pumpkin_protocol::ser::WritingError> {
         use pumpkin_protocol::ser::NetworkWriteExt;
-        writer.write_var_int(&self.particle_id)?;
-        writer.write_slice(&self.data)
+        writer.write_var_int(&VarInt(i32::from(self.0.particle.to_id())))?;
+        writer.write_slice(&self.0.data)
     }
 }
 
-/// The effect cloud entity that is spawned where a lingering potion lands.
+/// What vanilla's setters and save data hold.
+#[derive(Clone)]
+pub struct CloudSettings {
+    pub potion_contents: PotionContentsImpl,
+    pub potion_duration_scale: f32,
+    /// Replaces the potion coloured particle; kept as the NBT it is saved as.
+    pub custom_particle: Option<NbtCompound>,
+    pub radius: f32,
+    /// Ticks until the cloud disappears after its wait time, -1 for never.
+    pub duration: i32,
+    pub wait_time: i32,
+    pub reapplication_delay: i32,
+    pub duration_on_use: i32,
+    pub radius_on_use: f32,
+    pub radius_per_tick: f32,
+}
+
+impl Default for CloudSettings {
+    fn default() -> Self {
+        Self {
+            potion_contents: Self::no_potion(),
+            potion_duration_scale: 1.0,
+            custom_particle: None,
+            radius: 3.0,
+            duration: -1,
+            wait_time: 20,
+            reapplication_delay: 20,
+            duration_on_use: 0,
+            radius_on_use: 0.0,
+            radius_per_tick: 0.0,
+        }
+    }
+}
+
+impl CloudSettings {
+    /// Vanilla `PotionContents.EMPTY`.
+    #[must_use]
+    pub const fn no_potion() -> PotionContentsImpl {
+        PotionContentsImpl {
+            potion_id: None,
+            custom_color: None,
+            custom_effects: Vec::new(),
+            custom_name: None,
+        }
+    }
+
+    /// Vanilla `PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F)`.
+    #[must_use]
+    pub fn dragon_breath_particle() -> NbtCompound {
+        let mut particle = NbtCompound::new();
+        particle.put_string("type", "minecraft:dragon_breath".to_string());
+        particle.put_float("power", 1.0);
+        particle
+    }
+
+    /// Vanilla `AreaEffectCloud.addEffect`.
+    #[must_use]
+    pub fn with_effect(mut self, effect: &Effect) -> Self {
+        self.potion_contents
+            .custom_effects
+            .push(StatusEffectInstance {
+                effect_id: effect.effect_type.minecraft_name.into(),
+                amplifier: i32::from(effect.amplifier),
+                duration: effect.duration,
+                ambient: effect.ambient,
+                show_particles: effect.show_particles,
+                show_icon: effect.show_icon,
+            });
+        self
+    }
+
+    /// Vanilla `new MobEffectInstance(MobEffects.INSTANT_DAMAGE, 1, amplifier)`.
+    #[must_use]
+    pub fn with_harming(self, amplifier: u8) -> Self {
+        self.with_effect(&Effect {
+            effect_type: &StatusEffect::INSTANT_DAMAGE,
+            duration: 1,
+            amplifier,
+            ambient: false,
+            show_particles: true,
+            show_icon: true,
+            blend: false,
+        })
+    }
+
+    fn particle(&self) -> ParticleOptions {
+        self.custom_particle
+            .as_ref()
+            .and_then(|nbt| {
+                let name = nbt.get_string("type")?;
+                let name = name.strip_prefix("minecraft:").unwrap_or(name);
+                ParticleOptions::parse(Particle::from_name(name)?, nbt).ok()
+            })
+            .unwrap_or_else(|| ParticleOptions {
+                particle: Particle::EntityEffect,
+                data: (PotionContents::color(&self.potion_contents) | -0x0100_0000)
+                    .to_be_bytes()
+                    .to_vec(),
+            })
+    }
+}
+
+/// Vanilla `AreaEffectCloud`: what a lingering potion, a creeper or dragon's breath leaves.
 pub struct AreaEffectCloudEntity {
     pub entity: Entity,
-    /// Stored potion item stack (may be empty) to read effects from.
-    pub item_stack: Mutex<ItemStack>,
-    /// Active potion effects as tuples: (`StatusEffect`, `duration_ticks`, `amplifier`, `ambient`, `show_particles`, `show_icon`)
-    pub effects: Mutex<Vec<EffectEntry>>,
-    pub radius: Mutex<f32>,
-    pub duration: Mutex<i32>,
-    pub age: Mutex<i32>,
-    /// ticks between reapplications to the same entity
-    pub reapplication_delay: Mutex<i32>,
-    /// map of `entity_id` -> ticks remaining until that entity can be affected again
-    pub reapplication_map: Mutex<HashMap<i32, i32>>,
-    /// linear radius change per tick
-    pub radius_on_tick: Mutex<f32>,
-    /// radius change when an entity is affected
-    pub radius_on_use: Mutex<f32>,
-    /// duration change (ticks) when an entity is affected
-    pub duration_on_use: Mutex<i32>,
-    /// ticks to wait before the cloud becomes active and applies effects (grace period)
-    pub wait_time: Mutex<i32>,
+    settings: Mutex<CloudSettings>,
+    /// Entity ids and the tick from which they can be affected again.
+    victims: Mutex<HashMap<i32, i32>>,
     pub owner: EntityReference,
 }
 
 impl AreaEffectCloudEntity {
-    pub const DRAGON_BREATH_RADIUS: f32 = 3.0;
-    pub const DRAGON_BREATH_END_RADIUS: f32 = 7.0;
-    pub const DRAGON_BREATH_DURATION: i32 = 600;
+    const TIME_BETWEEN_APPLICATIONS: i32 = 5;
     const MAX_RADIUS: f32 = 32.0;
     const MINIMAL_RADIUS: f32 = 0.5;
+    const HEIGHT: f32 = 0.5;
 
-    #[allow(clippy::new_ret_no_self)]
-    pub fn new(entity: Entity) -> Arc<dyn EntityBase> {
-        entity
-            .no_physics
-            .store(true, std::sync::atomic::Ordering::Relaxed);
-        let cloud = Self {
-            entity,
-            item_stack: Mutex::new(ItemStack::new(0, &pumpkin_data::item::Item::GLASS_BOTTLE)),
-            effects: Mutex::new(Vec::new()),
-            radius: Mutex::new(3.0),
-            duration: Mutex::new(600), // default for lingering potions
-            age: Mutex::new(0),
-            reapplication_delay: Mutex::new(20),
-            reapplication_map: Mutex::new(HashMap::new()),
-            radius_on_tick: Mutex::new(-3.0 / 600.0), // default for lingering potions
-            radius_on_use: Mutex::new(0.0),
-            duration_on_use: Mutex::new(0),
-            wait_time: Mutex::new(20),
-            owner: EntityReference::none(),
-        };
-
-        Arc::new(cloud)
+    #[must_use]
+    pub fn new(entity: Entity) -> Arc<Self> {
+        Self::with_settings(entity, None, CloudSettings::default())
     }
 
-    #[allow(clippy::too_many_arguments)]
-    pub fn create(
+    #[must_use]
+    pub fn with_settings(
         entity: Entity,
-        item_stack: ItemStack,
-        effects_in: Vec<EffectEntry>,
-        duration_in: i32,
-        radius_in: f32,
-        reapplication_delay_in: i32,
-        wait_time_in: i32,
-        radius_on_use_in: f32,
-        duration_on_use_in: i32,
-    ) -> Arc<dyn EntityBase> {
-        entity
-            .no_physics
-            .store(true, std::sync::atomic::Ordering::Relaxed);
+        owner: Option<&Entity>,
+        settings: CloudSettings,
+    ) -> Arc<Self> {
+        entity.no_physics.store(true, Ordering::Relaxed);
+        let radius = settings.radius;
         let cloud = Self {
             entity,
-            item_stack: Mutex::new(item_stack),
-            effects: Mutex::new(effects_in),
-            radius: Mutex::new(radius_in),
-            duration: Mutex::new(duration_in),
-            age: Mutex::new(0),
-            reapplication_delay: Mutex::new(reapplication_delay_in),
-            reapplication_map: Mutex::new(HashMap::new()),
-            radius_on_tick: Mutex::new(-radius_in / (duration_in as f32).max(1.0)),
-            radius_on_use: Mutex::new(radius_on_use_in),
-            duration_on_use: Mutex::new(duration_on_use_in),
-            wait_time: Mutex::new(wait_time_in),
-            owner: EntityReference::none(),
-        };
-
-        Arc::new(cloud)
-    }
-
-    /// Creates a Dragon's Breath cloud matching `DragonFireball.onHit`:
-    /// radius grows from `3.0` to `7.0` over `600` ticks and applies Instant Damage II.
-    pub fn create_dragon_breath(entity: Entity, owner: Option<&Entity>) -> Arc<dyn EntityBase> {
-        entity
-            .no_physics
-            .store(true, std::sync::atomic::Ordering::Relaxed);
-        let radius_per_tick = (Self::DRAGON_BREATH_END_RADIUS - Self::DRAGON_BREATH_RADIUS)
-            / Self::DRAGON_BREATH_DURATION as f32;
-        Arc::new(Self {
-            entity,
-            item_stack: Mutex::new(ItemStack::new(0, &pumpkin_data::item::Item::DRAGON_BREATH)),
-            effects: Mutex::new(vec![(
-                &StatusEffect::INSTANT_DAMAGE,
-                1,
-                1,
-                false,
-                true,
-                true,
-            )]),
-            radius: Mutex::new(Self::DRAGON_BREATH_RADIUS),
-            duration: Mutex::new(Self::DRAGON_BREATH_DURATION),
-            age: Mutex::new(0),
-            reapplication_delay: Mutex::new(20),
-            reapplication_map: Mutex::new(HashMap::new()),
-            radius_on_tick: Mutex::new(radius_per_tick),
-            radius_on_use: Mutex::new(0.0),
-            duration_on_use: Mutex::new(0),
-            wait_time: Mutex::new(20),
+            settings: Mutex::new(settings),
+            victims: Mutex::new(HashMap::new()),
             owner: EntityReference::new(owner),
-        })
+        };
+        cloud.resize(radius);
+        Arc::new(cloud)
     }
-}
 
-impl AreaEffectCloudEntity {
-    /// A cloud of dragon's breath: instant damage, a bottle can catch it, and clients draw its
-    /// own particle. `radius_per_tick` is what vanilla's `setRadiusPerTick` sets.
-    pub fn dragon_breath(
-        entity: Entity,
-        radius: f32,
-        duration: i32,
-        radius_per_tick: f32,
-        amplifier: u8,
-    ) -> Arc<dyn EntityBase> {
-        let cloud = Self::create(
-            entity,
-            ItemStack::new(0, &pumpkin_data::item::Item::DRAGON_BREATH),
-            vec![(
-                &pumpkin_data::effect::StatusEffect::INSTANT_DAMAGE,
-                1,
-                amplifier,
-                false,
-                true,
-                true,
-            )],
-            duration,
-            radius,
-            20,
-            20,
-            0.0,
-            0,
-        );
-        if let Some(this) = cloud.cast_any().downcast_ref::<Self>() {
-            *this
-                .radius_on_tick
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) = radius_per_tick;
+    fn settings(&self) -> MutexGuard<'_, CloudSettings> {
+        self.settings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    #[must_use]
+    pub fn radius(&self) -> f32 {
+        self.settings().radius
+    }
+
+    pub fn set_radius(&self, radius: f32) {
+        let radius = radius.clamp(0.0, Self::MAX_RADIUS);
+        self.settings().radius = radius;
+        self.resize(radius);
+        self.entity
+            .set_synced_data(tracked_data::area_effect_cloud::RADIUS, radius);
+    }
+
+    /// Vanilla `getDimensions`: as wide as the radius reaches, half a block high.
+    fn resize(&self, radius: f32) {
+        self.entity.entity_dimension.store(EntityDimensions::new(
+            radius * 2.0,
+            Self::HEIGHT,
+            Self::HEIGHT * 0.85,
+        ));
+        self.entity.set_pos(self.entity.pos.load());
+    }
+
+    fn is_waiting(&self) -> bool {
+        self.entity.tick_count.load(Ordering::Relaxed) < self.settings().wait_time
+    }
+
+    fn apply_to(&self, target: &dyn EntityBase, effects: &[Effect]) {
+        let Some(living) = target.get_living_entity() else {
+            return;
+        };
+        let owner = self.owner.get(&self.entity.world.load());
+        for effect in effects {
+            if effect.effect_type.instantaneous {
+                living.apply_instantaneous_effect(
+                    effect.effect_type,
+                    effect.amplifier,
+                    0.5,
+                    EffectSource {
+                        direct: self,
+                        owner: owner.as_deref(),
+                    },
+                );
+            } else {
+                living.add_effect_with_source(effect.clone(), Some(self));
+            }
         }
-        cloud
+    }
+
+    /// The part of `serverTick` that runs every five ticks.
+    fn affect_entities(&self, tick: i32) {
+        let settings = self.settings().clone();
+        let mut victims = self
+            .victims
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        victims.retain(|_, until| tick < *until);
+        let effects: Vec<Effect> = PotionContents::all_effects(&settings.potion_contents)
+            .into_iter()
+            .map(
+                |(effect_type, duration, amplifier, ambient, show_particles, show_icon)| Effect {
+                    effect_type,
+                    duration: PotionContents::scaled_duration(
+                        duration,
+                        settings.potion_duration_scale,
+                    ),
+                    amplifier,
+                    ambient,
+                    show_particles,
+                    show_icon,
+                    blend: false,
+                },
+            )
+            .collect();
+        if effects.is_empty() {
+            victims.clear();
+            return;
+        }
+        drop(victims);
+
+        let world = self.entity.world.load();
+        let pos = self.entity.pos.load();
+        let mut radius = settings.radius;
+        for target in world.get_all_at_box(&self.entity.bounding_box.load()) {
+            let target_id = target.get_entity().entity_id;
+            if target.is_spectator()
+                || !PotionContents::affects(target.as_ref())
+                || self
+                    .victims
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .contains_key(&target_id)
+                || !target.get_living_entity().is_some_and(|living| {
+                    effects.iter().any(|effect| living.can_be_affected(effect))
+                })
+            {
+                continue;
+            }
+            let target_pos = target.get_entity().pos.load();
+            let (dx, dz) = (target_pos.x - pos.x, target_pos.z - pos.z);
+            if dx * dx + dz * dz > f64::from(radius * radius) {
+                continue;
+            }
+
+            // Bukkit `AreaEffectCloudApplyEvent`; a plugin may drop this entity from the list.
+            let mut event = crate::plugin::api::events::entity::area_effect_cloud_apply::AreaEffectCloudApplyEvent {
+                entity_id: self.entity.entity_id,
+                affected_entities: vec![target_id],
+                cancelled: false,
+            };
+            if world.fire_plugin_event(&mut event) || !event.affected_entities.contains(&target_id)
+            {
+                continue;
+            }
+
+            self.victims
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .insert(target_id, tick + settings.reapplication_delay);
+            self.apply_to(target.as_ref(), &effects);
+
+            if settings.radius_on_use != 0.0 {
+                radius += settings.radius_on_use;
+                if radius < Self::MINIMAL_RADIUS {
+                    self.entity.remove();
+                    return;
+                }
+                self.set_radius(radius);
+            }
+            if settings.duration_on_use != 0 && settings.duration != -1 {
+                let duration = {
+                    let mut current = self.settings();
+                    current.duration += settings.duration_on_use;
+                    current.duration
+                };
+                if duration <= 0 {
+                    self.entity.remove();
+                    return;
+                }
+            }
+        }
     }
 }
 
@@ -196,363 +331,129 @@ impl EntityBase for AreaEffectCloudEntity {
     fn do_water_splash_effect(&self, _caller: &dyn EntityBase) {}
 
     fn init_data_tracker(&self) {
-        // Send initial radius and particle (color) so clients render correctly
-        let radius = *self
-            .radius
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-        // Compute particle color
-        let stack = self
-            .item_stack
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
-        let effects = self
-            .effects
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone();
-
-        // Use ARGB format
-        let mut color: i32 = (0xFFi32 << 24) | 0x385dc6; // default water-like color
-
-        if let Some(pc) =
-            stack.get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
-        {
-            if let Some(c) = pc.custom_color {
-                color = c | (0xFFi32 << 24);
-            } else if !effects.is_empty() {
-                let mut r_sum = 0.0f32;
-                let mut g_sum = 0.0f32;
-                let mut b_sum = 0.0f32;
-                let count = effects.len() as f32;
-                for (eff, _, _, _, _, _) in &effects {
-                    let c = eff.color;
-                    r_sum += ((c >> 16) & 0xFF) as f32;
-                    g_sum += ((c >> 8) & 0xFF) as f32;
-                    b_sum += (c & 0xFF) as f32;
-                }
-                let r = (r_sum / count) as i32;
-                let g = (g_sum / count) as i32;
-                let b = (b_sum / count) as i32;
-                color = (0xFFi32 << 24) | (r << 16) | (g << 8) | b;
-            }
-        } else if !effects.is_empty() {
-            let mut r_sum = 0.0f32;
-            let mut g_sum = 0.0f32;
-            let mut b_sum = 0.0f32;
-            let count = effects.len() as f32;
-            for (eff, _, _, _, _, _) in &effects {
-                let c = eff.color;
-                r_sum += ((c >> 16) & 0xFF) as f32;
-                g_sum += ((c >> 8) & 0xFF) as f32;
-                b_sum += (c & 0xFF) as f32;
-            }
-            let r = (r_sum / count) as i32;
-            let g = (g_sum / count) as i32;
-            let b = (b_sum / count) as i32;
-            color = (0xFFi32 << 24) | (r << 16) | (g << 8) | b;
-        }
-
-        let meta = if stack.item.id == pumpkin_data::item::Item::DRAGON_BREATH.id {
-            ParticleMeta {
-                particle_id: pumpkin_protocol::codec::var_int::VarInt(
-                    pumpkin_data::particle::Particle::DragonBreath as i32,
-                ),
-                data: Box::new(1.0f32.to_be_bytes()),
-            }
-        } else {
-            // Build raw particle option bytes for ENTITY_EFFECT
-            let data_bytes = color.to_be_bytes();
-            ParticleMeta {
-                particle_id: pumpkin_protocol::codec::var_int::VarInt(
-                    pumpkin_data::particle::Particle::EntityEffect as i32,
-                ),
-                data: Box::new(data_bytes),
-            }
+        let (particle, radius) = {
+            let settings = self.settings();
+            (settings.particle(), settings.radius)
         };
-
         self.entity.set_synced_data(
-            pumpkin_data::tracked_data::area_effect_cloud::PARTICLE,
-            meta,
+            tracked_data::area_effect_cloud::PARTICLE,
+            ParticleMeta(particle),
         );
-
-        self.entity.set_synced_data(
-            pumpkin_data::tracked_data::area_effect_cloud::RADIUS,
-            radius,
-        );
-
-        // Initial waiting flag
-        let wait_time = *self
-            .wait_time
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let is_waiting = 0 < wait_time;
-        self.entity.set_synced_data(
-            pumpkin_data::tracked_data::area_effect_cloud::WAITING,
-            is_waiting,
-        );
+        self.entity
+            .set_synced_data(tracked_data::area_effect_cloud::RADIUS, radius);
+        self.entity
+            .set_synced_data(tracked_data::area_effect_cloud::WAITING, self.is_waiting());
     }
 
-    #[allow(clippy::too_many_lines)]
-    #[allow(clippy::semicolon_outside_block)]
-    fn tick(&self, _caller: &dyn EntityBase, _server: &Server) {
-        // Age & duration handling
-        {
-            let mut age = self
-                .age
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            *age += 1;
-            let duration = *self
-                .duration
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if *age > duration {
-                // Remove old entities
-                self.entity.remove();
-                return;
-            }
+    fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
+        let settings = self.settings();
+        nbt.put_int("Age", self.entity.tick_count.load(Ordering::Relaxed));
+        nbt.put_int("Duration", settings.duration);
+        nbt.put_int("WaitTime", settings.wait_time);
+        nbt.put_int("ReapplicationDelay", settings.reapplication_delay);
+        nbt.put_int("DurationOnUse", settings.duration_on_use);
+        nbt.put_float("RadiusOnUse", settings.radius_on_use);
+        nbt.put_float("RadiusPerTick", settings.radius_per_tick);
+        nbt.put_float("Radius", settings.radius);
+        if let Some(particle) = &settings.custom_particle {
+            nbt.put_compound("custom_particle", particle.clone());
         }
-
-        // Get current age and waiting period
-        let age = *self
-            .age
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let wait_time = *self
-            .wait_time
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-        // When the waiting period ends, notify clients so they render full particles
-        if age == wait_time && wait_time > 0 {
-            self.entity.set_synced_data(
-                pumpkin_data::tracked_data::area_effect_cloud::WAITING,
-                false,
-            );
+        self.owner.write_nbt(nbt, "Owner");
+        if settings.potion_contents != CloudSettings::no_potion() {
+            nbt.put("potion_contents", settings.potion_contents.write_data());
         }
+        if settings.potion_duration_scale != 1.0 {
+            nbt.put_float("potion_duration_scale", settings.potion_duration_scale);
+        }
+    }
 
-        if age < wait_time {
-            // Respect waiting/grace period
+    fn read_custom_nbt(&self, nbt: &NbtCompound) {
+        self.entity
+            .tick_count
+            .store(nbt.get_int("Age").unwrap_or(0), Ordering::Relaxed);
+        let defaults = CloudSettings::default();
+        let radius = nbt
+            .get_float("Radius")
+            .unwrap_or(defaults.radius)
+            .clamp(0.0, Self::MAX_RADIUS);
+        *self.settings() = CloudSettings {
+            potion_contents: nbt
+                .get("potion_contents")
+                .and_then(PotionContentsImpl::read_data)
+                .unwrap_or(defaults.potion_contents),
+            potion_duration_scale: nbt
+                .get_float("potion_duration_scale")
+                .unwrap_or(defaults.potion_duration_scale),
+            custom_particle: nbt.get_compound("custom_particle").cloned(),
+            radius,
+            duration: nbt.get_int("Duration").unwrap_or(defaults.duration),
+            wait_time: nbt.get_int("WaitTime").unwrap_or(defaults.wait_time),
+            reapplication_delay: nbt
+                .get_int("ReapplicationDelay")
+                .unwrap_or(defaults.reapplication_delay),
+            duration_on_use: nbt
+                .get_int("DurationOnUse")
+                .unwrap_or(defaults.duration_on_use),
+            radius_on_use: nbt
+                .get_float("RadiusOnUse")
+                .unwrap_or(defaults.radius_on_use),
+            radius_per_tick: nbt
+                .get_float("RadiusPerTick")
+                .unwrap_or(defaults.radius_per_tick),
+        };
+        self.resize(radius);
+        self.owner.read_nbt(nbt, "Owner");
+        self.init_data_tracker();
+    }
+
+    fn damage_with_context(
+        &self,
+        _caller: &dyn EntityBase,
+        _amount: f32,
+        _damage_type: DamageType,
+        _position: Option<Vector3<f64>>,
+        _source: Option<&dyn EntityBase>,
+        _cause: Option<&dyn EntityBase>,
+    ) -> bool {
+        false
+    }
+
+    fn tick(&self, caller: &dyn EntityBase, server: &Server) {
+        self.entity.tick(caller, server);
+        if self.entity.is_removed() {
             return;
         }
-
-        // Update radius
-        {
-            let mut radius = self
-                .radius
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let delta = *self
-                .radius_on_tick
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            *radius = (*radius + delta).min(Self::MAX_RADIUS);
-            let current_radius = *radius;
-            if current_radius < Self::MINIMAL_RADIUS {
+        let tick = self.entity.tick_count.load(Ordering::Relaxed);
+        let (duration, wait_time, radius, radius_per_tick) = {
+            let settings = self.settings();
+            (
+                settings.duration,
+                settings.wait_time,
+                settings.radius,
+                settings.radius_per_tick,
+            )
+        };
+        if duration != -1 && tick - wait_time >= duration {
+            self.entity.remove();
+            return;
+        }
+        if tick < wait_time {
+            return;
+        }
+        if tick == wait_time {
+            self.entity
+                .set_synced_data(tracked_data::area_effect_cloud::WAITING, false);
+        }
+        if radius_per_tick != 0.0 {
+            let radius = radius + radius_per_tick;
+            if radius < Self::MINIMAL_RADIUS {
                 self.entity.remove();
                 return;
             }
-
-            // Send new radius
-            drop(radius);
-            self.entity.set_synced_data(
-                pumpkin_data::tracked_data::area_effect_cloud::RADIUS,
-                current_radius,
-            );
+            self.set_radius(radius);
         }
-
-        // Tick down reapplication map
-        {
-            let mut map = self
-                .reapplication_map
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            map.retain(|_, v| {
-                *v -= 1;
-                *v > 0
-            });
-        }
-
-        // Apply effects to nearby entities if eligible
-        let pos = self.entity.pos.load();
-        let r = *self
-            .radius
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) as f64;
-        let min = Vector3::new(pos.x - r, pos.y - r, pos.z - r);
-        let max = Vector3::new(pos.x + r, pos.y + r, pos.z + r);
-        let aabb = BoundingBox::new(min, max);
-        let world = self.entity.world.load();
-
-        let mut candidates = world.get_entities_at_box(&aabb);
-        let players = world.get_players_at_box(&aabb);
-        for p in players {
-            candidates.push(p as Arc<dyn EntityBase>);
-        }
-
-        for cand in candidates {
-            let cand_clone = cand.clone();
-
-            // Skip self and other `AreaEffectCloud` entities
-            if cand_clone.get_entity().entity_id == self.get_entity().entity_id {
-                continue;
-            }
-            if *cand_clone.get_entity().entity_type
-                == pumpkin_data::entity::EntityType::AREA_EFFECT_CLOUD
-                || *cand_clone.get_entity().entity_type
-                    == pumpkin_data::entity::EntityType::ENDER_DRAGON
-                || !cand_clone.get_entity().is_alive()
-                || cand_clone.is_spectator()
-            {
-                continue;
-            }
-
-            // Determine candidate id early
-            let ent_id = cand_clone.get_entity().entity_id;
-
-            {
-                let map = self
-                    .reapplication_map
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if map.contains_key(&ent_id) {
-                    continue;
-                }
-            }
-
-            let radius_f = *self
-                .radius
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                as f64;
-            let pos_e = cand_clone.get_entity().pos.load();
-            let dx = pos_e.x - pos.x;
-            let dy = pos_e.y - pos.y;
-            let dz = pos_e.z - pos.z;
-            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-            if dist > radius_f {
-                continue;
-            }
-
-            let scale = 1.0f32 - (dist as f32 / radius_f as f32);
-
-            // Decide whether this contact will actually apply an effect
-            let effs_clone = self
-                .effects
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .clone();
-            let mut will_apply = false;
-
-            // Only living entities can receive effects
-            if let Some(living_ref) = cand_clone.get_living_entity() {
-                for (eff, _, _, _, _, _) in &effs_clone {
-                    // Instant effects always apply
-                    let is_instant = eff.id
-                        == pumpkin_data::effect::StatusEffect::INSTANT_DAMAGE.id
-                        || eff.id == pumpkin_data::effect::StatusEffect::INSTANT_HEALTH.id;
-                    if is_instant {
-                        will_apply = true;
-                        break;
-                    }
-
-                    // Only apply if entity does not already have that effect
-                    if !living_ref.has_effect(eff) {
-                        will_apply = true;
-                        break;
-                    }
-                }
-            }
-
-            // If nothing would be applied, skip
-            if !will_apply {
-                continue;
-            }
-
-            // Bukkit `AreaEffectCloudApplyEvent`; a plugin may drop this entity from the list.
-            let mut event = crate::plugin::api::events::entity::area_effect_cloud_apply::AreaEffectCloudApplyEvent {
-                entity_id: self.get_entity().entity_id,
-                affected_entities: vec![ent_id],
-                cancelled: false,
-            };
-            if world.fire_plugin_event(&mut event) || !event.affected_entities.contains(&ent_id) {
-                continue;
-            }
-
-            // Apply scaled effects
-            if let Some(living) = cand_clone.get_living_entity() {
-                let owner = self.owner.get(&world);
-                crate::item::potion::PotionContents::apply_effects_to(
-                    living,
-                    effs_clone,
-                    scale,
-                    crate::item::potion::PotionApplicationSource::AreaEffectCloud,
-                    Some(crate::entity::living::EffectSource {
-                        direct: self,
-                        owner: owner.as_deref(),
-                    }),
-                    Some(self),
-                );
-            }
-
-            // Set reapplication delay for this entity
-            let delay = *self
-                .reapplication_delay
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            self.reapplication_map
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .insert(ent_id, delay);
-
-            // Apply radius-on-use (shrink)
-            let radius_on_use = *self
-                .radius_on_use
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if radius_on_use != 0.0 {
-                let mut radius_lock = self
-                    .radius
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                *radius_lock += radius_on_use;
-                let current_radius = *radius_lock;
-                if current_radius < 0.5 {
-                    drop(radius_lock);
-                    self.entity.remove();
-                    return;
-                }
-                drop(radius_lock);
-
-                // Send updated radius to clients
-                self.entity.set_synced_data(
-                    pumpkin_data::tracked_data::area_effect_cloud::RADIUS,
-                    current_radius,
-                );
-            }
-
-            // Apply duration-on-use (shorten lifespan)
-            let duration_on_use = *self
-                .duration_on_use
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if duration_on_use != 0 {
-                let mut duration_lock = self
-                    .duration
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if *duration_lock != -1 {
-                    *duration_lock += duration_on_use;
-                    if *duration_lock <= 0 {
-                        drop(duration_lock);
-                        self.entity.remove();
-                        return;
-                    }
-                }
-            }
+        if tick % Self::TIME_BETWEEN_APPLICATIONS == 0 {
+            self.affect_entities(tick);
         }
     }
 
@@ -566,5 +467,85 @@ impl EntityBase for AreaEffectCloudEntity {
 
     fn cast_any(&self) -> &dyn std::any::Any {
         self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entity::ai::test_support::world;
+    use crate::entity::passive::cow::CowEntity;
+    use pumpkin_data::entity::EntityType;
+
+    /// Every five ticks the cloud affects those within its radius once per reapplication delay,
+    /// shrinks by `radius_on_use`, and keeps its settings through NBT.
+    #[tokio::test]
+    async fn affects_the_mobs_inside_and_shrinks() -> Result<(), std::io::Error> {
+        let folder = tempfile::tempdir()?;
+        let world = world(&folder);
+        let cow_at = |x: f64| {
+            let cow = CowEntity::new(Entity::new(
+                world.clone(),
+                Vector3::new(x, 64.0, 0.0),
+                &EntityType::COW,
+            ));
+            world.spawn_entity(cow.clone());
+            cow
+        };
+        let (near, far) = (cow_at(1.0), cow_at(6.0));
+        let slowness = Effect {
+            effect_type: &StatusEffect::SLOWNESS,
+            duration: 400,
+            amplifier: 1,
+            ambient: false,
+            show_particles: true,
+            show_icon: true,
+            blend: false,
+        };
+        let new_cloud = |settings| {
+            AreaEffectCloudEntity::with_settings(
+                Entity::new(
+                    world.clone(),
+                    Vector3::new(0.0, 64.0, 0.0),
+                    &EntityType::AREA_EFFECT_CLOUD,
+                ),
+                None,
+                settings,
+            )
+        };
+        let cloud = new_cloud(
+            CloudSettings {
+                radius_on_use: -0.5,
+                potion_duration_scale: 0.25,
+                ..CloudSettings::default()
+            }
+            .with_effect(&slowness),
+        );
+        cloud.affect_entities(20);
+        let duration = |cow: &Arc<CowEntity>| {
+            cow.get_living_entity()
+                .and_then(|living| living.get_effect(&StatusEffect::SLOWNESS))
+                .map(|effect| effect.duration)
+        };
+        let affected = (duration(&near), duration(&far));
+        let after_one = cloud.radius();
+        cloud.affect_entities(25);
+        let while_waiting = cloud.radius();
+        cloud.affect_entities(40);
+        let after_two = cloud.radius();
+
+        let mut nbt = NbtCompound::new();
+        cloud.write_custom_nbt(&mut nbt);
+        let restored = new_cloud(CloudSettings::default());
+        restored.read_custom_nbt(&nbt);
+        let same_potion = restored.settings().potion_contents == cloud.settings().potion_contents;
+        let restored_radius = restored.radius();
+        world.level.shutdown().await;
+
+        assert_eq!(affected, (Some(100), None));
+        assert_eq!((after_one, while_waiting, after_two), (2.5, 2.5, 2.0));
+        assert!(same_potion);
+        assert_eq!(restored_radius, 2.0);
+        Ok(())
     }
 }

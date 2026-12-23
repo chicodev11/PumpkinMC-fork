@@ -692,7 +692,9 @@ impl DatapackManager {
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         let mut names: Vec<_> = guard.keys().cloned().collect();
+        names.extend(pumpkin_data::loot_table::loot_table_names().map(str::to_string));
         names.sort_unstable();
+        names.dedup();
         names
     }
 

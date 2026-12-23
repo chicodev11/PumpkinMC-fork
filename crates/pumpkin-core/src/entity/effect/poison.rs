@@ -10,27 +10,20 @@ impl MobEffect for PoisonMobEffect {
         if duration <= 0 {
             return false;
         }
-        let tick_rate = 25 >> amplifier.min(4);
-        if tick_rate > 0 {
-            (duration as u32).is_multiple_of(tick_rate as u32)
-        } else {
-            true
-        }
+        // Vanilla `25 >> amplifier`: Java masks the shift distance to 5 bits.
+        let tick_rate = 25i32.wrapping_shr(u32::from(amplifier));
+        tick_rate <= 0 || duration % tick_rate == 0
     }
 
     fn apply_effect_tick(&self, living: &LivingEntity, _amplifier: u8) {
-        let current_health = living.health.load();
-        if current_health > 1.0
+        if living.health.load() > 1.0
             && let Some(dyn_self) = living
                 .entity
                 .world
                 .load()
                 .get_entity_by_id(living.entity.entity_id)
         {
-            let damage_amount = (current_health - 1.0).min(1.0);
-            if damage_amount > 0.0 {
-                dyn_self.damage(&*dyn_self, damage_amount, DamageType::MAGIC);
-            }
+            dyn_self.damage(&*dyn_self, 1.0, DamageType::MAGIC);
         }
     }
 }

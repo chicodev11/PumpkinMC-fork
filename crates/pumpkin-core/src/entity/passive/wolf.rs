@@ -622,9 +622,27 @@ impl Mob for WolfEntity {
                 TamableAnimal::tame(self, player.gameprofile.id);
                 self.stop_and_forget_target();
                 self.set_ordered_to_sit(true);
-                self.spawn_taming_particles(true);
+                self.mob_entity
+                    .living_entity
+                    .entity
+                    .world
+                    .load()
+                    .send_entity_status(
+                    &self.mob_entity.living_entity.entity,
+                    pumpkin_data::entity::EntityStatus::TamingSucceeded,
+                    pumpkin_protocol::bedrock::server::actor_event::ActorEventID::TamingSucceeded,
+                );
             } else {
-                self.spawn_taming_particles(false);
+                self.mob_entity
+                    .living_entity
+                    .entity
+                    .world
+                    .load()
+                    .send_entity_status(
+                        &self.mob_entity.living_entity.entity,
+                        pumpkin_data::entity::EntityStatus::TamingFailed,
+                        pumpkin_protocol::bedrock::server::actor_event::ActorEventID::TamingFailed,
+                    );
             }
             return true;
         }

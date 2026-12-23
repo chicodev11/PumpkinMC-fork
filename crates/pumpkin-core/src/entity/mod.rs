@@ -95,6 +95,7 @@ pub mod hunger;
 pub mod interaction;
 pub mod item;
 pub mod item_steerable;
+pub mod leash;
 pub mod lightning;
 pub mod living;
 pub mod marker;
@@ -547,9 +548,32 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         if scoreboard.get_teams().is_empty() {
             return None;
         }
-        scoreboard
+        let own = scoreboard
             .get_entity_team(&self.get_scoreboard_name())
-            .cloned()
+            .cloned();
+        drop(scoreboard);
+        own.or_else(|| self.tamable_owner()?.get_team())
+    }
+
+    /// The player a tamed `TamableAnimal` belongs to; its team is the pet's when that has none.
+    fn tamable_owner(&self) -> Option<Arc<Player>> {
+        let entity = self.get_entity();
+        if ![
+            &EntityType::WOLF,
+            &EntityType::CAT,
+            &EntityType::PARROT,
+            &EntityType::NAUTILUS,
+            &EntityType::ZOMBIE_NAUTILUS,
+        ]
+        .contains(&entity.entity_type)
+        {
+            return None;
+        }
+        let mob = self.get_mob().filter(|mob| mob.is_tamed())?;
+        entity
+            .world
+            .load()
+            .get_player_by_uuid(mob.get_owner_uuid()?)
     }
 
     /// The team name alone, which is all the ally checks need. Worth having because
@@ -567,9 +591,11 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         if scoreboard.get_teams().is_empty() {
             return None;
         }
-        scoreboard
+        let own = scoreboard
             .get_entity_team(&self.get_scoreboard_name())
-            .map(|team| team.name.clone())
+            .map(|team| team.name.clone());
+        drop(scoreboard);
+        own.or_else(|| self.tamable_owner()?.get_team_name())
     }
 
     fn considers_entity_as_ally(&self, other: &dyn EntityBase) -> bool {
@@ -822,13 +848,18 @@ pub trait EntityBase: Send + Sync + std::any::Any {
 
     fn on_rider_positioned(&self, _passenger: &dyn EntityBase) {}
 
+    /// Vanilla `modifyPassengerFluidInteractionBox`: the part of a rider that fluids reach.
+    fn passenger_fluid_interaction_box(&self, passenger_box: BoundingBox) -> Option<BoundingBox> {
+        Some(passenger_box)
+    }
+
     /// Vanilla `addPassenger` override, run after `passenger` mounted this entity.
     fn on_passenger_added(&self, _passenger: &dyn EntityBase, _was_vehicle: bool) {}
 
     /// Vanilla `removePassenger` override, run after `passenger` left this entity.
     fn on_passenger_removed(&self, _passenger: &dyn EntityBase) {}
 
-    /// Vanilla `getDismountLocationForPassenger`, when it skips the usual search.
+    /// Vanilla `getDismountLocationForPassenger` override; the default is on top of the vehicle.
     fn custom_dismount_location(&self, _passenger: &dyn EntityBase) -> Option<Vector3<f64>> {
         None
     }
@@ -1076,7 +1107,14 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     fn send_java_spawn_packet(&self, client: &JavaClient) {
         let entity = self.get_entity();
         let metadata = self.java_spawn_metadata(CURRENT_MC_VERSION);
-        let spawn_packet = entity.create_spawn_packet();
+        let mut spawn_packet = entity.create_spawn_packet();
+        // Vanilla `Projectile.getAddEntityPacket`: the owner's entity id.
+        if let Some(owner) = self.get_projectile_owner() {
+            spawn_packet.data = owner
+                .get(&entity.world.load())
+                .map_or(0, |owner| owner.get_entity().entity_id)
+                .into();
+        }
         if let Ok(data) = client.serialize_packet(&spawn_packet) {
             client.try_enqueue_packet(data);
         }
@@ -1240,6 +1278,12 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     /// Vanilla `Entity.isPassengerOfSameVehicle`.
     fn is_passenger_of_same_vehicle(&self, other: &dyn EntityBase) -> bool {
         self.root_vehicle_id() == other.root_vehicle_id()
+    }
+
+    /// Vanilla `BlockAttachedEntity.move`: what is attached to a block breaks when something
+    /// moves it. Returns whether it broke.
+    fn break_when_moved(&self) -> bool {
+        false
     }
 
     fn move_entity(&self, caller: &dyn EntityBase, motion: Vector3<f64>) {
@@ -1735,17 +1779,11 @@ pub fn default_check_fall_damage(caller: &dyn EntityBase, on_ground: bool) {
     let fall_distance = stored.load();
     if fall_distance > 0.0 {
         let world = entity.world.load_full();
-        let block = world.get_block(&entity.get_pos_with_y_offset(0.2).0);
+        let (block, state) = world.get_block_and_state(&entity.get_pos_with_y_offset(0.2).0);
         world
             .block_registry
             .on_landed_upon(block, &world, fall_distance as f32, caller);
-        world.emit_game_event_with_context(
-            pumpkin_data::game_event::GameEvent::HitGround.name(),
-            entity.pos.load(),
-            &crate::world::game_event::GameEventContext {
-                source_entity: Some(caller),
-            },
-        );
+        entity.emit_hit_ground(caller, state);
     }
     stored.store(0.0);
 }
@@ -2049,6 +2087,8 @@ pub struct Entity {
     pub last_sent_pitch: AtomicU8,
     /// Delta base of the move packets. Vanilla `ServerEntity.positionCodec`.
     pub last_sent_pos: AtomicCell<Vector3<f64>>,
+    /// Set for paintings and item frames, which are placed by the block they hang in.
+    hanging_shape: AtomicCell<Option<decoration::HangingShape>>,
     /// Cache for the last sent head yaw byte
     pub last_sent_head_yaw: AtomicU8,
     /// Velocity last put on the wire. Vanilla `ServerEntity.lastSentMovement`.
@@ -2342,6 +2382,7 @@ impl Entity {
             last_sent_pitch: AtomicU8::new(0),
             last_sent_head_yaw: AtomicU8::new(0),
             last_sent_pos: AtomicCell::new(position),
+            hanging_shape: AtomicCell::new(None),
             last_sent_velocity: AtomicCell::new(Vector3::default()),
             custom_data: std::sync::Mutex::new(NbtCompound::new()),
         }
@@ -2722,6 +2763,32 @@ impl Entity {
         f64::from(self.entity_dimension.load().eye_height)
     }
 
+    /// Gives a painting or item frame its place and size.
+    pub(crate) fn set_hanging_shape(&self, shape: decoration::HangingShape) {
+        self.hanging_shape.store(Some(shape));
+        self.set_pos(shape.pos.0.to_f64());
+        self.last_sent_pos.store(self.tracking_position());
+    }
+
+    pub(crate) fn hanging_shape(&self) -> Option<decoration::HangingShape> {
+        self.hanging_shape.load()
+    }
+
+    /// Vanilla `BlockAttachedEntity.getPos`.
+    pub(crate) fn attached_pos(&self) -> BlockPos {
+        self.hanging_shape
+            .load()
+            .map_or_else(|| self.block_pos.load(), |shape| shape.pos)
+    }
+
+    /// Vanilla `Entity.trackingPosition`: the position clients are told. Paintings and item
+    /// frames are placed by their block.
+    pub(crate) fn tracking_position(&self) -> Vector3<f64> {
+        self.hanging_shape
+            .load()
+            .map_or_else(|| self.pos.load(), |shape| shape.pos.0.to_f64())
+    }
+
     /// Updates the entity's position, block position, and chunk position.
     ///
     /// This function calculates the new position, block position, and chunk position based on the provided coordinates. If any of these values change, the corresponding fields are updated.
@@ -2736,14 +2803,28 @@ impl Entity {
         } else {
             new_position
         };
+        // Vanilla `BlockAttachedEntity.setPos`: it hangs in that block
+        let hanging_box = self.hanging_shape.load().map(|shape| {
+            let shape = decoration::HangingShape {
+                pos: BlockPos::floored_v(new_position),
+                ..shape
+            };
+            self.hanging_shape.store(Some(shape));
+            shape.bounds(decoration::hanging_facing(self))
+        });
+        let new_position = hanging_box.map_or(new_position, |hanging_box| {
+            (hanging_box.min + hanging_box.max).multiply(0.5, 0.5, 0.5)
+        });
         let pos = self.pos.load();
-        if pos != new_position {
+        if pos != new_position || hanging_box.is_some() {
             self.pos.store(new_position);
-            self.bounding_box.store(Self::make_bounding_box(
-                self.entity_type,
-                new_position,
-                &self.entity_dimension.load(),
-            ));
+            self.bounding_box.store(hanging_box.unwrap_or_else(|| {
+                Self::make_bounding_box(
+                    self.entity_type,
+                    new_position,
+                    &self.entity_dimension.load(),
+                )
+            }));
 
             let floor_x = new_position.x.floor() as i32;
             let floor_y = new_position.y.floor() as i32;
@@ -2802,7 +2883,21 @@ impl Entity {
     }
 
     pub(crate) fn default_portal_cooldown(&self) -> u32 {
-        if self.entity_type == &EntityType::PLAYER {
+        let entity_type = self.entity_type;
+        if entity_type == &EntityType::PLAYER
+            || entity_type.has_tag(&tag::EntityType::MINECRAFT_BOAT)
+            || vehicle::minecart::is_minecart(entity_type)
+        {
+            10
+        } else if projectile::is_projectile(entity_type) {
+            2
+        } else if self
+            .passengers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .first()
+            .is_some_and(|passenger| passenger.get_player().is_some())
+        {
             10
         } else {
             300
@@ -3713,11 +3808,19 @@ impl Entity {
         let mut fluid_height: [f64; 2] = [0.0, 0.0];
 
         let entity_box = self.bounding_box.load();
-        let bounding_box = entity_box.expand(-0.001, -0.001, -0.001);
-
+        // Vanilla `getFluidInteractionBox`: a boat keeps its riders dry.
+        let own_box = entity_box.expand(-0.001, -0.001, -0.001);
+        let interaction_box = self.get_vehicle().map_or(Some(own_box), |vehicle| {
+            vehicle.passenger_fluid_interaction_box(own_box)
+        });
+        let bounding_box = interaction_box.unwrap_or(own_box);
         let min = bounding_box.min_block_pos();
-
-        let max = bounding_box.max_block_pos();
+        let max = if interaction_box.is_some() {
+            bounding_box.max_block_pos()
+        } else {
+            // Out of reach of any fluid.
+            BlockPos::new(min.0.x - 1, min.0.y - 1, min.0.z - 1)
+        };
 
         let world = self.world.load();
 
@@ -4302,6 +4405,9 @@ impl Entity {
         } else {
             movement
         };
+        if caller.break_when_moved() {
+            return;
+        }
         // A pending stuck multiplier (cobweb, berry bush) is consumed but not applied
         if self
             .movement_multiplier
@@ -4458,7 +4564,12 @@ impl Entity {
             }
         }
         if should_vibrate {
-            self.emit_own_game_event(caller, GameEvent::Step);
+            self.world.load().emit_game_event_on_block(
+                Some(caller),
+                GameEvent::Step,
+                self.pos.load(),
+                state,
+            );
         }
         true
     }
@@ -4540,6 +4651,17 @@ impl Entity {
         self.emit_own_game_event(caller, GameEvent::Splash);
     }
 
+    /// Vanilla `HIT_GROUND` after `fallOn`, from the entity's position. The block it stands on
+    /// counts, `landed_on` when there is none.
+    pub(crate) fn emit_hit_ground(&self, caller: &dyn EntityBase, landed_on: &BlockState) {
+        let world = self.world.load();
+        let state = self
+            .supporting_block_pos
+            .load()
+            .map_or(landed_on, |pos| world.get_block_state(&pos));
+        world.emit_game_event_on_block(Some(caller), GameEvent::HitGround, self.pos.load(), state);
+    }
+
     /// Vanilla `gameEvent(event)`: at the entity, with itself as the source.
     pub(crate) fn emit_own_game_event(&self, caller: &dyn EntityBase, event: GameEvent) {
         self.world.load().emit_game_event_with_context(
@@ -4609,7 +4731,6 @@ impl Entity {
 
     /// Vanilla `Entity.handlePortal`. Returns the portal type when a teleport was started this
     /// tick (it finishes in a task, so the entity is still in its old world on return).
-    #[expect(clippy::too_many_lines)]
     pub(crate) fn tick_portal(
         &self,
         caller: &dyn EntityBase,
@@ -4664,124 +4785,15 @@ impl Entity {
 
                 if let Some(server) = world_clone.server.upgrade() {
                     started = Some(portal_type);
-                    let task_server = server.clone();
-                    task_server.spawn_task(async move {
-                        let Some(entity_arc) = world_clone.get_entity_by_id(entity_id) else {
-                            return;
-                        };
-                        if !entity_arc.can_use_portal() {
-                            return;
-                        }
-                        let transition = portal_type
-                            .get_portal_destination(
-                                &world_clone,
-                                dest_world_opt,
-                                entity_arc.as_ref(),
-                                src_portal.as_ref(),
-                            )
-                            .await;
-
-                        if let Some(transition) = transition {
-                            let dest_world = transition.new_world.clone();
-                            // Vanilla `Entity.teleportToPortalDestination` ->
-                            // `ServerLevel.isAllowedToEnterPortal`: the current level's
-                            // `allow_entering_nether_using_portals` gates travel into the Nether.
-                            if dest_world.dimension == pumpkin_data::dimension::Dimension::THE_NETHER
-                                && !world_clone
-                                    .level_info
-                                    .load()
-                                    .game_rules
-                                    .allow_entering_nether_using_portals
-                            {
-                                return;
-                            }
-                            // `canTeleport` for a change of dimension.
-                            if !Arc::ptr_eq(&world_clone, &dest_world)
-                                && !entity_arc.can_teleport(&world_clone, &dest_world)
-                            {
-                                return;
-                            }
-                            let yaw_val = transition.yaw;
-                            let pitch = transition.pitch;
-                            let teleport_pos = transition.position;
-                            let from_pos = entity_arc.get_entity().block_pos.load();
-                            let to_pos = BlockPos::floored_v(teleport_pos);
-
-                            // Bukkit `PlayerPortalEvent` before a player travels.
-                            if let Some(player) = world_clone.get_player_by_id(entity_id) {
-                                let mut event = crate::plugin::api::events::player::player_portal::PlayerPortalEvent {
-                                    player,
-                                    from_pos,
-                                    to_pos: Some(to_pos),
-                                    cancelled: false,
-                                };
-                                server.plugin_manager.fire(&server, &mut event).await;
-                                if event.cancelled {
-                                    return;
-                                }
-                            }
-
-                            // Teleport the main entity (a player's dimension change is awaited
-                            // here, so the portal sound below follows its respawn packet).
-                            let player = world_clone.get_player_by_id(entity_id);
-                            if let Some(player) = &player
-                                && !Arc::ptr_eq(&world_clone, &dest_world)
-                            {
-                                player
-                                    .teleport_world(dest_world.clone(), teleport_pos, yaw_val, pitch)
-                                    .await;
-                            } else {
-                                entity_arc.teleport(teleport_pos, yaw_val, pitch, dest_world.clone());
-                            }
-                            // Another world holds a copy now (vanilla `teleportCrossDimension`
-                            // returns it), which took the non-player passengers along.
-                            let changed_world = !Arc::ptr_eq(&world_clone, &dest_world);
-                            let arrived = if changed_world && player.is_none() {
-                                dest_world.get_entity_by_uuid(entity_arc.get_entity().entity_uuid)
-                            } else {
-                                Some(entity_arc.clone())
-                            };
-                            if let Some(arrived) = &arrived {
-                                arrived.on_portal_teleport();
-                            }
-                            // Vanilla `TeleportTransition.PLAY_PORTAL_SOUND` (nether portals, and end
-                            // portals into the End): level event 1032 to the player alone.
-                            if let Some(player) = &player
-                                && (portal_type == crate::world::portal::PortalType::Nether
-                                    || dest_world.dimension
-                                        == pumpkin_data::dimension::Dimension::THE_END)
-                            {
-                                player.try_send_client_packet(
-                                    &pumpkin_protocol::java::client::play::CWorldEvent::new(
-                                        pumpkin_data::world::WorldEvent::SoundPortalTravel as i32,
-                                        BlockPos::new(0, 0, 0),
-                                        0,
-                                        false,
-                                    ),
-                                );
-                            }
-
-                            // Teleport all passengers recursively along with the vehicle
-                            if player.is_some() || !changed_world {
-                                let yaw_delta = yaw_val.map(|y| y - yaw);
-                                Self::teleport_passengers_recursive(
-                                    entity_arc.get_entity(),
-                                    teleport_pos,
-                                    yaw_delta,
-                                    &dest_world,
-                                );
-                            }
-
-                            // Bukkit `EntityPortalExitEvent` once it came out.
-                            let mut exit = crate::plugin::api::events::entity::entity_portal_exit::EntityPortalExitEvent {
-                                entity_id,
-                                from_pos,
-                                to_pos: Some(to_pos),
-                                cancelled: false,
-                            };
-                            server.plugin_manager.fire(&server, &mut exit).await;
-                        }
-                    });
+                    Self::travel_through_portal(
+                        &server,
+                        world_clone,
+                        entity_id,
+                        portal_type,
+                        dest_world_opt,
+                        src_portal,
+                        yaw,
+                    );
                 }
             } else if portal_processor.portal_time == 0 {
                 should_remove = true;
@@ -4791,6 +4803,179 @@ impl Entity {
             *manager_guard = None;
         }
         started
+    }
+
+    /// Vanilla `getPortalDestination` and `teleportToPortalDestination`, in a task since the
+    /// destination chunks may have to load first.
+    #[expect(clippy::too_many_lines)]
+    fn travel_through_portal(
+        server: &Arc<Server>,
+        world_clone: Arc<World>,
+        entity_id: i32,
+        portal_type: PortalType,
+        dest_world_target: Arc<World>,
+        src_portal: Option<SourcePortalInfo>,
+        yaw: f32,
+    ) {
+        let server = server.clone();
+        let task_server = server.clone();
+        task_server.spawn_task(async move {
+            let Some(entity_arc) = world_clone.get_entity_by_id(entity_id) else {
+                return;
+            };
+            if !entity_arc.can_use_portal() {
+                return;
+            }
+            let transition = portal_type
+                .get_portal_destination(
+                    &world_clone,
+                    dest_world_target,
+                    entity_arc.as_ref(),
+                    src_portal.as_ref(),
+                )
+                .await;
+
+            if let Some(transition) = transition {
+                let dest_world = transition.new_world.clone();
+                // Vanilla `Entity.teleportToPortalDestination` ->
+                // `ServerLevel.isAllowedToEnterPortal`: the current level's
+                // `allow_entering_nether_using_portals` gates travel into the Nether.
+                if dest_world.dimension == pumpkin_data::dimension::Dimension::THE_NETHER
+                    && !world_clone
+                        .level_info
+                        .load()
+                        .game_rules
+                        .allow_entering_nether_using_portals
+                {
+                    return;
+                }
+                // `canTeleport` for a change of dimension.
+                if !Arc::ptr_eq(&world_clone, &dest_world)
+                    && !entity_arc.can_teleport(&world_clone, &dest_world)
+                {
+                    return;
+                }
+                let yaw_val = transition.yaw;
+                let pitch = transition.pitch;
+                let teleport_pos = transition.position;
+                let from_pos = entity_arc.get_entity().block_pos.load();
+                let to_pos = BlockPos::floored_v(teleport_pos);
+
+                // Bukkit `PlayerPortalEvent` before a player travels.
+                if let Some(player) = world_clone.get_player_by_id(entity_id) {
+                    let mut event =
+                        crate::plugin::api::events::player::player_portal::PlayerPortalEvent {
+                            player,
+                            from_pos,
+                            to_pos: Some(to_pos),
+                            cancelled: false,
+                        };
+                    server.plugin_manager.fire(&server, &mut event).await;
+                    if event.cancelled {
+                        return;
+                    }
+                }
+
+                // Teleport the main entity (a player's dimension change is awaited
+                // here, so the portal sound below follows its respawn packet).
+                let player = world_clone.get_player_by_id(entity_id);
+                if let Some(player) = &player
+                    && !Arc::ptr_eq(&world_clone, &dest_world)
+                {
+                    player
+                        .teleport_world(dest_world.clone(), teleport_pos, yaw_val, pitch)
+                        .await;
+                } else {
+                    entity_arc.teleport(teleport_pos, yaw_val, pitch, dest_world.clone());
+                }
+                // Another world holds a copy now (vanilla `teleportCrossDimension`
+                // returns it), which took the non-player passengers along.
+                let changed_world = !Arc::ptr_eq(&world_clone, &dest_world);
+                let arrived = if changed_world && player.is_none() {
+                    dest_world.get_entity_by_uuid(entity_arc.get_entity().entity_uuid)
+                } else {
+                    Some(entity_arc.clone())
+                };
+                if let Some(arrived) = &arrived {
+                    arrived.on_portal_teleport();
+                }
+                // Vanilla `TeleportTransition.PLAY_PORTAL_SOUND` (nether portals, and end
+                // portals into the End): level event 1032 to the player alone.
+                if let Some(player) = &player
+                    && (portal_type == crate::world::portal::PortalType::Nether
+                        || dest_world.dimension == pumpkin_data::dimension::Dimension::THE_END)
+                {
+                    player.try_send_client_packet(
+                        &pumpkin_protocol::java::client::play::CWorldEvent::new(
+                            pumpkin_data::world::WorldEvent::SoundPortalTravel as i32,
+                            BlockPos::new(0, 0, 0),
+                            0,
+                            false,
+                        ),
+                    );
+                }
+
+                // Teleport all passengers recursively along with the vehicle
+                if player.is_some() || !changed_world {
+                    let yaw_delta = yaw_val.map(|y| y - yaw);
+                    Self::teleport_passengers_recursive(
+                        entity_arc.get_entity(),
+                        teleport_pos,
+                        yaw_delta,
+                        &dest_world,
+                    );
+                }
+
+                // Bukkit `EntityPortalExitEvent` once it came out.
+                let mut exit =
+                    crate::plugin::api::events::entity::entity_portal_exit::EntityPortalExitEvent {
+                        entity_id,
+                        from_pos,
+                        to_pos: Some(to_pos),
+                        cancelled: false,
+                    };
+                server.plugin_manager.fire(&server, &mut exit).await;
+            }
+        });
+    }
+
+    /// Vanilla `ServerPlayerGameMode.useItemOn` for a spectator clicking a portal block.
+    pub(crate) fn use_portal_as_spectator(
+        &self,
+        world: &Arc<World>,
+        destination: Arc<World>,
+        portal_type: PortalType,
+        pos: &BlockPos,
+    ) {
+        let Some(server) = world.server.upgrade() else {
+            return;
+        };
+        let source_portal = Self::source_portal_at(world, pos);
+        Self::travel_through_portal(
+            &server,
+            world.clone(),
+            self.entity_id,
+            portal_type,
+            destination,
+            source_portal,
+            self.yaw.load(),
+        );
+    }
+
+    /// The nether portal around `pos`, which the exit position is relative to.
+    fn source_portal_at(world: &World, pos: &BlockPos) -> Option<SourcePortalInfo> {
+        let (block, state) = world.get_block_and_state(pos);
+        if block != &pumpkin_data::Block::NETHER_PORTAL {
+            return None;
+        }
+        let axis = <pumpkin_data::block_properties::NetherPortalLikeProperties as pumpkin_data::block_properties::BlockProperties>::from_state_id(state.id, block).axis;
+        let portal = NetherPortal::get_on_axis(world, pos, axis)?;
+        portal.was_already_valid().then(|| SourcePortalInfo {
+            lower_corner: portal.lower_corner(),
+            axis: portal.axis(),
+            width: portal.width(),
+            height: portal.height(),
+        })
     }
 
     /// Recursively teleports all passengers (and their passengers) to the destination
@@ -4896,43 +5081,17 @@ impl Entity {
 
             let mut new_manager = PortalProcessor::new(portal_type, pos, portal_world);
 
-            let (block, state) = world.get_block_and_state(&pos);
-            let source_axis = (block == &pumpkin_data::Block::NETHER_PORTAL).then(|| {
-                let props = <pumpkin_data::block_properties::NetherPortalLikeProperties as pumpkin_data::block_properties::BlockProperties>::from_state_id(state.id, block);
-                props.axis
-            });
-
-            if let Some(axis) = source_axis
-                && let Some(portal) = NetherPortal::get_on_axis(&world, &pos, axis)
-                && portal.was_already_valid()
-            {
-                new_manager.set_source_portal(SourcePortalInfo {
-                    lower_corner: portal.lower_corner(),
-                    axis: portal.axis(),
-                    width: portal.width(),
-                    height: portal.height(),
-                });
+            if let Some(source) = Self::source_portal_at(&world, &pos) {
+                new_manager.set_source_portal(source);
             }
-
             *manager = Some(new_manager);
         } else if let Some(manager) = manager.as_mut() {
             manager.entry_position = pos;
             manager.inside_portal_this_tick = true;
-            if manager.source_portal.is_none() {
-                let (block, state) = world.get_block_and_state(&pos);
-                if block == &pumpkin_data::Block::NETHER_PORTAL {
-                    let props = <pumpkin_data::block_properties::NetherPortalLikeProperties as pumpkin_data::block_properties::BlockProperties>::from_state_id(state.id, block);
-                    if let Some(portal) = NetherPortal::get_on_axis(&world, &pos, props.axis)
-                        && portal.was_already_valid()
-                    {
-                        manager.set_source_portal(SourcePortalInfo {
-                            lower_corner: portal.lower_corner(),
-                            axis: portal.axis(),
-                            width: portal.width(),
-                            height: portal.height(),
-                        });
-                    }
-                }
+            if manager.source_portal.is_none()
+                && let Some(source) = Self::source_portal_at(&world, &pos)
+            {
+                manager.set_source_portal(source);
             }
         }
     }
@@ -6178,7 +6337,7 @@ impl Entity {
             self.set_pitch(pitch);
         }
         // Update cache so we don't send rubberbanding deltas
-        self.last_sent_pos.store(position);
+        self.last_sent_pos.store(self.tracking_position());
         if let Some(yaw) = yaw {
             self.last_sent_yaw
                 .store(pumpkin_util::math::pack_degrees(yaw), Relaxed);
@@ -6690,7 +6849,7 @@ impl Entity {
         )
     }
 
-    pub fn drop_all_leash_connections(&self) -> bool {
+    pub fn drop_all_leash_connections(&self, player: Option<&dyn EntityBase>) -> bool {
         let world = self.world.load();
         let mut dropped = self.drop_leash();
         for other in self.leashable_leashed_to() {
@@ -6708,7 +6867,8 @@ impl Entity {
             if self.entity_type == &EntityType::LEASH_KNOT {
                 self.remove();
             }
-            world.emit_game_event(
+            world.emit_game_event_by(
+                player,
                 pumpkin_data::game_event::GameEvent::Shear.name(),
                 self.pos.load(),
             );
@@ -6718,7 +6878,7 @@ impl Entity {
 
     fn send_leash_removed(&self) {
         let je_packet =
-            pumpkin_protocol::java::client::play::CSetEntityLink::new(self.entity_id, -1, true);
+            pumpkin_protocol::java::client::play::CSetEntityLink::new(self.entity_id, 0, true);
         self.bedrock_flags
             .fetch_and(!(1i64 << entity_data_flag::LEASHED), Ordering::Relaxed);
         let mut bedrock_meta = SyncedActorDataList::new();
@@ -7469,8 +7629,9 @@ impl Entity {
                 display.set_riding_compensation(Vector3::new(0.0, 0.0, 0.0));
             }
             // A rider that keeps its position stays where it is instead of being placed beside
-            // the vehicle.
-            let reposition = reposition && !keeps_position;
+            // the vehicle; only living riders are moved (`LivingEntity.stopRiding`).
+            let reposition =
+                reposition && !keeps_position && passenger.get_living_entity().is_some();
 
             // Pre-allocate teleport ID and block movement packets BEFORE sending
             // CSetPassengers. This prevents a race condition where the client receives
@@ -7557,181 +7718,11 @@ impl Entity {
                 return;
             }
 
-            // Calculate dismount directions and offsets (vanilla DismountHelper)
-            let vehicle_yaw = self.yaw.load();
-            // Wrap yaw to 0..360 range
-            let wrapped_yaw = (vehicle_yaw % 360.0 + 360.0) % 360.0;
-            let forward_dir = if !(45.0..315.0).contains(&wrapped_yaw) {
-                BlockDirection::South
-            } else if (45.0..135.0).contains(&wrapped_yaw) {
-                BlockDirection::West
-            } else if (135.0..225.0).contains(&wrapped_yaw) {
-                BlockDirection::North
-            } else {
-                BlockDirection::East
-            };
-
-            let get_step = |dir: BlockDirection| -> (i32, i32) {
-                match dir {
-                    BlockDirection::North => (0, -1),
-                    BlockDirection::South => (0, 1),
-                    BlockDirection::East => (1, 0),
-                    BlockDirection::West => (-1, 0),
-                    _ => (0, 0),
-                }
-            };
-
-            let get_clockwise = |dir: BlockDirection| -> BlockDirection {
-                match dir {
-                    BlockDirection::North => BlockDirection::East,
-                    BlockDirection::East => BlockDirection::South,
-                    BlockDirection::South => BlockDirection::West,
-                    BlockDirection::West => BlockDirection::North,
-                    other => other,
-                }
-            };
-
-            let get_opposite = |dir: BlockDirection| -> BlockDirection {
-                match dir {
-                    BlockDirection::North => BlockDirection::South,
-                    BlockDirection::South => BlockDirection::North,
-                    BlockDirection::East => BlockDirection::West,
-                    BlockDirection::West => BlockDirection::East,
-                    other => other,
-                }
-            };
-
-            let right_dir = get_clockwise(forward_dir);
-            let left_dir = get_opposite(right_dir);
-            let back_dir = get_opposite(forward_dir);
-
-            let (fx, fz) = get_step(forward_dir);
-            let (rx, rz) = get_step(right_dir);
-            let (lx, lz) = get_step(left_dir);
-            let (bx, bz) = get_step(back_dir);
-
-            let offsets = [
-                (rx, rz),
-                (lx, lz),
-                (bx + rx, bz + rz),
-                (bx + lx, bz + lz),
-                (fx + rx, fz + rz),
-                (fx + lx, fz + lz),
-                (bx, bz),
-                (fx, fz),
-            ];
-
-            let target_block_y = vehicle_box.max.y.floor() as i32;
-            let below_pos = BlockPos(Vector3::new(
-                self.pos.load().x.floor() as i32,
-                target_block_y - 1,
-                self.pos.load().z.floor() as i32,
-            ));
-
-            let below_state_id = world.get_block_state_id(&below_pos);
-            // Vanilla: isWater checks specifically for water fluid, not any fluid
-            let is_water =
-                Fluid::from_state_id(below_state_id).is_some_and(|f| f.matches_type(&Fluid::WATER));
-
-            let fallback_pos =
-                Vector3::new(self.pos.load().x, vehicle_box.max.y, self.pos.load().z);
-
-            let custom_dismount = vehicle_base
-                .as_ref()
-                .and_then(|vehicle| vehicle.custom_dismount_location(passenger.as_ref()));
-            let dismount_pos = match custom_dismount {
-                Some(custom) => custom,
-                None if is_water => fallback_pos,
-                None => {
-                    // Vanilla checks Standing, Crouching, Swimming poses and their respective height checks
-                    let poses_and_heights = [
-                        (EntityPose::Standing, vec![0, 1, -1]),
-                        (EntityPose::Crouching, vec![0, 1, -1]),
-                        (EntityPose::Swimming, vec![0, 1]),
-                    ];
-
-                    let vehicle_block_pos = self.block_pos.load();
-                    let mut found = None;
-
-                    'search: for (pose, y_offsets) in poses_and_heights {
-                        let dims = passenger_entity.get_dimensions(pose);
-
-                        for y_offset in y_offsets {
-                            for &(ox, oz) in &offsets {
-                                let target_block_x = vehicle_block_pos.0.x + ox;
-                                let target_block_y = vehicle_block_pos.0.y + y_offset;
-                                let target_block_z = vehicle_block_pos.0.z + oz;
-
-                                let target_pos = BlockPos(Vector3::new(
-                                    target_block_x,
-                                    target_block_y,
-                                    target_block_z,
-                                ));
-                                let height = world.get_dismount_height(&target_pos);
-
-                                if height.is_finite() && height < 1.0 {
-                                    let location = Vector3::new(
-                                        f64::from(target_block_x) + 0.5,
-                                        f64::from(target_block_y) + height,
-                                        f64::from(target_block_z) + 0.5,
-                                    );
-
-                                    let bbox = BoundingBox::new_from_pos(
-                                        location.x, location.y, location.z, &dims,
-                                    );
-                                    if world.is_space_empty(bbox) {
-                                        found = Some((location, pose));
-                                        break 'search;
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if let Some((pos, pose)) = found {
-                        if pose != EntityPose::Standing {
-                            passenger_entity.set_pose(pose);
-                        }
-                        pos
-                    } else {
-                        // Try dismounting directly on top of the vehicle as fallback
-                        let mut found_fallback = None;
-                        let vehicle_top = vehicle_box.max.y;
-
-                        let poses = [
-                            EntityPose::Standing,
-                            EntityPose::Crouching,
-                            EntityPose::Swimming,
-                        ];
-
-                        for pose in poses {
-                            let dims = passenger_entity.get_dimensions(pose);
-                            let bbox = BoundingBox::new_from_pos(
-                                self.pos.load().x,
-                                vehicle_top,
-                                self.pos.load().z,
-                                &dims,
-                            );
-                            if world.is_space_empty(bbox) {
-                                found_fallback = Some((
-                                    Vector3::new(self.pos.load().x, vehicle_top, self.pos.load().z),
-                                    pose,
-                                ));
-                                break;
-                            }
-                        }
-
-                        if let Some((pos, pose)) = found_fallback {
-                            if pose != EntityPose::Standing {
-                                passenger_entity.set_pose(pose);
-                            }
-                            pos
-                        } else {
-                            fallback_pos
-                        }
-                    }
-                }
-            };
+            let dismount_pos = dismount_helper::dismount_location(
+                self,
+                vehicle_base.as_deref(),
+                passenger.as_ref(),
+            );
 
             // Clean up any remaining reference to the dismounted passenger.
             passenger_entity.set_pos(dismount_pos);
@@ -7937,17 +7928,7 @@ impl Entity {
         }
         nbt.put_int("PortalCooldown", self.portal_cooldown.load(Relaxed) as i32);
         if let Some(custom_name) = &**self.custom_name.load() {
-            let mut tag = custom_name
-                .to_nbt_tag_for_version(&pumpkin_util::version::JavaMinecraftVersion::V_26_3);
-            // A literal string starting with '{' would read back as legacy JSON, so keep it a compound.
-            if let NbtTag::String(text) = &tag
-                && text.starts_with('{')
-            {
-                let mut literal = NbtCompound::new();
-                literal.put_string("text", text.to_string());
-                tag = NbtTag::Compound(literal);
-            }
-            nbt.put("CustomName", tag);
+            nbt.put("CustomName", component_to_saved_nbt(custom_name));
         }
         if self.custom_name_visible.load(Relaxed) {
             nbt.put_bool("CustomNameVisible", true);
@@ -8009,7 +7990,7 @@ impl Entity {
             );
             if pos.x.is_finite() && pos.y.is_finite() && pos.z.is_finite() {
                 self.set_pos(pos);
-                self.last_sent_pos.store(pos);
+                self.last_sent_pos.store(self.tracking_position());
             }
         }
         if let Some(velocity) = nbt.get_list("Motion")
@@ -8064,16 +8045,7 @@ impl Entity {
         self.portal_cooldown
             .store(nbt.get_int("PortalCooldown").unwrap_or(0) as u32, Relaxed);
         if let Some(name) = nbt.get("CustomName") {
-            // Vanilla stores a text component tag; a string is literal text. Older
-            // Pumpkin saves hold a JSON string (same data version, so it can't be told
-            // apart by version); the writer never emits a literal starting with '{'.
-            let component = match name {
-                NbtTag::String(json) if json.starts_with('{') => {
-                    pumpkin_util::serde_json::from_str(json)
-                        .unwrap_or_else(|_| TextComponent::from_nbt(name))
-                }
-                _ => TextComponent::from_nbt(name),
-            };
+            let component = component_from_saved_nbt(name);
             // set_custom_name also updates the synced tracked data
             self.set_custom_name(component);
         } else {
@@ -8455,6 +8427,34 @@ pub(crate) fn team_formatted_name(
     match world.scoreboard.try_lock() {
         Ok(scoreboard) => scoreboard.format_name_for_team(scoreboard_name, name),
         Err(_) => name,
+    }
+}
+
+/// A text component as vanilla saves it in entity data.
+pub(crate) fn component_to_saved_nbt(component: &TextComponent) -> NbtTag {
+    let tag =
+        component.to_nbt_tag_for_version(&pumpkin_util::version::JavaMinecraftVersion::V_26_3);
+    // A literal string starting with '{' would read back as legacy JSON, so keep it a compound.
+    if let NbtTag::String(text) = &tag
+        && text.starts_with('{')
+    {
+        let mut literal = NbtCompound::new();
+        literal.put_string("text", text.to_string());
+        return NbtTag::Compound(literal);
+    }
+    tag
+}
+
+/// Reads a component saved by [`component_to_saved_nbt`] or vanilla.
+///
+/// A string is literal text, except that older Pumpkin saves hold a JSON string (same data
+/// version, so it can't be told apart by version); the writer never emits a literal starting
+/// with '{'.
+pub(crate) fn component_from_saved_nbt(tag: &NbtTag) -> TextComponent {
+    match tag {
+        NbtTag::String(json) if json.starts_with('{') => pumpkin_util::serde_json::from_str(json)
+            .unwrap_or_else(|_| TextComponent::from_nbt(tag)),
+        _ => TextComponent::from_nbt(tag),
     }
 }
 

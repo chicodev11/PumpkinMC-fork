@@ -840,14 +840,12 @@ impl Goal for ShulkerAttackGoal {
             self.attack_cooldown.store(new_cd, Ordering::Relaxed);
 
             let world = entity.world.load();
-            let target_pos = target.get_entity().pos.load();
             let bullet = ShulkerBulletEntity::new(
                 entity,
-                target.get_entity().entity_id,
-                target_pos,
+                target.get_entity(),
                 shulker.get_attach_face().axis_of(),
             );
-            world.spawn_entity_non_save(Arc::new(bullet));
+            world.spawn_entity(Arc::new(bullet));
 
             let pitch =
                 1.0 + (mob.get_random().random::<f32>() - mob.get_random().random::<f32>()) * 0.2;

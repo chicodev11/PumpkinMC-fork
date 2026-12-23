@@ -406,9 +406,7 @@ impl Mob for StriderEntity {
     /// Vanilla `Strider.getDismountLocationForPassenger`: the first floor that is not lava,
     /// looking ahead of the rider and up to 45 degrees to each side, else on top.
     fn mob_custom_dismount_location(&self, passenger: &dyn EntityBase) -> Option<Vector3<f64>> {
-        use crate::entity::dismount_helper::{
-            block_floor_height, can_dismount_to, is_block_floor_valid,
-        };
+        use crate::entity::dismount_helper::{can_dismount_to, is_block_floor_valid};
         let entity = self.get_entity();
         let world = entity.world.load();
         let pos = entity.pos.load();
@@ -462,7 +460,7 @@ impl Mob for StriderEntity {
             {
                 continue;
             }
-            let floor = block_floor_height(&world, &target);
+            let floor = world.get_dismount_height(&target);
             if !is_block_floor_valid(floor) {
                 continue;
             }

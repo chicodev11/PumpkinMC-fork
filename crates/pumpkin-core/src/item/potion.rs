@@ -1,139 +1,133 @@
+use crate::entity::EntityBase;
 use crate::entity::living::{EffectSource, LivingEntity};
+use pumpkin_data::data_component_impl::PotionContentsImpl;
 use pumpkin_data::effect::StatusEffect;
+use pumpkin_data::entity::EntityType;
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_data::potion::Potion;
 
 /// Utilities for reading potion contents from an `ItemStack` and applying effects.
 pub struct PotionContents;
 
+/// An effect of a potion: type, duration, amplifier, ambient, show particles, show icon.
+pub type PotionEffect = (&'static StatusEffect, i32, u8, bool, bool, bool);
+
 /// Source context for applying potion effects (affects scaling rules).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum PotionApplicationSource {
-    /// Normal application (drinking / splash)
+    /// Drinking.
     Normal,
-    /// `AreaEffectCloud` application (shorter durations and weaker instant potency)
-    AreaEffectCloud,
     Arrow,
 }
 
 impl PotionApplicationSource {
-    const fn instant_scale(self, scale: f32) -> Option<f32> {
+    const fn instant_scale(self) -> Option<f64> {
         match self {
-            Self::AreaEffectCloud => Some(scale * 0.5),
             Self::Arrow => None,
-            Self::Normal => Some(scale),
-        }
-    }
-
-    const fn duration_scale(self, scale: f32) -> f32 {
-        match self {
-            Self::AreaEffectCloud => scale * 0.25,
-            Self::Arrow | Self::Normal => scale,
+            Self::Normal => Some(1.0),
         }
     }
 }
 
 impl PotionContents {
+    /// Vanilla `PotionContents.BASE_POTION_COLOR`.
+    pub const BASE_COLOR: i32 = -13_083_194;
+
     /// Read effects from an `ItemStack`'s `PotionContents` data component.
     #[must_use]
-    pub fn read_potion_effects(
-        stack: &ItemStack,
-    ) -> Vec<(&'static StatusEffect, i32, u8, bool, bool, bool)> {
-        // Prefer generated potion id if present, otherwise use custom_effects
-        if let Some(pc) =
-            stack.get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
-        {
-            // Custom effects present
-            let mut out = Vec::new();
-            if let Some(potion_id) = pc.potion_id {
-                // Map potion id to generated Potion if possible
-                macro_rules! try_push_potion {
-                    ($p:expr) => {
-                        if $p.id as i32 == potion_id {
-                            for e in $p.effects {
-                                out.push((
-                                    e.effect_type,
-                                    e.duration,
-                                    e.amplifier,
-                                    e.ambient,
-                                    e.show_particles,
-                                    e.show_icon,
-                                ));
-                            }
-                        }
-                    };
-                }
-                try_push_potion!(pumpkin_data::potion::Potion::AWKWARD);
-                try_push_potion!(pumpkin_data::potion::Potion::FIRE_RESISTANCE);
-                try_push_potion!(pumpkin_data::potion::Potion::HARMING);
-                try_push_potion!(pumpkin_data::potion::Potion::HEALING);
-                try_push_potion!(pumpkin_data::potion::Potion::INFESTED);
-                try_push_potion!(pumpkin_data::potion::Potion::INVISIBILITY);
-                try_push_potion!(pumpkin_data::potion::Potion::LEAPING);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_FIRE_RESISTANCE);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_INVISIBILITY);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_LEAPING);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_NIGHT_VISION);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_POISON);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_REGENERATION);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_SLOW_FALLING);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_SLOWNESS);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_STRENGTH);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_SWIFTNESS);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_TURTLE_MASTER);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_WATER_BREATHING);
-                try_push_potion!(pumpkin_data::potion::Potion::LONG_WEAKNESS);
-                try_push_potion!(pumpkin_data::potion::Potion::LUCK);
-                try_push_potion!(pumpkin_data::potion::Potion::MUNDANE);
-                try_push_potion!(pumpkin_data::potion::Potion::NIGHT_VISION);
-                try_push_potion!(pumpkin_data::potion::Potion::OOZING);
-                try_push_potion!(pumpkin_data::potion::Potion::POISON);
-                try_push_potion!(pumpkin_data::potion::Potion::REGENERATION);
-                try_push_potion!(pumpkin_data::potion::Potion::SLOW_FALLING);
-                try_push_potion!(pumpkin_data::potion::Potion::SLOWNESS);
-                try_push_potion!(pumpkin_data::potion::Potion::STRENGTH);
-                try_push_potion!(pumpkin_data::potion::Potion::STRONG_HARMING);
-                try_push_potion!(pumpkin_data::potion::Potion::STRONG_HEALING);
-                try_push_potion!(pumpkin_data::potion::Potion::STRONG_LEAPING);
-                try_push_potion!(pumpkin_data::potion::Potion::STRONG_POISON);
-                try_push_potion!(pumpkin_data::potion::Potion::STRONG_REGENERATION);
-                try_push_potion!(pumpkin_data::potion::Potion::STRONG_SLOWNESS);
-                try_push_potion!(pumpkin_data::potion::Potion::STRONG_STRENGTH);
-                try_push_potion!(pumpkin_data::potion::Potion::STRONG_SWIFTNESS);
-                try_push_potion!(pumpkin_data::potion::Potion::STRONG_TURTLE_MASTER);
-                try_push_potion!(pumpkin_data::potion::Potion::SWIFTNESS);
-                try_push_potion!(pumpkin_data::potion::Potion::THICK);
-                try_push_potion!(pumpkin_data::potion::Potion::TURTLE_MASTER);
-                try_push_potion!(pumpkin_data::potion::Potion::WATER);
-                try_push_potion!(pumpkin_data::potion::Potion::WATER_BREATHING);
-                try_push_potion!(pumpkin_data::potion::Potion::WEAKNESS);
-                try_push_potion!(pumpkin_data::potion::Potion::WEAVING);
-                try_push_potion!(pumpkin_data::potion::Potion::WIND_CHARGED);
-            }
+    pub fn read_potion_effects(stack: &ItemStack) -> Vec<PotionEffect> {
+        stack
+            .get_data_component::<PotionContentsImpl>()
+            .map(Self::all_effects)
+            .unwrap_or_default()
+    }
 
-            // Custom effects appended
-            for ce in &pc.custom_effects {
-                if let Some(se) = StatusEffect::from_minecraft_name(&ce.effect_id) {
-                    out.push((
-                        se,
-                        ce.duration,
-                        ce.amplifier as u8,
-                        ce.ambient,
-                        ce.show_particles,
-                        ce.show_icon,
-                    ));
-                }
-            }
+    /// The potion itself, without its custom effects.
+    #[must_use]
+    pub fn base_potion(contents: &PotionContentsImpl) -> Option<&'static Potion> {
+        contents
+            .potion_id
+            .and_then(|id| u8::try_from(id).ok())
+            .and_then(Potion::from_id)
+    }
 
-            return out;
+    /// Vanilla `getAllEffects`: those of the potion, then the custom ones.
+    #[must_use]
+    pub fn all_effects(contents: &PotionContentsImpl) -> Vec<PotionEffect> {
+        let base = Self::base_potion(contents)
+            .into_iter()
+            .flat_map(|potion| potion.effects)
+            .map(|effect| {
+                (
+                    effect.effect_type,
+                    effect.duration,
+                    effect.amplifier,
+                    effect.ambient,
+                    effect.show_particles,
+                    effect.show_icon,
+                )
+            });
+        let custom = contents.custom_effects.iter().filter_map(|effect| {
+            Some((
+                StatusEffect::from_minecraft_name(&effect.effect_id)?,
+                effect.duration,
+                effect.amplifier as u8,
+                effect.ambient,
+                effect.show_particles,
+                effect.show_icon,
+            ))
+        });
+        base.chain(custom).collect()
+    }
+
+    /// Vanilla `getColor`: the custom color, else the visible effects mixed by level.
+    #[must_use]
+    pub fn color(contents: &PotionContentsImpl) -> i32 {
+        contents
+            .custom_color
+            .or_else(|| Self::effects_color(&Self::all_effects(contents)))
+            .unwrap_or(Self::BASE_COLOR)
+    }
+
+    fn effects_color(effects: &[PotionEffect]) -> Option<i32> {
+        let (mut red, mut green, mut blue, mut total) = (0, 0, 0, 0);
+        for (effect, _, amplifier, _, visible, _) in effects {
+            if !visible {
+                continue;
+            }
+            let weight = i32::from(*amplifier) + 1;
+            red += weight * ((effect.color >> 16) & 0xFF);
+            green += weight * ((effect.color >> 8) & 0xFF);
+            blue += weight * (effect.color & 0xFF);
+            total += weight;
         }
+        (total != 0)
+            .then(|| -0x0100_0000 | ((red / total) << 16) | ((green / total) << 8) | (blue / total))
+    }
 
-        Vec::new()
+    /// Vanilla `MobEffectInstance.withScaledDuration`.
+    #[must_use]
+    pub fn scaled_duration(duration: i32, scale: f32) -> i32 {
+        if duration == -1 || duration == 0 {
+            duration
+        } else {
+            ((duration as f32 * scale).floor() as i32).max(1)
+        }
+    }
+
+    /// Vanilla `LivingEntity.isAffectedByPotions`.
+    #[must_use]
+    pub fn affects(entity: &dyn EntityBase) -> bool {
+        entity.get_entity().entity_type != &EntityType::ARMOR_STAND
+            && entity
+                .get_living_entity()
+                .is_some_and(|living| living.health.load() > 0.0)
     }
 
     /// Apply instant or duration effects to a target living entity.
     pub fn apply_effects_to(
         target: &LivingEntity,
-        effects: Vec<(&'static StatusEffect, i32, u8, bool, bool, bool)>,
+        effects: Vec<PotionEffect>,
         scale: f32,
         source: PotionApplicationSource,
         effect_source: Option<EffectSource<'_>>,
@@ -145,20 +139,12 @@ impl PotionContents {
             if !target.apply_instant_effect(
                 effect_type,
                 amplifier,
-                source.instant_scale(scale).map(f64::from),
+                source.instant_scale(),
                 effect_source,
             ) {
-                // Duration scaling
-                let duration_scale = source.duration_scale(scale);
-
-                let dur = if duration == -1 {
-                    -1
-                } else {
-                    ((duration as f32) * duration_scale).max(1.0) as i32
-                };
                 let eff = pumpkin_data::potion::Effect {
                     effect_type,
-                    duration: dur,
+                    duration: Self::scaled_duration(duration, scale),
                     amplifier,
                     ambient,
                     show_particles,
@@ -173,7 +159,7 @@ impl PotionContents {
 
 #[cfg(test)]
 mod tests {
-    use super::PotionApplicationSource;
+    use super::{PotionApplicationSource, PotionContents};
     use pumpkin_data::data_component_impl::PotionDurationScaleImpl;
     use pumpkin_data::item::Item;
     use pumpkin_data::item_stack::ItemStack;
@@ -186,11 +172,9 @@ mod tests {
             .expect("tipped arrows should define a potion duration scale")
             .scale;
 
-        assert_eq!(PotionApplicationSource::Arrow.duration_scale(scale), 0.125);
-        assert_eq!(
-            (160.0 * PotionApplicationSource::Arrow.duration_scale(scale)) as i32,
-            20
-        );
-        assert_eq!(PotionApplicationSource::Arrow.instant_scale(scale), None);
+        assert_eq!(PotionContents::scaled_duration(1, scale), 1);
+        assert_eq!(PotionContents::scaled_duration(-1, scale), -1);
+        assert_eq!(PotionContents::scaled_duration(160, scale), 20);
+        assert_eq!(PotionApplicationSource::Arrow.instant_scale(), None);
     }
 }

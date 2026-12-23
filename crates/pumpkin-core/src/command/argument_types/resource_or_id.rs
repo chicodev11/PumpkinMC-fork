@@ -3,6 +3,7 @@
 
 use pumpkin_data::slot_ranges::{SLOT_RANGE_ALL_NAMES, get_slot_range};
 use pumpkin_data::translation;
+use pumpkin_protocol::java::client::play::LootContextSet;
 use pumpkin_util::identifier::Identifier;
 use pumpkin_util::text::TextComponent;
 use serde_json::Value;
@@ -23,7 +24,7 @@ const ERROR_FAILED_TO_PARSE: CommandErrorType<1> = CommandErrorType::new(
     translation::java::ARGUMENT_RESOURCE_OR_ID_FAILED_TO_PARSE,
 );
 
-const ERROR_NO_SUCH_ELEMENT: CommandErrorType<2> = CommandErrorType::new(
+pub const ERROR_NO_SUCH_ELEMENT: CommandErrorType<2> = CommandErrorType::new(
     translation::java::ARGUMENT_RESOURCE_OR_ID_NO_SUCH_ELEMENT,
     translation::java::ARGUMENT_RESOURCE_OR_ID_NO_SUCH_ELEMENT,
 );
@@ -41,6 +42,7 @@ pub enum ResourceOrIdArgumentType {
     SlotSource,
     ItemModifier,
     Predicate,
+    LootTable(LootContextSet),
 }
 
 impl ResourceOrIdArgumentType {
@@ -49,6 +51,7 @@ impl ResourceOrIdArgumentType {
             Self::SlotSource => "minecraft:slot_source",
             Self::ItemModifier => "minecraft:item_modifier",
             Self::Predicate => "minecraft:predicate",
+            Self::LootTable(_) => "minecraft:loot_table",
         }
     }
 
@@ -58,6 +61,7 @@ impl ResourceOrIdArgumentType {
             Self::SlotSource => datapacks.get_slot_source_ids(),
             Self::ItemModifier => datapacks.get_item_modifier_ids(),
             Self::Predicate => datapacks.get_predicate_ids(),
+            Self::LootTable(_) => datapacks.get_loot_table_names(),
         }
     }
 
@@ -67,6 +71,7 @@ impl ResourceOrIdArgumentType {
             Self::SlotSource => datapacks.get_slot_source(id),
             Self::ItemModifier => datapacks.get_item_modifier(id),
             Self::Predicate => datapacks.get_predicate(id),
+            Self::LootTable(_) => return datapacks.get_loot_table(id).is_some(),
         }
         .is_some()
     }
@@ -83,6 +88,9 @@ impl ResourceOrIdArgumentType {
                 parse_loot_table_with_predicates(&table.to_string(), &predicates).is_some()
             }
             Self::Predicate => parse_condition_with_predicates(value, &predicates).is_some(),
+            Self::LootTable(_) => {
+                parse_loot_table_with_predicates(&value.to_string(), &predicates).is_some()
+            }
         };
         if valid {
             Ok(())
@@ -163,6 +171,7 @@ impl ArgumentType<CommandSource> for ResourceOrIdArgumentType {
             Self::SlotSource => JavaClientArgumentType::SlotSource,
             Self::ItemModifier => JavaClientArgumentType::LootModifier,
             Self::Predicate => JavaClientArgumentType::LootPredicate,
+            Self::LootTable(set) => JavaClientArgumentType::LootTable(*set),
         }
     }
 

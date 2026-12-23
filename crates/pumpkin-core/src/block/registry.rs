@@ -1100,10 +1100,11 @@ impl BlockRegistry {
                 block_id: placed_block.registry_name(),
             },
         );
-        world.emit_block_game_event(
+        world.emit_game_event_on_block(
             Some(player.as_ref()),
             pumpkin_data::game_event::GameEvent::BlockPlace,
-            &final_block_pos,
+            final_block_pos.to_centered_f64(),
+            pumpkin_data::BlockState::from_id(new_state),
         );
 
         Ok(Some((final_block_pos, new_state)))

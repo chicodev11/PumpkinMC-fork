@@ -189,7 +189,7 @@ impl ItemBehaviour for SplashPotionItem {
 
         splash
             .thrown
-            .set_velocity_from(pitch, yaw, ROLL, POWER, DIVERGENCE);
+            .shoot_from_rotation(player.get_entity(), pitch, yaw, ROLL, POWER, DIVERGENCE);
 
         let projectile: Arc<dyn crate::entity::EntityBase> = Arc::new(splash);
 
@@ -268,7 +268,7 @@ impl ItemBehaviour for LingeringPotionItem {
         ling.set_item_stack(stack.copy_with_count(1));
 
         ling.thrown
-            .set_velocity_from(pitch, yaw, ROLL, POWER, DIVERGENCE);
+            .shoot_from_rotation(player.get_entity(), pitch, yaw, ROLL, POWER, DIVERGENCE);
 
         let projectile: Arc<dyn crate::entity::EntityBase> = Arc::new(ling);
 

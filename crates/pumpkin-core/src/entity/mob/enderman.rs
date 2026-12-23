@@ -45,7 +45,7 @@ use crate::entity::{
         neutral::{NeutralData, NeutralMob},
     },
     player::Player,
-    projectile::splash_potion::SplashPotionEntity,
+    projectile::splash_potion::potion_has_tag,
 };
 use crate::world::World;
 use crate::world::game_event::GameEventContext;
@@ -608,8 +608,11 @@ impl Mob for EndermanEntity {
             self.repeatedly_try_to_teleport();
             return false;
         }
-        if let Some(potion) = source.and_then(as_splash_potion)
-            && !potion.hurts_water_sensitive_entities()
+        if let Some(potion) = source.and_then(thrown_potion)
+            && !potion_has_tag(
+                &potion,
+                &pumpkin_data::tag::Potion::MINECRAFT_HURTS_WATER_SENSITIVE_ENTITIES,
+            )
         {
             self.repeatedly_try_to_teleport();
             return false;
@@ -624,7 +627,7 @@ impl Mob for EndermanEntity {
         source: Option<&dyn EntityBase>,
         cause: Option<&dyn EntityBase>,
     ) {
-        if source.and_then(as_splash_potion).is_some() {
+        if source.and_then(thrown_potion).is_some() {
             self.repeatedly_try_to_teleport();
             return;
         }
@@ -646,6 +649,10 @@ impl Mob for EndermanEntity {
     }
 }
 
-fn as_splash_potion(entity: &dyn EntityBase) -> Option<&SplashPotionEntity> {
-    entity.cast_any().downcast_ref::<SplashPotionEntity>()
+/// The stack of a thrown splash or lingering potion.
+fn thrown_potion(entity: &dyn EntityBase) -> Option<pumpkin_data::item_stack::ItemStack> {
+    let kind = entity.get_entity().entity_type;
+    (kind == &EntityType::SPLASH_POTION || kind == &EntityType::LINGERING_POTION)
+        .then(|| entity.projectile_item())
+        .flatten()
 }

@@ -57,7 +57,11 @@ impl ItemBehaviour for FireworkRocketItem {
             ),
             &EntityType::FIREWORK_ROCKET,
         );
-        let entity = FireworkRocketEntity::new_with_stack(entity, item.copy_with_count(1));
+        let entity = FireworkRocketEntity::new_with_owner(
+            entity,
+            player.get_entity(),
+            item.copy_with_count(1),
+        );
         world.spawn_entity(Arc::new(entity));
         item.decrement_unless_creative(player.gamemode.load(), 1);
         BlockActionResult::Success
@@ -86,7 +90,7 @@ impl ItemBehaviour for FireworkRocketItem {
             }
 
             let world = player.world();
-            if player.get_entity().drop_all_leash_connections() {
+            if player.get_entity().drop_all_leash_connections(Some(player)) {
                 world.play_sound_fine(
                     Sound::ItemLeadBreak,
                     SoundCategory::Neutral,

@@ -1,9 +1,13 @@
+use pumpkin_data::entity::EntityType;
 use pumpkin_data::translation;
+use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::difficulty::Difficulty;
 use pumpkin_util::math::position::BlockPos;
+use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
+use std::sync::Arc;
 use uuid::Uuid;
 
 use crate::command::argument_builder::{ArgumentBuilder, argument, command};
@@ -11,9 +15,12 @@ use crate::command::argument_types::coordinates::vec3::Vec3ArgumentType;
 use crate::command::argument_types::nbt::NbtCompoundArgumentType;
 use crate::command::argument_types::resource::{ENTITY_TYPE_ARGUMENT, ResourceArgument};
 use crate::command::context::command_context::CommandContext;
+use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
+use crate::entity::EntityBase;
+use crate::entity::mob::is_allowed_in_peaceful;
 use crate::entity::mob::spawn::finalize_spawn;
 use crate::entity::r#type::{from_type, load_entity, self_and_passengers};
 use crate::world::World;
@@ -39,6 +46,55 @@ struct SummonExecutor {
     has_nbt: bool,
 }
 
+/// Vanilla `SummonCommand.createEntity`; the spawn is only finalized without NBT.
+pub fn create_entity(
+    context: &CommandContext,
+    entity_type: &'static EntityType,
+    pos: Vector3<f64>,
+    nbt: Option<&NbtCompound>,
+) -> Result<Arc<dyn EntityBase>, CommandSyntaxError> {
+    if !World::is_valid(BlockPos::floored_v(pos)) {
+        return Err(INVALID_POSITION.create_without_context());
+    }
+
+    let world = context.source.world();
+    if world.level_info.load().difficulty == Difficulty::Peaceful
+        && !is_allowed_in_peaceful(entity_type)
+    {
+        return Err(ERROR_FAILED_PEACEFUL.create_without_context());
+    }
+
+    let entity = nbt.map_or_else(
+        || from_type(entity_type, pos, world, Uuid::new_v4()),
+        |nbt| {
+            let entity = load_entity(entity_type, pos, nbt, world);
+            entity.get_entity().set_pos(pos);
+            entity
+        },
+    );
+    if nbt.is_none() {
+        finalize_spawn(
+            &entity,
+            world,
+            crate::entity::mob::spawn::EntitySpawnReason::Command,
+            None,
+        );
+    }
+
+    let entities = self_and_passengers(&entity);
+    if world.entities.load().iter().any(|existing| {
+        entities
+            .iter()
+            .any(|e| e.get_entity().entity_uuid == existing.get_entity().entity_uuid)
+    }) {
+        return Err(ERROR_DUPLICATE_UUID.create_without_context());
+    }
+    for entity in entities {
+        world.spawn_entity(entity);
+    }
+    Ok(entity)
+}
+
 impl CommandExecutor for SummonExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let entity_type = ResourceArgument::get_summonable_entity_type(context, "entity")?;
@@ -47,61 +103,18 @@ impl CommandExecutor for SummonExecutor {
         } else {
             context.source.position
         };
-
-        let block_pos = BlockPos::floored_v(pos);
-        if !World::is_valid(block_pos) {
-            return Err(INVALID_POSITION.create_without_context());
-        }
-
-        let world = context.source.world();
-        let difficulty = world.level_info.load().difficulty;
-        if difficulty == Difficulty::Peaceful && !entity_type.category.is_friendly {
-            return Err(ERROR_FAILED_PEACEFUL.create_without_context());
-        }
-
         let nbt = if self.has_nbt {
             Some(NbtCompoundArgumentType::get(context, "nbt")?)
         } else {
             None
         };
-
-        let entity = nbt.map_or_else(
-            || from_type(entity_type, pos, world, Uuid::new_v4()),
-            |nbt| {
-                let entity = load_entity(entity_type, pos, nbt, world);
-                entity.get_entity().set_pos(pos);
-                entity
-            },
-        );
-        let entities = self_and_passengers(&entity);
-
-        if world.entities.load().iter().any(|existing| {
-            entities
-                .iter()
-                .any(|e| e.get_entity().entity_uuid == existing.get_entity().entity_uuid)
-        }) {
-            return Err(ERROR_DUPLICATE_UUID.create_without_context());
-        }
-
-        let name = entity.get_display_name();
-        // Vanilla only finalizes the spawn when no NBT argument was given.
-        if !self.has_nbt {
-            finalize_spawn(
-                &entity,
-                world,
-                crate::entity::mob::spawn::EntitySpawnReason::Command,
-                None,
-            );
-        }
-        for entity in entities {
-            world.spawn_entity(entity);
-        }
+        let entity = create_entity(context, entity_type, pos, nbt)?;
 
         context.source.send_feedback(
             TextComponent::translate_cross(
                 translation::java::COMMANDS_SUMMON_SUCCESS,
                 translation::bedrock::COMMANDS_SUMMON_SUCCESS,
-                [name],
+                [entity.get_display_name()],
             ),
             true,
         );

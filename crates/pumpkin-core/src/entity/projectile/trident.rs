@@ -9,9 +9,7 @@ use pumpkin_data::data_component_impl::IntangibleProjectileImpl;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::particle::Particle;
 use pumpkin_data::sound::Sound;
-use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_data::tracked_data;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::java::client::play::Metadata;
@@ -34,6 +32,8 @@ pub struct TridentEntity {
     pub owner: ProjectileOwner,
     pub item_stack: RwLock<ItemStack>,
     pub pickup: AtomicCell<ArrowPickup>,
+    /// Vanilla `AbstractArrow.soundEvent`
+    hit_sound: AtomicCell<Sound>,
     pub flight: ArrowFlight,
     /// Set once the trident hit an entity or lay in the ground for a moment, it can't hurt
     /// anything after that.
@@ -143,6 +143,7 @@ impl TridentEntity {
             owner,
             item_stack: RwLock::new(clean_stack),
             pickup: AtomicCell::new(pickup),
+            hit_sound: AtomicCell::new(Sound::ItemTridentHitGround),
             flight: ArrowFlight::new(),
             dealt_damage: AtomicBool::new(false),
             is_critical: AtomicBool::new(false),
@@ -309,7 +310,10 @@ impl TridentEntity {
         let owner_entity = owner.get_entity();
         if !owner_entity.is_alive() || owner.is_spectator() {
             if self.pickup.load() == ArrowPickup::Allowed {
-                entity.spawn_at_location(self.item());
+                entity.spawn_at_location_with_offset(
+                    self.item(),
+                    Vector3::new(0.0, f64::from(0.1f32), 0.0),
+                );
             }
             entity.remove();
             return false;
@@ -324,9 +328,6 @@ impl TridentEntity {
             }
         }
 
-        if self.flight.is_in_ground() {
-            self.set_in_ground(false);
-        }
         self.set_no_physics(true);
         let towards = eye - position;
         let loyalty = f64::from(loyalty);
@@ -359,8 +360,12 @@ impl TridentEntity {
                 &weapon_stack,
             );
         }
-        abstract_arrow::stick_in_block(self, Sound::ItemTridentHitGround);
+        // Vanilla `AbstractArrow.onHitBlock` leaves it with the arrow's sound.
+        abstract_arrow::stick_in_block(self, self.hit_sound.swap(Sound::EntityArrowHit));
         self.set_critical(false);
+        self.pierce_level.store(0, Ordering::Relaxed);
+        self.entity
+            .set_synced_data(tracked_data::trident::PIERCE_LEVEL, 0u8);
     }
 
     fn on_hit_entity(&self, target: &Arc<dyn EntityBase>, hit_pos: Vector3<f64>) {
@@ -464,13 +469,7 @@ impl AbstractArrow for TridentEntity {
         if self.dealt_damage.load(Ordering::Relaxed) {
             return Vec::new();
         }
-        let world = self.entity.world.load();
-        let owner_is_player = self.owner.get_player(&world).is_some();
-        let pvp_enabled = world.level_info.load().game_rules.pvp;
         get_entity_hit_result(&self.entity, from, to, |other| {
-            if owner_is_player && other.get_player().is_some() && !pvp_enabled {
-                return false;
-            }
             abstract_arrow::can_hit_entity(self, other)
         })
         .into_iter()
@@ -586,6 +585,10 @@ impl EntityBase for TridentEntity {
             self.pierce_level.load(Ordering::Relaxed) as i8,
         );
         nbt.put_byte("pickup", self.pickup.load().to_byte() as i8);
+        nbt.put_string(
+            "SoundEvent",
+            format!("minecraft:{}", self.hit_sound.load().to_name()),
+        );
         nbt.put_bool("DealtDamage", self.dealt_damage.load(Ordering::Relaxed));
     }
 
@@ -605,6 +608,11 @@ impl EntityBase for TridentEntity {
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = clean;
         }
         self.pickup.store(pickup);
+        self.hit_sound.store(
+            nbt.get_string("SoundEvent")
+                .and_then(|name| Sound::from_name(name.strip_prefix("minecraft:").unwrap_or(name)))
+                .unwrap_or(Sound::ItemTridentHitGround),
+        );
         if let Some(crit) = nbt.get_bool("crit") {
             self.is_critical.store(crit, Ordering::Relaxed);
         }
@@ -625,28 +633,6 @@ impl EntityBase for TridentEntity {
     fn tick(&self, caller: &dyn EntityBase, server: &Server) {
         if self.tick_loyalty() {
             abstract_arrow::tick(self, caller, server);
-            if !self.entity.is_removed()
-                && !self.flight.is_in_ground()
-                && self.entity.touching_water.load(Ordering::Relaxed)
-            {
-                let pos = self.entity.pos.load();
-                let vel = self.entity.velocity.load();
-                let world = self.entity.world.load();
-                for i in 0..4 {
-                    let factor = 0.25 * f64::from(i);
-                    world.spawn_particle(
-                        Vector3::new(
-                            pos.x - vel.x * factor,
-                            pos.y - vel.y * factor,
-                            pos.z - vel.z * factor,
-                        ),
-                        Vector3::new(vel.x as f32, vel.y as f32, vel.z as f32),
-                        0.0,
-                        1,
-                        Particle::Bubble,
-                    );
-                }
-            }
         }
     }
 
@@ -707,8 +693,6 @@ impl EntityBase for TridentEntity {
             return;
         }
         if self.try_pickup(player) {
-            let stack = self.item();
-            player.increment_stat(StatisticCategory::PickedUp, i32::from(stack.item.id), 1);
             player.living_entity.send_pickup_animation(&self.entity, 1);
             player.sync_inventory_to_client();
             self.entity.remove();

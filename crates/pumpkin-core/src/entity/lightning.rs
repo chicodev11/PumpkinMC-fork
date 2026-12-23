@@ -5,7 +5,6 @@ use std::sync::{
 };
 
 use pumpkin_data::BlockId;
-use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::world::WorldEvent;
 use pumpkin_util::Difficulty;
 use pumpkin_util::math::boundingbox::BoundingBox;
@@ -156,11 +155,14 @@ impl LightningBoltEntity {
         }
 
         let pos = self.entity.block_pos.load();
+        if !FireBlockBase::can_spread_fire_around(world, &pos) {
+            return;
+        }
 
         let try_place = |p: BlockPos| {
             if world.get_block_state(&p).is_air() && FireBlockBase::can_place_at(world, &p) {
-                let fire_block = FireBlockBase::get_fire_type(world, &p);
-                world.set_block_state(&p, fire_block.default_state.id, BlockFlags::NOTIFY_ALL);
+                let fire = FireBlockBase::get_state(world, &p);
+                world.set_block_state(&p, fire, BlockFlags::NOTIFY_ALL);
                 self.blocks_set_on_fire.fetch_add(1, Ordering::Relaxed);
             }
         };
@@ -245,23 +247,7 @@ impl EntityBase for LightningBoltEntity {
             let world = entity.world.load();
             let pos = entity.pos.load();
 
-            let pitch_thunder = 0.8 + rand::rng().random::<f32>() * 0.2;
-            world.play_sound_fine(
-                Sound::EntityLightningBoltThunder,
-                SoundCategory::Weather,
-                &pos,
-                10000.0,
-                pitch_thunder,
-            );
-            let pitch_impact = 0.5 + rand::rng().random::<f32>() * 0.2;
-            world.play_sound_fine(
-                Sound::EntityLightningBoltImpact,
-                SoundCategory::Weather,
-                &pos,
-                2.0,
-                pitch_impact,
-            );
-
+            // The clients play the thunder and impact sounds themselves.
             let difficulty = world.level_info.load().difficulty;
             if difficulty == Difficulty::Normal || difficulty == Difficulty::Hard {
                 self.spawn_fire(&world, 4);

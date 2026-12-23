@@ -6,6 +6,7 @@ use std::sync::{
 use pumpkin_data::Block;
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::data_component_impl::CustomNameImpl;
+use pumpkin_data::dye_color::DyeColor;
 use pumpkin_data::fluid::Fluid;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
@@ -488,14 +489,31 @@ impl EntityBase for CushionEntity {
         true
     }
 
+    fn break_when_moved(&self) -> bool {
+        if !self.entity.is_removed() {
+            self.entity.kill_by(self, None);
+            self.drop_item(None);
+        }
+        true
+    }
+
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
-        nbt.put_byte("Color", self.color() as i8);
+        super::write_attached_pos(&self.entity, nbt);
+        nbt.put_string(
+            "color",
+            DyeColor::by_id_or_white(i32::from(self.color()))
+                .name()
+                .to_string(),
+        );
     }
 
     fn read_custom_nbt(&self, nbt: &NbtCompound) {
-        if let Some(color) = nbt.get_byte("Color") {
-            self.set_color(color as u8);
-        }
+        // Older Pumpkin saves have the number as "Color"
+        let color = nbt.get_string("color").map_or_else(
+            || nbt.get_byte("Color").map_or(0, |color| color as u8),
+            |color| DyeColor::by_name(color).map_or(0, |color| color.id()),
+        );
+        self.set_color(color);
     }
 
     fn interact(&self, player: &Arc<Player>, _item_stack: &mut ItemStack) -> bool {

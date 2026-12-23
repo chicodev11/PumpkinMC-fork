@@ -1,4 +1,5 @@
 use crossbeam::atomic::AtomicCell;
+use pumpkin_data::damage::DamageType;
 use std::sync::atomic::{AtomicI32, Ordering};
 
 use crate::entity::Entity;
@@ -167,56 +168,45 @@ impl VehicleEntity {
         );
     }
 
-    pub fn kill_and_drop_self(&self) {
+    /// Vanilla `VehicleEntity.destroy`: killed, and its item dropped.
+    pub fn destroy(&self, caller: &dyn EntityBase, cause: Option<&dyn EntityBase>) {
+        self.entity.kill_by(caller, cause);
         let world = self.entity.world.load();
-        let entity_drops = world.level_info.load().game_rules.entity_drops;
-
-        if entity_drops {
-            let resource_name = self.entity.entity_type.resource_name;
-            let key = format!("minecraft:entities/{resource_name}");
-            // Vanilla `getDropItem`: these two drop a plain minecart.
-            let item_key = match resource_name {
-                "command_block_minecart" | "spawner_minecart" => "minecart",
-                name => name,
-            };
-            if let Some(item) = pumpkin_data::item::Item::from_registry_key(item_key)
-                && pumpkin_data::loot_table::get_loot_table(&key).is_none()
-            {
-                // Vanilla `VehicleEntity.destroy(level, getDropItem())`, keeping the name
-                let mut stack = pumpkin_data::item_stack::ItemStack::new(1, item);
-                if let Some(name) = self.entity.custom_name.load().as_ref().clone() {
-                    stack.set_data_component(pumpkin_data::data_component_impl::CustomNameImpl {
-                        name,
-                    });
-                }
-                self.entity.remove();
-                world.drop_stack(&self.entity.block_pos.load(), stack);
-                return;
-            }
-            if let Some(loot_table) = world.get_loot_table(&key) {
-                let pos = self.entity.block_pos.load();
-                for stack in crate::world::loot::generate_loot_from_handle(
-                    &loot_table,
-                    0,
-                    &crate::world::loot::LootContextParameters {
-                        world: Some(&world),
-                        ..Default::default()
-                    },
-                ) {
-                    world.drop_stack(&pos, stack);
-                }
-            }
+        if !world.level_info.load().game_rules.entity_drops {
+            return;
         }
-
-        self.entity.remove();
+        let item_key = match self.entity.entity_type.resource_name {
+            "command_block_minecart" | "spawner_minecart" => "minecart",
+            name => name,
+        };
+        let Some(item) = pumpkin_data::item::Item::from_registry_key(item_key) else {
+            return;
+        };
+        let mut stack = pumpkin_data::item_stack::ItemStack::new(1, item);
+        if let Some(name) = self.entity.custom_name.load().as_ref().clone() {
+            stack.set_data_component(pumpkin_data::data_component_impl::CustomNameImpl { name });
+        }
+        self.entity.spawn_at_location(stack);
     }
 
-    pub fn damage_with_context(&self, amount: f32, source: Option<&dyn EntityBase>) -> bool {
-        if !self.entity.is_alive() {
+    /// Vanilla `VehicleEntity.hurtServer`. `source_destroys` is `shouldSourceDestroy`, and
+    /// `destroy` runs when the vehicle breaks for anyone but a creative player.
+    pub fn hurt(
+        &self,
+        amount: f32,
+        damage_type: &DamageType,
+        cause: Option<&dyn EntityBase>,
+        source_destroys: bool,
+        destroy: &dyn Fn(),
+    ) -> bool {
+        if self.entity.is_removed() {
             return true;
         }
+        if self.entity.is_invulnerable_to(damage_type, cause) {
+            return false;
+        }
 
-        let attacker_id = source.map(|s| s.get_entity().entity_id);
+        let attacker_id = cause.map(|cause| cause.get_entity().entity_id);
         let mut damage_event =
             crate::plugin::api::events::vehicle::vehicle_damage::VehicleDamageEvent::new(
                 self.entity.entity_id,
@@ -233,42 +223,52 @@ impl VehicleEntity {
         }
 
         let new_strength = self.apply_damage_wobble(amount);
-        // Vanilla `VehicleEntity.hurtServer`: heard with the attacker as source
         self.entity.world.load().emit_game_event_with_context(
             pumpkin_data::game_event::GameEvent::EntityDamage.name(),
             self.entity.pos.load(),
             &crate::world::game_event::GameEventContext {
-                source_entity: source,
+                source_entity: cause,
             },
         );
 
-        let is_creative = source
-            .and_then(|s| s.get_player())
-            .is_some_and(|p| p.gamemode.load() == GameMode::Creative);
-
-        if is_creative || new_strength > 40.0 {
-            let mut destroy_event =
-                crate::plugin::api::events::vehicle::vehicle_destroy::VehicleDestroyEvent::new(
-                    self.entity.entity_id,
-                    attacker_id,
-                );
-            if let Some(server) = self.entity.world.load().server.upgrade() {
-                server
-                    .plugin_manager
-                    .fire_blocking(&server, &mut destroy_event);
-            }
-            if destroy_event.cancelled {
-                return false;
-            }
-
-            if is_creative {
-                self.entity.remove();
-            } else {
-                self.kill_and_drop_self();
-            }
+        let is_creative = cause
+            .and_then(EntityBase::get_player)
+            .is_some_and(|player| player.gamemode.load() == GameMode::Creative);
+        if !is_creative && new_strength <= 40.0 && !source_destroys {
+            return true;
         }
 
+        let mut destroy_event =
+            crate::plugin::api::events::vehicle::vehicle_destroy::VehicleDestroyEvent::new(
+                self.entity.entity_id,
+                attacker_id,
+            );
+        if let Some(server) = self.entity.world.load().server.upgrade() {
+            server
+                .plugin_manager
+                .fire_blocking(&server, &mut destroy_event);
+        }
+        if destroy_event.cancelled {
+            return false;
+        }
+
+        if is_creative && !source_destroys {
+            self.entity.remove();
+        } else {
+            destroy();
+        }
         true
+    }
+
+    /// Vanilla `ContainerEntity.chestVehicleDestroyed`: breaking it by hand angers piglins.
+    pub fn anger_piglins(&self, source: Option<&dyn EntityBase>) {
+        let world = self.entity.world.load();
+        if let Some(player) = source
+            .and_then(EntityBase::get_player)
+            .and_then(|player| world.get_player_by_uuid(player.gameprofile.id))
+        {
+            crate::entity::mob::piglin_ai::anger_nearby_piglins(&world, &player, true);
+        }
     }
 
     /// Applies the standard minecart damage wobble without destroying the vehicle.

@@ -2,6 +2,7 @@ use crate::block::registry::BlockActionResult;
 use std::sync::Arc;
 
 use crate::entity::Entity;
+use crate::entity::EntityBase;
 use crate::entity::decoration::armor_stand::ArmorStandEntity;
 use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
@@ -97,7 +98,11 @@ impl ItemBehaviour for ArmorStandItem {
             );
 
             world.spawn_entity(armor_stand);
-            world.emit_game_event(GameEvent::EntityPlace.name(), pos);
+            world.emit_game_event_by(
+                Some(player as &dyn EntityBase),
+                GameEvent::EntityPlace.name(),
+                pos,
+            );
             item.decrement_unless_creative(player.gamemode.load(), 1);
             BlockActionResult::Success
         } else {

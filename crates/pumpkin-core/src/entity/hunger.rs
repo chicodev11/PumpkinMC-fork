@@ -97,7 +97,9 @@ impl HungerManager {
         if needs_sync {
             player.send_health();
         }
-        if heal_amount > 0.0 {
+        if heal_amount > 0.0
+            && player.living_entity.health.load() < player.living_entity.get_max_health()
+        {
             player.heal(heal_amount);
         }
         if damage_amount > 0.0 {

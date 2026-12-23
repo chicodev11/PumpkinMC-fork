@@ -38,7 +38,21 @@ impl JavaClient {
             // `World::set_game_rule` refuses rules this world's features leave out, like vanilla
             // `GameRules.set`.
             if world.set_game_rule(rule, value) {
-                // TODO vanilla `broadcastGameRuleChangeToOperators`: send `commands.gamerule.set` to ops.
+                // Vanilla `broadcastGameRuleChangeToOperators`
+                let message = TextComponent::translate(
+                    translation::java::COMMANDS_GAMERULE_SET,
+                    [
+                        TextComponent::text(key.to_string()),
+                        TextComponent::text(entry.value.to_string()),
+                    ],
+                );
+                if let Some(server) = world.server.upgrade() {
+                    for op in server.get_all_players() {
+                        if op.permission_lvl.load() > PermissionLvl::Zero {
+                            op.send_system_message(&message);
+                        }
+                    }
+                }
                 info!(
                     "Player {} set gamerule {} to {}",
                     player.gameprofile.name, key, entry.value

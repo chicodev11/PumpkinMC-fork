@@ -1835,12 +1835,51 @@ impl Server {
 
     /// Ticks essential server functions that must run even when the game is frozen.
     /// This includes player ticking (network, keep-alives) and flushing world updates to clients.
+    /// Vanilla `PlayerList.tick`: everyone's latency goes out every 600 ticks.
+    fn tick_player_latency(&self) {
+        if self.tick_count.load(Ordering::Relaxed) % 600 != 599 {
+            return;
+        }
+        let latencies: Vec<_> = self
+            .get_all_players()
+            .iter()
+            .map(|player| {
+                (
+                    player.gameprofile.id,
+                    [
+                        pumpkin_protocol::java::client::play::PlayerAction::UpdateLatency(
+                            pumpkin_protocol::codec::var_int::VarInt(player.shown_latency()),
+                        ),
+                    ],
+                )
+            })
+            .collect();
+        if latencies.is_empty() {
+            return;
+        }
+        let entries: Vec<_> = latencies
+            .iter()
+            .map(
+                |(uuid, actions)| pumpkin_protocol::java::client::play::Player {
+                    uuid: *uuid,
+                    actions,
+                },
+            )
+            .collect();
+        self.broadcast_packet_all(
+            &pumpkin_protocol::java::client::play::CPlayerInfoUpdate::new(
+                pumpkin_protocol::java::client::play::PlayerInfoFlags::UPDATE_LATENCY.bits(),
+                &entries,
+            ),
+        );
+    }
+
     pub fn tick_players_and_network(self: &Arc<Self>) {
+        self.tick_player_latency();
         let worlds = self.worlds.load();
 
         for world in worlds.iter() {
             world.flush_block_updates();
-            world.flush_synced_block_events();
 
             let players = world.players.load();
             players.par_iter().for_each(|player| {

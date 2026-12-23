@@ -1479,8 +1479,7 @@ impl Player {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         *guard = display_name;
         // Update the tab list for everyone
-        let world = self.world();
-        world.broadcast_packet_all(&CPlayerInfoUpdate::new(
+        self.world().broadcast_server_wide(&CPlayerInfoUpdate::new(
             PlayerInfoFlags::UPDATE_DISPLAY_NAME.bits(),
             &[pumpkin_protocol::java::client::play::Player {
                 uuid: self.gameprofile.id,
@@ -1502,8 +1501,7 @@ impl Player {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         *guard = name;
-        let world = self.world();
-        world.broadcast_packet_all(&CPlayerInfoUpdate::new(
+        self.world().broadcast_server_wide(&CPlayerInfoUpdate::new(
             PlayerInfoFlags::UPDATE_DISPLAY_NAME.bits(),
             &[pumpkin_protocol::java::client::play::Player {
                 uuid: self.gameprofile.id,
@@ -1514,8 +1512,7 @@ impl Player {
 
     pub fn set_tab_list_order(&self, order: i32) {
         self.tab_list_order.store(order, Ordering::Relaxed);
-        let world = self.world();
-        world.broadcast_packet_all(&CPlayerInfoUpdate::new(
+        self.world().broadcast_server_wide(&CPlayerInfoUpdate::new(
             PlayerInfoFlags::UPDATE_LIST_PRIORITY.bits(),
             &[pumpkin_protocol::java::client::play::Player {
                 uuid: self.gameprofile.id,
@@ -1524,10 +1521,17 @@ impl Player {
         ));
     }
 
+    /// The latency shown in the tab list: a plugin's value, else the measured ping.
+    pub(crate) fn shown_latency(&self) -> i32 {
+        match self.tab_list_latency.load(Ordering::Relaxed) {
+            0 => self.ping.load(Ordering::Relaxed).cast_signed(),
+            latency => latency,
+        }
+    }
+
     pub fn set_tab_list_latency(&self, latency: i32) {
         self.tab_list_latency.store(latency, Ordering::Relaxed);
-        let world = self.world();
-        world.broadcast_packet_all(&CPlayerInfoUpdate::new(
+        self.world().broadcast_server_wide(&CPlayerInfoUpdate::new(
             PlayerInfoFlags::UPDATE_LATENCY.bits(),
             &[pumpkin_protocol::java::client::play::Player {
                 uuid: self.gameprofile.id,
@@ -1538,8 +1542,7 @@ impl Player {
 
     pub fn set_tab_list_listed(&self, listed: bool) {
         self.tab_list_listed.store(listed, Ordering::Relaxed);
-        let world = self.world();
-        world.broadcast_packet_all(&CPlayerInfoUpdate::new(
+        self.world().broadcast_server_wide(&CPlayerInfoUpdate::new(
             PlayerInfoFlags::UPDATE_LISTED.bits(),
             &[pumpkin_protocol::java::client::play::Player {
                 uuid: self.gameprofile.id,
@@ -4166,7 +4169,6 @@ impl Player {
         // experience handling
         self.tick_experience();
         self.tick_health();
-        self.tick_raid_omen();
         self.tick_inventory_items();
         self.tick_maps(server);
 
@@ -4217,6 +4219,8 @@ impl Player {
             .swap(speed.to_bits(), Ordering::Relaxed);
         let speed_changed = old_speed != speed.to_bits();
         if stage != self.current_block_destroy_stage.load(Ordering::Relaxed) || speed_changed {
+            self.current_block_destroy_stage
+                .store(stage, Ordering::Relaxed);
             world.set_block_breaking(
                 &self.living_entity.entity,
                 location,
@@ -4238,8 +4242,6 @@ impl Player {
                 &location,
                 crate::block::custom::SoundKind::Hit,
             );
-            self.current_block_destroy_stage
-                .store(stage, Ordering::Relaxed);
         }
         total_progress >= 1.0
     }
@@ -4493,10 +4495,8 @@ impl Player {
                     self.damage_item_in_slot(&slots[rand::random_range(0..slots.len())], 1);
                 }
             }
-            self.world().emit_game_event(
-                pumpkin_data::game_event::GameEvent::ElytraGlide.name(),
-                entity.pos.load(),
-            );
+            self.world()
+                .emit_entity_game_event(entity, pumpkin_data::game_event::GameEvent::ElytraGlide);
         }
     }
 
@@ -6791,53 +6791,6 @@ impl Player {
         }
     }
 
-    pub fn tick_raid_omen(&self) {
-        if self.is_spectator() {
-            return;
-        }
-
-        if let Some(bad_omen) = self.get_effect(&StatusEffect::BAD_OMEN)
-            && !self.has_effect(&StatusEffect::RAID_OMEN)
-        {
-            let world = self.world();
-            if !world.dimension.can_start_raid {
-                return;
-            }
-            let player_pos = self.living_entity.entity.block_pos.load();
-            let pos_f64 = self.living_entity.entity.pos.load();
-
-            let village_pos = world
-                .is_village(&player_pos)
-                .then_some(player_pos)
-                .or_else(|| {
-                    world.raids.try_lock().ok().and_then(|raids| {
-                        raids
-                            .get_nearby_raid(&player_pos, 64.0 * 64.0)
-                            .map(|r| r.center)
-                    })
-                });
-
-            if let Some(pos) = village_pos {
-                if let Some(p) = self.world().get_player_by_uuid(self.gameprofile.id) {
-                    let bad_omen_amplifier = bad_omen.amplifier;
-                    p.living_entity.remove_effect(&StatusEffect::BAD_OMEN);
-                    p.set_raid_omen_position(pos);
-                    let effect = Effect {
-                        effect_type: &StatusEffect::RAID_OMEN,
-                        duration: 600,
-                        amplifier: bad_omen_amplifier,
-                        ambient: false,
-                        show_particles: true,
-                        show_icon: true,
-                        blend: true,
-                    };
-                    p.add_effect(effect);
-                }
-                world.play_sound(Sound::BlockBellResonate, SoundCategory::Neutral, &pos_f64);
-            }
-        }
-    }
-
     pub fn set_health(&self, health: f32) {
         self.living_entity.set_health(health);
         self.send_health();
@@ -7217,6 +7170,17 @@ impl Player {
         self.send_bedrock_respawn_state(RespawnState::SearchingForSpawn);
     }
 
+    /// Vanilla `ServerPlayerGameMode.isInRangeOfGround`: free where it is, and less than a
+    /// block above something.
+    fn is_in_range_of_ground(&self) -> bool {
+        let world = self.world();
+        let bounding_box = self.living_entity.entity.bounding_box.load();
+        let mut below = bounding_box;
+        below.max.y = bounding_box.min.y;
+        below.min.y = bounding_box.min.y - 1.0;
+        world.no_collision(self, bounding_box) && !world.no_collision(self, below)
+    }
+
     pub fn set_gamemode(self: &Arc<Self>, gamemode: GameMode) -> bool {
         // We could send the same gamemode without any problems. But why waste bandwidth?
         // assert_ne!(
@@ -7245,17 +7209,22 @@ impl Player {
 
         let gamemode = event.new_gamemode;
         self.gamemode.store(gamemode);
-        // Vanilla quirk kept on purpose: `previousGameMode` is not updated here.
-        // This is intentional to keep the pure vanilla mojang experience
-        // self.previous_gamemode.store(self.previous_gamemode.load());
-        {
-            // Use another scope so that we instantly unlock `abilities`.
+        // Vanilla `ServerPlayerGameMode.changeGameModeForPlayer`
+        self.previous_gamemode.store(Some(event.previous_gamemode));
+        let flying = {
             let mut abilities = self
                 .abilities
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             abilities.set_for_gamemode(gamemode);
+            abilities.flying
         };
+        if flying && gamemode != GameMode::Spectator && self.is_in_range_of_ground() {
+            self.abilities
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .flying = false;
+        }
 
         if gamemode == GameMode::Creative {
             self.get_entity().extinguish();
@@ -7267,6 +7236,8 @@ impl Player {
         if gamemode == GameMode::Spectator {
             self.release_shoulders();
             let entity = self.get_entity();
+            entity.stop_riding();
+            self.living_entity.clear_active_hand();
             if entity.is_fall_flying() {
                 entity.set_fall_flying(false);
             }
@@ -7301,7 +7272,7 @@ impl Player {
             .entity
             .world
             .load()
-            .broadcast_packet_all(&CPlayerInfoUpdate::new(
+            .broadcast_server_wide(&CPlayerInfoUpdate::new(
                 PlayerInfoFlags::UPDATE_GAME_MODE.bits(),
                 &[pumpkin_protocol::java::client::play::Player {
                     uuid: self.gameprofile.id,
@@ -7315,6 +7286,10 @@ impl Player {
                 player_game_type: gamemode.into(),
             },
         );
+        // Vanilla `updateEffectVisibility`: spectators are invisible and show no particles.
+        self.living_entity
+            .update_invisibility(gamemode == GameMode::Spectator);
+
         // Vanilla ServerPlayer.setGameMode: CHANGE_GAME_MODE first, then onUpdateAbilities, since
         // the client resets its abilities to the mode's defaults on that event.
         self.send_abilities_update();
@@ -7328,6 +7303,66 @@ impl Player {
     }
 
     /// Send the player's skin layers and used hand to all players.
+    /// Vanilla `isModelPartShown(PlayerModelPart.HAT)`.
+    #[must_use]
+    pub fn is_hat_shown(&self) -> bool {
+        self.config.load().skin_parts & 0x40 != 0
+    }
+
+    /// Vanilla `Player.isWithinAttackRange`: the weapon's `attack_range`, else the entity
+    /// interaction range.
+    #[must_use]
+    pub fn is_within_attack_range(
+        &self,
+        weapon: &ItemStack,
+        target: &BoundingBox,
+        buffer: f64,
+    ) -> bool {
+        let (min, max, margin) = weapon
+            .get_data_component::<pumpkin_data::data_component_impl::AttackRangeImpl>()
+            .map_or_else(
+                || (0.0, self.entity_interaction_range(), 0.0),
+                |range| {
+                    let (min, max) = if self.gamemode.load() == GameMode::Creative {
+                        (range.min_creative_reach, range.max_creative_reach)
+                    } else {
+                        (range.min_reach, range.max_reach)
+                    };
+                    (
+                        f64::from(min),
+                        f64::from(max),
+                        f64::from(range.hitbox_margin),
+                    )
+                },
+            );
+        let distance = target.squared_magnitude(self.eye_position()).sqrt();
+        distance >= min - margin - buffer && distance <= max + margin + buffer
+    }
+
+    /// Vanilla `Player.cannotAttackWithItem`: the item needs more attack charge than there
+    /// will be in `tolerance` ticks.
+    #[must_use]
+    pub fn cannot_attack_with_item(&self, stack: &ItemStack, tolerance: f64) -> bool {
+        let required = stack
+            .get_data_component::<pumpkin_data::data_component_impl::MinimumAttackChargeImpl>()
+            .map_or(0.0, |charge| charge.charge);
+        if required <= 0.0 {
+            return false;
+        }
+        let Some(server) = self.world().server.upgrade() else {
+            return false;
+        };
+        let attack_speed = self
+            .living_entity
+            .get_attribute_value(&Attributes::ATTACK_SPEED);
+        (self.get_attack_cooldown_progress(
+            f64::from(server.basic_config.tps),
+            tolerance,
+            attack_speed,
+        ) as f32)
+            < required
+    }
+
     pub fn send_client_information(&self) {
         let config = self.config.load();
         self.living_entity.entity.set_synced_data(
@@ -10168,6 +10203,9 @@ impl EntityBase for Player {
             .unwrap_or_else(|| self.gamemode.load());
 
         self.gamemode.store(gamemode);
+        if gamemode == GameMode::Spectator {
+            self.living_entity.entity.set_invisible(true);
+        }
 
         self.previous_gamemode.store(
             nbt.get_int("previousPlayerGameType")

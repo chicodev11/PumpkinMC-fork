@@ -106,7 +106,6 @@ impl Goal for BreakDoorGoal {
     fn start(&mut self, mob: &dyn Mob) {
         self.door_interact_goal.start_interaction(mob);
         self.break_time = 0;
-        self.last_break_progress = -1;
     }
 
     fn stop(&mut self, mob: &dyn Mob) {

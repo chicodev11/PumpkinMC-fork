@@ -1,17 +1,21 @@
 use crate::entity::projectile::owner::ProjectileOwner;
 use std::sync::RwLock;
 
+use crate::entity::area_effect_cloud::{AreaEffectCloudEntity, CloudSettings};
 use crate::entity::projectile::splash_potion::{
-    extinguish_fire_if_water_potion, potion_splash_events, rehydrate_axolotls_around,
+    affect_entities_around, extinguish_fire_if_water_potion, potion_splash_events,
+    rehydrate_axolotls_around,
 };
+use crate::item::potion::PotionContents;
 use crate::{
     entity::{Entity, EntityBase, projectile::ThrownItemEntity},
     server::Server,
 };
+use pumpkin_data::data_component_impl::{PotionContentsImpl, PotionDurationScaleImpl};
+use pumpkin_data::entity::EntityType;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
-use uuid::Uuid;
 
 const GRAVITY: f64 = 0.05;
 
@@ -117,83 +121,23 @@ impl EntityBase for LingeringPotionEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
 
-        let effects = crate::item::potion::PotionContents::read_potion_effects(&stack);
-
-        let potion_bounds = self.get_entity().bounding_box.load();
-        rehydrate_axolotls_around(&world, &potion_bounds, &stack, &[]);
-
-        // If no effects, just splash (like water bottles)
-        if effects.is_empty() {
-            extinguish_fire_if_water_potion(
-                &world,
-                &hit,
-                &stack,
-                self.thrown.owner.get(&world).as_deref(),
-            );
-            // Water: the spell splash in the default potion color.
-            potion_splash_events(&world, self.get_entity(), &stack, 0x0038_5dc6);
+        let owner = self.thrown.owner.get(&world);
+        extinguish_fire_if_water_potion(&world, &hit, &stack, owner.as_deref());
+        if !affect_entities_around(&world, self, &stack, owner.as_deref()) {
             return;
         }
+        let entity = self.get_entity();
+        rehydrate_axolotls_around(&world, &entity.bounding_box.load(), &stack, &[]);
+        potion_splash_events(&world, entity, &stack);
 
-        // Play splash/break particles & sound
-        let mut color = 0x385dc6; // default water-like color
-        if let Some(pc) =
-            stack.get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
-        {
-            if let Some(c) = pc.custom_color {
-                color = c;
-            } else if !effects.is_empty() {
-                let mut r_sum = 0.0;
-                let mut g_sum = 0.0;
-                let mut b_sum = 0.0;
-                let count = effects.len() as f32;
-                for (eff, _, _, _, _, _) in &effects {
-                    let c = eff.color;
-                    r_sum += ((c >> 16) & 0xFF) as f32;
-                    g_sum += ((c >> 8) & 0xFF) as f32;
-                    b_sum += (c & 0xFF) as f32;
-                }
-                let r = (r_sum / count) as i32;
-                let g = (g_sum / count) as i32;
-                let b = (b_sum / count) as i32;
-                color = (r << 16) | (g << 8) | b;
-            }
-        } else if !effects.is_empty() {
-            let mut r_sum = 0.0;
-            let mut g_sum = 0.0;
-            let mut b_sum = 0.0;
-            let count = effects.len() as f32;
-            for (eff, _, _, _, _, _) in &effects {
-                let c = eff.color;
-                r_sum += ((c >> 16) & 0xFF) as f32;
-                g_sum += ((c >> 8) & 0xFF) as f32;
-                b_sum += (c & 0xFF) as f32;
-            }
-            let r = (r_sum / count) as i32;
-            let g = (g_sum / count) as i32;
-            let b = (b_sum / count) as i32;
-            color = (r << 16) | (g << 8) | b;
+        // Vanilla `ThrownLingeringPotion.onHitAsPotion`, only for potions with effects.
+        if PotionContents::read_potion_effects(&stack).is_empty() {
+            return;
         }
-
-        potion_splash_events(&world, self.get_entity(), &stack, color);
-        let block_pos = BlockPos(Vector3::new(
-            hit_pos.x.floor() as i32,
-            hit_pos.y.floor() as i32,
-            hit_pos.z.floor() as i32,
-        ));
-
-        // Spawn and configure an `AreaEffectCloud` entity
-        extinguish_fire_if_water_potion(
-            &world,
-            &hit,
-            &stack,
-            self.thrown.owner.get(&world).as_deref(),
-        );
-
         if let Some(server) = world.server.upgrade() {
             let mut event = crate::plugin::api::events::entity::lingering_potion_splash::LingeringPotionSplashEvent::new(
-                self.get_entity().entity_id,
-                block_pos,
+                entity.entity_id,
+                BlockPos::floored_v(hit_pos),
                 stack.item.registry_key.to_string(),
             );
             server.plugin_manager.fire_blocking(&server, &mut event);
@@ -202,24 +146,35 @@ impl EntityBase for LingeringPotionEntity {
             }
         }
 
-        let cloud_entity = crate::entity::Entity::from_uuid(
-            Uuid::new_v4(),
-            world.clone(),
-            hit_pos,
-            &pumpkin_data::entity::EntityType::AREA_EFFECT_CLOUD,
+        let pos = match &hit {
+            crate::entity::projectile::ProjectileHit::Entity { entity, .. } => {
+                entity.get_entity().pos.load()
+            }
+            crate::entity::projectile::ProjectileHit::Block { .. } => entity.pos.load(),
+        };
+        let living_owner = owner
+            .as_deref()
+            .filter(|owner| owner.get_living_entity().is_some())
+            .map(EntityBase::get_entity);
+        let cloud = AreaEffectCloudEntity::with_settings(
+            Entity::new(world.clone(), pos, &EntityType::AREA_EFFECT_CLOUD),
+            living_owner,
+            CloudSettings {
+                potion_contents: stack
+                    .get_data_component::<PotionContentsImpl>()
+                    .cloned()
+                    .unwrap_or_else(CloudSettings::no_potion),
+                potion_duration_scale: stack
+                    .get_data_component::<PotionDurationScaleImpl>()
+                    .map_or(1.0, |component| component.scale),
+                radius: 3.0,
+                radius_on_use: -0.5,
+                duration: 600,
+                wait_time: 10,
+                radius_per_tick: -3.0 / 600.0,
+                ..CloudSettings::default()
+            },
         );
-        let cloud = crate::entity::area_effect_cloud::AreaEffectCloudEntity::create(
-            cloud_entity,
-            stack,
-            effects,
-            600,
-            3.0,
-            20,
-            20,
-            -0.5,
-            -100,
-        );
-
         world.spawn_entity(cloud);
     }
 }

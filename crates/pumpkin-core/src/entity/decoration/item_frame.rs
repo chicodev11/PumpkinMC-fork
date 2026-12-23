@@ -13,7 +13,6 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
-use pumpkin_protocol::java::client::play::{CSetEntityMetadata, Metadata};
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::vector3::Vector3;
 
@@ -27,12 +26,7 @@ pub struct ItemFrameEntity {
     item_stack: Mutex<ItemStack>,
     /// Rotation of the displayed item, always in `0..8`.
     rotation: AtomicU8,
-    /// The direction the frame faces, i.e. the axis pointing away from the
-    /// block it hangs on. Stored as the vanilla 3D direction index
-    /// (0 = down, 1 = up, 2 = north, 3 = south, 4 = west, 5 = east).
-    facing: AtomicU8,
     item_drop_chance: AtomicCell<f32>,
-    invisible: AtomicBool,
     fixed: AtomicBool,
     /// Vanilla `BlockAttachedEntity.ticksSinceLastCheck`.
     ticks_since_last_check: AtomicU32,
@@ -41,19 +35,16 @@ pub struct ItemFrameEntity {
 impl ItemFrameEntity {
     /// Facing used when a frame is created without NBT, matching vanilla.
     const DEFAULT_FACING: BlockDirection = BlockDirection::South;
+    /// Width and height without a map.
+    const SIZE: f64 = 0.75;
 
     pub fn new(entity: Entity) -> Self {
-        let facing = Self::DEFAULT_FACING.to_index();
-        // The spawn packet reads the direction from the entity data field, so
-        // it has to agree with `facing` or the frame spawns facing elsewhere.
-        entity.data.store(i32::from(facing), Ordering::Relaxed);
+        super::hang(&entity, Self::DEFAULT_FACING, Self::SIZE, Self::SIZE);
         Self {
             entity,
             item_stack: Mutex::new(ItemStack::EMPTY.clone()),
             rotation: AtomicU8::new(0),
-            facing: AtomicU8::new(facing),
             item_drop_chance: AtomicCell::new(1.0),
-            invisible: AtomicBool::new(false),
             fixed: AtomicBool::new(false),
             ticks_since_last_check: AtomicU32::new(0),
         }
@@ -104,14 +95,20 @@ impl ItemFrameEntity {
     }
 
     pub fn get_facing(&self) -> BlockDirection {
-        BlockDirection::from_index(self.facing.load(Ordering::Relaxed))
-            .unwrap_or(Self::DEFAULT_FACING)
+        super::hanging_facing(&self.entity)
     }
 
     pub fn set_facing(&self, facing: BlockDirection) {
-        let index = facing.to_index();
-        self.facing.store(index, Ordering::Relaxed);
-        self.entity.data.store(i32::from(index), Ordering::Relaxed);
+        let size = if self
+            .get_item()
+            .get_data_component::<pumpkin_data::data_component_impl::MapIdImpl>()
+            .is_some()
+        {
+            1.0
+        } else {
+            Self::SIZE
+        };
+        super::hang(&self.entity, facing, size, size);
     }
 
     pub fn get_item(&self) -> ItemStack {
@@ -127,26 +124,39 @@ impl ItemFrameEntity {
         }
 
         let play_sound = !item_stack.is_empty();
-        let item_serializer = ItemStackSerializer::from(item_stack.clone());
-        *self
-            .item_stack
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = item_stack;
-
-        self.entity.set_synced_data(
-            pumpkin_data::tracked_data::item_frame::ITEM,
-            item_serializer,
-        );
+        self.store_item(item_stack);
 
         if play_sound {
             self.entity.play_sound(self.get_add_item_sound());
         }
 
         if update_neighbours {
-            let world = self.entity.world.load();
-            let pos = self.entity.block_pos.load();
-            world.update_neighbors(&pos, None);
+            self.update_comparators();
         }
+    }
+
+    fn store_item(&self, item_stack: ItemStack) {
+        let item_serializer = ItemStackSerializer::from(item_stack.clone());
+        *self
+            .item_stack
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = item_stack;
+        self.entity.set_synced_data(
+            pumpkin_data::tracked_data::item_frame::ITEM,
+            item_serializer,
+        );
+        // `onItemChanged`: a frame with a map fills the block
+        self.set_facing(self.get_facing());
+    }
+
+    fn update_comparators(&self) {
+        self.entity
+            .world
+            .load_full()
+            .update_neighbour_for_output_signal(
+                &self.entity.attached_pos(),
+                &pumpkin_data::Block::AIR,
+            );
     }
 
     pub fn get_rotation(&self) -> u8 {
@@ -161,9 +171,7 @@ impl ItemFrameEntity {
             .set_synced_data(pumpkin_data::tracked_data::item_frame::ROTATION, rot as i32);
 
         if update_neighbours {
-            let world = self.entity.world.load();
-            let pos = self.entity.block_pos.load();
-            world.update_neighbors(&pos, None);
+            self.update_comparators();
         }
     }
 
@@ -184,11 +192,11 @@ impl ItemFrameEntity {
     }
 
     pub fn is_invisible(&self) -> bool {
-        self.invisible.load(Ordering::Relaxed)
+        self.entity.invisible.load(Ordering::Relaxed)
     }
 
     pub fn set_invisible(&self, invisible: bool) {
-        self.invisible.store(invisible, Ordering::Relaxed);
+        self.entity.set_invisible(invisible);
     }
 
     pub fn get_frame_item_stack(&self) -> ItemStack {
@@ -202,7 +210,9 @@ impl ItemFrameEntity {
     pub fn get_frame_item_stack_with_data(&self) -> ItemStack {
         let mut stack = self.get_frame_item_stack();
         if let Some(custom_name) = self.entity.custom_name.load().as_ref().clone() {
-            stack.set_custom_name(custom_name.to_pretty_console());
+            stack.set_data_component(pumpkin_data::data_component_impl::CustomNameImpl {
+                name: custom_name,
+            });
         }
         stack
     }
@@ -260,15 +270,7 @@ impl ItemFrameEntity {
         if entity_drops || caused_by.is_none() {
             self.remove_framed_map(&item_stack);
         }
-        *self
-            .item_stack
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = ItemStack::EMPTY.clone();
-        let item_serializer = ItemStackSerializer::from(ItemStack::EMPTY.clone());
-        self.entity.set_synced_data(
-            pumpkin_data::tracked_data::item_frame::ITEM,
-            item_serializer,
-        );
+        self.set_item(ItemStack::EMPTY.clone(), true);
 
         let is_creative_player = caused_by.is_some_and(|s| {
             s.cast_any()
@@ -322,21 +324,18 @@ impl ItemFrameEntity {
 
     /// Vanilla `HangingEntity.getPopBox`: always the size without a map.
     fn pop_box(&self) -> BoundingBox {
-        let step = self.get_facing().to_offset();
-        let pos = self.entity.block_pos.load();
-        let center = Vector3::new(
-            f64::from(pos.0.x) + 0.5 - f64::from(step.x) * 0.46875,
-            f64::from(pos.0.y) + 0.5 - f64::from(step.y) * 0.46875,
-            f64::from(pos.0.z) + 0.5 - f64::from(step.z) * 0.46875,
-        );
-        let size = |axis_step: i32| if axis_step == 0 { 0.75 } else { 0.0625 };
-        BoundingBox::of_size(center, size(step.x), size(step.y), size(step.z))
+        super::HangingShape {
+            pos: self.entity.attached_pos(),
+            width: Self::SIZE,
+            height: Self::SIZE,
+        }
+        .bounds(self.get_facing())
     }
 
     fn fits(&self) -> bool {
         let entity = &self.entity;
         let facing = self.get_facing();
-        let pos = entity.block_pos.load();
+        let pos = entity.attached_pos();
         let pop_box = self.pop_box();
         let horizontal = facing.is_horizontal();
         super::hanging_survives(
@@ -365,7 +364,7 @@ impl ItemFrameEntity {
         {
             map.lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .removed_from_frame(&self.entity.block_pos.load(), self.entity.entity_id);
+                .removed_from_frame(&self.entity.attached_pos(), self.entity.entity_id);
         }
     }
 
@@ -394,7 +393,7 @@ impl ItemFrameEntity {
             BlockDirection::Up | BlockDirection::Down => -1,
         };
         let frame = crate::world::map::FrameRef {
-            pos: self.entity.block_pos.load(),
+            pos: self.entity.attached_pos(),
             direction_2d,
             entity_id: self.entity.entity_id,
         };
@@ -436,7 +435,21 @@ impl EntityBase for ItemFrameEntity {
         true
     }
 
+    /// Fixed frames can't be moved (`ItemFrame.move`).
+    fn break_when_moved(&self) -> bool {
+        if !self.is_fixed()
+            && !self.entity.is_removed()
+            && !super::fire_hanging_break(&self.entity, None)
+        {
+            self.entity.play_sound(self.get_break_sound());
+            self.drop_item(None, true);
+            self.entity.kill_by(self, None);
+        }
+        true
+    }
+
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
+        super::write_attached_pos(&self.entity, nbt);
         let item = self
             .item_stack
             .lock()
@@ -446,36 +459,31 @@ impl EntityBase for ItemFrameEntity {
         }
         nbt.put_float("ItemDropChance", self.item_drop_chance.load());
         nbt.put_byte("ItemRotation", self.rotation.load(Ordering::Relaxed) as i8);
-        nbt.put_byte("Facing", self.facing.load(Ordering::Relaxed) as i8);
-        nbt.put_bool("Invisible", self.invisible.load(Ordering::Relaxed));
+        nbt.put_byte("Facing", self.get_facing().to_index() as i8);
+        nbt.put_bool("Invisible", self.is_invisible());
         nbt.put_bool("Fixed", self.fixed.load(Ordering::Relaxed));
     }
 
     fn read_custom_nbt(&self, nbt: &NbtCompound) {
-        if let Some(item_compound) = nbt.get_compound("Item")
-            && let Some(stack) = ItemStack::read_item_stack(item_compound)
-        {
-            *self
-                .item_stack
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner) = stack;
+        let item = nbt
+            .get_compound("Item")
+            .and_then(ItemStack::read_item_stack)
+            .unwrap_or_else(|| ItemStack::EMPTY.clone());
+        let current = self.get_item();
+        if !current.is_empty() && !item.are_equal(&current) {
+            self.remove_framed_map(&current);
         }
-        self.rotation.store(
-            (nbt.get_byte("ItemRotation").unwrap_or(0) as u8) % 8,
-            Ordering::Relaxed,
+        self.store_item(item);
+        self.set_rotation(nbt.get_byte("ItemRotation").unwrap_or(0) as u8, false);
+        self.set_facing(
+            BlockDirection::from_index(nbt.get_byte("Facing").unwrap_or(0) as u8 % 6)
+                .unwrap_or(BlockDirection::Down),
         );
-        let facing = nbt.get_byte("Facing").unwrap_or(0) as u8 % 6;
-        self.facing.store(facing, Ordering::Relaxed);
-        // The spawn packet's data field carries the frame's direction.
-        self.entity.data.store(i32::from(facing), Ordering::Relaxed);
+        super::read_attached_pos(&self.entity, nbt);
         self.item_drop_chance
             .store(nbt.get_float("ItemDropChance").unwrap_or(1.0));
-        self.invisible.store(
-            nbt.get_bool("Invisible").unwrap_or(false),
-            Ordering::Relaxed,
-        );
-        self.fixed
-            .store(nbt.get_bool("Fixed").unwrap_or(false), Ordering::Relaxed);
+        self.set_invisible(nbt.get_bool("Invisible").unwrap_or(false));
+        self.set_fixed(nbt.get_bool("Fixed").unwrap_or(false));
     }
 
     fn get_entity(&self) -> &Entity {
@@ -501,37 +509,6 @@ impl EntityBase for ItemFrameEntity {
         );
         self.entity
             .set_synced_data(pumpkin_data::tracked_data::item_frame::ROTATION, rotation);
-    }
-
-    fn send_java_spawn_packet(&self, client: &crate::net::java::JavaClient) {
-        let spawn_packet = self.entity.create_spawn_packet();
-        if let Ok(data) = client.serialize_packet(&spawn_packet) {
-            client.try_enqueue_packet(data);
-        }
-
-        let ver = pumpkin_data::packet::CURRENT_MC_VERSION;
-        let item_serializer = ItemStackSerializer::from(
-            self.item_stack
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .clone(),
-        );
-        let rotation = self.get_rotation() as i32;
-
-        let mut data = Vec::new();
-        let meta_item = Metadata::new(
-            pumpkin_data::tracked_data::item_frame::ITEM,
-            item_serializer,
-        );
-        let meta_rot = Metadata::new(pumpkin_data::tracked_data::item_frame::ROTATION, rotation);
-
-        if meta_item.write(&mut data, &ver).is_ok() && meta_rot.write(&mut data, &ver).is_ok() {
-            data.push(255);
-            let meta_packet = CSetEntityMetadata::new(self.entity.entity_id.into(), data.into());
-            if let Ok(meta_data) = client.serialize_packet(&meta_packet) {
-                client.try_enqueue_packet(meta_data);
-            }
-        }
     }
 
     fn interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {

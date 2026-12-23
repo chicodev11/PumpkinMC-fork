@@ -57,7 +57,7 @@ impl MoveThroughVillageGoal {
             .portal_poi
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .find_closest(
+            .find(
                 &is_village_poi,
                 &|pos| self.has_not_visited(pos),
                 center,

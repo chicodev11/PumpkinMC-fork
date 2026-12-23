@@ -177,7 +177,7 @@ impl EntityBase for OminousItemSpawnerEntity {
 
         if tick_count >= spawn_after {
             self.spawn_item();
-            self.entity.remove();
+            self.kill(caller);
         }
     }
 

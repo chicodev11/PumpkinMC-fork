@@ -343,7 +343,11 @@ impl ItemBehaviour for SpawnEggItem {
                 Hand::Left => PlayerInventory::OFF_HAND_SLOT,
             };
             player.sync_hand_slot(slot_index, stack);
-            world.emit_game_event(GameEvent::EntityPlace.name(), pos);
+            world.emit_game_event_by(
+                Some(player as &dyn EntityBase),
+                GameEvent::EntityPlace.name(),
+                pos,
+            );
             player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
         }
     }
@@ -464,7 +468,11 @@ impl ItemBehaviour for SpawnEggItem {
                 world.get_player_by_uuid(player.gameprofile.id),
             ) {
                 item.decrement_unless_creative(player.gamemode.load(), 1);
-                world.emit_game_event(GameEvent::EntityPlace.name(), pos);
+                world.emit_game_event_by(
+                    Some(player as &dyn EntityBase),
+                    GameEvent::EntityPlace.name(),
+                    pos,
+                );
                 if let (Some(parent), Some(offspring)) = (entity.get_mob(), mob.get_mob()) {
                     parent.on_offspring_spawned_from_egg(player, offspring);
                 }

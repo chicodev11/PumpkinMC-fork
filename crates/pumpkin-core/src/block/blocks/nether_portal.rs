@@ -18,7 +18,7 @@ use crate::{
         BlockBehaviour, GetStateForNeighborUpdateArgs, OnEntityCollisionArgs, OnStateReplacedArgs,
         RandomTickArgs,
     },
-    entity::{EntityBase, r#type::from_type},
+    entity::r#type::from_type,
     world::portal::nether::NetherPortal,
 };
 

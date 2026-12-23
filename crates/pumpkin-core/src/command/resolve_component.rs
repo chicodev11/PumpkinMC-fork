@@ -60,6 +60,31 @@ pub fn get_resolved_argument(
     resolve_component(&resolution, &component)
 }
 
+/// Resolves a component an entity shows, as itself with game master permissions (vanilla
+/// `createCommandSourceStackForNameResolution`). `None` when it can't be resolved.
+pub(crate) fn resolve_for_entity(
+    entity: &crate::entity::Entity,
+    component: &TextComponent,
+) -> Option<TextComponent> {
+    let world = entity.world.load_full();
+    let this = world.get_entity_by_id(entity.entity_id);
+    let name = this.as_ref().map_or_else(
+        || TextComponent::text(entity.entity_type.resource_name),
+        |this| this.get_display_name(),
+    );
+    let source = CommandSource::new(
+        crate::command::CommandSender::Dummy,
+        world.clone(),
+        this,
+        entity.pos.load(),
+        pumpkin_util::math::vector2::Vector2::new(entity.yaw.load(), entity.pitch.load()),
+        name.clone().get_text(),
+        name,
+        world.server.upgrade()?,
+    );
+    resolve_component(&ResolutionContext::new(&source), component).ok()
+}
+
 /// Vanilla `WrittenBookContent.resolveForItem`: resolves an unresolved written book once.
 ///
 /// Called when a player opens it, it marks the book resolved. A page that fails to resolve stays as

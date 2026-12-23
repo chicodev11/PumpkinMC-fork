@@ -677,6 +677,13 @@ impl LivingEntity {
         self.last_hurt_by_mob_timestamp.load(Relaxed)
     }
 
+    /// Vanilla `setLastHurtMob`: tamed animals go after it.
+    pub fn set_last_hurt_mob(&self, target: &Entity) {
+        self.last_attacking_id.store(target.entity_id, Relaxed);
+        self.last_attack_time
+            .store(self.entity.tick_count.load(Relaxed), Relaxed);
+    }
+
     pub fn set_last_hurt_by_mob(&self, attacker: Option<&dyn EntityBase>) {
         self.last_hurt_by_mob.store(attacker.map(|attacker| {
             let entity = attacker.get_entity();
@@ -1180,7 +1187,7 @@ impl LivingEntity {
             self.entity
                 .world
                 .load()
-                .emit_game_event(event.name(), self.entity.pos.load());
+                .emit_entity_game_event(&self.entity, event);
         }
     }
 
@@ -1354,6 +1361,13 @@ impl LivingEntity {
         };
         let use_time = self.item_use_time.load(Ordering::Relaxed);
         (item.get_max_use_time() - use_time >= required_time).then(|| item.clone())
+    }
+
+    /// Vanilla `healNaturally`: only when alive and hurt.
+    pub fn heal_naturally(&self, amount: f32) {
+        if amount > 0.0 && self.health.load() < self.get_max_health() {
+            self.heal(amount);
+        }
     }
 
     /// Like vanilla, the dead are not healed and a negative amount takes health.
@@ -1689,6 +1703,22 @@ impl LivingEntity {
         self.update_attribute(attribute, |inst| inst.base_value = new_base);
     }
 
+    /// Vanilla `MobEffect.applyInstantaneousEffect`: healing and harming scale with `scale`; the
+    /// others (saturation) just tick once.
+    pub fn apply_instantaneous_effect(
+        &self,
+        effect_type: &'static StatusEffect,
+        amplifier: u8,
+        scale: f64,
+        source: EffectSource<'_>,
+    ) {
+        if !self.apply_instant_effect(effect_type, amplifier, Some(scale), Some(source))
+            && let Some(effect) = crate::entity::effect::get_mob_effect(effect_type)
+        {
+            effect.apply_effect_tick(self, amplifier);
+        }
+    }
+
     pub fn reset_effects_and_attributes(&self) {
         // Clear active effects and reset modified attributes
         let effects_to_remove: Vec<_> = {
@@ -1709,7 +1739,7 @@ impl LivingEntity {
     }
 
     /// Vanilla 26.4 `LivingEntity.canBeAffected` (final; immunities are entity type tags).
-    fn can_be_affected(&self, effect: &Effect) -> bool {
+    pub(crate) fn can_be_affected(&self, effect: &Effect) -> bool {
         let entity_type = self.entity.entity_type;
         // Vanilla `EnderDragon.addEffect` refuses everything.
         if entity_type == &EntityType::ENDER_DRAGON {
@@ -1776,11 +1806,6 @@ impl LivingEntity {
         }
         if effect_event.cancelled {
             return false;
-        }
-
-        // Like vanilla, instant effects are never sent or stored as active effects.
-        if self.apply_instant_effect(effect.effect_type, effect.amplifier, None, None) {
-            return true;
         }
 
         // Vanilla `addEffect`: a new effect is stored as given; an existing one is merged with
@@ -1967,7 +1992,26 @@ impl LivingEntity {
         }
     }
 
+    /// Whether this is a spectating player, which vanilla keeps invisible and particle free.
+    fn is_spectating(&self) -> bool {
+        self.entity.entity_type == &EntityType::PLAYER
+            && self
+                .entity
+                .world
+                .load()
+                .get_player_by_id(self.entity.entity_id)
+                .is_some_and(|player| player.gamemode.load() == GameMode::Spectator)
+    }
+
+    /// Vanilla `updateInvisibilityStatus`, also `ServerPlayer`'s.
+    pub fn update_invisibility(&self, spectator: bool) {
+        self.entity
+            .set_invisible(spectator || self.has_effect(&StatusEffect::INVISIBILITY));
+        self.sync_effect_particles();
+    }
+
     fn sync_effect_particles(&self) {
+        let spectating = self.is_spectating();
         let effects = self
             .active_effects
             .lock()
@@ -1976,7 +2020,7 @@ impl LivingEntity {
         let particles = EffectParticles(
             effects
                 .values()
-                .filter(|effect| effect.show_particles)
+                .filter(|effect| effect.show_particles && !spectating)
                 .map(EffectParticle::from_effect)
                 .collect(),
         );
@@ -2057,7 +2101,7 @@ impl LivingEntity {
 
         // If invisible effect removed, disable invisibility
         if effect_type == &StatusEffect::INVISIBILITY {
-            self.entity.set_invisible(false);
+            self.entity.set_invisible(self.is_spectating());
         }
 
         // If glowing effect removed, disable glowing
@@ -3271,18 +3315,11 @@ impl LivingEntity {
     /// Vanilla `Entity.checkFallDamage` landing: the block's `fallOn`, then `HIT_GROUND`.
     fn land_on_block(&self, caller: &dyn EntityBase, fall_distance: f32) {
         let world = self.entity.world.load();
-        let block = world.get_block(&self.entity.get_pos_with_y_offset(0.2).0);
+        let (block, state) = world.get_block_and_state(&self.entity.get_pos_with_y_offset(0.2).0);
         world
             .block_registry
             .on_landed_upon(block, &world, fall_distance, caller);
-        // Vanilla `HIT_GROUND` after `fallOn`, from the entity's position.
-        world.emit_game_event_with_context(
-            pumpkin_data::game_event::GameEvent::HitGround.name(),
-            self.entity.pos.load(),
-            &crate::world::game_event::GameEventContext {
-                source_entity: Some(caller),
-            },
-        );
+        self.entity.emit_hit_ground(caller, state);
     }
 
     /// Applies fall damage through the mob's override when it has one.
@@ -5927,11 +5964,14 @@ impl EntityBase for LivingEntity {
                     .get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
                     .is_some()
                 {
+                    let scale = item
+                        .get_data_component::<pumpkin_data::data_component_impl::PotionDurationScaleImpl>()
+                        .map_or(1.0, |component| component.scale);
                     let effects = crate::item::potion::PotionContents::read_potion_effects(item);
                     crate::item::potion::PotionContents::apply_effects_to(
                         self,
                         effects,
-                        1.0,
+                        scale,
                         crate::item::potion::PotionApplicationSource::Normal,
                         None,
                         None,
@@ -6367,7 +6407,7 @@ impl LivingEntity {
                             EntityStatus::Teleport,
                             ActorEventID::None,
                         );
-                        world.emit_game_event("teleport", center);
+                        world.emit_game_event_by(caller, "teleport", center);
                         // `TeleportRandomlyConsumeEffect.apply`: foxes have their own sound.
                         let (sound, category) = if self.entity.entity_type == &EntityType::FOX {
                             (Sound::EntityFoxTeleport, SoundCategory::Neutral)

@@ -1,108 +1,92 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use crate::block::blocks::command::CommandBlock;
 
 impl JavaClient {
+    /// Vanilla `handleSetCommandBlock`
     pub fn handle_set_command_block(&self, player: &Arc<Player>, command: &SSetCommandBlock<'_>) {
-        if !player.is_creative() {
-            return;
-        }
-        if player.permission_lvl.load() < PermissionLvl::Two {
+        if !player.can_use_game_master_blocks() {
+            player.send_system_message(&TextComponent::translate(
+                translation::java::ADVMODE_NOTALLOWED,
+                [],
+            ));
             return;
         }
         let pos = command.pos;
-        let block_entity = player.world().get_block_entity(&pos);
-        if let Some(block_entity) = block_entity {
-            if block_entity.resource_location() != CommandBlockEntity::ID {
-                warn!("Client tried to change Command block but not Command block entity found");
-                return;
-            }
-
-            let Ok(command_block_mode) = CommandBlockMode::try_from(command.mode) else {
-                self.try_kick(&TextComponent::text("Invalid Command block mode"));
-                return;
-            };
-
-            let _block = player.world().get_block(&pos);
-            let old_state_id = player.world().get_block_state_id(&pos);
-            let mut props = CommandBlockLikeProperties::from_state_id(old_state_id);
-
-            let block_type = match command_block_mode {
-                CommandBlockMode::Chain => Block::CHAIN_COMMAND_BLOCK,
-                CommandBlockMode::Repeating => Block::REPEATING_COMMAND_BLOCK,
-                CommandBlockMode::Impulse => Block::COMMAND_BLOCK,
-            };
-
-            let Some(old_command_block) =
-                block_entity.as_any().downcast_ref::<CommandBlockEntity>()
-            else {
-                return;
-            };
-
-            props.conditional = command.is_conditional();
-
-            let new_state_id = props.to_state_id(&block_type);
-            player.world().set_block_state(
-                &command.pos,
-                new_state_id,
-                BlockFlags::NOTIFY_ALL | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK,
+        let world = player.world();
+        let Some(block_entity) = world.get_block_entity(&pos) else {
+            return;
+        };
+        let Some(command_block) = block_entity.as_any().downcast_ref::<CommandBlockEntity>() else {
+            return;
+        };
+        let Ok(mode) = CommandBlockMode::try_from(command.mode) else {
+            self.try_kick(&TextComponent::text("Invalid Command block mode"));
+            return;
+        };
+        let block = match mode {
+            CommandBlockMode::Chain => &Block::CHAIN_COMMAND_BLOCK,
+            CommandBlockMode::Repeating => &Block::REPEATING_COMMAND_BLOCK,
+            CommandBlockMode::Impulse => &Block::COMMAND_BLOCK,
+        };
+        let (old_block, old_state_id) = world.get_block_and_state_id(&pos);
+        let mode_changed = old_block != block;
+        let mut props = CommandBlockLikeProperties::from_state_id(old_state_id);
+        props.conditional = command.is_conditional();
+        let state_id = props.to_state_id(block);
+        if state_id != old_state_id {
+            // The block entity lives on in the new block.
+            world.set_block_state(
+                &pos,
+                state_id,
+                BlockFlags::NOTIFY_LISTENERS | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK,
             );
+            world.add_block_entity(block_entity.clone());
+        }
 
-            let mut cmd = command.command;
-            if cmd.starts_with('/') {
-                cmd = &cmd[1..];
-            }
+        // `BaseCommandBlock.setCommand`
+        *command_block
+            .command
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = command.command.to_string();
+        command_block.success_count.store(0, Ordering::SeqCst);
+        command_block
+            .track_output
+            .store(command.track_output(), Ordering::SeqCst);
+        if !command.track_output() {
+            command_block
+                .last_output
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clear();
+        }
+        let previous_auto = command_block
+            .auto
+            .swap(command.is_automatic(), Ordering::SeqCst);
+        CommandBlock::schedule_auto_if_needed(&world, command_block, &pos, previous_auto);
+        // `CommandBlockEntity.onModeSwitch`
+        if mode_changed
+            && block == &Block::REPEATING_COMMAND_BLOCK
+            && (command.is_automatic() || command_block.powered.load(Ordering::SeqCst))
+        {
+            CommandBlock::schedule(&world, command_block, &pos);
+        }
+        command_block.dirty.store(true, Ordering::Relaxed);
 
-            let command_block = CommandBlockEntity {
-                position: pos,
-                powered: old_command_block.powered.load(Ordering::SeqCst).into(),
-                condition_met: old_command_block
-                    .condition_met
-                    .load(Ordering::SeqCst)
-                    .into(),
-                auto: command.is_automatic().into(),
-                dirty: old_command_block.dirty.load(Ordering::SeqCst).into(),
-                command: std::sync::Mutex::new(cmd.to_string()),
-                last_output: std::sync::Mutex::new(
-                    old_command_block
-                        .last_output
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .clone(),
-                ),
-                track_output: command.track_output().into(),
-                success_count: AtomicU32::new(0),
-                custom_name: std::sync::Mutex::new(
-                    old_command_block
-                        .custom_name
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .clone(),
-                ),
-                last_execution: old_command_block
-                    .last_execution
-                    .load(Ordering::SeqCst)
-                    .into(),
-                update_last_execution: old_command_block
-                    .update_last_execution
-                    .load(Ordering::SeqCst)
-                    .into(),
+        let enabled = world.level_info.load().game_rules.command_blocks_work;
+        if enabled {
+            world.update_block_entity(&block_entity);
+        }
+        if !command.command.is_empty() {
+            let key = if enabled {
+                translation::java::ADVMODE_SETCOMMAND_SUCCESS
+            } else {
+                translation::java::ADVMODE_SETCOMMAND_DISABLED
             };
-            player.world().add_block_entity(Arc::new(command_block));
-
-            player.send_system_message(&TextComponent::text(format!(
-                "Command set: {}",
-                command.command
-            )));
-
-            // The automatic flag means always active
-            if command.is_automatic() && block_type != Block::CHAIN_COMMAND_BLOCK {
-                player.world().schedule_block_tick(
-                    &block_type,
-                    pos,
-                    1,
-                    pumpkin_world::tick::TickPriority::Normal,
-                );
-            }
+            player.send_system_message(&TextComponent::translate(
+                key,
+                [TextComponent::text(command.command.to_string())],
+            ));
         }
     }
 }

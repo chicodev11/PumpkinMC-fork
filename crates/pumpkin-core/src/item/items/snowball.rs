@@ -58,7 +58,7 @@ impl ItemBehaviour for SnowBallItem {
         snowball.set_item_stack(stack.copy_with_count(1));
         snowball
             .thrown
-            .set_velocity_from(pitch, yaw, 0.0, POWER, 1.0);
+            .shoot_from_rotation(player.get_entity(), pitch, yaw, 0.0, POWER, 1.0);
         let projectile: Arc<dyn crate::entity::EntityBase> = Arc::new(snowball);
         // Paper `PlayerLaunchProjectileEvent`
         let Some(consume) = player.launch_projectile_event(&stack, &projectile) else {

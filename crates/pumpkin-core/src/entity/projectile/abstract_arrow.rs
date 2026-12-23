@@ -6,7 +6,6 @@ use crossbeam::atomic::AtomicCell;
 use pumpkin_data::BlockStateId;
 use pumpkin_data::sound::Sound;
 use pumpkin_nbt::compound::NbtCompound;
-use pumpkin_protocol::java::client::play::CEntityVelocity;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::signum;
 use pumpkin_util::math::vector3::Vector3;
@@ -183,9 +182,11 @@ pub fn count_down_despawn<A: AbstractArrow + ?Sized>(arrow: &A) {
 /// The owner rule plus the entities a piercing arrow already went through.
 pub fn can_hit_entity<A: AbstractArrow + ?Sized>(arrow: &A, other: &dyn EntityBase) -> bool {
     let world = arrow.get_entity().world.load();
+    // Vanilla `ServerPlayer.canHarmPlayer`
     if other.get_player().is_some()
         && let Some(owner) = arrow.owner().get_player(&world)
-        && !(owner.as_ref() as &dyn EntityBase).do_teams_allow_damage(other)
+        && (!world.level_info.load().game_rules.pvp
+            || !(owner.as_ref() as &dyn EntityBase).do_teams_allow_damage(other))
     {
         return false;
     }
@@ -244,6 +245,8 @@ pub fn tick<A: AbstractArrow + ?Sized>(arrow: &A, caller: &dyn EntityBase, serve
         return;
     }
     flight.in_ground_time.store(0, Ordering::Relaxed);
+    // Vanilla reads the movement first: water slows the arrow from the next tick on.
+    let movement = entity.velocity.load();
     let in_water = entity.touching_water.load(Ordering::Relaxed);
     if in_water {
         entity
@@ -255,7 +258,6 @@ pub fn tick<A: AbstractArrow + ?Sized>(arrow: &A, caller: &dyn EntityBase, serve
     arrow.owner().tick(entity);
 
     let original = entity.pos.load();
-    let movement = entity.velocity.load();
     if physics {
         let block_hit = world.clip_including_border(&ClipContext::new(
             original,
@@ -272,14 +274,11 @@ pub fn tick<A: AbstractArrow + ?Sized>(arrow: &A, caller: &dyn EntityBase, serve
     if !in_water {
         entity.velocity.store(entity.velocity.load() * AIR_INERTIA);
     }
-    if physics && !flight.is_in_ground() {
+    if physics && !flight.is_in_ground() && !entity.has_no_gravity() {
         let mut velocity = entity.velocity.load();
         velocity.y -= GRAVITY;
         entity.velocity.store(velocity);
     }
-
-    let packet = CEntityVelocity::new(entity.entity_id.into(), entity.velocity.load());
-    world.broadcast_to_chunk(entity.chunk_pos.load(), &packet);
 }
 
 /// Moves to the next hit along this tick's path and handles it. A piercing arrow keeps going
@@ -309,9 +308,7 @@ fn step_move_and_hit<A: AbstractArrow + ?Sized>(
         if hits.is_empty() {
             if entity.is_alive() && block_hit.is_hit() {
                 let state = world.get_block_state(&block_hit.block_pos);
-                if !state.is_air() {
-                    arrow.flight().last_state.store(Some(state.id));
-                }
+                arrow.flight().last_state.store(Some(state.id));
                 hit_target_or_deflect_self(
                     caller,
                     ProjectileHit::Block {

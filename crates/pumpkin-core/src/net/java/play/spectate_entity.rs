@@ -19,8 +19,16 @@ impl JavaClient {
         };
 
         let world = player.world();
-        if let Some(target) = world.get_entity_by_id(target_id) {
-            player.set_camera_entity_id(target.get_entity().entity_id);
+        let target = world
+            .get_player_by_id(target_id)
+            .map(|player| player as Arc<dyn EntityBase>)
+            .or_else(|| world.get_entity_by_id(target_id));
+        if let Some(target) = target
+            && world.is_within_border(&target.get_entity().block_pos.load())
+            && player.can_interact_with_entity(target.as_ref(), 3.0)
+            && target.can_hit()
+        {
+            player.set_camera_entity_id(target_id);
         }
     }
 }

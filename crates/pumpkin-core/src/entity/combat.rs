@@ -403,35 +403,30 @@ impl CombatTracker {
         });
 
         // Check for custom named item in attacker's main hand
-        let attacker_item_name =
-            attacker.and_then(|e| {
-                if let Some(player) = e.get_player() {
-                    let hand_stack = player
-                        .inventory()
-                        .get_stack_in_hand(pumpkin_util::Hand::Right);
-                    if !hand_stack.is_empty()
-                    && let Some(custom_name) = hand_stack
-                        .get_data_component::<pumpkin_data::data_component_impl::CustomNameImpl>()
-                {
-                    return Some(custom_name.name.clone());
+        let attacker_item_name = attacker.and_then(|e| {
+            if let Some(player) = e.get_player() {
+                let hand_stack = player
+                    .inventory()
+                    .get_stack_in_hand(pumpkin_util::Hand::Right);
+                if !hand_stack.is_empty() && hand_stack.has_custom_name() {
+                    return Some(crate::item::display_name::display_name(&hand_stack));
                 }
-                } else if let Some(living) = e.get_living_entity() {
-                    let equip_guard = living
-                        .entity_equipment
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    if let Some(stack) = equip_guard
+            } else if let Some(living) = e.get_living_entity() {
+                let equip_guard = living
+                    .entity_equipment
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if let Some(stack) = equip_guard
                     .equipment
                     .get(&pumpkin_data::data_component_impl::EquipmentSlot::MAIN_HAND)
                     && !stack.is_empty()
-                    && let Some(custom_name) = stack
-                        .get_data_component::<pumpkin_data::data_component_impl::CustomNameImpl>()
+                    && stack.has_custom_name()
                 {
-                    return Some(custom_name.name.clone());
+                    return Some(crate::item::display_name::display_name(stack));
                 }
-                }
-                None
-            });
+            }
+            None
+        });
 
         let entry = CombatEntry {
             damage_type,
