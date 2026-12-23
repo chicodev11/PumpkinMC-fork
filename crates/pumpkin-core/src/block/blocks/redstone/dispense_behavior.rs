@@ -1364,7 +1364,7 @@ fn place_block(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> bool {
     ctx.world
         .set_block_state(&target, state_id, BlockFlags::NOTIFY_ALL);
     if let Some(block_entity) = ctx.world.get_block_entity(&target) {
-        block_entity.apply_item_components(item);
+        ctx.world.apply_item_components(block_entity.as_ref(), item);
     }
     let sounds = state.get_sound_type();
     if let Some(place_sound) = sounds.place_sound {

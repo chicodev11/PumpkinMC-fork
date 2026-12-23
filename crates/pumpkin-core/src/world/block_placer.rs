@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use pumpkin_data::block_properties::blocks_movement;
 use pumpkin_data::{BlockState, BlockStateId};
 use pumpkin_nbt::compound::NbtCompound;
@@ -8,6 +10,7 @@ use pumpkin_world::generation::structure::template::BlockPlacer;
 use pumpkin_world::generation::structure::template::processor::HeightmapType;
 use pumpkin_world::level::Level;
 
+use crate::entity::r#type::{load_entity_from_nbt, self_and_passengers};
 use crate::world::World;
 
 impl World {
@@ -32,6 +35,7 @@ pub struct WorldBlockPlacer<'a> {
     world: &'a World,
     pub block_entity_nbts: Vec<NbtCompound>,
     pub changed_positions: Vec<(BlockPos, BlockStateId)>,
+    entity_nbts: Vec<(NbtCompound, bool)>,
 }
 
 impl<'a> WorldBlockPlacer<'a> {
@@ -41,6 +45,7 @@ impl<'a> WorldBlockPlacer<'a> {
             world,
             block_entity_nbts: Vec::new(),
             changed_positions: Vec::new(),
+            entity_nbts: Vec::new(),
         }
     }
 
@@ -48,7 +53,26 @@ impl<'a> WorldBlockPlacer<'a> {
     pub fn finalize(&self) {
         for nbt in &self.block_entity_nbts {
             if let Some(block_entity) = crate::block::entities::block_entity_from_nbt(nbt) {
+                self.world
+                    .load_block_entity_components(block_entity.as_ref(), nbt);
                 self.world.add_block_entity(block_entity);
+            }
+        }
+    }
+
+    /// Spawns the template's entities with their passengers (the end of vanilla
+    /// `StructureTemplate.placeEntities`).
+    pub fn spawn_entities(&self, world: &Arc<World>) {
+        for (nbt, finalize) in &self.entity_nbts {
+            let Some(root) = load_entity_from_nbt(nbt, Vector3::default(), world) else {
+                continue;
+            };
+            if *finalize && let Some(mob) = root.get_mob() {
+                let pos = root.get_entity().block_pos.load();
+                mob.finalize_spawn_in_biome(world.get_biome(&pos));
+            }
+            for entity in self_and_passengers(&root) {
+                world.spawn_entity(entity);
             }
         }
     }
@@ -68,6 +92,13 @@ impl BlockPlacer for WorldBlockPlacer<'_> {
 
     fn add_block_entity(&mut self, _pos: &Vector3<i32>, nbt: NbtCompound) {
         self.block_entity_nbts.push(nbt);
+    }
+
+    fn add_entity(&mut self, nbt: NbtCompound, finalize: bool) {
+        // An entity that was a passenger is saved empty and not placed again.
+        if nbt.get_string("id").is_some() {
+            self.entity_nbts.push((nbt, finalize));
+        }
     }
 
     /// Vanilla `LevelReader.getHeight` (first free Y) on the live world, for the gravity

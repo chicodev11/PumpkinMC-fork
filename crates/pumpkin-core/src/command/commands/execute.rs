@@ -13,7 +13,6 @@
     clippy::struct_excessive_bools
 )]
 
-use crate::block::entities::BlockEntity;
 use crate::command::argument_builder::{
     ArgumentBuilder, LiteralArgumentBuilder, RequiredArgumentBuilder, argument, command, literal,
 };
@@ -69,7 +68,6 @@ use crate::world::stopwatches::Stopwatches;
 use pumpkin_data::Block;
 use pumpkin_data::block_properties::blocks_movement;
 use pumpkin_data::translation;
-use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::identifier::Identifier;
@@ -557,7 +555,8 @@ fn count_blocks_match(
                         return Ok(None);
                     };
                     if block_entity.resource_location() != other.resource_location()
-                        || saved_data(block_entity.as_ref()) != saved_data(other.as_ref())
+                        || world.block_entity_data_nbt(block_entity.as_ref())
+                            != world.block_entity_data_nbt(other.as_ref())
                     {
                         return Ok(None);
                     }
@@ -567,13 +566,6 @@ fn count_blocks_match(
         }
     }
     Ok(Some(count))
-}
-
-/// A block entity's data without its position (`saveCustomOnly` and the components).
-fn saved_data(block_entity: &dyn BlockEntity) -> NbtCompound {
-    let mut nbt = NbtCompound::new();
-    block_entity.write_nbt(&mut nbt);
-    nbt
 }
 
 /// Vanilla `ExecuteCommand.addConditionals`: everything after `if` or `unless`.

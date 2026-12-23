@@ -890,7 +890,11 @@ pub trait ScreenHandler: Send + Sync {
         action_type: SlotActionType,
         player: &dyn InventoryPlayer,
     ) {
-        if action_type == SlotActionType::PickupAll {
+        if action_type != SlotActionType::QuickCraft && self.get_behaviour().quick_craft_status != 0
+        {
+            // Vanilla `doClick`: any other click during a drag only ends the drag.
+            self.get_behaviour_mut().reset_quick_craft();
+        } else if action_type == SlotActionType::PickupAll {
             if slot_index < 0 {
                 return;
             }
@@ -936,12 +940,33 @@ pub trait ScreenHandler: Send + Sync {
                 }
             }
         } else if action_type == SlotActionType::QuickCraft {
-            let drag_type = button & 3;
-            let drag_button = (button >> 2) & 3;
+            let status = button & 3;
             let behaviour = self.get_behaviour_mut();
-            if drag_type == 0 {
-                behaviour.drag_slots.clear();
-            } else if drag_type == 1 {
+            let expected_status = std::mem::replace(&mut behaviour.quick_craft_status, status);
+            let drag_button = behaviour.quick_craft_type;
+            if ((expected_status != 1 || status != 2) && expected_status != status)
+                || behaviour
+                    .cursor_stack
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .is_empty()
+            {
+                behaviour.reset_quick_craft();
+            } else if status == 0 {
+                behaviour.quick_craft_type = (button >> 2) & 3;
+                // `isValidQuickcraftType`: only creative players fill whole stacks.
+                match behaviour.quick_craft_type {
+                    0 | 1 => {
+                        behaviour.quick_craft_status = 1;
+                        behaviour.drag_slots.clear();
+                    }
+                    2 if player.has_infinite_materials() => {
+                        behaviour.quick_craft_status = 1;
+                        behaviour.drag_slots.clear();
+                    }
+                    _ => behaviour.reset_quick_craft(),
+                }
+            } else if status == 1 {
                 if slot_index < 0 {
                     warn!("Invalid slot index for drag action: {slot_index}. Must be >= 0");
                     return;
@@ -966,19 +991,15 @@ pub trait ScreenHandler: Send + Sync {
                 {
                     behaviour.drag_slots.push(slot_index as u32);
                 }
-            } else if drag_type == 2 && !behaviour.drag_slots.is_empty() {
+            } else if status == 2 && !behaviour.drag_slots.is_empty() {
                 // process drag end
                 if behaviour.drag_slots.len() == 1 {
                     let slot = behaviour.drag_slots[0] as i32;
-                    behaviour.drag_slots.clear();
+                    behaviour.reset_quick_craft();
                     self.internal_on_slot_click(slot, drag_button, SlotActionType::Pickup, player);
 
                     return;
                 }
-                if drag_button == 2 && !player.has_infinite_materials() {
-                    return; // Only creative
-                }
-
                 let mut cursor_stack = behaviour
                     .cursor_stack
                     .lock()
@@ -1025,7 +1046,10 @@ pub trait ScreenHandler: Send + Sync {
                 } else {
                     ItemStack::EMPTY.clone()
                 };
-                behaviour.drag_slots.clear();
+                drop(cursor_stack);
+                behaviour.reset_quick_craft();
+            } else {
+                behaviour.reset_quick_craft();
             }
         } else if action_type == SlotActionType::Throw {
             if slot_index >= 0
@@ -1042,10 +1066,7 @@ pub trait ScreenHandler: Send + Sync {
                 if !prev_stack.is_empty() {
                     if button == 1 {
                         // Throw all
-                        while slot
-                            .get_cloned_stack()
-                            .are_items_and_components_equal(&prev_stack)
-                        {
+                        while is_same_item(&slot.get_cloned_stack(), &prev_stack) {
                             let drop_stack = slot.safe_take(prev_stack.item_count, u8::MAX, player);
                             if drop_stack.is_empty() {
                                 break;
@@ -1134,10 +1155,7 @@ pub trait ScreenHandler: Send + Sync {
                 let mut moved_stack = self.quick_move(player, slot_index);
 
                 while !moved_stack.is_empty()
-                    && ItemStack::are_items_and_components_equal(
-                        &slot.get_cloned_stack(),
-                        &moved_stack,
-                    )
+                    && is_same_item(&slot.get_cloned_stack(), &moved_stack)
                 {
                     moved_stack = self.quick_move(player, slot_index);
                 }
@@ -1202,10 +1220,11 @@ pub trait ScreenHandler: Send + Sync {
                             } else {
                                 extracted
                             };
-                            if !remainder.is_empty() {
+                            if remainder.is_empty() {
+                                play_bundle_remove_sound(player);
+                            } else {
                                 bundle.try_insert(&mut remainder);
                             }
-                            play_bundle_remove_sound(player);
                         }
                         slot.mark_dirty();
                         return;
@@ -1551,6 +1570,10 @@ pub struct ScreenHandlerBehaviour {
     pub window_type: Option<WindowType>,
     /// Slots selected during a drag operation (for multi-slot distribution).
     pub drag_slots: Vec<u32>,
+    /// Vanilla `quickcraftStatus`: 0 without a drag, 1 while slots are added, 2 when it ends.
+    quick_craft_status: i32,
+    /// Vanilla `quickcraftType`: 0 spreads evenly, 1 puts one each, 2 fills (creative).
+    quick_craft_type: i32,
     /// Whether players can grab items out of the inventory.
     pub allow_grab_items: bool,
     /// Whether players can put items into the inventory from their own.
@@ -1591,10 +1614,18 @@ impl ScreenHandlerBehaviour {
             tracked_property_values: Vec::new(),
             window_type,
             drag_slots: Vec::new(),
+            quick_craft_status: 0,
+            quick_craft_type: 0,
             allow_grab_items: true,
             allow_put_items: true,
             container_slots: 0,
         }
+    }
+
+    /// Vanilla `resetQuickCraft`.
+    fn reset_quick_craft(&mut self) {
+        self.quick_craft_status = 0;
+        self.drag_slots.clear();
     }
 
     const fn can_put_in_slot(&self, index: usize) -> bool {
@@ -1609,6 +1640,11 @@ impl ScreenHandlerBehaviour {
         self.revision.fetch_add(1, Ordering::Relaxed);
         self.revision.fetch_and(32767, Ordering::Relaxed) & 32767
     }
+}
+
+/// Vanilla `ItemStack.isSameItem`.
+fn is_same_item(a: &ItemStack, b: &ItemStack) -> bool {
+    a.item.id == b.item.id
 }
 
 /// Vanilla `BundleItem.playInsertSound` (volume 0.8, pitch 0.8 + 0.4 * random) or

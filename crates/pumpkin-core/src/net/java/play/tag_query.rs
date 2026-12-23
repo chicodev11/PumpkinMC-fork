@@ -19,8 +19,7 @@ impl JavaClient {
                 // No tag at all is a lone end tag.
                 || vec![0].into(),
                 |block_entity| {
-                    let mut compound = NbtCompound::new();
-                    block_entity.write_nbt(&mut compound);
+                    let compound = player.world().block_entity_data_nbt(block_entity.as_ref());
                     Nbt::new(String::new(), compound).write_unnamed()
                 },
             );

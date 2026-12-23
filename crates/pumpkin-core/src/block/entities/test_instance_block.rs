@@ -695,6 +695,7 @@ impl TestInstanceBlockBlockEntity {
                     integrity: 1.0,
                     seed: 0,
                     strict: true,
+                    ignore_entities: data.ignore_entities,
                 },
             );
         }
@@ -736,18 +737,17 @@ impl TestInstanceBlockBlockEntity {
         let (_, padding, _) = self.effective_rotation_and_meta(world);
         let structure_pos = self.structure_pos(padding);
         let size = Vector3::new(data.size[0], data.size[1], data.size[2]);
-        if !save_structure_from_world(
+        // Vanilla ignores whether the structure could be written.
+        let _ = save_structure_from_world(
             world,
             &structure_id,
             structure_pos,
             size,
             "",
+            data.ignore_entities,
             true,
             &[&Block::AIR],
-        ) {
-            return Err(self
-                .positional_error_message(translation::TEST_INSTANCE_BLOCK_ERROR_UNABLE_TO_SAVE));
-        }
+        );
 
         Ok(structure_id)
     }

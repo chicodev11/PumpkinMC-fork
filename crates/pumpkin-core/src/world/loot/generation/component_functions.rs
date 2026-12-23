@@ -466,7 +466,13 @@ impl Generator<'_, '_> {
         }
         let mut nbt = NbtCompound::new();
         if target.trim_start_matches("minecraft:") == "block_entity" {
-            self.params.block_entity.as_ref()?.write_nbt(&mut nbt);
+            // `saveWithFullMetadata`
+            let block_entity = self.params.block_entity.as_ref()?;
+            if let Some(world) = self.params.world {
+                nbt = world.full_block_entity_nbt(block_entity.as_ref());
+            } else {
+                block_entity.write_internal(&mut nbt);
+            }
         } else {
             let entity = self.entity_target(target)?;
             entity.write_nbt(&mut nbt);

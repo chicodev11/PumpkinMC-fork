@@ -83,6 +83,9 @@ pub fn clone_item_stack(
         && let Some(block_entity) = world.get_block_entity(pos)
     {
         // `BannerBlockEntity.getItem` and `createDecoratedPotInstance`, data asked for or not.
+        if block != &Block::DECORATED_POT {
+            world.collect_kept_components(pos, &mut stack);
+        }
         block_entity.collect_item_components(&mut stack);
     }
     stack
@@ -126,6 +129,7 @@ pub fn add_block_data(world: &World, pos: &BlockPos, stack: &mut ItemStack) {
     };
     let mut nbt = NbtCompound::new();
     block_entity.write_nbt(&mut nbt);
+    nbt.child_tags.remove("components");
     remove_components_from_tag(block_entity.resource_location(), &mut nbt);
     if nbt.is_empty() {
         stack.remove_data_component(DataComponent::BlockEntityData);
@@ -133,6 +137,7 @@ pub fn add_block_data(world: &World, pos: &BlockPos, stack: &mut ItemStack) {
         nbt.put_string("id", block_entity.resource_location().to_string());
         stack.set_data_component(BlockEntityDataImpl { nbt });
     }
+    world.collect_kept_components(pos, stack);
     block_entity.collect_pick_item_components(stack);
 }
 

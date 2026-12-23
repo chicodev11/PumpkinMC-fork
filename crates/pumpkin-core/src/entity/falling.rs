@@ -297,6 +297,9 @@ impl FallingEntity {
             }
         }
         if let Some(reloaded) = block_entity_from_nbt(&merged) {
+            if data.get_compound("components").is_some() {
+                world.load_block_entity_components(reloaded.as_ref(), data);
+            }
             world.add_block_entity(reloaded);
         }
     }

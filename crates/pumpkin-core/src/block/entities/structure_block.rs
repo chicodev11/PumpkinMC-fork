@@ -4,17 +4,19 @@ use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use pumpkin_data::block_properties::{StructureBlockLikeProperties, StructureblockMode};
+use pumpkin_data::entity::EntityType;
 use pumpkin_data::{Block, BlockStateId, Mirror, Rotation};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::nbt_compress::write_gzip_compound_tag_to_bytes;
 use pumpkin_util::math::block_box::BlockBox;
+use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::random::{RandomImpl, legacy_rand::LegacyRand};
 use pumpkin_world::generation::structure::template::{
-    BlockPlacer, BlockStateResolver, Palette, PaletteEntry, StructureBlockInfo, StructureTemplate,
-    global_cache,
+    BlockPlacer, BlockStateResolver, Palette, PaletteEntry, StructureBlockInfo,
+    StructureEntityInfo, StructurePlaceSettings, StructureTemplate, global_cache, place_entities,
 };
 use pumpkin_world::world::BlockFlags;
 
@@ -209,6 +211,7 @@ pub fn capture_structure_template_from_world(
     origin: BlockPos,
     size: Vector3<i32>,
     author: &str,
+    include_entities: bool,
     ignored_blocks: &[&'static Block],
 ) -> StructureTemplate {
     let mut template = StructureTemplate::default();
@@ -252,9 +255,8 @@ pub fn capture_structure_template_from_world(
                 entry.state_id = Some(state.id);
 
                 let nbt = world.get_block_entity(&world_pos).map(|be| {
-                    let mut tag = NbtCompound::new();
+                    let mut tag = world.block_entity_data_nbt(be.as_ref());
                     tag.put_string("id", be.resource_location().to_string());
-                    be.write_nbt(&mut tag);
                     tag
                 });
 
@@ -277,7 +279,46 @@ pub fn capture_structure_template_from_world(
     ordered.extend(other_blocks);
     ordered.extend(block_entity_blocks);
     template.palettes = vec![Palette::new(ordered)];
+    if include_entities {
+        let min = Vector3::new(min_x, min_y, min_z);
+        let max = Vector3::new(max_x + 1, max_y + 1, max_z + 1);
+        fill_entity_list(world, &mut template, min, max);
+    }
     template
+}
+
+/// Vanilla `StructureTemplate.fillEntityList`: every entity but players in the box.
+fn fill_entity_list(
+    world: &World,
+    template: &mut StructureTemplate,
+    min: Vector3<i32>,
+    max: Vector3<i32>,
+) {
+    let area = BoundingBox::new(min.to_f64(), max.to_f64());
+    for entity in world.get_entities_at_box(&area) {
+        let base = entity.get_entity();
+        let pos = base.pos.load() - min.to_f64();
+        let mut nbt = NbtCompound::new();
+        // `Entity.save`: a passenger is saved with its vehicle, not by itself.
+        if !base.is_removed()
+            && !base.has_vehicle()
+            && base
+                .saves_to_disk
+                .load(std::sync::atomic::Ordering::Relaxed)
+        {
+            entity.write_nbt(&mut nbt);
+        }
+        let block_pos = if base.entity_type == &EntityType::PAINTING
+            && let Some([x, y, z]) = nbt.get_int_array("block_pos")
+        {
+            Vector3::new(x - min.x, y - min.y, z - min.z)
+        } else {
+            BlockPos::floored_v(pos).0
+        };
+        template
+            .entity_info_list
+            .push(StructureEntityInfo::new(pos, block_pos, nbt));
+    }
 }
 
 pub fn save_structure_from_world(
@@ -286,6 +327,7 @@ pub fn save_structure_from_world(
     origin: BlockPos,
     size: Vector3<i32>,
     author: &str,
+    ignore_entities: bool,
     save_to_disk: bool,
     ignored_blocks: &[&'static Block],
 ) -> bool {
@@ -296,8 +338,14 @@ pub fn save_structure_from_world(
         return false;
     }
 
-    let template =
-        capture_structure_template_from_world(world, origin, size, author, ignored_blocks);
+    let template = capture_structure_template_from_world(
+        world,
+        origin,
+        size,
+        author,
+        !ignore_entities,
+        ignored_blocks,
+    );
     let nbt = template.save();
     let Ok(bytes) = write_gzip_compound_tag_to_bytes(nbt) else {
         return false;
@@ -362,6 +410,7 @@ pub struct StructurePlacementSettings {
     pub integrity: f32,
     pub seed: i64,
     pub strict: bool,
+    pub ignore_entities: bool,
 }
 
 impl Default for StructurePlacementSettings {
@@ -372,6 +421,7 @@ impl Default for StructurePlacementSettings {
             integrity: 1.0,
             seed: 0,
             strict: false,
+            ignore_entities: false,
         }
     }
 }
@@ -388,6 +438,7 @@ pub fn place_structure_template_in_world(
         integrity,
         seed,
         strict,
+        ignore_entities,
     } = *settings;
     if template.size.x < 1 || template.size.y < 1 || template.size.z < 1 {
         return false;
@@ -395,7 +446,7 @@ pub fn place_structure_template_in_world(
     let Some(palette) = template.palettes().first() else {
         return false;
     };
-    if palette.blocks().is_empty() {
+    if palette.blocks().is_empty() && (ignore_entities || template.entities.is_empty()) {
         return false;
     }
 
@@ -468,6 +519,18 @@ pub fn place_structure_template_in_world(
             let block = Block::from_state_id(*state_id);
             world.update_neighbors_at(changed_pos, block, None);
         }
+    }
+
+    if !ignore_entities {
+        place_entities(
+            &mut placer,
+            template,
+            origin.0,
+            &StructurePlaceSettings::new()
+                .set_mirror(mirror)
+                .set_rotation(rotation),
+        );
+        placer.spawn_entities(world);
     }
 
     true
@@ -1056,6 +1119,13 @@ impl StructureBlockBlockEntity {
         true
     }
 
+    fn ignores_entities(&self) -> bool {
+        *self
+            .ignore_entities
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     pub fn save_structure_area(&self, world: &Arc<World>) -> bool {
         if self.mode() != StructureblockMode::Save {
             return false;
@@ -1087,6 +1157,7 @@ impl StructureBlockBlockEntity {
             origin,
             size,
             &author,
+            self.ignores_entities(),
             save_to_disk,
             &[],
         )
@@ -1173,6 +1244,7 @@ impl StructureBlockBlockEntity {
                 integrity,
                 seed,
                 strict,
+                ignore_entities: self.ignores_entities(),
             },
         );
     }

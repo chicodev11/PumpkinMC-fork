@@ -5423,9 +5423,7 @@ impl Entity {
         // `eyeY <= y + FluidState.getHeightForCamera`, which is a full block for a source under
         // a block with a sturdy bottom face.
         let camera_height = if state.is_source
-            && world
-                .get_block_state(&eye_pos.up())
-                .is_side_solid(pumpkin_data::BlockDirection::Down)
+            && world.is_face_sturdy(&eye_pos.up(), pumpkin_data::BlockDirection::Down)
         {
             1.0
         } else {

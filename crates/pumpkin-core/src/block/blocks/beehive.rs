@@ -220,6 +220,7 @@ impl BeehiveBlock {
         }
         let mut stack =
             ItemStack::new(1, Item::from_id(broken_block.item_id).unwrap_or(&Item::AIR));
+        world.collect_kept_components(position, &mut stack);
         entity.collect_item_components(&mut stack);
         stack.set_data_component(pumpkin_data::data_component_impl::BlockStateImpl {
             properties: std::borrow::Cow::Owned(vec![(

@@ -637,7 +637,7 @@ fn finalize_capped(
 
 /// Vanilla's `StructureTemplate.placeEntities`: every entity whose block lies in the settings'
 /// bounding box, moved, mirrored and turned with the template.
-fn place_entities(
+pub fn place_entities(
     placer: &mut impl BlockPlacer,
     template: &StructureTemplate,
     position: Vector3<i32>,
@@ -670,8 +670,47 @@ fn place_entities(
             );
         }
 
+        // `HangingEntity.rotate` and `mirror` turn the direction, which gives the yaw.
+        let hanging = match nbt.get_string("id") {
+            Some("minecraft:painting") => Some("facing"),
+            Some("minecraft:item_frame" | "minecraft:glow_item_frame") => Some("Facing"),
+            _ => None,
+        };
+        if let Some(key) = hanging {
+            // Horizontal ids go south, west, north, east; frames save the id of all six directions.
+            const HORIZONTAL_TO_ID: [i8; 4] = [3, 4, 2, 5];
+            let saved = nbt.get_byte(key).unwrap_or(0);
+            let horizontal = if key == "facing" {
+                Some(saved.rem_euclid(4) as usize)
+            } else {
+                HORIZONTAL_TO_ID.iter().position(|id| *id == saved)
+            };
+            if let Some(horizontal) = horizontal {
+                let turned = horizontal
+                    + match rotation {
+                        Rotation::None => 0,
+                        Rotation::Clockwise90 => 1,
+                        Rotation::Rotate180 => 2,
+                        Rotation::CounterClockwise90 => 3,
+                    };
+                let flipped = match mirror {
+                    Mirror::None => false,
+                    Mirror::LeftRight => turned % 2 == 0,
+                    Mirror::FrontBack => turned % 2 == 1,
+                };
+                let turned = (turned + if flipped { 2 } else { 0 }) % 4;
+                nbt.put_byte(
+                    key,
+                    if key == "facing" {
+                        turned as i8
+                    } else {
+                        HORIZONTAL_TO_ID[turned]
+                    },
+                );
+            }
+        }
         // `Entity.rotate` and `Entity.mirror` on the template's yaw.
-        if let Some(rotation_nbt) = nbt.get_list("Rotation")
+        else if let Some(rotation_nbt) = nbt.get_list("Rotation")
             && rotation_nbt.len() == 2
         {
             let yaw = rotation_nbt[0].extract_float().unwrap_or_default();

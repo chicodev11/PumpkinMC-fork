@@ -356,6 +356,10 @@ pub struct World {
     pub custom_data: std::sync::Mutex<NbtCompound>,
     /// Persistent custom data for block entities at specific positions
     pub custom_block_entity_data: DashMap<BlockPos, NbtCompound>,
+    /// Vanilla `BlockEntity.components`: item components the block entity has no field for.
+    block_entity_components: DashMap<BlockPos, NbtCompound>,
+    /// The components of block entities removed this tick, for the drops rolled after it.
+    removed_block_entity_components: DashMap<BlockPos, NbtCompound>,
     pub(crate) encoded_chunk_cache: DashMap<Vector2<i32>, crate::net::chunk_sender::EncodedChunk>,
     /// Entity tracker responsible for tracking entity visibility and sending delta/status packets to watchers.
     pub entity_tracker: entity_tracker::EntityTracker,
@@ -704,6 +708,8 @@ impl World {
 
             custom_data: std::sync::Mutex::new(custom_data),
             custom_block_entity_data: DashMap::new(),
+            block_entity_components: DashMap::new(),
+            removed_block_entity_components: DashMap::new(),
             encoded_chunk_cache: DashMap::new(),
             entity_tracker: entity_tracker::EntityTracker::new(),
         }
@@ -1295,7 +1301,7 @@ impl World {
     /// keeps what the client never sees (`Items`, `LootTable`, `LootTableSeed`), plus the
     /// plugin data.
     fn saved_block_entity_nbt(&self, block_entity: &dyn BlockEntity) -> NbtCompound {
-        let mut nbt = block_entity_nbt(block_entity);
+        let mut nbt = self.full_block_entity_nbt(block_entity);
         if let Some(custom_data) = self
             .custom_block_entity_data
             .get(&block_entity.get_position())
@@ -2549,6 +2555,7 @@ impl World {
         let packet_elapsed = t_packets.elapsed();
         self.handling_tick.store(true, Ordering::Relaxed);
         self.purge_stale_chunk_tickets();
+        self.removed_block_entity_components.clear();
         self.update_active_chunks();
         while let Some(chunk) = self.pending_post_processing.pop() {
             self.post_process_generation(chunk);
@@ -7215,6 +7222,8 @@ impl World {
             self.save_block_entities(*chunk_pos);
             if let Some((_, block_entities)) = self.block_entities.remove(chunk_pos) {
                 for block_entity in block_entities.values() {
+                    self.block_entity_components
+                        .remove(&block_entity.get_position());
                     if let Some(custom) = block_entity
                         .as_any()
                         .downcast_ref::<crate::block::entities::custom::CustomBlockEntity>(
@@ -8872,8 +8881,7 @@ impl World {
         tag: &NbtCompound,
     ) -> Option<bool> {
         let existing = self.get_block_entity(&pos)?;
-        let mut before = NbtCompound::new();
-        existing.write_nbt(&mut before);
+        let before = self.block_entity_data_nbt(existing.as_ref());
 
         let mut load_nbt = tag.clone();
         load_nbt.put_string("id", existing.resource_location().to_string());
@@ -8882,14 +8890,13 @@ impl World {
         load_nbt.put_int("z", pos.0.z);
         let reloaded = crate::block::entities::block_entity_from_nbt(&load_nbt)?;
 
-        let mut after = NbtCompound::new();
-        reloaded.write_nbt(&mut after);
+        self.load_block_entity_components(reloaded.as_ref(), &load_nbt);
+        let after = self.block_entity_data_nbt(reloaded.as_ref());
         let changed = before != after;
 
         reloaded.set_world(Arc::downgrade(self));
         self.add_block_entity(reloaded.clone());
-        let mut full_nbt = NbtCompound::new();
-        reloaded.write_internal(&mut full_nbt);
+        let full_nbt = self.saved_block_entity_nbt(reloaded.as_ref());
         self.add_block_entity_nbt(pos, &full_nbt);
 
         reloaded.on_nbt_loaded(self, Some(existing.as_ref()));
@@ -8988,7 +8995,7 @@ impl World {
     /// The saved NBT of the block entity at the position, if any.
     pub fn get_block_entity_nbt(&self, block_pos: &BlockPos) -> Option<NbtCompound> {
         self.get_block_entity(block_pos)
-            .map(|be| block_entity_nbt(be.as_ref()))
+            .map(|be| self.full_block_entity_nbt(be.as_ref()))
     }
 
     /// Like [`Self::get_block_entity_nbt`], for a caller already inside `read_chunk_sync`
@@ -9001,7 +9008,10 @@ impl World {
         if let Some(nbt) = self
             .block_entities
             .get(&block_pos.chunk_position())
-            .and_then(|m| m.get(block_pos).map(|be| block_entity_nbt(be.as_ref())))
+            .and_then(|m| {
+                m.get(block_pos)
+                    .map(|be| self.full_block_entity_nbt(be.as_ref()))
+            })
         {
             return Some(nbt);
         }
@@ -9081,6 +9091,7 @@ impl World {
                 .insert(*block_pos, custom_data.clone());
         }
         let entity = block_entity_from_nbt(&nbt)?;
+        self.load_block_entity_components(entity.as_ref(), &nbt);
         if let Some(weak) = self.weak_self() {
             entity.set_world(weak);
         }
@@ -9264,6 +9275,10 @@ impl World {
                 });
         if removed || removed_pending {
             self.custom_block_entity_data.remove(block_pos);
+            if let Some((_, components)) = self.block_entity_components.remove(block_pos) {
+                self.removed_block_entity_components
+                    .insert(*block_pos, components);
+            }
             // Drop the chunk's map once its last block entity is gone.
             self.block_entities
                 .remove_if(&chunk_pos, |_, entities| entities.is_empty());
@@ -10071,6 +10086,99 @@ impl World {
         self.get_custom_data(namespace, key).is_some()
     }
 
+    /// Vanilla `BlockEntity.saveWithFullMetadata`.
+    #[must_use]
+    pub fn full_block_entity_nbt(&self, block_entity: &dyn BlockEntity) -> NbtCompound {
+        let mut nbt = NbtCompound::new();
+        block_entity.write_internal(&mut nbt);
+        self.put_block_entity_components(block_entity, &mut nbt);
+        nbt
+    }
+
+    /// Vanilla `BlockEntity.saveWithoutMetadata`: the data and components without id and position.
+    #[must_use]
+    pub fn block_entity_data_nbt(&self, block_entity: &dyn BlockEntity) -> NbtCompound {
+        let mut nbt = NbtCompound::new();
+        block_entity.write_nbt(&mut nbt);
+        self.put_block_entity_components(block_entity, &mut nbt);
+        nbt
+    }
+
+    fn put_block_entity_components(&self, block_entity: &dyn BlockEntity, nbt: &mut NbtCompound) {
+        // The copper golem statue writes the name it keeps itself.
+        let mut components = nbt.get_compound("components").cloned().unwrap_or_default();
+        if let Some(kept) = self
+            .block_entity_components
+            .get(&block_entity.get_position())
+        {
+            for (name, value) in &kept.child_tags {
+                components.child_tags.insert(name.clone(), value.clone());
+            }
+        }
+        nbt.put_compound("components", components);
+    }
+
+    /// The `components` part of vanilla `BlockEntity.loadWithComponents`.
+    pub fn load_block_entity_components(&self, block_entity: &dyn BlockEntity, nbt: &NbtCompound) {
+        let kept = nbt
+            .get_compound("components")
+            .map(|components| {
+                crate::block::entities::kept_components(
+                    block_entity.resource_location(),
+                    components,
+                )
+            })
+            .unwrap_or_default();
+        self.set_block_entity_components(block_entity.get_position(), kept);
+    }
+
+    fn set_block_entity_components(&self, pos: BlockPos, components: NbtCompound) {
+        if components.is_empty() {
+            self.block_entity_components.remove(&pos);
+        } else {
+            self.block_entity_components.insert(pos, components);
+        }
+    }
+
+    /// Vanilla `BlockEntity.applyComponentsFromItemStack`: the block entity takes the components
+    /// it knows and keeps the others of the item's patch.
+    pub fn apply_item_components(&self, block_entity: &dyn BlockEntity, stack: &ItemStack) {
+        block_entity.apply_item_components(stack);
+        self.set_block_entity_components(
+            block_entity.get_position(),
+            crate::block::entities::leftover_item_components(
+                block_entity.resource_location(),
+                stack,
+            ),
+        );
+    }
+
+    /// The first half of vanilla `BlockEntity.collectComponents`: the kept components, which the
+    /// block entity's own ones are set over.
+    pub fn collect_kept_components(&self, pos: &BlockPos, stack: &mut ItemStack) {
+        let Some(kept) = self
+            .block_entity_components
+            .get(pos)
+            .or_else(|| self.removed_block_entity_components.get(pos))
+            .map(|components| components.clone())
+        else {
+            return;
+        };
+        for (name, value) in &kept.child_tags {
+            let Some(id) = pumpkin_data::data_component::DataComponent::try_from_name(name) else {
+                continue;
+            };
+            let Some(component) = pumpkin_data::data_component_impl::read_data(id, value) else {
+                continue;
+            };
+            if let Some((_, old)) = stack.patch.iter_mut().find(|(patched, _)| *patched == id) {
+                *old = Some(component);
+            } else {
+                stack.patch.push((id, Some(component)));
+            }
+        }
+    }
+
     pub fn set_block_entity_custom_data(
         &self,
         pos: &BlockPos,
@@ -10336,15 +10444,46 @@ impl World {
     /// Vanilla `BlockState.isFaceSturdy` at a position (moving pistons included).
     #[must_use]
     pub fn is_face_sturdy(&self, position: &BlockPos, direction: BlockDirection) -> bool {
-        self.support_state(position)
-            .is_some_and(|state| state.is_side_solid(direction))
+        self.open_shulker_box_support(position).map_or_else(
+            || {
+                self.support_state(position)
+                    .is_some_and(|state| state.is_side_solid(direction))
+            },
+            |support| support == direction,
+        )
     }
 
     /// `isFaceSturdy` with `SupportType.CENTER` at a position (moving pistons included).
     #[must_use]
     pub fn is_face_sturdy_center(&self, position: &BlockPos, direction: BlockDirection) -> bool {
-        self.support_state(position)
-            .is_some_and(|state| state.is_center_solid(direction))
+        self.open_shulker_box_support(position).map_or_else(
+            || {
+                self.support_state(position)
+                    .is_some_and(|state| state.is_center_solid(direction))
+            },
+            |support| support == direction,
+        )
+    }
+
+    /// Vanilla `ShulkerBoxBlock.getBlockSupportShape`: a box that is not closed only supports
+    /// blocks with the face opposite its lid.
+    fn open_shulker_box_support(&self, position: &BlockPos) -> Option<BlockDirection> {
+        let (block, state) = self.get_block_and_state(position);
+        if !block.has_tag(&tag::Block::MINECRAFT_SHULKER_BOXES) {
+            return None;
+        }
+        let block_entity = self.get_block_entity(position)?;
+        let shulker_box = block_entity
+            .as_any()
+            .downcast_ref::<crate::block::entities::shulker_box::ShulkerBoxBlockEntity>(
+        )?;
+        (!shulker_box.is_closed()).then(|| {
+            use pumpkin_data::FacingExt;
+            pumpkin_data::block_properties::EndRodLikeProperties::from_state_id(state.id)
+                .facing
+                .to_block_direction()
+                .opposite()
+        })
     }
 
     /// The state whose shape supports blocks at `position`. Vanilla
@@ -10596,12 +10735,6 @@ fn merge_entity_records(data: &mut Vec<NbtCompound>, live: bool, fresh: Vec<NbtC
         }
         data.push(record);
     }
-}
-
-fn block_entity_nbt(block_entity: &dyn BlockEntity) -> NbtCompound {
-    let mut nbt = NbtCompound::new();
-    block_entity.write_internal(&mut nbt);
-    nbt
 }
 
 #[cfg(test)]

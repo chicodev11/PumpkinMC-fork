@@ -153,6 +153,7 @@ impl JigsawBlockEntity {
         placer.finalize();
         world.queue_block_updates(&placer.changed_positions);
         world.flush_block_updates();
+        placer.spawn_entities(world);
     }
 }
 

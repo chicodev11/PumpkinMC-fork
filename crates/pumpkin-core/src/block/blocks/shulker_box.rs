@@ -114,6 +114,8 @@ impl BlockBehaviour for ShulkerBoxBlock {
                 pumpkin_data::item::Item::from_id(args.block.item_id)
                     .unwrap_or(&pumpkin_data::item::Item::AIR),
             );
+            args.world
+                .collect_kept_components(args.position, &mut stack);
             entity.collect_item_components(&mut stack);
             args.world
                 .spawn_entity(Arc::new(crate::entity::item::ItemEntity::new(

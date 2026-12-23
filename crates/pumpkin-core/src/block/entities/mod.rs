@@ -1,6 +1,7 @@
 use std::{any::Any, sync::Arc};
 
 use pumpkin_data::block_properties::BLOCK_ENTITY_TYPES;
+use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::position::BlockPos;
@@ -404,6 +405,82 @@ impl ContainerMetadata {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone()
     }
+}
+
+/// The components vanilla's `applyImplicitComponents` reads for a block entity type, which are
+/// therefore not kept in `BlockEntity.components`.
+fn implicit_components(id: &str) -> &'static [DataComponent] {
+    match id.strip_prefix("minecraft:").unwrap_or(id) {
+        "chest" | "trapped_chest" | "barrel" | "shulker_box" | "dispenser" | "dropper"
+        | "hopper" | "crafter" => &[
+            DataComponent::CustomName,
+            DataComponent::Lock,
+            DataComponent::Container,
+            DataComponent::ContainerLoot,
+        ],
+        "furnace" | "blast_furnace" | "smoker" | "brewing_stand" => &[
+            DataComponent::CustomName,
+            DataComponent::Lock,
+            DataComponent::Container,
+        ],
+        "beacon" => &[DataComponent::CustomName, DataComponent::Lock],
+        // The statue has no fields in vanilla; here it keeps its name itself.
+        "enchanting_table" | "command_block" | "copper_golem_statue" => {
+            &[DataComponent::CustomName]
+        }
+        "beehive" => &[DataComponent::Bees],
+        "campfire" | "chiseled_bookshelf" | "shelf" => &[DataComponent::Container],
+        "banner" => &[DataComponent::BannerPatterns, DataComponent::CustomName],
+        "decorated_pot" => &[DataComponent::PotDecorations, DataComponent::Container],
+        "skull" => &[
+            DataComponent::Profile,
+            DataComponent::NoteBlockSound,
+            DataComponent::CustomName,
+        ],
+        "sign" | "hanging_sign" => &[
+            DataComponent::SignTextFront,
+            DataComponent::SignTextBack,
+            DataComponent::Waxed,
+        ],
+        _ => &[],
+    }
+}
+
+/// Vanilla `BlockEntity.applyComponents`: the added components of the item's patch that the block
+/// entity does not read itself.
+#[must_use]
+pub fn leftover_item_components(id: &str, stack: &ItemStack) -> NbtCompound {
+    let implicit = implicit_components(id);
+    let mut kept = NbtCompound::new();
+    for (component, data) in &stack.patch {
+        if let Some(data) = data
+            && component.is_persistent()
+            && !matches!(
+                component,
+                DataComponent::BlockEntityData | DataComponent::BlockState
+            )
+            && !implicit.contains(component)
+        {
+            kept.put(component.to_name(), data.write_data());
+        }
+    }
+    kept
+}
+
+/// The saved `components` to keep beside a block entity of this type.
+#[must_use]
+pub fn kept_components(id: &str, saved: &NbtCompound) -> NbtCompound {
+    let mut kept = NbtCompound::new();
+    for (name, value) in &saved.child_tags {
+        if let Some(component) = DataComponent::try_from_name(name)
+            && component.is_persistent()
+            && !(id == copper_golem_statue::CopperGolemStatueBlockEntity::ID
+                && component == DataComponent::CustomName)
+        {
+            kept.put(component.to_name(), value.clone());
+        }
+    }
+    kept
 }
 
 /// Vanilla `BlockEntity.getUpdateTag` taken from the saved NBT, for the chunk packet.

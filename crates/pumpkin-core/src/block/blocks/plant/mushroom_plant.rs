@@ -33,9 +33,7 @@ fn mushroom_tree_height(rng: &mut impl rand::Rng) -> i32 {
 impl MushroomPlantBlock {
     /// 26.4 `canSurvive`: only `canSupportCenter(level, pos.below(), UP)`, light no longer counts.
     pub fn can_survive(block_accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
-        block_accessor
-            .get_block_state(&pos.down())
-            .is_center_solid(BlockDirection::Up)
+        block_accessor.is_face_sturdy_center(&pos.down(), BlockDirection::Up)
     }
 
     /// 26.4 `canSpreadTo`.
@@ -305,9 +303,7 @@ impl BlockBehaviour for MushroomPlantBlock {
 
 impl PlantBlockBase for MushroomPlantBlock {
     fn can_plant_on_top(&self, block_accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
-        block_accessor
-            .get_block_state(pos)
-            .is_center_solid(BlockDirection::Up)
+        block_accessor.is_face_sturdy_center(pos, BlockDirection::Up)
     }
 
     fn can_place_at(&self, block_accessor: &dyn BlockAccessor, block_pos: &BlockPos) -> bool {

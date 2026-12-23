@@ -249,8 +249,7 @@ impl CommandExecutor for CloneExecutor {
 
                     let previous_dest_state_id = to_world.get_block_state_id(&dest_pos);
                     if let Some(be) = from_world.get_block_entity(&src_pos) {
-                        let mut nbt = NbtCompound::new();
-                        be.write_nbt(&mut nbt);
+                        let nbt = from_world.block_entity_data_nbt(be.as_ref());
                         block_entities_list.push(CloneBlockInfo {
                             dest_pos,
                             state_id,

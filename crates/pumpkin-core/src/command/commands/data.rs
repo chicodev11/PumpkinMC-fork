@@ -315,13 +315,9 @@ impl DataAccessor for BlockDataAccessor {
     }
 
     fn get_data(&self) -> Result<NbtCompound, CommandSyntaxError> {
-        if let Some(block_entity) = self.world.get_block_entity(&self.pos) {
-            let mut nbt = NbtCompound::new();
-            block_entity.write_internal(&mut nbt);
-            Ok(nbt)
-        } else {
-            Err(ERROR_BLOCK_INVALID.create_without_context())
-        }
+        self.world
+            .get_block_entity_nbt(&self.pos)
+            .ok_or_else(|| ERROR_BLOCK_INVALID.create_without_context())
     }
 
     fn get_modified_success(&self) -> TextComponent {

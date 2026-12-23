@@ -170,13 +170,14 @@ impl SignBlock {
     fn ceiling_orientation(args: &OnPlaceArgs<'_>) -> (u8, bool) {
         let entity = args.player.get_entity();
         let sneaking = entity.is_sneaking();
-        let (above, above_state) = args.world.get_block_and_state(&args.position.up());
+        let above_pos = args.position.up();
+        let (above, above_state) = args.world.get_block_and_state(&above_pos);
         let direction = entity.get_horizontal_facing().to_block_direction();
         // Below another hanging sign on the same axis the chains run straight on.
         let runs_straight_on = above.has_tag(&tag::Block::MINECRAFT_ALL_HANGING_SIGNS)
             && sign_axis(above, above_state.id) == Some(direction.to_axis());
-        let attached =
-            sneaking || (!runs_straight_on && !above_state.is_side_solid(BlockDirection::Down));
+        let attached = sneaking
+            || (!runs_straight_on && !args.world.is_face_sturdy(&above_pos, BlockDirection::Down));
         let rotation = if attached {
             entity.get_flipped_rotation_16()
         } else {

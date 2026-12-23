@@ -1080,7 +1080,7 @@ impl BlockRegistry {
                 }
             }
             if let Some(block_entity) = world.get_block_entity(&final_block_pos) {
-                block_entity.apply_item_components(stack);
+                world.apply_item_components(block_entity.as_ref(), stack);
             }
         }
 

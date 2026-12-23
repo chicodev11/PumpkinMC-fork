@@ -36,10 +36,9 @@ impl MobEffect for WeavingMobEffect {
             let below_pos = BlockPos(target_pos.0 + Vector3::new(0, -1, 0));
 
             let target_state = world.get_block_state(&target_pos);
-            let below_state = world.get_block_state(&below_pos);
 
             if target_state.replaceable()
-                && below_state.is_side_solid(BlockDirection::Up)
+                && world.is_face_sturdy(&below_pos, BlockDirection::Up)
                 && positions_to_transform.insert(target_pos)
                 && positions_to_transform.len() >= cobweb_count
             {

@@ -196,7 +196,14 @@ impl SculkShriekerBlock {
                 random.random_range(-radius..=radius),
             )
         };
-        world.play_sound_fine(sound, SoundCategory::Hostile, &sound_pos.to_f64(), 5.0, 1.0);
+        // Vanilla plays it at the block corner, not its center.
+        world.play_sound_fine(
+            sound,
+            SoundCategory::Hostile,
+            &sound_pos.0.to_f64(),
+            5.0,
+            1.0,
+        );
     }
 }
 

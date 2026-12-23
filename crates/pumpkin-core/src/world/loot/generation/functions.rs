@@ -718,6 +718,9 @@ impl Generator<'_, '_> {
             return;
         };
         let mut collected = ItemStack::new(1, stack.item);
+        if let Some(world) = self.params.world {
+            world.collect_kept_components(&block_entity.get_position(), &mut collected);
+        }
         block_entity.collect_item_components(&mut collected);
         for (id, component) in collected.patch {
             let Some(component) = component else {
