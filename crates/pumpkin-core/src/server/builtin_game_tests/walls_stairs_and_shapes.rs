@@ -1,8 +1,8 @@
 use pumpkin_data::{
     Block,
     block_properties::{
-        CampfireLikeProperties, EastWall, Half, HorizontalFacing, NorthWall,
-        SnowBrickWallLikeProperties, SouthWall, StairsShape, WestWall,
+        CampfireLikeProperties, DispenserLikeProperties, EastWall, Facing, Half, HorizontalFacing,
+        NorthWall, SnowBrickWallLikeProperties, SouthWall, StairsShape, WestWall,
         WhiteWoolStairsLikeProperties,
     },
 };
@@ -316,27 +316,49 @@ pub(super) async fn test_campfire_signal_fire_over_hay_block(
     Ok(())
 }
 
+/// Water placed into a lit campfire puts it out (vanilla `CampfireBlock.placeLiquid`). A shape
+/// update alone does not.
 pub(super) async fn test_campfire_waterlogged_extinguishes_lit(
     helper: GameTestHelper,
 ) -> GameTestResult<()> {
     build_stone_floor(&helper, 4, 4).await?;
     let fire = BlockPos::new(1, 1, 1);
+    let dispenser = BlockPos::new(1, 1, 2);
     let mut props = CampfireLikeProperties::default(&Block::CAMPFIRE);
     props.lit = true;
-    props.waterlogged = true;
+    props.waterlogged = false;
     helper
         .set_block(&fire, props.to_state_id(&Block::CAMPFIRE))
         .await?;
-    // Trigger neighbor shape update so waterlogged campfire extinguishes
+
+    let mut dispenser_props = DispenserLikeProperties::default(&Block::DISPENSER);
+    dispenser_props.facing = Facing::North;
     helper
-        .set_block_default(&BlockPos::new(2, 1, 1), &Block::STONE)
+        .set_block(&dispenser, dispenser_props.to_state_id(&Block::DISPENSER))
+        .await?;
+    helper
+        .set_container_item(&dispenser, 0, "minecraft:water_bucket", 1)
         .await?;
 
-    let after = CampfireLikeProperties::from_state_id(helper.block_state_id(&fire).await);
+    let before = CampfireLikeProperties::from_state_id(helper.block_state_id(&fire).await);
     helper.assert_true(
-        !after.lit,
-        "Expected waterlogged campfire to extinguish lit=false on neighbor update",
+        before.lit && !before.waterlogged,
+        "Expected the campfire to stay lit on neighbor updates",
     )?;
-    helper.succeed();
+    helper
+        .set_block_default(&BlockPos::new(1, 1, 3), &Block::REDSTONE_BLOCK)
+        .await?;
+
+    helper
+        .start_sequence()
+        .then_idle(6)
+        .then_execute(move |helper| async move {
+            let after = CampfireLikeProperties::from_state_id(helper.block_state_id(&fire).await);
+            helper.assert_true(
+                after.waterlogged && !after.lit,
+                "Expected dispensed water to waterlog the campfire and put it out",
+            )
+        })
+        .then_succeed();
     Ok(())
 }

@@ -1398,7 +1398,7 @@ mod tests {
 
         hold(&panda, &Item::STICK);
         assert!(panda.sit_and_eat(&mut bamboo, GameMode::Survival, |stack| {
-            stack.decrement_unless_creative(GameMode::Survival, 1)
+            stack.decrement_unless_creative(GameMode::Survival, 1);
         }));
         assert!(panda.is_sitting());
         assert_eq!(panda.get_eat_counter(), 1);
@@ -1424,7 +1424,7 @@ mod tests {
         let baby = spawn_panda(&world, -8.5, 8.5);
         baby.set_age(-1200);
         assert!(!baby.sit_and_eat(&mut bamboo, GameMode::Survival, |stack| {
-            stack.decrement_unless_creative(GameMode::Survival, 1)
+            stack.decrement_unless_creative(GameMode::Survival, 1);
         }));
         world.level.shutdown().await;
         Ok(())

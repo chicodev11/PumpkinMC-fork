@@ -593,6 +593,7 @@ impl World {
 
     /// Loads a world that uses the given server scoreboard.
     #[must_use]
+    #[allow(clippy::too_many_lines)]
     pub fn load_with_scoreboard(
         level: Arc<Level>,
         level_info: Arc<ArcSwap<LevelData>>,
@@ -7167,7 +7168,9 @@ impl World {
             entity
                 .cast_any()
                 .downcast_ref::<crate::entity::projectile::ender_pearl::EnderPearlEntity>()
-                .is_some_and(|pearl| pearl.has_online_owner())
+                .is_some_and(
+                    crate::entity::projectile::ender_pearl::EnderPearlEntity::has_online_owner,
+                )
         };
 
         self.entities.rcu(|current_entities| {

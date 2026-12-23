@@ -1643,7 +1643,7 @@ impl ScreenHandlerBehaviour {
 }
 
 /// Vanilla `ItemStack.isSameItem`.
-fn is_same_item(a: &ItemStack, b: &ItemStack) -> bool {
+const fn is_same_item(a: &ItemStack, b: &ItemStack) -> bool {
     a.item.id == b.item.id
 }
 

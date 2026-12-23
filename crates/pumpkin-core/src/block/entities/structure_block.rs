@@ -321,6 +321,7 @@ fn fill_entity_list(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn save_structure_from_world(
     world: &World,
     raw_identifier: &str,

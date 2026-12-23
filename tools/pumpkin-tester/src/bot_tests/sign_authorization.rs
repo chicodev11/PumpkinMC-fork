@@ -288,11 +288,19 @@ async fn run_range_buffer_case(
     }
     set_editor(world, pos, Some(player.gameprofile.id));
     send_update(bot, pos, "BUFFER").await?;
-    tick(server, 20).await;
+    // The packet can arrive late on a busy machine.
+    for _ in 0..MAX_POLL_TICKS {
+        tick(server, 1).await;
+        if stored_text(world, pos) == "BUFFER" {
+            break;
+        }
+    }
     if stored_text(world, pos) != "BUFFER" {
         return Err(format!(
-            "SIGN_UPDATE inside the edit buffer was rejected (player at {:?})",
-            player.get_entity().pos.load()
+            "SIGN_UPDATE inside the edit buffer was rejected (player at {:?}, editor {:?}, chunk loaded {})",
+            player.get_entity().pos.load(),
+            sign_editor(world, pos),
+            world.level.is_chunk_loaded(&pos.chunk_position())
         ));
     }
 

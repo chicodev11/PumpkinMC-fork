@@ -199,7 +199,7 @@ impl RecipePlacer<'_> {
         false
     }
 
-    fn grid_slots(&self) -> std::ops::Range<usize> {
+    const fn grid_slots(&self) -> std::ops::Range<usize> {
         0..self.grid.0 * self.grid.1
     }
 

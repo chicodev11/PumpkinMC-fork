@@ -675,10 +675,10 @@ pub(super) fn matches_block(predicate: &Value, params: &LootContextParameters<'_
             "nbt" => {
                 if let (Some(world), Some(pos)) = (params.world, params.position) {
                     let block_pos = BlockPos::containing(pos.x, pos.y, pos.z);
-                    if let Some(actual_nbt) = world.get_block_entity_nbt(&block_pos) {
-                        if let Ok(expected) = nbt_predicate(expected) {
-                            return NbtTag::Compound(actual_nbt).holds_all_of(&expected);
-                        }
+                    if let Some(actual_nbt) = world.get_block_entity_nbt(&block_pos)
+                        && let Ok(expected) = nbt_predicate(expected)
+                    {
+                        return NbtTag::Compound(actual_nbt).holds_all_of(&expected);
                     }
                 }
                 false
