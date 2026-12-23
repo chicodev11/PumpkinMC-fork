@@ -135,6 +135,25 @@ impl EvokerEntity {
 }
 
 impl Mob for EvokerEntity {
+    fn mob_considers_entity_as_ally(
+        &self,
+        other: &dyn EntityBase,
+        _brain: Option<&crate::entity::ai::brain::BrainState>,
+    ) -> Option<bool> {
+        // Vanilla `Evoker.considersEntityAsAlly`: also its own vexes and those of its allies.
+        Some(
+            raider::illager_considers_ally(self, other)
+                || other
+                    .cast_any()
+                    .downcast_ref::<crate::entity::mob::vex::VexEntity>()
+                    .and_then(crate::entity::mob::vex::VexEntity::get_root_owner)
+                    .is_some_and(|owner| {
+                        owner.get_entity().entity_id == self.get_entity().entity_id
+                            || raider::illager_considers_ally(self, owner.as_ref())
+                    }),
+        )
+    }
+
     fn as_patrolling_monster(&self) -> Option<&dyn PatrollingMonster> {
         Some(self)
     }

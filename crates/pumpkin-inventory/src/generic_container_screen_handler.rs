@@ -20,6 +20,9 @@ use crate::{
     slot::NormalSlot,
 };
 
+pub type ContainerValidityCheck = Box<dyn Fn(&dyn InventoryPlayer) -> bool + Send + Sync>;
+pub type ContainerCloseListener = Box<dyn Fn(&dyn InventoryPlayer) + Send + Sync>;
+
 /// Creates a generic 9x3 container (single chest).
 ///
 /// Used for single chests, ender chests, and similar containers.
@@ -134,6 +137,10 @@ pub struct GenericContainerScreenHandler {
     pub columns: u8,
     /// Whether the opener is in spectator mode.
     pub is_spectator: bool,
+    /// Vanilla `Container.stillValid` of a container that is not a block (vehicles).
+    pub validity_check: Option<ContainerValidityCheck>,
+    /// Vanilla `Container.stopOpen` with the player who closed it, for the same containers.
+    pub close_listener: Option<ContainerCloseListener>,
     /// Core screen handler behavior (slots, sync ID, listeners).
     behaviour: ScreenHandlerBehaviour,
 }
@@ -163,6 +170,8 @@ impl GenericContainerScreenHandler {
             rows,
             columns,
             is_spectator,
+            validity_check: None,
+            close_listener: None,
             behaviour: ScreenHandlerBehaviour::new(sync_id, Some(screen_type)),
         };
 
@@ -207,8 +216,17 @@ impl ScreenHandler for GenericContainerScreenHandler {
         &mut self.behaviour
     }
 
+    fn can_use(&self, player: &dyn InventoryPlayer) -> bool {
+        self.validity_check
+            .as_ref()
+            .is_none_or(|check| check(player))
+    }
+
     fn on_closed(&mut self, player: &dyn InventoryPlayer) {
         self.default_on_closed(player);
+        if let Some(listener) = &self.close_listener {
+            listener(player);
+        }
         if !self.is_spectator && !player.is_spectator() {
             self.inventory.on_close();
         }

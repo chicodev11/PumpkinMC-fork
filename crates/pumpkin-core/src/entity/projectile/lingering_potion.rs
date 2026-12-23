@@ -77,6 +77,22 @@ impl EntityBase for LingeringPotionEntity {
         super::knockback_away_from(self.get_entity(), hurt)
     }
 
+    /// Vanilla `ThrowableItemProjectile.addAdditionalSaveData`.
+    fn write_custom_nbt(&self, nbt: &mut pumpkin_nbt::compound::NbtCompound) {
+        if let Some(item) = self.projectile_item().and_then(|stack| stack.to_nbt()) {
+            nbt.put_compound("Item", item);
+        }
+    }
+
+    fn read_custom_nbt(&self, nbt: &pumpkin_nbt::compound::NbtCompound) {
+        if let Some(stack) = nbt
+            .get_compound("Item")
+            .and_then(ItemStack::read_item_stack)
+        {
+            self.set_item_stack(stack);
+        }
+    }
+
     fn get_projectile_owner(&self) -> Option<&ProjectileOwner> {
         Some(&self.thrown.owner)
     }

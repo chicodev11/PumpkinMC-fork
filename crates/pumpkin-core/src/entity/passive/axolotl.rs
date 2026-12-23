@@ -547,7 +547,7 @@ impl Animal for AxolotlEntity {
                 true,
             );
         } else {
-            item_stack.decrement_unless_creative(player.gamemode.load(), 1);
+            player.use_item_on_mob(item_stack);
         }
     }
 }

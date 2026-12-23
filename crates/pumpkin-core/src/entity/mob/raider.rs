@@ -42,6 +42,19 @@ pub fn is_raider(entity_type: &'static EntityType) -> bool {
     entity_type.has_tag(&tag::EntityType::MINECRAFT_RAIDERS)
 }
 
+/// Vanilla `AbstractIllager.considersEntityAsAlly`: without teams the `illager_friends` side with
+/// each other.
+#[must_use]
+pub fn illager_considers_ally(illager: &dyn EntityBase, other: &dyn EntityBase) -> bool {
+    illager.is_on_same_team(other)
+        || (other
+            .get_entity()
+            .entity_type
+            .has_tag(&pumpkin_data::tag::EntityType::MINECRAFT_ILLAGER_FRIENDS)
+            && illager.get_team_name().is_none()
+            && other.get_team_name().is_none())
+}
+
 /// Vanilla `HurtByTargetGoal(this, Raider.class).setAlertOthers()`.
 #[must_use]
 pub fn revenge_goal() -> Box<RevengeGoal> {

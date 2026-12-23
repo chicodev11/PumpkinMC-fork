@@ -1208,7 +1208,7 @@ impl Mob for SulfurCubeEntity {
         if AgeableMob::is_baby(self) {
             if is_food(item_stack) && self.can_age_up() {
                 let age = self.get_age();
-                item_stack.decrement_unless_creative(player.gamemode.load(), 1);
+                player.use_item_on_mob(item_stack);
                 self.age_up(get_speed_up_seconds_when_feeding(-age), true);
                 self.play_eating_sound();
                 return true;

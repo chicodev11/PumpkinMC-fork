@@ -16,6 +16,7 @@ use pumpkin_protocol::bedrock::client::{
 };
 use pumpkin_protocol::bedrock::network_item::NetworkItemDescriptor;
 use pumpkin_protocol::codec::data_component::data_to_proto_sound;
+use pumpkin_world::chunk_system::ChunkLoading;
 use pumpkin_world::generation::generator::WorldGenerator;
 use pumpkin_world::generation::proto_chunk::GenerationCache;
 use pumpkin_world::poi::{PoiStorage, SectionPos};
@@ -335,6 +336,9 @@ pub struct World {
     /// Paper plugin chunk tickets: chunks a plugin keeps loaded and ticking (holograms, NPCs),
     /// with the plugins holding each. Not saved, and dropped when the plugin unloads.
     pub plugin_chunk_tickets: std::sync::Mutex<FxHashMap<Vector2<i32>, FxHashSet<String>>>,
+    /// Vanilla tickets with a timeout (`TicketType.ENDER_PEARL`, `PORTAL`): the ticks left by
+    /// chunk and radius. Not saved.
+    timed_chunk_tickets: std::sync::Mutex<FxHashMap<(Vector2<i32>, i8), i32>>,
     /// Block entities indexed by chunk, so ticking only visits the currently
     /// active chunks instead of scanning every loaded block entity each tick.
     /// Per chunk, in the order they were added: vanilla ticks block entities one after
@@ -691,6 +695,7 @@ impl World {
             forced_chunks: std::sync::Mutex::new(FxHashSet::default()),
             forced_chunk_tickets: std::sync::Mutex::new(FxHashSet::default()),
             plugin_chunk_tickets: std::sync::Mutex::new(FxHashMap::default()),
+            timed_chunk_tickets: std::sync::Mutex::new(FxHashMap::default()),
             server,
             block_entities: DashMap::new(),
             pending_block_entity_migrations: crossbeam::queue::SegQueue::new(),
@@ -748,7 +753,68 @@ impl World {
                 .keys()
                 .copied(),
         );
+        // A ticket of radius r puts the chunks within r - 2 at the entity-ticking level.
+        for &(pos, radius) in self
+            .timed_chunk_tickets
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .keys()
+        {
+            let reach = i32::from(radius) - 2;
+            for dx in -reach..=reach {
+                for dz in -reach..=reach {
+                    held.insert(pos.add_raw(dx, dz));
+                }
+            }
+        }
         held
+    }
+
+    /// Vanilla `ServerChunkCache.addTicketWithRadius` for a ticket type that times out; adding it
+    /// again starts the time over.
+    pub fn add_timed_chunk_ticket(&self, pos: Vector2<i32>, radius: i8, ticks: i32) {
+        let is_new = self
+            .timed_chunk_tickets
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert((pos, radius), ticks)
+            .is_none();
+        if is_new {
+            let mut loading = self
+                .level
+                .chunk_loading
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            loading.add_ticket(pos, ChunkLoading::FULL_CHUNK_LEVEL - radius);
+            loading.send_change();
+        }
+    }
+
+    /// Vanilla `TicketStorage.purgeStaleTickets`.
+    fn purge_stale_chunk_tickets(&self) {
+        let mut expired = Vec::new();
+        self.timed_chunk_tickets
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain(|key, ticks| {
+                *ticks -= 1;
+                if *ticks < 0 {
+                    expired.push(*key);
+                }
+                *ticks >= 0
+            });
+        if expired.is_empty() {
+            return;
+        }
+        let mut loading = self
+            .level
+            .chunk_loading
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for (pos, radius) in expired {
+            loading.remove_ticket(pos, ChunkLoading::FULL_CHUNK_LEVEL - radius);
+        }
+        loading.send_change();
     }
 
     /// Paper `Chunk.addPluginChunkTicket`: keeps the chunk loaded (and its entities ticking)
@@ -2098,6 +2164,28 @@ impl World {
         self.broadcast_particles(position, &packet);
     }
 
+    /// Vanilla `PlayerList.broadcast` with `SoundEvent.getRange`: players closer than 16 blocks,
+    /// or 16 times the volume when that is above 1.
+    fn broadcast_sound<P: ClientPacket>(
+        &self,
+        packet: &P,
+        position: &Vector3<f64>,
+        volume: f32,
+        except: Option<&Player>,
+    ) {
+        let range = if volume > 1.0 {
+            f64::from(16.0 * volume)
+        } else {
+            16.0
+        };
+        let players = self.players.load();
+        let recipients = players.iter().filter(|player| {
+            except.is_none_or(|except| except.gameprofile.id != player.gameprofile.id)
+                && player.position().squared_distance_to_vec(position) < range * range
+        });
+        Self::broadcast_java_players(packet, recipients);
+    }
+
     pub fn play_sound(&self, sound: Sound, category: SoundCategory, position: &Vector3<f64>) {
         self.play_sound_raw(sound as u16, category, position, 1.0, 1.0);
     }
@@ -2132,7 +2220,7 @@ impl World {
             pitch,
             seed,
         );
-        self.broadcast_packet_all(&packet);
+        self.broadcast_sound(&packet, position, volume, None);
     }
 
     pub fn play_sound_event_expect(
@@ -2153,7 +2241,7 @@ impl World {
             1.0,
             seed,
         );
-        self.broadcast_packet_except(&[player.gameprofile.id], &packet);
+        self.broadcast_sound(&packet, position, 1.0, Some(player));
     }
 
     pub fn play_sound_fine(
@@ -2188,7 +2276,7 @@ impl World {
             pitch,
             seed,
         );
-        self.broadcast_packet_all(&packet);
+        self.broadcast_sound(&packet, position, volume, None);
     }
 
     /// Plays a sound (by its id, vanilla or resource pack) that follows an entity, like vanilla
@@ -2311,19 +2399,7 @@ impl World {
     ) {
         let seed = rand::rng().random::<i64>();
         let packet = CSoundEffect::new(IdOr::Id(sound_id), category, position, volume, pitch, seed);
-
-        // Calculate the number of chunks the sound can be heard from based on its volume.
-        let audible_chunks = f64::from(volume.max(1.0)).ceil() as i32;
-        let chunk_pos = BlockPos::floored_v(*position).chunk_position();
-
-        let players = self.players.load();
-        let recipients = players.iter().filter(|p| {
-            let center = p.get_entity().chunk_pos.load();
-            // If the sound reaches their chunk, send it!
-            is_within_chebyshev_distance(chunk_pos, center, audible_chunks)
-        });
-
-        Self::broadcast_java_players(&packet, recipients);
+        self.broadcast_sound(&packet, position, volume, None);
     }
 
     pub fn play_sound_raw_expect(
@@ -2337,22 +2413,7 @@ impl World {
     ) {
         let seed = rand::rng().random::<i64>();
         let packet = CSoundEffect::new(IdOr::Id(sound_id), category, position, volume, pitch, seed);
-
-        let audible_chunks = f64::from(volume.max(1.0)).ceil() as i32;
-        let chunk_pos = BlockPos::floored_v(*position).chunk_position();
-
-        let players = self.players.load();
-        let recipients = players.iter().filter(|p| {
-            // Skip the expected player
-            if p.gameprofile.id == player.gameprofile.id {
-                return false;
-            }
-
-            let center = p.get_entity().chunk_pos.load();
-            is_within_chebyshev_distance(chunk_pos, center, audible_chunks)
-        });
-
-        Self::broadcast_java_players(&packet, recipients);
+        self.broadcast_sound(&packet, position, volume, Some(player));
     }
 
     pub fn play_block_sound(&self, sound: Sound, category: SoundCategory, position: BlockPos) {
@@ -2487,6 +2548,7 @@ impl World {
         });
         let packet_elapsed = t_packets.elapsed();
         self.handling_tick.store(true, Ordering::Relaxed);
+        self.purge_stale_chunk_tickets();
         self.update_active_chunks();
         while let Some(chunk) = self.pending_post_processing.pop() {
             self.post_process_generation(chunk);
@@ -4757,6 +4819,7 @@ impl World {
         )
         .color_named(NamedColor::Yellow);
 
+        player.load_and_spawn_ender_pearls(server);
         let mut event = PlayerJoinEvent::new(player.clone(), msg_comp);
         server.plugin_manager.fire(server, &mut event).await;
 
@@ -5273,6 +5336,7 @@ impl World {
             [TextComponent::text(player.gameprofile.name.clone())],
         )
         .color_named(NamedColor::Yellow);
+        player.load_and_spawn_ender_pearls(server);
         let mut event = PlayerJoinEvent::new(player.clone(), msg_comp);
 
         server.plugin_manager.fire(server, &mut event).await;
@@ -7044,18 +7108,29 @@ impl World {
     /// because a copy of it went to another one. Nothing drops, and the passengers stay as
     /// they are (the caller moved them along).
     pub(crate) fn remove_entity_changed_dimension(&self, entity: &dyn EntityBase) {
+        self.remove_entity_silently(entity, RemovalReason::ChangedDimension, "CHANGED_DIMENSION");
+    }
+
+    /// Takes an entity out of the world without drops because it lives on elsewhere: in another
+    /// world, or in the data of the player it leaves with.
+    pub(crate) fn remove_entity_silently(
+        &self,
+        entity: &dyn EntityBase,
+        reason: RemovalReason,
+        cause: &str,
+    ) {
         let registered = self.get_entity_by_id(entity.get_entity().entity_id);
         let entity = registered.as_deref().unwrap_or(entity);
         let base_entity = entity.get_entity();
         if base_entity
             .removal_reason
-            .compare_exchange(None, Some(RemovalReason::ChangedDimension))
+            .compare_exchange(None, Some(reason))
             .is_err()
         {
             return;
         }
         base_entity.removed.store(true, Ordering::Release);
-        self.fire_entity_remove(entity, "CHANGED_DIMENSION");
+        self.fire_entity_remove(entity, cause);
         self.spawn_state.load().remove_entity(self, entity);
         self.entity_tracker.remove_entity(entity, self);
         self.entities.rcu(|current_entities| {
@@ -7080,13 +7155,20 @@ impl World {
             return;
         }
         let mut entities_to_remove = Vec::new();
+        // An online player's ender pearl keeps its own chunk loaded with a ticket.
+        let held_by_owner = |entity: &dyn EntityBase| {
+            entity
+                .cast_any()
+                .downcast_ref::<crate::entity::projectile::ender_pearl::EnderPearlEntity>()
+                .is_some_and(|pearl| pearl.has_online_owner())
+        };
 
         self.entities.rcu(|current_entities| {
             entities_to_remove.clear();
             let mut new_entities = (**current_entities).clone();
             new_entities.retain(|entity| {
                 let pos = saved_chunk_pos(entity.as_ref());
-                if chunks_set.contains(&pos) {
+                if chunks_set.contains(&pos) && !held_by_owner(entity.as_ref()) {
                     entities_to_remove.push(entity.clone());
                     false
                 } else {

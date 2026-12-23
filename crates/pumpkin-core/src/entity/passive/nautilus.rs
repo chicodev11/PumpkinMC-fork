@@ -727,7 +727,7 @@ pub(super) fn interact_abstract_nautilus<M: Animal>(
                 &pumpkin_data::item::Item::WATER_BUCKET,
             );
         } else {
-            item_stack.decrement_unless_creative(player.gamemode.load(), 1);
+            player.use_item_on_mob(item_stack);
         }
     };
 

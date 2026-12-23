@@ -436,6 +436,13 @@ impl EntityBase for ItemFrameEntity {
     }
 
     /// Fixed frames can't be moved (`ItemFrame.move`).
+    /// Vanilla `ItemFrame.kill`: the framed map forgets the frame first.
+    fn kill(&self, caller: &dyn EntityBase) {
+        self.remove_framed_map(&self.get_item());
+        self.entity.emit_die_event(caller);
+        self.entity.remove();
+    }
+
     fn break_when_moved(&self) -> bool {
         if !self.is_fixed()
             && !self.entity.is_removed()

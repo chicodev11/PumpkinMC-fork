@@ -171,7 +171,7 @@ impl ParrotEntity {
     /// Feeds the parrot a cookie: it is poisoned and then killed, as in vanilla
     /// `Parrot.mobInteract`.
     fn eat_cookie(&self, player: &Arc<Player>, item_stack: &mut ItemStack) {
-        item_stack.decrement_unless_creative(player.gamemode.load(), 1);
+        player.use_item_on_mob(item_stack);
 
         self.mob_entity
             .living_entity
@@ -386,7 +386,7 @@ impl Mob for ParrotEntity {
     fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
         use super::tamable::TamableAnimal;
         if !self.is_tame() && item_stack.item.has_tag(&tag::Item::MINECRAFT_PARROT_FOOD) {
-            item_stack.decrement_unless_creative(player.gamemode.load(), 1);
+            player.use_item_on_mob(item_stack);
             let pitch =
                 1.0 + (self.get_random().random::<f32>() - self.get_random().random::<f32>()) * 0.2;
             self.play_entity_sound(Sound::EntityParrotEat, 1.0, pitch);

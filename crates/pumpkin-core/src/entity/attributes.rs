@@ -256,7 +256,13 @@ pub fn send_attribute_updates_for_living(
             attribute_list: be_attributes,
             tick: VarULong(0),
         };
-        world.broadcast_bedrock_all(&be_packet);
+        world.send_to_tracking_players_bedrock(&living.entity, &be_packet);
+        if let Some(player) = world.get_player_by_id(living.entity.entity_id)
+            && let crate::net::ClientPlatform::Bedrock(client) = player.client.as_ref()
+            && let Ok(data) = client.serialize_packet(&be_packet)
+        {
+            client.try_enqueue_packet(data);
+        }
     }
 }
 
@@ -421,16 +427,16 @@ fn send_java_attributes(
     });
     if !je_properties.is_empty() {
         let je_packet = JePacket::new(living.entity.entity_id.into(), je_properties);
-        if let Some(self_properties) = scaled_self {
-            world.broadcast_packet_except(&[living.entity.entity_uuid], &je_packet);
-            if let Some(player) = world.get_player_by_uuid(living.entity.entity_uuid) {
-                player.try_send_client_packet(&JePacket::new(
+        // Vanilla `ServerEntity.sendDirtyEntityData`: whoever tracks the entity, and itself.
+        world.send_to_tracking_players(&living.entity, &je_packet);
+        if let Some(player) = world.get_player_by_id(living.entity.entity_id) {
+            match scaled_self {
+                Some(self_properties) => player.try_send_client_packet(&JePacket::new(
                     living.entity.entity_id.into(),
                     self_properties,
-                ));
+                )),
+                None => player.try_send_client_packet(&je_packet),
             }
-        } else {
-            world.broadcast_packet_all(&je_packet);
         }
     }
 }

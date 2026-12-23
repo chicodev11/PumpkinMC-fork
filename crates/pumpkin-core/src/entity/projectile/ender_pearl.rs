@@ -15,6 +15,7 @@ use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::{EntityPose, EntityStatus};
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::{Sound, SoundCategory};
+use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 use pumpkin_util::math::vector3::Vector3;
 
@@ -25,7 +26,13 @@ pub struct EnderPearlEntity {
     pub thrown: ThrownItemEntity,
     /// The stack it was thrown as, which clients draw.
     pub item_stack: std::sync::RwLock<ItemStack>,
+    /// Vanilla `ticketTimer`: ticks until the chunk ticket is renewed.
+    ticket_timer: std::sync::atomic::AtomicI32,
 }
+
+/// Vanilla `TicketType.ENDER_PEARL`: its timeout and radius.
+const TICKET_TICKS: i32 = 40;
+const TICKET_RADIUS: i8 = 2;
 
 impl EnderPearlEntity {
     fn default_stack() -> std::sync::RwLock<ItemStack> {
@@ -40,6 +47,23 @@ impl EnderPearlEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = item_stack;
     }
 
+    /// Whether the player who threw it is on the server, which saves it with that player.
+    #[must_use]
+    pub fn has_online_owner(&self) -> bool {
+        self.get_owner_entity()
+            .is_some_and(|owner| owner.get_player().is_some())
+    }
+
+    /// Vanilla `ServerPlayer.placeEnderPearlTicket`.
+    pub fn place_ticket(&self) {
+        let entity = self.get_entity();
+        let chunk = BlockPos::floored_v(entity.pos.load()).chunk_position();
+        entity
+            .world
+            .load()
+            .add_timed_chunk_ticket(chunk, TICKET_RADIUS, TICKET_TICKS);
+    }
+
     pub fn new(entity: Entity) -> Self {
         entity.set_velocity(Vector3::new(0.0, 0.1, 0.0));
 
@@ -52,6 +76,7 @@ impl EnderPearlEntity {
         Self {
             thrown,
             item_stack: Self::default_stack(),
+            ticket_timer: std::sync::atomic::AtomicI32::new(0),
         }
     }
 
@@ -61,6 +86,7 @@ impl EnderPearlEntity {
         Self {
             thrown,
             item_stack: Self::default_stack(),
+            ticket_timer: std::sync::atomic::AtomicI32::new(0),
         }
     }
 }
@@ -117,6 +143,8 @@ impl EntityBase for EnderPearlEntity {
     }
 
     fn tick(&self, caller: &dyn EntityBase, server: &Server) {
+        let entity = self.get_entity();
+        let chunk_before = BlockPos::floored_v(entity.pos.load()).chunk_position();
         // `ThrownEnderpearl.tick`: a dead player's pearls vanish with `ender_pearls_vanish_on_death`,
         // unless they won the game.
         if let Some(owner) = self.get_owner_entity()
@@ -134,6 +162,38 @@ impl EntityBase for EnderPearlEntity {
             return;
         }
         self.thrown.process_tick(caller, server);
+
+        if entity.is_removed() {
+            return;
+        }
+        // The pearl keeps its chunk loaded while its thrower is on the server, whose data it is
+        // saved in.
+        let chunk = BlockPos::floored_v(entity.pos.load()).chunk_position();
+        let timer = self.ticket_timer.fetch_sub(1, Ordering::Relaxed) - 1;
+        if (timer <= 0 || chunk != chunk_before)
+            && let Some(owner) = self.get_owner_entity()
+            && let Some(player) = owner.get_player()
+            && let Some(pearl) = entity.world.load().get_entity_by_id(entity.entity_id)
+        {
+            player.register_ender_pearl(pearl);
+            self.place_ticket();
+            self.ticket_timer.store(TICKET_TICKS - 1, Ordering::Relaxed);
+        }
+    }
+
+    fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
+        if let Some(item) = self.projectile_item().and_then(|stack| stack.to_nbt()) {
+            nbt.put("Item", NbtTag::Compound(item));
+        }
+    }
+
+    fn read_custom_nbt(&self, nbt: &NbtCompound) {
+        if let Some(stack) = nbt
+            .get_compound("Item")
+            .and_then(ItemStack::read_item_stack)
+        {
+            self.set_item_stack(stack);
+        }
     }
 
     fn get_entity(&self) -> &Entity {

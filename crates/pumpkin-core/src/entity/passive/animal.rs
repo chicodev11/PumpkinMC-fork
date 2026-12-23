@@ -86,7 +86,7 @@ pub trait Animal: Mob {
 
     /// Vanilla `Mob.usePlayerItem`: uses up one fed item, which creative players keep.
     fn use_player_item(&self, player: &Arc<Player>, item_stack: &mut ItemStack) {
-        item_stack.decrement_unless_creative(player.gamemode.load(), 1);
+        player.use_item_on_mob(item_stack);
     }
 
     fn write_animal_nbt(&self, nbt: &mut pumpkin_nbt::compound::NbtCompound) {

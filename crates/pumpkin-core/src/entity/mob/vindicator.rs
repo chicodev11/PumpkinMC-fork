@@ -9,6 +9,7 @@ use pumpkin_data::sound::Sound;
 use pumpkin_nbt::compound::NbtCompound;
 use rand::RngExt;
 
+use crate::entity::EntityBase;
 use crate::entity::ai::behavior::fleeing::{self, Flee};
 use crate::entity::ai::behavior::hunting::{self, Hunt};
 use crate::entity::ai::target_match::TargetMatch;
@@ -111,6 +112,35 @@ impl VindicatorEntity {
 }
 
 impl Mob for VindicatorEntity {
+    fn mob_considers_entity_as_ally(
+        &self,
+        other: &dyn EntityBase,
+        _brain: Option<&crate::entity::ai::brain::BrainState>,
+    ) -> Option<bool> {
+        Some(raider::illager_considers_ally(self, other))
+    }
+
+    /// Vanilla `Vindicator.customServerAiStep`: doors only open to it during a raid.
+    fn custom_server_ai_step(&self, _caller: &dyn EntityBase) {
+        let entity = self.get_entity();
+        let raided = entity
+            .world
+            .load()
+            .raids
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_raid_at(&entity.block_pos.load())
+            .is_some();
+        let mut navigator = self
+            .mob_entity
+            .navigator
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if navigator.can_navigate_ground() {
+            navigator.set_can_open_doors(raided);
+        }
+    }
+
     fn get_mob_entity(&self) -> &MobEntity {
         &self.mob_entity
     }

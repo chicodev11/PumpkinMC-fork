@@ -125,6 +125,31 @@ impl VexEntity {
         self.get_entity().world.load().get_entity_by_uuid(uuid)
     }
 
+    /// Vanilla `OwnableEntity.getRootOwner`; `None` when the owners form a circle.
+    pub fn get_root_owner(&self) -> Option<Arc<dyn EntityBase>> {
+        let mut seen = vec![self.get_entity().entity_uuid];
+        let mut owner = self.get_owner()?;
+        loop {
+            let next = owner.get_mob().and_then(|mob| {
+                as_vex(mob).map_or_else(
+                    || {
+                        let uuid = mob.get_owner_uuid()?;
+                        mob.get_entity().world.load().get_entity_by_uuid(uuid)
+                    },
+                    Self::get_owner,
+                )
+            });
+            let Some(next) = next else {
+                return Some(owner);
+            };
+            if seen.contains(&next.get_entity().entity_uuid) {
+                return None;
+            }
+            seen.push(owner.get_entity().entity_uuid);
+            owner = next;
+        }
+    }
+
     /// Vanilla `setBoundOrigin`.
     pub fn set_bound_origin(&self, origin: Option<BlockPos>) {
         self.bound_origin.store(origin);

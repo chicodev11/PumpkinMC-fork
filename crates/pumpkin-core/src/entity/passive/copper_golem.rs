@@ -660,7 +660,7 @@ impl Mob for CopperGolemEntity {
             let pos = entity.pos.load();
             world.sync_world_event(WorldEvent::ParticlesWaxOn, entity.block_pos.load(), 0);
             world.play_sound(Sound::ItemHoneycombWaxOn, SoundCategory::Blocks, &pos);
-            item_stack.decrement_unless_creative(player.gamemode.load(), 1);
+            player.use_item_on_mob(item_stack);
             return true;
         }
         if item_stack.item.has_tag(&tag::Item::MINECRAFT_AXES) {

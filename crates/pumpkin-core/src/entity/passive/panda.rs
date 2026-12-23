@@ -600,7 +600,12 @@ impl PandaEntity {
 
     /// The last branch of vanilla `Panda.mobInteract` for food: it drops what the panda held (unless the
     /// player has infinite materials) and a plugin that cancels that drop leaves everything as it was.
-    fn sit_and_eat(&self, item_stack: &mut ItemStack, gamemode: GameMode) -> bool {
+    fn sit_and_eat(
+        &self,
+        item_stack: &mut ItemStack,
+        gamemode: GameMode,
+        consume: impl FnOnce(&mut ItemStack),
+    ) -> bool {
         if self.is_baby() || self.is_sitting() || self.get_entity().is_in_water() {
             return false;
         }
@@ -610,7 +615,7 @@ impl PandaEntity {
         self.try_to_sit();
         self.eat(true);
         self.set_main_hand_item(ItemStack::new(1, item_stack.item));
-        item_stack.decrement_unless_creative(gamemode, 1);
+        consume(item_stack);
         true
     }
 
@@ -871,7 +876,9 @@ impl Mob for PandaEntity {
             && self.mob_entity.is_breeding_ready()
             && !self.mob_entity.is_in_love();
         if is_food && !breeds && !self.can_age_up() {
-            return self.sit_and_eat(item_stack, player.gamemode.load());
+            return self.sit_and_eat(item_stack, player.gamemode.load(), |stack| {
+                player.use_item_on_mob(stack);
+            });
         }
         self.animal_interact(player, item_stack)
     }
@@ -1390,25 +1397,35 @@ mod tests {
         let mut bamboo = ItemStack::new(3, &Item::BAMBOO);
 
         hold(&panda, &Item::STICK);
-        assert!(panda.sit_and_eat(&mut bamboo, GameMode::Survival));
+        assert!(panda.sit_and_eat(&mut bamboo, GameMode::Survival, |stack| {
+            stack.decrement_unless_creative(GameMode::Survival, 1)
+        }));
         assert!(panda.is_sitting());
         assert_eq!(panda.get_eat_counter(), 1);
         assert_eq!(panda.main_hand_item().item.id, Item::BAMBOO.id);
         assert_eq!(bamboo.item_count, 2);
         assert_eq!(dropped_items(&world, &panda), 1, "the old item was kept");
-        assert!(!panda.sit_and_eat(&mut bamboo, GameMode::Survival));
+        assert!(
+            !panda.sit_and_eat(&mut bamboo, GameMode::Survival, |stack| stack
+                .decrement_unless_creative(GameMode::Survival, 1))
+        );
         assert_eq!(bamboo.item_count, 2, "a sitting panda took more food");
 
         // With infinite materials the stack stays and the old item is not dropped.
         let creative = spawn_panda(&world, 8.5, 8.5);
         hold(&creative, &Item::STICK);
-        assert!(creative.sit_and_eat(&mut bamboo, GameMode::Creative));
+        assert!(
+            creative.sit_and_eat(&mut bamboo, GameMode::Creative, |stack| stack
+                .decrement_unless_creative(GameMode::Creative, 1))
+        );
         assert_eq!(bamboo.item_count, 2);
         assert_eq!(dropped_items(&world, &creative), 0);
 
         let baby = spawn_panda(&world, -8.5, 8.5);
         baby.set_age(-1200);
-        assert!(!baby.sit_and_eat(&mut bamboo, GameMode::Survival));
+        assert!(!baby.sit_and_eat(&mut bamboo, GameMode::Survival, |stack| {
+            stack.decrement_unless_creative(GameMode::Survival, 1)
+        }));
         world.level.shutdown().await;
         Ok(())
     }

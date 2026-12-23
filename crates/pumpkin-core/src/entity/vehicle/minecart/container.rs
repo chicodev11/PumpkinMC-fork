@@ -1,6 +1,6 @@
 use std::any::Any;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Weak};
 use std::sync::{Mutex, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
 use pumpkin_data::item_stack::ItemStack;
@@ -14,7 +14,7 @@ use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::text::TextComponent;
 
-use crate::entity::{Entity, player::Player};
+use crate::entity::{Entity, EntityBase, player::Player};
 
 pub struct MinecartInventory {
     items: RwLock<Vec<ItemStack>>,
@@ -188,6 +188,7 @@ struct MinecartScreenFactory {
     inventory: Arc<MinecartInventory>,
     title: TextComponent,
     hopper: bool,
+    vehicle: Weak<dyn EntityBase>,
 }
 
 impl ScreenHandlerFactory for MinecartScreenFactory {
@@ -201,11 +202,40 @@ impl ScreenHandlerFactory for MinecartScreenFactory {
             return None;
         }
         let inventory: Arc<dyn Inventory> = self.inventory.clone();
-        let handler = if self.hopper {
+        let mut handler = if self.hopper {
             create_hopper(sync_id, player_inventory, inventory, player)
         } else {
             create_generic_9x3(sync_id, player_inventory, inventory, player)
         };
+        // Vanilla `ContainerEntity.isChestVehicleStillValid`.
+        let vehicle = self.vehicle.clone();
+        handler.validity_check = Some(Box::new(move |player| {
+            let Some(player) = player.as_any().downcast_ref::<Player>() else {
+                return false;
+            };
+            vehicle.upgrade().is_some_and(|vehicle| {
+                !vehicle.get_entity().is_removed()
+                    && player.can_interact_with_entity(vehicle.as_ref(), 4.0)
+            })
+        }));
+        if !self.hopper {
+            // `MinecartChest.stopOpen` and `AbstractChestBoat.stopOpen`; hopper minecarts are silent.
+            let vehicle = self.vehicle.clone();
+            handler.close_listener = Some(Box::new(move |player| {
+                if let Some(player) = player.as_any().downcast_ref::<Player>()
+                    && let Some(vehicle) = vehicle.upgrade()
+                {
+                    let entity = vehicle.get_entity();
+                    entity.world.load().emit_game_event_with_context(
+                        pumpkin_data::game_event::GameEvent::ContainerClose.name(),
+                        entity.pos.load(),
+                        &crate::world::game_event::GameEventContext {
+                            source_entity: Some(player),
+                        },
+                    );
+                }
+            }));
+        }
         Some(Arc::new(Mutex::new(handler)) as SharedScreenHandler)
     }
 
@@ -221,8 +251,24 @@ pub fn open(
     title: TextComponent,
     hopper: bool,
 ) -> bool {
+    let Some(vehicle) = entity.world.load().get_entity_by_id(entity.entity_id) else {
+        return false;
+    };
     if !player.is_spectator() {
         let world = entity.world.load();
+        let loot_table = inventory
+            .loot_table
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .map(|(table, _)| table.clone());
+        if let Some(loot_table_id) = loot_table {
+            player.trigger_advancement(
+                crate::entity::player::advancement::trigger::AdvancementTrigger::PlayerGeneratesContainerLoot {
+                    loot_table_id,
+                },
+            );
+        }
         inventory.unpack_loot(&crate::world::loot::LootContextParameters {
             world: Some(&world),
             position: Some(entity.pos.load()),
@@ -241,6 +287,7 @@ pub fn open(
                 inventory: inventory.clone(),
                 title: entity.custom_name.load().as_ref().clone().unwrap_or(title),
                 hopper,
+                vehicle: Arc::downgrade(&vehicle),
             },
             None,
         )

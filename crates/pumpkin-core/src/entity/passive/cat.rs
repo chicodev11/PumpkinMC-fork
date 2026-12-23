@@ -593,7 +593,7 @@ impl Mob for CatEntity {
                 return parent_interaction;
             }
         } else if self.is_food(item_stack) {
-            item_stack.decrement_unless_creative(player.gamemode.load(), 1);
+            player.use_item_on_mob(item_stack);
             self.try_to_tame(player);
             self.mob_entity.set_persistence_required();
             self.play_eating_sound();

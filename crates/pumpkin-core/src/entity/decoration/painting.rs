@@ -71,13 +71,55 @@ impl PaintingEntity {
     }
 
     fn set_facing(&self, facing: BlockDirection) {
-        let variant = self.variant();
-        super::hang(
-            &self.entity,
-            facing,
-            f64::from(variant.width()),
-            f64::from(variant.height()),
-        );
+        let (width, height) = self.variant_size(self.variant_id.load(Ordering::Relaxed));
+        super::hang(&self.entity, facing, f64::from(width), f64::from(height));
+    }
+
+    /// Width and height in blocks of a variant, from the datapacks if one of them defines it.
+    fn variant_size(&self, id: u32) -> (u32, u32) {
+        let from_pack = || {
+            let server = self.entity.world.load().server.upgrade()?;
+            let manager = &server.datapack_manager;
+            let name = manager.get_dynamic_registry_entry_id("minecraft:painting_variant", id)?;
+            let data =
+                manager.get_dynamic_registry_entry_data("minecraft:painting_variant", &name)?;
+            let mut cursor = std::io::Cursor::new(&data[..]);
+            let mut reader = pumpkin_nbt::deserializer::NbtReadHelperJava::new(
+                pumpkin_nbt::deserializer::NbtStreamReader(&mut cursor),
+            );
+            let nbt = pumpkin_nbt::Nbt::read_unnamed(&mut reader).ok()?.root_tag;
+            Some((
+                u32::try_from(nbt.get_int("width")?).ok()?,
+                u32::try_from(nbt.get_int("height")?).ok()?,
+            ))
+        };
+        from_pack().unwrap_or_else(|| {
+            let variant = PaintingVariant::all()
+                .get(id as usize)
+                .copied()
+                .unwrap_or(PaintingVariant::Alban);
+            (variant.width(), variant.height())
+        })
+    }
+
+    /// The ids in `#minecraft:placeable`, datapack variants included.
+    fn placeable_variants(&self) -> Vec<u32> {
+        pumpkin_data::tag::get_tag(
+            pumpkin_data::tag::RegistryKey::PaintingVariant,
+            "minecraft:placeable",
+        )
+        .map(|tag| {
+            tag.values()
+                .iter()
+                .filter_map(|name| {
+                    self.entity
+                        .resolve_dynamic_raw_id("minecraft:painting_variant", name, |name| {
+                            PaintingVariant::from_name(name).map(|variant| variant.id())
+                        })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
     }
 
     #[must_use]
@@ -109,21 +151,25 @@ impl PaintingEntity {
     pub fn choose_variant(&self) -> bool {
         use rand::seq::IndexedRandom;
 
-        let area = |variant: &PaintingVariant| variant.width() * variant.height();
-        let mut fitting: Vec<_> = PaintingVariant::all_placeable()
-            .iter()
-            .copied()
-            .filter(|variant| {
-                self.set_variant(*variant);
-                self.can_be_placed()
-            })
-            .collect();
+        let set = |variant: u32| {
+            self.variant_id.store(variant, Ordering::Relaxed);
+            self.sync_variant();
+        };
+        let area = |variant: &u32| {
+            let (width, height) = self.variant_size(*variant);
+            width * height
+        };
+        let mut fitting = self.placeable_variants();
+        fitting.retain(|variant| {
+            set(*variant);
+            self.can_be_placed()
+        });
         let largest = fitting.iter().map(area).max();
         fitting.retain(|variant| Some(area(variant)) == largest);
         let Some(variant) = fitting.choose(&mut rand::rng()) else {
             return false;
         };
-        self.set_variant(*variant);
+        set(*variant);
         true
     }
 

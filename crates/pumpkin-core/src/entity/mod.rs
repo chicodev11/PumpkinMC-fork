@@ -4898,6 +4898,12 @@ impl Entity {
                 };
                 if let Some(arrived) = &arrived {
                     arrived.on_portal_teleport();
+                    // Vanilla `TeleportTransition.PLACE_PORTAL_TICKET`, `TicketType.PORTAL`.
+                    dest_world.add_timed_chunk_ticket(
+                        BlockPos::floored_v(teleport_pos).chunk_position(),
+                        3,
+                        300,
+                    );
                 }
                 // Vanilla `TeleportTransition.PLAY_PORTAL_SOUND` (nether portals, and end
                 // portals into the End): level event 1032 to the player alone.

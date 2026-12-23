@@ -501,6 +501,7 @@ pub fn shoot_projectile(
             let mut fireball = SmallFireballEntity::new(entity(&EntityType::SMALL_FIREBALL));
             fireball.thrown.projectile.owner = ProjectileOwner::new(owner);
             fireball.thrown.set_velocity(x, y, z, power, uncertainty);
+            fireball.set_item(one);
             Arc::new(fireball)
         } else if id == Item::WIND_CHARGE.id {
             let thrown = ThrownItemEntity {

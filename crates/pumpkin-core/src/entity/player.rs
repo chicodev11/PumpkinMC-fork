@@ -748,6 +748,11 @@ pub struct Player {
     pub chunk_send_epoch: AtomicU32,
     pub has_played_before: AtomicBool,
     root_vehicle_uuid: AtomicCell<Option<Uuid>>,
+    /// Vanilla `ServerPlayer.enderPearls`: the thrown pearls that are saved with this player.
+    ender_pearls: Mutex<Vec<Arc<dyn EntityBase>>>,
+    /// `ender_pearls` of the player data while the pearls are not in a world: before they are
+    /// spawned on joining, and after they left with the player.
+    stored_ender_pearls: Mutex<Vec<NbtTag>>,
     pub chat_session: Arc<Mutex<ChatSession>>,
     pub signature_cache: Mutex<MessageCache>,
     pub player_screen_handler: Arc<std::sync::Mutex<PlayerScreenHandler>>,
@@ -1177,6 +1182,8 @@ impl Player {
             subscribed_debug_sample: AtomicBool::new(false),
             has_played_before: AtomicBool::new(false),
             root_vehicle_uuid: AtomicCell::new(None),
+            ender_pearls: Mutex::new(Vec::new()),
+            stored_ender_pearls: Mutex::new(Vec::new()),
             chat_session: Arc::new(Mutex::new(ChatSession::default())), // Placeholder value until the player actually sets their session id
             signature_cache: Mutex::new(MessageCache::default()),
             player_screen_handler: player_screen_handler.clone(),
@@ -1672,6 +1679,114 @@ impl Player {
         )
     }
 
+    /// Vanilla `ServerPlayer.registerEnderPearl`.
+    pub fn register_ender_pearl(&self, pearl: Arc<dyn EntityBase>) {
+        let mut pearls = self
+            .ender_pearls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        pearls.retain(|known| !known.get_entity().is_removed());
+        if !pearls.iter().any(|known| Arc::ptr_eq(known, &pearl)) {
+            pearls.push(pearl);
+        }
+    }
+
+    /// Vanilla `ServerPlayer.saveEnderPearls`.
+    fn pack_ender_pearls(&self) -> Vec<NbtTag> {
+        let mut packed = self
+            .stored_ender_pearls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        let pearls = self
+            .ender_pearls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        for pearl in pearls {
+            let entity = pearl.get_entity();
+            if entity.is_removed() {
+                continue;
+            }
+            let world = entity.world.load();
+            let Some(server) = world.server.upgrade() else {
+                continue;
+            };
+            let mut nbt = NbtCompound::new();
+            pearl.write_nbt(&mut nbt);
+            nbt.put_string("ender_pearl_dimension", server.world_key(&world));
+            packed.push(NbtTag::Compound(nbt));
+        }
+        packed
+    }
+
+    /// Vanilla `PlayerList.remove`: the pearls leave their worlds with the player.
+    fn unload_ender_pearls(&self) {
+        let packed = self.pack_ender_pearls();
+        *self
+            .stored_ender_pearls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = packed;
+        let pearls = std::mem::take(
+            &mut *self
+                .ender_pearls
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
+        for pearl in pearls {
+            pearl.get_entity().world.load().remove_entity_silently(
+                pearl.as_ref(),
+                crate::entity::RemovalReason::UnloadedWithPlayer,
+                "PLAYER_QUIT",
+            );
+        }
+    }
+
+    /// Vanilla `ServerPlayer.loadAndSpawnEnderPearls`.
+    pub fn load_and_spawn_ender_pearls(&self, server: &Server) {
+        let stored = std::mem::take(
+            &mut *self
+                .stored_ender_pearls
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
+        for tag in &stored {
+            let Some(nbt) = tag.extract_compound() else {
+                continue;
+            };
+            let Some(dimension) = nbt.get_string("ender_pearl_dimension") else {
+                continue;
+            };
+            let Some(world) = server.world_by_key(dimension) else {
+                warn!(
+                    "Trying to load ender pearl without level ({dimension}) being loaded, skipping"
+                );
+                continue;
+            };
+            let Some(pearl) =
+                crate::entity::r#type::load_entity_from_nbt(nbt, Vector3::default(), &world)
+            else {
+                warn!("Failed to spawn player ender pearl in level ({dimension}), skipping");
+                continue;
+            };
+            if world
+                .get_entity_by_uuid(pearl.get_entity().entity_uuid)
+                .is_some()
+            {
+                continue;
+            }
+            pearl.init_data_tracker();
+            world.add_entity_silent(pearl.clone());
+            if let Some(ender_pearl) = pearl
+                .cast_any()
+                .downcast_ref::<crate::entity::projectile::ender_pearl::EnderPearlEntity>(
+            ) {
+                ender_pearl.place_ticket();
+            }
+            self.register_ender_pearl(pearl);
+        }
+    }
+
     /// Removes the [`Player`] out of the current [`World`].
     pub async fn remove(self: &Arc<Self>) {
         if !self
@@ -1708,6 +1823,7 @@ impl Player {
                 players
             });
         }
+        self.unload_ender_pearls();
         world.remove_player(self, true).await;
 
         let cylindrical = self.watched_section.load();
@@ -6301,6 +6417,30 @@ impl Player {
         }
     }
 
+    /// Vanilla `Mob.usePlayerItem`: uses up one item given to a mob (creative players keep it) and
+    /// leaves its `use_remainder`.
+    pub fn use_item_on_mob(&self, stack: &mut ItemStack) {
+        let count_before = stack.item_count;
+        let remainder = stack
+            .get_data_component::<pumpkin_data::data_component_impl::UseRemainderImpl>()
+            .cloned();
+        let gamemode = self.gamemode.load();
+        stack.decrement_unless_creative(gamemode, 1);
+        if let Some(remainder) = remainder {
+            let used = std::mem::replace(stack, ItemStack::EMPTY.clone());
+            *stack = remainder.convert_into_remainder(
+                used,
+                count_before,
+                gamemode == GameMode::Creative,
+                |mut extra| {
+                    if !self.inventory.insert_stack_anywhere(&mut extra) && !extra.is_empty() {
+                        self.drop_item(extra);
+                    }
+                },
+            );
+        }
+    }
+
     pub fn can_interact_with_entity(&self, target: &dyn EntityBase, additional_range: f64) -> bool {
         let d = self.entity_interaction_range() + additional_range;
         target
@@ -10135,6 +10275,10 @@ impl EntityBase for Player {
         if let Some(vehicle_uuid) = vehicle_uuid {
             write_root_vehicle(nbt, vehicle_uuid);
         }
+        let ender_pearls = self.pack_ender_pearls();
+        if !ender_pearls.is_empty() {
+            nbt.put("ender_pearls", NbtTag::List(ender_pearls));
+        }
         self.stats
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -10318,6 +10462,13 @@ impl EntityBase for Player {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner) = read_last_death_location(nbt);
         self.root_vehicle_uuid.store(read_root_vehicle(nbt));
+        *self
+            .stored_ender_pearls
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = nbt
+            .get_list("ender_pearls")
+            .map(<[NbtTag]>::to_vec)
+            .unwrap_or_default();
         self.stats
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
