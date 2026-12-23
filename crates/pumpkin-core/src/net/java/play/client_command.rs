@@ -18,6 +18,12 @@ impl JavaClient {
                     server.spawn_task(async move {
                         player.world().clone().respawn_player(&player, true).await;
                         player.send_abilities_update();
+                        player.trigger_advancement(
+                            crate::entity::player::advancement::trigger::AdvancementTrigger::EnterDimension {
+                                from: "minecraft:the_end".to_string(),
+                                to: "minecraft:overworld".to_string(),
+                            },
+                        );
                     });
                     return;
                 }

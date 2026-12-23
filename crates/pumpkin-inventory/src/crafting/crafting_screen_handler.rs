@@ -1021,6 +1021,41 @@ fn dynamic_recipe_result(
     )
 }
 
+/// Vanilla `CraftingRecipe.matches`: whether the grid holds this very recipe.
+#[must_use]
+pub fn crafting_recipe_matches(
+    recipe: GenericRecipe<'_>,
+    inventory: &dyn RecipeInputInventory,
+) -> bool {
+    let width = inventory.get_width();
+    let filled: Vec<(usize, usize)> = (0..inventory.size())
+        .filter(|slot| !inventory.get_stack(*slot).is_empty())
+        .map(|slot| (slot % width, slot / width))
+        .collect();
+    let (Some(top_x), Some(bottom_x), Some(top_y), Some(bottom_y)) = (
+        filled.iter().map(|(x, _)| *x).min(),
+        filled.iter().map(|(x, _)| *x).max(),
+        filled.iter().map(|(_, y)| *y).min(),
+        filled.iter().map(|(_, y)| *y).max(),
+    ) else {
+        return false;
+    };
+    let substitutes: Vec<_> = (0..inventory.size())
+        .map(|slot| pumpkin_data::custom_item::recipe_substitutes(&inventory.get_stack(slot)))
+        .collect();
+    recipe_matches(
+        recipe,
+        bottom_y + 1 - top_y,
+        bottom_x + 1 - top_x,
+        top_x,
+        top_y,
+        filled.len(),
+        inventory,
+        &substitutes,
+    )
+    .is_some()
+}
+
 #[must_use]
 pub fn match_crafting_recipe(
     inventory: &dyn RecipeInputInventory,

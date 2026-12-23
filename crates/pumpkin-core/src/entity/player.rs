@@ -4303,7 +4303,8 @@ impl Player {
         // Idle timeout handling
         let now = Instant::now();
         let idle_timeout_minutes = server.player_idle_timeout.load(Ordering::Relaxed);
-        if idle_timeout_minutes > 0 {
+        // Vanilla never kicks a player who is watching the end credits.
+        if idle_timeout_minutes > 0 && !self.won_game.load(Ordering::Relaxed) {
             let idle_duration = now.duration_since(self.last_action_time.load());
             if idle_duration >= Duration::from_secs(idle_timeout_minutes as u64 * 60) {
                 self.kick(
@@ -6169,16 +6170,6 @@ impl Player {
                 self.change_world_chunks(&current_world.level, &new_world);
                 self.living_entity.entity.set_world(new_world.clone());
 
-                if new_world.dimension == pumpkin_data::dimension::Dimension::THE_NETHER {
-                    self.trigger_advancement(crate::entity::player::advancement::trigger::AdvancementTrigger::EnterDimension {
-                        dimension: "the_nether".to_string(),
-                    });
-                } else if new_world.dimension == pumpkin_data::dimension::Dimension::THE_END {
-                    self.trigger_advancement(crate::entity::player::advancement::trigger::AdvancementTrigger::EnterDimension {
-                        dimension: "the_end".to_string(),
-                    });
-                }
-
                 let last_death_location = self
                     .last_death_location
                     .lock()
@@ -6215,7 +6206,7 @@ impl Player {
                 player.get_entity().set_pos(position);
                 player.get_entity().set_rotation(yaw, pitch);
                 player.get_entity().last_pos.store(position);
-                self.trigger_nether_travel(&current_world, &new_world);
+                self.trigger_dimension_change(&current_world, &new_world);
 
                 // Registered after positioning, so spawns carry the new position.
                 new_world.add_arriving_player(&player);
@@ -9293,6 +9284,7 @@ impl Player {
 
     /// Handles when the player clicks a button in a container (e.g. Enchantment Table)
     pub fn on_container_button_click(&self, packet: &SContainerButtonClick) {
+        self.update_last_action_time();
         let screen_handler = self
             .current_screen_handler
             .lock()
@@ -9302,11 +9294,20 @@ impl Player {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-        if i32::from(screen_handler.sync_id()) != packet.window_id.0 {
+        if i32::from(screen_handler.sync_id()) != packet.window_id.0 || self.is_spectator() {
+            return;
+        }
+        if !screen_handler.can_use(self) || !self.is_open_container_still_valid() {
+            debug!(
+                "Player {} interacted with invalid menu",
+                self.gameprofile.name
+            );
             return;
         }
 
-        screen_handler.on_button_click(self, packet.button_id.0);
+        if screen_handler.on_button_click(self, packet.button_id.0) {
+            screen_handler.send_content_updates();
+        }
     }
 
     pub fn has_permission(self: &Arc<Self>, server: &Server, node: &str) -> bool {

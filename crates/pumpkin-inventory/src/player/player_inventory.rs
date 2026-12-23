@@ -276,6 +276,18 @@ impl PlayerInventory {
         -1
     }
 
+    /// Vanilla `Inventory.isUsableForCrafting`: the recipe book leaves damaged, enchanted and
+    /// renamed items alone.
+    #[must_use]
+    pub fn is_usable_for_crafting(stack: &ItemStack) -> bool {
+        let damaged = stack.is_damageable()
+            && stack.get_damage() > 0
+            && stack
+                .get_data_component::<pumpkin_data::data_component_impl::UnbreakableImpl>()
+                .is_none();
+        !damaged && !stack.has_enchantments() && !stack.has_custom_name()
+    }
+
     /// Checks if a stack can be added to an existing stack.
     fn can_stack_add_more(existing_stack: &ItemStack, stack: &ItemStack) -> bool {
         !existing_stack.is_empty()
@@ -287,7 +299,7 @@ impl PlayerInventory {
     /// Finds a slot with the same item type that has room for more items.
     ///
     /// Checks selected slot, off-hand, then other slots.
-    fn get_occupied_slot_with_room_for_stack(&self, stack: &ItemStack) -> i16 {
+    pub fn get_occupied_slot_with_room_for_stack(&self, stack: &ItemStack) -> i16 {
         let selected = self.get_selected_slot() as usize;
         let inv = self
             .main_inventory
@@ -388,6 +400,12 @@ impl PlayerInventory {
         for i in 0..Self::HOTBAR_SIZE {
             let check_index = (i + selected_slot) % 9;
             if inv[check_index].is_empty() {
+                return check_index;
+            }
+        }
+        for i in 0..Self::HOTBAR_SIZE {
+            let check_index = (i + selected_slot) % 9;
+            if !inv[check_index].has_enchantments() {
                 return check_index;
             }
         }

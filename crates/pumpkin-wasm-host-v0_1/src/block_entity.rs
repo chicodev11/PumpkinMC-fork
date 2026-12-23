@@ -882,7 +882,7 @@ impl HostBannerBlockEntity for PluginHostState {
             .custom_name
             .try_lock()
             .ok()
-            .and_then(|g| g.clone()))
+            .and_then(|g| g.as_ref().map(|name| name.clone().get_text())))
     }
 
     fn drop(&mut self, rep: Resource<BannerBlockEntity>) -> wasmtime::Result<()> {

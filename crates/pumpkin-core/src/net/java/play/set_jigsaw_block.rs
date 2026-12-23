@@ -52,7 +52,9 @@ impl JavaClient {
                 .store(jigsaw.placement_priority.0, Ordering::SeqCst);
             jigsaw_block.dirty.store(true, Ordering::Relaxed);
 
-            player.world().update_block_entity(&block_entity);
+            // Vanilla `sendBlockUpdated`: the state, and the block entity with it.
+            let world = player.world();
+            world.register_block_change(pos, world.get_block_state_id(&pos));
         }
     }
 }

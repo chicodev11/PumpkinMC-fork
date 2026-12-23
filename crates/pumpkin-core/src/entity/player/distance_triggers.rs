@@ -120,9 +120,13 @@ impl Player {
     }
 
     /// Vanilla `ServerPlayer.triggerDimensionChangeTriggers` (after the player was placed):
-    /// back from the nether into the overworld triggers `NETHER_TRAVEL`; leaving the nether
+    /// `CHANGED_DIMENSION`, then back from the nether into the overworld triggers `NETHER_TRAVEL`; leaving the nether
     /// any other way forgets the entry point.
-    pub(crate) fn trigger_nether_travel(&self, from: &World, to: &World) {
+    pub(crate) fn trigger_dimension_change(&self, from: &World, to: &World) {
+        self.trigger_advancement(AdvancementTrigger::EnterDimension {
+            from: from.level_key().to_string(),
+            to: to.level_key().to_string(),
+        });
         if Self::is_level(from, &Dimension::THE_NETHER)
             && Self::is_level(to, &Dimension::OVERWORLD)
             && let Some(entered) = self.entered_nether_position.load()

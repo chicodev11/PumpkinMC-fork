@@ -22,7 +22,8 @@ impl std::fmt::Debug for EntityRef {
 pub enum AdvancementTrigger {
     InventoryChanged,
     EnterDimension {
-        dimension: String,
+        from: String,
+        to: String,
     },
     SleptInBed,
     ConsumeItem {
@@ -626,9 +627,9 @@ impl Player {
                 });
             }
 
-            AdvancementTrigger::EnterDimension { dimension } => {
+            AdvancementTrigger::EnterDimension { from, to } => {
                 self.trigger_criterion_event("minecraft:changed_dimension", |cond| match cond {
-                    CriterionConditions::ChangedDimension(pred) => pred.matches(None, &dimension),
+                    CriterionConditions::ChangedDimension(pred) => pred.matches(Some(&from), &to),
                     CriterionConditions::Custom { .. } => true,
                     _ => false,
                 });

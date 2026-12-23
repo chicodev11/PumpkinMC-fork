@@ -231,6 +231,14 @@ impl JavaClient {
             }
         }
 
+        if server.mojang_public_keys.load().is_empty() {
+            warn!(
+                "Ignoring chat session from {} due to missing Services public key",
+                player.gameprofile.name
+            );
+            return;
+        }
+
         if !self.validate_chat_session(player, server, &session).await {
             error!(
                 "Failed to validate profile key of {}",
