@@ -123,6 +123,14 @@ impl PaintingEntity {
     }
 
     #[must_use]
+    fn variant_name(&self) -> String {
+        let id = self.variant_id.load(Ordering::Relaxed);
+        self.entity
+            .resolve_dynamic_entry_id("minecraft:painting_variant", id, |_id| {
+                self.variant().asset_id().to_string()
+            })
+    }
+
     pub fn variant(&self) -> PaintingVariant {
         let id = self.variant_id.load(Ordering::Relaxed);
         PaintingVariant::all()
@@ -238,6 +246,20 @@ impl PaintingEntity {
 }
 
 impl EntityBase for PaintingEntity {
+    fn get_component(
+        &self,
+        component: pumpkin_data::data_component::DataComponent,
+    ) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>> {
+        use pumpkin_data::{
+            data_component::DataComponent, data_component_impl::PaintingVariantImpl,
+        };
+        (component == DataComponent::PaintingVariant).then(|| {
+            Box::new(PaintingVariantImpl {
+                value: self.variant_name().into(),
+            }) as Box<_>
+        })
+    }
+
     /// Vanilla `BlockAttachedEntity.tick`: no base tick; below-world check, and every 100
     /// ticks the painting pops off when its wall is gone.
     fn tick(&self, caller: &dyn EntityBase, _server: &crate::server::Server) {
@@ -264,13 +286,7 @@ impl EntityBase for PaintingEntity {
         super::write_attached_pos(&self.entity, nbt);
         let direction = super::hanging_facing(&self.entity);
         nbt.put_byte("facing", facing_to_horizontal(direction) as i8);
-        let variant_id = self.variant_id.load(Ordering::Relaxed);
-        let variant_str =
-            self.entity
-                .resolve_dynamic_entry_id("minecraft:painting_variant", variant_id, |_id| {
-                    self.variant().asset_id().to_string()
-                });
-        nbt.put_string("variant", variant_str);
+        nbt.put_string("variant", self.variant_name());
     }
 
     fn read_custom_nbt(&self, nbt: &NbtCompound) {

@@ -300,6 +300,13 @@ impl Animal for SheepEntity {
 }
 
 impl Mob for SheepEntity {
+    fn mob_set_variant_name(&self, name: &str) {
+        let name = name.strip_prefix("minecraft:").unwrap_or(name);
+        if let Some(color) = pumpkin_data::dye_color::DyeColor::by_name(name) {
+            self.set_color(color.id());
+        }
+    }
+
     fn mob_play_step_sound(&self, _pos: &BlockPos, _state: &BlockState) {
         self.play_entity_sound(Sound::EntitySheepStep, 0.15, 1.0);
     }

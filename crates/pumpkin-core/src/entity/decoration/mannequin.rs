@@ -173,6 +173,13 @@ impl MannequinEntity {
 }
 
 impl EntityBase for MannequinEntity {
+    fn get_component(
+        &self,
+        component: DataComponent,
+    ) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>> {
+        (component == DataComponent::Profile).then(|| Box::new(self.get_profile()) as Box<_>)
+    }
+
     fn init_data_tracker(&self) {
         let entity = &self.living_entity.entity;
         entity.set_synced_data(

@@ -224,10 +224,6 @@ impl BlockBehaviour for BubbleColumnBlock {
     fn on_entity_collision(&self, args: OnEntityCollisionArgs<'_>) {
         {
             entity_inside(args.world, args.position, args.state.id, args.entity);
-
-            if let Some(player) = args.entity.get_player() {
-                player.breath_manager.reset(player);
-            }
         }
     }
 

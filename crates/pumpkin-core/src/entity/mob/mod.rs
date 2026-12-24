@@ -181,8 +181,6 @@ pub struct MobEntity {
     pub ambient_sound_time: AtomicI32,
     pending_riders: std::sync::Mutex<Vec<Arc<dyn EntityBase>>>,
     pending_vehicle: std::sync::Mutex<Option<Arc<dyn EntityBase>>>,
-    /// Spawn equipment already rolled, so entering the world does not roll it again.
-    pub spawn_equipment_rolled: AtomicBool,
     mob_flags: AtomicU8,
 }
 /// Vanilla `Mob.DEFAULT_ATTACK_REACH`: `Math.sqrt(2.04F) - 0.6F`, from floats
@@ -336,7 +334,6 @@ impl MobEntity {
             ambient_sound_time: AtomicI32::new(0),
             pending_riders: std::sync::Mutex::new(Vec::new()),
             pending_vehicle: std::sync::Mutex::new(None),
-            spawn_equipment_rolled: AtomicBool::new(false),
             mob_flags: AtomicU8::new(0),
         }
     }
@@ -1810,6 +1807,17 @@ pub trait Mob: EntityBase + Send + Sync {
         {
             return false;
         }
+        // Vanilla `AbstractIllager.canAttack`: they spare the young of villagers.
+        if self
+            .get_entity()
+            .entity_type
+            .has_tag(&tag::EntityType::MINECRAFT_ILLAGER)
+            && (target_entity.entity_type == &EntityType::VILLAGER
+                || target_entity.entity_type == &EntityType::WANDERING_TRADER)
+            && target_entity.age.load(Relaxed) < 0
+        {
+            return false;
+        }
         self.get_mob_entity().living_entity.can_attack(target)
     }
 
@@ -2207,15 +2215,9 @@ pub trait Mob: EntityBase + Send + Sync {
     }
 
     fn mob_decrease_air_supply(&self, current: i32) -> i32 {
-        let oxygen_bonus = self
-            .get_mob_entity()
+        self.get_mob_entity()
             .living_entity
-            .get_attribute_value(&Attributes::OXYGEN_BONUS);
-        if oxygen_bonus <= 0.0 || self.get_random().random::<f64>() < 1.0 / (oxygen_bonus + 1.0) {
-            current.wrapping_sub(1)
-        } else {
-            current
-        }
+            .decrease_air_supply(current)
     }
 
     fn mob_increase_air_supply(&self, current: i32) -> i32 {
@@ -2329,7 +2331,12 @@ pub trait Mob: EntityBase + Send + Sync {
 
     fn post_tick(&self) {}
 
-    fn base_tick(&self) {}
+    /// The part of vanilla `baseTick` that some mobs change: breathing.
+    fn base_tick(&self) {
+        if let Some(mob) = self.get_mob() {
+            mob.get_mob_entity().living_entity.tick_air_supply(mob);
+        }
+    }
 
     fn travel(&self, _caller: &dyn EntityBase) -> bool {
         false
@@ -2562,8 +2569,8 @@ pub trait Mob: EntityBase + Send + Sync {
     }
 
     fn do_hurt_target(&self, target: &dyn EntityBase) -> bool {
-        self.get_mob_entity()
-            .try_attack(self.as_entity_base(), target)
+        self.get_mob()
+            .is_some_and(|mob| mob.get_mob_entity().try_attack(mob, target))
     }
 
     fn do_push(&self, _entity: &Arc<dyn EntityBase>) {}
@@ -2872,20 +2879,9 @@ pub trait Mob: EntityBase + Send + Sync {
     /// The `finalize_spawn` of mobs without their own, for overrides that extend it.
     fn default_finalize_spawn(
         &self,
-        world: &Arc<World>,
+        _world: &Arc<World>,
         group_data: Option<spawn::SpawnGroupData>,
     ) -> Option<spawn::SpawnGroupData> {
-        let entity = self.get_entity();
-        if equipment::EQUIPMENT_REGISTRY
-            .get(entity.entity_type.resource_name)
-            .is_some_and(|def| def.can_pick_up_loot)
-        {
-            let difficulty = equipment::RegionalDifficulty::at(world, entity.pos.load());
-            self.get_mob_entity().set_can_pick_up_loot(
-                rand::random::<f32>()
-                    < MobEntity::MAX_PICKUP_LOOT_CHANCE * difficulty.special_multiplier,
-            );
-        }
         self.finalize_spawn_super(group_data)
     }
 
@@ -2909,6 +2905,11 @@ pub trait Mob: EntityBase + Send + Sync {
         _world: &Arc<World>,
         difficulty: &crate::entity::mob::equipment::RegionalDifficulty,
     ) {
+        self.populate_armor_slots(difficulty);
+    }
+
+    /// Vanilla `Mob.populateDefaultEquipmentSlots`, for overrides that add a weapon.
+    fn populate_armor_slots(&self, difficulty: &crate::entity::mob::equipment::RegionalDifficulty) {
         if rand::random::<f32>()
             < MobEntity::MAX_WEARING_ARMOR_CHANCE * difficulty.special_multiplier
         {
@@ -3478,8 +3479,6 @@ impl<T: Mob + Send + 'static> EntityBase for T {
 
     fn init_data_tracker(&self) {
         self.mob_init_data_tracker();
-        let world = self.get_mob_entity().living_entity.entity.world.load();
-        crate::entity::mob::equipment::equip_mob_on_spawn(self as &dyn EntityBase, &world);
     }
 
     fn set_variant_name(&self, name: &str) {

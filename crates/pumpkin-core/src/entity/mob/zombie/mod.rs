@@ -1,5 +1,5 @@
 use super::conversion::{ConversionParams, ConversionTracker, convert_to};
-use super::equipment::RegionalDifficulty;
+use super::equipment::{RegionalDifficulty, wear_halloween_head};
 use super::spawn::{EntitySpawnReason, RANDOM_SPAWN_BONUS_ID, SpawnGroupData, finalize_spawn};
 use super::{Mob, MobEntity, MobMetadata};
 use crate::entity::ai::goal::break_door::BreakDoorGoal;
@@ -69,8 +69,6 @@ const REINFORCEMENT_PLAYER_DISTANCE: f64 = 7.0;
 const BREAK_DOOR_CHANCE: f32 = 0.1;
 const BABY_CHANCE: f32 = 0.05;
 const CHICKEN_JOCKEY_CHANCE: f32 = 0.05;
-const HALLOWEEN_HEAD_CHANCE: f32 = 0.25;
-const JACK_O_LANTERN_CHANCE: f32 = 0.1;
 const DROWNING_AFFLICTION_TICKS: i32 = 600;
 const DROWNING_CONVERSION_TICKS: i32 = 300;
 /// 26.4 `Zombie` freezing tracker: 140 ticks in powder snow, then 300 converting.
@@ -275,31 +273,7 @@ impl ZombieEntityBase {
             }
         }
 
-        if self
-            .mob_entity
-            .living_entity
-            .entity_equipment
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get(&EquipmentSlot::HEAD)
-            .is_empty()
-            && is_halloween()
-            && rng.random::<f32>() < HALLOWEEN_HEAD_CHANCE
-        {
-            let head = if rng.random::<f32>() < JACK_O_LANTERN_CHANCE {
-                &Item::JACK_O_LANTERN
-            } else {
-                &Item::CARVED_PUMPKIN
-            };
-            self.mob_entity
-                .set_item_slot(&EquipmentSlot::HEAD, ItemStack::new(1, head));
-            self.mob_entity
-                .living_entity
-                .equipment_drop_chances
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .insert(EquipmentSlot::HEAD, 0.0);
-        }
+        wear_halloween_head(&self.mob_entity);
 
         self.handle_attributes(mob, difficulty_modifier, reason);
         group_data
@@ -724,12 +698,6 @@ fn convert_villager_to_zombie_villager(
     )
 }
 
-/// The server's local date is October 31st.
-fn is_halloween() -> bool {
-    let now = time::OffsetDateTime::now_local().unwrap_or_else(|_| time::OffsetDateTime::now_utc());
-    now.month() == time::Month::October && now.day() == 31
-}
-
 pub fn wants_to_pick_up<M: Mob + ?Sized>(mob: &M, stack: &ItemStack) -> bool {
     stack.item.id != Item::GLOW_INK_SAC.id && mob.can_hold_item(stack)
 }
@@ -772,43 +740,7 @@ impl Mob for ZombieEntityBase {
         _world: &Arc<World>,
         difficulty: &RegionalDifficulty,
     ) {
-        // Default armor slots (super.populateDefaultEquipmentSlots)
-        if rand::random::<f32>()
-            < MobEntity::MAX_WEARING_ARMOR_CHANCE * difficulty.special_multiplier
-        {
-            let mut armor_type = rand::random_range(0..3);
-            for _ in 1..=3 {
-                if rand::random::<f32>() < MobEntity::WEARING_ARMOR_UPGRADE_MATERIAL_CHANCE {
-                    armor_type += 1;
-                }
-            }
-
-            let partial_chance = if difficulty.base_difficulty == Difficulty::Hard {
-                0.1f32
-            } else {
-                0.25f32
-            };
-
-            let living = &self.mob_entity.living_entity;
-            let mut equipment = living
-                .entity_equipment
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let mut first = true;
-
-            for slot in &MobEntity::EQUIPMENT_POPULATION_ORDER {
-                let current = equipment.get(slot);
-                if !first && rand::random::<f32>() < partial_chance {
-                    break;
-                }
-                first = false;
-                if current.is_empty()
-                    && let Some(item) = MobEntity::get_equipment_for_slot(slot, armor_type)
-                {
-                    equipment.put(slot, ItemStack::new(1, item));
-                }
-            }
-        }
+        self.populate_armor_slots(difficulty);
 
         let weapon_chance = if difficulty.base_difficulty == Difficulty::Hard {
             0.05f32

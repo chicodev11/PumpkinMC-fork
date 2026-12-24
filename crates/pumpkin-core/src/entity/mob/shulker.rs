@@ -539,6 +539,26 @@ impl ShulkerEntity {
 }
 
 impl Mob for ShulkerEntity {
+    fn mob_set_variant_name(&self, name: &str) {
+        let name = name.strip_prefix("minecraft:").unwrap_or(name);
+        if let Some(color) = pumpkin_data::dye_color::DyeColor::by_name(name) {
+            self.set_color(Some(color.id()));
+        }
+    }
+
+    fn mob_get_component(
+        &self,
+        component: pumpkin_data::data_component::DataComponent,
+    ) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>> {
+        use pumpkin_data::{data_component::DataComponent, data_component_impl::ShulkerColorImpl};
+        let color = self.get_color()?;
+        (component == DataComponent::ShulkerColor).then(|| {
+            Box::new(ShulkerColorImpl {
+                value: pumpkin_data::dye_color::DyeColor::from(color).name().into(),
+            }) as Box<_>
+        })
+    }
+
     /// Vanilla `AbstractGolem.getAmbientSoundInterval`.
     fn get_ambient_sound_interval(&self) -> i32 {
         crate::entity::passive::abstract_golem::AMBIENT_SOUND_INTERVAL

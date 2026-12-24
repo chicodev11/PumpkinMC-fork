@@ -14,11 +14,12 @@ use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::{
     AxolotlVariantImpl, CatCollarImpl, CatSoundVariantImpl, CatVariantImpl,
     ChickenSoundVariantImpl, ChickenVariantImpl, CowSoundVariantImpl, CowVariantImpl,
-    CustomNameImpl, EntityDataImpl, FoxVariantImpl, FrogVariantImpl, HorseVariantImpl,
-    LlamaVariantImpl, MooshroomVariantImpl, ParrotVariantImpl, PigSoundVariantImpl, PigVariantImpl,
-    RabbitVariantImpl, SalmonSizeImpl, SheepColorImpl, ShulkerColorImpl, TropicalFishBaseColorImpl,
-    TropicalFishPatternColorImpl, TropicalFishPatternImpl, VillagerVariantImpl, WolfCollarImpl,
-    WolfSoundVariantImpl, WolfVariantImpl, ZombieNautilusVariantImpl,
+    CustomDataImpl, CustomNameImpl, EntityDataImpl, FoxVariantImpl, FrogVariantImpl,
+    HorseVariantImpl, LlamaVariantImpl, MooshroomVariantImpl, ParrotVariantImpl,
+    PigSoundVariantImpl, PigVariantImpl, RabbitVariantImpl, SalmonSizeImpl, SheepColorImpl,
+    ShulkerColorImpl, TropicalFishBaseColorImpl, TropicalFishPatternColorImpl,
+    TropicalFishPatternImpl, VillagerVariantImpl, WolfCollarImpl, WolfSoundVariantImpl,
+    WolfVariantImpl, ZombieNautilusVariantImpl,
 };
 use pumpkin_data::dye_color::DyeColor;
 use pumpkin_data::entity::EntityType;
@@ -142,6 +143,13 @@ fn apply_variant(item: &ItemStack, mob: &dyn EntityBase) {
     if let Some(custom_name) = item.get_data_component::<CustomNameImpl>() {
         mob.get_entity().set_custom_name(custom_name.name.clone());
     }
+    if let Some(custom_data) = item.get_data_component::<CustomDataImpl>() {
+        *mob.get_entity()
+            .custom_data
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = custom_data.data.clone();
+    }
+    crate::entity::mob::sulfur_cube::apply_sulfur_cube_content(item, mob);
     macro_rules! apply_variant {
         ($($ty:ty),+ $(,)?) => {
             $(

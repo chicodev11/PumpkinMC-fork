@@ -165,7 +165,8 @@ impl ScoreboardTarget for std::sync::Arc<Player> {
         je_packet: &J,
         be_packet: &B,
     ) {
-        (**self).send_editioned(je_packet, be_packet);
+        // `Player` has an async method of the same name.
+        ScoreboardTarget::send_editioned(&**self, je_packet, be_packet);
     }
 
     fn send_je<J: ClientPacket + Sync>(&self, je_packet: &J) {

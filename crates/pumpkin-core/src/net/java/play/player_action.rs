@@ -140,9 +140,12 @@ impl JavaClient {
                     if !state.is_air() {
                         // Vanilla `EnchantmentHelper.onHitBlock` before `state.attack`.
                         crate::enchantment::EnchantmentHelper::on_hit_block(
+                            &world,
                             &player.inventory().held_item(),
-                            entity,
+                            player.as_ref(),
+                            Some(player),
                             position.to_centered_f64(),
+                            state,
                         );
                         server
                             .block_registry

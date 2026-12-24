@@ -420,6 +420,18 @@ fn box_covered(target: &BoundingBox, boxes: &[BoundingBox]) -> bool {
 }
 
 impl EntityBase for CushionEntity {
+    fn get_component(
+        &self,
+        component: pumpkin_data::data_component::DataComponent,
+    ) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>> {
+        use pumpkin_data::{data_component::DataComponent, data_component_impl::CushionColorImpl};
+        (component == DataComponent::CushionColor).then(|| {
+            Box::new(CushionColorImpl {
+                color: DyeColor::by_id_or_white(i32::from(self.color())),
+            }) as Box<_>
+        })
+    }
+
     fn get_entity(&self) -> &Entity {
         &self.entity
     }

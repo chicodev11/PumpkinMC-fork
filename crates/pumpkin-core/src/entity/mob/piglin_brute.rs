@@ -219,6 +219,32 @@ impl Mob for PiglinBruteEntity {
         Self::XP_REWARD
     }
 
+    /// Vanilla `PiglinBrute.finalizeSpawn`: always a golden axe, never enchanted.
+    fn finalize_spawn(
+        &self,
+        world: &Arc<crate::world::World>,
+        _reason: crate::entity::mob::spawn::EntitySpawnReason,
+        group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
+    ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
+        let difficulty = crate::entity::mob::equipment::RegionalDifficulty::at(
+            world,
+            self.get_entity().pos.load(),
+        );
+        self.populate_default_equipment_slots(world, &difficulty);
+        self.default_finalize_spawn(world, group_data)
+    }
+
+    fn populate_default_equipment_slots(
+        &self,
+        _world: &Arc<crate::world::World>,
+        _difficulty: &crate::entity::mob::equipment::RegionalDifficulty,
+    ) {
+        self.get_mob_entity().set_item_slot(
+            &pumpkin_data::data_component_impl::EquipmentSlot::MAIN_HAND,
+            pumpkin_data::item_stack::ItemStack::new(1, &pumpkin_data::item::Item::GOLDEN_AXE),
+        );
+    }
+
     /// Vanilla `PiglinBrute.wantsToPickUp`: only golden axes.
     fn wants_to_pick_up(&self, stack: &pumpkin_data::item_stack::ItemStack) -> bool {
         stack.item.id == pumpkin_data::item::Item::GOLDEN_AXE.id && self.can_hold_item(stack)

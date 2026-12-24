@@ -27,7 +27,7 @@ const AIR_DRAG: f32 = 0.98;
 
 /// Vanilla `PrimedTnt.USED_PORTAL_DAMAGE_CALCULATOR`: TNT that came through a portal does not
 /// break the nether portal it lands next to.
-struct UsedPortalDamageCalculator;
+pub(crate) struct UsedPortalDamageCalculator;
 
 impl ExplosionDamageCalculator for UsedPortalDamageCalculator {
     fn get_block_explosion_resistance(

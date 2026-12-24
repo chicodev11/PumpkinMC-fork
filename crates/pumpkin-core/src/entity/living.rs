@@ -2566,10 +2566,6 @@ impl LivingEntity {
 
         self.push_entities(caller);
 
-        if caller.is_sensitive_to_water() && self.entity.is_in_water_or_rain() {
-            caller.damage(caller, 1.0, DamageType::DROWN);
-        }
-
         if let Some(ageable) = caller.get_mob().and_then(|mob| mob.as_ageable())
             && self.entity.is_alive()
             && !self.is_dead_or_dying()
@@ -4470,43 +4466,80 @@ impl LivingEntity {
         self.entity.air_supply.load(Relaxed) <= -DROWNING_INTERVAL
     }
 
-    pub(crate) fn tick_air_supply(&self, caller: &dyn crate::entity::mob::Mob) {
+    /// The breathing of vanilla `LivingEntity.baseTick`, for players and mobs.
+    pub(crate) fn tick_air_supply(&self, caller: &dyn EntityBase) {
         if !self.is_alive() {
             return;
         }
         let entity = &self.entity;
         let current = entity.air_supply.load(Relaxed);
         let max_air = caller.get_max_air_supply();
-        let water_breathing = self.has_effect(&StatusEffect::WATER_BREATHING)
-            || self.has_effect(&StatusEffect::CONDUIT_POWER);
-        let nautilus_breathing = self.has_effect(&StatusEffect::BREATH_OF_THE_NAUTILUS);
-        if entity.is_submerged_in_water()
+        let in_water = entity.is_submerged_in_water()
             && entity
                 .world
                 .load()
                 .get_block(&entity.get_eye_pos().to_block_pos())
-                != &Block::BUBBLE_COLUMN
-        {
-            if !caller.can_breathe_underwater() && !water_breathing && !nautilus_breathing {
-                entity.set_air_supply(caller.mob_decrease_air_supply(current));
-                if self.should_take_drowning_damage() {
-                    entity.set_air_supply(0);
-                    entity.world.load().send_entity_status(
-                        entity,
-                        EntityStatus::DrownParticles,
-                        ActorEventID::None,
-                    );
-                    caller.damage(
-                        caller,
-                        crate::entity::breath::DROWNING_DAMAGE,
-                        DamageType::DROWN,
-                    );
-                }
-            } else if current < max_air && (!nautilus_breathing || water_breathing) {
+                != &Block::BUBBLE_COLUMN;
+        if !in_water {
+            if current < max_air {
                 entity.set_air_supply(caller.increase_air_supply(current));
             }
-        } else if current < max_air {
+            return;
+        }
+        // `MobEffectUtil.hasWaterBreathing` and `shouldEffectsRefillAirsupply`.
+        let water_breathing = self.has_effect(&StatusEffect::WATER_BREATHING)
+            || self.has_effect(&StatusEffect::CONDUIT_POWER);
+        let nautilus_breathing = self.has_effect(&StatusEffect::BREATH_OF_THE_NAUTILUS);
+        let can_drown = !water_breathing
+            && !nautilus_breathing
+            && !caller
+                .get_mob()
+                .is_some_and(crate::entity::mob::Mob::can_breathe_underwater)
+            && !caller.get_player().is_some_and(|player| {
+                matches!(
+                    player.gamemode.load(),
+                    GameMode::Creative | GameMode::Spectator
+                )
+            });
+        if can_drown {
+            entity.set_air_supply(caller.get_mob().map_or_else(
+                || self.decrease_air_supply(current),
+                |mob| mob.mob_decrease_air_supply(current),
+            ));
+            if self.should_take_drowning_damage() {
+                entity.set_air_supply(0);
+                entity.world.load().send_entity_status(
+                    entity,
+                    EntityStatus::DrownParticles,
+                    ActorEventID::None,
+                );
+                caller.damage(
+                    caller,
+                    crate::entity::breath::DROWNING_DAMAGE,
+                    DamageType::DROWN,
+                );
+            }
+        } else if current < max_air && (!nautilus_breathing || water_breathing) {
             entity.set_air_supply(caller.increase_air_supply(current));
+        }
+        // Vanilla `Entity.dismountsUnderwater`.
+        if entity.get_vehicle().is_some_and(|vehicle| {
+            vehicle
+                .get_entity()
+                .entity_type
+                .has_tag(&tag::EntityType::MINECRAFT_DISMOUNTS_UNDERWATER)
+        }) {
+            entity.stop_riding();
+        }
+    }
+
+    /// Vanilla `LivingEntity.decreaseAirSupply`: Respiration may save the air of a tick.
+    pub(crate) fn decrease_air_supply(&self, current: i32) -> i32 {
+        let oxygen_bonus = self.get_attribute_value(&Attributes::OXYGEN_BONUS);
+        if oxygen_bonus <= 0.0 || rand::random::<f64>() < 1.0 / (oxygen_bonus + 1.0) {
+            current.wrapping_sub(1)
+        } else {
+            current
         }
     }
 
@@ -5007,7 +5040,15 @@ impl LivingEntity {
         let mut amount = amount;
 
         // Check invulnerability before applying damage
-        if self.entity.is_invulnerable_to(&damage_type, cause) {
+        if self.entity.is_invulnerable_to(&damage_type, cause)
+            || crate::enchantment::EnchantmentHelper::is_immune_to_damage(
+                self,
+                caller,
+                damage_type,
+                source,
+                cause,
+            )
+        {
             return false;
         }
 
@@ -5809,11 +5850,14 @@ impl EntityBase for LivingEntity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .tick();
+        crate::enchantment::EnchantmentHelper::tick_effects(caller, self);
         self.entity.tick(caller, server);
         self.tick_last_hurt_by_mob();
         if let Some(mob) = caller.get_mob() {
             mob.tick_ambient_sound();
             mob.base_tick();
+        } else {
+            self.tick_air_supply(caller);
         }
         let arrow_count = self.get_arrow_count();
         if Self::tick_stuck_count(arrow_count, &self.remove_arrow_time) {

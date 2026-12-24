@@ -501,7 +501,8 @@ impl Mob for EndermanEntity {
     }
 
     fn requires_custom_persistence(&self) -> bool {
-        self.get_carried_block().is_some()
+        let entity = self.get_entity();
+        entity.has_vehicle() || entity.is_leashed() || self.get_carried_block().is_some()
     }
 
     fn on_die(&self, _source: Option<&dyn EntityBase>) {

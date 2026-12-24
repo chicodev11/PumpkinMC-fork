@@ -5,7 +5,6 @@ use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_util::Difficulty;
 
 use crate::entity::{
     Entity,
@@ -17,7 +16,11 @@ use crate::entity::{
         restrict_sun::RestrictSunGoal, revenge::RevengeGoal, wander_around::WanderAroundGoal,
     },
     ai::target_match::TargetMatch,
-    mob::{Mob, MobEntity, equipment::RegionalDifficulty},
+    mob::{
+        Mob, MobEntity,
+        equipment::{RegionalDifficulty, wear_halloween_head},
+        spawn::SpawnGroupData,
+    },
 };
 use crate::world::World;
 
@@ -109,6 +112,25 @@ impl SkeletonEntityBase {
     }
 }
 
+/// Vanilla `AbstractSkeleton.finalizeSpawn`: weapon and armor, their enchantments, the chance
+/// to pick up loot and the Halloween head.
+pub fn finalize_spawn<M: Mob + ?Sized>(
+    mob: &M,
+    world: &Arc<World>,
+    group_data: Option<SpawnGroupData>,
+) -> Option<SpawnGroupData> {
+    let group_data = mob.finalize_spawn_super(group_data);
+    let mob_entity = mob.get_mob_entity();
+    let difficulty = RegionalDifficulty::at(world, mob_entity.living_entity.entity.pos.load());
+    mob.populate_default_equipment_slots(world, &difficulty);
+    mob.populate_default_equipment_enchantments(&difficulty);
+    mob_entity.set_can_pick_up_loot(
+        rand::random::<f32>() < MobEntity::MAX_PICKUP_LOOT_CHANCE * difficulty.special_multiplier,
+    );
+    wear_halloween_head(mob_entity);
+    group_data
+}
+
 pub fn wants_to_pick_up<M: Mob + ?Sized>(mob: &M, stack: &ItemStack) -> bool {
     !stack
         .item
@@ -126,44 +148,7 @@ impl Mob for SkeletonEntityBase {
         _world: &Arc<World>,
         difficulty: &RegionalDifficulty,
     ) {
-        // Default armor slots (super.populateDefaultEquipmentSlots)
-        if rand::random::<f32>()
-            < MobEntity::MAX_WEARING_ARMOR_CHANCE * difficulty.special_multiplier
-        {
-            let mut armor_type = rand::random_range(0..3);
-            for _ in 1..=3 {
-                if rand::random::<f32>() < MobEntity::WEARING_ARMOR_UPGRADE_MATERIAL_CHANCE {
-                    armor_type += 1;
-                }
-            }
-
-            let partial_chance = if difficulty.base_difficulty == Difficulty::Hard {
-                0.1f32
-            } else {
-                0.25f32
-            };
-
-            let living = &self.mob_entity.living_entity;
-            let mut equipment = living
-                .entity_equipment
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let mut first = true;
-
-            for slot in &MobEntity::EQUIPMENT_POPULATION_ORDER {
-                let current = equipment.get(slot);
-                if !first && rand::random::<f32>() < partial_chance {
-                    break;
-                }
-                first = false;
-                if current.is_empty()
-                    && let Some(item) = MobEntity::get_equipment_for_slot(slot, armor_type)
-                {
-                    equipment.put(slot, ItemStack::new(1, item));
-                }
-            }
-        }
-
+        self.populate_armor_slots(difficulty);
         // AbstractSkeleton sets BOW on MAIN_HAND
         let living = &self.mob_entity.living_entity;
         let mut equipment = living

@@ -53,11 +53,13 @@ use crate::entity::player::advancement::trigger::{AdvancementTrigger, EntityRef,
 use crate::entity::projectile::arrow::ArrowEntity;
 use crate::entity::shearable::Shearable;
 use crate::entity::tnt::TNTEntity;
+use crate::entity::tnt::UsedPortalDamageCalculator;
 use crate::entity::{Entity, EntityBase};
 use crate::item::items::ignite::{fire_charge::FireChargeItem, flint_and_steel::FlintAndSteelItem};
 use crate::plugin::api::events::player::player_shear_entity::PlayerShearEntityEvent;
 use crate::world::ExplosionInteraction;
 use crate::world::World;
+use crate::world::explosion::ExplosionOptions;
 use crate::world::loot::{LootContextParameters, test_enchantment_condition};
 
 const PASSENGER_SINK_PER_SIZE: f64 = 0.015_625;
@@ -190,6 +192,17 @@ fn apply_vertical_position_angle_power_rotation(
         (x / max_ratio, y / max_ratio)
     } else {
         (x, y)
+    }
+}
+
+/// Vanilla `applyImplicitComponent`: spawn eggs and buckets bring the absorbed block.
+pub(crate) fn apply_sulfur_cube_content(stack: &ItemStack, mob: &dyn EntityBase) {
+    if let Some(content) = stack.get_data_component::<SulfurCubeContentImpl>()
+        && let Some(cube) = mob.cast_any().downcast_ref::<SulfurCubeEntity>()
+    {
+        cube.mob_entity
+            .set_item_slot_and_drop_when_killed(&EquipmentSlot::BODY, content.item.clone());
+        cube.detect_body_item_change();
     }
 }
 
@@ -605,14 +618,20 @@ impl SulfurCubeEntity {
                 ExplosionInteraction::None
             };
             let pos = entity.pos.load();
-            world.explode_from(
-                self,
+            let mut options = ExplosionOptions::from_source(self);
+            options.fire = explosion.causes_fire;
+            if entity.portal_cooldown.load(Ordering::Relaxed) > 0 {
+                options.damage_calculator = Some(Arc::new(UsedPortalDamageCalculator));
+            }
+            world.explode_with(
                 Vector3::new(pos.x, entity.get_y(0.0625), pos.z),
                 explosion.power as f32,
                 interaction,
+                options,
             );
         }
 
+        self.mob_entity.living_entity.trigger_on_death_mob_effects();
         entity.remove();
     }
 
@@ -666,7 +685,7 @@ impl SulfurCubeEntity {
         entity.set_invulnerable(true);
         self.fuse.store(fuse, Ordering::Relaxed);
         entity.set_synced_data(tracked_data::sulfur_cube::MAX_FUSE, fuse);
-        self.play_sound(Sound::EntityTntPrimed);
+        self.make_sound(Sound::EntityTntPrimed);
         world.emit_entity_game_event(entity, GameEvent::PrimeFuse);
         true
     }
@@ -793,7 +812,7 @@ impl SulfurCubeEntity {
     }
 
     fn play_eating_sound(&self) {
-        self.play_sound(Sound::EntitySmallSulfurCubeEat);
+        self.make_sound(Sound::EntitySmallSulfurCubeEat);
     }
 }
 
@@ -1342,7 +1361,8 @@ impl Mob for SulfurCubeEntity {
     }
 
     fn requires_custom_persistence(&self) -> bool {
-        self.has_body_item() || self.is_from_bucket()
+        let entity = self.get_entity();
+        entity.has_vehicle() || entity.is_leashed() || self.has_body_item() || self.is_from_bucket()
     }
 
     fn can_be_leashed(&self) -> bool {

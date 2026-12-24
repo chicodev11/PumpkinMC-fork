@@ -2,7 +2,7 @@ use std::sync::atomic::Ordering;
 
 use pumpkin_data::{
     data_component::DataComponent,
-    data_component_impl::{EquipmentSlot, read_data},
+    data_component_impl::{DataComponentImpl, EquipmentSlot, read_data},
     item_stack::ItemStack,
 };
 use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
@@ -11,7 +11,11 @@ use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::random::RandomImpl;
 use serde_json::Value;
 
+use super::generation::entity_component;
 use super::slots::{SlotAccess, entity_slot};
+use crate::entity::player::advancement::predicate::MobEffectsPredicate;
+use pumpkin_data::entity::EntityPose;
+
 use super::{EntityBase, LootContextParameters, LootEntityTarget, RandomGenerator, Taggable};
 use pumpkin_command::component_predicate::{StackPredicate, json_to_nbt, nbt_predicate};
 
@@ -73,15 +77,9 @@ fn entity_matches(
                         })
                 })
             }
+            // Vanilla `MovementPredicate`: the known movement in blocks per second.
             "movement" => {
-                let vel = entity.get_entity().velocity.load();
-                let horiz = vel.x.hypot(vel.z);
-                let vert = vel.y.abs();
-                let fall = f64::from(
-                    entity
-                        .get_living_entity()
-                        .map_or(0.0, |l| l.fall_distance.load()),
-                );
+                let vel = entity.get_entity().known_movement() * 20.0;
                 expected.as_object().is_some_and(|bounds| {
                     bounds
                         .iter()
@@ -89,9 +87,16 @@ fn entity_matches(
                             "x" => float_matches(vel.x, v),
                             "y" => float_matches(vel.y, v),
                             "z" => float_matches(vel.z, v),
-                            "horizontal" => float_matches(horiz, v),
-                            "vertical" => float_matches(vert, v),
-                            "fall_distance" => float_matches(fall, v),
+                            "speed" => float_matches(vel.length(), v),
+                            "horizontal_speed" => float_matches(vel.x.hypot(vel.z), v),
+                            "vertical_speed" => float_matches(vel.y.abs(), v),
+                            "fall_distance" => {
+                                let fall = entity.get_living_entity().map_or_else(
+                                    || entity.get_entity().fall_distance.load(),
+                                    |living| f64::from(living.fall_distance.load()),
+                                );
+                                float_matches(fall, v)
+                            }
                             _ => true,
                         })
                 })
@@ -105,7 +110,8 @@ fn entity_matches(
                         "is_on_fire" => params
                             .is_on_fire
                             .unwrap_or_else(|| entity.get_entity().is_on_fire()),
-                        "is_sneaking" => entity.get_entity().sneaking.load(Ordering::Relaxed),
+                        // `Entity.isCrouching`: the pose, not the sneak key.
+                        "is_sneaking" => entity.get_entity().pose.load() == EntityPose::Crouching,
                         "is_sprinting" => entity.get_entity().sprinting.load(Ordering::Relaxed),
                         "is_swimming" => entity.get_entity().swimming.load(Ordering::Relaxed),
                         "is_baby" => {
@@ -116,6 +122,14 @@ fn entity_matches(
                                 })
                         }
                         "is_on_ground" => entity.get_entity().on_ground.load(Ordering::Relaxed),
+                        "is_in_water" => entity.get_entity().touching_water.load(Ordering::Relaxed),
+                        // Never fails for an entity that is not living.
+                        "is_fall_flying" => {
+                            if entity.get_living_entity().is_none() {
+                                return true;
+                            }
+                            entity.get_entity().is_fall_flying()
+                        }
                         "is_flying" => {
                             entity.get_entity().is_fall_flying()
                                 || entity
@@ -126,6 +140,35 @@ fn entity_matches(
                     };
                     actual == expected_val
                 })
+            }),
+            // Vanilla `EntityEffectsPredicate`: every listed effect is active and fits.
+            "effects" => entity.get_living_entity().is_some_and(|living| {
+                let active: Vec<_> = living
+                    .active_effects
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .values()
+                    .cloned()
+                    .collect();
+                MobEffectsPredicate::from_value(expected).matches(&active)
+            }),
+            // Vanilla `PeriodicEntityTickPredicate`: every so many ticks of the entity's age.
+            "periodic_tick" => expected.as_i64().is_some_and(|period| {
+                let ticks = i64::from(entity.get_entity().tick_count.load(Ordering::Relaxed));
+                period > 0 && ticks % period == 0
+            }),
+            // Vanilla `EntityTagPredicate`: the `/tag` tags.
+            "entity_tags" => expected.as_object().is_some_and(|lists| {
+                let tags = entity
+                    .get_entity()
+                    .scoreboard_tags
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let has = |tag: &Value| tag.as_str().is_some_and(|tag| tags.contains(tag));
+                let list = |key: &str| lists.get(key).and_then(Value::as_array);
+                list("any_of").is_none_or(|names| names.iter().any(has))
+                    && list("all_of").is_none_or(|names| names.iter().all(has))
+                    && !list("none_of").is_some_and(|names| names.iter().any(has))
             }),
             "equipment" => expected.as_object().is_some_and(|slots| {
                 slots.iter().all(|(slot_name, item_pred)| {
@@ -219,11 +262,9 @@ fn entity_matches(
                     .and_then(|m| m.get_mob_entity().get_target());
                 target.is_some_and(|t| entity_matches(t.as_ref(), expected, params))
             }
-            "team" => expected.as_str().is_some_and(|name| {
-                entity
-                    .get_team_name()
-                    .is_some_and(|actual| actual == name.strip_prefix("minecraft:").unwrap_or(name))
-            }),
+            "team" => expected
+                .as_str()
+                .is_some_and(|name| entity.get_team_name().is_some_and(|actual| actual == name)),
             "nbt" => {
                 let Ok(expected) = nbt_predicate(expected) else {
                     return false;
@@ -237,14 +278,15 @@ fn entity_matches(
                     let Some(component) = DataComponent::try_from_name(key) else {
                         return false;
                     };
-                    let Some(actual) = entity.get_component(component) else {
+                    let Some(actual) = entity_component(entity, component) else {
                         return false;
                     };
                     let Some(tag) = json_to_nbt(expected) else {
                         return false;
                     };
-                    read_data(component, &tag)
-                        .is_some_and(|expected| actual.equal(expected.as_ref()))
+                    read_data(component, &tag).is_some_and(|expected| {
+                        components_equal(actual.as_ref(), expected.as_ref())
+                    })
                 })
             }),
             // Vanilla `EntityPredicate.components`' partial predicates: `villager/variant` holds a
@@ -254,7 +296,7 @@ fn entity_matches(
                     let Some(component) = DataComponent::try_from_name(key) else {
                         return false;
                     };
-                    let Some(actual) = entity.get_component(component) else {
+                    let Some(actual) = entity_component(entity, component) else {
                         return false;
                     };
                     match key.strip_prefix("minecraft:").unwrap_or(key) {
@@ -268,6 +310,8 @@ fn entity_matches(
                                 value: name.into(),
                             })
                         }),
+                        "custom_data" => nbt_predicate(requirements)
+                            .is_ok_and(|expected| actual.write_data().holds_all_of(&expected)),
                         _ => true,
                     }
                 })
@@ -454,23 +498,20 @@ fn match_type_specific(
     params: &LootContextParameters<'_>,
 ) -> bool {
     match kind {
-        "cube_mob" | "slime" => obj.get("size").is_none_or(|size_exp| {
-            get_cube_mob_size(entity).is_some_and(|s| integer_matches(s, size_exp))
+        "cube_mob" | "slime" => get_cube_mob_size(entity).is_some_and(|size| {
+            obj.get("size")
+                .is_none_or(|expected| integer_matches(size, expected))
         }),
-        "sheep" => obj
-            .get("sheared")
-            .and_then(Value::as_bool)
-            .is_none_or(|sheared_exp| get_sheep_sheared(entity).is_some_and(|s| s == sheared_exp)),
+        "sheep" => get_sheep_sheared(entity).is_some_and(|sheared| {
+            obj.get("sheared")
+                .and_then(Value::as_bool)
+                .is_none_or(|expected| sheared == expected)
+        }),
         "raider" => {
-            let captain_ok = obj
-                .get("is_captain")
-                .and_then(Value::as_bool)
-                .is_none_or(|exp| get_raider_is_captain(entity).is_some_and(|cap| cap == exp));
-            let raid_ok = obj
-                .get("has_raid")
-                .and_then(Value::as_bool)
-                .is_none_or(|exp| get_raider_has_raid(entity).is_some_and(|raid| raid == exp));
-            captain_ok && raid_ok
+            // Both default to false, so an empty predicate asks for a plain raider.
+            let expected = |key: &str| obj.get(key).and_then(Value::as_bool).unwrap_or(false);
+            get_raider_is_captain(entity) == Some(expected("is_captain"))
+                && get_raider_has_raid(entity) == Some(expected("has_raid"))
         }
         "fishing_hook" => obj
             .get("in_open_water")
@@ -514,6 +555,7 @@ fn get_entity_equipment_stack(entity: &dyn EntityBase, slot: &str) -> ItemStack 
         "mainhand" | "weapon" | "weapon.mainhand" => EquipmentSlot::MAIN_HAND,
         "offhand" | "weapon.offhand" => EquipmentSlot::OFF_HAND,
         "body" => EquipmentSlot::BODY,
+        "saddle" => EquipmentSlot::SADDLE,
         _ => return ItemStack::EMPTY.clone(),
     };
 
@@ -1090,6 +1132,21 @@ pub(super) fn matches_environment_attribute(
                 .as_str()
                 .and_then(Activity::from_name)
                 .is_some_and(|activity| activity == attributes.get_dimension_value_activity(baby))
+        }
+        _ => false,
+    }
+}
+
+/// Whether two components of one type are equal. Variants are kept by name, where a missing
+/// namespace is `minecraft`.
+fn components_equal(actual: &dyn DataComponentImpl, expected: &dyn DataComponentImpl) -> bool {
+    if actual.equal(expected) {
+        return true;
+    }
+    match (actual.write_data(), expected.write_data()) {
+        (NbtTag::String(actual), NbtTag::String(expected)) => {
+            actual.strip_prefix("minecraft:").unwrap_or(&actual)
+                == expected.strip_prefix("minecraft:").unwrap_or(&expected)
         }
         _ => false,
     }

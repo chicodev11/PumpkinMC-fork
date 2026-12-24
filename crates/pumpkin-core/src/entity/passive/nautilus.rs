@@ -1,5 +1,4 @@
 use crate::block::registry::SwingSource;
-use crossbeam::atomic::AtomicCell;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, AtomicI32, Ordering},
@@ -7,6 +6,7 @@ use std::sync::{
 use uuid::Uuid;
 
 use pumpkin_data::BlockState;
+use pumpkin_data::damage::DamageType;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::zombie_nautilus_variant::ZombieNautilusVariant;
@@ -29,18 +29,26 @@ use crate::entity::{
         },
         pathfinder::{Navigator, node::PathType},
     },
+    breath::MAX_AIR,
     custom_sound::CustomSound,
     mob::{
         Mob, MobEntity,
         equipment::equip_on_target,
         spawn::{EntitySpawnReason, SpawnGroupData},
     },
-    passive::{animal::Animal, nautilus_ai},
+    passive::{
+        animal::Animal,
+        nautilus_ai,
+        tamable::{TamableAnimal, TamableData},
+        water_animal::handle_air_supply,
+    },
     player::Player,
 };
 use crate::world::World;
 
 const SMALL_RESTRICTION_RADIUS: i32 = 16;
+/// The damage `Nautilus.handleAirSupply` deals on land.
+const DRY_OUT_DAMAGE: f32 = 2.0;
 const LARGE_RESTRICTION_RADIUS: i32 = 32;
 const RESTRICTION_RADIUS_BUFFER: i32 = 8;
 const NAUTILUS_WATER_RESISTANCE: f64 = 0.9;
@@ -49,8 +57,7 @@ const IN_WATER_SPEED_MODIFIER: f32 = 0.011;
 pub struct NautilusEntity {
     pub mob_entity: MobEntity,
     pub ageable_data: crate::entity::ageable::AgeableData,
-    pub is_tame: AtomicBool,
-    pub owner: AtomicCell<Option<Uuid>>,
+    pub tamable_data: TamableData,
     pub is_dashing: AtomicBool,
     pub dash_cooldown: AtomicI32,
     pub inventory: Mutex<Vec<ItemStack>>,
@@ -90,8 +97,7 @@ impl NautilusEntity {
         let nautilus = Self {
             mob_entity,
             ageable_data: crate::entity::ageable::AgeableData::default(),
-            is_tame: AtomicBool::new(false),
-            owner: AtomicCell::new(None),
+            tamable_data: TamableData::default(),
             is_dashing: AtomicBool::new(false),
             dash_cooldown: AtomicI32::new(0),
             inventory: Mutex::new(vec![ItemStack::new(0, &pumpkin_data::item::Item::AIR); 9]),
@@ -115,15 +121,6 @@ impl NautilusEntity {
             .living_entity
             .entity
             .set_synced_data(pumpkin_data::tracked_data::nautilus::DASH, dashing);
-    }
-
-    pub fn is_tame(&self) -> bool {
-        self.is_tame.load(Ordering::Relaxed)
-    }
-
-    pub fn set_tame(&self, tame: bool, owner: Option<Uuid>) {
-        self.is_tame.store(tame, Ordering::Relaxed);
-        self.owner.store(owner);
     }
 
     #[must_use]
@@ -285,6 +282,26 @@ impl NautilusEntity {
 }
 
 impl Animal for NautilusEntity {
+    /// Vanilla `Nautilus.getBreedOffspring`: the baby of a tame parent has its owner.
+    fn get_breed_offspring(&self, _partner: &dyn EntityBase) -> Arc<dyn EntityBase> {
+        let entity = self.get_entity();
+        let baby = Self::new(Entity::new(
+            entity.world.load_full(),
+            entity.pos.load(),
+            entity.entity_type,
+        ));
+        if self.is_tame() {
+            baby.set_owner(self.get_owner());
+            baby.set_tame(true);
+        }
+        baby
+    }
+
+    /// Vanilla `ZombieNautilus.getBreedOffspring` gives none.
+    fn can_mate(&self, _partner: &dyn EntityBase) -> bool {
+        !self.zombie
+    }
+
     fn play_eating_sound(&self) {
         self.make_sound(self.get_eat_sound());
     }
@@ -298,6 +315,12 @@ impl Animal for NautilusEntity {
         } else {
             item_stack.item.has_tag(&tag::Item::MINECRAFT_NAUTILUS_FOOD)
         }
+    }
+}
+
+impl TamableAnimal for NautilusEntity {
+    fn get_tamable_data(&self) -> &TamableData {
+        &self.tamable_data
     }
 }
 
@@ -390,12 +413,50 @@ impl Mob for NautilusEntity {
             || self.mob_entity.can_pick_up_loot()
     }
 
-    fn is_tamed(&self) -> bool {
-        self.is_tame()
+    fn as_tamable(&self) -> Option<&dyn TamableAnimal> {
+        Some(self)
     }
 
-    fn get_owner_uuid(&self) -> Option<Uuid> {
-        self.owner.load()
+    /// Vanilla `AbstractNautilus.isPushedByFluid`.
+    fn mob_is_pushed_by_fluids(&self) -> bool {
+        false
+    }
+
+    /// Vanilla `AbstractNautilus.requiresCustomPersistence`.
+    fn requires_custom_persistence(&self) -> bool {
+        let entity = self.get_entity();
+        entity.has_vehicle() || entity.is_leashed() || self.is_tame()
+    }
+
+    /// Vanilla `Nautilus.baseTick`: it dries out on land. The zombie breathes like other mobs.
+    fn base_tick(&self) {
+        if self.zombie || self.mob_entity.is_no_ai() {
+            self.mob_entity.living_entity.tick_air_supply(self);
+            return;
+        }
+        let entity = self.get_entity();
+        handle_air_supply(
+            self,
+            entity.air_supply.load(Ordering::Relaxed),
+            self,
+            entity.is_in_water(),
+            MAX_AIR,
+            DRY_OUT_DAMAGE,
+            DamageType::DRY_OUT,
+        );
+    }
+
+    /// Vanilla `AbstractNautilus.interact`: whoever touches it keeps it from despawning.
+    fn mob_interact_with_hand(
+        &self,
+        _player: &Arc<Player>,
+        _item_stack: &mut ItemStack,
+        _hand: pumpkin_util::Hand,
+    ) -> Option<bool> {
+        self.mob_entity
+            .persistence_required
+            .store(true, Ordering::Relaxed);
+        None
     }
 
     fn mob_controlling_passenger(&self) -> Option<Arc<dyn EntityBase>> {
@@ -472,11 +533,8 @@ impl Mob for NautilusEntity {
                 });
             nbt.put_string("variant", name);
         }
-        nbt.put_bool("IsTame", self.is_tame.load(Ordering::Relaxed));
+        self.write_tamable_nbt(nbt);
         nbt.put_int("DashCooldown", self.dash_cooldown.load(Ordering::Relaxed));
-        if let Some(owner) = self.owner.load() {
-            nbt.put_uuid("Owner", owner);
-        }
     }
 
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
@@ -487,14 +545,9 @@ impl Mob for NautilusEntity {
         }
         self.mob_entity
             .read_legacy_saddle(nbt.get_bool("Saddled") == Some(true));
-        if let Some(is_tame) = nbt.get_bool("IsTame") {
-            self.is_tame.store(is_tame, Ordering::Relaxed);
-        }
+        self.read_tamable_nbt(nbt);
         if let Some(dash) = nbt.get_int("DashCooldown") {
             self.dash_cooldown.store(dash, Ordering::Relaxed);
-        }
-        if let Some(owner) = nbt.get_uuid("Owner") {
-            self.owner.store(Some(owner));
         }
     }
 
@@ -590,6 +643,10 @@ impl Mob for NautilusEntity {
     }
 
     fn mob_init_data_tracker(&self) {
+        if self.is_baby_nautilus() {
+            self.get_entity()
+                .set_synced_data(pumpkin_data::tracked_data::nautilus::DATA_BABY_ID, true);
+        }
         if self.zombie {
             self.set_variant_id(self.variant.load(Ordering::Relaxed));
         }
@@ -622,7 +679,7 @@ impl Mob for NautilusEntity {
 
     fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
         interact_abstract_nautilus(self, player, item_stack, self.is_tame(), |owner| {
-            self.set_tame(true, Some(owner));
+            self.tame(owner);
         })
     }
 
@@ -862,4 +919,71 @@ pub(super) fn nautilus_equip_sound(entity: &Entity, slot: &EquipmentSlot) -> Opt
     } else {
         Sound::ItemNautilusSaddleEquip
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entity::ai::test_support::world;
+    use pumpkin_util::math::vector3::Vector3;
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    #[tokio::test]
+    async fn zombie_nautilus_variant_and_adult_invariants() -> TestResult {
+        let folder = tempfile::tempdir()?;
+        let world = world(&folder);
+        let nautilus = NautilusEntity::new(Entity::new(
+            world.clone(),
+            Vector3::new(0.0, 60.0, 0.0),
+            &EntityType::ZOMBIE_NAUTILUS,
+        ));
+
+        assert!(nautilus.sun_protection_slot() == EquipmentSlot::BODY);
+        assert!(nautilus.burns_in_daylight());
+        assert!(!crate::entity::ageable::AgeableMob::can_be_a_baby(
+            nautilus.as_ref()
+        ));
+
+        let mut nbt = NbtCompound::new();
+        nbt.put_int("Age", -24000);
+        nbt.put_string("variant", "minecraft:warm".to_string());
+        EntityBase::read_nbt_non_mut(nautilus.as_ref(), &nbt);
+        assert!(!nautilus.is_baby_nautilus());
+
+        let mut written = NbtCompound::new();
+        EntityBase::write_nbt(nautilus.as_ref(), &mut written);
+        assert_eq!(written.get_string("variant"), Some("minecraft:warm"));
+        assert!(written.get("Age").is_none());
+
+        world.level.shutdown().await;
+        Ok(())
+    }
+
+    /// Vanilla saves only the owner; the baby of a tame nautilus has the same one.
+    #[tokio::test]
+    async fn the_owner_tames_it_and_its_young() -> TestResult {
+        let folder = tempfile::tempdir()?;
+        let world = world(&folder);
+        let at = Vector3::new(0.0, 60.0, 0.0);
+        let nautilus = NautilusEntity::new(Entity::new(world.clone(), at, &EntityType::NAUTILUS));
+        assert!(!nautilus.is_tame());
+
+        let owner = Uuid::new_v4();
+        let mut nbt = NbtCompound::new();
+        nbt.put_uuid("Owner", owner);
+        EntityBase::read_nbt_non_mut(nautilus.as_ref(), &nbt);
+        assert!(nautilus.is_tame());
+
+        let baby = nautilus.get_breed_offspring(nautilus.as_ref());
+        let baby = baby
+            .cast_any()
+            .downcast_ref::<NautilusEntity>()
+            .ok_or("not a nautilus")?;
+        assert!(baby.is_tame());
+        assert_eq!(baby.get_owner(), Some(owner));
+
+        world.level.shutdown().await;
+        Ok(())
+    }
 }

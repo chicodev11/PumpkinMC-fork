@@ -534,6 +534,18 @@ fn is_thundering(world: &World) -> bool {
 }
 
 impl Mob for FoxEntity {
+    fn mob_get_component(
+        &self,
+        component: pumpkin_data::data_component::DataComponent,
+    ) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>> {
+        use pumpkin_data::{data_component::DataComponent, data_component_impl::FoxVariantImpl};
+        (component == DataComponent::FoxVariant).then(|| {
+            Box::new(FoxVariantImpl {
+                value: self.get_variant().as_str().into(),
+            }) as Box<_>
+        })
+    }
+
     /// Vanilla `getAmbientSound`: snores asleep, and at night screeches 1 in 10 times when
     /// no player (spectators aside) is within 16 blocks.
     fn get_ambient_sound(&self) -> Option<Sound> {

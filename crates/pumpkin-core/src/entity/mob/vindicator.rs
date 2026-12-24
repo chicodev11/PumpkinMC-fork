@@ -120,6 +120,40 @@ impl Mob for VindicatorEntity {
         Some(raider::illager_considers_ally(self, other))
     }
 
+    /// Vanilla `Vindicator.finalizeSpawn`.
+    fn finalize_spawn(
+        &self,
+        world: &Arc<crate::world::World>,
+        _reason: crate::entity::mob::spawn::EntitySpawnReason,
+        group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
+    ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
+        let group_data = self.default_finalize_spawn(world, group_data);
+        self.mob_entity
+            .navigator
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_can_open_doors(true);
+        let difficulty = equipment::RegionalDifficulty::at(world, self.get_entity().pos.load());
+        self.populate_default_equipment_slots(world, &difficulty);
+        self.populate_default_equipment_enchantments(&difficulty);
+        group_data
+    }
+
+    /// Vanilla `Vindicator.populateDefaultEquipmentSlots`: a raid hands out its own axe.
+    fn populate_default_equipment_slots(
+        &self,
+        _world: &Arc<crate::world::World>,
+        _difficulty: &equipment::RegionalDifficulty,
+    ) {
+        // The raid is locked while it spawns its raiders: only its id may be read.
+        if self.raider_data.raid_id.load().is_none() {
+            self.mob_entity.set_item_slot(
+                &EquipmentSlot::MAIN_HAND,
+                ItemStack::new(1, &Item::IRON_AXE),
+            );
+        }
+    }
+
     /// Vanilla `Vindicator.customServerAiStep`: doors only open to it during a raid.
     fn custom_server_ai_step(&self, _caller: &dyn EntityBase) {
         let entity = self.get_entity();

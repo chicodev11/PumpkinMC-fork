@@ -1,6 +1,4 @@
-use pumpkin_data::{
-    Enchantment, damage::DamageType, data_component_impl::EquipmentSlot, effect::StatusEffect,
-};
+use pumpkin_data::damage::DamageType;
 use pumpkin_macros::pumpkin_block;
 
 use crate::block::{BlockBehaviour, OnEntityStepArgs};
@@ -11,47 +9,11 @@ pub struct MagmaBlock;
 impl BlockBehaviour for MagmaBlock {
     fn on_entity_step(&self, args: OnEntityStepArgs<'_>) {
         {
-            // Only living entities take damage
-            let Some(living_entity) = args.entity.get_living_entity() else {
-                return;
-            };
-
-            let ent = args.entity.get_entity();
-
-            // Don't damage if sneaking
-            if args.entity.is_stepping_carefully() {
+            // Fire immunity, fire resistance and Frost Walker are up to the damage itself.
+            if args.entity.is_stepping_carefully() || args.entity.get_living_entity().is_none() {
                 return;
             }
 
-            // Fire immune entities don't take damage
-            if ent.is_fire_immune() {
-                return;
-            }
-
-            let has_frost_walker = {
-                let equipment = living_entity
-                    .entity_equipment
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                equipment
-                    .equipment
-                    .get(&EquipmentSlot::FEET)
-                    .is_some_and(|boots| {
-                        boots.get_enchantment_level(&Enchantment::FROST_WALKER) != 0
-                    })
-            };
-            if has_frost_walker {
-                return;
-            }
-
-            if living_entity
-                .get_effect(&StatusEffect::FIRE_RESISTANCE)
-                .is_some()
-            {
-                return;
-            }
-
-            // Apply damage
             args.entity.damage(args.entity, 1.0, DamageType::HOT_FLOOR);
         }
     }

@@ -553,6 +553,26 @@ impl Animal for AxolotlEntity {
 }
 
 impl Mob for AxolotlEntity {
+    fn mob_set_variant_name(&self, name: &str) {
+        if let Some(variant) = AxolotlVariant::from_name(name) {
+            self.set_variant(variant);
+        }
+    }
+
+    fn mob_get_component(
+        &self,
+        component: pumpkin_data::data_component::DataComponent,
+    ) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>> {
+        use pumpkin_data::{
+            data_component::DataComponent, data_component_impl::AxolotlVariantImpl,
+        };
+        (component == DataComponent::AxolotlVariant).then(|| {
+            Box::new(AxolotlVariantImpl {
+                value: self.get_variant().name().into(),
+            }) as Box<_>
+        })
+    }
+
     fn as_bucketable(&self) -> Option<&dyn crate::entity::bucketable::Bucketable> {
         Some(self)
     }

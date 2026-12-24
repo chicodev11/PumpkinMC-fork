@@ -925,7 +925,7 @@ fn brush_armadillo(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseR
         let Some(armadillo) = entity.cast_any().downcast_ref::<ArmadilloEntity>() else {
             continue;
         };
-        if is_alive(entity.as_ref()) && armadillo.brush_off_scute(None, item) {
+        if is_alive(entity.as_ref()) && armadillo.brush_off_scute(item) {
             let _ = item.damage_item(16);
             return DispenseResult::Success;
         }

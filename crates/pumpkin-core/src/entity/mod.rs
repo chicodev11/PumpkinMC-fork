@@ -2675,7 +2675,22 @@ impl Entity {
             air = event.amount;
         }
         self.air_supply.store(air, Relaxed);
+        self.sync_air_supply();
+    }
+
+    /// Sends the air to the clients, where Bedrock shows no negative air.
+    pub fn sync_air_supply(&self) {
+        use pumpkin_protocol::bedrock::client::set_actor_data::{MetadataValue, entity_data_key};
+        let air = self.air_supply.load(Relaxed);
         self.set_synced_data(tracked_data::entity::DATA_AIR_SUPPLY_ID, VarInt(air));
+        if self.entity_type == &EntityType::PLAYER {
+            let mut bedrock_meta = SyncedActorDataList::new();
+            bedrock_meta.set(
+                entity_data_key::AIR_SUPPLY,
+                MetadataValue::Short(air.max(0) as i16),
+            );
+            self.send_bedrock_actor_data(&bedrock_meta);
+        }
     }
 
     pub fn is_silent(&self) -> bool {
@@ -7931,9 +7946,7 @@ impl Entity {
             "Rotation",
             NbtTag::List(vec![self.yaw.load().into(), self.pitch.load().into()]),
         );
-        if self.entity_type != &EntityType::PLAYER {
-            nbt.put_short("Air", self.air_supply.load(Relaxed) as i16);
-        }
+        nbt.put_short("Air", self.air_supply.load(Relaxed) as i16);
         nbt.put_short("Fire", self.fire_ticks.load(Relaxed) as i16);
         nbt.put_bool("OnGround", self.on_ground.load(Relaxed));
         nbt.put_bool("Invulnerable", self.invulnerable.load(Relaxed));
@@ -8048,11 +8061,9 @@ impl Entity {
             .store(i32::from(nbt.get_short("Fire").unwrap_or(0)), Relaxed);
         self.on_ground
             .store(nbt.get_bool("OnGround").unwrap_or(false), Relaxed);
-        if self.entity_type != &EntityType::PLAYER {
-            let air = nbt.get_short("Air").map_or(max_air_supply, i32::from);
-            self.air_supply.store(air, Relaxed);
-            self.set_synced_data(tracked_data::entity::DATA_AIR_SUPPLY_ID, VarInt(air));
-        }
+        let air = nbt.get_short("Air").map_or(max_air_supply, i32::from);
+        self.air_supply.store(air, Relaxed);
+        self.set_synced_data(tracked_data::entity::DATA_AIR_SUPPLY_ID, VarInt(air));
         self.invulnerable
             .store(nbt.get_bool("Invulnerable").unwrap_or(false), Relaxed);
         self.invulnerable_time

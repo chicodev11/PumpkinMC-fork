@@ -744,7 +744,7 @@ impl Generator<'_, '_> {
 
 /// Vanilla `Entity.get(DataComponentType)`: the custom name, the custom data (always there,
 /// possibly empty), then the entity's own components (variants and such).
-fn entity_component(
+pub(in crate::world::loot) fn entity_component(
     entity: &dyn crate::entity::EntityBase,
     id: DataComponent,
 ) -> Option<Box<dyn pumpkin_data::data_component_impl::DataComponentImpl>> {

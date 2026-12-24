@@ -1,5 +1,11 @@
-use pumpkin_data::data_component_impl::{ItemNameImpl, Rarity, WrittenBookContentImpl};
+use pumpkin_data::data_component_impl::{
+    BaseColorImpl, ItemNameImpl, LodestoneTrackerImpl, PotionContentsImpl, ProfileImpl, Rarity,
+    WrittenBookContentImpl,
+};
+use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_data::potion::Potion;
+use pumpkin_data::translation;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::text::TextComponent;
 use pumpkin_util::text::color::NamedColor;
@@ -22,10 +28,64 @@ pub fn hover_name(stack: &ItemStack) -> TextComponent {
 /// Vanilla `ItemStack.getItemName`: the name of the item, whatever the stack was renamed to.
 #[must_use]
 pub fn item_name(stack: &ItemStack) -> TextComponent {
+    if let Some(name) = name_from_components(stack) {
+        return name;
+    }
     stack.get_data_component::<ItemNameImpl>().map_or_else(
         || stack.item.translated_name(),
         |name| TextComponent::translate(name.name.to_string(), []),
     )
+}
+
+/// The names of the items that override vanilla `Item.getName`.
+#[expect(deprecated, reason = "the key comes from the components")]
+fn name_from_components(stack: &ItemStack) -> Option<TextComponent> {
+    let item = stack.item;
+    if [
+        &Item::POTION,
+        &Item::SPLASH_POTION,
+        &Item::LINGERING_POTION,
+        &Item::TIPPED_ARROW,
+    ]
+    .contains(&item)
+    {
+        let contents = stack.get_data_component::<PotionContentsImpl>()?;
+        let suffix = contents.custom_name.as_deref().unwrap_or_else(|| {
+            contents
+                .potion_id
+                .and_then(|id| Potion::from_id(u8::try_from(id).ok()?))
+                .map_or("empty", potion_base_name)
+        });
+        return Some(TextComponent::translate(
+            format!("item.minecraft.{}.effect.{suffix}", item.registry_key),
+            [],
+        ));
+    }
+    if item == &Item::PLAYER_HEAD {
+        let name = stack.get_data_component::<ProfileImpl>()?.name.clone()?;
+        return Some(TextComponent::translate(
+            translation::java::BLOCK_MINECRAFT_PLAYER_HEAD_NAMED,
+            [TextComponent::text(name)],
+        ));
+    }
+    if item == &Item::SHIELD {
+        let base = stack.get_data_component::<BaseColorImpl>()?;
+        return Some(TextComponent::translate(
+            format!("item.minecraft.shield.{}", base.color),
+            [],
+        ));
+    }
+    (item == &Item::COMPASS && stack.get_data_component::<LodestoneTrackerImpl>().is_some())
+        .then(|| TextComponent::translate(translation::java::ITEM_MINECRAFT_LODESTONE_COMPASS, []))
+}
+
+/// Vanilla `Potion.name`: the long and strong versions have the name of the plain one.
+fn potion_base_name(potion: &Potion) -> &str {
+    potion
+        .name
+        .strip_prefix("long_")
+        .or_else(|| potion.name.strip_prefix("strong_"))
+        .unwrap_or(potion.name)
 }
 
 /// Vanilla `ItemStack.getDisplayName`: the name in square brackets, in the rarity's color,
@@ -67,7 +127,6 @@ pub fn display_name(stack: &ItemStack) -> TextComponent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pumpkin_data::item::Item;
 
     #[test]
     fn display_names_are_bracketed_and_show_the_item() {
@@ -85,5 +144,36 @@ mod tests {
             name["hover_event"]["components"]["minecraft:custom_name"].is_string()
                 || name["hover_event"]["components"]["minecraft:custom_name"].is_object()
         );
+    }
+
+    fn key_of(stack: &ItemStack) -> String {
+        serde_json::to_string(&hover_name(stack)).unwrap_or_default()
+    }
+
+    /// Vanilla's `getName` overrides.
+    #[test]
+    fn components_change_the_name() {
+        let mut potion = ItemStack::new(1, &Item::SPLASH_POTION);
+        potion.set_data_component(PotionContentsImpl {
+            potion_id: Some(i32::from(Potion::LONG_SWIFTNESS.id)),
+            custom_color: None,
+            custom_effects: Vec::new(),
+            custom_name: None,
+        });
+        assert!(key_of(&potion).contains("item.minecraft.splash_potion.effect.swiftness"));
+
+        let mut shield = ItemStack::new(1, &Item::SHIELD);
+        assert!(!key_of(&shield).contains("shield.red"));
+        shield.set_data_component(BaseColorImpl {
+            color: "red".to_string(),
+        });
+        assert!(key_of(&shield).contains("item.minecraft.shield.red"));
+
+        let mut compass = ItemStack::new(1, &Item::COMPASS);
+        compass.set_data_component(LodestoneTrackerImpl {
+            target: None,
+            tracked: true,
+        });
+        assert!(key_of(&compass).contains("item.minecraft.lodestone_compass"));
     }
 }

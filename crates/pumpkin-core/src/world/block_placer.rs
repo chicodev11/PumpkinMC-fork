@@ -10,6 +10,7 @@ use pumpkin_world::generation::structure::template::BlockPlacer;
 use pumpkin_world::generation::structure::template::processor::HeightmapType;
 use pumpkin_world::level::Level;
 
+use crate::entity::mob::spawn::{EntitySpawnReason, finalize_spawn};
 use crate::entity::r#type::{load_entity_from_nbt, self_and_passengers};
 use crate::world::World;
 
@@ -67,9 +68,8 @@ impl<'a> WorldBlockPlacer<'a> {
             let Some(root) = load_entity_from_nbt(nbt, Vector3::default(), world) else {
                 continue;
             };
-            if *finalize && let Some(mob) = root.get_mob() {
-                let pos = root.get_entity().block_pos.load();
-                mob.finalize_spawn_in_biome(world.get_biome(&pos));
+            if *finalize {
+                finalize_spawn(&root, world, EntitySpawnReason::Structure, None);
             }
             for entity in self_and_passengers(&root) {
                 world.spawn_entity(entity);

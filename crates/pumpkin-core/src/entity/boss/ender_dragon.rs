@@ -616,6 +616,11 @@ impl EnderDragonEntity {
 }
 
 impl Mob for EnderDragonEntity {
+    /// Vanilla `EnderDragon.getSoundVolume`.
+    fn mob_sound_volume(&self) -> f32 {
+        5.0
+    }
+
     /// Vanilla `EnderDragon.canUsePortal`: never.
     fn mob_can_use_portal(&self) -> bool {
         false

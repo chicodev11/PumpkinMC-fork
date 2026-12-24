@@ -34,6 +34,8 @@ const AIR_DRAG: f64 = 0.98;
 const TIME_OUT_OF_WORLD: i32 = 100;
 /// Vanilla `FallingBlockEntity.tick`: drop after this many ticks while still falling.
 const TIME_MAX: i32 = 600;
+/// Vanilla `FallingBlockEntity.DEFAULT_MAX_FALL_DAMAGE`.
+const DEFAULT_MAX_FALL_DAMAGE: i32 = 40;
 /// Ticks a falling block waits for its (async) portal teleport before giving up.
 const PORTAL_WAIT_LIMIT: i32 = 200;
 
@@ -305,13 +307,15 @@ impl FallingEntity {
         }
     }
 
-    fn drop_as_item(&self) {
+    fn drop_as_item(&self, broken: bool) {
         let world = self.entity.world.load();
         let block = Block::from_state_id(self.block_state_id.load());
         // Vanilla: `callOnBrokenAfterFall` then `spawnAtLocation`, both only with drops on.
         if self.drop_item.load(Ordering::Relaxed) && world.level_info.load().game_rules.entity_drops
         {
-            self.on_broken_after_fall(&world, block);
+            if broken {
+                self.on_broken_after_fall(&world, block);
+            }
             if let Some(item) = Item::from_id(block.item_id) {
                 self.entity.spawn_at_location(ItemStack::new(1, item));
             }
@@ -336,7 +340,7 @@ impl FallingEntity {
             let hit = world.clip(&pumpkin_world::clip::ClipContext::new(
                 from,
                 self.entity.pos.load(),
-                pumpkin_world::clip::ClipBlock::Outline,
+                pumpkin_world::clip::ClipBlock::Collider,
                 pumpkin_world::clip::ClipFluid::SourceOnly,
             ));
             if !hit.is_miss
@@ -508,8 +512,9 @@ impl EntityBase for FallingEntity {
                 let block = Block::from_state_id(state_id);
                 let (below_block, below_state) = world.get_block_and_state(&landing_pos.down());
                 let may_replace = can_replace_with_other_block(current_block, current_state);
+                // Vanilla: concrete powder in water does not fall on, whatever is below.
                 let would_continue_falling =
-                    FallingBlock::can_fall_through(below_state, below_block);
+                    FallingBlock::can_fall_through(below_state, below_block) && !solidify;
                 let would_survive = world.block_registry.can_place_at(
                     None,
                     Some(&**world),
@@ -556,12 +561,12 @@ impl EntityBase for FallingEntity {
                         .is_none()
                     {
                         // Vanilla drops the block when `setBlock` refuses; here also when the cell changed under the event.
-                        self.drop_as_item();
+                        self.drop_as_item(true);
                     } else {
                         self.landed(&world, block, landing_pos);
                     }
                 } else {
-                    self.drop_as_item();
+                    self.drop_as_item(true);
                 }
                 if !force_duplicate {
                     self.entity.remove();
@@ -572,7 +577,7 @@ impl EntityBase for FallingEntity {
             let world = entity.world.load();
             let out_of_world = pos.0.y <= world.get_bottom_y() || pos.0.y > world.get_top_y();
             if (time > TIME_OUT_OF_WORLD && out_of_world) || time > TIME_MAX {
-                self.drop_as_item();
+                self.drop_as_item(false);
                 if !force_duplicate {
                     self.entity.remove();
                 }
@@ -608,6 +613,14 @@ impl EntityBase for FallingEntity {
         nbt.put_compound("BlockState", state_to_nbt(self.block_state_id.load()));
         nbt.put_int("Time", self.time.load(Ordering::Relaxed));
         nbt.put_bool("DropItem", self.drop_item.load(Ordering::Relaxed));
+        let hurt = *self
+            .hurt
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let (per_distance, max) = hurt.unwrap_or((0.0, DEFAULT_MAX_FALL_DAMAGE));
+        nbt.put_bool("HurtEntities", hurt.is_some());
+        nbt.put_float("FallHurtAmount", per_distance);
+        nbt.put_int("FallHurtMax", max);
         nbt.put_bool("CancelDrop", self.cancel_drop.load(Ordering::Relaxed));
         if let Some(data) = self
             .block_data
@@ -631,6 +644,19 @@ impl EntityBase for FallingEntity {
             .store(nbt.get_int("Time").unwrap_or(0), Ordering::Relaxed);
         self.drop_item
             .store(nbt.get_bool("DropItem").unwrap_or(true), Ordering::Relaxed);
+        let hurts = nbt.get_bool("HurtEntities").unwrap_or_else(|| {
+            Block::from_state_id(state_id).has_tag(&tag::Block::MINECRAFT_ANVIL)
+        });
+        *self
+            .hurt
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = hurts.then(|| {
+            (
+                nbt.get_float("FallHurtAmount").unwrap_or(0.0),
+                nbt.get_int("FallHurtMax")
+                    .unwrap_or(DEFAULT_MAX_FALL_DAMAGE),
+            )
+        });
         self.cancel_drop.store(
             nbt.get_bool("CancelDrop").unwrap_or(false),
             Ordering::Relaxed,

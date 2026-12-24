@@ -513,7 +513,8 @@ impl AgeableMob for WanderingTraderEntity {
         &self.ageable_data
     }
 
-    fn can_be_a_baby(&self) -> bool {
+    /// Vanilla `AbstractVillager.finalizeSpawn`: never spawns as a baby.
+    fn default_should_spawn_baby(&self) -> bool {
         false
     }
 }

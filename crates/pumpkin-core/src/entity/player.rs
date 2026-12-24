@@ -332,7 +332,6 @@ use crate::server::Server;
 use crate::world::{BlockBreakingProgress, World};
 use bytes::Bytes;
 
-use super::breath::BreathManager;
 use super::combat::{self, can_smash_attack, mace_smash_damage_bonus, mace_smash_knockback};
 use super::hunger::HungerManager;
 use super::item::ItemEntity;
@@ -629,7 +628,6 @@ pub struct Player {
     /// Whether the player is ignored when calculating the percentage of sleeping players needed to skip the night.
     pub sleeping_ignored: AtomicBool,
     /// Manages the player's breath level
-    pub breath_manager: BreathManager,
     /// Manages the player's hunger level.
     pub hunger_manager: HungerManager,
     /// The ID of the currently open container (if any).
@@ -1091,7 +1089,6 @@ impl Player {
             awaiting_teleport: Mutex::new(None),
             move_check: Mutex::new(client_move::MoveCheck::default()),
             is_changing_dimension: AtomicBool::new(false),
-            breath_manager: BreathManager::default(),
             // Loaded from the player data in `read_nbt`.
             hunger_manager: HungerManager::default(),
             current_block_destroy_stage: AtomicI32::new(-1),
@@ -4270,8 +4267,6 @@ impl Player {
 
         self.living_entity.tick(self, server);
 
-        self.breath_manager.tick(self);
-
         let level_info = self.world().level_info.load();
         if level_info.difficulty == Difficulty::Peaceful
             && level_info.game_rules.natural_health_regeneration
@@ -7325,9 +7320,6 @@ impl Player {
             }
         }
 
-        // Reset air supply & drowning ticks on death
-        self.breath_manager.reset(self);
-
         if matches!(self.client.as_ref(), ClientPlatform::Java(_)) {
             self.set_client_loaded(false);
         }
@@ -10261,21 +10253,6 @@ impl EntityBase for Player {
         // Store food level, saturation, exhaustion, and tick timer
         self.hunger_manager.write_nbt(nbt);
 
-        let air_supply = self
-            .breath_manager
-            .air_supply
-            .load(Ordering::Relaxed)
-            .clamp(0, super::breath::MAX_AIR);
-        nbt.put_short("Air", air_supply as i16);
-        nbt.put_int("AirSupply", air_supply);
-        nbt.put_int(
-            "DrowningTick",
-            self.breath_manager
-                .drowning_tick
-                .load(Ordering::Relaxed)
-                .clamp(0, super::breath::DROWNING_INTERVAL - 1),
-        );
-
         nbt.put_string(
             "Dimension",
             self.world().dimension.minecraft_name.to_string(),
@@ -10449,22 +10426,6 @@ impl EntityBase for Player {
         );
 
         self.hunger_manager.read_nbt_non_mut(nbt);
-
-        if let Some(air) = nbt
-            .get_short("Air")
-            .map(i32::from)
-            .or_else(|| nbt.get_int("AirSupply"))
-        {
-            self.breath_manager
-                .air_supply
-                .store(air.clamp(0, super::breath::MAX_AIR), Ordering::Relaxed);
-        }
-        if let Some(tick) = nbt.get_int("DrowningTick") {
-            self.breath_manager.drowning_tick.store(
-                tick.clamp(0, super::breath::DROWNING_INTERVAL - 1),
-                Ordering::Relaxed,
-            );
-        }
 
         // Load any saved spawnpoint data (both vanilla "respawn" compound and legacy SpawnX/SpawnY/SpawnZ)
         if let Some(respawn_compound) = nbt.get_compound("respawn") {

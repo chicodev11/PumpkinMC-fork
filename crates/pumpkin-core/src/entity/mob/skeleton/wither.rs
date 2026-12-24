@@ -1,3 +1,4 @@
+use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::tag::Taggable;
 use std::sync::Arc;
@@ -31,6 +32,25 @@ impl WitherSkeletonEntity {
 }
 
 impl Mob for WitherSkeletonEntity {
+    /// Vanilla `WitherSkeleton.populateDefaultEquipmentSlots`: only a stone sword, no armor.
+    fn populate_default_equipment_slots(
+        &self,
+        _world: &Arc<crate::world::World>,
+        _difficulty: &crate::entity::mob::equipment::RegionalDifficulty,
+    ) {
+        self.get_mob_entity().set_item_slot(
+            &EquipmentSlot::MAIN_HAND,
+            ItemStack::new(1, &pumpkin_data::item::Item::STONE_SWORD),
+        );
+    }
+
+    /// Vanilla `WitherSkeleton.populateDefaultEquipmentEnchantments` does nothing.
+    fn populate_default_equipment_enchantments(
+        &self,
+        _difficulty: &crate::entity::mob::equipment::RegionalDifficulty,
+    ) {
+    }
+
     /// Vanilla `AbstractSkeleton.rideTick`.
     fn mob_ride_tick(&self) {
         crate::entity::mob::face_like_controlled_vehicle(self.get_entity());
@@ -61,7 +81,7 @@ impl Mob for WitherSkeletonEntity {
         _reason: crate::entity::mob::spawn::EntitySpawnReason,
         group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
     ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
-        let group_data = self.default_finalize_spawn(world, group_data);
+        let group_data = super::finalize_spawn(self, world, group_data);
         self.entity
             .mob_entity
             .living_entity

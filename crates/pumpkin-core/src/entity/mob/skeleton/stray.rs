@@ -22,6 +22,28 @@ impl StraySkeletonEntity {
 }
 
 impl Mob for StraySkeletonEntity {
+    fn finalize_spawn(
+        &self,
+        world: &Arc<crate::world::World>,
+        _reason: crate::entity::mob::spawn::EntitySpawnReason,
+        group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
+    ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
+        super::finalize_spawn(self, world, group_data)
+    }
+
+    fn get_preferred_weapon_type(&self) -> Option<&'static pumpkin_data::tag::Tag> {
+        Some(&pumpkin_data::tag::Item::MINECRAFT_SKELETON_PREFERRED_WEAPONS)
+    }
+
+    fn populate_default_equipment_slots(
+        &self,
+        world: &Arc<crate::world::World>,
+        difficulty: &crate::entity::mob::equipment::RegionalDifficulty,
+    ) {
+        self.entity
+            .populate_default_equipment_slots(world, difficulty);
+    }
+
     /// Vanilla `AbstractSkeleton.rideTick`.
     fn mob_ride_tick(&self) {
         crate::entity::mob::face_like_controlled_vehicle(self.get_entity());

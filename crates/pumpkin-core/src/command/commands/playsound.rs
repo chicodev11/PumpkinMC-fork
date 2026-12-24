@@ -173,7 +173,6 @@ impl CommandExecutor for PlaySoundExecutor {
         let sound = IdentifierArgumentType::get(context, "sound")?;
         let caller_players = context
             .source
-            .output
             .as_player()
             .map_or_else(Vec::new, |p| vec![p]);
 

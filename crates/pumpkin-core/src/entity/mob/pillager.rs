@@ -189,6 +189,55 @@ impl Mob for PillagerEntity {
         stack.item.id == Item::CROSSBOW.id
     }
 
+    /// Vanilla `Pillager.finalizeSpawn`.
+    fn finalize_spawn(
+        &self,
+        world: &Arc<crate::world::World>,
+        _reason: crate::entity::mob::spawn::EntitySpawnReason,
+        group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
+    ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
+        let difficulty = equipment::RegionalDifficulty::at(world, self.get_entity().pos.load());
+        self.populate_default_equipment_slots(world, &difficulty);
+        self.populate_default_equipment_enchantments(&difficulty);
+        self.default_finalize_spawn(world, group_data)
+    }
+
+    fn populate_default_equipment_slots(
+        &self,
+        _world: &Arc<crate::world::World>,
+        _difficulty: &equipment::RegionalDifficulty,
+    ) {
+        self.mob_entity.set_item_slot(
+            &EquipmentSlot::MAIN_HAND,
+            ItemStack::new(1, &Item::CROSSBOW),
+        );
+    }
+
+    /// Vanilla `Pillager.enchantSpawnedWeapon`: one crossbow in 300 also gets its own provider.
+    fn enchant_spawned_weapon(&self, difficulty: &equipment::RegionalDifficulty) {
+        self.enchant_spawned_equipment(
+            &EquipmentSlot::MAIN_HAND,
+            MobEntity::MAX_ENCHANTED_WEAPON_CHANCE,
+            difficulty,
+        );
+        if rand::random_range(0..300) != 0 {
+            return;
+        }
+        if let Some(weapon) = self
+            .mob_entity
+            .living_entity
+            .entity_equipment
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .equipment
+            .get_mut(&EquipmentSlot::MAIN_HAND)
+            && weapon.item.id == Item::CROSSBOW.id
+        {
+            pumpkin_data::enchantment_provider::EnchantmentProvider::PILLAGER_SPAWN_CROSSBOW
+                .apply_to_stack(weapon, 0.0);
+        }
+    }
+
     fn get_preferred_weapon_type(&self) -> Option<&'static Tag> {
         Some(&tag::Item::MINECRAFT_PILLAGER_PREFERRED_WEAPONS)
     }

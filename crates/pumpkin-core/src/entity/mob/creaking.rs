@@ -70,7 +70,12 @@ pub struct CreakingEntity {
 
 impl CreakingEntity {
     pub fn new(entity: Entity) -> Arc<Self> {
-        let mob_entity = MobEntity::new(entity);
+        let mut mob_entity = MobEntity::new(entity);
+        mob_entity
+            .navigator
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_can_float(true);
         let creaking = Self {
             mob_entity,
             can_move: AtomicBool::new(true),

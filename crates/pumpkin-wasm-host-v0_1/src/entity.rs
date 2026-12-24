@@ -572,23 +572,19 @@ impl HostEntity for PluginHostState {
 
     fn get_remaining_air(&mut self, entity: Resource<Entity>) -> wasmtime::Result<i32> {
         let entity = self.get(&entity)?;
-        Ok(entity.get_player().map_or(0, |player| {
-            player
-                .breath_manager
-                .air_supply
-                .load(std::sync::atomic::Ordering::Relaxed)
-        }))
+        Ok(entity
+            .get_entity()
+            .air_supply
+            .load(std::sync::atomic::Ordering::Relaxed))
     }
 
     fn set_remaining_air(&mut self, entity: Resource<Entity>, air: i32) -> wasmtime::Result<()> {
         let entity = self.get(&entity)?;
-        if let Some(player) = entity.get_player() {
-            player
-                .breath_manager
-                .air_supply
-                .store(air, std::sync::atomic::Ordering::Relaxed);
-            player.breath_manager.send_air_supply(player);
-        }
+        entity
+            .get_entity()
+            .air_supply
+            .store(air, std::sync::atomic::Ordering::Relaxed);
+        entity.get_entity().sync_air_supply();
         Ok(())
     }
 

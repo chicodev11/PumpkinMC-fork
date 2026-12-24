@@ -328,10 +328,10 @@ impl Worldborder {
         self.is_within_bounds(x, z, 0.0)
     }
 
+    /// Vanilla `isWithinBounds(BlockPos)`: only the block's lower corner counts.
     #[must_use]
     pub fn contains_block(&self, x: i32, z: i32) -> bool {
         self.contains(f64::from(x), f64::from(z))
-            && self.contains(f64::from(x + 1), f64::from(z + 1))
     }
 
     #[must_use]
@@ -340,9 +340,10 @@ impl Worldborder {
         // below `min`. `Ord::clamp` panics on an inverted range, so collapse the
         // range onto the single block that holds the centre instead.
         let min_x = self.min_x().floor() as i32;
-        let max_x = (self.max_x().floor() as i32 - 1).max(min_x);
+        let inset = f64::from(1.0e-5f32);
+        let max_x = ((self.max_x() - inset).floor() as i32).max(min_x);
         let min_z = self.min_z().floor() as i32;
-        let max_z = (self.max_z().floor() as i32 - 1).max(min_z);
+        let max_z = ((self.max_z() - inset).floor() as i32).max(min_z);
         (x.clamp(min_x, max_x), z.clamp(min_z, max_z))
     }
 
@@ -407,6 +408,10 @@ mod tests {
         assert_eq!(border.clamp_block(100, 100), (4, 4));
         assert_eq!(border.clamp_block(-100, -100), (-5, -5));
         assert_eq!(border.clamp_block(2, -3), (2, -3));
+        assert!(border.contains_block(4, 4));
+        assert!(!border.contains_block(5, 4));
+        // An edge inside a block leaves that block in the border.
+        assert_eq!(centered_border(9.0).clamp_block(100, 100), (4, 4));
     }
 
     #[test]

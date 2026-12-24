@@ -27,6 +27,21 @@ use crate::entity::{
 };
 use crate::world::World;
 
+const BABY_SPAWN_CHANCE: f32 = 0.2;
+const CHANCE_OF_WEARING_EACH_ARMOUR_ITEM: f32 = 0.1;
+
+/// Vanilla `Piglin.createSpawnWeapon`.
+fn create_spawn_weapon() -> ItemStack {
+    let item = if rand::random::<f32>() < 0.5 {
+        &Item::CROSSBOW
+    } else if rand::random_range(0..10) == 0 {
+        &Item::GOLDEN_SPEAR
+    } else {
+        &Item::GOLDEN_SWORD
+    };
+    ItemStack::new(1, item)
+}
+
 pub struct PiglinEntity {
     pub mob_entity: MobEntity,
     pub immune_to_zombification: AtomicBool,
@@ -378,51 +393,6 @@ impl Mob for PiglinEntity {
         true
     }
 
-    fn populate_default_equipment_slots(
-        &self,
-        _world: &Arc<World>,
-        _difficulty: &RegionalDifficulty,
-    ) {
-        if !self.is_baby.load(Ordering::Relaxed) {
-            let living = &self.mob_entity.living_entity;
-            let mut equipment = living
-                .entity_equipment
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-            let weapon = if rand::random::<f32>() < 0.5 {
-                &Item::CROSSBOW
-            } else if rand::random_range(0..10) == 0 {
-                &Item::GOLDEN_SPEAR
-            } else {
-                &Item::GOLDEN_SWORD
-            };
-            equipment.put(&EquipmentSlot::MAIN_HAND, ItemStack::new(1, weapon));
-
-            if rand::random::<f32>() < 0.1 {
-                equipment.put(
-                    &EquipmentSlot::HEAD,
-                    ItemStack::new(1, &Item::GOLDEN_HELMET),
-                );
-            }
-            if rand::random::<f32>() < 0.1 {
-                equipment.put(
-                    &EquipmentSlot::CHEST,
-                    ItemStack::new(1, &Item::GOLDEN_CHESTPLATE),
-                );
-            }
-            if rand::random::<f32>() < 0.1 {
-                equipment.put(
-                    &EquipmentSlot::LEGS,
-                    ItemStack::new(1, &Item::GOLDEN_LEGGINGS),
-                );
-            }
-            if rand::random::<f32>() < 0.1 {
-                equipment.put(&EquipmentSlot::FEET, ItemStack::new(1, &Item::GOLDEN_BOOTS));
-            }
-        }
-    }
-
     fn mob_init_data_tracker(&self) {
         let entity = self.get_entity();
         if self.is_immune_to_zombification() {
@@ -638,6 +608,50 @@ impl Mob for PiglinEntity {
             piglin_ai::was_hurt_by(tick, piglin, &attacker);
         }));
         true
+    }
+
+    /// Vanilla `Piglin.finalizeSpawn`: one in five is a baby, the other adults are armed. A
+    /// structure's piglins keep the age and weapon the structure gave them.
+    fn finalize_spawn(
+        &self,
+        world: &Arc<World>,
+        reason: crate::entity::mob::spawn::EntitySpawnReason,
+        group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
+    ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
+        if reason != crate::entity::mob::spawn::EntitySpawnReason::Structure {
+            if rand::random::<f32>() < BABY_SPAWN_CHANCE {
+                self.set_baby(true);
+            } else if self.is_adult() {
+                self.mob_entity
+                    .set_item_slot(&EquipmentSlot::MAIN_HAND, create_spawn_weapon());
+            }
+        }
+        let difficulty = RegionalDifficulty::at(world, self.get_entity().pos.load());
+        self.populate_default_equipment_slots(world, &difficulty);
+        self.populate_default_equipment_enchantments(&difficulty);
+        self.default_finalize_spawn(world, group_data)
+    }
+
+    /// Vanilla `Piglin.populateDefaultEquipmentSlots`: each piece of golden armor on its own.
+    fn populate_default_equipment_slots(
+        &self,
+        _world: &Arc<World>,
+        _difficulty: &RegionalDifficulty,
+    ) {
+        if self.is_baby() {
+            return;
+        }
+        for (slot, item) in [
+            (EquipmentSlot::HEAD, &Item::GOLDEN_HELMET),
+            (EquipmentSlot::CHEST, &Item::GOLDEN_CHESTPLATE),
+            (EquipmentSlot::LEGS, &Item::GOLDEN_LEGGINGS),
+            (EquipmentSlot::FEET, &Item::GOLDEN_BOOTS),
+        ] {
+            if rand::random::<f32>() < CHANCE_OF_WEARING_EACH_ARMOUR_ITEM {
+                self.mob_entity
+                    .set_item_slot(&slot, ItemStack::new(1, item));
+            }
+        }
     }
 
     fn get_preferred_weapon_type(&self) -> Option<&'static tag::Tag> {

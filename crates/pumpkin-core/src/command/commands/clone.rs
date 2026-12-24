@@ -17,6 +17,7 @@ use pumpkin_util::PermissionLvl;
 use pumpkin_util::identifier::Identifier;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector2::Vector2;
+use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
 use pumpkin_world::world::BlockFlags;
@@ -265,7 +266,7 @@ impl CommandExecutor for CloneExecutor {
                             block_entity_nbt: None,
                             previous_dest_state_id,
                         };
-                        if !state.is_solid() && !state.is_full_cube() {
+                        if !state.is_solid_render() && !state.is_collision_shape_full_block() {
                             other_blocks_list.push(info);
                             clear_blocks_list.push_front(src_pos);
                         } else {
@@ -341,6 +342,13 @@ impl CommandExecutor for CloneExecutor {
                     .update_neighbours_on_block_set(&info.dest_pos, info.previous_dest_state_id);
             }
         }
+
+        to_world.copy_block_ticks_from(
+            &from_world,
+            &BlockPos::new(min_x, min_y, min_z),
+            &BlockPos::new(max_x, max_y, max_z),
+            Vector3::new(offset_x, offset_y, offset_z),
+        );
 
         from_world.flush_block_updates();
         if !Arc::ptr_eq(&from_world, &to_world) {

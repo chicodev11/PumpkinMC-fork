@@ -48,7 +48,12 @@ pub struct GoatEntity {
 
 impl GoatEntity {
     pub fn new(entity: Entity) -> Arc<Self> {
-        let mob_entity = MobEntity::new(entity);
+        let mut mob_entity = MobEntity::new(entity);
+        mob_entity
+            .navigator
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_can_float(true);
         let goat = Self {
             mob_entity,
             ageable_data: AgeableData::default(),

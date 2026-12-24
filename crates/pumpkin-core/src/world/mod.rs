@@ -5322,7 +5322,7 @@ impl World {
         player.on_screen_handler_opened(&player.player_screen_handler);
 
         player.send_active_effects();
-        player.breath_manager.send_air_supply(player);
+        player.get_entity().sync_air_supply();
         self.send_player_equipment(player);
         player
             .living_entity
@@ -5913,6 +5913,11 @@ impl World {
 
         if !alive {
             player.hunger_manager.restart();
+            let entity = player.get_entity();
+            entity
+                .air_supply
+                .store(crate::entity::breath::MAX_AIR, Ordering::Relaxed);
+            entity.sync_air_supply();
         }
 
         // Vanilla `PlayerList.respawn` / `ServerPlayer.teleport`: the client forgot these with the
@@ -8251,6 +8256,46 @@ impl World {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .contains(&(*block_pos, block.id))
+    }
+
+    /// Vanilla `LevelTicks.copyAreaFrom`: schedules the block ticks waiting between `min` and
+    /// `max` (both inside) in `source` here too, moved by `offset`.
+    pub fn copy_block_ticks_from(
+        &self,
+        source: &Self,
+        min: &BlockPos,
+        max: &BlockPos,
+        offset: Vector3<i32>,
+    ) {
+        let inside = |pos: &BlockPos| {
+            (min.0.x..=max.0.x).contains(&pos.0.x)
+                && (min.0.y..=max.0.y).contains(&pos.0.y)
+                && (min.0.z..=max.0.z).contains(&pos.0.z)
+        };
+        let mut ticks = Vec::new();
+        for chunk_x in (min.0.x >> 4)..=(max.0.x >> 4) {
+            for chunk_z in (min.0.z >> 4)..=(max.0.z >> 4) {
+                let chunk_ticks = source
+                    .level
+                    .read_chunk_sync(&Vector2::new(chunk_x, chunk_z), |chunk| {
+                        chunk.block_ticks.to_vec()
+                    });
+                ticks.extend(
+                    chunk_ticks
+                        .into_iter()
+                        .flatten()
+                        .filter(|tick| inside(&tick.position)),
+                );
+            }
+        }
+        for tick in ticks {
+            self.schedule_block_tick(
+                tick.value,
+                BlockPos(tick.position.0 + offset),
+                tick.delay,
+                tick.priority,
+            );
+        }
     }
 
     pub fn is_block_tick_scheduled(&self, block_pos: &BlockPos, block: &Block) -> bool {
@@ -10687,8 +10732,17 @@ impl WorldPortalExt for WorldPortal {
             if let Some(entity) = load_static_entity_from_nbt(&nbt, Vector3::default(), &self.0) {
                 // Vanilla's `finalizeEntities`: data-marker mobs and templates placed with it
                 // run `finalizeSpawn`; igloo, end city and mineshaft entities do not.
-                if finalize && let Some(mob) = entity.get_mob() {
-                    mob.finalize_spawn_in_biome(biome);
+                if finalize {
+                    crate::entity::mob::spawn::finalize_spawn(
+                        &entity,
+                        &self.0,
+                        crate::entity::mob::spawn::EntitySpawnReason::Structure,
+                        None,
+                    );
+                    // The chunk's own biome, which the world cannot see yet.
+                    if let Some(mob) = entity.get_mob() {
+                        mob.finalize_spawn_in_biome(biome);
+                    }
                 }
                 self.0.spawn_entity(entity);
             }
