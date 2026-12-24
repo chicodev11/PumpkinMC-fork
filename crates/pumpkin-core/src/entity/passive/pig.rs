@@ -272,10 +272,6 @@ impl Mob for PigEntity {
         self.finalize_spawn_super(group_data)
     }
 
-    fn finalize_spawn_in_biome(&self, biome: &'static Biome) {
-        self.select_spawn_variants(biome);
-    }
-
     fn mob_ai_step(&self) {
         if let Some(rider) = self.mob_controlling_passenger()
             && let Some(player) = rider.get_player()

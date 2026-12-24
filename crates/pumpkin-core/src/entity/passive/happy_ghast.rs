@@ -510,6 +510,7 @@ impl AgeableMob for HappyGhastEntity {
         } else {
             self.adult_ghast_setup();
         }
+        self.leave_boat_without_space();
     }
 }
 
@@ -544,12 +545,14 @@ impl Mob for HappyGhastEntity {
     }
 
     /// Vanilla `HappyGhast.canBeCollidedWith`: solid while it holds still.
-    fn mob_can_be_collided_with(&self, other: &dyn EntityBase) -> bool {
+    fn mob_can_be_collided_with(&self, other: Option<&dyn EntityBase>) -> bool {
         let entity = self.get_entity();
         !self.is_baby()
             && entity.is_alive()
             && ((entity.has_passengers()
-                && other.get_entity().entity_type == &EntityType::HAPPY_GHAST)
+                && other.is_some_and(|other| {
+                    other.get_entity().entity_type == &EntityType::HAPPY_GHAST
+                }))
                 || self.is_on_still_timeout())
     }
 

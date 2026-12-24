@@ -38,7 +38,10 @@ use crate::entity::{
     player::Player,
 };
 use crate::plugin::api::events::entity::entity_target::TargetReason;
-use crate::world::{World, natural_spawner::is_valid_empty_spawn_block};
+use crate::world::{
+    World,
+    natural_spawner::{is_valid_empty_spawn_block, is_valid_empty_spawn_block_ignoring_fluid},
+};
 
 use super::water_animal;
 
@@ -309,9 +312,15 @@ impl Mob for IronGolemEntity {
             return false;
         }
         let entity_type = &EntityType::IRON_GOLEM;
-        [pos, pos.up(), pos.up().up()]
+        // Vanilla ignores the fluid at its feet only.
+        [pos.up(), pos.up().up()]
             .iter()
             .all(|pos| is_valid_empty_spawn_block(world, world.get_block_state(pos), entity_type))
+            && is_valid_empty_spawn_block_ignoring_fluid(
+                world,
+                world.get_block_state(&pos),
+                entity_type,
+            )
             && water_animal::check_spawn_obstruction(self, world)
     }
 

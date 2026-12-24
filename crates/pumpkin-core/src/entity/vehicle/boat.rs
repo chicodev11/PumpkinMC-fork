@@ -929,7 +929,7 @@ impl EntityBase for BoatEntity {
         true
     }
 
-    fn can_be_collided_with(&self, _other: &dyn EntityBase) -> bool {
+    fn can_be_collided_with(&self, _other: Option<&dyn EntityBase>) -> bool {
         true
     }
 

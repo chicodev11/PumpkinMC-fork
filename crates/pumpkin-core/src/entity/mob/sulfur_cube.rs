@@ -611,6 +611,12 @@ impl SulfurCubeEntity {
                 interaction,
                 ExplosionOptions {
                     fire: explosion.causes_fire,
+                    damage_calculator: (entity.portal_cooldown.load(Ordering::Relaxed) > 0).then(
+                        || {
+                            Arc::new(crate::entity::tnt::UsedPortalDamageCalculator)
+                                as Arc<dyn crate::world::explosion::ExplosionDamageCalculator>
+                        },
+                    ),
                     ..ExplosionOptions::from_source(self)
                 },
             );
@@ -865,6 +871,7 @@ impl AgeableMob for SulfurCubeEntity {
     }
 
     fn age_boundary_reached(&self) {
+        self.leave_boat_without_space();
         if !AgeableMob::is_baby(self) {
             self.set_size(MAX_SIZE, true);
         }

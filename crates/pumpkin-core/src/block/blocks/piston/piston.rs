@@ -483,10 +483,7 @@ fn move_piston(
             pos,
             air_state,
             // Vanilla flags 82
-            BlockFlags::NOTIFY_LISTENERS
-                | BlockFlags::FORCE_STATE
-                | BlockFlags::MOVED
-                | BlockFlags::UPDATE_KNOWN_SHAPE,
+            BlockFlags::NOTIFY_LISTENERS | BlockFlags::MOVED | BlockFlags::UPDATE_KNOWN_SHAPE,
         );
     }
 

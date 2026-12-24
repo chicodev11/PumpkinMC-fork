@@ -372,11 +372,6 @@ impl MobEntity {
 
     fn when_leashed_to(&self, mob: &dyn Mob, holder: &dyn EntityBase) {
         self.was_leashed.store(true, Relaxed);
-        if mob.mob_support_quad_leash()
-            && let Some(holder) = holder.get_mob()
-        {
-            holder.on_holding_quad_leash();
-        }
         self.set_home_to(
             holder.get_entity().block_pos.load(),
             mob.mob_leash_elastic_distance() as i32 - 1,
@@ -3358,8 +3353,13 @@ pub trait Mob: EntityBase + Send + Sync {
         true
     }
 
+    /// Whether vanilla `Entity.push(x, y, z)` moves this mob right now.
+    fn accepts_push(&self) -> bool {
+        true
+    }
+
     /// Vanilla `Entity.canBeCollidedWith` for mobs (shulkers are solid while alive).
-    fn mob_can_be_collided_with(&self, _other: &dyn EntityBase) -> bool {
+    fn mob_can_be_collided_with(&self, _other: Option<&dyn EntityBase>) -> bool {
         false
     }
 
@@ -3438,7 +3438,7 @@ impl<T: Mob + Send + 'static> EntityBase for T {
         self.mob_is_pushable()
     }
 
-    fn can_be_collided_with(&self, other: &dyn EntityBase) -> bool {
+    fn can_be_collided_with(&self, other: Option<&dyn EntityBase>) -> bool {
         self.mob_can_be_collided_with(other)
     }
 

@@ -5725,7 +5725,11 @@ impl EntityBase for LivingEntity {
         // post-friction motion together with the new position.
 
         // Vanilla `LivingEntity.onAttributeUpdated(SCALE)`: resize when the attribute moves.
-        let scale = self.get_attribute_value(&Attributes::SCALE) as f32;
+        let mut scale = self.get_attribute_value(&Attributes::SCALE) as f32;
+        // Vanilla `HappyGhast.sanitizeScale`
+        if self.entity.entity_type == &EntityType::HAPPY_GHAST {
+            scale = scale.min(1.0);
+        }
         if (self.entity.scale.load() - scale).abs() > f32::EPSILON {
             self.entity.scale.store(scale);
             self.entity.refresh_dimensions();

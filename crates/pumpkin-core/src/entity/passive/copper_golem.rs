@@ -322,9 +322,10 @@ impl CopperGolemEntity {
             self.close_container();
             self.drop_preserved_equipment();
             if entity.is_leashed() {
-                entity.unleash();
-                if !entity.is_leashed() && world.level_info.load().game_rules.entity_drops {
-                    world.drop_stack(&pos, ItemStack::new(1, &Item::LEAD));
+                if world.level_info.load().game_rules.entity_drops {
+                    entity.drop_leash();
+                } else {
+                    entity.unleash();
                 }
             }
             entity.remove();

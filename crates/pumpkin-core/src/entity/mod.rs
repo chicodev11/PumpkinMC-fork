@@ -1295,7 +1295,7 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     }
 
     /// Vanilla `Entity.canBeCollidedWith`: solid for other entities' movement (boats, shulkers).
-    fn can_be_collided_with(&self, _other: &dyn EntityBase) -> bool {
+    fn can_be_collided_with(&self, _other: Option<&dyn EntityBase>) -> bool {
         false
     }
 
@@ -3134,7 +3134,7 @@ impl Entity {
         let area = area.expand(1.0e-7, 1.0e-7, 1.0e-7);
         let collides = |other: &dyn EntityBase| {
             other.get_entity().entity_id != self.entity_id
-                && (other.can_be_collided_with(caller)
+                && (other.can_be_collided_with(Some(caller))
                     || (caller.collides_with_pushables() && other.is_pushable()))
                 && !caller.is_passenger_of_same_vehicle(other)
         };
@@ -4408,16 +4408,26 @@ impl Entity {
         if caller.break_when_moved() {
             return;
         }
-        // A pending stuck multiplier (cobweb, berry bush) is consumed but not applied
-        if self
-            .movement_multiplier
-            .swap(Vector3::default())
-            .length_squared()
-            > 1.0e-7
-        {
+        // A pending stuck multiplier (cobweb, berry bush) is consumed, but a piston ignores it
+        let multiplier = self.movement_multiplier.swap(Vector3::default());
+        let mut movement = movement;
+        if multiplier.length_squared() > 1.0e-7 {
+            if !limit_like_piston {
+                movement = movement.multiply(multiplier.x, multiplier.y, multiplier.z);
+            }
             self.velocity.store(Vector3::default());
         }
+        let on_ground = self.on_ground.load(Ordering::SeqCst);
+        let supporting = self.supporting_block_pos.load();
+        let vertical_collision = self.vertical_collision.load(Ordering::SeqCst);
         let collided = self.adjust_movement_for_collisions(movement, caller);
+        // Clients decide whether their player stands, unless it is moved vertically.
+        if movement.y == 0.0 && caller.get_player().is_some() {
+            self.on_ground.store(on_ground, Ordering::SeqCst);
+            self.supporting_block_pos.store(supporting);
+            self.vertical_collision
+                .store(vertical_collision, Ordering::SeqCst);
+        }
         let moved = collided.length_squared();
         if moved > 1.0e-7 || movement.length_squared() - moved < 1.0e-7 {
             let from = self.pos.load();
@@ -4432,8 +4442,9 @@ impl Entity {
             self.record_predicted_movement(collided);
         }
 
-        let (_, block, _) = self.get_block_with_y_offset(0.2);
+        let (effect_pos, block, effect_state) = self.get_block_with_y_offset(0.2);
         self.restitute_movement_after_collisions(caller, block, movement, collided);
+        self.emit_movement(caller, collided, &effect_pos, effect_state);
         let factor = f64::from(caller.get_block_speed_factor());
         let velocity = self.velocity.load();
         self.velocity.store(Vector3::new(
@@ -7023,6 +7034,12 @@ impl Entity {
         }
 
         let distance = self.leash_distance_to(holder_entity);
+        // Vanilla `notifyLeashHolder`
+        if caller.support_quad_leash()
+            && let Some(holder) = holder.get_mob()
+        {
+            holder.on_holding_quad_leash();
+        }
         if distance > caller.leash_snap_distance() {
             // Vanilla `leashTooFarBehaviour`; a plugin cancelling the unleash keeps the leash.
             if !self.drop_leash() {

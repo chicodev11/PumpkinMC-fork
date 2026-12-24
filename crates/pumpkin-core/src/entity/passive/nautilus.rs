@@ -584,7 +584,9 @@ impl Mob for NautilusEntity {
     ) -> Option<SpawnGroupData> {
         if self.zombie {
             let biome = world.get_biome(&self.get_entity().block_pos.load());
-            self.finalize_spawn_in_biome(biome);
+            self.set_variant_id(i32::from(
+                ZombieNautilusVariant::select_for_biome(biome.registry_id).id(),
+            ));
         }
         self.mob_entity
             .with_brain_tick(self, nautilus_ai::init_memories);
@@ -616,14 +618,6 @@ impl Mob for NautilusEntity {
     }
 
     /// Vanilla `ZombieNautilus.finalizeSpawn`: the variant follows the biome.
-    fn finalize_spawn_in_biome(&self, biome: &'static pumpkin_data::chunk::Biome) {
-        if self.zombie {
-            self.set_variant_id(i32::from(
-                ZombieNautilusVariant::select_for_biome(biome.registry_id).id(),
-            ));
-        }
-    }
-
     fn mob_init_data_tracker(&self) {
         if self.zombie {
             self.set_variant_id(self.variant.load(Ordering::Relaxed));

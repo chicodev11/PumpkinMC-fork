@@ -264,12 +264,6 @@ impl Mob for FrogEntity {
         self.finalize_spawn_super(group_data)
     }
 
-    fn finalize_spawn_in_biome(&self, biome: &'static pumpkin_data::chunk::Biome) {
-        self.select_variant_for_biome(biome.registry_id);
-        self.mob_entity
-            .with_brain(self, |brain| ai::init_memories(brain, self));
-    }
-
     fn mob_get_component(
         &self,
         component: pumpkin_data::data_component::DataComponent,

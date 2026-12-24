@@ -576,6 +576,11 @@ impl Mob for CreakingEntity {
         (!self.is_active()).then_some(pumpkin_data::sound::Sound::EntityCreakingAmbient)
     }
 
+    /// Vanilla `Creaking.push`: nothing moves it while frozen.
+    fn accepts_push(&self) -> bool {
+        self.can_move()
+    }
+
     fn mob_is_pushable(&self) -> bool {
         self.mob_entity.living_entity.is_pushable() && self.can_move()
     }

@@ -1,3 +1,4 @@
+use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::tracked_data;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering::Relaxed};
 
@@ -179,7 +180,25 @@ pub trait AgeableMob: Mob {
         }
     }
 
-    fn age_boundary_reached(&self) {}
+    fn age_boundary_reached(&self) {
+        self.leave_boat_without_space();
+    }
+
+    /// Vanilla `AgeableMob.ageBoundaryReached`: a grown baby leaves a boat too small for it.
+    /// Overrides call this where vanilla's call `super`.
+    fn leave_boat_without_space(&self) {
+        let entity = self.get_entity();
+        if !self.is_baby()
+            && let Some(vehicle) = entity.get_vehicle()
+            && vehicle
+                .get_entity()
+                .entity_type
+                .has_tag(&tag::EntityType::C_BOATS)
+            && entity.width() >= vehicle.get_entity().width()
+        {
+            entity.stop_riding();
+        }
+    }
 
     fn default_should_spawn_baby(&self) -> bool {
         true

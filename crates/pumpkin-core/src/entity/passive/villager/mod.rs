@@ -1087,6 +1087,7 @@ impl AgeableMob for VillagerEntity {
     }
 
     fn age_boundary_reached(&self) {
+        self.leave_boat_without_space();
         self.mob_entity.request_refresh_brain();
     }
 }
@@ -1118,10 +1119,6 @@ impl Mob for VillagerEntity {
 
     fn can_be_leashed(&self) -> bool {
         false
-    }
-
-    fn finalize_spawn_in_biome(&self, biome: &'static pumpkin_data::chunk::Biome) {
-        self.finalize_villager_type_in_biome(biome);
     }
 
     fn finalize_spawn(

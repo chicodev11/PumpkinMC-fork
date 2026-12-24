@@ -527,7 +527,7 @@ impl CreakingHeartBlockEntity {
             if let Some((damage_type, source, cause)) = killed {
                 c.creaking_death_effects(damage_type, source, cause);
                 c.set_tearing_down();
-                c.get_mob_entity().living_entity.health.store(0.0);
+                c.get_mob_entity().living_entity.set_health(0.0);
             } else {
                 c.tear_down();
             }
