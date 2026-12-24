@@ -1,7 +1,6 @@
 //! Vanilla `PlayerSpawnFinder` (where a player without a respawn point appears) and
 //! `MinecraftServer.setInitialSpawn` (where a new world puts its spawn).
 
-use pumpkin_data::BlockDirection;
 use pumpkin_util::GameMode;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
@@ -193,9 +192,7 @@ pub fn level_respawn_pos(world: &World, x: i32, z: i32) -> Option<BlockPos> {
         if world.get_fluid(&pos).id != pumpkin_data::fluid::Fluid::EMPTY.id {
             return None;
         }
-        let state = world.get_block_state(&pos);
-        // Vanilla `Block.isFaceFull(collisionShape, UP)`.
-        if state.is_side_solid(BlockDirection::Up) {
+        if world.is_collision_top_full(&pos) {
             return Some(pos.up());
         }
         y -= 1;

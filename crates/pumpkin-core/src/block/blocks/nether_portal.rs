@@ -1,5 +1,5 @@
 use crate::entity::mob::spawn::{EntitySpawnReason, finalize_spawn};
-use crate::world::natural_spawner::is_valid_spawn_floor;
+use crate::world::natural_spawner::is_valid_spawn_floor_at;
 use std::sync::{Arc, atomic::Ordering};
 
 use pumpkin_data::{
@@ -81,10 +81,7 @@ impl BlockBehaviour for NetherPortalBlock {
             bottom_pos = bottom_pos.down();
         }
 
-        if is_valid_spawn_floor(
-            args.world.get_block_state(&bottom_pos),
-            &EntityType::ZOMBIFIED_PIGLIN,
-        ) {
+        if is_valid_spawn_floor_at(args.world, &bottom_pos, &EntityType::ZOMBIFIED_PIGLIN) {
             let spawn_pos = Vector3::new(
                 bottom_pos.0.x as f64 + 0.5,
                 (bottom_pos.0.y + 1) as f64,

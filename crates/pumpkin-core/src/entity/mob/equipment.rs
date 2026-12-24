@@ -26,6 +26,7 @@ use pumpkin_data::data_component_impl::{
     AttributeModifiersImpl, CustomNameImpl, EnchantmentsImpl, EquipmentSlot, EquipmentType,
     EquippableImpl, IDSet, Operation,
 };
+use pumpkin_data::dimension::Dimension;
 use pumpkin_data::enchantment_provider::EnchantmentProvider;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::game_event::GameEvent;
@@ -34,6 +35,7 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::SoundCategory;
 use pumpkin_data::tag::{Tag, Taggable};
 use pumpkin_util::difficulty::Difficulty;
+use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 use rand::RngExt;
 
@@ -376,19 +378,35 @@ impl RegionalDifficulty {
     pub fn at(world: &Arc<crate::world::World>, pos: Vector3<f64>) -> Self {
         let level_info = world.level_info.load();
         let difficulty = level_info.difficulty;
-        let time_of_day = world.level_time.try_lock().map_or(0, |t| t.time_of_day);
-        let inhabited_time = {
+        // Vanilla `getOverworldClockTime`: the End's own clock does not count.
+        let time_of_day = if world.dimension == Dimension::THE_END {
+            world.server.upgrade().map_or_else(
+                || world.get_time_of_day(),
+                |server| {
+                    server
+                        .get_world_from_dimension(&Dimension::OVERWORLD)
+                        .get_time_of_day()
+                },
+            )
+        } else {
+            world.get_time_of_day()
+        };
+        let inhabited = {
             let chunk_x = (pos.x / 16.0).floor() as i32;
             let chunk_z = (pos.z / 16.0).floor() as i32;
             world
                 .level
                 .loaded_chunks
                 .get(&pumpkin_util::math::vector2::Vector2::new(chunk_x, chunk_z))
-                .map_or(0, |c| {
-                    c.inhabited_time.load(std::sync::atomic::Ordering::Relaxed)
-                })
+                .map(|c| c.inhabited_time.load(std::sync::atomic::Ordering::Relaxed))
         };
-        let moon_brightness = moon_brightness(time_of_day);
+        // Vanilla `getCurrentDifficultyAt`: an unloaded chunk has neither.
+        let (inhabited_time, moon_brightness) = inhabited.map_or((0, 0.0), |time| {
+            (
+                time,
+                world.get_moon_brightness(&BlockPos::floored(pos.x, pos.y, pos.z)),
+            )
+        });
 
         Self::calculate(difficulty, time_of_day, inhabited_time, moon_brightness)
     }
@@ -457,14 +475,6 @@ impl RegionalDifficulty {
     pub fn should_happen(&self, base_chance: f32) -> bool {
         rand::random::<f32>() < base_chance * self.special_multiplier
     }
-}
-
-/// Moon brightness factor for the given time of day (0.0 to 1.0).
-/// Full moon at phase 0, new moon at phase 4.
-#[must_use]
-fn moon_brightness(time_of_day: i64) -> f32 {
-    let phase = (time_of_day / 24000 % 8) as i32;
-    (phase - 4).abs() as f32 / 4.0
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -1150,30 +1160,6 @@ impl pumpkin_inventory::Inventory for EquipmentSlotContainer {
 #[cfg(test)]
 mod tests {
     use super::moon_brightness;
-
-    #[test]
-    fn moon_brightness_matches_the_vanilla_phase_table() {
-        let expected = [1.0, 0.75, 0.5, 0.25, 0.0, 0.25, 0.5, 0.75];
-        for (phase, want) in expected.into_iter().enumerate() {
-            let time_of_day = phase as i64 * 24000;
-            assert!(
-                (moon_brightness(time_of_day) - want).abs() < f32::EPSILON,
-                "phase {phase}: got {}, want {want}",
-                moon_brightness(time_of_day)
-            );
-        }
-    }
-
-    #[test]
-    fn moon_brightness_wraps_every_eight_days() {
-        for phase in 0..8i64 {
-            assert!(
-                (moon_brightness(phase * 24000) - moon_brightness((phase + 8) * 24000)).abs()
-                    < f32::EPSILON,
-                "phase {phase} does not wrap"
-            );
-        }
-    }
 
     #[test]
     fn mob_spawn_equipment_enchantment_provider_applies_enchantments() {

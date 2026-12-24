@@ -1219,10 +1219,10 @@ pub fn is_spawn_position_ok(
             if !within_bounds {
                 return false;
             }
-            let down = world.get_block_state(&block_pos.down());
             let up = world.get_block_state(&block_pos.up());
             let cur = world.get_block_state(block_pos);
-            let is_valid_spawn_below = is_valid_spawn_floor(down, entity_type);
+            let is_valid_spawn_below =
+                is_valid_spawn_floor_at(world, &block_pos.down(), entity_type);
 
             if is_valid_spawn_below {
                 is_valid_empty_spawn_block(world, cur, entity_type)
@@ -1309,10 +1309,31 @@ pub(crate) fn is_valid_spawn_floor(
     state: &'static BlockState,
     entity_type: &'static EntityType,
 ) -> bool {
+    spawn_floor_allows(state, entity_type, || {
+        state.is_side_solid(BlockDirection::Up)
+    })
+}
+
+/// Vanilla `BlockState.isValidSpawn` at a position: the support of open shulker boxes and
+/// moving pistons depends on their block entity.
+#[must_use]
+pub(crate) fn is_valid_spawn_floor_at(
+    world: &World,
+    pos: &BlockPos,
+    entity_type: &'static EntityType,
+) -> bool {
+    spawn_floor_allows(world.get_block_state(pos), entity_type, || {
+        world.is_face_sturdy(pos, BlockDirection::Up)
+    })
+}
+
+fn spawn_floor_allows(
+    state: &'static BlockState,
+    entity_type: &'static EntityType,
+    top_is_sturdy: impl FnOnce() -> bool,
+) -> bool {
     match Block::from_state_id(state.id).spawn_floor_predicate() {
-        SpawnFloorPredicate::Default => {
-            state.is_side_solid(BlockDirection::Up) && state.luminance < 14
-        }
+        SpawnFloorPredicate::Default => state.luminance < 14 && top_is_sturdy(),
         SpawnFloorPredicate::Never => false,
         SpawnFloorPredicate::Always => true,
         SpawnFloorPredicate::OcelotOrParrot => {

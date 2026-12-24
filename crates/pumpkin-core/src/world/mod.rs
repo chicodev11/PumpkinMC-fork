@@ -7107,6 +7107,15 @@ impl World {
         if let Some(mob) = entity.get_mob() {
             mob.get_mob_entity().finish_removal(mob);
         }
+        if entity.get_player().is_none() {
+            let mut scoreboard = self
+                .scoreboard
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !scoreboard.is_empty() {
+                scoreboard.entity_removed(self, &entity.get_scoreboard_name());
+            }
+        }
         if let Some(registered) = &registered {
             self.fire_entity_remove_from_world(registered);
         }
@@ -10456,6 +10465,30 @@ impl World {
         )
     }
 
+    /// Vanilla `Block.isFaceFull(state.getCollisionShape(level, pos), UP)`, with the shapes that
+    /// open shulker boxes and moving pistons take from their block entity.
+    pub(crate) fn is_collision_top_full(&self, position: &BlockPos) -> bool {
+        let state = self.get_block_state(position);
+        let block = Block::from_state_id(state.id);
+        let shapes = if block == &Block::MOVING_PISTON {
+            self.get_block_entity(position)
+                .and_then(|block_entity| {
+                    block_entity
+                        .as_any()
+                        .downcast_ref::<crate::block::entities::piston::PistonBlockEntity>()
+                        .map(crate::block::entities::piston::PistonBlockEntity::collision_shapes)
+                })
+                .unwrap_or_default()
+        } else if block.has_tag(&tag::Block::MINECRAFT_SHULKER_BOXES)
+            && let Some(shape) = self.shulker_box_shape(position)
+        {
+            vec![shape]
+        } else {
+            return state.is_side_solid(BlockDirection::Up);
+        };
+        top_slice_is_full(&shapes, position)
+    }
+
     /// `isFaceSturdy` with `SupportType.CENTER` at a position (moving pistons included).
     #[must_use]
     pub fn is_face_sturdy_center(&self, position: &BlockPos, direction: BlockDirection) -> bool {
@@ -10503,6 +10536,39 @@ impl World {
             .downcast_ref::<crate::block::entities::piston::PistonBlockEntity>()?;
         (piston.current_progress.load() >= 1.0).then_some(piston.pushed_block_state)
     }
+}
+
+/// Whether the world-space `shapes`, cut just below the top of the block at `position`, are
+/// exactly the block's full square. A shape reaching past the square is not full either.
+fn top_slice_is_full(shapes: &[BoundingBox], position: &BlockPos) -> bool {
+    const EPSILON: f64 = 1.0e-7;
+    let (x, y, z) = (
+        f64::from(position.0.x),
+        f64::from(position.0.y),
+        f64::from(position.0.z),
+    );
+    let cut = y + 1.0 - EPSILON;
+    let mut slice = shapes
+        .iter()
+        .filter(|shape| shape.min.y <= cut && shape.max.y >= cut);
+    let near = |a: f64, b: f64| (a - b).abs() <= EPSILON;
+    let inside = |shape: &BoundingBox| {
+        shape.min.x >= x - EPSILON
+            && shape.max.x <= x + 1.0 + EPSILON
+            && shape.min.z >= z - EPSILON
+            && shape.max.z <= z + 1.0 + EPSILON
+    };
+    let covers = |shape: &BoundingBox| {
+        near(shape.min.x, x)
+            && near(shape.max.x, x + 1.0)
+            && near(shape.min.z, z)
+            && near(shape.max.z, z + 1.0)
+    };
+    let mut full = false;
+    slice.all(|shape| {
+        full |= covers(shape);
+        inside(shape)
+    }) && full
 }
 
 fn bedrock_block_breaking_rate(speed: f32) -> i32 {

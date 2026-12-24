@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
@@ -1279,6 +1280,7 @@ impl Mob for SulfurCubeEntity {
                     _ => (original, false),
                 };
                 let equipped = self.equip_item(&swallow);
+                player.interaction_swing.store(SwingSource::ServerOnly);
                 if equipped && !keep_original {
                     item_stack.decrement_unless_creative(player.gamemode.load(), 1);
                     self.get_entity()
@@ -1301,6 +1303,7 @@ impl Mob for SulfurCubeEntity {
             return false;
         }
 
+        player.interaction_swing.store(SwingSource::ServerOnly);
         self.prime_time(false);
         let sound_pos = self.get_entity().block_pos.load();
         if item.id == Item::FLINT_AND_STEEL.id {

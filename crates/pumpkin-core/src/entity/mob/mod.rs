@@ -28,7 +28,7 @@ use crate::world::World;
 use crate::world::brightness::DAYLIGHT_BRIGHTNESS;
 use crate::world::entity_islands::{self, AuditedReach};
 use crate::world::game_event::notified_area;
-use crate::world::natural_spawner::is_valid_spawn_floor;
+use crate::world::natural_spawner::is_valid_spawn_floor_at;
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::attributes::Attributes;
 use pumpkin_data::damage::DamageType;
@@ -1105,7 +1105,7 @@ impl MobEntity {
         pos: &BlockPos,
         reason: spawn::EntitySpawnReason,
     ) -> bool {
-        reason.is_spawner() || is_valid_spawn_floor(world.get_block_state(&pos.down()), entity_type)
+        reason.is_spawner() || is_valid_spawn_floor_at(world, &pos.down(), entity_type)
     }
 
     pub fn check_monster_spawn_rules(

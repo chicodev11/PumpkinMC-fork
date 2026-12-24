@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 
@@ -495,6 +496,9 @@ impl Mob for ZombieVillagerEntity {
                         Self::VILLAGER_CONVERSION_WAIT_MIN..=Self::VILLAGER_CONVERSION_WAIT_MAX,
                     ),
                 );
+                player.interaction_swing.store(SwingSource::ServerOnly);
+            } else {
+                player.interaction_swing.store(SwingSource::None);
             }
             return true;
         }
