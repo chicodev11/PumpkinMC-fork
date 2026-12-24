@@ -13,6 +13,7 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_nbt::compound::NbtCompound;
+use pumpkin_protocol::java::client::play::CEntityPositionSync;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -229,7 +230,25 @@ impl HappyGhastEntity {
     }
 
     pub fn set_server_still_timeout(&self, timeout: i32) {
-        self.server_still_timeout.store(timeout, Ordering::Relaxed);
+        let old = self.server_still_timeout.swap(timeout, Ordering::Relaxed);
+        if old <= 0 && timeout > 0 {
+            // Players about to stand on it need its exact position.
+            let entity = self.get_entity();
+            let pos = entity.pos.load();
+            entity.last_sent_pos.store(pos);
+            entity.world.load().broadcast_to_chunk(
+                entity.chunk_pos.load(),
+                &CEntityPositionSync::new(
+                    entity.entity_id.into(),
+                    pos,
+                    entity.velocity.load(),
+                    entity.yaw.load(),
+                    entity.pitch.load(),
+                    entity.head_yaw.load(),
+                    entity.on_ground.load(Ordering::Relaxed),
+                ),
+            );
+        }
         self.sync_stay_still_flag();
     }
 
@@ -500,9 +519,51 @@ impl Animal for HappyGhastEntity {
             .item
             .has_tag(&tag::Item::MINECRAFT_HAPPY_GHAST_FOOD)
     }
+
+    fn can_fall_in_love(&self) -> bool {
+        false
+    }
 }
 
 impl Mob for HappyGhastEntity {
+    fn on_climbable(&self) -> bool {
+        false
+    }
+
+    fn should_check_fall_damage(&self) -> bool {
+        false
+    }
+
+    /// Ghastlings never drown.
+    fn can_breathe_underwater(&self) -> bool {
+        self.is_baby()
+            || self
+                .get_entity()
+                .entity_type
+                .has_tag(&tag::EntityType::MINECRAFT_CAN_BREATHE_UNDER_WATER)
+    }
+
+    /// Vanilla `HappyGhast.canBeCollidedWith`: solid while it holds still.
+    fn mob_can_be_collided_with(&self, other: &dyn EntityBase) -> bool {
+        let entity = self.get_entity();
+        !self.is_baby()
+            && entity.is_alive()
+            && ((entity.has_passengers()
+                && other.get_entity().entity_type == &EntityType::HAPPY_GHAST)
+                || self.is_on_still_timeout())
+    }
+
+    fn on_elastic_leash_pull(&self) {
+        self.mob_entity
+            .move_control
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_wait();
+    }
+
+    fn on_holding_quad_leash(&self) {
+        self.leash_holder_time.store(5, Ordering::Relaxed);
+    }
     /// Vanilla `HappyGhast.getAmbientSoundInterval`: six times `Animal`'s while ridden.
     fn get_ambient_sound_interval(&self) -> i32 {
         let interval = crate::entity::passive::animal::AMBIENT_SOUND_INTERVAL;
@@ -682,7 +743,7 @@ impl Mob for HappyGhastEntity {
         if leash_time > 0 {
             self.leash_holder_time.fetch_sub(1, Ordering::Relaxed);
         }
-        self.set_leash_holder(leash_time > 0);
+        self.set_leash_holder(leash_time > 1);
 
         let still_timeout = self.server_still_timeout.load(Ordering::Relaxed);
         let entity = self.get_entity();
@@ -779,6 +840,10 @@ impl crate::entity::custom_sound::CustomSound for HappyGhastEntity {
         } else {
             pumpkin_data::sound::Sound::EntityHappyGhastHurt
         })
+    }
+
+    fn voice_pitch(&self) -> f32 {
+        1.0
     }
 
     /// Vanilla `HappyGhast.getSoundVolume`: 1 for ghastlings, 4 for grown ones.

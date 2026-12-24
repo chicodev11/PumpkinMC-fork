@@ -17,7 +17,7 @@ use crate::entity::{
         restrict_sun::RestrictSunGoal, revenge::RevengeGoal, wander_around::WanderAroundGoal,
     },
     ai::target_match::TargetMatch,
-    mob::{Mob, MobEntity, equipment::RegionalDifficulty},
+    mob::{Mob, MobEntity, equipment::RegionalDifficulty, spawn::SpawnGroupData},
 };
 use crate::world::World;
 
@@ -107,6 +107,18 @@ impl SkeletonEntityBase {
 
         mob_arc
     }
+}
+
+/// The part of vanilla `AbstractSkeleton.finalizeSpawn` the equipment registry does not cover.
+pub fn finalize_skeleton_spawn<M: Mob + ?Sized>(
+    mob: &M,
+    world: &Arc<World>,
+    group_data: Option<SpawnGroupData>,
+) -> Option<SpawnGroupData> {
+    let group_data = mob.default_finalize_spawn(world, group_data);
+    // A helmet rolled later by the registry replaces the pumpkin.
+    super::zombie::roll_halloween_head(mob.get_mob_entity());
+    group_data
 }
 
 pub fn wants_to_pick_up<M: Mob + ?Sized>(mob: &M, stack: &ItemStack) -> bool {

@@ -55,6 +55,14 @@ pub fn illager_considers_ally(illager: &dyn EntityBase, other: &dyn EntityBase) 
             && other.get_team_name().is_none())
 }
 
+/// Vanilla `AbstractIllager.canAttack`: baby villagers are spared.
+#[must_use]
+pub fn illager_can_attack<M: Mob + ?Sized>(illager: &M, target: &dyn EntityBase) -> bool {
+    let is_baby_villager = TargetMatch::VILLAGER_LIKE.matches(target.get_entity().entity_type)
+        && target.get_mob().is_some_and(Mob::is_baby_mob);
+    !is_baby_villager && illager.can_attack_base(target)
+}
+
 /// Vanilla `HurtByTargetGoal(this, Raider.class).setAlertOthers()`.
 #[must_use]
 pub fn revenge_goal() -> Box<RevengeGoal> {

@@ -275,31 +275,7 @@ impl ZombieEntityBase {
             }
         }
 
-        if self
-            .mob_entity
-            .living_entity
-            .entity_equipment
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .get(&EquipmentSlot::HEAD)
-            .is_empty()
-            && is_halloween()
-            && rng.random::<f32>() < HALLOWEEN_HEAD_CHANCE
-        {
-            let head = if rng.random::<f32>() < JACK_O_LANTERN_CHANCE {
-                &Item::JACK_O_LANTERN
-            } else {
-                &Item::CARVED_PUMPKIN
-            };
-            self.mob_entity
-                .set_item_slot(&EquipmentSlot::HEAD, ItemStack::new(1, head));
-            self.mob_entity
-                .living_entity
-                .equipment_drop_chances
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .insert(EquipmentSlot::HEAD, 0.0);
-        }
+        roll_halloween_head(&self.mob_entity);
 
         self.handle_attributes(mob, difficulty_modifier, reason);
         group_data
@@ -722,6 +698,31 @@ fn convert_villager_to_zombie_villager(
             }
         },
     )
+}
+
+/// On Halloween a zombie or skeleton without a helmet may wear a pumpkin it never drops.
+pub(crate) fn roll_halloween_head(mob_entity: &MobEntity) {
+    let living = &mob_entity.living_entity;
+    let bare_head = living
+        .entity_equipment
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(&EquipmentSlot::HEAD)
+        .is_empty();
+    if !bare_head || !is_halloween() || rand::random::<f32>() >= HALLOWEEN_HEAD_CHANCE {
+        return;
+    }
+    let head = if rand::random::<f32>() < JACK_O_LANTERN_CHANCE {
+        &Item::JACK_O_LANTERN
+    } else {
+        &Item::CARVED_PUMPKIN
+    };
+    mob_entity.set_item_slot(&EquipmentSlot::HEAD, ItemStack::new(1, head));
+    living
+        .equipment_drop_chances
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(EquipmentSlot::HEAD, 0.0);
 }
 
 /// The server's local date is October 31st.

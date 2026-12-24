@@ -362,7 +362,7 @@ impl Mob for SheepEntity {
         let sheared = nbt.get_bool("Sheared").unwrap_or(false);
         let color = nbt.get_byte("Color").unwrap_or(0) as u8;
         let byte = (color & 0x0F) | if sheared { SHEARED_BIT } else { 0 };
-        self.color_and_sheared.store(byte, Ordering::Relaxed);
+        self.set_packed_and_sync(byte);
     }
 
     fn get_mob_entity(&self) -> &MobEntity {

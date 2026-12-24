@@ -1,4 +1,3 @@
-use crossbeam::atomic::AtomicCell;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, AtomicI32, Ordering},
@@ -34,7 +33,11 @@ use crate::entity::{
         equipment::equip_on_target,
         spawn::{EntitySpawnReason, SpawnGroupData},
     },
-    passive::{animal::Animal, nautilus_ai},
+    passive::{
+        animal::Animal,
+        nautilus_ai,
+        tamable::{TamableAnimal, TamableData},
+    },
     player::Player,
 };
 use crate::world::World;
@@ -44,12 +47,13 @@ const LARGE_RESTRICTION_RADIUS: i32 = 32;
 const RESTRICTION_RADIUS_BUFFER: i32 = 8;
 const NAUTILUS_WATER_RESISTANCE: f64 = 0.9;
 const IN_WATER_SPEED_MODIFIER: f32 = 0.011;
+const NAUTILUS_TOTAL_AIR_SUPPLY: i32 = 300;
+const DRY_OUT_DAMAGE: f32 = 2.0;
 
 pub struct NautilusEntity {
     pub mob_entity: MobEntity,
     pub ageable_data: crate::entity::ageable::AgeableData,
-    pub is_tame: AtomicBool,
-    pub owner: AtomicCell<Option<Uuid>>,
+    pub tamable_data: TamableData,
     pub is_dashing: AtomicBool,
     pub dash_cooldown: AtomicI32,
     pub inventory: Mutex<Vec<ItemStack>>,
@@ -89,8 +93,7 @@ impl NautilusEntity {
         let nautilus = Self {
             mob_entity,
             ageable_data: crate::entity::ageable::AgeableData::default(),
-            is_tame: AtomicBool::new(false),
-            owner: AtomicCell::new(None),
+            tamable_data: TamableData::default(),
             is_dashing: AtomicBool::new(false),
             dash_cooldown: AtomicI32::new(0),
             inventory: Mutex::new(vec![ItemStack::new(0, &pumpkin_data::item::Item::AIR); 9]),
@@ -116,15 +119,6 @@ impl NautilusEntity {
             .set_synced_data(pumpkin_data::tracked_data::nautilus::DASH, dashing);
     }
 
-    pub fn is_tame(&self) -> bool {
-        self.is_tame.load(Ordering::Relaxed)
-    }
-
-    pub fn set_tame(&self, tame: bool, owner: Option<Uuid>) {
-        self.is_tame.store(tame, Ordering::Relaxed);
-        self.owner.store(owner);
-    }
-
     #[must_use]
     pub const fn is_zombie(&self) -> bool {
         self.zombie
@@ -136,6 +130,14 @@ impl NautilusEntity {
             .ok()
             .and_then(ZombieNautilusVariant::from_id)
             .unwrap_or_default()
+    }
+
+    #[must_use]
+    pub fn variant_name(&self) -> String {
+        let id = self.variant.load(Ordering::Relaxed) as u32;
+        self.resolve_dynamic_entry_id("minecraft:zombie_nautilus_variant", id, |_| {
+            format!("minecraft:{}", self.get_variant().to_name())
+        })
     }
 
     pub fn set_variant_id(&self, raw_id: i32) {
@@ -298,6 +300,27 @@ impl Animal for NautilusEntity {
             item_stack.item.has_tag(&tag::Item::MINECRAFT_NAUTILUS_FOOD)
         }
     }
+
+    /// Vanilla `Nautilus.getBreedOffspring`: the baby belongs to this parent's owner.
+    fn get_breed_offspring(&self, _partner: &dyn EntityBase) -> Arc<dyn EntityBase> {
+        let entity = self.get_entity();
+        let baby = Self::new(Entity::new(
+            entity.world.load_full(),
+            entity.pos.load(),
+            entity.entity_type,
+        ));
+        if self.is_tame() {
+            baby.set_owner(self.get_owner());
+            baby.set_tame(true);
+        }
+        baby
+    }
+}
+
+impl TamableAnimal for NautilusEntity {
+    fn get_tamable_data(&self) -> &TamableData {
+        &self.tamable_data
+    }
 }
 
 impl CustomSound for NautilusEntity {
@@ -389,12 +412,34 @@ impl Mob for NautilusEntity {
             || self.mob_entity.can_pick_up_loot()
     }
 
-    fn is_tamed(&self) -> bool {
-        self.is_tame()
+    fn as_tamable(&self) -> Option<&dyn TamableAnimal> {
+        Some(self)
     }
 
-    fn get_owner_uuid(&self) -> Option<Uuid> {
-        self.owner.load()
+    /// Vanilla `AbstractNautilus.requiresCustomPersistence`.
+    fn requires_custom_persistence(&self) -> bool {
+        let entity = self.get_entity();
+        entity.has_vehicle() || entity.is_leashed() || self.is_tame()
+    }
+
+    /// Vanilla `Nautilus.handleAirSupply`: it dries out on land. The zombie one breathes like
+    /// any other mob.
+    fn base_tick(&self) {
+        let living = &self.mob_entity.living_entity;
+        let entity = &living.entity;
+        if self.zombie || self.mob_entity.is_no_ai() {
+            living.tick_air_supply(self);
+            return;
+        }
+        crate::entity::passive::water_animal::handle_air_supply(
+            self,
+            entity.air_supply.load(Ordering::Relaxed),
+            self,
+            entity.is_in_water(),
+            NAUTILUS_TOTAL_AIR_SUPPLY,
+            DRY_OUT_DAMAGE,
+            pumpkin_data::damage::DamageType::DRY_OUT,
+        );
     }
 
     fn mob_controlling_passenger(&self) -> Option<Arc<dyn EntityBase>> {
@@ -444,10 +489,20 @@ impl Mob for NautilusEntity {
         match component {
             DataComponent::ZombieNautilusVariant if self.zombie => {
                 Some(Box::new(ZombieNautilusVariantImpl {
-                    value: format!("minecraft:{}", self.get_variant().to_name()).into(),
+                    value: self.variant_name().into(),
                 }))
             }
             _ => None,
+        }
+    }
+
+    fn mob_apply_implicit_component(
+        &self,
+        component: pumpkin_data::data_component::DataComponent,
+        value: &str,
+    ) {
+        if component == pumpkin_data::data_component::DataComponent::ZombieNautilusVariant {
+            self.mob_set_variant_name(value);
         }
     }
 
@@ -464,17 +519,7 @@ impl Mob for NautilusEntity {
 
     fn mob_write_nbt(&self, nbt: &mut NbtCompound) {
         if self.zombie {
-            let id = self.variant.load(Ordering::Relaxed) as u32;
-            let name =
-                self.resolve_dynamic_entry_id("minecraft:zombie_nautilus_variant", id, |_| {
-                    format!("minecraft:{}", self.get_variant().to_name())
-                });
-            nbt.put_string("variant", name);
-        }
-        nbt.put_bool("IsTame", self.is_tame.load(Ordering::Relaxed));
-        nbt.put_int("DashCooldown", self.dash_cooldown.load(Ordering::Relaxed));
-        if let Some(owner) = self.owner.load() {
-            nbt.put_uuid("Owner", owner);
+            nbt.put_string("variant", self.variant_name());
         }
     }
 
@@ -486,15 +531,6 @@ impl Mob for NautilusEntity {
         }
         self.mob_entity
             .read_legacy_saddle(nbt.get_bool("Saddled") == Some(true));
-        if let Some(is_tame) = nbt.get_bool("IsTame") {
-            self.is_tame.store(is_tame, Ordering::Relaxed);
-        }
-        if let Some(dash) = nbt.get_int("DashCooldown") {
-            self.dash_cooldown.store(dash, Ordering::Relaxed);
-        }
-        if let Some(owner) = nbt.get_uuid("Owner") {
-            self.owner.store(Some(owner));
-        }
     }
 
     fn get_mob_entity(&self) -> &MobEntity {
@@ -619,9 +655,22 @@ impl Mob for NautilusEntity {
         );
     }
 
+    /// Vanilla `AbstractNautilus.interact`: any interaction keeps it from despawning.
+    fn mob_interact_with_hand(
+        &self,
+        _player: &Arc<Player>,
+        _item_stack: &mut ItemStack,
+        _hand: pumpkin_util::Hand,
+    ) -> Option<bool> {
+        self.mob_entity
+            .persistence_required
+            .store(true, Ordering::Relaxed);
+        None
+    }
+
     fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
         interact_abstract_nautilus(self, player, item_stack, self.is_tame(), |owner| {
-            self.set_tame(true, Some(owner));
+            self.tame(owner);
         })
     }
 
@@ -781,12 +830,14 @@ pub(super) fn interact_abstract_nautilus<M: Animal>(
 
     if is_tame && !player.get_entity().is_sneaking() && !mob.is_food(item_stack) {
         let world = player.world();
-        if let Some(vehicle) = world.get_entity_by_id(entity.entity_id)
+        // Vanilla `canAddPassenger`: one rider only.
+        if !entity.has_passengers()
+            && let Some(vehicle) = world.get_entity_by_id(entity.entity_id)
             && let Some(passenger) = world.get_player_by_id(player.entity_id())
         {
             entity.add_passenger(vehicle, passenger as Arc<dyn EntityBase>);
-            return true;
         }
+        return true;
     }
 
     mob.animal_interact(player, item_stack)

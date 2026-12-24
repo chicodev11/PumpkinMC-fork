@@ -12,7 +12,6 @@ use pumpkin_data::entity::{EntityStatus, EntityType};
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::particle::Particle;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::tag;
 use pumpkin_data::tracked_data;
@@ -33,6 +32,7 @@ use pumpkin_util::math::vector3::Vector3;
 use rand::RngExt;
 use uuid::Uuid;
 
+use crate::entity::EntityBase;
 use crate::entity::ageable::AgeableMob;
 use crate::entity::ai::goal::{
     breed::BreedGoal, escape_danger::EscapeDangerGoal, follow_parent::FollowParentGoal,
@@ -50,7 +50,6 @@ use crate::entity::mob::spawn::{EntitySpawnReason, SpawnGroupData};
 use crate::entity::passive::animal::Animal;
 use crate::entity::player::Player;
 use crate::entity::r#type::from_type;
-use crate::entity::{Entity, EntityBase};
 use crate::world::World;
 
 pub const FLAG_TAME: i8 = 2;
@@ -483,7 +482,6 @@ pub trait AbstractHorse: Animal + AgeableMob {
             item_used = true;
         }
         if self.is_baby() && age_up > 0 && !self.is_age_locked() {
-            spawn_age_up_particle(self.get_entity(), &mut self.get_random());
             self.age_up(age_up, false);
             item_used = true;
         }
@@ -1126,24 +1124,6 @@ pub fn start_riding<H: AbstractHorse + ?Sized>(horse: &H, player: &Arc<Player>) 
 fn is_holding(player: &Player, item: &Item) -> bool {
     let inventory = player.inventory();
     inventory.held_item().item == item || inventory.off_hand_item().item == item
-}
-
-pub fn spawn_age_up_particle(entity: &Entity, rng: &mut impl rand::Rng) {
-    let width = f64::from(entity.width());
-    let height = f64::from(entity.height());
-    let pos = entity.pos.load()
-        + Vector3::new(
-            (rng.random::<f64>() * 2.0 - 1.0) * width,
-            rng.random::<f64>() * height + 0.5,
-            (rng.random::<f64>() * 2.0 - 1.0) * width,
-        );
-    entity.world.load().spawn_particle(
-        pos,
-        Vector3::new(0.0, 0.0, 0.0),
-        0.0,
-        1,
-        Particle::HappyVillager,
-    );
 }
 
 /// Step sound for every horse that doesn't pick its own.

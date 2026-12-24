@@ -3,7 +3,7 @@ use std::sync::Arc;
 use pumpkin_data::dye_color::DyeColor;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::particle::Particle;
+
 use pumpkin_data::tag;
 use pumpkin_inventory::Inventory;
 use pumpkin_inventory::crafting::crafting_inventory::CraftingInventory;
@@ -14,7 +14,7 @@ use crate::entity::{EntityBase, mob::Mob, player::Player, r#type::from_type};
 use crate::world::World;
 
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
-use pumpkin_util::math::vector3::Vector3;
+
 use rand::RngExt;
 
 /// Vanilla `Animal.getAmbientSoundInterval`.
@@ -133,14 +133,6 @@ pub trait Animal: Mob {
                     true,
                 );
 
-                let entity = &mob_entity.living_entity.entity;
-                entity.world.load().spawn_particle(
-                    entity.pos.load() + Vector3::new(0.0, f64::from(entity.height()), 0.0),
-                    Vector3::new(0.5, 0.5, 0.5),
-                    1.0,
-                    7,
-                    Particle::HappyVillager,
-                );
                 self.play_eating_sound();
                 return true;
             }

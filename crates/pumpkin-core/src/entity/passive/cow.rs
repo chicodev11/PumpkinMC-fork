@@ -272,13 +272,12 @@ impl Mob for CowEntity {
                 })
             && let Ok(variant_id) = u8::try_from(id)
         {
-            self.variant.store(variant_id, Ordering::Relaxed);
+            self.set_variant_id(variant_id);
         }
         if let Some(sound_str) = nbt.get_string("sound_variant")
             && let Some(sound_variant) = CowSoundVariant::from_name(sound_str)
         {
-            self.sound_variant
-                .store(sound_variant as u8, Ordering::Relaxed);
+            self.set_sound_variant(sound_variant);
         }
     }
 

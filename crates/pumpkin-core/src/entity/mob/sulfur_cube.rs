@@ -1,7 +1,6 @@
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
-use pumpkin_data::BlockState;
 use pumpkin_data::attributes::Attributes;
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::data_component::DataComponent;
@@ -21,6 +20,7 @@ use pumpkin_data::sulfur_cube_archetype::{
 use pumpkin_data::tag::Taggable;
 use pumpkin_data::tracked_data;
 use pumpkin_data::translation;
+use pumpkin_data::{BlockDirection, BlockState};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::boundingbox::EntityDimensions;
 use pumpkin_util::math::position::BlockPos;
@@ -57,6 +57,7 @@ use crate::item::items::ignite::{fire_charge::FireChargeItem, flint_and_steel::F
 use crate::plugin::api::events::player::player_shear_entity::PlayerShearEntityEvent;
 use crate::world::ExplosionInteraction;
 use crate::world::World;
+use crate::world::explosion::ExplosionOptions;
 use crate::world::loot::{LootContextParameters, test_enchantment_condition};
 
 const PASSENGER_SINK_PER_SIZE: f64 = 0.015_625;
@@ -327,7 +328,7 @@ impl SulfurCubeEntity {
                 .mob_entity
                 .living_entity
                 .get_attribute_value(&Attributes::MAX_HEALTH) as f32;
-            self.mob_entity.living_entity.health.store(max_health);
+            self.mob_entity.living_entity.set_health(max_health);
         }
 
         let scaled_dimensions = EntityDimensions {
@@ -604,13 +605,17 @@ impl SulfurCubeEntity {
                 ExplosionInteraction::None
             };
             let pos = entity.pos.load();
-            world.explode_from(
-                self,
+            world.explode_with(
                 Vector3::new(pos.x, entity.get_y(0.0625), pos.z),
                 explosion.power as f32,
                 interaction,
+                ExplosionOptions {
+                    fire: explosion.causes_fire,
+                    ..ExplosionOptions::from_source(self)
+                },
             );
         }
+        self.mob_entity.living_entity.trigger_on_death_mob_effects();
 
         entity.remove();
     }
@@ -622,7 +627,15 @@ impl SulfurCubeEntity {
         let entity = self.get_entity();
         let world = entity.world.load();
         let pos = entity.block_pos.load();
-        if block_receives_redstone_power(&world, &pos) {
+        // Vanilla `getBestOwnOrNeighbourSignal`: a plate or lever the cube stands in counts too.
+        let (block, state) = world.get_block_and_state(&pos);
+        let own_signal = BlockDirection::all().into_iter().any(|side| {
+            world
+                .block_registry
+                .get_weak_redstone_power(block, &world, &pos, state, side)
+                > 0
+        });
+        if own_signal || block_receives_redstone_power(&world, &pos) {
             self.prime_time(false);
         }
     }
@@ -665,7 +678,7 @@ impl SulfurCubeEntity {
         entity.set_invulnerable(true);
         self.fuse.store(fuse, Ordering::Relaxed);
         entity.set_synced_data(tracked_data::sulfur_cube::MAX_FUSE, fuse);
-        self.play_sound(Sound::EntityTntPrimed);
+        self.make_sound(Sound::EntityTntPrimed);
         world.emit_entity_game_event(entity, GameEvent::PrimeFuse);
         true
     }
@@ -792,7 +805,7 @@ impl SulfurCubeEntity {
     }
 
     fn play_eating_sound(&self) {
-        self.play_sound(Sound::EntitySmallSulfurCubeEat);
+        self.make_sound(Sound::EntitySmallSulfurCubeEat);
     }
 }
 
@@ -825,6 +838,10 @@ impl CubeMob for SulfurCubeEntity {
 }
 
 impl CustomSound for SulfurCubeEntity {
+    fn sound_volume(&self) -> f32 {
+        CubeMob::get_sound_volume(self)
+    }
+
     fn death_sound(&self) -> Option<Sound> {
         Some(if CubeMob::is_tiny(self) {
             Sound::EntitySmallSulfurCubeDeath
@@ -932,7 +949,23 @@ impl Mob for SulfurCubeEntity {
         self.detect_body_item_change();
         self.tick_fuse();
         self.prime_when_on_powered_position();
+    }
+
+    fn post_tick(&self) {
         tick_cube_mob(self);
+    }
+
+    fn get_max_look_pitch_change(&self) -> f32 {
+        0.0
+    }
+
+    /// Vanilla `AbstractCubeMob.jumpFromGround`: straight up, whatever the speed was.
+    fn on_jump_from_ground(&self) {
+        let living = &self.mob_entity.living_entity;
+        let mut velocity = living.entity.velocity.load();
+        velocity.y = living.get_jump_velocity(1.0);
+        living.entity.velocity.store(velocity);
+        living.entity.velocity_dirty.store(true, Ordering::SeqCst);
     }
 
     fn mob_travel_in_fluid(&self, _caller: &dyn EntityBase) {
@@ -1334,7 +1367,8 @@ impl Mob for SulfurCubeEntity {
     }
 
     fn requires_custom_persistence(&self) -> bool {
-        self.has_body_item() || self.is_from_bucket()
+        let entity = self.get_entity();
+        entity.has_vehicle() || entity.is_leashed() || self.has_body_item() || self.is_from_bucket()
     }
 
     fn can_be_leashed(&self) -> bool {

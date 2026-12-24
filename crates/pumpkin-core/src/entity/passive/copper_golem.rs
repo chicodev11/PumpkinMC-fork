@@ -657,9 +657,13 @@ impl Mob for CopperGolemEntity {
         {
             self.next_weathering_tick
                 .store(IGNORE_WEATHERING_TICK, Ordering::Relaxed);
-            let pos = entity.pos.load();
-            world.sync_world_event(WorldEvent::ParticlesWaxOn, entity.block_pos.load(), 0);
-            world.play_sound(Sound::ItemHoneycombWaxOn, SoundCategory::Blocks, &pos);
+            let pos = entity.block_pos.load();
+            world.sync_world_event(WorldEvent::ParticlesWaxOn, pos, 0);
+            world.play_sound(
+                Sound::ItemHoneycombWaxOn,
+                SoundCategory::Blocks,
+                &pos.to_centered_f64(),
+            );
             player.use_item_on_mob(item_stack);
             return true;
         }

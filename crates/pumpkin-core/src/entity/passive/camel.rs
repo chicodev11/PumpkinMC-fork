@@ -26,8 +26,7 @@ use crate::entity::{
     mob::spawn::{EntitySpawnReason, SpawnGroupData},
     mob::{Mob, MobEntity, equipment::equip_on_target},
     passive::abstract_horse::{
-        AbstractHorse, AbstractHorseData, BEDROCK_SADDLE_INVENTORY_SIZE, spawn_age_up_particle,
-        stand_on_hurt,
+        AbstractHorse, AbstractHorseData, BEDROCK_SADDLE_INVENTORY_SIZE, stand_on_hurt,
     },
     passive::animal::Animal,
     player::Player,
@@ -374,13 +373,12 @@ crate::impl_abstract_horse!(
                 living.heal_naturally(2.0);
             }
             let could_set_in_love =
-                self.is_tamed() && self.get_age() == 0 && !self.mob_entity.is_in_love();
+                self.is_tamed() && self.get_age() == 0 && self.can_fall_in_love();
             if could_set_in_love {
                 self.set_in_love(player);
             }
             let could_age_up = self.can_age_up();
             if could_age_up {
-                spawn_age_up_particle(self.get_entity(), &mut self.get_random());
                 self.age_up(CAMEL_AGE_UP_SECONDS, false);
             }
             if !could_heal && !could_set_in_love && !could_age_up {
@@ -411,6 +409,10 @@ impl Animal for CamelEntity {
         } else {
             &tag::Item::MINECRAFT_CAMEL_FOOD
         })
+    }
+
+    fn can_fall_in_love(&self) -> bool {
+        !self.is_husk() && !self.mob_entity.is_in_love()
     }
 
     fn can_mate(&self, partner: &dyn EntityBase) -> bool {

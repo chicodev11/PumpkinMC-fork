@@ -21,6 +21,7 @@ use crate::entity::ai::brain::{
 };
 use crate::entity::ai::target_predicate::TargetPredicate;
 use crate::entity::mob::Mob;
+use crate::entity::passive::tamable::TamableAnimal;
 use crate::world::World;
 
 const SPEED_MULTIPLIER_WHEN_IDLING_IN_WATER: f32 = 1.0;

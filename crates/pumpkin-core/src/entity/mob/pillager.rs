@@ -158,6 +158,10 @@ impl PillagerEntity {
 }
 
 impl Mob for PillagerEntity {
+    fn can_attack(&self, target: &dyn EntityBase) -> bool {
+        raider::illager_can_attack(self, target)
+    }
+
     fn mob_considers_entity_as_ally(
         &self,
         other: &dyn EntityBase,

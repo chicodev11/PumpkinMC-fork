@@ -15,6 +15,7 @@ use pumpkin_data::tag::{self, Taggable};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::bedrock::server::ActorEventID;
 use pumpkin_protocol::codec::var_int::VarInt;
+use pumpkin_util::Hand;
 use pumpkin_util::math::position::BlockPos;
 use rand::RngExt;
 
@@ -34,8 +35,9 @@ use crate::entity::{
         memory::{MemoryModuleId, MemoryStatus, PackedMemories, types},
         sensing::SensorType,
     },
-    item::ItemEntity,
-    mob::{Mob, MobEntity},
+    ai::control::ghast_move_control::stop_in_place,
+    custom_sound::CustomSound,
+    mob::{Mob, MobEntity, drop_from_gift_loot_table},
     passive::animal::Animal,
     player::Player,
 };
@@ -148,8 +150,14 @@ pub struct ArmadilloEntity {
 
 impl ArmadilloEntity {
     pub fn new(entity: Entity) -> Arc<Self> {
+        let mut mob_entity = MobEntity::new(entity);
+        mob_entity
+            .navigator
+            .get_mut()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_can_float(true);
         Arc::new(Self {
-            mob_entity: MobEntity::new(entity),
+            mob_entity,
             ageable_data: AgeableData::default(),
             state: AtomicI32::new(ArmadilloState::Idle.id()),
             in_state_ticks: AtomicU64::new(0),
@@ -191,13 +199,17 @@ impl ArmadilloEntity {
     }
 
     pub fn can_stay_rolled_up(&self) -> bool {
+        let entity = self.get_entity();
         !self.is_panicking()
-            && !self.mob_entity.living_entity.is_in_water()
-            && !self.get_entity().has_vehicle()
+            && !entity.is_in_liquid()
+            && !entity.is_leashed()
+            && !entity.has_vehicle()
+            && !entity.has_passengers()
     }
 
     pub fn roll_up(&self) {
         if !self.is_scared() {
+            stop_in_place(self);
             self.mob_entity.reset_love_ticks();
             let entity = self.get_entity();
             let world = entity.world.load();
@@ -209,11 +221,7 @@ impl ArmadilloEntity {
                     source_entity: Some(self),
                 },
             );
-            world.play_sound(
-                Sound::EntityArmadilloRoll,
-                SoundCategory::Neutral,
-                &entity.pos.load(),
-            );
+            self.make_sound(Sound::EntityArmadilloRoll);
             self.switch_to_state(ArmadilloState::Rolling);
         }
     }
@@ -230,11 +238,7 @@ impl ArmadilloEntity {
                     source_entity: Some(self),
                 },
             );
-            world.play_sound(
-                Sound::EntityArmadilloUnrollFinish,
-                SoundCategory::Neutral,
-                &entity.pos.load(),
-            );
+            self.make_sound(Sound::EntityArmadilloUnrollFinish);
             self.switch_to_state(ArmadilloState::Idle);
         }
     }
@@ -259,11 +263,7 @@ impl ArmadilloEntity {
                 ..Default::default()
             };
             for drop_stack in crate::world::loot::generate_loot_from_handle(&table, 0, &params) {
-                let item_entity = Arc::new(ItemEntity::new(
-                    Entity::new(world.clone(), pos, &EntityType::ITEM),
-                    drop_stack,
-                ));
-                world.spawn_entity(item_entity);
+                entity.spawn_at_location(drop_stack);
             }
         }
         world.play_sound(Sound::EntityArmadilloBrush, SoundCategory::Neutral, &pos);
@@ -304,28 +304,23 @@ impl ArmadilloEntity {
     /// Vanilla `customServerAiStep`'s shedding: a scute from the shed loot table.
     fn tick_scute_shedding(&self) {
         let entity = self.get_entity();
-        if !utils::is_alive(self) || self.is_baby() {
+        if !utils::is_alive(self) {
             return;
         }
-        if self.scute_time.fetch_sub(1, Ordering::Relaxed) - 1 > 0 {
+        // Babies count down too, so one that is overdue sheds as soon as it grows up.
+        if self.scute_time.fetch_sub(1, Ordering::Relaxed) - 1 > 0 || !Mob::should_drop_loot(self) {
             return;
         }
-        let world = entity.world.load();
-        if let Some(table) = world.get_loot_table(SHED_LOOT_TABLE) {
-            let params = crate::world::loot::LootContextParameters {
-                this_entity: Some(self),
-                ..Default::default()
-            };
-            let drops = crate::world::loot::generate_loot_from_handle(&table, 0, &params);
-            if !drops.is_empty() {
-                let mut rng = self.get_random();
-                let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
-                self.play_entity_sound(Sound::EntityArmadilloScuteDrop, 1.0, pitch);
-                for stack in drops {
-                    entity.spawn_at_location(stack);
-                }
-                world.emit_entity_game_event(entity, GameEvent::EntityPlace);
-            }
+        if drop_from_gift_loot_table(self, SHED_LOOT_TABLE, |stack| {
+            entity.spawn_at_location(stack);
+        }) {
+            let mut rng = self.get_random();
+            let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
+            self.play_entity_sound(Sound::EntityArmadilloScuteDrop, 1.0, pitch);
+            entity
+                .world
+                .load()
+                .emit_entity_game_event(entity, GameEvent::EntityPlace);
         }
         self.scute_time
             .store(pick_next_scute_drop_time(), Ordering::Relaxed);
@@ -352,9 +347,38 @@ impl Animal for ArmadilloEntity {
             .item
             .has_tag(&tag::Item::MINECRAFT_ARMADILLO_FOOD)
     }
+
+    fn can_fall_in_love(&self) -> bool {
+        !self.mob_entity.is_in_love() && !self.is_scared()
+    }
+}
+
+impl CustomSound for ArmadilloEntity {
+    fn death_sound(&self) -> Option<Sound> {
+        Some(Sound::EntityArmadilloDeath)
+    }
+
+    fn hurt_sound(&self) -> Option<Sound> {
+        Some(if self.is_scared() {
+            Sound::EntityArmadilloHurtReduced
+        } else {
+            Sound::EntityArmadilloHurt
+        })
+    }
 }
 
 impl Mob for ArmadilloEntity {
+    fn as_custom_sound(&self) -> Option<&dyn CustomSound> {
+        Some(self)
+    }
+
+    fn get_max_head_rotation(&self) -> f32 {
+        if self.is_scared() { 0.0 } else { 32.0 }
+    }
+
+    fn ticks_body_rotation(&self) -> bool {
+        !self.is_scared()
+    }
     /// Vanilla `getAmbientSound`: silent while rolled up.
     fn get_ambient_sound(&self) -> Option<pumpkin_data::sound::Sound> {
         (!self.is_scared()).then_some(pumpkin_data::sound::Sound::EntityArmadilloAmbient)
@@ -428,7 +452,12 @@ impl Mob for ArmadilloEntity {
         true
     }
 
-    fn mob_tick(&self, _caller: &dyn EntityBase) {
+    fn post_tick(&self) {
+        if self.is_scared() {
+            // `clampHeadRotationToBody` with no head turn allowed.
+            let entity = self.get_entity();
+            entity.head_yaw.store(entity.body_yaw.load());
+        }
         self.in_state_ticks.fetch_add(1, Ordering::Relaxed);
     }
 
@@ -470,15 +499,22 @@ impl Mob for ArmadilloEntity {
         );
     }
 
-    fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
-        if item_stack.item == &Item::BRUSH
-            && self.brush_off_scute(Some(player.as_ref()), item_stack)
+    fn mob_interact_with_hand(
+        &self,
+        player: &Arc<Player>,
+        item_stack: &mut ItemStack,
+        hand: Hand,
+    ) -> Option<bool> {
+        if item_stack.item != &Item::BRUSH
+            || !self.brush_off_scute(Some(player.as_ref()), item_stack)
         {
-            if player.gamemode.load() != pumpkin_util::GameMode::Creative {
-                let _ = item_stack.damage_item(16);
-            }
-            return true;
+            return None;
         }
+        let _ = player.damage_held_stack(item_stack, 16, hand);
+        Some(true)
+    }
+
+    fn mob_interact(&self, player: &Arc<Player>, item_stack: &mut ItemStack) -> bool {
         if self.is_scared() {
             return false;
         }

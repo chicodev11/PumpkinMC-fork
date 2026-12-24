@@ -23,6 +23,7 @@ use crate::entity::{
     Entity, EntityBase,
     ai::brain::{Brain, BrainState, memory::PackedMemories, memory::types},
     ai::pathfinder::{Navigator, node::PathType},
+    custom_sound::CustomSound,
     mob::{
         Mob, MobEntity,
         spawn::{EntitySpawnReason, SpawnGroupData},
@@ -37,6 +38,7 @@ use crate::world::{
 
 const DARKNESS_DISPLAY_LIMIT: i32 = 200;
 const DARKNESS_DURATION: i32 = 260;
+const SOUND_VOLUME: f32 = 4.0;
 
 pub struct WardenEntity {
     pub mob_entity: MobEntity,
@@ -237,7 +239,20 @@ impl WardenEntity {
     }
 
     pub fn apply_darkness_around(world: &World, position: Vector3<f64>, radius: f64) {
+        Self::apply_darkness_around_from(world, None, position, radius);
+    }
+
+    /// Vanilla `MobEffectUtil.addEffectToPlayersAround`: allies of `source` are spared.
+    fn apply_darkness_around_from(
+        world: &World,
+        source: Option<&dyn EntityBase>,
+        position: Vector3<f64>,
+        radius: f64,
+    ) {
         for player in world.get_nearby_players(position, radius) {
+            if source.is_some_and(|source| source.is_allied_to(player.as_ref())) {
+                continue;
+            }
             if !matches!(
                 player.gamemode.load(),
                 GameMode::Survival | GameMode::Adventure
@@ -397,7 +412,29 @@ impl VibrationUser for WardenEntity {
     }
 }
 
+impl CustomSound for WardenEntity {
+    fn death_sound(&self) -> Option<Sound> {
+        Some(Sound::EntityWardenDeath)
+    }
+
+    fn hurt_sound(&self) -> Option<Sound> {
+        Some(Sound::EntityWardenHurt)
+    }
+
+    fn sound_volume(&self) -> f32 {
+        SOUND_VOLUME
+    }
+}
+
 impl Mob for WardenEntity {
+    fn as_custom_sound(&self) -> Option<&dyn CustomSound> {
+        Some(self)
+    }
+
+    /// Vanilla `Warden.canAttack`.
+    fn can_attack(&self, target: &dyn EntityBase) -> bool {
+        self.can_target_entity(target)
+    }
     /// Vanilla `Warden.getWalkTargetValue`.
     fn get_walk_target_value(&self, _pos: &pumpkin_util::math::position::BlockPos) -> f32 {
         0.0
@@ -423,7 +460,12 @@ impl Mob for WardenEntity {
         let tick_count = entity.tick_count.load(Ordering::Relaxed);
         let world = entity.world.load_full();
         if (tick_count + entity.entity_id) % Self::DARKNESS_INTERVAL == 0 {
-            Self::apply_darkness_around(&world, entity.pos.load(), Self::DARKNESS_RADIUS);
+            Self::apply_darkness_around_from(
+                &world,
+                Some(self),
+                entity.pos.load(),
+                Self::DARKNESS_RADIUS,
+            );
         }
         let target = self.mob_entity.with_brain(self, |brain| {
             if tick_count % Self::ANGERMANAGEMENT_TICK_DELAY == 0 {
@@ -489,21 +531,21 @@ impl Mob for WardenEntity {
         .then_some(false)
     }
 
-    /// Vanilla `Warden.hurtServer`, after the damage landed.
-    fn on_damage_with_context(
+    /// Vanilla `Warden.hurtServer`: a hit angers it even when it did no damage.
+    fn post_damage_with_context(
         &self,
         _damage_type: DamageType,
         source: Option<&dyn EntityBase>,
         cause: Option<&dyn EntityBase>,
-    ) -> bool {
+    ) {
         if self.mob_entity.is_no_ai() || self.is_digging_or_emerging() {
-            return true;
+            return;
         }
         let world = self.get_entity().world.load();
         let Some(attacker) =
             cause.and_then(|cause| world.get_entity_by_id(cause.get_entity().entity_id))
         else {
-            return true;
+            return;
         };
         let direct = source
             .is_some_and(|source| source.get_entity().entity_id == attacker.get_entity().entity_id);
@@ -531,7 +573,6 @@ impl Mob for WardenEntity {
                 Self::set_attack_target(tick.state, attacker);
             }
         }));
-        true
     }
 
     /// Vanilla `Warden.doHurtTarget`.
@@ -576,6 +617,11 @@ impl Mob for WardenEntity {
             return None;
         }
         Some(self.anger_level().ambient_sound())
+    }
+
+    /// Vanilla `Warden.nextStep`.
+    fn mob_next_step(&self) -> f32 {
+        self.get_entity().move_dist.load() + 0.55
     }
 
     fn mob_dampens_vibrations(&self) -> bool {

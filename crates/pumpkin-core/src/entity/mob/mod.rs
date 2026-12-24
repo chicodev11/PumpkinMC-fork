@@ -372,6 +372,11 @@ impl MobEntity {
 
     fn when_leashed_to(&self, mob: &dyn Mob, holder: &dyn EntityBase) {
         self.was_leashed.store(true, Relaxed);
+        if mob.mob_support_quad_leash()
+            && let Some(holder) = holder.get_mob()
+        {
+            holder.on_holding_quad_leash();
+        }
         self.set_home_to(
             holder.get_entity().block_pos.load(),
             mob.mob_leash_elastic_distance() as i32 - 1,
@@ -1874,6 +1879,9 @@ pub trait Mob: EntityBase + Send + Sync {
 
     fn on_elastic_leash_pull(&self) {}
 
+    /// Vanilla `notifyLeashHolder` for a leashed entity that supports quad leashes.
+    fn on_holding_quad_leash(&self) {}
+
     fn follow_leash_speed(&self) -> f64 {
         1.0
     }
@@ -2325,7 +2333,17 @@ pub trait Mob: EntityBase + Send + Sync {
 
     fn post_tick(&self) {}
 
-    fn base_tick(&self) {}
+    /// The air part of vanilla `LivingEntity.baseTick`: drowning and getting air back.
+    fn base_tick(&self) {
+        let living = &self.get_mob_entity().living_entity;
+        let entity = &living.entity;
+        if (entity.air_supply.load(Relaxed) < self.mob_max_air_supply()
+            || entity.is_submerged_in_water())
+            && let Some(mob) = self.get_mob()
+        {
+            living.tick_air_supply(mob);
+        }
+    }
 
     fn travel(&self, _caller: &dyn EntityBase) -> bool {
         false
@@ -2508,6 +2526,10 @@ pub trait Mob: EntityBase + Send + Sync {
     /// Vanilla `actuallyHurt` overrides: returns true when the mob took `amount` (the damage
     /// before armor) itself, so health, absorption and the combat tracker stay untouched.
     fn mob_actually_hurt(&self, _damage_type: DamageType, _amount: f32) -> bool {
+        // Vanilla `Animal.actuallyHurt`: a hit ends the love mode.
+        if self.as_animal().is_some() {
+            self.get_mob_entity().reset_love_ticks();
+        }
         false
     }
 
@@ -2854,9 +2876,16 @@ pub trait Mob: EntityBase + Send + Sync {
         self.default_finalize_spawn(world, group_data)
     }
 
-    /// The part of `finalize_spawn` that reads the biome, for spawns made while the chunk is
-    /// still being generated and `World::get_biome` cannot see it.
-    fn finalize_spawn_in_biome(&self, _biome: &'static pumpkin_data::chunk::Biome) {}
+    /// `finalizeSpawn` of mobs placed by a structure template, possibly while the chunk is still
+    /// being generated; `biome` is the one at the mob.
+    fn finalize_spawn_in_biome(&self, _biome: &'static pumpkin_data::chunk::Biome) {
+        let world = self.get_entity().world.load_full();
+        let reason = spawn::EntitySpawnReason::Structure;
+        if let Some(patrol) = self.as_patrolling_monster() {
+            patrol.finalize_patrol_spawn(reason);
+        }
+        self.finalize_spawn(&world, reason, None);
+    }
 
     /// The `finalize_spawn` of mobs without their own, for overrides that extend it.
     fn default_finalize_spawn(
@@ -3486,19 +3515,11 @@ impl<T: Mob + Send + 'static> EntityBase for T {
         }
 
         if mob_entity.love_ticks.load(Relaxed) > 0 {
-            let ticks = mob_entity.love_ticks.fetch_sub(1, Relaxed);
-            if ticks % 10 == 0 {
-                let entity = &mob_entity.living_entity.entity;
-                let pos = entity.pos.load();
-                let world = entity.world.load();
-                world.spawn_particle(
-                    pos + Vector3::new(0.0, f64::from(entity.height()) + 0.5, 0.0),
-                    Vector3::new(0.5, 0.5, 0.5),
-                    1.0,
-                    1,
-                    pumpkin_data::particle::Particle::Heart,
-                );
-            }
+            // The hearts of vanilla `Animal.aiStep` go through `addParticle`, which a server ignores.
+            mob_entity.love_ticks.fetch_sub(1, Ordering::Relaxed);
+        }
+        if let Some(ageable) = self.as_ageable() {
+            tick_forced_age_particles(ageable);
         }
 
         mob_entity.check_despawn(self);
@@ -3799,6 +3820,32 @@ impl<T: Mob + Send + 'static> EntityBase for T {
     fn get_base_experience_reward(&self) -> u32 {
         Mob::get_base_experience_reward(self)
     }
+}
+
+/// Vanilla `AgeableMob.aiStep`: a fed baby shows growth particles for 40 ticks.
+fn tick_forced_age_particles(ageable: &dyn crate::entity::ageable::AgeableMob) {
+    let timer = &ageable.get_ageable_data().forced_age_timer;
+    let ticks = timer.load(Ordering::Relaxed);
+    if ticks <= 0 {
+        return;
+    }
+    if ticks % 4 == 0 {
+        let entity = ageable.get_entity();
+        let pos = entity.pos.load();
+        let width = f64::from(entity.width());
+        let mut rng = rand::rng();
+        let x = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.x);
+        let y = f64::from(entity.height()).mul_add(rng.random::<f64>(), pos.y) + 0.5;
+        let z = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.z);
+        entity.world.load().spawn_particle(
+            Vector3::new(x, y, z),
+            Vector3::new(0.0, 0.0, 0.0),
+            0.0,
+            1,
+            pumpkin_data::particle::Particle::HappyVillager,
+        );
+    }
+    timer.store(ticks - 1, Ordering::Relaxed);
 }
 
 pub trait RangedAttackMob: Mob + Send + Sync {

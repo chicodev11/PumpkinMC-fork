@@ -53,6 +53,10 @@ pub enum SpawnGroupData {
         variant: RabbitVariant,
         group_size: u32,
     },
+    /// Vanilla `WolfPackData`: the raw variant id the whole pack shares.
+    Wolf {
+        variant: u8,
+    },
     /// Vanilla `AxolotlGroupData`: the two common variants a group shares and how many
     /// axolotls joined so far.
     Axolotl {

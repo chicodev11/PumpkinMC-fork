@@ -27,6 +27,15 @@ impl Mob for ParchedSkeletonEntity {
         crate::entity::mob::face_like_controlled_vehicle(self.get_entity());
     }
 
+    fn finalize_spawn(
+        &self,
+        world: &Arc<crate::world::World>,
+        _reason: crate::entity::mob::spawn::EntitySpawnReason,
+        group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
+    ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
+        super::finalize_skeleton_spawn(self, world, group_data)
+    }
+
     fn wants_to_pick_up(&self, stack: &ItemStack) -> bool {
         super::wants_to_pick_up(self, stack)
     }

@@ -212,6 +212,10 @@ impl IllusionerEntity {
 }
 
 impl Mob for IllusionerEntity {
+    fn can_attack(&self, target: &dyn EntityBase) -> bool {
+        raider::illager_can_attack(self, target)
+    }
+
     fn mob_considers_entity_as_ally(
         &self,
         other: &dyn EntityBase,
@@ -279,6 +283,6 @@ impl Raider for IllusionerEntity {
     }
 
     fn get_celebrate_sound(&self) -> Sound {
-        Sound::EntityEvokerCelebrate
+        Sound::EntityIllusionerAmbient
     }
 }

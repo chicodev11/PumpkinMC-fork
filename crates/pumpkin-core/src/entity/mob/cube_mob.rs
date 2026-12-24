@@ -68,7 +68,7 @@ pub trait CubeMob: Mob {
 
     fn get_sound_pitch(&self) -> f32 {
         let pitch_adjuster = if self.is_tiny() { 1.4 } else { 0.8 };
-        (rand::random_range(0.0..1.0) - rand::random_range(0.0..1.0)) * 0.2 + 1.0 * pitch_adjuster
+        ((rand::random::<f32>() - rand::random::<f32>()) * 0.2 + 1.0) * pitch_adjuster
     }
 
     fn get_jump_delay(&self) -> i32 {
@@ -76,7 +76,7 @@ pub trait CubeMob: Mob {
     }
 }
 
-/// Runs the shared cube mob squish and landing sound tick.
+/// The squish and landing sound of vanilla `AbstractCubeMob.tick`, run after the base tick.
 pub fn tick_cube_mob(cube: &dyn CubeMob) {
     let data = cube.cube_data();
     let entity = cube.get_entity();
@@ -89,11 +89,9 @@ pub fn tick_cube_mob(cube: &dyn CubeMob) {
     let was_on_ground = data.was_on_ground.load(Ordering::Relaxed);
 
     if on_ground && !was_on_ground {
-        let world = entity.world.load();
-        world.play_sound_fine(
+        cube.get_mob_entity().living_entity.make_sound(
             cube.get_squish_sound(),
             cube.cube_sound_category(),
-            &entity.pos.load(),
             cube.get_sound_volume(),
             ((rand::random_range(0.0..1.0) - rand::random_range(0.0..1.0)) * 0.2 + 1.0) / 0.8,
         );
@@ -105,9 +103,6 @@ pub fn tick_cube_mob(cube: &dyn CubeMob) {
 
     data.was_on_ground.store(on_ground, Ordering::Relaxed);
     data.target_squish.store(data.target_squish.load() * 0.6);
-
-    data.is_aggressive.store(false, Ordering::Relaxed);
-    data.speed_modifier.store(None);
 }
 
 pub struct CubeMobMoveControl {
@@ -183,11 +178,9 @@ impl MoveControlTrait for CubeMobMoveControl {
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .jump();
                 if cube.do_play_jump_sound() {
-                    let world = entity.world.load();
-                    world.play_sound_fine(
+                    living_entity.make_sound(
                         cube.get_jump_sound(),
                         cube.cube_sound_category(),
-                        &entity.pos.load(),
                         cube.get_sound_volume(),
                         cube.get_sound_pitch(),
                     );

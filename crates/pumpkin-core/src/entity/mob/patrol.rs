@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_nbt::compound::NbtCompound;
+use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 
@@ -118,9 +119,10 @@ pub trait PatrollingMonster: Mob {
     fn write_patrol_nbt(&self, nbt: &mut NbtCompound) {
         let data = self.get_patrol_data();
         if let Some(target) = data.patrol_target.load() {
-            nbt.put_int("PatrolTargetX", target.0.x);
-            nbt.put_int("PatrolTargetY", target.0.y);
-            nbt.put_int("PatrolTargetZ", target.0.z);
+            nbt.put(
+                "patrol_target",
+                NbtTag::IntArray(vec![target.0.x, target.0.y, target.0.z]),
+            );
         }
         nbt.put_bool("PatrolLeader", data.patrol_leader.load(Ordering::Relaxed));
         nbt.put_bool("Patrolling", data.patrolling.load(Ordering::Relaxed));
@@ -128,14 +130,16 @@ pub trait PatrollingMonster: Mob {
 
     fn read_patrol_nbt(&self, nbt: &NbtCompound) {
         let data = self.get_patrol_data();
-        if let (Some(x), Some(y), Some(z)) = (
-            nbt.get_int("PatrolTargetX"),
-            nbt.get_int("PatrolTargetY"),
-            nbt.get_int("PatrolTargetZ"),
-        ) {
-            data.patrol_target
-                .store(Some(BlockPos(Vector3::new(x, y, z))));
-        }
+        let target = match nbt.get_int_array("patrol_target") {
+            Some(&[x, y, z]) => Some(BlockPos::new(x, y, z)),
+            // Worlds saved before the vanilla format was used.
+            _ => nbt
+                .get_int("PatrolTargetX")
+                .zip(nbt.get_int("PatrolTargetY"))
+                .zip(nbt.get_int("PatrolTargetZ"))
+                .map(|((x, y), z)| BlockPos::new(x, y, z)),
+        };
+        data.patrol_target.store(target);
         if let Some(leader) = nbt.get_bool("PatrolLeader") {
             data.patrol_leader.store(leader, Ordering::Relaxed);
         }

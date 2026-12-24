@@ -135,7 +135,7 @@ impl SlimeEntity {
                 .entity
                 .living_entity
                 .get_attribute_value(&Attributes::MAX_HEALTH) as f32;
-            self.entity.living_entity.health.store(max_health);
+            self.entity.living_entity.set_health(max_health);
         }
 
         // Refresh dimensions
@@ -286,6 +286,10 @@ impl CubeMob for SlimeEntity {
 }
 
 impl CustomSound for SlimeEntity {
+    fn sound_volume(&self) -> f32 {
+        CubeMob::get_sound_volume(self)
+    }
+
     fn death_sound(&self) -> Option<Sound> {
         Some(match (self.is_magma(), self.is_tiny()) {
             (true, true) => Sound::EntityMagmaCubeDeathSmall,
@@ -353,7 +357,11 @@ impl Mob for SlimeEntity {
         Some(crate::entity::mob::MobMetadata::new().slime_size(self.get_size()))
     }
 
-    fn mob_tick(&self, _caller: &dyn EntityBase) {
+    fn get_max_look_pitch_change(&self) -> f32 {
+        0.0
+    }
+
+    fn post_tick(&self) {
         crate::entity::mob::cube_mob::tick_cube_mob(self);
     }
 

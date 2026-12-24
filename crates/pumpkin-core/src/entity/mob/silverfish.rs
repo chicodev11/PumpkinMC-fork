@@ -205,7 +205,6 @@ impl Mob for SilverfishEntity {
 
         let yaw = entity.yaw.load();
         entity.body_yaw.store(yaw);
-        entity.head_yaw.store(yaw);
     }
 
     /// Vanilla `Silverfish.hurtServer`: an attacker, or a hit that always counts, alerts

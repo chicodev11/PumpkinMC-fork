@@ -186,9 +186,7 @@ impl Mob for IronGolemEntity {
     }
 
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
-        if let Some(created) = nbt.get_bool("PlayerCreated") {
-            self.set_player_created(created);
-        }
+        self.set_player_created(nbt.get_bool("PlayerCreated").unwrap_or(false));
     }
 
     fn get_mob_entity(&self) -> &MobEntity {

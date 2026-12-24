@@ -491,14 +491,14 @@ impl Mob for CatEntity {
         if let Some(sound_str) = nbt.get_string("sound_variant")
             && let Some(sound_variant) = CatSoundVariant::from_name(sound_str)
         {
-            self.sound_variant
-                .store(sound_variant as u8, Ordering::Relaxed);
+            self.set_sound_variant(sound_variant);
         }
-        if let Some(collar) = nbt.get_byte("CollarColor") {
-            self.collar_color.store(collar as u8, Ordering::Relaxed);
-        } else if let Some(collar_int) = nbt.get_int("CollarColor") {
-            self.collar_color.store(collar_int as u8, Ordering::Relaxed);
-        }
+        self.set_collar_color(
+            nbt.get_byte("CollarColor")
+                .map(|collar| collar as u8)
+                .or_else(|| nbt.get_int("CollarColor").map(|collar| collar as u8))
+                .unwrap_or(14),
+        );
     }
 
     fn get_mob_entity(&self) -> &MobEntity {

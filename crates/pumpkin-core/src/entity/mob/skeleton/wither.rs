@@ -61,7 +61,7 @@ impl Mob for WitherSkeletonEntity {
         _reason: crate::entity::mob::spawn::EntitySpawnReason,
         group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
     ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
-        let group_data = self.default_finalize_spawn(world, group_data);
+        let group_data = super::finalize_skeleton_spawn(self, world, group_data);
         self.entity
             .mob_entity
             .living_entity
