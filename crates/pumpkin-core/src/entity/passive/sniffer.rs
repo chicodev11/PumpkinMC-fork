@@ -393,6 +393,7 @@ impl AgeableMob for SnifferEntity {
     }
 
     fn age_boundary_reached(&self) {
+        self.leave_too_small_boat();
         self.update_dimensions();
     }
 }

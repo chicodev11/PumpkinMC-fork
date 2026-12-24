@@ -11,7 +11,6 @@ use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::random::RandomGenerator;
-use pumpkin_util::random::legacy_rand::LegacyRand;
 use pumpkin_util::random::xoroshiro128::Xoroshiro;
 use pumpkin_util::text::TextComponent;
 use pumpkin_world::generation::feature::configured_features::CONFIGURED_FEATURES;
@@ -20,14 +19,11 @@ use pumpkin_world::generation::proto_chunk::ProtoChunk;
 use pumpkin_world::generation::structure::structures::jigsaw::{
     PoolElementStructurePiece, place_pool_element_templates,
 };
-use pumpkin_world::generation::structure::template::{
-    RegionPlacer, StructurePlaceSettings, StructureProcessor, TemplatePlacement,
-    place_template_with_options,
-};
+use pumpkin_world::generation::structure::template::RegionPlacer;
 use pumpkin_world::generation::structure::{generate_jigsaw_at, generate_structure_at};
 
 use crate::block::entities::structure_block::{
-    create_structure_seed, load_or_cache_structure_template,
+    StructurePlacementSettings, load_or_cache_structure_template, place_structure_template_in_world,
 };
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
 use crate::command::argument_types::argument_type::JavaClientArgumentType;
@@ -353,39 +349,21 @@ impl CommandExecutor for PlaceTemplateExecutor {
             ),
         )?;
 
-        let mut settings = StructurePlaceSettings::new()
-            .set_mirror(mirror)
-            .set_rotation(rotation)
-            .set_known_shape(self.strict);
-        if integrity < 1.0 {
-            settings = settings
-                .add_processor(StructureProcessor::BlockRot {
-                    integrity,
-                    rottable_blocks: None,
-                })
-                .set_shared_random(true);
-        }
-        let mut random = RandomGenerator::Legacy(LegacyRand::from_seed(create_structure_seed(
-            i64::from(seed),
-        )));
-        let mut cache = generation_cache(world, chunk)?;
-        if !place_template_with_options(
-            &mut RegionPlacer(&mut cache),
+        if !place_structure_template_in_world(
+            world,
             &template,
-            pos.0,
-            &settings,
-            &mut random,
-            TemplatePlacement {
-                reference: pos.0,
-                level_seed: world.level.seed.0 as i64,
-                skip_air: false,
-                // Only pool elements turn jigsaw blocks into their final state.
-                keep_jigsaws: true,
+            pos,
+            &StructurePlacementSettings {
+                mirror,
+                rotation,
+                integrity,
+                seed: i64::from(seed),
+                strict: self.strict,
+                ignore_entities: false,
             },
         ) {
             return Err(TEMPLATE_FAILED.create_without_context());
         }
-        cache.apply_structure(self.strict, self.strict);
 
         context.source.send_feedback(
             pumpkin_macros::translate_cross!(

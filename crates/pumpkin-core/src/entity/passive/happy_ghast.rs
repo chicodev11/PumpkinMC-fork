@@ -505,6 +505,7 @@ impl AgeableMob for HappyGhastEntity {
 
     /// Vanilla `HappyGhast.ageBoundaryReached`.
     fn age_boundary_reached(&self) {
+        self.leave_too_small_boat();
         if self.is_baby() {
             self.baby_ghast_setup();
         } else {

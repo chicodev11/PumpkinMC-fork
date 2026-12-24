@@ -2268,18 +2268,25 @@ impl LivingEntity {
 
     /// Vanilla `blameSourceForDamage`: the attacker becomes the last hurting mob and player, as
     /// for a hit, without one.
+    ///
+    /// Returns whether a player is responsible.
     pub fn blame_source_for_damage(
         &self,
         source: Option<&dyn EntityBase>,
         cause: Option<&dyn EntityBase>,
-    ) {
+    ) -> bool {
         let Some(attacker) = cause.or(source) else {
-            return;
+            return false;
         };
         if attacker.get_living_entity().is_some() {
             self.set_last_hurt_by_mob(Some(attacker));
         }
         self.resolve_player_responsible_for_damage(attacker);
+        attacker.get_player().is_some()
+            || attacker.get_entity().entity_type == &EntityType::WOLF
+                && attacker
+                    .get_mob()
+                    .is_some_and(|wolf| wolf.is_tamed() && wolf.get_owner_uuid().is_some())
     }
 
     /// Vanilla `isSwinging`.
@@ -2566,10 +2573,7 @@ impl LivingEntity {
 
         self.push_entities(caller);
 
-        if let Some(ageable) = caller.get_mob().and_then(|mob| mob.as_ageable())
-            && self.entity.is_alive()
-            && !self.is_dead_or_dying()
-        {
+        if let Some(ageable) = caller.get_mob().and_then(|mob| mob.as_ageable()) {
             ageable.ageable_ai_step();
         }
 
@@ -3730,6 +3734,9 @@ impl LivingEntity {
             // instead, without the mob drop chances.
             if should_drop_loot && dyn_self.get_player().is_none() {
                 self.drop_equipment(has_player_kill, damage_type, source, cause);
+                if let Some(mob) = dyn_self.get_mob() {
+                    mob.drop_custom_death_loot();
+                }
             }
             if perished && let Some(mob) = dyn_self.get_mob() {
                 mob.drop_inventory();
@@ -4557,8 +4564,69 @@ impl LivingEntity {
         target.can_be_seen_as_enemy()
     }
 
+    /// Vanilla `LivingEntity.isLookingAtMe(target, ...)`: `watcher` faces one of the gaze heights
+    /// of this entity, within the cone and with nothing in between.
+    #[must_use]
+    pub fn is_looking_at_me(
+        &self,
+        watcher: &Entity,
+        cone_size: f64,
+        adjust_for_distance: bool,
+        block: pumpkin_world::clip::ClipBlock,
+        gaze_heights: &[f64],
+    ) -> bool {
+        const LINE_OF_SIGHT_RANGE: f64 = 128.0;
+        let look = watcher.rotation();
+        let look =
+            Vector3::new(f64::from(look.x), f64::from(look.y), f64::from(look.z)).normalize();
+        let pos = self.entity.pos.load();
+        let from = watcher.get_eye_pos();
+        let world = self.entity.world.load();
+        gaze_heights.iter().any(|&gaze_height| {
+            let to = Vector3::new(pos.x, gaze_height, pos.z);
+            let direction = to - from;
+            let distance = direction.length();
+            let cone = if adjust_for_distance {
+                cone_size / distance
+            } else {
+                cone_size
+            };
+            look.dot(&direction.normalize()) > 1.0 - cone
+                && distance <= LINE_OF_SIGHT_RANGE
+                && world
+                    .clip(&pumpkin_world::clip::ClipContext::new(
+                        from,
+                        to,
+                        block,
+                        pumpkin_world::clip::ClipFluid::None,
+                    ))
+                    .is_miss
+        })
+    }
+
+    /// Vanilla `PLAYER_NOT_WEARING_DISGUISE_ITEM`, negated: a carved pumpkin hides the gaze.
+    #[must_use]
+    pub fn wears_gaze_disguise(&self) -> bool {
+        self.entity_equipment
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(&EquipmentSlot::HEAD)
+            .item
+            .has_tag(&tag::Item::MINECRAFT_GAZE_DISGUISE_EQUIPMENT)
+    }
+
     pub fn reset_state(&self) {
         self.entity.reset_state();
+
+        self.reset_effects_and_attributes();
+        for instance in self
+            .attributes
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .values_mut()
+        {
+            instance.remove_permanent_modifiers();
+        }
 
         // Restore to maximum health for this entity type
         let max_health = self.get_max_health();
@@ -4569,7 +4637,9 @@ impl LivingEntity {
         self.entity
             .set_synced_data(tracked_data::living_entity::DATA_HEALTH_ID, max_health);
 
-        self.reset_effects_and_attributes();
+        self.entity.set_frozen_ticks(0);
+        self.set_arrow_count_silent(0);
+        self.set_stinger_count(0);
 
         // Fresh damage cooldown, as on a new vanilla player
         self.hurt_cooldown.store(0, Relaxed);

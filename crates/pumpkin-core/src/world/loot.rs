@@ -120,7 +120,13 @@ fn smelt(item: &'static Item, count: i32) -> (&'static Item, i32) {
         );
         return (item, count);
     };
-    (result, count.saturating_mul(i32::from(multiplier)))
+    let max = pumpkin_data::item_stack::ItemStack::new(1, result).get_max_stack_size();
+    (
+        result,
+        count
+            .saturating_mul(i32::from(multiplier))
+            .min(i32::from(max)),
+    )
 }
 
 fn weather_matches(

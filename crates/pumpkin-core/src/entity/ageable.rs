@@ -56,6 +56,25 @@ pub fn can_use_golden_dandelion(
             .has_tag(&tag::EntityType::MINECRAFT_CANNOT_BE_AGE_LOCKED)
 }
 
+/// The happy villager particle a fed baby shows every fourth tick.
+fn spawn_growth_particle(entity: &crate::entity::Entity) {
+    use pumpkin_util::math::vector3::Vector3;
+    use rand::RngExt;
+    let mut rng = rand::rng();
+    let pos = entity.pos.load();
+    let width = f64::from(entity.width());
+    let x = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.x);
+    let y = f64::from(entity.height()).mul_add(rng.random::<f64>(), pos.y) + 0.5;
+    let z = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.z);
+    entity.world.load().spawn_particles(
+        pumpkin_data::particle::Particle::HappyVillager,
+        Vector3::new(x, y, z),
+        1,
+        Vector3::new(0.0, 0.0, 0.0),
+        0.0,
+    );
+}
+
 /// Vanilla `AgeableMob.makeAgeLockedParticle`: every other tick of the timer a pause (locked)
 /// or reset growth particle above the mob. Returns the timer, one lower.
 pub fn make_age_locked_particle(
@@ -179,7 +198,28 @@ pub trait AgeableMob: Mob {
         }
     }
 
-    fn age_boundary_reached(&self) {}
+    fn age_boundary_reached(&self) {
+        self.leave_too_small_boat();
+    }
+
+    /// Vanilla `AgeableMob.ageBoundaryReached`: a mob that grew up leaves a boat it no longer
+    /// fits in.
+    fn leave_too_small_boat(&self) {
+        use pumpkin_data::tag::Taggable;
+        let entity = self.get_entity();
+        if self.is_baby() {
+            return;
+        }
+        if let Some(vehicle) = entity.get_vehicle()
+            && vehicle
+                .get_entity()
+                .entity_type
+                .has_tag(&pumpkin_data::tag::EntityType::MINECRAFT_BOAT)
+            && entity.width() >= vehicle.get_entity().width()
+        {
+            entity.stop_riding();
+        }
+    }
 
     fn default_should_spawn_baby(&self) -> bool {
         true
@@ -324,14 +364,23 @@ pub trait AgeableMob: Mob {
         true
     }
 
+    /// Vanilla `AgeableMob.aiStep`, after the living entity's own.
     fn ageable_ai_step(&self) {
-        self.tick_age_lock_particle_timer();
-        if self.can_age_up() {
-            let age = self.get_age() + 1;
-            self.set_age(age);
-        } else if self.get_age() > 0 {
-            let age = self.get_age() - 1;
-            self.set_age(age);
+        let forced_age_timer = &self.get_ageable_data().forced_age_timer;
+        let timer = forced_age_timer.load(Relaxed);
+        if timer > 0 {
+            if timer % 4 == 0 {
+                spawn_growth_particle(self.get_entity());
+            }
+            forced_age_timer.store(timer - 1, Relaxed);
         }
+        if self.get_mob_entity().living_entity.is_alive() {
+            if self.can_age_up() {
+                self.set_age(self.get_age() + 1);
+            } else if self.get_age() > 0 {
+                self.set_age(self.get_age() - 1);
+            }
+        }
+        self.tick_age_lock_particle_timer();
     }
 }

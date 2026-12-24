@@ -146,6 +146,18 @@ impl AttributeInstance {
         }
     }
 
+    /// Vanilla `AttributeMap.assignBaseValues` for a respawned player: only the base survives.
+    /// Equipment modifiers stay, as the equipment itself is compared again.
+    pub fn remove_permanent_modifiers(&mut self) {
+        let permanent = std::mem::take(&mut self.permanent_modifiers);
+        if permanent.is_empty() {
+            return;
+        }
+        self.modifiers
+            .retain(|modifier| !permanent.contains(&modifier.id));
+        self.mark_dirty();
+    }
+
     fn pack(&self, attribute: &Attributes) -> NbtCompound {
         let mut packed = NbtCompound::new();
         packed.put_string("id", attribute.name.to_string());

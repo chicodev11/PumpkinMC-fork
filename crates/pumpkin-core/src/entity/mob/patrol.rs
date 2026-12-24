@@ -7,6 +7,7 @@ use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 
 use crate::entity::EntityBase;
+use crate::entity::ai::brain::memory::codec::{block_pos_from_tag, block_pos_to_tag};
 use crate::entity::ai::goal::{Controls, Goal};
 use crate::entity::mob::raider::create_ominous_banner;
 use crate::entity::mob::spawn::EntitySpawnReason;
@@ -118,9 +119,7 @@ pub trait PatrollingMonster: Mob {
     fn write_patrol_nbt(&self, nbt: &mut NbtCompound) {
         let data = self.get_patrol_data();
         if let Some(target) = data.patrol_target.load() {
-            nbt.put_int("PatrolTargetX", target.0.x);
-            nbt.put_int("PatrolTargetY", target.0.y);
-            nbt.put_int("PatrolTargetZ", target.0.z);
+            nbt.put("patrol_target", block_pos_to_tag(target));
         }
         nbt.put_bool("PatrolLeader", data.patrol_leader.load(Ordering::Relaxed));
         nbt.put_bool("Patrolling", data.patrolling.load(Ordering::Relaxed));
@@ -128,14 +127,8 @@ pub trait PatrollingMonster: Mob {
 
     fn read_patrol_nbt(&self, nbt: &NbtCompound) {
         let data = self.get_patrol_data();
-        if let (Some(x), Some(y), Some(z)) = (
-            nbt.get_int("PatrolTargetX"),
-            nbt.get_int("PatrolTargetY"),
-            nbt.get_int("PatrolTargetZ"),
-        ) {
-            data.patrol_target
-                .store(Some(BlockPos(Vector3::new(x, y, z))));
-        }
+        data.patrol_target
+            .store(nbt.get("patrol_target").and_then(block_pos_from_tag));
         if let Some(leader) = nbt.get_bool("PatrolLeader") {
             data.patrol_leader.store(leader, Ordering::Relaxed);
         }

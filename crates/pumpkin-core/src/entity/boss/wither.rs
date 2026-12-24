@@ -1,7 +1,7 @@
 use crossbeam::atomic::AtomicCell;
 use std::sync::{
     Arc, Mutex, Weak,
-    atomic::{AtomicBool, AtomicI32, Ordering},
+    atomic::{AtomicI32, Ordering},
 };
 use uuid::Uuid;
 
@@ -34,6 +34,7 @@ use crate::{
         },
         ai::target_match::TargetMatch,
         ai::target_predicate::TargetPredicate,
+        item::ItemEntity,
         living::LivingEntity,
         mob::{Mob, MobEntity},
         projectile::wither_skull::WitherSkullEntity,
@@ -70,7 +71,6 @@ pub struct WitherEntity {
     pub bossbar_uuid: Uuid,
     pub bossbar_players: Mutex<Vec<Uuid>>,
     bossbar_progress: AtomicCell<f32>,
-    pub dropped_loot: AtomicBool,
 }
 
 impl WitherEntity {
@@ -87,7 +87,6 @@ impl WitherEntity {
             bossbar_uuid: Uuid::new_v4(),
             bossbar_players: Mutex::new(Vec::new()),
             bossbar_progress: AtomicCell::new(1.0),
-            dropped_loot: AtomicBool::new(false),
         };
         let mob_arc = Arc::new(wither);
         let mob_weak: Weak<dyn Mob> = {
@@ -678,20 +677,20 @@ impl Mob for WitherEntity {
             .is_none_or(|attacker| !attacker.has_tag(&tag::EntityType::MINECRAFT_WITHER_FRIENDS))
     }
 
-    fn on_damage(&self, _damage_type: DamageType, _source: Option<&dyn EntityBase>) {
-        let living = &self.mob_entity.living_entity;
-        // Vanilla `dropCustomDeathLoot` runs from `LivingEntity.die` inside the lethal hit,
-        // only with `mob_drops` on. Dropping here instead of on a later tick means a save
-        // between the hit and that tick can't lose the star; `dead` is never persisted.
-        // Two lethal hits from parallel entity ticks can both get here, so drop once.
-        if living.dead.load(Ordering::Relaxed) && !self.dropped_loot.swap(true, Ordering::SeqCst) {
-            let world = living.entity.world.load_full();
-            if world.level_info.load().game_rules.mob_drops {
-                let pos = living.entity.block_pos.load();
-                world.drop_stack(&pos, ItemStack::new(1, &Item::NETHER_STAR));
-            }
+    /// Vanilla `WitherBoss.dropCustomDeathLoot`: the star lies around twice as long.
+    fn drop_custom_death_loot(&self) {
+        let entity = self.get_entity();
+        let world = entity.world.load_full();
+        let star = ItemStack::new(1, &Item::NETHER_STAR);
+        let item = Entity::new(world.clone(), entity.pos.load(), &EntityType::ITEM);
+        if world.fire_item_spawn_event(&item, &star) {
+            let item = ItemEntity::new(item, star);
+            item.set_extended_lifetime();
+            world.spawn_entity(Arc::new(item));
         }
+    }
 
+    fn on_damage(&self, _damage_type: DamageType, _source: Option<&dyn EntityBase>) {
         if self.destroy_blocks_tick.load(Ordering::Relaxed) <= 0 {
             self.destroy_blocks_tick.store(20, Ordering::Relaxed);
         }

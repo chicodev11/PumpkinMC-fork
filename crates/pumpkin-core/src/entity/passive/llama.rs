@@ -30,7 +30,7 @@ use crate::entity::custom_sound::CustomSound;
 use crate::entity::mob::spawn::SpawnGroupData;
 use crate::entity::passive::abstract_horse::{
     AbstractHorse, AbstractHorseData, BEDROCK_CHESTED_INVENTORY_SIZE, FLAG_TAME,
-    bedrock_equip_slot_nbt, follow_mommy, generate_max_health, spawn_age_up_particle, start_riding,
+    bedrock_equip_slot_nbt, follow_mommy, generate_max_health, start_riding,
 };
 use crate::entity::passive::tamable::is_untamed;
 use crate::entity::{
@@ -397,7 +397,6 @@ impl AbstractHorse for LlamaEntity {
         }
 
         if self.is_baby() && age_up > 0 && !self.is_age_locked() {
-            spawn_age_up_particle(self.get_entity(), &mut self.get_random());
             self.age_up(age_up, false);
             item_used = true;
         }

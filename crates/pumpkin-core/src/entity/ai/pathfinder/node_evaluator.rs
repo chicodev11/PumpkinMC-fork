@@ -50,9 +50,31 @@ pub struct MobData {
     pub sea_level: i32,
     pub min_y: i32,
     pub path_type_malus: [Option<f32>; PATH_TYPE_COUNT],
+    /// The heart a creaking stays around, see [`Self::is_too_far_from_home`].
+    pub home: Option<BlockPos>,
 }
 
 impl MobData {
+    /// Vanilla `Creaking.HomeNodeEvaluator`: beyond 32 blocks from its heart, only spots closer
+    /// to the heart than the creaking itself are open.
+    #[must_use]
+    pub fn is_too_far_from_home(&self, pos: Vector3<i32>, mob_position: Vector3<i32>) -> bool {
+        const MAX_DISTANCE_TO_HOME_SQ: f64 = 1024.0;
+        let Some(home) = self.home else {
+            return false;
+        };
+        let distance_sq = |other: Vector3<i32>| {
+            let (dx, dy, dz) = (
+                f64::from(home.0.x - other.x),
+                f64::from(home.0.y - other.y),
+                f64::from(home.0.z - other.z),
+            );
+            dx * dx + dy * dy + dz * dz
+        };
+        let distance = distance_sq(pos);
+        distance > MAX_DISTANCE_TO_HOME_SQ && distance >= distance_sq(mob_position)
+    }
+
     #[must_use]
     pub fn from_entity(entity: &LivingEntity, world: &World) -> Self {
         let dimensions = entity.entity.entity_dimension.load();
@@ -86,6 +108,7 @@ impl MobData {
             sea_level: 63,
             min_y: -64,
             path_type_malus: [None; PATH_TYPE_COUNT],
+            home: None,
         };
 
         data.set_pathfinding_malus(PathType::DangerFire, 16.0);
@@ -119,6 +142,7 @@ impl MobData {
             sea_level: 63,
             min_y: -64,
             path_type_malus: [None; PATH_TYPE_COUNT],
+            home: None,
         }
     }
 

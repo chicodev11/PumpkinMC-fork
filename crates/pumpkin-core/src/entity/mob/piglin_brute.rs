@@ -3,7 +3,7 @@ use std::sync::{
     atomic::{AtomicBool, AtomicI32, Ordering},
 };
 
-use pumpkin_data::sound::{Sound, SoundCategory};
+use pumpkin_data::sound::Sound;
 use pumpkin_data::tracked_data;
 use pumpkin_data::{Block, BlockState};
 use pumpkin_nbt::compound::NbtCompound;
@@ -36,9 +36,7 @@ impl PiglinBruteEntity {
             time_in_overworld: AtomicI32::new(0),
         };
         let mob_arc = Arc::new(piglin);
-        mob_arc
-            .mob_entity
-            .with_brain_tick(mob_arc.as_ref(), piglin_brute_ai::init_memories);
+        mob_arc.mob_entity.set_can_pick_up_loot(true);
         mob_arc
     }
 
@@ -64,15 +62,7 @@ impl PiglinBruteEntity {
     }
 
     pub fn play_angry_sound(&self) {
-        self.play_sound(Sound::EntityPiglinBruteAngry);
-    }
-
-    fn play_sound(&self, sound: Sound) {
-        let entity = &self.mob_entity.living_entity.entity;
-        entity
-            .world
-            .load()
-            .play_sound(sound, SoundCategory::Hostile, &entity.pos.load());
+        self.make_sound(Sound::EntityPiglinBruteAngry);
     }
 
     pub fn check_piglin_brute_spawn_rules(world: &World, pos: &BlockPos) -> bool {
@@ -88,7 +78,7 @@ impl abstract_piglin::AbstractPiglin for PiglinBruteEntity {
     }
 
     fn can_hunt(&self) -> bool {
-        true
+        false
     }
 
     fn is_converting(&self, world: &World) -> bool {
@@ -117,7 +107,7 @@ impl abstract_piglin::AbstractPiglin for PiglinBruteEntity {
     }
 
     fn play_converted_sound(&self) {
-        self.play_sound(Sound::EntityPiglinBruteConvertedToZombified);
+        self.make_sound(Sound::EntityPiglinBruteConvertedToZombified);
     }
 
     fn finish_conversion(&self) {
@@ -148,10 +138,12 @@ impl Mob for PiglinBruteEntity {
         if time_in_overworld > 0 {
             nbt.put_int("TimeInOverworld", time_in_overworld);
         }
-        nbt.put_bool("CanPickUpLoot", true);
     }
 
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
+        // Vanilla `AbstractPiglin` defaults to true, unlike other mobs.
+        self.mob_entity
+            .set_can_pick_up_loot(nbt.get_bool("CanPickUpLoot").unwrap_or(true));
         if let Some(immune) = nbt.get_bool("IsImmuneToZombification") {
             self.set_immune_to_zombification(immune);
         }
@@ -215,6 +207,17 @@ impl Mob for PiglinBruteEntity {
         true
     }
 
+    /// Vanilla `AbstractPiglin.playAmbientSound`: only while idle.
+    fn play_ambient_sound(&self) {
+        if self
+            .mob_entity
+            .with_brain(self, |brain| crate::entity::mob::piglin_ai::is_idle(brain))
+            && let Some(sound) = self.get_ambient_sound()
+        {
+            self.make_sound(sound);
+        }
+    }
+
     fn xp_reward(&self) -> u32 {
         Self::XP_REWARD
     }
@@ -226,6 +229,8 @@ impl Mob for PiglinBruteEntity {
         _reason: crate::entity::mob::spawn::EntitySpawnReason,
         group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
     ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
+        self.mob_entity
+            .with_brain_tick(self, piglin_brute_ai::init_memories);
         let difficulty = crate::entity::mob::equipment::RegionalDifficulty::at(
             world,
             self.get_entity().pos.load(),

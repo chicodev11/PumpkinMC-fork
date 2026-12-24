@@ -27,8 +27,7 @@ use crate::entity::{
     mob::spawn::{EntitySpawnReason, SpawnGroupData},
     mob::{Mob, MobEntity, equipment::equip_on_target},
     passive::abstract_horse::{
-        AbstractHorse, AbstractHorseData, BEDROCK_SADDLE_INVENTORY_SIZE, spawn_age_up_particle,
-        stand_on_hurt,
+        AbstractHorse, AbstractHorseData, BEDROCK_SADDLE_INVENTORY_SIZE, stand_on_hurt,
     },
     passive::animal::Animal,
     player::Player,
@@ -381,7 +380,6 @@ crate::impl_abstract_horse!(
             }
             let could_age_up = self.can_age_up();
             if could_age_up {
-                spawn_age_up_particle(self.get_entity(), &mut self.get_random());
                 self.age_up(CAMEL_AGE_UP_SECONDS, false);
             }
             if !could_heal && !could_set_in_love && !could_age_up {

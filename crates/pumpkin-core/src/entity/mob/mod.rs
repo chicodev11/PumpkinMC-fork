@@ -2428,7 +2428,11 @@ pub trait Mob: EntityBase + Send + Sync {
         None
     }
 
+    /// Vanilla `dropEquipment`: what a dying mob drops whatever the `mob_drops` rule says.
     fn drop_inventory(&self) {}
+
+    /// Vanilla `dropCustomDeathLoot`, after the equipment: only when the mob drops loot at all.
+    fn drop_custom_death_loot(&self) {}
 
     /// Vanilla `Mob.canUseNonMeleeWeapon`: whether this mob shoots the projectile weapon it
     /// holds instead of hitting with it.
@@ -2601,6 +2605,11 @@ pub trait Mob: EntityBase + Send + Sync {
     /// Return true to replace the default push of the defender.
     fn blocked_by_item(&self, _defender: &dyn EntityBase, _fully_blocked: bool) -> bool {
         false
+    }
+
+    /// Vanilla `Entity.push(x, y, z)`: a frozen creaking ignores pushes.
+    fn accepts_push(&self) -> bool {
+        true
     }
 
     /// Lets a mob replace the default knockback; true when it applied its own.
@@ -3508,20 +3517,9 @@ impl<T: Mob + Send + 'static> EntityBase for T {
             mob_entity.breeding_cooldown.fetch_sub(1, Relaxed);
         }
 
+        // `Animal.aiStep` counts down here; its hearts only show where a client counts too.
         if mob_entity.love_ticks.load(Relaxed) > 0 {
-            let ticks = mob_entity.love_ticks.fetch_sub(1, Relaxed);
-            if ticks % 10 == 0 {
-                let entity = &mob_entity.living_entity.entity;
-                let pos = entity.pos.load();
-                let world = entity.world.load();
-                world.spawn_particle(
-                    pos + Vector3::new(0.0, f64::from(entity.height()) + 0.5, 0.0),
-                    Vector3::new(0.5, 0.5, 0.5),
-                    1.0,
-                    1,
-                    pumpkin_data::particle::Particle::Heart,
-                );
-            }
+            mob_entity.love_ticks.fetch_sub(1, Relaxed);
         }
 
         mob_entity.check_despawn(self);

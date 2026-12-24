@@ -6,7 +6,6 @@ use std::sync::{
 use pumpkin_data::Enchantment;
 use pumpkin_data::attributes::Attributes;
 use pumpkin_data::data_component_impl::EquipmentSlot;
-use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
@@ -72,13 +71,6 @@ impl PiglinEntity {
         };
         let mob_arc = Arc::new(piglin);
         mob_arc.mob_entity.set_can_pick_up_loot(true);
-        // Vanilla does this in finalizeSpawn; a loaded mob rebuilds its brain after
-        mob_arc
-            .mob_entity
-            .with_brain_tick(mob_arc.as_ref(), |tick| {
-                let mut rng = tick.mob.get_random();
-                piglin_ai::init_memories(tick.state, &mut rng);
-            });
         mob_arc
     }
 
@@ -268,22 +260,16 @@ impl PiglinEntity {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(&EquipmentSlot::MAIN_HAND)
     }
-    pub fn drop_inventory(&self) {
+    /// Drops everything the piglin has picked up.
+    pub fn drop_carried_items(&self) {
         let items = std::mem::take(
             &mut *self
                 .inventory
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner),
         );
-        let entity = &self.mob_entity.living_entity.entity;
-        let world = entity.world.load();
-        let pos = entity.pos.load();
         for item in items {
-            if !item.is_empty() {
-                let item_entity =
-                    ItemEntity::new(Entity::new(world.clone(), pos, &EntityType::ITEM), item);
-                world.spawn_entity(Arc::new(item_entity));
-            }
+            self.get_entity().spawn_at_location(item);
         }
     }
 
@@ -348,7 +334,7 @@ impl abstract_piglin::AbstractPiglin for PiglinEntity {
     fn finish_conversion(&self) {
         self.mob_entity
             .with_brain_tick(self, |tick| piglin_ai::cancel_admiring(tick, self));
-        self.drop_inventory();
+        self.drop_carried_items();
         abstract_piglin::convert_to_zombified(self);
     }
 }
@@ -448,6 +434,9 @@ impl Mob for PiglinEntity {
     }
 
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
+        // Vanilla `AbstractPiglin` defaults to true, unlike other mobs.
+        self.mob_entity
+            .set_can_pick_up_loot(nbt.get_bool("CanPickUpLoot").unwrap_or(true));
         if let Some(immune) = nbt.get_bool("IsImmuneToZombification") {
             self.set_immune_to_zombification(immune);
         }
@@ -526,6 +515,10 @@ impl Mob for PiglinEntity {
         abstract_piglin::tick_conversion(self, &world, &self.time_in_overworld);
     }
 
+    fn drop_custom_death_loot(&self) {
+        self.drop_carried_items();
+    }
+
     fn wants_to_pick_up(&self, stack: &ItemStack) -> bool {
         self.mob_entity
             .with_brain(self, |brain| self.wants_to_pick_up_with_brain(brain, stack))
@@ -586,9 +579,6 @@ impl Mob for PiglinEntity {
         _source: Option<&dyn EntityBase>,
         cause: Option<&dyn EntityBase>,
     ) -> bool {
-        if self.mob_entity.living_entity.dead.load(Ordering::Relaxed) {
-            self.drop_inventory();
-        }
         // Vanilla `DamageSource.getEntity`: the attacker, not the arrow.
         let Some(attacker) = cause else {
             return true;
@@ -626,6 +616,10 @@ impl Mob for PiglinEntity {
                     .set_item_slot(&EquipmentSlot::MAIN_HAND, create_spawn_weapon());
             }
         }
+        self.mob_entity.with_brain_tick(self, |tick| {
+            let mut rng = tick.mob.get_random();
+            piglin_ai::init_memories(tick.state, &mut rng);
+        });
         let difficulty = RegionalDifficulty::at(world, self.get_entity().pos.load());
         self.populate_default_equipment_slots(world, &difficulty);
         self.populate_default_equipment_enchantments(&difficulty);

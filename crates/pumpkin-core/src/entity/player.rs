@@ -243,6 +243,7 @@ impl BedrockPlayer<'_> {
         self.client_data().map(|d| d.graphics_mode)
     }
 }
+use crate::entity::ai::brain::memory::codec::{block_pos_from_tag, block_pos_to_tag};
 use crate::net::bedrock::play::{
     bedrock_inventory_slot, bedrock_player_inventory_slot, send_bedrock_inventory_slot,
 };
@@ -10229,6 +10230,16 @@ impl EntityBase for Player {
         }
 
         nbt.put_bool("seenCredits", self.seen_credits.load(Ordering::Relaxed));
+        if let Some(pos) = self.get_raid_omen_position() {
+            nbt.put("raid_omen_position", block_pos_to_tag(pos));
+        }
+        nbt.put_list(
+            "post_effects",
+            self.get_post_effects()
+                .into_iter()
+                .map(|effect| NbtTag::String(effect.into()))
+                .collect(),
+        );
         self.write_distance_trigger_nbt(nbt);
         nbt.put_compound(
             "warden_spawn_tracker",
@@ -10354,6 +10365,17 @@ impl EntityBase for Player {
             nbt.get_bool("seenCredits").unwrap_or(false),
             Ordering::Relaxed,
         );
+        self.raid_omen_position
+            .store(nbt.get("raid_omen_position").and_then(block_pos_from_tag));
+        *self
+            .post_effects
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = nbt
+            .get_list("post_effects")
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|effect| effect.extract_string().map(ToString::to_string))
+            .collect();
         self.read_distance_trigger_nbt(nbt);
         *self
             .warden_spawn_tracker

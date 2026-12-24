@@ -1084,6 +1084,7 @@ impl AgeableMob for VillagerEntity {
     }
 
     fn age_boundary_reached(&self) {
+        self.leave_too_small_boat();
         self.mob_entity.request_refresh_brain();
     }
 }

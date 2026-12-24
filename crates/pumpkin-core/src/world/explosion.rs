@@ -760,6 +760,9 @@ impl<'a> Explosion<'a> {
 
             // Vanilla `isPushedByExplosions`: no passengers, no creative flyers.
             let is_pushed = !entity.has_vehicle()
+                && entity_base
+                    .get_mob()
+                    .is_none_or(crate::entity::mob::Mob::accepts_push)
                 && !entity_base
                     .get_player()
                     .is_some_and(|player| player.is_creative() && player.is_flying());

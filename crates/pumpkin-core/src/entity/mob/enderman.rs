@@ -12,7 +12,6 @@ use pumpkin_data::{BlockStateId, attributes::Attributes};
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::{
     damage::DamageType,
-    data_component_impl::EquipmentSlot,
     enchantment_provider::EnchantmentProvider,
     entity::EntityType,
     game_event::GameEvent,
@@ -60,7 +59,6 @@ const TELEPORT_ATTEMPTS: usize = 64;
 /// Largest per-axis offset level event 2018 can carry.
 const MAX_PACKED_OFFSET: i32 = 127;
 const STARE_CONE_SIZE: f64 = 0.025;
-const LINE_OF_SIGHT_RANGE: f64 = 128.0;
 
 fn is_projectile_damage(dt: DamageType) -> bool {
     use pumpkin_data::tag::Taggable;
@@ -389,57 +387,15 @@ impl EndermanEntity {
     }
 
     fn is_player_staring_vanilla(&self, player: &Player) -> bool {
-        let equipment = player.living_entity.entity_equipment.try_lock();
-        if let Ok(equipment) = equipment
-            && let Some(head_stack) = equipment.equipment.get(&EquipmentSlot::HEAD)
-            && !head_stack.is_empty()
-            && head_stack
-                .item
-                .has_tag(&tag::Item::MINECRAFT_GAZE_DISGUISE_EQUIPMENT)
-        {
-            return false;
-        }
-
-        let entity = &self.mob_entity.living_entity.entity;
-        let pos = entity.pos.load();
-        let gaze_y = entity.get_eye_y();
-        let player_entity = player.get_entity();
-        let player_pos = player_entity.pos.load();
-        let player_eye_y = player_entity.get_eye_y();
-
-        let rotation = player_entity.rotation();
-        let look = Vector3::new(
-            f64::from(rotation.x),
-            f64::from(rotation.y),
-            f64::from(rotation.z),
-        )
-        .normalize();
-        let dir = Vector3::new(
-            pos.x - player_pos.x,
-            gaze_y - player_eye_y,
-            pos.z - player_pos.z,
-        );
-        let dist = dir.length();
-        let in_stare_cone = look.dot(&dir.normalize()) > 1.0 - STARE_CONE_SIZE / dist;
-        if !in_stare_cone {
-            return false;
-        }
-
-        let from = Vector3::new(player_pos.x, player_eye_y, player_pos.z);
-        let to = Vector3::new(pos.x, gaze_y, pos.z);
-        if from.squared_distance_to_vec(&to) > LINE_OF_SIGHT_RANGE * LINE_OF_SIGHT_RANGE {
-            return false;
-        }
-        entity
-            .world
-            .load()
-            .clip(&pumpkin_world::clip::ClipContext::new(
-                from,
-                to,
+        let living = &self.mob_entity.living_entity;
+        !player.living_entity.wears_gaze_disguise()
+            && living.is_looking_at_me(
+                player.get_entity(),
+                STARE_CONE_SIZE,
+                true,
                 pumpkin_world::clip::ClipBlock::Collider,
-                pumpkin_world::clip::ClipFluid::None,
-            ))
-            .is_miss
+                &[living.entity.get_eye_y()],
+            )
     }
 }
 

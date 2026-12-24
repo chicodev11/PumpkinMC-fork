@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use pumpkin_data::entity::EntityType;
+
 use crate::entity::EntityBase;
 
 use super::super::BrainTick;
@@ -60,7 +62,28 @@ fn start_riding(tick: &BrainTick<'_>, vehicle: &Arc<dyn EntityBase>) {
     let Some(body) = tick.world.get_entity_by_id(tick.mob.get_entity().entity_id) else {
         return;
     };
-    vehicle
-        .get_entity()
-        .add_passenger(Arc::clone(vehicle), body);
+    let first_passenger = |vehicle: &Arc<dyn EntityBase>| {
+        vehicle
+            .get_entity()
+            .passengers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .first()
+            .cloned()
+    };
+    // Vanilla `Piglin.startRiding`: babies stack up to three high on a hoglin.
+    let mut mount = Arc::clone(vehicle);
+    if tick.mob.is_baby_mob()
+        && body.get_entity().entity_type == &EntityType::PIGLIN
+        && vehicle.get_entity().entity_type == &EntityType::HOGLIN
+    {
+        for _ in 0..2 {
+            let Some(rider) = first_passenger(&mount) else {
+                break;
+            };
+            mount = rider;
+        }
+    }
+    let can_add_passenger = first_passenger(&mount).is_none();
+    crate::entity::start_riding(&body, &mount, can_add_passenger);
 }

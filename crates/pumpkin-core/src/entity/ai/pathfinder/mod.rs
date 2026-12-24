@@ -412,6 +412,8 @@ pub trait PathNavigationTrait: Send + Sync {
     fn get_path_mut(&mut self) -> Option<&mut Path>;
     fn get_path_type(&mut self, entity: &LivingEntity, position: BlockPos) -> PathType;
     fn set_pathfinding_malus(&mut self, path_type: PathType, malus: f32);
+    /// Keeps walking routes near a home, for creakings bound to a heart.
+    fn set_home(&mut self, _home: Option<BlockPos>) {}
     fn get_pathfinding_malus(&self, path_type: PathType) -> f32;
     fn can_reach_within(
         &mut self,
@@ -499,6 +501,8 @@ pub struct PathNavigation {
     pub is_stuck: bool,
     pub required_path_length: f32,
     pub path_type_overrides: FxHashMap<PathType, f32>,
+    /// The heart a creaking stays around.
+    pub home: Option<BlockPos>,
     has_pending_path: bool,
     pub can_float: bool,
     pub can_walk_over_fences: bool,
@@ -559,6 +563,7 @@ impl PathNavigation {
             is_stuck: false,
             required_path_length: 16.0,
             path_type_overrides: FxHashMap::default(),
+            home: None,
             has_pending_path: false,
             can_float: false,
             can_walk_over_fences: false,
@@ -698,6 +703,7 @@ impl PathNavigation {
         let mut mob_data = MobData::from_entity(entity, &world);
         let context = PathfindingContext::new(BlockPos::floored_v(mob_data.position).0, world);
         mob_data.can_swim = self.can_float;
+        mob_data.home = self.home;
 
         mob_data.set_pathfinding_malus(PathType::DangerFire, 16.0);
         mob_data.set_pathfinding_malus(PathType::DamageFire, -1.0);
@@ -1325,6 +1331,10 @@ impl PathNavigationTrait for GroundPathNavigation {
 
     fn get_path_type(&mut self, entity: &LivingEntity, position: BlockPos) -> PathType {
         self.inner.get_path_type(entity, position)
+    }
+
+    fn set_home(&mut self, home: Option<BlockPos>) {
+        self.inner.home = home;
     }
 
     fn set_pathfinding_malus(&mut self, path_type: PathType, malus: f32) {

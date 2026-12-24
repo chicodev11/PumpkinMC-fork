@@ -164,6 +164,7 @@ mod tests {
     use super::*;
     use crate::entity::ai::goal::Goal;
     use crate::entity::ai::test_support::world;
+    use pumpkin_util::Difficulty;
     use pumpkin_util::math::vector3::Vector3;
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;

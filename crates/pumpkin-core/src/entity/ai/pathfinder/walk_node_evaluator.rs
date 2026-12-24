@@ -641,6 +641,14 @@ impl NodeEvaluator for WalkNodeEvaluator {
     }
 
     fn get_path_type(&mut self, context: &mut PathfindingContext, pos: Vector3<i32>) -> PathType {
+        if self
+            .base
+            .mob_data
+            .as_ref()
+            .is_some_and(|mob| mob.is_too_far_from_home(pos, context.mob_position()))
+        {
+            return PathType::Blocked;
+        }
         context.get_land_node_type(pos)
     }
 

@@ -380,10 +380,13 @@ impl BlockEntity for TestInstanceBlockBlockEntity {
     }
 
     fn write_nbt(&self, nbt: &mut NbtCompound) {
-        if let Ok(data) = self.data.lock()
-            && let Some(d) = data.as_ref()
-        {
-            nbt.put_compound("data", d.clone());
+        if let Ok(data) = self.data.lock() {
+            // `data` is always there, all defaults before the first change.
+            nbt.put_compound(
+                "data",
+                data.clone()
+                    .unwrap_or_else(|| TestInstanceData::default().to_nbt()),
+            );
         }
         if let Ok(errors) = self.errors.lock()
             && let Some(errs) = errors.as_ref()

@@ -186,6 +186,7 @@ use time::LevelTime;
 pub mod block_placer;
 pub mod border;
 pub mod bossbar;
+mod chunk_tickets;
 pub mod custom_bossbar;
 pub mod dragon_fight;
 pub mod end_podium;
@@ -337,7 +338,7 @@ pub struct World {
     /// with the plugins holding each. Not saved, and dropped when the plugin unloads.
     pub plugin_chunk_tickets: std::sync::Mutex<FxHashMap<Vector2<i32>, FxHashSet<String>>>,
     /// Vanilla tickets with a timeout (`TicketType.ENDER_PEARL`, `PORTAL`): the ticks left by
-    /// chunk and radius. Not saved.
+    /// chunk and radius. The portal ones are saved.
     timed_chunk_tickets: std::sync::Mutex<FxHashMap<(Vector2<i32>, i8), i32>>,
     /// Block entities indexed by chunk, so ticking only visits the currently
     /// active chunks instead of scanning every loaded block entity each tick.
@@ -538,6 +539,48 @@ impl World {
         }
     }
 
+    /// Writes the chunk tickets that outlive a restart (`data/minecraft/chunk_tickets.dat`):
+    /// `/forceload` and portals.
+    pub fn save_chunk_tickets(&self) {
+        let forced = self
+            .forced_chunks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        let timed = self
+            .timed_chunk_tickets
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let Err(e) = pumpkin_world::world_info::data_files::write_saved_data(
+            &self.level.level_folder.dim_folder,
+            chunk_tickets::SAVED_DATA,
+            chunk_tickets::to_nbt(&forced, &timed),
+            self.level_info.load().data_version,
+        ) {
+            error!("Failed to save chunk_tickets.dat: {e}");
+        }
+    }
+
+    /// Puts the chunk tickets of the last run back.
+    fn load_chunk_tickets(&self) {
+        let Some((data, _)) = pumpkin_world::world_info::data_files::read_saved_data(
+            &self.level.level_folder.dim_folder,
+            chunk_tickets::SAVED_DATA,
+        ) else {
+            return;
+        };
+        let (forced, timed) = chunk_tickets::from_nbt(&data);
+        // `update_active_chunks` hands the forced ones to the chunk loader.
+        *self
+            .forced_chunks
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = forced;
+        for (pos, ticks) in timed {
+            self.add_timed_chunk_ticket(pos, chunk_tickets::PORTAL_RADIUS, ticks);
+        }
+    }
+
     /// Writes the End's fight (`data/minecraft/ender_dragon_fight.dat`).
     pub fn save_dragon_fight(&self) {
         let Some(fight) = &self.dragon_fight else {
@@ -652,7 +695,7 @@ impl World {
             &level_info.load(),
         );
 
-        Self {
+        let world = Self {
             uuid: Uuid::new_v4(),
             level,
             level_info,
@@ -713,7 +756,9 @@ impl World {
             removed_block_entity_components: DashMap::new(),
             encoded_chunk_cache: DashMap::new(),
             entity_tracker: entity_tracker::EntityTracker::new(),
-        }
+        };
+        world.load_chunk_tickets();
+        world
     }
 
     /// Gives every forced chunk vanilla's forced ticket (`ServerLevel.setChunkForced`), which
@@ -1210,6 +1255,7 @@ impl World {
 
         self.save_world_border();
         self.save_raids();
+        self.save_chunk_tickets();
         self.save_dragon_fight();
         self.save_structure_references();
         self.save_scoreboard();
@@ -5227,6 +5273,7 @@ impl World {
         player.send_client_information();
 
         player.send_abilities_update();
+        player.send_post_effects();
 
         // Vanilla: the attributes loaded from the save are all dirty, so the first tick's
         // `refreshDirtyAttributes` sends every one the client should know.
@@ -5926,6 +5973,8 @@ impl World {
         player.send_difficulty_update();
         player.last_sent_xp.store(-1, Ordering::Relaxed);
         player.send_active_effects();
+        player.send_post_effects();
+        player.clear_raid_omen_position();
 
         // Registered after positioning; a same-dimension respawn keeps its client entities.
         if target_world.uuid == self.uuid {
@@ -10035,6 +10084,7 @@ impl World {
     pub async fn save(&self) {
         self.save_world_border();
         self.save_raids();
+        self.save_chunk_tickets();
         self.save_dragon_fight();
         self.save_structure_references();
         self.save_scoreboard();

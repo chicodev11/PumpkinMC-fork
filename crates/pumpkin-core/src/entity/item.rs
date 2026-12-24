@@ -209,6 +209,11 @@ impl ItemEntity {
         self.item_age.store(5999, Ordering::Relaxed);
     }
 
+    /// Vanilla `setExtendedLifetime`: lies around for ten minutes instead of five.
+    pub fn set_extended_lifetime(&self) {
+        self.item_age.store(-6000, Ordering::Relaxed);
+    }
+
     /// Vanilla `setUnlimitedLifetime`.
     pub fn set_unlimited_lifetime(&self) {
         self.item_age.store(INFINITE_LIFETIME, Ordering::Relaxed);

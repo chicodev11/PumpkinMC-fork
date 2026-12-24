@@ -13,15 +13,16 @@ use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::math::vector3::Vector3;
-use pumpkin_util::random::{RandomImpl, legacy_rand::LegacyRand};
+use pumpkin_util::random::{RandomGenerator, legacy_rand::LegacyRand};
 use pumpkin_world::generation::structure::template::{
-    BlockPlacer, BlockStateResolver, Palette, PaletteEntry, StructureBlockInfo,
-    StructureEntityInfo, StructurePlaceSettings, StructureTemplate, global_cache, place_entities,
+    Palette, PaletteEntry, RegionPlacer, StructureBlockInfo, StructureEntityInfo,
+    StructurePlaceSettings, StructureProcessor, StructureTemplate, TemplatePlacement, global_cache,
+    place_template_with_options,
 };
 use pumpkin_world::world::BlockFlags;
 
 use crate::world::World;
-use crate::world::block_placer::WorldBlockPlacer;
+use crate::world::generation_cache::WorldGenerationCache;
 
 use super::BlockEntity;
 
@@ -187,25 +188,6 @@ pub fn generated_structure_file_path(
     Some(full_path)
 }
 
-fn is_full_cube_template_block(name: &str) -> bool {
-    let stripped = name.strip_prefix("minecraft:").unwrap_or(name);
-    !(stripped.contains("air")
-        || stripped.contains("stair")
-        || stripped.contains("slab")
-        || stripped.contains("fence")
-        || stripped.contains("wall")
-        || stripped.contains("door")
-        || stripped.contains("torch")
-        || stripped.contains("pane")
-        || stripped.contains("lantern")
-        || stripped.contains("carpet")
-        || stripped.contains("chain")
-        || stripped.contains("iron_bars")
-        || stripped.contains("candle")
-        || stripped.contains("bell")
-        || stripped.contains("scaffolding"))
-}
-
 pub fn capture_structure_template_from_world(
     world: &World,
     origin: BlockPos,
@@ -264,7 +246,7 @@ pub fn capture_structure_template_from_world(
                 let info = StructureBlockInfo::new(rel_pos, entry, nbt);
                 if info.nbt.is_some() {
                     block_entity_blocks.push(info);
-                } else if is_full_cube_template_block(&block_name) {
+                } else if state.is_collision_shape_full_block() {
                     full_blocks.push(info);
                 } else {
                     other_blocks.push(info);
@@ -427,6 +409,8 @@ impl Default for StructurePlacementSettings {
     }
 }
 
+/// Vanilla `StructureTemplate.placeInWorld` on the live world, for structure blocks, test
+/// instances and `/place template`. `false` when there is nothing to place.
 pub fn place_structure_template_in_world(
     world: &Arc<World>,
     template: &StructureTemplate,
@@ -441,100 +425,42 @@ pub fn place_structure_template_in_world(
         strict,
         ignore_entities,
     } = *settings;
-    if template.size.x < 1 || template.size.y < 1 || template.size.z < 1 {
-        return false;
+    let mut settings = StructurePlaceSettings::new()
+        .set_mirror(mirror)
+        .set_rotation(rotation)
+        .set_ignore_entities(ignore_entities)
+        .set_known_shape(strict);
+    if integrity.is_nan() || integrity < 1.0 {
+        settings = settings
+            .add_processor(StructureProcessor::BlockRot {
+                integrity: integrity.max(0.0),
+                rottable_blocks: None,
+            })
+            .set_shared_random(true);
     }
-    let Some(palette) = template.palettes().first() else {
+    let mut random = RandomGenerator::Legacy(LegacyRand::from_seed(create_structure_seed(seed)));
+    let Some(mut cache) = WorldGenerationCache::with_chunk(world.clone(), origin.chunk_position())
+    else {
         return false;
     };
-    if palette.blocks().is_empty() && (ignore_entities || template.entities.is_empty()) {
-        return false;
+    let placed = place_template_with_options(
+        &mut RegionPlacer(&mut cache),
+        template,
+        origin.0,
+        &settings,
+        &mut random,
+        TemplatePlacement {
+            reference: origin.0,
+            level_seed: world.level.seed.0 as i64,
+            skip_air: false,
+            // Only pool elements turn jigsaw blocks into their final state.
+            keep_jigsaws: true,
+        },
+    );
+    if placed {
+        cache.apply_structure(strict, strict);
     }
-
-    let clamped_integrity = if integrity.is_nan() {
-        0.0
-    } else {
-        integrity.clamp(0.0, 1.0)
-    };
-    let mut rng = LegacyRand::from_seed(create_structure_seed(seed));
-    let mut placer = WorldBlockPlacer::new(world);
-    let pivot = Vector3::new(0, 0, 0);
-
-    for block_info in palette.blocks() {
-        if block_info.state.name == "minecraft:structure_void" {
-            continue;
-        }
-        if clamped_integrity < 1.0 && rng.next_f32() > clamped_integrity {
-            continue;
-        }
-        let Some(resolved_state) = BlockStateResolver::resolve(&block_info.state, rotation, mirror)
-        else {
-            continue;
-        };
-
-        let rel = StructureTemplate::transform_block_pos(block_info.pos, mirror, rotation, pivot);
-        let world_vec = Vector3::new(origin.0.x + rel.x, origin.0.y + rel.y, origin.0.z + rel.z);
-        let world_pos = BlockPos(world_vec);
-        if !world.is_in_build_limit(world_pos) {
-            continue;
-        }
-
-        world.remove_block_entity(&world_pos);
-        placer.set_block_state(&world_vec, resolved_state);
-
-        if let Some(template_nbt) = &block_info.nbt {
-            let final_block = Block::from_id(resolved_state.id.to_block_id());
-            let mut placed_nbt = NbtCompound::new();
-            let id = template_nbt
-                .get_string("id")
-                .map_or_else(|| final_block.registry_name(), str::to_string);
-            placed_nbt.put_string("id", id);
-            placed_nbt.put_int("x", world_vec.x);
-            placed_nbt.put_int("y", world_vec.y);
-            placed_nbt.put_int("z", world_vec.z);
-            for (key, value) in &template_nbt.child_tags {
-                if key.as_ref() != "x" && key.as_ref() != "y" && key.as_ref() != "z" {
-                    placed_nbt.child_tags.insert(key.clone(), value.clone());
-                }
-            }
-            if placed_nbt.get_string("LootTable").is_some() {
-                placed_nbt.put_long("LootTableSeed", rng.next_i64());
-            }
-            placer.add_block_entity(&world_vec, placed_nbt);
-        }
-    }
-
-    placer.finalize();
-    for nbt in &placer.block_entity_nbts {
-        if let (Some(x), Some(y), Some(z)) = (nbt.get_int("x"), nbt.get_int("y"), nbt.get_int("z"))
-            && let Some(be) = world.get_block_entity(&BlockPos::new(x, y, z))
-        {
-            world.update_block_entity(&be);
-        }
-    }
-    world.queue_block_updates(&placer.changed_positions);
-    world.flush_block_updates();
-
-    if !strict {
-        for (changed_pos, state_id) in &placer.changed_positions {
-            let block = Block::from_state_id(*state_id);
-            world.update_neighbors_at(changed_pos, block, None);
-        }
-    }
-
-    if !ignore_entities {
-        place_entities(
-            &mut placer,
-            template,
-            origin.0,
-            &StructurePlaceSettings::new()
-                .set_mirror(mirror)
-                .set_rotation(rotation),
-        );
-        placer.spawn_entities(world);
-    }
-
-    true
+    placed
 }
 
 /// Computes `(offset, size)` from matching corner positions using vanilla `StructureBlockEntity.detectSize` rules.
