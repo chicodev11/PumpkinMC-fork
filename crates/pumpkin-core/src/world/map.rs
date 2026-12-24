@@ -27,6 +27,7 @@ use pumpkin_protocol::{
 use pumpkin_util::{
     math::{position::BlockPos, vector2::Vector2},
     text::TextComponent,
+    version::JavaMinecraftVersion,
 };
 use tracing::warn;
 use uuid::Uuid;
@@ -52,7 +53,7 @@ pub struct MapBanner {
     pub pos: BlockPos,
     /// Dye color name, `white` by default.
     pub color: String,
-    pub name: Option<String>,
+    pub name: Option<TextComponent>,
 }
 
 impl MapBanner {
@@ -77,8 +78,7 @@ impl MapBanner {
             .strip_suffix("_wall_banner")
             .or_else(|| block.name.strip_suffix("_banner"))?
             .to_string();
-        let name = crate::block::entities::BlockEntity::get_custom_name(banner)
-            .map(pumpkin_util::text::TextComponent::get_text);
+        let name = crate::block::entities::BlockEntity::get_custom_name(banner);
         Some(Self {
             pos: *pos,
             color,
@@ -94,7 +94,10 @@ impl MapBanner {
         );
         nbt.put_string("color", self.color.clone());
         if let Some(name) = &self.name {
-            nbt.put_string("name", name.clone());
+            nbt.put(
+                "name",
+                name.to_nbt_tag_for_version(&JavaMinecraftVersion::V_26_4),
+            );
         }
         nbt
     }
@@ -107,7 +110,7 @@ impl MapBanner {
         Some(Self {
             pos: BlockPos::new(pos[0], pos[1], pos[2]),
             color: nbt.get_string("color").unwrap_or("white").to_string(),
-            name: nbt.get_string("name").map(ToString::to_string),
+            name: nbt.get("name").map(TextComponent::from_nbt),
         })
     }
 }
@@ -165,6 +168,8 @@ pub struct FrameRef {
 /// Vanilla `MapItemSavedData$HoldingPlayer`: what a player still has to be sent.
 struct HoldingPlayer {
     uuid: Uuid,
+    /// Whose marker goes when they leave.
+    name: String,
     dirty_data: bool,
     min_dirty_x: usize,
     min_dirty_y: usize,
@@ -179,6 +184,7 @@ impl HoldingPlayer {
     const fn new(uuid: Uuid) -> Self {
         Self {
             uuid,
+            name: String::new(),
             dirty_data: true,
             min_dirty_x: 0,
             min_dirty_y: 0,
@@ -339,10 +345,7 @@ impl MapData {
         {
             let id = banner.id();
             let (x, z) = (f64::from(banner.pos.0.x), f64::from(banner.pos.0.z));
-            let (kind, name) = (
-                banner.decoration(),
-                banner.name.clone().map(TextComponent::text),
-            );
+            let (kind, name) = (banner.decoration(), banner.name.clone());
             map.banners.insert(id.clone(), banner);
             map.add_decoration(kind, None, id, x, z, 180.0, name);
         }
@@ -427,7 +430,9 @@ impl MapData {
         frame: Option<FrameRef>,
     ) {
         let world = player.world();
-        self.holding_player(player.gameprofile.id);
+        self.holding_player(player.gameprofile.id)
+            .name
+            .clone_from(&player.gameprofile.name);
         if !player_has_map(player, map_id) {
             self.remove_decoration(&player.gameprofile.name);
         }
@@ -465,12 +470,10 @@ impl MapData {
                     }
                     index += 1;
                 }
-                holder => {
+                _ => {
                     // Gone, or no longer carrying this map.
-                    self.carried_by.remove(index);
-                    if let Some(holder) = holder {
-                        self.remove_decoration(&holder.gameprofile.name);
-                    }
+                    let holder = self.carried_by.remove(index);
+                    self.remove_decoration(&holder.name);
                 }
             }
         }
@@ -678,15 +681,7 @@ impl MapData {
         }
         let (kind, name) = (banner.decoration(), banner.name.clone());
         self.banners.insert(id.clone(), banner);
-        self.add_decoration(
-            kind,
-            Some(world.get_world_age()),
-            id,
-            x,
-            z,
-            180.0,
-            name.map(TextComponent::text),
-        );
+        self.add_decoration(kind, Some(world.get_world_age()), id, x, z, 180.0, name);
         self.dirty = true;
         true
     }
@@ -1402,7 +1397,7 @@ mod tests {
             MapBanner {
                 pos: BlockPos::new(1, 2, 3),
                 color: "red".into(),
-                name: Some("Home".into()),
+                name: Some(TextComponent::text("Home").bold()),
             },
         );
         let loaded = MapData::from_nbt(&map.to_nbt()).expect("map should load");

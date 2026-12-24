@@ -559,6 +559,24 @@ pub fn collect_loot(
     pos: &BlockPos,
     params: &LootContextParameters,
 ) -> Vec<ItemStack> {
+    // Vanilla `MovingPistonBlock.getDrops`: what the piston is moving.
+    if block == &Block::MOVING_PISTON {
+        let Some(entity) = world.get_block_entity(pos) else {
+            return Vec::new();
+        };
+        let Some(moved) = entity
+            .as_any()
+            .downcast_ref::<entities::piston::PistonBlockEntity>()
+            .map(|piston| piston.pushed_block_state)
+        else {
+            return Vec::new();
+        };
+        let params = LootContextParameters {
+            block_state: Some(moved),
+            ..params.clone()
+        };
+        return collect_loot(world, Block::from_state_id(moved.id), pos, &params);
+    }
     // Custom states can name their own loot table and let their plugin change the drops.
     let custom_state = params.block_state.filter(|state| state.id.is_custom());
     let loot_key = custom_state.map_or(block.loot_table, |state| {
