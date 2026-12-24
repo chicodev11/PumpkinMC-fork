@@ -38,13 +38,11 @@ impl BlockBehaviour for EndPortalBlock {
 
         let target_world =
             if args.world.dimension.minecraft_name == Dimension::THE_END.minecraft_name {
-                args.server.get_world_from_dimension(&Dimension::OVERWORLD)
+                // `RespawnData.dimension()`, which may be the End itself.
+                args.server.respawn_world()
             } else {
                 args.server.get_world_from_dimension(&Dimension::THE_END)
             };
-        if Arc::ptr_eq(&target_world, args.world) {
-            return;
-        }
         args.entity
             .get_entity()
             .try_use_portal(args.entity, target_world, *args.position);

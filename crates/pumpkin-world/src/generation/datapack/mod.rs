@@ -323,6 +323,10 @@ fn compile_settings(
             .ok_or("missing \"default_fluid\"")?,
     )?;
     let aquifers_enabled = object.contains_key("aquifers");
+    let disable_mob_generation = object
+        .get("disable_mob_generation")
+        .and_then(Value::as_bool)
+        .ok_or("missing \"disable_mob_generation\"")?;
     let spawn_targets = object
         .get("spawn_target")
         .and_then(Value::as_array)
@@ -369,6 +373,7 @@ fn compile_settings(
     };
 
     let settings = NoiseSettings {
+        disable_mob_generation,
         aquifers_enabled,
         ore_veins_enabled,
         legacy_random_source,

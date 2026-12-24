@@ -15,6 +15,8 @@ use crate::entity::ai::pathfinder::pathfinding_context::PathfindingContext;
 use crate::entity::ai::pathfinder::swim_node_evaluator::SwimNodeEvaluator;
 use crate::entity::ai::pathfinder::walk_node_evaluator::WalkNodeEvaluator;
 use pumpkin_data::attributes::Attributes;
+use pumpkin_data::entity::EntityType;
+use pumpkin_data::tag::Taggable;
 use rustc_hash::{FxHashMap, FxHashSet};
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
@@ -422,10 +424,31 @@ pub trait PathNavigationTrait: Send + Sync {
         distance: f32,
     ) -> bool;
     fn tick(&mut self, entity: &LivingEntity) -> Option<NavigationTarget>;
-    fn move_to_coords(&mut self, x: f64, y: f64, z: f64, speed: f64, entity: &LivingEntity)
-    -> bool;
-    fn move_to_pos(&mut self, pos: BlockPos, speed: f64, entity: &LivingEntity) -> bool;
-    fn move_to_entity(&mut self, target: &LivingEntity, speed: f64, entity: &LivingEntity) -> bool;
+    /// Vanilla `moveTo(x, y, z, speed)`: whether a route was found and has steps left.
+    fn move_to_coords(
+        &mut self,
+        x: f64,
+        y: f64,
+        z: f64,
+        speed: f64,
+        entity: &LivingEntity,
+    ) -> bool {
+        let path = self.create_path(entity, Vector3::new(x, y, z), 1);
+        self.move_to_path(path, speed, entity)
+    }
+    fn move_to_pos(&mut self, pos: BlockPos, speed: f64, entity: &LivingEntity) -> bool {
+        self.move_to_coords(
+            f64::from(pos.0.x),
+            f64::from(pos.0.y),
+            f64::from(pos.0.z),
+            speed,
+            entity,
+        )
+    }
+    fn move_to_entity(&mut self, target: &LivingEntity, speed: f64, entity: &LivingEntity) -> bool {
+        let pos = target.entity.pos.load();
+        self.move_to_coords(pos.x, pos.y, pos.z, speed, entity)
+    }
     fn move_to_path(&mut self, path: Option<Path>, speed: f64, entity: &LivingEntity) -> bool;
     fn create_path(
         &mut self,
@@ -476,6 +499,121 @@ pub trait PathNavigationTrait: Send + Sync {
     fn is_stable_destination(&self, world: &World, pos: &BlockPos) -> bool {
         world.get_block_state(&pos.down()).is_solid_render()
     }
+}
+
+const ANIMAL_PATH_COSTS: [(PathType, f32); 2] =
+    [(PathType::DangerFire, 16.0), (PathType::DamageFire, -1.0)];
+const WATER_ANIMAL_PATH_COSTS: [(PathType, f32); 1] = [(PathType::Water, 0.0)];
+
+/// The `setPathfindingMalus` calls in the vanilla constructors that a mob does not make itself.
+fn default_path_costs(entity_type: &EntityType) -> &'static [(PathType, f32)] {
+    const FIRE: [(PathType, f32); 2] = ANIMAL_PATH_COSTS;
+    match entity_type.id {
+        id if id == EntityType::FOX.id => {
+            &const {
+                [
+                    FIRE[0],
+                    FIRE[1],
+                    (PathType::DangerOther, 0.0),
+                    (PathType::DamageOther, 0.0),
+                ]
+            }
+        }
+        id if id == EntityType::GOAT.id => {
+            &const {
+                [
+                    FIRE[0],
+                    FIRE[1],
+                    (PathType::PowderSnow, -1.0),
+                    (PathType::DangerPowderSnow, -1.0),
+                ]
+            }
+        }
+        id if id == EntityType::STRIDER.id => {
+            &const {
+                [
+                    (PathType::Water, -1.0),
+                    (PathType::Lava, 0.0),
+                    (PathType::DangerFire, 0.0),
+                    (PathType::DamageFire, 0.0),
+                ]
+            }
+        }
+        id if id == EntityType::WITHER_SKELETON.id => &const { [(PathType::Lava, 8.0)] },
+        id if id == EntityType::RAVAGER.id => &const { [(PathType::Leaves, 0.0)] },
+        id if [
+            &EntityType::COD,
+            &EntityType::PUFFERFISH,
+            &EntityType::SALMON,
+            &EntityType::TADPOLE,
+            &EntityType::TROPICAL_FISH,
+            &EntityType::DOLPHIN,
+            &EntityType::GLOW_SQUID,
+            &EntityType::SQUID,
+        ]
+        .iter()
+        .any(|other| other.id == id) =>
+        {
+            &WATER_ANIMAL_PATH_COSTS
+        }
+        id if [
+            &EntityType::ARMADILLO,
+            &EntityType::AXOLOTL,
+            &EntityType::BEE,
+            &EntityType::CAMEL,
+            &EntityType::CAMEL_HUSK,
+            &EntityType::CAT,
+            &EntityType::CHICKEN,
+            &EntityType::COW,
+            &EntityType::DONKEY,
+            &EntityType::FROG,
+            &EntityType::HAPPY_GHAST,
+            &EntityType::HOGLIN,
+            &EntityType::HORSE,
+            &EntityType::LLAMA,
+            &EntityType::MOOSHROOM,
+            &EntityType::MULE,
+            &EntityType::NAUTILUS,
+            &EntityType::OCELOT,
+            &EntityType::PANDA,
+            &EntityType::PARROT,
+            &EntityType::PIG,
+            &EntityType::POLAR_BEAR,
+            &EntityType::RABBIT,
+            &EntityType::SHEEP,
+            &EntityType::SKELETON_HORSE,
+            &EntityType::SNIFFER,
+            &EntityType::TRADER_LLAMA,
+            &EntityType::TURTLE,
+            &EntityType::WOLF,
+            &EntityType::ZOMBIE_HORSE,
+            &EntityType::ZOMBIE_NAUTILUS,
+            &EntityType::VILLAGER,
+            &EntityType::WANDERING_TRADER,
+            &EntityType::PIGLIN,
+            &EntityType::PIGLIN_BRUTE,
+        ]
+        .iter()
+        .any(|other| other.id == id) =>
+        {
+            &ANIMAL_PATH_COSTS
+        }
+        _ => &[],
+    }
+}
+
+/// Whether `entity` is the mob in control of a strider.
+fn steers_strider(entity: &LivingEntity) -> bool {
+    entity.entity.get_vehicle().is_some_and(|vehicle| {
+        let vehicle = vehicle.get_entity();
+        vehicle.entity_type == &EntityType::STRIDER
+            && vehicle
+                .passengers
+                .lock()
+                .unwrap()
+                .first()
+                .is_some_and(|rider| rider.get_entity().entity_id == entity.entity.entity_id)
+    })
 }
 
 pub struct PathNavigation {
@@ -702,17 +840,20 @@ impl PathNavigation {
         );
         let mut mob_data = MobData::from_entity(entity, &world);
         let context = PathfindingContext::new(BlockPos::floored_v(mob_data.position).0, world);
-        mob_data.can_swim = self.can_float;
         mob_data.home = self.home;
 
-        mob_data.set_pathfinding_malus(PathType::DangerFire, 16.0);
-        mob_data.set_pathfinding_malus(PathType::DamageFire, -1.0);
-        mob_data.set_pathfinding_malus(PathType::Water, if self.can_float { 0.0 } else { 8.0 });
-        mob_data.set_pathfinding_malus(PathType::Lava, -1.0);
-        mob_data.set_pathfinding_malus(PathType::DangerOther, 8.0);
-
-        for (&path_type, &malus) in &self.path_type_overrides {
-            mob_data.set_pathfinding_malus(path_type, malus);
+        for &(path_type, malus) in default_path_costs(entity.entity.entity_type) {
+            self.path_type_overrides.entry(path_type).or_insert(malus);
+        }
+        if steers_strider(entity) {
+            // Vanilla `Strider.shouldPassengersInheritMalus`
+            for &(path_type, malus) in default_path_costs(&EntityType::STRIDER) {
+                mob_data.set_pathfinding_malus(path_type, malus);
+            }
+        } else {
+            for (&path_type, &malus) in &self.path_type_overrides {
+                mob_data.set_pathfinding_malus(path_type, malus);
+            }
         }
 
         self.evaluator.set_can_float(self.can_float);
@@ -836,10 +977,13 @@ impl PathNavigation {
             }
         }
         let mut target = BlockPos::floored_v(destination);
-        if matches!(self.evaluator, EvaluatorKind::Walk(_))
-            && !self.can_path_to_targets_below_surface
-        {
-            target = Self::find_surface_position(&world, target);
+        if matches!(self.evaluator, EvaluatorKind::Walk(_)) {
+            if !world.level.is_chunk_loaded(&target.chunk_position()) {
+                return None;
+            }
+            if !self.can_path_to_targets_below_surface {
+                target = Self::find_surface_position(&world, target);
+            }
         }
         if self.target_pos == Some(target)
             && let Some(path) = &self.path
@@ -993,29 +1137,76 @@ impl PathNavigation {
         column_pos
     }
 
-    pub fn get_surface_y(&self, entity: &LivingEntity) -> f64 {
+    /// Vanilla `GroundPathNavigation.getSurfaceY`.
+    #[must_use]
+    pub fn get_surface_y(&self, entity: &LivingEntity) -> i32 {
+        const MAX_STEPS: i32 = 16;
         let pos = entity.entity.pos.load();
-        if entity.entity.touching_water.load(Ordering::Relaxed) && self.can_float {
-            let mut surface = pos.y.floor() as i32;
-            let world = entity.entity.world.load();
-            let mut steps = 0;
-            loop {
-                let bp = BlockPos::new(pos.x.floor() as i32, surface, pos.z.floor() as i32);
-                let state = world.get_block_state(&bp);
-                if state.is_liquid() {
-                    surface += 1;
-                    steps += 1;
-                    if steps > 16 {
-                        return pos.y;
-                    }
-                } else {
-                    break;
-                }
-            }
-            f64::from(surface)
-        } else {
-            (pos.y + 0.5).floor()
+        if !entity.is_in_water() || !self.can_float {
+            return (pos.y + 0.5).floor() as i32;
         }
+        let world = entity.entity.world.load();
+        let block_y = pos.y.floor() as i32;
+        let is_water = |y| {
+            world
+                .get_fluid(&BlockPos::new(
+                    pos.x.floor() as i32,
+                    y,
+                    pos.z.floor() as i32,
+                ))
+                .has_tag(&pumpkin_data::tag::Fluid::MINECRAFT_WATER)
+        };
+        (0..=MAX_STEPS)
+            .map(|step| block_y + step)
+            .find(|&y| !is_water(y))
+            .unwrap_or(block_y)
+    }
+
+    fn ground_mob_pos(&self, entity: &LivingEntity) -> Vector3<f64> {
+        let pos = entity.entity.pos.load();
+        Vector3::new(pos.x, f64::from(self.get_surface_y(entity)), pos.z)
+    }
+
+    fn middle_of(entity: &LivingEntity) -> Vector3<f64> {
+        let height = f64::from(entity.entity.height());
+        entity.entity.pos.load().add_raw(0.0, height * 0.5, 0.0)
+    }
+
+    /// Vanilla `moveTo(Path, speed)`.
+    fn move_to_path(
+        &mut self,
+        path: Option<Path>,
+        speed: f64,
+        entity: &LivingEntity,
+        mob_pos: Vector3<f64>,
+    ) -> bool {
+        self.has_pending_path = false;
+        self.current_goal = None;
+        let path_changed = match path {
+            Some(path) => self.install_path(path, entity),
+            None => {
+                self.path = None;
+                false
+            }
+        };
+        let is_done = |navigation: &Self| navigation.path.as_ref().is_none_or(Path::is_done);
+        self.is_idle.store(is_done(self), Ordering::Relaxed);
+        if is_done(self) {
+            return false;
+        }
+        self.trim_path(entity);
+        if self
+            .path
+            .as_ref()
+            .is_none_or(|path| path.get_node_count() == 0)
+        {
+            return false;
+        }
+        self.speed_modifier = speed;
+        if path_changed {
+            self.reset_stuck_check(mob_pos);
+        }
+        true
     }
 
     /// Vanilla `resetStuckCheck`: a new path or a reached node counts as progress.
@@ -1155,105 +1346,131 @@ impl PathNavigation {
         path_dir.dot(&mob_dir) < 0.0
     }
 
+    /// Vanilla `trimPath`: walk over cauldrons, and stop before the sun when avoiding it.
     pub fn trim_path(&mut self, entity: &LivingEntity) {
-        if self.avoid_sun {
-            let pos = entity.entity.pos.load();
-            let bp = BlockPos::new(
-                pos.x.floor() as i32,
-                (pos.y + 0.5).floor() as i32,
-                pos.z.floor() as i32,
-            );
-            let world = entity.entity.world.load();
-            if world.get_sky_light_level(&bp) < 15
-                && let Some(path) = &mut self.path
+        let world = entity.entity.world.load();
+        let Some(path) = &mut self.path else {
+            return;
+        };
+        for i in 0..path.get_node_count() {
+            let Some(node) = path.get_node(i).cloned() else {
+                break;
+            };
+            if !world
+                .get_block(&node.pos)
+                .has_tag(&pumpkin_data::tag::Block::MINECRAFT_CAULDRONS)
             {
-                let mut cut_index = None;
-                for i in 0..path.get_node_count() {
-                    if let Some(node) = path.get_node(i) {
-                        let node_bp = BlockPos::new(node.pos.0.x, node.pos.0.y, node.pos.0.z);
-                        if world.get_sky_light_level(&node_bp) >= 15 {
-                            cut_index = Some(i);
-                            break;
-                        }
-                    }
-                }
-                if let Some(idx) = cut_index {
-                    path.truncate_nodes(idx);
-                }
+                continue;
             }
+            let above = node.pos.up();
+            path.replace_node(i, node.clone_and_move(above));
+            if let Some(next) = path.get_node(i + 1).map(|next| next.pos)
+                && node.pos.0.y >= next.0.y
+            {
+                let next = BlockPos::new(next.0.x, above.0.y, next.0.z);
+                path.replace_node(i + 1, node.clone_and_move(next));
+            }
+        }
+        if self.avoid_sun
+            && !world.can_see_sky(&BlockPos::floored_v(
+                entity.entity.pos.load().add_raw(0.0, 0.5, 0.0),
+            ))
+            && let Some(sunny) = (0..path.get_node_count()).find(|&i| {
+                path.get_node(i)
+                    .is_some_and(|node| world.can_see_sky(&node.pos))
+            })
+        {
+            path.truncate_nodes(sunny);
         }
     }
 
-    #[allow(clippy::too_many_lines)]
-    pub fn tick_ground(&mut self, entity: &LivingEntity) -> Option<NavigationTarget> {
+    /// Vanilla `PathNavigation.tick` up to the steering. `direct` is how the mob checks for a
+    /// clear line to its next node, and whether fluids block it.
+    fn tick_path(
+        &mut self,
+        entity: &LivingEntity,
+        mob_pos: Vector3<f64>,
+        reach_y: f64,
+        direct: Option<bool>,
+    ) {
         self.tick_count += 1;
         self.update_path(entity);
-
-        if self.path.is_none() {
-            self.stop();
-            return None;
+        if self.path.as_ref().is_some_and(|path| !path.is_done()) {
+            if self.can_update_path(entity) {
+                self.follow_the_path(entity, mob_pos, reach_y, direct);
+            } else if self.is_over_next_node(entity, mob_pos) {
+                self.advance_path(mob_pos);
+            }
         }
+        let done = self.path.as_ref().is_none_or(Path::is_done);
+        self.is_idle.store(done, Ordering::Relaxed);
+    }
 
-        let surface_y = self.get_surface_y(entity);
-        let mob_pos = Vector3::new(
-            entity.entity.pos.load().x,
-            surface_y,
-            entity.entity.pos.load().z,
-        );
+    fn is_over_next_node(&self, entity: &LivingEntity, mob_pos: Vector3<f64>) -> bool {
+        let Some(next) = self
+            .path
+            .as_ref()
+            .and_then(|path| path.get_next_entity_pos(entity.entity.width()))
+        else {
+            return false;
+        };
+        if matches!(self.evaluator, EvaluatorKind::Fly(_)) {
+            return entity.entity.block_pos.load() == BlockPos::floored_v(next);
+        }
+        mob_pos.y > next.y
+            && !entity.entity.on_ground.load(Ordering::Relaxed)
+            && mob_pos.x.floor() == next.x.floor()
+            && mob_pos.z.floor() == next.z.floor()
+    }
 
-        self.do_stuck_detection(mob_pos, entity);
-
+    fn advance_path(&mut self, mob_pos: Vector3<f64>) {
         if let Some(path) = &mut self.path {
-            if path.is_done() {
-                // Vanilla keeps a completed path so Brain behaviors can observe arrival.
-                let completed_path = self.path.take();
-                self.stop();
-                self.path = completed_path;
-                return None;
-            }
-
-            let on_ground = entity.entity.on_ground.load(Ordering::Relaxed);
-
-            if let Some(next_block) = path.get_next_node_pos() {
-                let current_pos = entity.entity.pos.load();
-                // Vanilla followThePath compares |dx| and |dz| separately
-                let x_distance = (current_pos.x - (f64::from(next_block.0.x) + 0.5)).abs();
-                let y_distance = (current_pos.y - f64::from(next_block.0.y)).abs();
-                let z_distance = (current_pos.z - (f64::from(next_block.0.z) + 0.5)).abs();
-                let dy = f64::from(next_block.0.y) - current_pos.y;
-
-                let width = entity.entity.width();
-                self.max_distance_to_waypoint = Self::waypoint_margin(width);
-                let reach = f64::from(self.max_distance_to_waypoint);
-
-                if !on_ground && x_distance < reach && z_distance < reach && dy < -0.5 {
-                    path.advance();
-                    self.reset_stuck_check(mob_pos);
-                    return self.ground_target(entity);
-                }
-
-                let close_enough =
-                    x_distance < reach && z_distance < reach && y_distance < NODE_REACH_Y;
-
-                let cuts_water_border = self.cuts_water_border_corners;
-                let corner_cut =
-                    path.get_next_node().is_some_and(|n| {
-                        Self::can_cut_corner(n.path_type)
-                            && (cuts_water_border || n.path_type != PathType::WaterBorder)
-                    }) && Self::should_target_next_node_in_direction(mob_pos, path, || false);
-
-                if close_enough || corner_cut {
-                    path.advance();
-                    self.reset_stuck_check(mob_pos);
-                    return self.ground_target(entity);
-                }
-            } else {
-                self.stop();
-                return None;
-            }
+            path.advance();
+            self.reset_stuck_check(mob_pos);
         }
+    }
 
-        self.ground_target(entity)
+    fn follow_the_path(
+        &mut self,
+        entity: &LivingEntity,
+        mob_pos: Vector3<f64>,
+        reach_y: f64,
+        direct: Option<bool>,
+    ) {
+        let width = entity.entity.width();
+        self.max_distance_to_waypoint = Self::waypoint_margin(width);
+        let Some(path) = &self.path else {
+            return;
+        };
+        let Some(node) = path.get_next_node() else {
+            return;
+        };
+        let pos = entity.entity.pos.load();
+        let reach = f64::from(self.max_distance_to_waypoint);
+        let close_enough = (pos.x - (f64::from(node.pos.0.x) + 0.5)).abs() < reach
+            && (pos.z - (f64::from(node.pos.0.z) + 0.5)).abs() < reach
+            && (pos.y - f64::from(node.pos.0.y)).abs() < reach_y;
+        let can_cut = Self::can_cut_corner(node.path_type)
+            && (self.cuts_water_border_corners || node.path_type != PathType::WaterBorder);
+        if close_enough
+            || can_cut
+                && Self::should_target_next_node_in_direction(mob_pos, path, || {
+                    direct.is_some_and(|blocked_by_fluids| {
+                        path.get_next_entity_pos(width).is_some_and(|next| {
+                            Self::can_move_directly(
+                                &entity.entity.world.load(),
+                                mob_pos,
+                                next,
+                                entity.entity.height(),
+                                blocked_by_fluids,
+                            )
+                        })
+                    })
+                })
+        {
+            self.advance_path(mob_pos);
+        }
+        self.do_stuck_detection(mob_pos, entity);
     }
 }
 
@@ -1355,75 +1572,14 @@ impl PathNavigationTrait for GroundPathNavigation {
     }
 
     fn tick(&mut self, entity: &LivingEntity) -> Option<NavigationTarget> {
-        self.inner.tick_ground(entity)
-    }
-
-    fn move_to_coords(
-        &mut self,
-        x: f64,
-        y: f64,
-        z: f64,
-        speed: f64,
-        entity: &LivingEntity,
-    ) -> bool {
-        let pos = entity.entity.pos.load();
-        self.set_progress(NavigatorGoal::new(pos, Vector3::new(x, y, z), speed));
-        true
-    }
-
-    fn move_to_pos(&mut self, pos: BlockPos, speed: f64, entity: &LivingEntity) -> bool {
-        let p = entity.entity.pos.load();
-        let target = Vector3::new(
-            f64::from(pos.0.x) + 0.5,
-            f64::from(pos.0.y) + 0.5,
-            f64::from(pos.0.z) + 0.5,
-        );
-        self.set_progress(NavigatorGoal::new(p, target, speed));
-        true
-    }
-
-    fn move_to_entity(&mut self, target: &LivingEntity, speed: f64, entity: &LivingEntity) -> bool {
-        let p = entity.entity.pos.load();
-        let target_pos = target.entity.pos.load();
-        self.set_progress(NavigatorGoal::new(p, target_pos, speed));
-        true
+        let mob_pos = self.inner.ground_mob_pos(entity);
+        self.inner.tick_path(entity, mob_pos, NODE_REACH_Y, None);
+        self.inner.ground_target(entity)
     }
 
     fn move_to_path(&mut self, path: Option<Path>, speed: f64, entity: &LivingEntity) -> bool {
-        self.inner.has_pending_path = false;
-        self.inner.current_goal = None;
-        if let Some(new_path) = path {
-            let path_changed = self.inner.install_path(new_path, entity);
-            if self.is_done() {
-                return false;
-            }
-            self.inner.trim_path(entity);
-            if self
-                .inner
-                .path
-                .as_ref()
-                .map_or(0, path::Path::get_node_count)
-                == 0
-            {
-                return false;
-            }
-            self.inner.speed_modifier = speed;
-            let mob_pos = Vector3::new(
-                entity.entity.pos.load().x,
-                self.inner.get_surface_y(entity),
-                entity.entity.pos.load().z,
-            );
-            if path_changed {
-                self.inner.reset_stuck_check(mob_pos);
-            }
-            self.inner.reset_stuck_timeout();
-            self.inner.is_idle.store(false, Ordering::Relaxed);
-            true
-        } else {
-            self.inner.path = None;
-            self.inner.is_idle.store(true, Ordering::Relaxed);
-            false
-        }
+        let mob_pos = self.inner.ground_mob_pos(entity);
+        self.inner.move_to_path(path, speed, entity, mob_pos)
     }
 
     fn create_path(
@@ -1554,6 +1710,11 @@ impl FlyingPathNavigation {
 }
 
 impl PathNavigationTrait for FlyingPathNavigation {
+    /// Vanilla `FlyingPathNavigation.isStableDestination`: a block the mob could land on.
+    fn is_stable_destination(&self, world: &World, pos: &BlockPos) -> bool {
+        world.is_collision_top_full(pos)
+    }
+
     fn set_progress(&mut self, goal: NavigatorGoal) {
         self.inner.set_progress(goal);
     }
@@ -1615,111 +1776,16 @@ impl PathNavigationTrait for FlyingPathNavigation {
         self.inner.can_reach_within(entity, destination, distance)
     }
 
-    #[allow(clippy::too_many_lines)]
     fn tick(&mut self, entity: &LivingEntity) -> Option<NavigationTarget> {
-        self.inner.tick_count += 1;
-        self.inner.update_path(entity);
-
         let mob_pos = entity.entity.pos.load();
-        let can_update = self.inner.can_update_path(entity);
-        let width = entity.entity.width();
-        self.inner.max_distance_to_waypoint = PathNavigation::waypoint_margin(width);
-        if !self.is_done()
-            && let Some(path) = &mut self.inner.path
-            && let Some(pos) = path.get_next_node_pos()
-        {
-            let reached = if can_update {
-                let margin = f64::from(self.inner.max_distance_to_waypoint);
-                ((mob_pos.x - (f64::from(pos.0.x) + 0.5)).abs() < margin
-                    && (mob_pos.z - (f64::from(pos.0.z) + 0.5)).abs() < margin
-                    && (mob_pos.y - f64::from(pos.0.y)).abs() < NODE_REACH_Y)
-                    || (path
-                        .get_next_node()
-                        .is_some_and(|node| PathNavigation::can_cut_corner(node.path_type))
-                        && PathNavigation::should_target_next_node_in_direction(
-                            mob_pos,
-                            path,
-                            || {
-                                path.get_next_entity_pos(width).is_some_and(|target| {
-                                    PathNavigation::can_move_directly(
-                                        &entity.entity.world.load(),
-                                        mob_pos,
-                                        target,
-                                        entity.entity.height(),
-                                        true,
-                                    )
-                                })
-                            },
-                        ))
-            } else {
-                path.get_next_entity_pos(width).is_some_and(|target| {
-                    entity.entity.block_pos.load() == BlockPos::floored_v(target)
-                })
-            };
-            if reached {
-                path.advance();
-                self.inner.reset_stuck_check(mob_pos);
-            }
-            if can_update {
-                self.inner.do_stuck_detection(mob_pos, entity);
-            }
-        }
-        self.inner.is_idle.store(self.is_done(), Ordering::Relaxed);
+        self.inner
+            .tick_path(entity, mob_pos, NODE_REACH_Y, Some(true));
         self.inner.target(entity)
     }
 
-    fn move_to_coords(
-        &mut self,
-        x: f64,
-        y: f64,
-        z: f64,
-        speed: f64,
-        entity: &LivingEntity,
-    ) -> bool {
-        let pos = entity.entity.pos.load();
-        self.set_progress(NavigatorGoal::new(pos, Vector3::new(x, y, z), speed));
-        true
-    }
-
-    fn move_to_pos(&mut self, pos: BlockPos, speed: f64, entity: &LivingEntity) -> bool {
-        let p = entity.entity.pos.load();
-        let target = Vector3::new(
-            f64::from(pos.0.x) + 0.5,
-            f64::from(pos.0.y) + 0.5,
-            f64::from(pos.0.z) + 0.5,
-        );
-        self.set_progress(NavigatorGoal::new(p, target, speed));
-        true
-    }
-
-    fn move_to_entity(&mut self, target: &LivingEntity, speed: f64, entity: &LivingEntity) -> bool {
-        let p = entity.entity.pos.load();
-        let target_pos = target.entity.pos.load();
-        self.set_progress(NavigatorGoal::new(p, target_pos, speed));
-        true
-    }
-
     fn move_to_path(&mut self, path: Option<Path>, speed: f64, entity: &LivingEntity) -> bool {
-        self.inner.has_pending_path = false;
-        self.inner.current_goal = None;
-        if let Some(new_path) = path {
-            let path_changed = self.inner.install_path(new_path, entity);
-            if self.is_done() {
-                return false;
-            }
-            self.inner.speed_modifier = speed;
-            let mob_pos = entity.entity.pos.load();
-            if path_changed {
-                self.inner.reset_stuck_check(mob_pos);
-            }
-            self.inner.reset_stuck_timeout();
-            self.inner.is_idle.store(false, Ordering::Relaxed);
-            true
-        } else {
-            self.inner.path = None;
-            self.inner.is_idle.store(true, Ordering::Relaxed);
-            false
-        }
+        let mob_pos = entity.entity.pos.load();
+        self.inner.move_to_path(path, speed, entity, mob_pos)
     }
 
     fn create_path(
@@ -1921,121 +1987,20 @@ impl PathNavigationTrait for WaterBoundPathNavigation {
         self.inner.can_reach_within(entity, destination, distance)
     }
 
-    #[allow(clippy::too_many_lines)]
     fn tick(&mut self, entity: &LivingEntity) -> Option<NavigationTarget> {
-        self.inner.tick_count += 1;
-        self.inner.update_path(entity);
-        if self.is_done() {
-            self.inner.stop();
-            return None;
-        }
-        let current_pos = entity.entity.pos.load();
-        let mob_pos = current_pos.add_raw(0.0, f64::from(entity.entity.height()) * 0.5, 0.0);
-        let can_update = self.inner.can_update_path(entity);
-        let width = entity.entity.width();
-        self.inner.max_distance_to_waypoint = PathNavigation::waypoint_margin(width);
-        if let Some(path) = &mut self.inner.path
-            && let Some(pos) = path.get_next_node_pos()
-        {
-            let reached = if can_update {
-                let margin = f64::from(self.inner.max_distance_to_waypoint);
-                ((current_pos.x - (f64::from(pos.0.x) + 0.5)).abs() < margin
-                    && (current_pos.z - (f64::from(pos.0.z) + 0.5)).abs() < margin
-                    && (current_pos.y - f64::from(pos.0.y)).abs()
-                        < Self::MAX_VERTICAL_DISTANCE_TO_WAYPOINT)
-                    || (path
-                        .get_next_node()
-                        .is_some_and(|node| PathNavigation::can_cut_corner(node.path_type))
-                        && PathNavigation::should_target_next_node_in_direction(
-                            mob_pos,
-                            path,
-                            || {
-                                path.get_next_entity_pos(width).is_some_and(|target| {
-                                    PathNavigation::can_move_directly(
-                                        &entity.entity.world.load(),
-                                        mob_pos,
-                                        target,
-                                        entity.entity.height(),
-                                        false,
-                                    )
-                                })
-                            },
-                        ))
-            } else {
-                path.get_next_entity_pos(width).is_some_and(|target| {
-                    mob_pos.y > target.y
-                        && !entity.entity.on_ground.load(Ordering::Relaxed)
-                        && mob_pos.x.floor() == target.x.floor()
-                        && mob_pos.z.floor() == target.z.floor()
-                })
-            };
-            if reached {
-                path.advance();
-                self.inner.reset_stuck_check(mob_pos);
-            }
-        }
-        if can_update {
-            self.inner.do_stuck_detection(mob_pos, entity);
-        }
+        let mob_pos = PathNavigation::middle_of(entity);
+        self.inner.tick_path(
+            entity,
+            mob_pos,
+            Self::MAX_VERTICAL_DISTANCE_TO_WAYPOINT,
+            Some(false),
+        );
         self.inner.target(entity)
     }
 
-    fn move_to_coords(
-        &mut self,
-        x: f64,
-        y: f64,
-        z: f64,
-        speed: f64,
-        entity: &LivingEntity,
-    ) -> bool {
-        let pos = entity.entity.pos.load();
-        self.set_progress(NavigatorGoal::new(pos, Vector3::new(x, y, z), speed));
-        true
-    }
-
-    fn move_to_pos(&mut self, pos: BlockPos, speed: f64, entity: &LivingEntity) -> bool {
-        let p = entity.entity.pos.load();
-        let target = Vector3::new(
-            f64::from(pos.0.x) + 0.5,
-            f64::from(pos.0.y) + 0.5,
-            f64::from(pos.0.z) + 0.5,
-        );
-        self.set_progress(NavigatorGoal::new(p, target, speed));
-        true
-    }
-
-    fn move_to_entity(&mut self, target: &LivingEntity, speed: f64, entity: &LivingEntity) -> bool {
-        let p = entity.entity.pos.load();
-        let target_pos = target.entity.pos.load();
-        self.set_progress(NavigatorGoal::new(p, target_pos, speed));
-        true
-    }
-
     fn move_to_path(&mut self, path: Option<Path>, speed: f64, entity: &LivingEntity) -> bool {
-        self.inner.has_pending_path = false;
-        self.inner.current_goal = None;
-        if let Some(new_path) = path {
-            let path_changed = self.inner.install_path(new_path, entity);
-            if self.is_done() {
-                return false;
-            }
-            self.inner.speed_modifier = speed;
-            let mob_pos = Vector3::new(
-                entity.entity.pos.load().x,
-                entity.entity.pos.load().y + f64::from(entity.entity.height()) * 0.5,
-                entity.entity.pos.load().z,
-            );
-            if path_changed {
-                self.inner.reset_stuck_check(mob_pos);
-            }
-            self.inner.reset_stuck_timeout();
-            self.inner.is_idle.store(false, Ordering::Relaxed);
-            true
-        } else {
-            self.inner.path = None;
-            self.inner.is_idle.store(true, Ordering::Relaxed);
-            false
-        }
+        let mob_pos = PathNavigation::middle_of(entity);
+        self.inner.move_to_path(path, speed, entity, mob_pos)
     }
 
     fn create_path(
@@ -2518,121 +2483,17 @@ impl PathNavigationTrait for AmphibiousPathNavigation {
         self.inner.can_reach_within(entity, destination, distance)
     }
 
-    #[allow(clippy::too_many_lines)]
     fn tick(&mut self, entity: &LivingEntity) -> Option<NavigationTarget> {
-        if entity.entity.touching_water.load(Ordering::Relaxed) {
-            self.inner.tick_count += 1;
-            self.inner.update_path(entity);
-
-            let mob_pos = Vector3::new(
-                entity.entity.pos.load().x,
-                entity.entity.pos.load().y + f64::from(entity.entity.height()) * 0.5,
-                entity.entity.pos.load().z,
-            );
-            self.inner.do_stuck_detection(mob_pos, entity);
-
-            if self.is_done() {
-                self.inner.stop();
-            } else if let Some(path) = &mut self.inner.path
-                && let Some(next_block) = path.get_next_node_pos()
-            {
-                let current_pos = entity.entity.pos.load();
-                let x_distance = (current_pos.x - (f64::from(next_block.0.x) + 0.5)).abs();
-                let y_distance = (current_pos.y - f64::from(next_block.0.y)).abs();
-                let z_distance = (current_pos.z - (f64::from(next_block.0.z) + 0.5)).abs();
-                let width = entity.entity.width();
-                self.inner.max_distance_to_waypoint = PathNavigation::waypoint_margin(width);
-                let reach = f64::from(self.inner.max_distance_to_waypoint);
-                let close_enough =
-                    x_distance < reach && z_distance < reach && y_distance < NODE_REACH_Y;
-
-                let in_liquid = entity.entity.touching_water.load(Ordering::Relaxed)
-                    || entity.entity.touching_lava.load(Ordering::Relaxed);
-                let world = entity.entity.world.load();
-                let height = entity.entity.height();
-                let followed: &Path = path;
-                let corner_cut = followed
-                    .get_next_node()
-                    .is_some_and(|node| PathNavigation::can_cut_corner(node.path_type))
-                    && PathNavigation::should_target_next_node_in_direction(
-                        mob_pos,
-                        followed,
-                        || {
-                            in_liquid
-                                && followed.get_next_entity_pos(width).is_some_and(|next| {
-                                    PathNavigation::can_move_directly(
-                                        &world, mob_pos, next, height, false,
-                                    )
-                                })
-                        },
-                    );
-                if close_enough || corner_cut {
-                    path.advance();
-                    self.inner.reset_stuck_check(mob_pos);
-                }
-            }
-        } else {
-            self.inner.tick_ground(entity)?;
-        }
+        let in_liquid = entity.is_in_water() || entity.entity.touching_lava.load(Ordering::Relaxed);
+        let mob_pos = PathNavigation::middle_of(entity);
+        self.inner
+            .tick_path(entity, mob_pos, NODE_REACH_Y, in_liquid.then_some(false));
         self.inner.target(entity)
     }
 
-    fn move_to_coords(
-        &mut self,
-        x: f64,
-        y: f64,
-        z: f64,
-        speed: f64,
-        entity: &LivingEntity,
-    ) -> bool {
-        let pos = entity.entity.pos.load();
-        self.set_progress(NavigatorGoal::new(pos, Vector3::new(x, y, z), speed));
-        true
-    }
-
-    fn move_to_pos(&mut self, pos: BlockPos, speed: f64, entity: &LivingEntity) -> bool {
-        let p = entity.entity.pos.load();
-        let target = Vector3::new(
-            f64::from(pos.0.x) + 0.5,
-            f64::from(pos.0.y) + 0.5,
-            f64::from(pos.0.z) + 0.5,
-        );
-        self.set_progress(NavigatorGoal::new(p, target, speed));
-        true
-    }
-
-    fn move_to_entity(&mut self, target: &LivingEntity, speed: f64, entity: &LivingEntity) -> bool {
-        let p = entity.entity.pos.load();
-        let target_pos = target.entity.pos.load();
-        self.set_progress(NavigatorGoal::new(p, target_pos, speed));
-        true
-    }
-
     fn move_to_path(&mut self, path: Option<Path>, speed: f64, entity: &LivingEntity) -> bool {
-        self.inner.has_pending_path = false;
-        self.inner.current_goal = None;
-        if let Some(new_path) = path {
-            let path_changed = self.inner.install_path(new_path, entity);
-            if self.is_done() {
-                return false;
-            }
-            self.inner.speed_modifier = speed;
-            let mob_pos = Vector3::new(
-                entity.entity.pos.load().x,
-                entity.entity.pos.load().y + f64::from(entity.entity.height()) * 0.5,
-                entity.entity.pos.load().z,
-            );
-            if path_changed {
-                self.inner.reset_stuck_check(mob_pos);
-            }
-            self.inner.reset_stuck_timeout();
-            self.inner.is_idle.store(false, Ordering::Relaxed);
-            true
-        } else {
-            self.inner.path = None;
-            self.inner.is_idle.store(true, Ordering::Relaxed);
-            false
-        }
+        let mob_pos = PathNavigation::middle_of(entity);
+        self.inner.move_to_path(path, speed, entity, mob_pos)
     }
 
     fn create_path(

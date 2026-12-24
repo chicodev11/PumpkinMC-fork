@@ -256,6 +256,8 @@ impl WorldGenerationCache {
                 continue;
             }
             if let Some(block_entity) = block_entity_from_nbt(&nbt) {
+                self.world
+                    .load_block_entity_components(block_entity.as_ref(), &nbt);
                 self.world.add_block_entity(block_entity.clone());
                 self.world.update_block_entity(&block_entity);
             }

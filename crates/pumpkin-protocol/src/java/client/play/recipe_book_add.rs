@@ -4,14 +4,19 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::packet::clientbound::play::{PLACE_GHOST_RECIPE, RECIPE_BOOK_ADD};
 use pumpkin_data::recipes::{
     CookingRecipeType, CraftingRecipeTypes, RECIPES_COOKING, RECIPES_CRAFTING,
-    RECIPES_SMITHING_TRANSFORM, RECIPES_SMITHING_TRIM, RECIPES_STONECUTTING, RecipeCategoryTypes,
-    RecipeIngredientTypes, RecipeResultStruct, SpecialCraftingRecipe,
+    RECIPES_CRAFTING_IDS, RECIPES_SMITHING_TRANSFORM, RECIPES_SMITHING_TRANSFORM_IDS,
+    RECIPES_SMITHING_TRIM, RECIPES_SMITHING_TRIM_IDS, RECIPES_STONECUTTING,
+    RECIPES_STONECUTTING_IDS, RecipeCategoryTypes, RecipeIngredientTypes, RecipeResultStruct,
+    SpecialCraftingRecipe,
 };
 use pumpkin_data::trim_pattern::TrimPattern;
 use pumpkin_macros::java_packet;
 use pumpkin_util::version::JavaMinecraftVersion;
 use std::borrow::Cow;
-use std::{collections::HashMap, io::Write};
+use std::{
+    collections::{HashMap, HashSet},
+    io::Write,
+};
 
 use crate::codec::item_stack_seralizer::ItemStackTemplateSerializer;
 use crate::{ClientPacket, VarInt, WritingError, ser::NetworkWriteExt};
@@ -417,17 +422,45 @@ pub const fn crafting_has_display(recipe: &CraftingRecipeTypes) -> bool {
 /// recipes with a display. The packet, the server recipe book and place recipe all use it.
 #[must_use]
 pub fn recipe_book_displays(dynamic: &[DynamicRecipe]) -> Vec<RecipeBookDisplay> {
+    let replaced: HashSet<&str> = dynamic
+        .iter()
+        .filter(|recipe| !matches!(recipe, DynamicRecipe::SpecialCrafting(_)))
+        .filter_map(DynamicRecipe::recipe_id)
+        .collect();
+    let kept = |id: &str| !replaced.contains(id);
+    let kept_of = |ids: &'static [&'static str], display: fn(usize) -> RecipeBookDisplay| {
+        ids.iter()
+            .enumerate()
+            .filter(|(_, id)| kept(id))
+            .map(move |(index, _)| display(index))
+            .collect::<Vec<_>>()
+    };
     let mut displays: Vec<RecipeBookDisplay> = RECIPES_CRAFTING
         .iter()
+        .zip(RECIPES_CRAFTING_IDS)
         .enumerate()
-        .filter(|(_, recipe)| crafting_has_display(recipe))
+        .filter(|(_, (recipe, id))| crafting_has_display(recipe) && kept(id))
         .map(|(index, _)| RecipeBookDisplay::Crafting(index))
         .collect();
-    displays.extend((0..RECIPES_COOKING.len()).map(RecipeBookDisplay::Cooking));
-    displays.extend((0..RECIPES_STONECUTTING.len()).map(RecipeBookDisplay::Stonecutting));
-    displays
-        .extend((0..RECIPES_SMITHING_TRANSFORM.len()).map(RecipeBookDisplay::SmithingTransform));
-    displays.extend((0..RECIPES_SMITHING_TRIM.len()).map(RecipeBookDisplay::SmithingTrim));
+    displays.extend(
+        RECIPES_COOKING
+            .iter()
+            .enumerate()
+            .filter(|(_, recipe)| kept(recipe.recipe_id()))
+            .map(|(index, _)| RecipeBookDisplay::Cooking(index)),
+    );
+    displays.extend(kept_of(
+        RECIPES_STONECUTTING_IDS,
+        RecipeBookDisplay::Stonecutting,
+    ));
+    displays.extend(kept_of(
+        RECIPES_SMITHING_TRANSFORM_IDS,
+        RecipeBookDisplay::SmithingTransform,
+    ));
+    displays.extend(kept_of(
+        RECIPES_SMITHING_TRIM_IDS,
+        RecipeBookDisplay::SmithingTrim,
+    ));
     displays.extend(
         dynamic
             .iter()
@@ -435,7 +468,9 @@ pub fn recipe_book_displays(dynamic: &[DynamicRecipe]) -> Vec<RecipeBookDisplay>
             .filter(|(_, recipe)| {
                 !matches!(
                     recipe,
-                    DynamicRecipe::Brewing(_) | DynamicRecipe::SpecialCrafting(_)
+                    DynamicRecipe::Brewing(_)
+                        | DynamicRecipe::SpecialCrafting(_)
+                        | DynamicRecipe::Removed(_)
                 )
             })
             .map(|(index, _)| RecipeBookDisplay::Dynamic(index)),
@@ -686,7 +721,9 @@ fn write_dynamic_display(
             }
             write.write_u8(entry.flags)?;
         }
-        DynamicRecipe::Brewing(_) | DynamicRecipe::SpecialCrafting(_) => return Ok(false),
+        DynamicRecipe::Brewing(_)
+        | DynamicRecipe::SpecialCrafting(_)
+        | DynamicRecipe::Removed(_) => return Ok(false),
     }
     Ok(true)
 }
@@ -1610,17 +1647,25 @@ pub fn encode_update_recipes(
     let mut brewing_input = BTreeSet::new();
     let mut brewing_reagent = BTreeSet::new();
 
-    for recipe in RECIPES_SMITHING_TRIM {
+    let kept = |id: &str| !crate::codec::recipe::is_replaced(dynamic, id);
+    let trims = RECIPES_SMITHING_TRIM.iter().zip(RECIPES_SMITHING_TRIM_IDS);
+    for (recipe, _) in trims.filter(|(_, id)| kept(id)) {
         smithing_template.extend(vanilla_ingredient_items(&recipe.template));
         smithing_base.extend(vanilla_ingredient_items(&recipe.base));
         smithing_addition.extend(vanilla_ingredient_items(&recipe.addition));
     }
-    for recipe in RECIPES_SMITHING_TRANSFORM {
+    let transforms = RECIPES_SMITHING_TRANSFORM
+        .iter()
+        .zip(RECIPES_SMITHING_TRANSFORM_IDS);
+    for (recipe, _) in transforms.filter(|(_, id)| kept(id)) {
         smithing_template.extend(vanilla_ingredient_items(&recipe.template));
         smithing_base.extend(vanilla_ingredient_items(&recipe.base));
         smithing_addition.extend(vanilla_ingredient_items(&recipe.addition));
     }
-    for recipe in RECIPES_COOKING {
+    for recipe in RECIPES_COOKING
+        .iter()
+        .filter(|recipe| kept(recipe.recipe_id()))
+    {
         let (set, cooking) = match recipe {
             CookingRecipeType::Smelting(r) => (&mut furnace, r),
             CookingRecipeType::Blasting(r) => (&mut blast_furnace, r),
@@ -1696,10 +1741,16 @@ pub fn encode_update_recipes(
             _ => None,
         })
         .collect();
+    let stonecutting: Vec<_> = RECIPES_STONECUTTING
+        .iter()
+        .zip(RECIPES_STONECUTTING_IDS)
+        .filter(|(_, id)| kept(id))
+        .map(|(recipe, _)| recipe)
+        .collect();
     buf.write_var_int(&VarInt(
-        (RECIPES_STONECUTTING.len() + dynamic_stonecutting.len()) as i32,
+        (stonecutting.len() + dynamic_stonecutting.len()) as i32,
     ))?;
-    for recipe in RECIPES_STONECUTTING {
+    for recipe in stonecutting {
         write_ingredient_holderset(&mut buf, &recipe.ingredient)?;
         write_result_slot_display(&mut buf, &recipe.result, version)?;
     }

@@ -10,6 +10,7 @@ use pumpkin_data::{
     packet::CURRENT_MC_VERSION,
     translation,
 };
+use pumpkin_protocol::java::client::play::CSetSimulationDistance;
 use pumpkin_util::permission::PermissionLvl;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -1115,6 +1116,13 @@ async fn execute_method(
                 .settings
                 .simulation_distance
                 .store(dist, Ordering::Relaxed);
+            // Vanilla `PlayerList.setSimulationDistance`.
+            server.broadcast_packet_all(&CSetSimulationDistance {
+                simulation_distance: i32::from(server.simulation_distance()).into(),
+            });
+            for player in server.get_all_players() {
+                crate::world::chunker::update_position(&player);
+            }
             Ok(json!(dist))
         }
 
@@ -1226,21 +1234,11 @@ async fn execute_method(
 
         "minecraft:serversettings/entity_broadcast_range" => {
             check_no_params(params)?;
-            Ok(json!(
-                server
-                    .management_hub
-                    .settings
-                    .entity_broadcast_range
-                    .load(Ordering::Relaxed)
-            ))
+            Ok(json!(crate::world::entity_tracker::entity_broadcast_range()))
         }
         "minecraft:serversettings/entity_broadcast_range/set" => {
             let pts: u32 = parse_param(params, "percentage_points")?;
-            server
-                .management_hub
-                .settings
-                .entity_broadcast_range
-                .store(pts, Ordering::Relaxed);
+            crate::world::entity_tracker::set_entity_broadcast_range(pts);
             Ok(json!(pts))
         }
 

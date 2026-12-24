@@ -10,6 +10,7 @@ use pumpkin_world::cylindrical_chunk_iterator::Cylindrical;
 use crate::{
     entity::{EntityBase, player::Player},
     net::ClientPlatform,
+    world::World,
 };
 
 /// The server-side view distance for `player`: Paper `Player.setViewDistance` when set,
@@ -61,6 +62,68 @@ pub fn is_within_chebyshev_distance(
     (target.x - center.x).abs().max((target.y - center.y).abs()) <= distance
 }
 
+/// Holds the chunks around `player` for as long as it generates chunks.
+fn update_tickets(
+    player: &Player,
+    world: &World,
+    center: Vector2<i32>,
+    view_distance: NonZero<u8>,
+) {
+    let is_spectator = player.is_spectator();
+    let spectators_generate_chunks = world
+        .level_info
+        .load()
+        .game_rules
+        .spectators_generate_chunks;
+
+    let new_view_level = (!is_spectator || spectators_generate_chunks).then(|| {
+        pumpkin_world::chunk_system::ChunkLoading::get_level_from_view_distance(
+            u8::from(view_distance) + 1,
+        )
+    });
+
+    let new_sim_level = (!is_spectator || spectators_generate_chunks).then(|| {
+        let sim_dist = world
+            .server
+            .upgrade()
+            .map_or(16, |server| server.simulation_distance());
+        pumpkin_world::chunk_system::ChunkLoading::get_level_from_simulation_distance(sim_dist)
+    });
+
+    let new_tickets = (center, new_view_level, new_sim_level);
+    let mut held_tickets = player
+        .held_chunk_tickets
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if *held_tickets == Some(new_tickets) {
+        return;
+    }
+    {
+        let mut lock = world
+            .level
+            .chunk_loading
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+
+        if let Some(view) = new_view_level {
+            lock.add_ticket(center, view);
+        }
+        if let Some(sim) = new_sim_level {
+            lock.add_ticket(center, sim);
+        }
+
+        if let Some((held_center, held_view, held_sim)) = held_tickets.replace(new_tickets) {
+            if let Some(view) = held_view {
+                lock.remove_ticket(held_center, view);
+            }
+            if let Some(sim) = held_sim {
+                lock.remove_ticket(held_center, sim);
+            }
+        }
+        lock.send_change();
+    };
+}
+
 #[allow(clippy::too_many_lines)]
 pub fn update_position(player: &Arc<Player>) {
     let entity = &player.get_entity();
@@ -80,6 +143,9 @@ pub fn update_position(player: &Arc<Player>) {
     let new_cylindrical = Cylindrical::new(new_chunk_center, view_distance);
 
     if old_cylindrical == new_cylindrical {
+        // Vanilla `ChunkMap.move`: becoming a spectator, or no longer being one, moves the tickets
+        // even without a step.
+        update_tickets(player, &world, new_chunk_center, view_distance);
         return;
     }
 
@@ -110,59 +176,7 @@ pub fn update_position(player: &Arc<Player>) {
         world.save_block_entities(*pos);
     }
 
-    let level = &world.level;
-    let mut held_tickets = player
-        .held_chunk_tickets
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-    let is_spectator = player.is_spectator();
-    let spectators_generate_chunks = world
-        .level_info
-        .load()
-        .game_rules
-        .spectators_generate_chunks;
-
-    let new_view_level = (!is_spectator || spectators_generate_chunks).then(|| {
-        pumpkin_world::chunk_system::ChunkLoading::get_level_from_view_distance(
-            u8::from(view_distance) + 1,
-        )
-    });
-
-    let new_sim_level = (!is_spectator || spectators_generate_chunks).then(|| {
-        let sim_dist = world.server.upgrade().map_or(16, |s| {
-            s.advanced_config.networking.java.simulation_distance.get()
-        });
-        pumpkin_world::chunk_system::ChunkLoading::get_level_from_simulation_distance(sim_dist)
-    });
-
-    {
-        let mut lock = level
-            .chunk_loading
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-
-        if let Some(view) = new_view_level {
-            lock.add_ticket(new_chunk_center, view);
-        }
-        if let Some(sim) = new_sim_level {
-            lock.add_ticket(new_chunk_center, sim);
-        }
-
-        if let Some((held_center, held_view, held_sim)) =
-            held_tickets.replace((new_chunk_center, new_view_level, new_sim_level))
-        {
-            if let Some(view) = held_view {
-                lock.remove_ticket(held_center, view);
-            }
-            if let Some(sim) = held_sim {
-                lock.remove_ticket(held_center, sim);
-            }
-        }
-        lock.send_change();
-    };
-    drop(held_tickets);
-
+    update_tickets(player, &world, new_chunk_center, view_distance);
     let unloaded: Vec<_> = {
         let mut sender = player
             .chunk_sender

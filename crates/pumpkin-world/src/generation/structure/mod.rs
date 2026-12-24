@@ -198,14 +198,12 @@ fn with_start_context<R>(
     run: impl FnOnce(StructureGeneratorContext<'_>) -> R,
 ) -> R {
     let dimension = generator.dimension();
-    let settings = match generator {
-        WorldGenerator::Noise(generator) => generator.settings,
-        _ => NoiseSettings::from_dimension(dimension),
-    };
-    let mut height_sampler = match generator {
-        WorldGenerator::Noise(generator) => Some(NoiseHeightSampler::new(generator)),
-        _ => None,
-    };
+    let generator = generator.structure_generator();
+    let settings = generator.map_or_else(
+        || NoiseSettings::from_dimension(dimension),
+        |generator| generator.settings,
+    );
+    let mut height_sampler = generator.map(NoiseHeightSampler::new);
     run(StructureGeneratorContext {
         random_config: None,
         seed,
@@ -235,7 +233,7 @@ pub fn generate_structure_at(
 ) -> Option<StructurePosition> {
     let structure = Structure::get(&key);
     let position = with_start_context(generator, Some(key), seed, chunk_x, chunk_z, |context| {
-        if let WorldGenerator::Noise(generator) = generator {
+        if let Some(generator) = generator.structure_generator() {
             generate_with_biome_source(
                 key,
                 structure,

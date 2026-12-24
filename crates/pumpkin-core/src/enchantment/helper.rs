@@ -96,6 +96,15 @@ impl EnchantmentHelper {
         let world = projectile_entity.world.load_full();
         Self::run_iteration_on_item(weapon, |enchantment, level| {
             for conditional_effect in enchantment.effects.projectile_spawned {
+                let params = LootContextParameters {
+                    world: Some(&world),
+                    this_entity: arrow.map(|arrow| arrow as &dyn EntityBase),
+                    position: Some(projectile_entity.pos.load()),
+                    ..Default::default()
+                };
+                if !Self::requirements_match(conditional_effect.requirements, &params, level) {
+                    continue;
+                }
                 conditional_effect.effect.apply(
                     &world,
                     level,

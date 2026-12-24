@@ -13,7 +13,7 @@ use crate::{
         },
         palette::has_random_ticking_fluid,
     },
-    generation::get_world_gen_with_all_settings,
+    generation::{generator::flat::FlatSettings, get_world_gen_with_all_settings},
     tick::{OrderedTick, ScheduledTick, TickPriority, order},
     world::WorldPortalExt,
 };
@@ -308,10 +308,20 @@ impl Level {
             .as_ref()
             .and_then(|settings| settings.dimensions.get(dimension.minecraft_name))
             .map(|settings| &settings.generator);
-        Self::from_root_folder_with_generator(level_config, root_folder, seed, dimension, generator)
+        Self::from_root_folder_with_generator(
+            level_config,
+            root_folder,
+            seed,
+            dimension,
+            generator,
+            settings
+                .as_ref()
+                .is_none_or(|settings| settings.generate_structures),
+        )
     }
 
-    /// Opens a level with the generator selected by the caller.
+    /// Opens a level with the generator selected by the caller, whose structures are left out
+    /// without `generate_structures`.
     #[must_use]
     #[expect(clippy::too_many_lines)]
     pub fn from_root_folder_with_generator(
@@ -320,6 +330,7 @@ impl Level {
         seed: i64,
         dimension: Dimension,
         generator: Option<&Generator>,
+        generate_structures: bool,
     ) -> Arc<Self> {
         crate::chunk::io::init_io_pool(level_config.chunk_io_threads);
         let (namespace, name) = match dimension.minecraft_name.split_once(':') {
@@ -366,9 +377,7 @@ impl Level {
             poi_folder,
         });
 
-        let mut is_flat = false;
-        let mut flat_layers = Vec::new();
-        let mut flat_biome = "minecraft:plains".to_string();
+        let mut flat = None;
         let mut generator_settings_name: Option<String> = None;
         let mut biome_source: Option<crate::world_info::BiomeSource> = None;
         let mut structure_overrides: Option<Vec<String>> = None;
@@ -377,7 +386,6 @@ impl Level {
             biome_source.clone_from(&generator.biome_source);
 
             if generator.generator_type == "minecraft:flat" {
-                is_flat = true;
                 let flat_settings = generator
                     .settings
                     .as_ref()
@@ -386,11 +394,17 @@ impl Level {
                         crate::world_info::FlatLevelGeneratorPreset::from_name("classic_flat")
                             .map(|p| p.settings)
                     });
-                if let Some(flat_settings) = flat_settings {
-                    flat_layers = flat_settings.to_flat_layers();
-                    structure_overrides = flat_settings.structure_overrides_vec();
-                    flat_biome = flat_settings.biome;
-                }
+                flat = Some(
+                    flat_settings.map_or_else(FlatSettings::default, |settings| {
+                        structure_overrides = settings.structure_overrides_vec();
+                        FlatSettings {
+                            layers: settings.to_flat_layers(),
+                            biome: settings.biome,
+                            features: settings.features,
+                            lakes: settings.lakes,
+                        }
+                    }),
+                );
             } else if let Some(crate::world_info::GeneratorSettings::Reference(s)) =
                 &generator.settings
             {
@@ -408,15 +422,17 @@ impl Level {
             }
         }
 
+        if !generate_structures {
+            structure_overrides = Some(Vec::new());
+        }
+
         let dim_min_y = dimension.min_y;
         let dim_height = dimension.height;
         let seed = Seed(seed as u64);
         let world_gen: Arc<WorldGenerator> = Arc::from(get_world_gen_with_all_settings(
             seed,
             dimension,
-            is_flat,
-            flat_layers,
-            flat_biome,
+            flat,
             generator_settings_name.as_deref(),
             biome_source.as_ref(),
             structure_overrides.as_deref(),

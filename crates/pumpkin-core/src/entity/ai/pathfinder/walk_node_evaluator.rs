@@ -448,40 +448,34 @@ impl NodeEvaluator for WalkNodeEvaluator {
         let block_y = mob_y.floor() as i32;
         let block_z = mob_z.floor() as i32;
 
-        let mut start_y = block_y;
-
-        if !mob_data.can_walk_on_water {
-            if self.base.can_float && mob_data.is_in_water {
-                let mut check_y = block_y;
-                if let Some(ref ctx) = self.base.context {
-                    while ctx.is_water(&BlockPos::new(block_x, check_y + 1, block_z)) {
-                        check_y += 1;
-                    }
-                }
+        let context = self.base.context.as_ref()?;
+        let at = |y: i32| BlockPos::new(block_x, y, block_z);
+        let start_y = if mob_data.can_stand_on_lava && context.is_lava(&at(block_y)) {
+            let above = (block_y + 1..).find(|&y| !context.is_lava(&at(y)));
+            above.map_or(block_y, |y| y - 1)
+        } else if self.base.can_float && mob_data.is_in_water {
+            let above = (block_y..).find(|&y| !context.is_water(&at(y)));
+            above.map_or(block_y, |y| y - 1)
+        } else if mob_data.on_ground {
+            (mob_y + 0.5).floor() as i32
+        } else {
+            let mut start_y = block_y;
+            let mut check_y = (mob_y + 1.0).floor() as i32;
+            while check_y > mob_data.min_y {
                 start_y = check_y;
-            } else if mob_data.on_ground {
-                start_y = (mob_y + 0.5).floor() as i32;
-            } else {
-                let start_check_y = (mob_y + 1.0).floor() as i32;
-                start_y = start_check_y;
-                let min_y = mob_data.min_y;
-                let mut check_y = start_check_y;
-                while check_y > min_y {
-                    start_y = check_y;
-                    check_y -= 1;
-                    let below = BlockPos::new(block_x, check_y, block_z);
-                    if let Some(ref ctx) = self.base.context
-                        && !ctx.is_air(&below)
-                        && !ctx.is_pathfindable(
-                            &below,
-                            crate::entity::ai::pathfinder::node::PathComputationType::Land,
-                        )
-                    {
-                        break;
-                    }
+                check_y -= 1;
+                let below = at(check_y);
+                if !context.is_air(&below)
+                    && !context.is_pathfindable(
+                        &below,
+                        crate::entity::ai::pathfinder::node::PathComputationType::Land,
+                    )
+                {
+                    break;
                 }
             }
-        }
+            start_y
+        };
 
         let start_pos = Vector3::new(block_x, start_y, block_z);
         if !self.can_start_at(start_pos) {

@@ -1,6 +1,22 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
 
+/// Vanilla sends at most this many suggestions.
+const MAX_SUGGESTIONS: usize = 1000;
+
+/// The start and length of `start..end` (bytes) of `command` as the client counts them, in
+/// UTF-16 units.
+fn client_range(command: &str, start: usize, end: usize) -> (i32, i32) {
+    let units = |from: usize, to: usize| {
+        command
+            .get(from..to)
+            .map_or(0, |text| text.encode_utf16().count() as i32)
+    };
+    let end = end.min(command.len());
+    let start = start.min(end);
+    (units(0, start), units(start, end))
+}
+
 impl JavaClient {
     pub fn handle_command_suggestion(
         &self,
@@ -8,14 +24,16 @@ impl JavaClient {
         packet: &SCommandSuggestion<'_>,
         server: &Arc<Server>,
     ) {
-        let Some(cmd) = &packet.command.get(1..) else {
-            return;
-        };
-
-        let Some((last_word_start, _)) = cmd.char_indices().rfind(|(_, c)| c.is_whitespace())
-        else {
-            return;
-        };
+        // The command block screen asks without a slash.
+        let cmd = packet.command.strip_prefix('/').unwrap_or(packet.command);
+        let slash = packet.command.len() - cmd.len();
+        // What a plugin's completions replace: the last word, like Bukkit.
+        let last_word = packet
+            .command
+            .char_indices()
+            .rfind(|(_, c)| c.is_whitespace())
+            .map_or(slash, |(index, c)| index + c.len_utf8());
+        let mut range = (last_word, packet.command.len());
 
         let buffer = packet.command.to_string();
         let names = |suggestions: &[pumpkin_protocol::java::client::play::CommandSuggestion]| {
@@ -53,10 +71,22 @@ impl JavaClient {
             }
         }
         let mut suggestions = suggestions.unwrap_or_else(|| {
-            server
+            let found = server
                 .command_dispatcher
                 .load()
-                .suggest(cmd, &player.get_command_source(server))
+                .suggest_with_range(cmd, &player.get_command_source(server));
+            range = (found.range.start + slash, found.range.end + slash);
+            found
+                .suggestions
+                .into_iter()
+                .take(MAX_SUGGESTIONS)
+                .map(|suggestion| {
+                    pumpkin_protocol::java::client::play::CommandSuggestion::new(
+                        suggestion.text.cached_text().clone(),
+                        suggestion.tooltip,
+                    )
+                })
+                .collect()
         });
 
         // Paper `TabCompleteEvent`
@@ -93,13 +123,23 @@ impl JavaClient {
             }
         }
 
-        let response = CCommandSuggestions::new(
-            packet.id,
-            ((last_word_start + 2) as i32).into(),
-            ((cmd.len() - last_word_start - 1) as i32).into(),
-            suggestions.into(),
-        );
+        let (start, length) = client_range(packet.command, range.0, range.1);
+        let response =
+            CCommandSuggestions::new(packet.id, start.into(), length.into(), suggestions.into());
 
         player.try_send_client_packet(&response);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::client_range;
+
+    #[test]
+    fn ranges_are_counted_like_the_client() {
+        assert_eq!(client_range("/give @s stone[dam", 15, 18), (15, 3));
+        // Three bytes, but one UTF-16 unit each.
+        assert_eq!(client_range("/msg \u{d55c}\u{ae00} ab", 12, 14), (8, 2));
+        assert_eq!(client_range("/say", 9, 12), (4, 0));
     }
 }

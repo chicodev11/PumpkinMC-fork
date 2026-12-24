@@ -2,12 +2,12 @@ use crate::command::CommandSource;
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
 use crate::command::argument_types::argument_type::ArgumentType;
 use crate::command::argument_types::argument_type::JavaClientArgumentType;
-use crate::command::argument_types::client_parsed::{ClientParsed, WordArgumentType};
 use crate::command::argument_types::component::{ComponentArgumentType, ERROR_INVALID_JSON};
 use crate::command::argument_types::core::bool::BoolArgumentType;
 use crate::command::argument_types::core::integer::IntegerArgumentType;
 use crate::command::argument_types::core::string::StringArgumentType;
 use crate::command::argument_types::objective::ObjectiveArgumentType;
+use crate::command::argument_types::objective_criteria::ObjectiveCriteriaArgumentType;
 use crate::command::argument_types::operation::{OperationArgumentType, ScoreboardOperation};
 use crate::command::argument_types::score_holder::{ResolvedScoreHolder, ScoreHolderArgumentType};
 use crate::command::context::command_context::CommandContext;
@@ -69,7 +69,7 @@ struct ObjectivesAddExecutor {
 impl CommandExecutor for ObjectivesAddExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let objective_name = StringArgumentType::get(context, ARG_OBJECTIVE)?;
-        let criterion = StringArgumentType::get(context, ARG_CRITERION)?;
+        let criterion = context.get_argument::<String>(ARG_CRITERION)?;
 
         let display_name = if self.has_display_name {
             crate::command::resolve_component::get_resolved_argument(
@@ -101,7 +101,12 @@ impl CommandExecutor for ObjectivesAddExecutor {
         let new_objective = ScoreboardObjective::new(
             &objective_name_owned,
             display_name_clone,
-            RenderType::Integer,
+            // Vanilla `ObjectiveCriteria.getDefaultRenderType`.
+            if criterion == "health" {
+                RenderType::Hearts
+            } else {
+                RenderType::Integer
+            },
             None,
             &criterion_owned,
         );
@@ -272,7 +277,13 @@ impl CommandExecutor for PlayersSetExecutor {
             ObjectiveArgumentType::writable_objective_or_error(&scoreboard, &objective_name)?
                 .formatted_display_name();
         for holder in &holders {
-            scoreboard.set_score_value(&world, holder.name.clone(), objective_name.clone(), value);
+            scoreboard.set_score(
+                &world,
+                holder.name.as_str(),
+                objective_name.as_str(),
+                value,
+                holder.entity_name(),
+            );
         }
         drop(scoreboard);
 
@@ -376,12 +387,18 @@ impl CommandExecutor for PlayersAddRemoveExecutor {
                 .formatted_display_name();
         let mut result: i32 = 0;
         for holder in &holders {
-            result = result.wrapping_add(scoreboard.add_score(
+            let score = scoreboard
+                .get_score_value(&holder.name, &objective_name)
+                .unwrap_or(0)
+                .wrapping_add(delta);
+            scoreboard.set_score(
                 &world,
-                holder.name.clone(),
-                objective_name.clone(),
-                delta,
-            ));
+                holder.name.as_str(),
+                objective_name.as_str(),
+                score,
+                holder.entity_name(),
+            );
+            result = result.wrapping_add(score);
         }
         drop(scoreboard);
 
@@ -565,17 +582,24 @@ impl PlayersOperationExecutor {
                 .get_score_value(&holder.name, objective_name)
                 .is_none()
             {
-                scoreboard.set_score_value(target, holder.name.clone(), objective_name, 0);
+                scoreboard.set_score(
+                    target,
+                    holder.name.as_str(),
+                    objective_name,
+                    0,
+                    holder.entity_name(),
+                );
             }
             for source in sources {
                 let source_value = scoreboard
                     .get_score_value(&source.name, source_objective)
                     .unwrap_or_else(|| {
-                        scoreboard.set_score_value(
+                        scoreboard.set_score(
                             target,
-                            source.name.clone(),
+                            source.name.as_str(),
                             source_objective,
                             0,
+                            source.entity_name(),
                         );
                         0
                     });
@@ -583,25 +607,28 @@ impl PlayersOperationExecutor {
                     .get_score_value(&holder.name, objective_name)
                     .unwrap_or(0);
                 if operation == ScoreboardOperation::Swap {
-                    scoreboard.set_score_value(
+                    scoreboard.set_score(
                         target,
-                        holder.name.clone(),
+                        holder.name.as_str(),
                         objective_name,
                         source_value,
+                        holder.entity_name(),
                     );
-                    scoreboard.set_score_value(
+                    scoreboard.set_score(
                         target,
-                        source.name.clone(),
+                        source.name.as_str(),
                         source_objective,
                         target_value,
+                        source.entity_name(),
                     );
                 } else {
                     let new_value = operation.apply(target_value, source_value)?;
-                    scoreboard.set_score_value(
+                    scoreboard.set_score(
                         target,
-                        holder.name.clone(),
+                        holder.name.as_str(),
                         objective_name,
                         new_value,
+                        holder.entity_name(),
                     );
                 }
             }
@@ -1141,23 +1168,17 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                     .then(
                         literal("add").then(
                             argument(ARG_OBJECTIVE, StringArgumentType::SingleWord).then(
-                                argument(
-                                    ARG_CRITERION,
-                                    ClientParsed::new(
-                                        WordArgumentType,
-                                        JavaClientArgumentType::ObjectiveCriteria,
+                                argument(ARG_CRITERION, ObjectiveCriteriaArgumentType)
+                                    .executes(ObjectivesAddExecutor {
+                                        has_display_name: false,
+                                    })
+                                    .then(
+                                        argument(ARG_DISPLAY_NAME, ComponentArgumentType).executes(
+                                            ObjectivesAddExecutor {
+                                                has_display_name: true,
+                                            },
+                                        ),
                                     ),
-                                )
-                                .executes(ObjectivesAddExecutor {
-                                    has_display_name: false,
-                                })
-                                .then(
-                                    argument(ARG_DISPLAY_NAME, ComponentArgumentType).executes(
-                                        ObjectivesAddExecutor {
-                                            has_display_name: true,
-                                        },
-                                    ),
-                                ),
                             ),
                         ),
                     )
@@ -1441,6 +1462,7 @@ mod tests {
         ResolvedScoreHolder {
             name: name.to_string(),
             display_name: TextComponent::text(name.to_string()),
+            is_entity: false,
         }
     }
 
@@ -1466,6 +1488,7 @@ mod tests {
         let entity = || ResolvedScoreHolder {
             name: "entity-uuid".to_string(),
             display_name: TextComponent::text("Named Pig"),
+            is_entity: true,
         };
 
         let (value, feedback) = PlayersGetExecutor::get(&scoreboard, entity(), "test").unwrap();
@@ -1610,6 +1633,7 @@ mod tests {
         let one = vec![ResolvedScoreHolder {
             name: "entity-uuid".to_string(),
             display_name: TextComponent::text("Named Pig"),
+            is_entity: true,
         }];
         let (holder_text, single) = holder_component(&one);
         assert!(single);
@@ -1619,6 +1643,7 @@ mod tests {
         many.push(ResolvedScoreHolder {
             name: "Coal".to_string(),
             display_name: TextComponent::text("Coal"),
+            is_entity: false,
         });
         let (holder_text, single) = holder_component(&many);
         assert!(!single);

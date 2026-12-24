@@ -41,10 +41,8 @@ pub struct MobData {
     pub height: f32,
     pub max_step_height: f32,
     pub max_fall_distance: f32,
-    pub can_swim: bool,
-    pub can_walk_on_water: bool,
-    pub avoids_fire: bool,
-    pub avoids_water: bool,
+    /// Vanilla `canStandOnFluid`: striders start their routes on top of lava.
+    pub can_stand_on_lava: bool,
     pub on_ground: bool,
     pub is_in_water: bool,
     pub sea_level: i32,
@@ -86,37 +84,10 @@ impl MobData {
         );
         data.on_ground = entity.entity.on_ground.load(Ordering::Relaxed);
         data.is_in_water = entity.is_in_water();
+        data.can_stand_on_lava =
+            entity.entity.entity_type == &pumpkin_data::entity::EntityType::STRIDER;
         data.min_y = world.get_bottom_y();
         data.sea_level = world.sea_level;
-        data
-    }
-
-    #[must_use]
-    pub const fn new_zombie(position: Vector3<f64>, on_ground: bool) -> Self {
-        let mut data = Self {
-            position,
-            width: 0.6,
-            height: 1.95,
-            max_step_height: 1.0,
-            max_fall_distance: 3.0,
-            can_swim: false,
-            can_walk_on_water: false,
-            avoids_fire: true,
-            avoids_water: false,
-            on_ground,
-            is_in_water: false,
-            sea_level: 63,
-            min_y: -64,
-            path_type_malus: [None; PATH_TYPE_COUNT],
-            home: None,
-        };
-
-        data.set_pathfinding_malus(PathType::DangerFire, 16.0);
-        data.set_pathfinding_malus(PathType::DamageFire, -1.0);
-        data.set_pathfinding_malus(PathType::Water, 8.0);
-        data.set_pathfinding_malus(PathType::Lava, -1.0);
-        data.set_pathfinding_malus(PathType::DangerOther, 8.0);
-
         data
     }
 
@@ -133,10 +104,7 @@ impl MobData {
             height,
             max_step_height,
             max_fall_distance: 3.0,
-            can_swim: false,
-            can_walk_on_water: false,
-            avoids_fire: true,
-            avoids_water: false,
+            can_stand_on_lava: false,
             on_ground: true,
             is_in_water: false,
             sea_level: 63,

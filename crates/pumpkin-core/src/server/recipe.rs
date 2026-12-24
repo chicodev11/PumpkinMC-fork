@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 
@@ -51,14 +51,15 @@ pub struct RecipeBookIndex {
     displays: Vec<RecipeBookDisplay>,
 }
 
-/// The id of a vanilla cooking recipe.
-const fn cooking_recipe_id(recipe: &CookingRecipeType) -> &'static str {
-    match recipe {
-        CookingRecipeType::Smelting(r)
-        | CookingRecipeType::Blasting(r)
-        | CookingRecipeType::Smoking(r)
-        | CookingRecipeType::CampfireCooking(r) => r.recipe_id,
-    }
+/// The ids of the recipes vanilla has without datapacks.
+pub fn vanilla_recipe_ids() -> impl Iterator<Item = &'static str> {
+    RECIPES_CRAFTING_IDS
+        .iter()
+        .chain(RECIPES_STONECUTTING_IDS)
+        .chain(RECIPES_SMITHING_TRANSFORM_IDS)
+        .chain(RECIPES_SMITHING_TRIM_IDS)
+        .copied()
+        .chain(RECIPES_COOKING.iter().map(CookingRecipeType::recipe_id))
 }
 
 impl RecipeBookIndex {
@@ -77,7 +78,7 @@ impl RecipeBookIndex {
             index.insert(id, special, notification);
         }
         for recipe in RECIPES_COOKING {
-            index.insert(cooking_recipe_id(recipe), false, true);
+            index.insert(recipe.recipe_id(), false, true);
         }
         for id in RECIPES_STONECUTTING_IDS
             .iter()
@@ -87,6 +88,10 @@ impl RecipeBookIndex {
             index.insert(id, false, true);
         }
         for recipe in dynamic {
+            if let DynamicRecipe::Removed(id) = recipe {
+                index.recipes.shift_remove(id);
+                continue;
+            }
             let (special, notification) = match recipe {
                 DynamicRecipe::Crafting(OwnedCraftingRecipe::Shaped {
                     show_notification, ..
@@ -102,7 +107,7 @@ impl RecipeBookIndex {
         for (display_id, display) in index.displays.clone().into_iter().enumerate() {
             let id = match display {
                 RecipeBookDisplay::Crafting(i) => Some(RECIPES_CRAFTING_IDS[i]),
-                RecipeBookDisplay::Cooking(i) => Some(cooking_recipe_id(&RECIPES_COOKING[i])),
+                RecipeBookDisplay::Cooking(i) => Some(RECIPES_COOKING[i].recipe_id()),
                 RecipeBookDisplay::Stonecutting(i) => Some(RECIPES_STONECUTTING_IDS[i]),
                 RecipeBookDisplay::SmithingTransform(i) => Some(RECIPES_SMITHING_TRANSFORM_IDS[i]),
                 RecipeBookDisplay::SmithingTrim(i) => Some(RECIPES_SMITHING_TRIM_IDS[i]),
@@ -192,19 +197,6 @@ impl Default for RecipeManager {
     }
 }
 
-/// Hands the cooking recipes to the furnace and campfire lookup.
-fn publish_cooking(recipes: &[DynamicRecipe]) {
-    pumpkin_inventory::cooking::set_dynamic_cooking_recipes(
-        recipes
-            .iter()
-            .filter_map(|recipe| match recipe {
-                DynamicRecipe::Cooking(cooking) => Some(cooking.clone()),
-                _ => None,
-            })
-            .collect(),
-    );
-}
-
 impl RecipeManager {
     #[must_use]
     pub const fn new() -> Self {
@@ -268,7 +260,7 @@ impl RecipeManager {
             recipes.retain(|existing| existing.recipe_id() != Some(id));
         }
         recipes.push(recipe);
-        publish_cooking(&recipes);
+        pumpkin_inventory::cooking::set_dynamic_cooking_recipes(&recipes);
         self.invalidate_index();
         drop(recipes);
         self.dirty.store(true, Ordering::Relaxed);
@@ -288,7 +280,7 @@ impl RecipeManager {
         recipes.retain(|existing| existing.recipe_id() != Some(id));
         let removed = recipes.len() != before;
         if removed {
-            publish_cooking(&recipes);
+            pumpkin_inventory::cooking::set_dynamic_cooking_recipes(&recipes);
             self.invalidate_index();
         }
         drop(recipes);
@@ -328,13 +320,28 @@ impl RecipeManager {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         recipes.extend(new_recipes);
-        publish_cooking(&recipes);
+        pumpkin_inventory::cooking::set_dynamic_cooking_recipes(&recipes);
         self.invalidate_index();
     }
 
     /// Replaces the datapack recipes. Plugin recipes are added back on top, replacing datapack
     /// recipes with the same id.
-    pub fn set_recipes(&self, mut new_recipes: Vec<DynamicRecipe>) {
+    pub fn set_recipes(&self, new_recipes: Vec<DynamicRecipe>) {
+        // The recipe of the last pack wins where several have the same id.
+        let mut new_recipes: Vec<DynamicRecipe> = {
+            let mut ids = HashSet::new();
+            let mut kept: Vec<_> = new_recipes
+                .into_iter()
+                .rev()
+                .filter(|recipe| {
+                    recipe
+                        .recipe_id()
+                        .is_none_or(|id| ids.insert(id.to_string()))
+                })
+                .collect();
+            kept.reverse();
+            kept
+        };
         let plugin_recipes = self
             .plugin_recipes
             .read()
@@ -351,7 +358,7 @@ impl RecipeManager {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         *recipes = new_recipes;
-        publish_cooking(&recipes);
+        pumpkin_inventory::cooking::set_dynamic_cooking_recipes(&recipes);
         self.invalidate_index();
     }
 
@@ -361,7 +368,7 @@ impl RecipeManager {
             .write()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         recipes.clear();
-        publish_cooking(&recipes);
+        pumpkin_inventory::cooking::set_dynamic_cooking_recipes(&recipes);
         self.invalidate_index();
     }
 

@@ -27439,3 +27439,13 @@ pub fn get_recipe_experience(recipe_id: &str) -> Option<f32> {
         (cooking_recipe.recipe_id == recipe_id).then_some(cooking_recipe.experience)
     })
 }
+impl CookingRecipeType {
+    #[must_use]
+    pub const fn recipe_id(&self) -> &'static str {
+        match self {
+            Self::Blasting(r) | Self::Smelting(r) | Self::Smoking(r) | Self::CampfireCooking(r) => {
+                r.recipe_id
+            }
+        }
+    }
+}

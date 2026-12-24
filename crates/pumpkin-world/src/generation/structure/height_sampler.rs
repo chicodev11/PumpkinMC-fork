@@ -52,6 +52,12 @@ impl<'a> NoiseHeightSampler<'a> {
             return;
         }
 
+        if let Some(column) = &self.generator.flat_column {
+            self.columns
+                .insert((x, z), (self.generator.dimension.min_y, column.clone()));
+            return;
+        }
+
         let settings = self.generator.settings;
         let shape = &settings.shape;
         let fluid_sampler = StandardChunkFluidLevelSampler::new(

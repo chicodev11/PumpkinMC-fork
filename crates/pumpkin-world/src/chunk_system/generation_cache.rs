@@ -543,7 +543,11 @@ impl Cache {
                         .get_proto_chunk_mut()
                         .set_structure_starts(noise_gen);
                 }
-                generator::WorldGenerator::Flat(_) => {}
+                generator::WorldGenerator::Flat(flat_gen) => {
+                    self.chunks[index]
+                        .get_proto_chunk_mut()
+                        .set_structure_starts(&flat_gen.structures);
+                }
                 generator::WorldGenerator::Custom(custom_gen) => {
                     custom_gen.set_structure_starts(self.chunks[index].get_proto_chunk_mut());
                 }
@@ -554,7 +558,11 @@ impl Cache {
                         .get_proto_chunk_mut()
                         .set_structure_references(noise_gen);
                 }
-                generator::WorldGenerator::Flat(_) => {}
+                generator::WorldGenerator::Flat(flat_gen) => {
+                    self.chunks[index]
+                        .get_proto_chunk_mut()
+                        .set_structure_references(&flat_gen.structures);
+                }
                 generator::WorldGenerator::Custom(custom_gen) => {
                     custom_gen.set_structure_references(self.chunks[index].get_proto_chunk_mut());
                 }
@@ -646,8 +654,10 @@ impl Cache {
                         .get_proto_chunk_mut()
                         .set_structure_starts(noise_gen);
                 }
-                generator::WorldGenerator::Flat(_) => {
-                    self.chunks[mid].get_proto_chunk_mut().stage = StagedChunkEnum::StructureStart;
+                generator::WorldGenerator::Flat(flat_gen) => {
+                    self.chunks[mid]
+                        .get_proto_chunk_mut()
+                        .set_structure_starts(&flat_gen.structures);
                 }
                 generator::WorldGenerator::Custom(custom_gen) => {
                     custom_gen.set_structure_starts(self.chunks[mid].get_proto_chunk_mut());
@@ -660,9 +670,10 @@ impl Cache {
                         .get_proto_chunk_mut()
                         .set_structure_references(noise_gen);
                 }
-                generator::WorldGenerator::Flat(_) => {
-                    self.chunks[mid].get_proto_chunk_mut().stage =
-                        StagedChunkEnum::StructureReferences;
+                generator::WorldGenerator::Flat(flat_gen) => {
+                    self.chunks[mid]
+                        .get_proto_chunk_mut()
+                        .set_structure_references(&flat_gen.structures);
                 }
                 generator::WorldGenerator::Custom(custom_gen) => {
                     custom_gen.set_structure_references(self.chunks[mid].get_proto_chunk_mut());
@@ -755,7 +766,7 @@ impl Cache {
                     );
                 }
                 generator::WorldGenerator::Flat(flat_gen) => {
-                    self.chunks[mid].get_proto_chunk_mut().stage = StagedChunkEnum::Features;
+                    flat_gen.step_to_features(self, block_registry);
                     crate::generation::populator::run(
                         flat_gen.dimension.minecraft_name,
                         crate::generation::populator::PopulatorStage::Features,
@@ -787,7 +798,15 @@ impl Cache {
                 }
             }
             StagedChunkEnum::Spawn => {
-                ProtoChunk::spawn_mobs(self, block_registry);
+                // Vanilla `spawnOriginalMobs`: none in flat worlds and where the settings say so.
+                let with_mobs = match generator {
+                    generator::WorldGenerator::Noise(noise) => {
+                        !noise.settings.disable_mob_generation
+                    }
+                    generator::WorldGenerator::Flat(_) => false,
+                    generator::WorldGenerator::Custom(_) => true,
+                };
+                ProtoChunk::spawn_mobs(self, block_registry, with_mobs);
             }
             StagedChunkEnum::Full => {
                 let chunk = self.chunks[mid].get_proto_chunk_mut();

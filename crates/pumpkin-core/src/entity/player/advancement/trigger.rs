@@ -367,7 +367,6 @@ impl Player {
             world: Some(&world),
             this_entity: Some(self as &dyn crate::entity::EntityBase),
             position: Some(self.position()),
-            world_time: world.get_time_of_day() as u64,
             is_raining: Some(world.is_raining()),
             is_thundering: Some(world.is_thundering()),
             ..Default::default()

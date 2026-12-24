@@ -1,3 +1,5 @@
+use std::sync::atomic::{AtomicI32, Ordering};
+
 use pumpkin_protocol::java::client::play::{
     CInitializeWorldBorder, CSetBorderCenter, CSetBorderLerpSize, CSetBorderSize,
     CSetBorderWarningDelay, CSetBorderWarningDistance,
@@ -12,6 +14,14 @@ use super::World;
 
 /// Vanilla `WorldBorder.MAX_SIZE`.
 pub const MAX_SIZE: f64 = 5.999_996_8E7;
+
+/// Vanilla `max-world-size`, the `absoluteMaxSize` of every world.
+static ABSOLUTE_MAX_SIZE: AtomicI32 = AtomicI32::new(29_999_984);
+
+/// Vanilla `WorldBorder.setAbsoluteMaxSize`, with the range of the server property.
+pub fn set_absolute_max_size(size: i32) {
+    ABSOLUTE_MAX_SIZE.store(size.clamp(1, 29_999_984), Ordering::Relaxed);
+}
 
 /// Vanilla `WorldBorder.MovingBorderExtent`: a size transition counted in game ticks.
 #[derive(Clone, Copy, Debug)]
@@ -51,17 +61,11 @@ pub struct Worldborder {
 
 impl Worldborder {
     #[must_use]
-    pub const fn new(
-        x: f64,
-        z: f64,
-        diameter: f64,
-        warning_blocks: i32,
-        warning_time: i32,
-    ) -> Self {
+    pub fn new(x: f64, z: f64, diameter: f64, warning_blocks: i32, warning_time: i32) -> Self {
         Self {
             center_x: x,
             center_z: z,
-            portal_teleport_boundary: 29_999_984,
+            portal_teleport_boundary: ABSOLUTE_MAX_SIZE.load(Ordering::Relaxed),
             warning_blocks,
             warning_time,
             damage_per_block: 0.2,
@@ -74,7 +78,7 @@ impl Worldborder {
 
     /// Vanilla `WorldBorder.Settings.DEFAULT`.
     #[must_use]
-    pub const fn vanilla_default() -> Self {
+    pub fn vanilla_default() -> Self {
         Self::new(0.0, 0.0, MAX_SIZE, 5, 300)
     }
 

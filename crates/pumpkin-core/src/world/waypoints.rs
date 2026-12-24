@@ -277,18 +277,16 @@ fn icon_for(source: &dyn EntityBase, world: &World) -> LocatorBarIcon {
             .scoreboard
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        icon.color = scoreboard.get_entity_team(&name).and_then(|team| {
-            use pumpkin_util::text::color::NamedColor;
-            match team.color {
-                // Pumpkin teams start white where vanilla has no colour.
-                NamedColor::White => None,
-                NamedColor::Black => Some(0x30_3030),
-                color => {
-                    let rgb = color.to_rgb();
-                    Some(i32::from_be_bytes([0, rgb.red, rgb.green, rgb.blue]))
+        icon.color = scoreboard
+            .get_entity_team(&name)
+            .and_then(|team| team.color)
+            .map(|color| {
+                if color == pumpkin_util::text::color::NamedColor::Black {
+                    return 0x30_3030;
                 }
-            }
-        });
+                let rgb = color.to_rgb();
+                i32::from_be_bytes([0, rgb.red, rgb.green, rgb.blue])
+            });
     }
     icon
 }

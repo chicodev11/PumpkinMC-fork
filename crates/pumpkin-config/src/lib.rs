@@ -257,6 +257,26 @@ pub struct BasicConfiguration {
     /// Vanilla `generator-settings`: flat world settings (JSON) for the `minecraft:flat` preset.
     #[serde(alias = "generator-settings")]
     pub generator_settings: String,
+    /// Vanilla `generate-structures`: whether a new world has villages, strongholds and the like.
+    #[serde(alias = "generate-structures")]
+    pub generate_structures: bool,
+    /// Vanilla `pause-when-empty-seconds`: the worlds stop ticking after this many seconds
+    /// without players; 0 or less never pauses.
+    #[serde(alias = "pause-when-empty-seconds")]
+    pub pause_when_empty_seconds: i32,
+    /// Vanilla `player-idle-timeout`: minutes until an idle player is kicked; 0 turns it off.
+    #[serde(alias = "player-idle-timeout")]
+    pub player_idle_timeout: i32,
+    /// Vanilla `entity-broadcast-range-percentage` (10 to 1000): how far away entities are sent.
+    #[serde(alias = "entity-broadcast-range-percentage")]
+    pub entity_broadcast_range_percentage: u32,
+    /// Vanilla `max-chained-neighbor-updates`: updates beyond this many in one chain are
+    /// skipped; a negative number removes the limit.
+    #[serde(alias = "max-chained-neighbor-updates")]
+    pub max_chained_neighbor_updates: i32,
+    /// Vanilla `max-world-size` (1 to 29999984): how far from 0 the world border can reach.
+    #[serde(alias = "max-world-size")]
+    pub max_world_size: i32,
 }
 
 impl Default for BasicConfiguration {
@@ -286,6 +306,12 @@ impl Default for BasicConfiguration {
             initial_disabled_packs: Vec::new(),
             level_type: "minecraft:normal".to_string(),
             generator_settings: String::new(),
+            generate_structures: true,
+            pause_when_empty_seconds: 60,
+            player_idle_timeout: 0,
+            entity_broadcast_range_percentage: 100,
+            max_chained_neighbor_updates: 1_000_000,
+            max_world_size: 29_999_984,
         }
     }
 }

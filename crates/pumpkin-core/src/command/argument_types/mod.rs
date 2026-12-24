@@ -18,6 +18,7 @@ pub mod function;
 pub mod game_profile;
 pub mod message;
 pub mod objective;
+pub mod objective_criteria;
 pub mod operation;
 pub mod resource_key;
 pub mod resource_or_id;

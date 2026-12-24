@@ -400,9 +400,19 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
                 thundering: value.get("thundering").and_then(Value::as_bool),
             },
             "time_check" => {
+                let clock = value.get("clock")?.as_str()?;
+                let clock = if clock.contains(':') {
+                    clock.to_string()
+                } else {
+                    format!("minecraft:{clock}")
+                };
                 let period = value.get("period").and_then(Value::as_u64);
                 let value = value.get("value").cloned().unwrap_or(Value::Null);
-                Condition::TimeCheck { value, period }
+                Condition::TimeCheck {
+                    clock,
+                    value,
+                    period,
+                }
             }
             "value_check" | "float_value_check" => {
                 let val = value.get("value").and_then(provider)?;

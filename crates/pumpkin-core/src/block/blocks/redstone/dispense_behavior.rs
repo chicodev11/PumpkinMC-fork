@@ -77,7 +77,6 @@ use crate::item::items::bone_meal::BoneMealItem;
 use crate::item::items::bucket::{
     FilledBucketItem, dispense_filled_bucket_at, get_fill_sound, try_pickup_fluid_at,
 };
-use crate::item::items::honeycomb::try_wax_block;
 use crate::item::items::ignite::ignition::can_be_lit;
 use crate::item::items::minecart::MinecartItem;
 use crate::item::items::spawn_egg::{
@@ -1553,73 +1552,31 @@ fn spawn_tnt(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResult 
     DispenseResult::Success
 }
 
-/// Vanilla `TransformBlockDispenseBehavior` with `BlockTransformer.transformBlock`.
+/// Vanilla `TransformBlockDispenseBehavior`.
 fn transform_block(
     ctx: &DispenseContext<'_>,
     item: &mut ItemStack,
     transformer: &str,
 ) -> DispenseResult {
-    let target = ctx.target();
-    let (block, state_id) = ctx.world.get_block_and_state_id(&target);
-    if transformer
-        .strip_prefix("minecraft:")
-        .unwrap_or(transformer)
-        == "honeycomb"
-    {
-        if !try_wax_block(ctx.world, target, block) {
-            return DispenseResult::Failure;
-        }
-        item.decrement(1);
-        return DispenseResult::Success;
-    }
-
     let Some(transformer) = pumpkin_data::block_transformer::get_block_transformer(transformer)
     else {
         return DispenseResult::Failure;
     };
-    let face = ctx.facing.to_block_direction().opposite();
-    let get_block = |dx: i8, dy: i8, dz: i8| {
-        ctx.world.get_block(&target.offset(Vector3::new(
-            i32::from(dx),
-            i32::from(dy),
-            i32::from(dz),
-        )))
-    };
-    let Some(result) = transformer.transform(block, state_id, face, &get_block) else {
-        return DispenseResult::Failure;
-    };
-    if let Some(table) = result
-        .entry
-        .loot
-        .and_then(|loot| ctx.world.get_loot_table(loot))
-    {
-        let params = crate::world::loot::LootContextParameters {
-            world: Some(ctx.world),
-            position: Some(target.to_f64()),
-            block_state: Some(BlockState::from_id(state_id)),
-            tool: Some(item.clone()),
-            ..Default::default()
-        };
-        for stack in crate::world::loot::generate_loot_from_handle(&table, 0, &params) {
-            ctx.world.drop_stack(&target, stack);
-        }
-    }
-    if item.get_max_stack_size() > 1 {
-        item.decrement(1);
+    let target = ctx.target();
+    let changed = crate::item::block_transform::transform_block(
+        ctx.world,
+        transformer,
+        item,
+        None,
+        target,
+        ctx.facing.to_block_direction().opposite(),
+        ctx.world.get_block(&target),
+    );
+    if changed {
+        DispenseResult::Success
     } else {
-        let _ = item.damage_item(i32::from(result.entry.item_damage_per_use));
+        DispenseResult::Failure
     }
-    ctx.world
-        .set_block_state(&target, result.new_state_id, BlockFlags::NOTIFY_ALL);
-    if let Some(sound) = result.entry.sound {
-        ctx.world
-            .play_block_sound(sound, SoundCategory::Blocks, target);
-    }
-    if let Some(particle) = result.entry.particle {
-        ctx.world.sync_world_event(particle, target, 0);
-    }
-    ctx.game_event(GameEvent::BlockChange, &target);
-    DispenseResult::Success
 }
 
 /// Vanilla `EquipDispenseBehavior`: the first living entity that can wear the item gets it.

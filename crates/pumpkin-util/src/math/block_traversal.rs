@@ -79,7 +79,7 @@ pub fn collided_along_vector(
         let inflated = BoundingBox::new(shape.min - half, shape.max + half);
         contains(&inflated, end)
             || contains(&inflated, center)
-            || inflated.ray_intersection(center, delta).is_some()
+            || inflated.clip(center, end).is_some()
     })
 }
 

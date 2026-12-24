@@ -217,7 +217,7 @@ impl Generator<'_, '_> {
                 }
             }
             "set_instrument" => self.set_instrument(stack, function),
-            "set_name" => set_name(stack, function),
+            "set_name" => self.set_name(stack, function),
             "set_components" => set_components(stack, function),
             "copy_state" => self.copy_state(stack, function),
             "copy_components" => self.copy_components(stack, function),
@@ -517,33 +517,45 @@ fn set_potion(stack: &mut ItemStack, function: &Value) {
     stack.set_data_component(contents);
 }
 
-/// Vanilla `SetNameFunction.run`. No vanilla table resolves an entity into the name.
-fn set_name(stack: &mut ItemStack, function: &Value) {
-    let Some(name) = function.get("name") else {
-        return;
-    };
-    match function
-        .get("target")
-        .and_then(Value::as_str)
-        .unwrap_or("custom_name")
-        .trim_start_matches("minecraft:")
-    {
-        "item_name" => {
-            if let Some(name) = json_to_nbt(name).and_then(|name| ItemNameImpl::read_data(&name)) {
-                stack.set_data_component(name);
-            }
-        }
-        _ => {
-            if let Ok(name) = serde_json::from_value::<TextComponent>(name.clone()) {
-                stack.set_data_component(CustomNameImpl { name });
-            }
-        }
-    }
-}
-
 /// Vanilla `SetComponentsFunction.run`: `ItemStack.applyComponentsAndValidate`, with `!id`
 /// removing a component.
 impl Generator<'_, '_> {
+    /// Vanilla `SetNameFunction.createResolver`: `component` with its selectors and scores
+    /// filled in for the function's `entity`, if it names one.
+    pub(super) fn resolve_text(&self, function: &Value, component: TextComponent) -> TextComponent {
+        function
+            .get("entity")
+            .and_then(Value::as_str)
+            .and_then(|target| crate::world::loot::predicates::context_entity(self.params, target))
+            .and_then(|entity| {
+                crate::command::resolve_component::resolve_for_entity(
+                    entity.get_entity(),
+                    &component,
+                )
+            })
+            .unwrap_or(component)
+    }
+
+    /// Vanilla `SetNameFunction.run`.
+    fn set_name(&self, stack: &mut ItemStack, function: &Value) {
+        let Some(name) = function
+            .get("name")
+            .and_then(|name| serde_json::from_value::<TextComponent>(name.clone()).ok())
+        else {
+            return;
+        };
+        let name = self.resolve_text(function, name);
+        let is_item_name = function
+            .get("target")
+            .and_then(Value::as_str)
+            .is_some_and(|target| target.trim_start_matches("minecraft:") == "item_name");
+        if is_item_name {
+            stack.set_data_component(ItemNameImpl::from(name));
+        } else {
+            stack.set_data_component(CustomNameImpl { name });
+        }
+    }
+
     /// A number provider read from JSON: a constant, `uniform`, `binomial` or `add` (vanilla
     /// `ContextIntProviders`, whose `add` sums its `inputs`).
     pub(super) fn json_number(&mut self, value: &Value) -> Option<f32> {

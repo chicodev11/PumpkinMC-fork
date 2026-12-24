@@ -5,9 +5,11 @@ use crate::command::context::command_context::CommandContext;
 use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
-use crate::world::scoreboard::ScoreboardScore;
+use crate::entity::EntityBase;
+use crate::entity::player::Player;
+use crate::world::World;
+use crate::world::scoreboard::Scoreboard;
 use pumpkin_data::translation;
-use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
 
@@ -27,12 +29,32 @@ const UNPRIMED_TRIGGER_ERROR: CommandErrorType<0> = CommandErrorType::new(
     translation::java::COMMANDS_TRIGGER_FAILED_UNPRIMED,
 );
 
+/// Sets a triggered score, which then has to be enabled again.
+fn set_and_lock(
+    scoreboard: &mut Scoreboard,
+    world: &World,
+    (player, display_name): (&Player, &TextComponent),
+    objective: &str,
+    value: i32,
+) {
+    let name = &player.gameprofile.name;
+    let Some(mut score) = scoreboard.get_score(name, objective).cloned() else {
+        return;
+    };
+    score.locked = true;
+    // The lock is not part of what clients are sent.
+    scoreboard.update_score(world, score);
+    scoreboard.set_score(world, name.as_str(), objective, value, Some(display_name));
+}
+
 struct SimpleTriggerExecutor;
 
 impl CommandExecutor for SimpleTriggerExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let player = context.source.player_or_err()?;
         let player_name = player.gameprofile.name.clone();
+        // Reads the scoreboard, so before it is locked.
+        let display_name = player.get_display_name();
         let objective_name = ObjectiveArgumentType::get(context, ARG_OBJECTIVE)?.to_string();
 
         let world = context.world().clone();
@@ -68,18 +90,15 @@ impl CommandExecutor for SimpleTriggerExecutor {
             .and_then(|m| m.get(&player_name))
             .map_or(0, |s| s.value.0);
 
-        let new_value = current_value + 1;
+        let new_value = current_value.wrapping_add(1);
 
-        let updated_score = ScoreboardScore {
-            entity_name: player_name,
-            objective_name: objective_name.clone(),
-            value: VarInt(new_value),
-            display_name: None,
-            number_format: None,
-            locked: true,
-        };
-
-        scoreboard.update_score(&world, updated_score);
+        set_and_lock(
+            &mut scoreboard,
+            &world,
+            (player, &display_name),
+            &objective_name,
+            new_value,
+        );
 
         context.source.send_feedback(
             TextComponent::translate_cross(
@@ -100,6 +119,8 @@ impl CommandExecutor for AddTriggerExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let player = context.source.player_or_err()?;
         let player_name = player.gameprofile.name.clone();
+        // Reads the scoreboard, so before it is locked.
+        let display_name = player.get_display_name();
         let objective_name = ObjectiveArgumentType::get(context, ARG_OBJECTIVE)?.to_string();
         let value = IntegerArgumentType::get(context, ARG_VALUE)?;
 
@@ -136,18 +157,15 @@ impl CommandExecutor for AddTriggerExecutor {
             .and_then(|m| m.get(&player_name))
             .map_or(0, |s| s.value.0);
 
-        let new_value = current_value + value;
+        let new_value = current_value.wrapping_add(value);
 
-        let updated_score = ScoreboardScore {
-            entity_name: player_name,
-            objective_name: objective_name.clone(),
-            value: VarInt(new_value),
-            display_name: None,
-            number_format: None,
-            locked: true,
-        };
-
-        scoreboard.update_score(&world, updated_score);
+        set_and_lock(
+            &mut scoreboard,
+            &world,
+            (player, &display_name),
+            &objective_name,
+            new_value,
+        );
 
         context.source.send_feedback(
             TextComponent::translate_cross(
@@ -171,6 +189,8 @@ impl CommandExecutor for SetTriggerExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let player = context.source.player_or_err()?;
         let player_name = player.gameprofile.name.clone();
+        // Reads the scoreboard, so before it is locked.
+        let display_name = player.get_display_name();
         let objective_name = ObjectiveArgumentType::get(context, ARG_OBJECTIVE)?.to_string();
         let value = IntegerArgumentType::get(context, ARG_VALUE)?;
 
@@ -201,16 +221,13 @@ impl CommandExecutor for SetTriggerExecutor {
             return Err(UNPRIMED_TRIGGER_ERROR.create_without_context());
         }
 
-        let updated_score = ScoreboardScore {
-            entity_name: player_name,
-            objective_name: objective_name.clone(),
-            value: VarInt(value),
-            display_name: None,
-            number_format: None,
-            locked: true,
-        };
-
-        scoreboard.update_score(&world, updated_score);
+        set_and_lock(
+            &mut scoreboard,
+            &world,
+            (player, &display_name),
+            &objective_name,
+            value,
+        );
 
         context.source.send_feedback(
             TextComponent::translate_cross(

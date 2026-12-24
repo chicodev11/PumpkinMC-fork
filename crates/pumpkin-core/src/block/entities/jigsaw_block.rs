@@ -1,4 +1,3 @@
-use rand::Rng;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, AtomicI32, Ordering},
@@ -10,16 +9,15 @@ use pumpkin_util::{
     math::position::BlockPos,
     random::{RandomGenerator, xoroshiro128::Xoroshiro},
 };
-use pumpkin_world::generation::structure::structures::{
-    StructureGeneratorContext, StructurePosition,
-    jigsaw::{JigsawJointType, PoolElementStructurePiece},
-    jigsaw_placement::{
-        DimensionPadding, JigsawPlacement, LiquidSettings, MaxDistance, PoolAliasLookup,
-    },
+use pumpkin_world::generation::structure::generate_jigsaw_at;
+use pumpkin_world::generation::structure::structures::jigsaw::{
+    JigsawJointType, PoolElementStructurePiece, place_pool_element_templates,
 };
+use pumpkin_world::generation::structure::template::RegionPlacer;
 
 use crate::block::blocks::jigsaw::JigsawBlock;
 use crate::world::World;
+use crate::world::generation_cache::WorldGenerationCache;
 
 use super::BlockEntity;
 
@@ -95,66 +93,65 @@ impl JigsawBlockEntity {
 
         let position = self.position.offset(front.to_offset());
 
-        let structure = {
-            let mut context = StructureGeneratorContext {
-                random_config: None,
-                seed: world.level_info.load().world_gen_settings.seed,
-                chunk_x: position.chunk_position().x,
-                chunk_z: position.chunk_position().y,
-                random: RandomGenerator::Xoroshiro(Xoroshiro::from_seed(rand::rng().next_u64())),
-                sea_level: 63,
-                min_y: world.dimension.min_y,
-                height: world.dimension.height as u16,
-                height_sampler: None,
-                structure_key: None,
-                biome_at: None,
-            };
-
-            JigsawPlacement::add_pieces(
-                &mut context,
-                &pool,
-                Some(&target),
-                levels,
-                position,
-                false,
-                false,
-                &MaxDistance::new(128),
-                DimensionPadding::ZERO,
-                LiquidSettings::ApplyWaterlog,
-                &PoolAliasLookup::default(),
-            )
-        };
-
-        if let Some(structure) = structure {
-            Self::place_structure(world, &structure, keep_jigsaws);
-        }
+        generate_jigsaw(world, &pool, &target, levels, position, keep_jigsaws);
     }
+}
 
-    fn place_structure(world: &Arc<World>, structure: &StructurePosition, keep_jigsaws: bool) {
-        let mut pieces = std::mem::take(
-            &mut structure
-                .collector
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .pieces,
-        );
-        let mut placer = crate::world::block_placer::WorldBlockPlacer::new(world);
-        for piece in &mut pieces {
-            if let Some(pool_piece) = piece.as_any().downcast_ref::<PoolElementStructurePiece>() {
-                pumpkin_world::generation::structure::structures::jigsaw::place_pool_element_templates(
-                    pool_piece,
-                    &mut placer,
-                    None,
-                    keep_jigsaws,
-                    world.level.seed.0 as i64,
-                );
+/// Vanilla `JigsawPlacement.generateJigsaw`, for the jigsaw block's button and `/place jigsaw`.
+/// `false` when the pool has nothing to start from.
+pub fn generate_jigsaw(
+    world: &Arc<World>,
+    pool: &str,
+    target: &str,
+    max_depth: i32,
+    position: BlockPos,
+    keep_jigsaws: bool,
+) -> bool {
+    let seed = world.level.seed.0 as i64;
+    let Some(start) = generate_jigsaw_at(
+        &world.level.world_gen.load(),
+        seed,
+        pool,
+        target,
+        max_depth,
+        position,
+    ) else {
+        return false;
+    };
+    let Some(mut cache) =
+        WorldGenerationCache::with_chunk(world.clone(), position.chunk_position())
+    else {
+        return false;
+    };
+    let portal = world.level.world_portal.load_full();
+    // Stands in for the level's random, which no seed decides in vanilla either.
+    let mut random = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(rand::random()));
+    {
+        let collector = start
+            .collector
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for piece in collector
+            .pieces
+            .iter()
+            .filter_map(|piece| piece.as_any().downcast_ref::<PoolElementStructurePiece>())
+        {
+            place_pool_element_templates(
+                piece,
+                &mut RegionPlacer(&mut cache),
+                position.0,
+                None,
+                keep_jigsaws,
+                seed,
+                &mut random,
+            );
+            if let Some(portal) = portal.as_ref() {
+                piece.place_feature(&mut cache, &**portal, &mut random);
             }
         }
-        placer.finalize();
-        world.queue_block_updates(&placer.changed_positions);
-        world.flush_block_updates();
-        placer.spawn_entities(world);
     }
+    cache.apply_structure(true, false);
+    true
 }
 
 impl BlockEntity for JigsawBlockEntity {

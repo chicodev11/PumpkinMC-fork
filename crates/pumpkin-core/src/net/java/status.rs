@@ -4,11 +4,12 @@ use pumpkin_protocol::{
     java::server::status::SStatusPingRequest,
 };
 
-use std::sync::Arc;
+use std::sync::{Arc, atomic::Ordering};
 
 use crate::{
-    net::java::pending::PendingConnection, plugin::server::list_ping::ServerListPingEvent,
-    server::Server,
+    net::java::pending::PendingConnection,
+    plugin::server::list_ping::ServerListPingEvent,
+    server::{CachedStatus, Server},
 };
 use tracing::debug;
 
@@ -16,20 +17,22 @@ impl PendingConnection {
     pub async fn handle_status_request(&mut self, server: &Arc<Server>) {
         debug!("Handling status request");
         let client_version = self.version.load();
-        let mut status_response = {
-            let status = server.get_status();
-            status
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .get_status_response(client_version.protocol_version())
-        };
+        let mut status_response = server
+            .get_status()
+            .get_status_response(client_version.protocol_version());
         // MSMP and plugins change the MOTD and player limit at runtime (vanilla
         // `setMotd`/`setMaxPlayers` rebuild the status the same way).
         status_response.description =
             pumpkin_util::text::TextComponent::text(server.motd().to_string());
-        if let Some(players) = &mut status_response.players {
-            players.max = server.max_players();
-        }
+        status_response.players = Some(CachedStatus::build_players(
+            &server.get_all_players(),
+            server.max_players(),
+            server
+                .management_hub
+                .settings
+                .hide_online_players
+                .load(Ordering::Relaxed),
+        ));
         let contact = &server
             .advanced_config
             .networking

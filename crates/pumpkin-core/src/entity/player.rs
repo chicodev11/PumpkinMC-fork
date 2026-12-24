@@ -330,7 +330,7 @@ use crate::plugin::player::player_transfer::PlayerTransferEvent;
 use crate::plugin::server::packet::PacketSentEvent;
 use crate::plugin::world::chunk_send::ChunkSend;
 use crate::server::Server;
-use crate::world::{BlockBreakingProgress, World};
+use crate::world::{BlockBreakingProgress, World, score_criteria};
 use bytes::Bytes;
 
 use super::combat::{self, can_smash_attack, mace_smash_damage_bonus, mace_smash_knockback};
@@ -657,6 +657,7 @@ pub struct Player {
     pub abilities: std::sync::Mutex<Abilities>,
     /// Player statistics
     pub stats: std::sync::Mutex<statistics::Statistics>,
+    recorded_state: std::sync::Mutex<score_criteria::RecordedState>,
     /// The current stage of block destruction of the block the player is breaking.
     pub current_block_destroy_stage: AtomicI32,
     /// The per-tick block destruction progress last sent to Bedrock clients.
@@ -1119,6 +1120,7 @@ impl Player {
             delayed_tick_start: AtomicI32::new(0),
             abilities: std::sync::Mutex::new(abilities),
             stats: std::sync::Mutex::new(statistics::Statistics::default()),
+            recorded_state: std::sync::Mutex::default(),
             gamemode: AtomicCell::new(gamemode),
             previous_gamemode: AtomicCell::new(None),
             camera_target_id: AtomicCell::new(None),
@@ -1841,10 +1843,7 @@ impl Player {
                 .remove_passenger_on_disconnect(self.entity_id());
         }
 
-        self.stats
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .increment_custom(statistics::CustomStatistic::LeaveGame, 1);
+        self.count_custom_stat(statistics::CustomStatistic::LeaveGame, 1);
         let world = self.world();
         if self.won_game.swap(false, Ordering::Relaxed) {
             // The credits took the player out of the world, leaving goes through it.
@@ -1922,15 +1921,16 @@ impl Player {
     }
 
     pub fn clean_up_chunk_tickets(&self, level: &Arc<pumpkin_world::level::Level>) {
-        let mut lock = level
-            .chunk_loading
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        // Taken first, in the order `chunker::update_position` locks them.
         let held = self
             .held_chunk_tickets
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take();
+        let mut lock = level
+            .chunk_loading
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some((center, view_level, sim_level)) = held {
             if let Some(view) = view_level {
                 lock.remove_ticket(center, view);
@@ -4050,22 +4050,18 @@ impl Player {
         // Statistics updates: every tick counts, as vanilla's `awardStat` does (a `try_lock`
         // here lost the ticks another reader held the lock on, and phantoms came late).
         {
-            let mut stats = self
-                .stats
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            stats.increment_custom(statistics::CustomStatistic::PlayTime, 1);
-            stats.increment_custom(statistics::CustomStatistic::TotalWorldTime, 1);
+            self.count_custom_stat(statistics::CustomStatistic::PlayTime, 1);
+            self.count_custom_stat(statistics::CustomStatistic::TotalWorldTime, 1);
             if !self.living_entity.dead.load(Ordering::Relaxed)
                 && self.living_entity.health.load() > 0.0
             {
-                stats.increment_custom(statistics::CustomStatistic::TimeSinceDeath, 1);
+                self.count_custom_stat(statistics::CustomStatistic::TimeSinceDeath, 1);
             }
             if !self.is_sleeping() {
-                stats.increment_custom(statistics::CustomStatistic::TimeSinceRest, 1);
+                self.count_custom_stat(statistics::CustomStatistic::TimeSinceRest, 1);
             }
             if self.living_entity.entity.sneaking.load(Ordering::Relaxed) {
-                stats.increment_custom(statistics::CustomStatistic::SneakTime, 1);
+                self.count_custom_stat(statistics::CustomStatistic::SneakTime, 1);
             }
         }
 
@@ -4315,6 +4311,7 @@ impl Player {
         // experience handling
         self.tick_experience();
         self.tick_health();
+        self.tick_state_criteria();
         self.tick_inventory_items();
         self.tick_maps(server);
 
@@ -4542,10 +4539,7 @@ impl Player {
     }
 
     pub fn jump(&self) {
-        self.stats
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .increment_custom(statistics::CustomStatistic::Jump, 1);
+        self.count_custom_stat(statistics::CustomStatistic::Jump, 1);
         if self.living_entity.entity.is_sprinting() {
             self.add_exhaustion(0.2);
         } else {
@@ -5199,10 +5193,54 @@ impl Player {
         } else {
             amount
         };
+        self.count_stat(category, stat, final_amount);
+    }
+
+    /// Vanilla `awardStat`, without asking plugins.
+    fn count_stat(&self, category: statistics::StatisticCategory, stat: i32, amount: i32) {
         self.stats
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .increment(category, stat, final_amount);
+            .increment(category, stat, amount);
+        self.update_stat_scores(category, stat, |score| score.wrapping_add(amount));
+    }
+
+    fn count_custom_stat(&self, stat: statistics::CustomStatistic, amount: i32) {
+        self.count_stat(statistics::StatisticCategory::Custom, stat as i32, amount);
+    }
+
+    fn update_stat_scores(
+        &self,
+        category: statistics::StatisticCategory,
+        stat: i32,
+        change: impl Fn(i32) -> i32,
+    ) {
+        score_criteria::update_scores(
+            self,
+            |criterion| score_criteria::stat_of(criterion) == Some((category, stat)),
+            change,
+        );
+    }
+
+    /// The criteria that follow the state of a player (the end of vanilla
+    /// `ServerPlayer.doTick`).
+    fn tick_state_criteria(&self) {
+        let living = &self.living_entity;
+        let changed = self
+            .recorded_state
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .record([
+                (living.health.load() + living.get_absorption()).ceil() as i32,
+                i32::from(self.hunger_manager.level.load()),
+                living.entity.air_supply.load(Ordering::Relaxed),
+                living.get_attribute_value(&Attributes::ARMOR).floor() as i32,
+                self.get_total_experience(),
+                self.experience_level.load(Ordering::Relaxed),
+            ]);
+        for (criterion, value) in changed {
+            score_criteria::update_scores(self, |other| other == criterion, |_| value);
+        }
     }
 
     pub fn set_stat(&self, category: statistics::StatisticCategory, stat: i32, value: i32) {
@@ -5210,6 +5248,7 @@ impl Player {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .set(category, stat, value);
+        self.update_stat_scores(category, stat, |_| value);
     }
 
     pub fn get_stat(&self, category: statistics::StatisticCategory, stat: i32) -> i32 {
@@ -10321,10 +10360,6 @@ impl EntityBase for Player {
         if !ender_pearls.is_empty() {
             nbt.put("ender_pearls", NbtTag::List(ender_pearls));
         }
-        self.stats
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .write_nbt(nbt);
     }
 
     #[expect(clippy::too_many_lines)]

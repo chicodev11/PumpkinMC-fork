@@ -103,6 +103,16 @@ fn distance(value: &str) -> Option<NonZero<u8>> {
     NonZero::new(n.clamp(2, 32))
 }
 
+/// A comma-separated list without empty entries.
+fn list(value: &str) -> Vec<String> {
+    value
+        .split(',')
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
 impl PumpkinConfig {
     /// Applies vanilla `server.properties` keys.
     ///
@@ -195,6 +205,127 @@ impl PumpkinConfig {
                 basic.generator_settings = value.to_string();
                 Some(())
             }
+            "generate-structures" => parse_bool(value).map(|b| basic.generate_structures = b),
+            "pause-when-empty-seconds" => value
+                .trim()
+                .parse()
+                .ok()
+                .map(|n| basic.pause_when_empty_seconds = n),
+            "player-idle-timeout" => value
+                .trim()
+                .parse()
+                .ok()
+                .map(|n| basic.player_idle_timeout = n),
+            "entity-broadcast-range-percentage" => value
+                .trim()
+                .parse::<u32>()
+                .ok()
+                .map(|n| basic.entity_broadcast_range_percentage = n.clamp(10, 1000)),
+            "max-chained-neighbor-updates" => value
+                .trim()
+                .parse()
+                .ok()
+                .map(|n| basic.max_chained_neighbor_updates = n),
+            "max-world-size" => value
+                .trim()
+                .parse::<i32>()
+                .ok()
+                .map(|n| basic.max_world_size = n.clamp(1, 29_999_984)),
+            "allow-flight" => parse_bool(value).map(|b| basic.allow_flight = b),
+            "log-ips" => parse_bool(value).map(|b| basic.scrub_ips = !b),
+            "initial-enabled-packs" => {
+                basic.initial_enabled_packs = list(value);
+                Some(())
+            }
+            "initial-disabled-packs" => {
+                basic.initial_disabled_packs = list(value);
+                Some(())
+            }
+            "enable-status" => parse_bool(value).map(|b| net.java.enable_status = b),
+            "hide-online-players" => parse_bool(value).map(|b| net.java.hide_online_players = b),
+            // Vanilla compresses nothing with a negative threshold.
+            "network-compression-threshold" => value.trim().parse::<i64>().ok().map(|n| {
+                net.java.compression.enabled = n >= 0;
+                if let Ok(threshold) = u32::try_from(n) {
+                    net.java.compression.info.threshold = threshold;
+                }
+            }),
+            "prevent-proxy-connections" => {
+                parse_bool(value).map(|b| net.java.authentication.prevent_proxy_connections = b)
+            }
+            // Vanilla 0 means no limit; Pumpkin keeps its own limiter then.
+            "rate-limit" => value.trim().parse::<u32>().ok().map(|n| {
+                if n > 0 {
+                    net.java.packet_limiter.enabled = true;
+                    net.java.packet_limiter.max_packet_rate = f64::from(n);
+                    net.java.packet_limiter.burst_capacity = f64::from(n);
+                }
+            }),
+            "max-tick-time" => value.trim().parse::<i64>().ok().map(|millis| {
+                let watchdog = &mut self.advanced.safety.watchdog;
+                watchdog.enabled = millis > 0;
+                if millis > 0 {
+                    watchdog.max_tick_seconds = (millis.unsigned_abs()).div_ceil(1000);
+                }
+            }),
+            "broadcast-console-to-ops" => {
+                parse_bool(value).map(|b| self.advanced.commands.broadcast_console_to_ops = b)
+            }
+            "chat-spam-threshold-seconds" => value
+                .trim()
+                .parse()
+                .ok()
+                .map(|n| self.advanced.chat.anti_spam.chat_spam_threshold_seconds = Some(n)),
+            "command-spam-threshold-seconds" => value
+                .trim()
+                .parse()
+                .ok()
+                .map(|n| self.advanced.chat.anti_spam.command_spam_threshold_seconds = Some(n)),
+            "bug-report-link" => {
+                self.advanced.server_links.bug_report = value.trim().to_string();
+                Some(())
+            }
+            "resource-pack" => {
+                let pack = &mut self.advanced.resource_pack.java;
+                pack.url = value.trim().to_string();
+                pack.enabled = !pack.url.is_empty();
+                Some(())
+            }
+            "resource-pack-sha1" => {
+                self.advanced.resource_pack.java.sha1 = value.trim().to_string();
+                Some(())
+            }
+            "resource-pack-prompt" => {
+                self.advanced.resource_pack.java.prompt_message = value.to_string();
+                Some(())
+            }
+            "require-resource-pack" => {
+                parse_bool(value).map(|b| self.advanced.resource_pack.java.force = b)
+            }
+            "management-server-enabled" => parse_bool(value).map(|b| net.management.enabled = b),
+            "management-server-host" => match value.trim() {
+                "" | "localhost" => Some(IpAddr::from([127, 0, 0, 1])),
+                host => IpAddr::from_str(host).ok(),
+            }
+            .map(|ip| net.management.address.set_ip(ip)),
+            "management-server-port" => value
+                .trim()
+                .parse()
+                .ok()
+                .map(|port| net.management.address.set_port(port)),
+            "management-server-secret" => {
+                net.management.secret = value.trim().to_string();
+                Some(())
+            }
+            "management-server-allowed-origins" => {
+                net.management.allowed_origins = list(value);
+                Some(())
+            }
+            "status-heartbeat-interval" => value
+                .trim()
+                .parse()
+                .ok()
+                .map(|n| net.management.status_heartbeat_interval = n),
             "allow-nether" => parse_bool(value).map(|b| basic.allow_nether = b),
             "white-list" => parse_bool(value).map(|b| basic.white_list = b),
             "enforce-whitelist" => parse_bool(value).map(|b| basic.enforce_whitelist = b),
@@ -265,6 +396,32 @@ mod tests {
             config.advanced.networking.java.motd,
             "A \u{a7}aGreen: server"
         );
+    }
+
+    #[test]
+    fn dedicated_server_keys() {
+        let mut config = PumpkinConfig::default();
+        let skipped = config.apply_server_properties(
+            "pause-when-empty-seconds=-1\nplayer-idle-timeout=5\nentity-broadcast-range-percentage=5000\nmax-chained-neighbor-updates=-1\nmax-world-size=0\nenable-status=false\nhide-online-players=true\nnetwork-compression-threshold=-1\nmax-tick-time=-1\nlog-ips=true\ninitial-enabled-packs=vanilla,trade_rebalance\nresource-pack=https\\://example.com/a.zip\nrequire-resource-pack=true\n",
+        );
+        assert_eq!(skipped, Vec::<String>::new());
+        assert_eq!(config.basic.pause_when_empty_seconds, -1);
+        assert_eq!(config.basic.player_idle_timeout, 5);
+        assert_eq!(config.basic.entity_broadcast_range_percentage, 1000);
+        assert_eq!(config.basic.max_chained_neighbor_updates, -1);
+        assert_eq!(config.basic.max_world_size, 1);
+        assert_eq!(
+            config.basic.initial_enabled_packs,
+            ["vanilla", "trade_rebalance"]
+        );
+        assert!(!config.basic.scrub_ips);
+        assert!(!config.advanced.networking.java.enable_status);
+        assert!(config.advanced.networking.java.hide_online_players);
+        assert!(!config.advanced.networking.java.compression.enabled);
+        assert!(!config.advanced.safety.watchdog.enabled);
+        let pack = &config.advanced.resource_pack.java;
+        assert!(pack.enabled && pack.force);
+        assert_eq!(pack.url, "https://example.com/a.zip");
     }
 
     #[test]

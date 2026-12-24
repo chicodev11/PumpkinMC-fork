@@ -38,6 +38,12 @@ pub struct JavaConfig {
     /// Whether server list pings of clients older than 1.7 are answered.
     #[serde(alias = "enable-legacy-status")]
     pub enable_legacy_status: bool,
+    /// Vanilla `enable-status`: whether the server answers the server list at all.
+    #[serde(alias = "enable-status")]
+    pub enable_status: bool,
+    /// Vanilla `hide-online-players`: leave the player names out of the server list.
+    #[serde(alias = "hide-online-players")]
+    pub hide_online_players: bool,
     /// The ids a client has to send with the server address (`host?_id=<id>`) to be let in.
     /// Empty lets everyone in.
     #[serde(alias = "allowed-connection-ids")]
@@ -70,6 +76,8 @@ impl Default for JavaConfig {
             motd: "A Minecraft Server".to_string(),
             status_contact_details: String::new(),
             enable_legacy_status: true,
+            enable_status: true,
+            hide_online_players: false,
             allowed_connection_ids: Vec::new(),
             authentication: AuthenticationConfig::default(),
             packet_limiter: PacketLimiterConfig::default(),

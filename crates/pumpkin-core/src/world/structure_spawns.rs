@@ -114,8 +114,8 @@ impl StructureSpawnCache {
 }
 
 fn compute_structures(generator: &WorldGenerator, chunk_x: i32, chunk_z: i32) -> ChunkStructures {
-    match generator {
-        WorldGenerator::Noise(generator) => generator
+    match generator.structure_generator() {
+        Some(generator) => generator
             .structure_references_at(chunk_x, chunk_z, &|key| {
                 !Structure::get(&key).spawn_overrides.is_empty()
             })
@@ -138,7 +138,7 @@ fn compute_structures(generator: &WorldGenerator, chunk_x: i32, chunk_z: i32) ->
                 Some(StructureBounds { key, full, pieces })
             })
             .collect(),
-        WorldGenerator::Flat(_) | WorldGenerator::Custom(_) => Arc::from([]),
+        None => Arc::from([]),
     }
 }
 

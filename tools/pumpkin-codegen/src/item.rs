@@ -391,6 +391,7 @@ impl ToTokens for ItemComponents {
         tokens.extend(quote! {
             (ItemName, &ItemNameImpl {
                 name: Cow::Borrowed(#item_name),
+                text: None,
             }),
         });
 

@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use pumpkin_data::translation;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::math::position::BlockPos;
@@ -13,6 +11,7 @@ use crate::command::context::command_context::CommandContext;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
 use crate::plugin::world::spawn_change::SpawnChangeEvent;
+use crate::server::RespawnData;
 
 const DESCRIPTION: &str = "Sets the world spawn point.";
 const PERMISSION: &str = "minecraft:command.setworldspawn";
@@ -71,16 +70,12 @@ impl CommandExecutor for SetWorldSpawnExecutor {
                 .fire_blocking(&server_arc, &mut event);
         }
 
-        let mut new_info = (**current_info).clone();
-
-        new_info.spawn_x = new_position.0.x;
-        new_info.spawn_y = new_position.0.y;
-        new_info.spawn_z = new_position.0.z;
-        new_info.spawn_yaw = new_yaw;
-        new_info.spawn_pitch = new_pitch;
-        new_info.spawn_dimension = world.dimension.minecraft_name.to_string();
-
-        server.level_info.store(Arc::new(new_info));
+        server.set_respawn_data(&RespawnData {
+            world: world.clone(),
+            position: new_position,
+            yaw: new_yaw,
+            pitch: new_pitch,
+        });
         // Without this the new spawn point only lives in memory - it looks like it "worked" (the
         // in-session respawn/compass reads the same in-memory value) but silently reverts to the
         // old one on the next restart, since nothing actually reached level.dat.

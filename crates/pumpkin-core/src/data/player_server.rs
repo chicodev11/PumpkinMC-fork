@@ -1,5 +1,8 @@
 use crate::{
-    entity::{NBTStorage, player::Player},
+    entity::{
+        NBTStorage,
+        player::{Player, statistics::Statistics},
+    },
     server::Server,
 };
 use crossbeam::atomic::AtomicCell;
@@ -8,7 +11,7 @@ use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_world::data::player_data::{PlayerDataError, PlayerDataStorage};
 use std::sync::Arc;
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     time::{Duration, Instant},
 };
 use tracing::{debug, error};
@@ -19,6 +22,8 @@ use tracing::{debug, error};
 /// convenience methods for player handling.
 pub struct ServerPlayerData {
     storage: Arc<PlayerDataStorage>,
+    /// Vanilla's `players/stats`.
+    stats_path: PathBuf,
     save_interval: Duration,
     last_save: AtomicCell<Instant>,
 }
@@ -26,7 +31,9 @@ pub struct ServerPlayerData {
 impl ServerPlayerData {
     /// Creates a new `ServerPlayerData` with specified configuration.
     pub fn new(data_path: impl Into<PathBuf>, save_interval: Duration, enabled: bool) -> Self {
+        let data_path = data_path.into();
         Self {
+            stats_path: data_path.with_file_name("stats"),
             storage: Arc::new(PlayerDataStorage::new(data_path, enabled)),
             save_interval,
             last_save: AtomicCell::new(Instant::now()),
@@ -55,8 +62,35 @@ impl ServerPlayerData {
         let mut nbt = NbtCompound::new();
         player.write_nbt(&mut nbt);
 
+        if self.storage.is_save_enabled() {
+            save_stats(
+                &self.stats_path,
+                &player.gameprofile.id,
+                &stats_json(player),
+            );
+        }
         self.storage.save_player_data(&player.gameprofile.id, nbt)?;
         Ok(())
+    }
+
+    /// Vanilla `ServerStatsCounter`'s constructor: adds the saved statistics to `stats`.
+    pub fn load_stats(&self, uuid: &uuid::Uuid, stats: &mut Statistics) {
+        if !self.storage.is_save_enabled() {
+            return;
+        }
+        let path = self.stats_path.join(format!("{uuid}.json"));
+        let json = match std::fs::read(&path) {
+            Ok(json) => json,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return,
+            Err(e) => {
+                error!("Couldn't read statistics file {}: {e}", path.display());
+                return;
+            }
+        };
+        match serde_json::from_slice(&json) {
+            Ok(json) => stats.read_json(&json),
+            Err(e) => error!("Couldn't parse statistics file {}: {e}", path.display()),
+        }
     }
 
     /// Performs periodic maintenance tasks.
@@ -78,7 +112,7 @@ impl ServerPlayerData {
                 for player in world.players.load().iter() {
                     let mut nbt = NbtCompound::new();
                     player.write_nbt(&mut nbt);
-                    snapshots.push((player.gameprofile.id, nbt));
+                    snapshots.push((player.gameprofile.id, nbt, stats_json(player)));
                 }
             }
 
@@ -87,10 +121,12 @@ impl ServerPlayerData {
             }
 
             let storage = self.storage.clone();
+            let stats_path = self.stats_path.clone();
             // The tick runs on a simulation thread with no Tokio context, so use the
             // server's runtime handle instead of `tokio::task::spawn_blocking`.
             server.runtime.spawn_blocking(move || {
-                for (uuid, nbt) in snapshots {
+                for (uuid, nbt, stats) in snapshots {
+                    save_stats(&stats_path, &uuid, &stats);
                     if let Err(e) = storage.save_player_data(&uuid, nbt) {
                         error!("Failed to save player data for {uuid}: {e}");
                     }
@@ -176,8 +212,27 @@ impl ServerPlayerData {
         let mut nbt = NbtCompound::new();
         player.write_nbt(&mut nbt);
 
+        save_stats(&self.stats_path, &uuid, &stats_json(player));
         self.storage.save_player_data(&uuid, nbt)?;
         Ok(())
+    }
+}
+
+fn stats_json(player: &Player) -> serde_json::Value {
+    player
+        .stats
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .to_json()
+}
+
+/// Vanilla `ServerStatsCounter.save`.
+fn save_stats(folder: &Path, uuid: &uuid::Uuid, stats: &serde_json::Value) {
+    let path = folder.join(format!("{uuid}.json"));
+    let saved =
+        std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&path, format!("{stats:#}")));
+    if let Err(e) = saved {
+        error!("Couldn't save stats to {}: {e}", path.display());
     }
 }
 

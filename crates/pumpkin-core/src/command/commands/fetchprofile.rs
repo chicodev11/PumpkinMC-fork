@@ -328,35 +328,37 @@ impl CommandExecutor for ResolveIdExecutor {
     }
 }
 
+/// Vanilla `printForAvatar`: shows the profile of a player or mannequin; false for others.
+pub fn print_for_avatar(source: &CommandSource, entity: &dyn EntityBase) -> bool {
+    use crate::entity::decoration::mannequin::MannequinEntity;
+    use pumpkin_data::data_component_impl::DataComponentImpl;
+
+    let profile = if let Some(player) = entity.get_player() {
+        game_profile_to_nbt(&player.gameprofile)
+    } else if let Some(mannequin) = entity.cast_any().downcast_ref::<MannequinEntity>() {
+        match mannequin.get_profile().write_data() {
+            NbtTag::Compound(compound) => compound,
+            _ => NbtCompound::new(),
+        }
+    } else {
+        return false;
+    };
+    report_resolved_profile_nbt(
+        source,
+        profile,
+        translation::java::COMMANDS_FETCHPROFILE_ENTITY_SUCCESS,
+        entity.get_display_name(),
+    );
+    true
+}
+
 struct PrintForEntityExecutor;
 
 impl CommandExecutor for PrintForEntityExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
-        use crate::entity::decoration::mannequin::MannequinEntity;
-        use pumpkin_data::data_component_impl::DataComponentImpl;
-
         let entity = EntityArgumentType::get_entity(context, ARG_ENTITY)?;
 
-        if let Some(player) = entity.get_player() {
-            report_resolved_profile(
-                &context.source,
-                &player.gameprofile,
-                translation::java::COMMANDS_FETCHPROFILE_ENTITY_SUCCESS,
-                player.get_display_name(),
-            );
-            return Ok(1);
-        }
-        if let Some(mannequin) = entity.cast_any().downcast_ref::<MannequinEntity>() {
-            let profile_nbt = match mannequin.get_profile().write_data() {
-                NbtTag::Compound(compound) => compound,
-                _ => NbtCompound::new(),
-            };
-            report_resolved_profile_nbt(
-                &context.source,
-                profile_nbt,
-                translation::java::COMMANDS_FETCHPROFILE_ENTITY_SUCCESS,
-                entity.get_display_name(),
-            );
+        if print_for_avatar(&context.source, entity.as_ref()) {
             return Ok(1);
         }
         Err(NO_PROFILE_ERROR_TYPE.create_without_context(entity.get_display_name()))

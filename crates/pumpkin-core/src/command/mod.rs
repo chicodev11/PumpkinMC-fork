@@ -15,7 +15,6 @@ use crate::world::World;
 use pumpkin_data::{
     Block,
     block_properties::{BlockProperties, CommandBlockLikeProperties, Facing},
-    dimension::Dimension,
 };
 use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::math::vector3::Vector3;
@@ -33,6 +32,7 @@ pub mod context;
 pub mod frame;
 pub mod node;
 pub mod resolve_component;
+pub mod snbt_component;
 
 pub mod dispatcher {
     pub use pumpkin_command::dispatcher::*;
@@ -429,14 +429,8 @@ impl CommandSender {
     }
 
     fn get_world_and_spawn_point(server: &Arc<Server>) -> (Arc<World>, Vector3<f64>) {
-        let world = server.get_world_from_dimension(&Dimension::OVERWORLD);
-        let spawn_point = {
-            let level_data = world.level_info.load();
-
-            Vector3::new(level_data.spawn_x, level_data.spawn_y, level_data.spawn_z)
-        };
-
-        (world, spawn_point.to_f64())
+        let respawn = server.respawn_data();
+        (respawn.world, respawn.position.0.to_f64())
     }
 }
 

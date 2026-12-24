@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 use std::fmt::{Display, Formatter};
+
+use crate::snbt;
 use uuid::Uuid;
 
 use crate::deserializer::NbtReadHelper;
@@ -370,72 +372,60 @@ impl From<NbtCompound> for NbtTag {
     }
 }
 
-/// SNBT display implementation for `NbtCompound`
+/// Vanilla `CompoundTag.toString` (`StringTagVisitor`): SNBT with sorted keys.
 impl Display for NbtCompound {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        let mut entries: Vec<_> = self.child_tags.iter().collect();
+        entries.sort_by(|(a, _), (b, _)| a.cmp(b));
         f.write_str("{")?;
-        for (i, (key, value)) in self.child_tags.iter().enumerate() {
+        for (i, (key, value)) in entries.into_iter().enumerate() {
             if i > 0 {
-                f.write_str(", ")?;
+                f.write_str(",")?;
             }
-            write!(f, "{key}: {value}")?;
+            if snbt::is_unquoted_key(key) {
+                f.write_str(key)?;
+            } else {
+                f.write_str(&snbt::quote_and_escape(key))?;
+            }
+            write!(f, ":{value}")?;
         }
         f.write_str("}")
     }
 }
 
+fn write_list<T>(
+    f: &mut Formatter<'_>,
+    open: &str,
+    values: &[T],
+    mut write: impl FnMut(&mut Formatter<'_>, &T) -> std::fmt::Result,
+) -> std::fmt::Result {
+    f.write_str(open)?;
+    for (i, value) in values.iter().enumerate() {
+        if i > 0 {
+            f.write_str(",")?;
+        }
+        write(f, value)?;
+    }
+    f.write_str("]")
+}
+
+/// Vanilla `Tag.toString` (`StringTagVisitor`).
 impl Display for NbtTag {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::End => Ok(()),
+            Self::End => f.write_str("END"),
             Self::Byte(v) => write!(f, "{v}b"),
             Self::Short(v) => write!(f, "{v}s"),
             Self::Int(v) => write!(f, "{v}"),
             Self::Long(v) => write!(f, "{v}L"),
-            Self::Float(v) => write!(f, "{v}f"),
-            Self::Double(v) => write!(f, "{v}d"),
-            Self::String(v) => write!(f, "\"{v}\""), // TODO: Proper escaping needed for robust SNBT
+            Self::Float(v) => write!(f, "{}f", snbt::float_to_string(*v)),
+            Self::Double(v) => write!(f, "{}d", snbt::double_to_string(*v)),
+            Self::String(v) => f.write_str(&snbt::quote_and_escape(v)),
             Self::Compound(v) => write!(f, "{v}"),
-            Self::ByteArray(v) => {
-                f.write_str("[B;")?;
-                for (i, byte) in v.iter().enumerate() {
-                    if i > 0 {
-                        f.write_str(",")?;
-                    }
-                    write!(f, " {byte}b")?;
-                }
-                f.write_str("]")
-            }
-            Self::List(v) => {
-                f.write_str("[")?;
-                for (i, tag) in v.iter().enumerate() {
-                    if i > 0 {
-                        f.write_str(", ")?;
-                    }
-                    write!(f, "{tag}")?;
-                }
-                f.write_str("]")
-            }
-            Self::IntArray(v) => {
-                f.write_str("[I;")?;
-                for (i, int) in v.iter().enumerate() {
-                    if i > 0 {
-                        f.write_str(",")?;
-                    }
-                    write!(f, " {int}")?;
-                }
-                f.write_str("]")
-            }
-            Self::LongArray(v) => {
-                f.write_str("[L;")?;
-                for (i, long) in v.iter().enumerate() {
-                    if i > 0 {
-                        f.write_str(",")?;
-                    }
-                    write!(f, " {long}L")?;
-                }
-                f.write_str("]")
-            }
+            Self::ByteArray(v) => write_list(f, "[B;", v, |f, byte| write!(f, "{byte}B")),
+            Self::List(v) => write_list(f, "[", v, |f, tag| write!(f, "{tag}")),
+            Self::IntArray(v) => write_list(f, "[I;", v, |f, int| write!(f, "{int}")),
+            Self::LongArray(v) => write_list(f, "[L;", v, |f, long| write!(f, "{long}L")),
         }
     }
 }

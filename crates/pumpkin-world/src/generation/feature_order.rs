@@ -124,6 +124,8 @@ static END_BIOME_IDS: LazyLock<HashSet<u8>> =
 pub struct FeatureOrder {
     biomes: HashSet<u8>,
     per_step: Vec<Vec<PlacedFeature>>,
+    /// Whether the biomes get every feature listed, not just those of their own.
+    complete: bool,
 }
 
 impl FeatureOrder {
@@ -139,6 +141,38 @@ impl FeatureOrder {
         Self {
             per_step: sort_features_per_step(&biomes),
             biomes: seen,
+            complete: false,
+        }
+    }
+
+    /// The features of a flat world, vanilla
+    /// `FlatLevelGeneratorSettings.adjustGenerationSettings`.
+    #[must_use]
+    pub fn flat(biome: &Biome, decoration: bool, lakes: bool) -> Self {
+        const LAKES: usize = 1;
+        const UNDERGROUND_STRUCTURES: usize = 3;
+        const SURFACE_STRUCTURES: usize = 4;
+        let biome = Biome::from_id(biome.id).unwrap_or(biome);
+        let mut per_step = vec![Vec::new(); biome.features.len().max(LAKES + 1)];
+        if lakes {
+            per_step[LAKES] = vec![
+                PlacedFeature::LakeLavaUnderground,
+                PlacedFeature::LakeLavaSurface,
+            ];
+        }
+        if decoration {
+            for (step, features) in biome.features.iter().enumerate() {
+                if !matches!(step, UNDERGROUND_STRUCTURES | SURFACE_STRUCTURES)
+                    && !(lakes && step == LAKES)
+                {
+                    per_step[step].extend_from_slice(features);
+                }
+            }
+        }
+        Self {
+            biomes: HashSet::from([biome.id]),
+            per_step,
+            complete: true,
         }
     }
 }
@@ -149,6 +183,13 @@ pub fn select_features(
     order: Option<&FeatureOrder>,
 ) -> Vec<(usize, PlacedFeature)> {
     if let Some(order) = order {
+        if order.complete {
+            if !biome_ids.iter().any(|biome| order.biomes.contains(biome)) {
+                return Vec::new();
+            }
+            let features = order.per_step.get(step).into_iter().flatten();
+            return features.copied().enumerate().collect();
+        }
         return select_features_for_dimension(biome_ids, step, &order.biomes, &order.per_step);
     }
     if biome_ids.iter().any(|b| NETHER_BIOME_IDS.contains(b)) {

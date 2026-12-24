@@ -118,6 +118,13 @@ impl<'de> Deserialize<'de> for Argument {
     }
 }
 
+/// An optional component (`separator`).
+pub(super) fn boxed_component<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<Box<TextComponentBase>>, D::Error> {
+    Ok(Option::<Component>::deserialize(deserializer)?.map(|c| Box::new(c.0)))
+}
+
 /// A list of components (`extra`).
 pub(super) fn components<'de, D: Deserializer<'de>>(
     deserializer: D,

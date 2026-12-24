@@ -48,6 +48,20 @@ use crate::plugin::api::events::player::{
 use crate::world::World;
 use crate::world::chunker::get_view_distance;
 
+/// Vanilla `entity-broadcast-range-percentage`.
+static ENTITY_BROADCAST_RANGE: AtomicU32 = AtomicU32::new(100);
+
+/// The percentage of their usual range entities are sent at.
+#[must_use]
+pub fn entity_broadcast_range() -> u32 {
+    ENTITY_BROADCAST_RANGE.load(Relaxed)
+}
+
+/// Vanilla `setEntityBroadcastRangePercentage`.
+pub fn set_entity_broadcast_range(percentage: u32) {
+    ENTITY_BROADCAST_RANGE.store(percentage, Relaxed);
+}
+
 /// Vanilla `VecDeltaCodec.encode`: Java `Math.round` on the 1/4096
 fn encode_pos(value: f64) -> i64 {
     (value * 4096.0 + 0.5).floor() as i64
@@ -681,6 +695,7 @@ impl TrackedEntity {
         }
     }
 
+    /// How far away the entity is sent, in blocks (vanilla `getEffectiveRange`).
     #[must_use]
     pub fn get_effective_range(&self) -> u32 {
         let mut effective_range = self.tracking_range;
@@ -692,7 +707,7 @@ impl TrackedEntity {
                 effective_range = passenger_range;
             }
         }
-        effective_range
+        (effective_range * 16).saturating_mul(entity_broadcast_range()) / 100
     }
 
     fn broadcast_to_player(&self, player: &Player) -> bool {
@@ -766,7 +781,7 @@ impl TrackedEntity {
         let dz = player_pos.z - entity_pos.z;
         let dist_sq = dx.mul_add(dx, dz * dz);
 
-        let visible_range_blocks = f64::from((effective_range as i32).min(player_vd) * 16);
+        let visible_range_blocks = f64::from((effective_range as i32).min(player_vd * 16));
         let range_sq = visible_range_blocks * visible_range_blocks;
 
         if dist_sq <= range_sq && self.broadcast_to_player(player) {

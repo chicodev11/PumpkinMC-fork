@@ -27,7 +27,7 @@ mod effect;
 mod enchant;
 mod execute;
 mod experience;
-mod fetchprofile;
+pub mod fetchprofile;
 mod fill;
 mod fillbiome;
 mod flyspeed;

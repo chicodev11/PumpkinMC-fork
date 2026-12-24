@@ -7,6 +7,7 @@ use pumpkin_data::environment_attribute::{
 use pumpkin_util::math::{lerp, position::BlockPos};
 
 use super::World;
+use super::time::{OVERWORLD_CLOCK, clock_ticks};
 
 /// Environment attribute accessor for a world, matching vanilla's `EnvironmentAttributeSystem`.
 pub struct EnvironmentAttributes<'a> {
@@ -19,26 +20,35 @@ impl<'a> EnvironmentAttributes<'a> {
         Self { world }
     }
 
+    /// Whether the dimension has the `day`, `moon` and `early_game` timelines (`#in_overworld`).
+    const fn follows_day_timelines(&self) -> bool {
+        self.world.dimension.has_skylight && !self.world.dimension.has_fixed_time
+    }
+
+    /// The overworld's clock, which the `villager_schedule` timeline of every dimension follows.
+    fn overworld_time_of_day(&self) -> i64 {
+        clock_ticks(self.world, OVERWORLD_CLOCK).unwrap_or_else(|| self.world.get_time_of_day())
+    }
+
     /// Evaluates a float environment attribute at the dimension level (e.g. `EnvironmentAttributes.SKY_LIGHT_LEVEL`).
     #[must_use]
     pub fn get_dimension_value_f32(&self, attribute: EnvironmentAttribute) -> f32 {
         match attribute {
             EnvironmentAttribute::GameplaySkyLightLevel => {
                 let base = self.world.dimension.effective_sky_light_level();
-                let multiplier =
-                    if self.world.dimension.has_skylight && !self.world.dimension.has_fixed_time {
-                        sample_float_track(
-                            DayTimeline::SKY_LIGHT_LEVEL_KEYFRAMES,
-                            DayTimeline::PERIOD_TICKS,
-                            self.world.get_time_of_day(),
-                        )
-                    } else {
-                        1.0
-                    };
+                let multiplier = if self.follows_day_timelines() {
+                    sample_float_track(
+                        DayTimeline::SKY_LIGHT_LEVEL_KEYFRAMES,
+                        DayTimeline::PERIOD_TICKS,
+                        self.world.get_time_of_day(),
+                    )
+                } else {
+                    1.0
+                };
                 let mut level = base * multiplier;
 
                 // Weather modifier (WeatherAttributes.RAIN and THUNDER)
-                if self.world.dimension.has_skylight {
+                if self.world.can_have_weather() {
                     let (rain_level, thunder_level) = {
                         let weather = self
                             .world
@@ -52,7 +62,7 @@ impl<'a> EnvironmentAttributes<'a> {
                 level.clamp(0.0, 15.0)
             }
             EnvironmentAttribute::GameplaySurfaceSlimeSpawnChance => {
-                if self.world.dimension.has_skylight && !self.world.dimension.has_fixed_time {
+                if self.follows_day_timelines() {
                     sample_step_float_track(
                         MoonTimeline::SURFACE_SLIME_SPAWN_CHANCE_KEYFRAMES,
                         MoonTimeline::PERIOD_TICKS,
@@ -63,7 +73,7 @@ impl<'a> EnvironmentAttributes<'a> {
                 }
             }
             EnvironmentAttribute::GameplayCatWakingUpGiftChance => {
-                if self.world.dimension.has_skylight && !self.world.dimension.has_fixed_time {
+                if self.follows_day_timelines() {
                     sample_step_float_track(
                         DayTimeline::CAT_WAKING_UP_GIFT_CHANCE_KEYFRAMES,
                         DayTimeline::PERIOD_TICKS,
@@ -76,7 +86,7 @@ impl<'a> EnvironmentAttributes<'a> {
             // Default 0.002, raised by the day timeline (`maximum`) to 1.0 just before dawn.
             EnvironmentAttribute::GameplayTurtleEggHatchChance => {
                 let default = 0.002;
-                if self.world.dimension.has_skylight && !self.world.dimension.has_fixed_time {
+                if self.follows_day_timelines() {
                     f32::max(
                         default,
                         sample_step_float_track(
@@ -88,6 +98,11 @@ impl<'a> EnvironmentAttributes<'a> {
                 } else {
                     default
                 }
+            }
+            EnvironmentAttribute::VisualSunAngle | EnvironmentAttribute::VisualMoonAngle
+                if !self.follows_day_timelines() =>
+            {
+                0.0
             }
             EnvironmentAttribute::VisualSunAngle => {
                 super::calculate_celestial_angle(self.world.get_time_of_day()) * 360.0
@@ -133,44 +148,44 @@ impl<'a> EnvironmentAttributes<'a> {
                 self.world.dimension.nether_portal_spawns_piglin
             }
             EnvironmentAttribute::GameplayCanPillagerPatrolSpawn => {
-                if self.world.dimension.has_skylight && !self.world.dimension.has_fixed_time {
+                if self.follows_day_timelines() {
                     sample_unbounded_bool_track(
                         EarlyGameTimeline::CAN_PILLAGER_PATROL_SPAWN_KEYFRAMES,
                         self.world.get_time_of_day(),
                     )
                 } else {
-                    false
+                    // The attribute's default.
+                    true
                 }
             }
             EnvironmentAttribute::GameplayMonstersBurn => {
-                self.world.dimension.has_skylight
-                    && !self.world.dimension.has_fixed_time
+                self.follows_day_timelines()
                     && sample_bool_track(
                         DayTimeline::MONSTERS_BURN_KEYFRAMES,
                         DayTimeline::PERIOD_TICKS,
                         self.world.get_time_of_day(),
                     )
             }
+            // The timeline (`or`), then any rain or thunder sets it.
             EnvironmentAttribute::GameplayBeesStayInHive => {
-                let raining = {
+                let raining = self.world.can_have_weather() && {
                     let weather = self
                         .world
                         .weather
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    weather.raining
+                    weather.rain_level > 0.0
                 };
                 raining
-                    || !self.world.dimension.has_skylight
-                    || sample_bool_track(
-                        DayTimeline::BEES_STAY_IN_HIVE_KEYFRAMES,
-                        DayTimeline::PERIOD_TICKS,
-                        self.world.get_time_of_day(),
-                    )
+                    || (self.follows_day_timelines()
+                        && sample_bool_track(
+                            DayTimeline::BEES_STAY_IN_HIVE_KEYFRAMES,
+                            DayTimeline::PERIOD_TICKS,
+                            self.world.get_time_of_day(),
+                        ))
             }
             EnvironmentAttribute::GameplayCreakingActive => {
-                self.world.dimension.has_skylight
-                    && !self.world.dimension.has_fixed_time
+                self.follows_day_timelines()
                     && sample_bool_track(
                         DayTimeline::CREAKING_ACTIVE_KEYFRAMES,
                         DayTimeline::PERIOD_TICKS,
@@ -191,15 +206,15 @@ impl<'a> EnvironmentAttributes<'a> {
     #[must_use]
     pub fn get_dimension_value_tri_state(&self, attribute: EnvironmentAttribute) -> Option<bool> {
         match attribute {
-            EnvironmentAttribute::GameplayEyeblossomOpen => (self.world.dimension.has_skylight
-                && !self.world.dimension.has_fixed_time)
-                .then(|| {
+            EnvironmentAttribute::GameplayEyeblossomOpen => {
+                self.follows_day_timelines().then(|| {
                     sample_bool_track(
                         DayTimeline::EYEBLOSSOM_OPEN_KEYFRAMES,
                         DayTimeline::PERIOD_TICKS,
                         self.world.get_time_of_day(),
                     )
-                }),
+                })
+            }
             _ => None,
         }
     }
@@ -208,7 +223,7 @@ impl<'a> EnvironmentAttributes<'a> {
     #[must_use]
     pub fn get_dimension_value_moon_phase(&self) -> MoonPhase {
         // Only the overworld follows the moon timeline; elsewhere the attribute's default holds.
-        if !self.world.dimension.has_skylight || self.world.dimension.has_fixed_time {
+        if !self.follows_day_timelines() {
             return MoonPhase::FullMoon;
         }
         sample_moon_phase_track(
@@ -221,17 +236,18 @@ impl<'a> EnvironmentAttributes<'a> {
     /// Evaluates the current villager `Activity` from the villager schedule timeline.
     #[must_use]
     pub fn get_dimension_value_activity(&self, baby: bool) -> Activity {
+        let time = self.overworld_time_of_day();
         if baby {
             sample_activity_track(
                 VillagerScheduleTimeline::BABY_VILLAGER_ACTIVITY_KEYFRAMES,
                 VillagerScheduleTimeline::PERIOD_TICKS,
-                self.world.get_time_of_day(),
+                time,
             )
         } else {
             sample_activity_track(
                 VillagerScheduleTimeline::VILLAGER_ACTIVITY_KEYFRAMES,
                 VillagerScheduleTimeline::PERIOD_TICKS,
-                self.world.get_time_of_day(),
+                time,
             )
         }
     }

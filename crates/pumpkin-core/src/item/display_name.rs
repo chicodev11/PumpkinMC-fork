@@ -31,10 +31,9 @@ pub fn item_name(stack: &ItemStack) -> TextComponent {
     if let Some(name) = name_from_components(stack) {
         return name;
     }
-    stack.get_data_component::<ItemNameImpl>().map_or_else(
-        || stack.item.translated_name(),
-        |name| TextComponent::translate(name.name.to_string(), []),
-    )
+    stack
+        .get_data_component::<ItemNameImpl>()
+        .map_or_else(|| stack.item.translated_name(), ItemNameImpl::component)
 }
 
 /// The names of the items that override vanilla `Item.getName`.

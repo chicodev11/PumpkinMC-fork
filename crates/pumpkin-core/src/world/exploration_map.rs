@@ -71,7 +71,7 @@ pub fn find_nearest(
 fn claim_structure_at(world: &World, pos: BlockPos, destination: &str) {
     let keys = structures(destination);
     let generator = world.level.world_gen();
-    let pumpkin_world::generation::generator::WorldGenerator::Noise(generator) = &*generator else {
+    let Some(generator) = generator.structure_generator() else {
         return;
     };
     let starts = generator

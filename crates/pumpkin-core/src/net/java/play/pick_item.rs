@@ -175,5 +175,16 @@ impl JavaClient {
         if !stack.is_empty() {
             Self::try_pick_item(player, stack);
         }
+
+        // Vanilla: an operator who picks a player or mannequin with its data sees the profile.
+        if pick_item.include_data
+            && player.can_use_game_master_blocks()
+            && let Some(server) = world.server.upgrade()
+        {
+            crate::command::commands::fetchprofile::print_for_avatar(
+                &player.get_command_source(&server),
+                target.as_ref(),
+            );
+        }
     }
 }

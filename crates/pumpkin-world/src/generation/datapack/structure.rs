@@ -403,6 +403,9 @@ fn compile_set(v: &Value, context: &mut Context<'_>) -> Result<StructureSet> {
     })?;
     Ok(StructureSet {
         placement: StructurePlacement {
+            locate_offset: std::array::from_fn(|axis| {
+                placement["locate_offset"][axis].as_i64().unwrap_or(0) as i32
+            }),
             frequency_reduction_method: placement["frequency_reduction_method"].as_str().map(
                 |method| match method {
                     "legacy_type_1" => FrequencyReductionMethod::LegacyType1,

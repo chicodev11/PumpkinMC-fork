@@ -1,29 +1,44 @@
-//! Vanilla `ComponentUtils.resolve`: the server fills in selector and score components before
+//! Vanilla `ComponentUtils.resolve`: the server fills in selector, score and NBT components before
 //! sending text from `/tellraw`, `/title`, `/bossbar`, team and objective names, signs and books.
 
+use std::cell::Cell;
 use std::sync::Arc;
 
+use pumpkin_nbt::NbtCompound;
+use pumpkin_nbt::tag::NbtTag;
 use pumpkin_protocol::NumberFormat;
+use pumpkin_util::identifier::Identifier;
+use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::text::color::{Color, NamedColor};
 use pumpkin_util::text::hover::HoverEvent;
 use pumpkin_util::text::style::Style;
-use pumpkin_util::text::{TextComponent, TextComponentBase, TextContent};
+use pumpkin_util::text::{NbtContents, NbtSource, TextComponent, TextComponentBase, TextContent};
+
+use pumpkin_command::source::CommandSource as _;
 
 use crate::command::CommandSource;
+use crate::command::argument_types::argument_type::ArgumentType;
+use crate::command::argument_types::coordinates::Coordinates;
+use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
 use crate::command::argument_types::entity;
 use crate::command::argument_types::entity_selector::parser::EntitySelectorParser;
+use crate::command::argument_types::nbt_path::{NbtPath, NbtPathArgumentType};
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
+use crate::command::snbt_component::snbt_component;
 use crate::command::string_reader::StringReader;
 use crate::entity::EntityBase;
 
 /// Vanilla `ResolutionContext.Builder`'s default `depthLimit`.
 const DEPTH_LIMIT: u32 = 100;
+/// Its `resolvedComponentLimit`: how many NBT components one resolution looks up.
+const NBT_COMPONENT_LIMIT: u32 = 65536;
 
 /// Vanilla `ResolutionContext`: who resolves (selectors and scores need a source) and the
 /// entity that stands for `*` in score components (`/tellraw` passes each target).
 pub struct ResolutionContext<'a> {
     pub source: Option<&'a CommandSource>,
     pub default_scoreboard_entity: Option<&'a Arc<dyn EntityBase>>,
+    resolved_nbt_components: Cell<u32>,
 }
 
 impl<'a> ResolutionContext<'a> {
@@ -33,6 +48,7 @@ impl<'a> ResolutionContext<'a> {
         Self {
             source: Some(source),
             default_scoreboard_entity: source.entity.as_ref(),
+            resolved_nbt_components: Cell::new(0),
         }
     }
 
@@ -239,14 +255,14 @@ fn resolve_content(
                 return Ok(empty());
             };
             let entities = parse_selector(selector)?.find_entities(source)?;
-            let separator = separator.as_ref().map_or_else(
+            let separator = resolve_separator(context, separator.as_deref(), depth)?.map_or_else(
                 || {
-                    TextComponent::text(", ")
+                    Ok(TextComponent::text(", ")
                         .color(Color::Named(NamedColor::Gray))
-                        .0
+                        .0)
                 },
-                |separator| TextComponent::text(separator.clone()).0,
-            );
+                Ok,
+            )?;
             Ok(format_list(
                 entities
                     .iter()
@@ -266,7 +282,110 @@ fn resolve_content(
             };
             Ok(get_score(source, &holder, &score.objective))
         }
+        TextContent::Nbt(contents) => resolve_nbt(context, contents, depth),
         other => Ok(plain(other.clone())),
+    }
+}
+
+fn resolve_separator(
+    context: &ResolutionContext<'_>,
+    separator: Option<&TextComponentBase>,
+    depth: u32,
+) -> Result<Option<TextComponentBase>, CommandSyntaxError> {
+    separator
+        .map(|separator| resolve(context, separator, depth))
+        .transpose()
+}
+
+/// Vanilla `NbtContents.resolve`.
+fn resolve_nbt(
+    context: &ResolutionContext<'_>,
+    contents: &NbtContents,
+    depth: u32,
+) -> Result<TextComponentBase, CommandSyntaxError> {
+    let Some(source) = context.source else {
+        return Ok(empty());
+    };
+    let count = context.resolved_nbt_components.get();
+    if count > NBT_COMPONENT_LIMIT {
+        return Ok(empty());
+    }
+    context.resolved_nbt_components.set(count + 1);
+    let path: NbtPath = ArgumentType::<CommandSource>::parse(
+        &NbtPathArgumentType,
+        &mut StringReader::new(contents.nbt.as_ref()),
+    )?;
+    let values = nbt_source_data(source, &contents.source)?
+        .into_iter()
+        .flat_map(|data| path.get(&NbtTag::Compound(data)).unwrap_or_default());
+    let separator = resolve_separator(context, contents.separator.as_deref(), depth)?
+        .unwrap_or_else(|| TextComponent::text(", ").0);
+    let elements = values.filter_map(|tag| {
+        if !contents.interpret {
+            return Some(snbt_component(&tag, contents.plain).0);
+        }
+        let resolved = TextComponent::try_from_nbt(&tag).and_then(|component| {
+            resolve(context, &component.0, depth).map_err(|error| error.message.get_text())
+        });
+        resolved
+            .inspect_err(|error| tracing::warn!("Failed to parse component {tag}: {error}"))
+            .ok()
+    });
+    // The first element takes the others as siblings, so they inherit its style.
+    Ok(elements
+        .reduce(|mut left, right| {
+            left.extra.push(separator.clone());
+            left.extra.push(right);
+            left
+        })
+        .unwrap_or_else(empty))
+}
+
+/// Vanilla `DataSource.getData`.
+fn nbt_source_data(
+    source: &CommandSource,
+    data_source: &NbtSource,
+) -> Result<Vec<NbtCompound>, CommandSyntaxError> {
+    match data_source {
+        NbtSource::Entity(selector) => Ok(parse_selector(selector)?
+            .find_entities(source)?
+            .iter()
+            .map(|entity| crate::entity::entity_tag_to_compare(entity.as_ref()))
+            .collect()),
+        NbtSource::Block(position) => {
+            let coordinates: Coordinates = ArgumentType::<CommandSource>::parse(
+                &BlockPosArgumentType,
+                &mut StringReader::new(position.as_ref()),
+            )?;
+            let pos = BlockPos::floored_v(coordinates.resolve(source));
+            if source.check_block_loaded(&pos).is_err() {
+                return Ok(Vec::new());
+            }
+            Ok(source
+                .world
+                .as_ref()
+                .and_then(|world| {
+                    let block_entity = world.get_block_entity(&pos)?;
+                    Some(world.full_block_entity_nbt(block_entity.as_ref()))
+                })
+                .into_iter()
+                .collect())
+        }
+        NbtSource::Storage(id) => {
+            let Some(server) = source.server.as_ref() else {
+                return Ok(Vec::new());
+            };
+            let id = Identifier::parse(id).map_or_else(|_| id.to_string(), |id| id.to_string());
+            Ok(vec![
+                server
+                    .command_storage
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .get(&id)
+                    .cloned()
+                    .unwrap_or_default(),
+            ])
+        }
     }
 }
 
@@ -428,6 +547,7 @@ mod tests {
         let no_source = ResolutionContext {
             source: None,
             default_scoreboard_entity: None,
+            resolved_nbt_components: Cell::new(0),
         };
         let unresolved = resolve_component(&no_source, &score("Alex", "kills"))
             .map_err(|_| "resolution failed")?;
@@ -438,6 +558,50 @@ mod tests {
                 score: ScoreContents { .. }
             }
         ));
+        world.level.shutdown().await;
+        Ok(())
+    }
+
+    /// An `nbt` component shows what its path finds in a storage: highlighted, plain, or read as
+    /// components, joined by its separator.
+    #[tokio::test]
+    async fn storage_nbt_resolves_like_vanilla() -> Result<(), Box<dyn std::error::Error>> {
+        let folder = tempfile::tempdir()?;
+        let world = world(&folder);
+        let server = world.server.upgrade().ok_or("the world has a server")?;
+        let mut data = NbtCompound::new();
+        data.put(
+            "list",
+            NbtTag::List(vec![NbtTag::Byte(1), NbtTag::Double(2.0)]),
+        );
+        data.put(
+            "texts",
+            NbtTag::List(vec![NbtTag::String("a".into()), NbtTag::String("b".into())]),
+        );
+        server
+            .command_storage
+            .lock()
+            .unwrap()
+            .insert("test:data".to_string(), data);
+        let mut source = CommandSource::dummy();
+        source.world = Some(world.clone());
+        source.server = Some(server);
+        let context = ResolutionContext::new(&source);
+        let shown = |json: serde_json::Value| {
+            let text: TextComponent = serde_json::from_value(json).unwrap();
+            resolve_component(&context, &text)
+                .map(TextComponent::get_text)
+                .map_err(|_| "resolution failed")
+        };
+
+        let nbt = serde_json::json!({"nbt": "list[]", "storage": "test:data"});
+        assert_eq!(shown(nbt)?, "1b, 2.0d");
+        let interpreted = serde_json::json!({
+            "nbt": "texts[]", "storage": "test:data", "interpret": true, "separator": {"text": "-"}
+        });
+        assert_eq!(shown(interpreted)?, "a-b");
+        let missing = serde_json::json!({"nbt": "nothing", "storage": "test:data"});
+        assert_eq!(shown(missing)?, "");
         world.level.shutdown().await;
         Ok(())
     }

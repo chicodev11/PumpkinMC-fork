@@ -946,11 +946,11 @@ fn match_tool_evaluates_damage_durability_and_enchantments() {
 
 #[test]
 fn time_check_and_predicate_reference_evaluation() {
-    let time_json = r#"{"pools":[{"entries":[{"type":"minecraft:item","name":"minecraft:diamond","conditions":[{"condition":"minecraft:time_check","period":24000,"value":{"min":6000,"max":18000}}]}]}]}"#;
+    let time_json = r#"{"pools":[{"entries":[{"type":"minecraft:item","name":"minecraft:diamond","conditions":[{"condition":"minecraft:time_check","clock":"minecraft:overworld","period":24000,"value":{"min":6000,"max":18000}}]}]}]}"#;
     let table_time = parse_loot_table(time_json).unwrap();
 
     let day_params = LootContextParameters {
-        world_time: 12000,
+        world_time: Some(12000),
         ..Default::default()
     };
     assert_eq!(
@@ -959,7 +959,7 @@ fn time_check_and_predicate_reference_evaluation() {
     );
 
     let night_params = LootContextParameters {
-        world_time: 20000,
+        world_time: Some(20000),
         ..Default::default()
     };
     assert!(generate_dynamic_loot_with_context(&table_time, 0, &night_params).is_empty());
@@ -1164,4 +1164,60 @@ fn generated_tables_keep_their_component_functions() {
         }
     }
     assert!(books > 0);
+}
+
+/// Vanilla `LootTable.shuffleAndSplitItems` keeps the order of both lists before the shuffle, and
+/// `Mth.nextInt` draws nothing for a range of one number, so a seed gives the same chest.
+#[test]
+fn splitting_loot_draws_like_vanilla() {
+    use pumpkin_util::random::legacy_rand::LegacyRand;
+
+    let stack = |count, item| ItemStack::new(count, item);
+    let rng = || RandomGenerator::Legacy(LegacyRand::from_seed(42));
+
+    // No room to split: single items first, then the stacks, both in their order.
+    let mut items = vec![
+        stack(3, &Item::STONE),
+        stack(1, &Item::DIAMOND),
+        stack(1, &Item::APPLE),
+        stack(5, &Item::DIRT),
+        stack(1, &Item::BREAD),
+    ];
+    let mut expected = vec![
+        &Item::DIAMOND,
+        &Item::APPLE,
+        &Item::BREAD,
+        &Item::STONE,
+        &Item::DIRT,
+    ];
+    let mut reference = rng();
+    for i in (1..expected.len()).rev() {
+        expected.swap(i, reference.next_bounded_i32(i as i32 + 1) as usize);
+    }
+    super::shuffle_and_split_items(&mut items, 5, &mut rng());
+    let result: Vec<_> = items.iter().map(|stack| stack.item).collect();
+    assert_eq!(result, expected);
+
+    // A lone pair splits into two single items without drawing for the choice or the size.
+    let mut items = vec![stack(2, &Item::STONE)];
+    let mut used = rng();
+    super::shuffle_and_split_items(&mut items, 27, &mut used);
+    let mut reference = rng();
+    reference.next_bounded_i32(2);
+    assert_eq!(items.len(), 2);
+    assert_eq!(used.next_i32(), reference.next_i32());
+}
+
+/// `createStackSplitter` splits by the max stack size the loot functions gave the item.
+#[test]
+fn loot_splits_by_the_changed_max_stack_size() {
+    let table = crate::data::datapack::loot_table_loader::parse_loot_table(
+        r#"{"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:stone","functions":[{"function":"minecraft:set_count","count":20},{"function":"minecraft:set_components","components":{"minecraft:max_stack_size":8}}]}]}]}"#,
+    )
+    .unwrap();
+    let counts: Vec<_> = generate_dynamic_loot(&table, 1)
+        .iter()
+        .map(|stack| stack.item_count)
+        .collect();
+    assert_eq!(counts, [8, 8, 4]);
 }

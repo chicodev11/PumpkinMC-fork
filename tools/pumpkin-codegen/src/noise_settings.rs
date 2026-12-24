@@ -39,6 +39,7 @@ pub struct NoiseSettingsFileStruct {
     pub aquifers: Option<serde_json::Value>,
     #[serde(default)]
     pub aquifers_enabled: Option<bool>,
+    pub disable_mob_generation: bool,
     #[serde(default)]
     pub ore_veins_enabled: Option<bool>,
     #[serde(default)]
@@ -207,6 +208,7 @@ impl ToTokens for GenerationShapeConfigStruct {
 /// Deserialized noise settings struct.
 #[derive(Clone)]
 pub struct NoiseSettingsStruct {
+    pub disable_mob_generation: bool,
     pub aquifers_enabled: bool,
     pub ore_veins_enabled: bool,
     pub legacy_random_source: bool,
@@ -218,6 +220,7 @@ pub struct NoiseSettingsStruct {
 
 impl ToTokens for NoiseSettingsStruct {
     fn to_tokens(&self, tokens: &mut TokenStream) {
+        let disable_mobs = self.disable_mob_generation;
         let aquifers = self.aquifers_enabled;
         let ores = self.ore_veins_enabled;
         let legacy = self.legacy_random_source;
@@ -228,6 +231,7 @@ impl ToTokens for NoiseSettingsStruct {
 
         tokens.extend(quote!(
             NoiseSettings {
+                disable_mob_generation: #disable_mobs,
                 aquifers_enabled: #aquifers,
                 ore_veins_enabled: #ores,
                 legacy_random_source: #legacy,
@@ -272,7 +276,7 @@ pub fn build() -> TokenStream {
             noise_settings
                 .material_rule
                 .as_ref()
-                .is_some_and(uses_ore_veins)
+                .is_some_and(|rule| uses_ore_veins(rule, &mut Vec::new()))
         });
 
         let spawn_target: Vec<ParameterPointStruct> = noise_settings
@@ -301,6 +305,7 @@ pub fn build() -> TokenStream {
         };
 
         let settings = NoiseSettingsStruct {
+            disable_mob_generation: noise_settings.disable_mob_generation,
             aquifers_enabled,
             ore_veins_enabled,
             legacy_random_source: noise_settings.legacy_random_source,
@@ -331,6 +336,7 @@ pub fn build() -> TokenStream {
 
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         pub struct NoiseSettings {
+            pub disable_mob_generation: bool,
             pub aquifers_enabled: bool,
             pub ore_veins_enabled: bool,
             pub legacy_random_source: bool,
@@ -424,23 +430,30 @@ pub fn build() -> TokenStream {
     )
 }
 
-/// Whether a material rule (an id or inline JSON) reaches an `ore_vein` rule.
-fn uses_ore_veins(value: &serde_json::Value) -> bool {
+/// Whether a material rule (an id or inline JSON) reaches an `ore_vein` rule. `visited` holds the
+/// rules already read: a block can have the name of the rule that places it.
+fn uses_ore_veins(value: &serde_json::Value, visited: &mut Vec<String>) -> bool {
     match value {
         serde_json::Value::String(id) => {
             let path = id.strip_prefix("minecraft:").unwrap_or(id);
+            if visited.iter().any(|visited| visited == path) {
+                return false;
+            }
+            visited.push(path.to_string());
             let file =
                 format!("../../assets/datapack/data/minecraft/worldgen/material_rule/{path}.json");
             fs::read_to_string(file)
                 .ok()
                 .and_then(|content| serde_json::from_str(&content).ok())
-                .is_some_and(|rule: serde_json::Value| uses_ore_veins(&rule))
+                .is_some_and(|rule: serde_json::Value| uses_ore_veins(&rule, visited))
         }
         serde_json::Value::Object(object) => {
             object.get("type").and_then(serde_json::Value::as_str) == Some("minecraft:ore_vein")
-                || object.values().any(uses_ore_veins)
+                || object.values().any(|value| uses_ore_veins(value, visited))
         }
-        serde_json::Value::Array(values) => values.iter().any(uses_ore_veins),
+        serde_json::Value::Array(values) => {
+            values.iter().any(|value| uses_ore_veins(value, visited))
+        }
         _ => false,
     }
 }

@@ -21,7 +21,6 @@ use player::Player;
 use projectile_deflection::ProjectileDeflection;
 use pumpkin_data::BlockState;
 use pumpkin_data::biome::Biome;
-use pumpkin_data::block_properties::blocks_movement;
 use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::dimension::Dimension;
 use pumpkin_data::entity::{EntityAttachments, EntityStatus};
@@ -306,6 +305,9 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     }
 
     fn read_custom_nbt(&self, _nbt: &NbtCompound) {}
+
+    /// Vanilla `postDataManipulated`: after `/data` changed the entity.
+    fn post_data_manipulated(&self) {}
 
     /// Explicit removal of top-level keys, since a missing key on read keeps the field.
     fn remove_nbt(&self, removed: &[Box<str>]) {
@@ -2186,6 +2188,23 @@ impl Collision {
     }
 }
 
+/// Vanilla `NbtPredicate.getEntityTagToCompare`: the entity's NBT, with a player's held item as
+/// `SelectedItem`.
+#[must_use]
+pub fn entity_tag_to_compare(entity: &dyn EntityBase) -> NbtCompound {
+    let mut nbt = NbtCompound::new();
+    entity.write_nbt(&mut nbt);
+    if let Some(player) = entity.get_player() {
+        let selected = player.inventory().held_item();
+        if !selected.is_empty()
+            && let Some(item) = selected.to_nbt()
+        {
+            nbt.put("SelectedItem", NbtTag::Compound(item));
+        }
+    }
+    nbt
+}
+
 impl Entity {
     #[must_use]
     pub fn get_server(&self) -> Option<std::sync::Arc<Server>> {
@@ -3472,48 +3491,8 @@ impl Entity {
             return false;
         }
 
-        let bounding_box = self.bounding_box.load();
-        let aabb = bounding_box.expand(-1.0e-7, -1.0e-7, -1.0e-7);
-
-        let min = aabb.min_block_pos();
-        let max = aabb.max_block_pos();
-
-        let eye_height = self.get_eye_height();
-        let eye_width = f64::from(self.width()) * 0.8;
-        let mut eye_level_box = aabb;
-        let shrink_x = (aabb.max.x - aabb.min.x - eye_width) / 2.0;
-        let shrink_z = (aabb.max.z - aabb.min.z - eye_width) / 2.0;
-        eye_level_box.min.x += shrink_x;
-        eye_level_box.max.x -= shrink_x;
-        eye_level_box.min.z += shrink_z;
-        eye_level_box.max.z -= shrink_z;
-        eye_level_box.min.y += eye_height;
-        eye_level_box.max.y = eye_level_box.min.y;
-
-        let mut suffocating = false;
+        let suffocating = self.is_in_wall();
         let world = self.world.load();
-
-        for pos in BlockPos::iterate(min, max) {
-            let state = world.get_block_state(&pos);
-            if state.is_air() {
-                continue;
-            }
-
-            let check_suffocation = !suffocating && state.is_suffocating();
-
-            World::check_collision(
-                &bounding_box,
-                pos,
-                state,
-                check_suffocation,
-                |collision_shape: &BoundingBox| {
-                    if collision_shape.intersects(&eye_level_box) {
-                        suffocating = true;
-                    }
-                },
-            );
-        }
-
         self.apply_effects_from_blocks(caller, &world, movements, accumulate_fall_distance);
         suffocating
     }
@@ -6432,38 +6411,27 @@ impl Entity {
                 || self.entity_type == &EntityType::SHULKER_BULLET)
     }
 
+    /// Vanilla `isInWall`: a suffocating block's collision shape covers part of the eyes.
     #[must_use]
     pub fn is_in_wall(&self) -> bool {
         if self.no_physics.load(Ordering::Relaxed) {
             return false;
         }
 
-        let eye_pos = self.get_eye_pos();
-        let half_width = (f64::from(self.entity_dimension.load().width) * 0.8) / 2.0;
-        let eye_bb = BoundingBox::new(
-            Vector3::new(eye_pos.x - half_width, eye_pos.y, eye_pos.z - half_width),
-            Vector3::new(
-                eye_pos.x + half_width,
-                eye_pos.y + 1.0e-6,
-                eye_pos.z + half_width,
-            ),
-        );
-        let min = eye_bb.min_block_pos();
-        let max = eye_bb.max_block_pos();
+        let width = f64::from(self.entity_dimension.load().width * 0.8);
+        let eye_box = BoundingBox::of_size(self.get_eye_pos(), width, 1.0e-6, width);
         let world = self.world.load();
-
-        for pos in BlockPos::iterate(min, max) {
-            let (block, state) = world.get_block_and_state(&pos);
-            if state.is_air() {
-                continue;
-            }
-
-            if blocks_movement(state, block.id) && state.is_full_cube() {
-                return true;
-            }
-        }
-
-        false
+        BlockPos::iterate(
+            BlockPos::floored_v(eye_box.min),
+            BlockPos::floored_v(eye_box.max),
+        )
+        .any(|pos| {
+            let state = world.get_block_state(&pos);
+            world.is_suffocating(&pos, state)
+                && state
+                    .get_block_collision_shapes_at(&pos)
+                    .any(|shape| shape.at_pos(pos).intersects(&eye_box))
+        })
     }
 
     pub const LEASH_SNAP_DISTANCE: f64 = 12.0;

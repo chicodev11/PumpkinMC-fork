@@ -342,11 +342,16 @@ impl Default for TrialSpawnerConfig {
             total_mobs_added_per_player: 2.0,
             simultaneous_mobs_added_per_player: 1.0,
             ticks_between_spawn: 40,
-            spawn_potentials: vec![WeightedSpawnData {
-                data: SpawnData::default(),
+            spawn_potentials: Vec::new(),
+            loot_tables_to_eject: [
+                "minecraft:spawners/trial_chamber/consumables",
+                "minecraft:spawners/trial_chamber/key",
+            ]
+            .map(|table| WeightedLootTable {
+                data: table.to_string(),
                 weight: 1,
-            }],
-            loot_tables_to_eject: Vec::new(),
+            })
+            .into(),
             items_to_drop_when_ominous: None,
         }
     }
@@ -532,7 +537,7 @@ impl TrialSpawnerConfig {
         }
 
         if let Some(list) = nbt.get_list("spawn_potentials") {
-            let potentials: Vec<WeightedSpawnData> = list
+            cfg.spawn_potentials = list
                 .iter()
                 .filter_map(|tag| {
                     let compound = tag.extract_compound()?;
@@ -544,9 +549,6 @@ impl TrialSpawnerConfig {
                     })
                 })
                 .collect();
-            if !potentials.is_empty() {
-                cfg.spawn_potentials = potentials;
-            }
         }
 
         if let Some(list) = nbt.get_list("loot_tables_to_eject") {
@@ -593,16 +595,15 @@ impl TrialSpawnerConfig {
         }
         nbt.put("spawn_potentials", NbtTag::List(potentials_list));
 
-        if !self.loot_tables_to_eject.is_empty() {
-            let mut loot_list = Vec::new();
-            for loot in &self.loot_tables_to_eject {
-                let mut loot_cmp = NbtCompound::new();
-                loot_cmp.put_string("data", loot.data.clone());
-                loot_cmp.put_int("weight", loot.weight);
-                loot_list.push(NbtTag::Compound(loot_cmp));
-            }
-            nbt.put("loot_tables_to_eject", NbtTag::List(loot_list));
+        // Always written: an empty list is not the default.
+        let mut loot_list = Vec::new();
+        for loot in &self.loot_tables_to_eject {
+            let mut loot_cmp = NbtCompound::new();
+            loot_cmp.put_string("data", loot.data.clone());
+            loot_cmp.put_int("weight", loot.weight);
+            loot_list.push(NbtTag::Compound(loot_cmp));
         }
+        nbt.put("loot_tables_to_eject", NbtTag::List(loot_list));
 
         if let Some(drop) = &self.items_to_drop_when_ominous {
             nbt.put_string("items_to_drop_when_ominous", drop.clone());

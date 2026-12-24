@@ -20,8 +20,7 @@ use pumpkin_data::recipes::{RECIPES_STONECUTTING, RECIPES_STONECUTTING_IDS};
 use pumpkin_data::screen::WindowType;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::statistic::StatisticCategory;
-use pumpkin_protocol::codec::recipe::DynamicRecipe;
-use pumpkin_protocol::codec::recipe::OwnedRecipeIngredient;
+use pumpkin_protocol::codec::recipe::{DynamicRecipe, OwnedRecipeIngredient, is_replaced};
 use pumpkin_protocol::java::server::play::SlotActionType;
 
 pub struct StonecutterRecipeChoice {
@@ -79,39 +78,36 @@ pub fn get_stonecutter_recipes(
     }
     let item = input.item;
     let mut results = Vec::new();
-    for (index, r) in RECIPES_STONECUTTING.iter().enumerate() {
-        if r.ingredient.match_item(item) {
+    let dynamic = provider.map_or_else(Vec::new, RecipeProvider::get_dynamic_recipes);
+    for (r, id) in RECIPES_STONECUTTING.iter().zip(RECIPES_STONECUTTING_IDS) {
+        if r.ingredient.match_item(item) && !is_replaced(&dynamic, id) {
             results.push(StonecutterRecipeChoice {
                 result_id: r.result.id.to_string(),
                 count: r.result.count,
                 components: r.result.components,
                 stack: None,
                 exact_input: None,
-                recipe_id: RECIPES_STONECUTTING_IDS
-                    .get(index)
-                    .map(|id| (*id).to_string()),
+                recipe_id: Some((*id).to_string()),
             });
         }
     }
-    if let Some(provider) = provider {
-        for dynamic in provider.get_dynamic_recipes() {
-            if let DynamicRecipe::Stonecutting(r) = dynamic
-                && r.ingredient.match_item(item)
-            {
-                let exact_input = matches!(
-                    r.ingredient,
-                    OwnedRecipeIngredient::Exact(_) | OwnedRecipeIngredient::Custom(_)
-                )
-                .then(|| r.ingredient.clone());
-                results.push(StonecutterRecipeChoice {
-                    recipe_id: Some(r.recipe_id),
-                    stack: r.result.stack.map(|stack| stack.0),
-                    result_id: r.result.item_id,
-                    count: r.result.count,
-                    components: &[],
-                    exact_input,
-                });
-            }
+    for dynamic in dynamic {
+        if let DynamicRecipe::Stonecutting(r) = dynamic
+            && r.ingredient.match_item(item)
+        {
+            let exact_input = matches!(
+                r.ingredient,
+                OwnedRecipeIngredient::Exact(_) | OwnedRecipeIngredient::Custom(_)
+            )
+            .then(|| r.ingredient.clone());
+            results.push(StonecutterRecipeChoice {
+                recipe_id: Some(r.recipe_id),
+                stack: r.result.stack.map(|stack| stack.0),
+                result_id: r.result.item_id,
+                count: r.result.count,
+                components: &[],
+                exact_input,
+            });
         }
     }
     results

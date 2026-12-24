@@ -1464,7 +1464,6 @@ pub fn matches_context_aware(
         world: Some(&world),
         this_entity: Some(entity),
         position: Some(origin),
-        world_time: world.get_time_of_day() as u64,
         is_raining: Some(world.is_raining()),
         is_thundering: Some(world.is_thundering()),
         ..Default::default()
@@ -1504,7 +1503,6 @@ pub fn matches_location_context(
         position: Some(pos.to_centered_f64()),
         block_state: Some(world.get_block_state(pos)),
         tool: tool.cloned(),
-        world_time: world.get_time_of_day() as u64,
         is_raining: Some(world.is_raining()),
         is_thundering: Some(world.is_thundering()),
         ..Default::default()

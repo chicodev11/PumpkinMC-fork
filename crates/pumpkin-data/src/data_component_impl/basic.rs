@@ -135,25 +135,57 @@ impl DataComponentImpl for CustomNameImpl {
 
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
 pub struct ItemNameImpl {
+    /// The translation key of the name, or its plain text when `text` is set.
     pub name: Cow<'static, str>,
+    /// The whole component, for a name that is more than a translation key.
+    pub text: Option<Box<TextComponent>>,
 }
 impl ItemNameImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {
-        let name = match data {
-            NbtTag::String(name) => name.to_string(),
-            NbtTag::Compound(component) => component
-                .get_string("translate")
-                .or_else(|| component.get_string("text"))?
-                .to_owned(),
+        match data {
+            NbtTag::Compound(component) if component.child_tags.len() == 1 => {
+                if let Some(key) = component.get_string("translate") {
+                    return Some(Self::translatable(key.to_owned()));
+                }
+            }
+            NbtTag::String(_) | NbtTag::Compound(_) | NbtTag::List(_) => {}
             _ => return None,
-        };
-        Some(Self {
-            name: Cow::Owned(name),
-        })
+        }
+        Some(TextComponent::from_nbt(data).into())
+    }
+
+    /// A name that is only a translation key, as every item has by default.
+    pub fn translatable(key: impl Into<Cow<'static, str>>) -> Self {
+        Self {
+            name: key.into(),
+            text: None,
+        }
+    }
+
+    #[must_use]
+    pub fn component(&self) -> TextComponent {
+        self.text.as_ref().map_or_else(
+            || TextComponent::translate(self.name.to_string(), []),
+            |text| text.as_ref().clone(),
+        )
+    }
+}
+impl From<TextComponent> for ItemNameImpl {
+    fn from(text: TextComponent) -> Self {
+        Self {
+            name: Cow::Owned(text.clone().get_text()),
+            text: Some(Box::new(text)),
+        }
     }
 }
 impl DataComponentImpl for ItemNameImpl {
     fn write_data(&self) -> NbtTag {
+        if let Some(text) = &self.text {
+            return text
+                .as_ref()
+                .clone()
+                .to_nbt_tag_for_version(&pumpkin_util::version::JavaMinecraftVersion::V_26_2);
+        }
         let mut component = NbtCompound::new();
         component.put_string("translate", self.name.to_string());
         NbtTag::Compound(component)

@@ -727,7 +727,6 @@ impl ItemStack {
     /// The text of vanilla `getHoverName`: the custom name, a written book's title or the item's
     /// name.
     #[must_use]
-    #[expect(deprecated, reason = "the key comes from the component")]
     pub fn get_hover_name(&self) -> String {
         if let Some(name) = self.get_custom_name() {
             return name.clone().get_text();
@@ -741,7 +740,7 @@ impl ItemStack {
         self.get_data_component::<crate::data_component_impl::ItemNameImpl>()
             .map_or_else(
                 || self.item.translated_name(),
-                |name| pumpkin_util::text::TextComponent::translate(name.name.to_string(), []),
+                crate::data_component_impl::ItemNameImpl::component,
             )
             .get_text()
     }
@@ -1449,12 +1448,7 @@ mod tests {
         let mut stack = ItemStack::new(1, &Item::FILLED_MAP);
         stack.patch.push((
             DataComponent::ItemName,
-            Some(
-                ItemNameImpl {
-                    name: Cow::Borrowed("filled_map.mansion"),
-                }
-                .to_dyn(),
-            ),
+            Some(ItemNameImpl::translatable("filled_map.mansion").to_dyn()),
         ));
 
         let compound = stack.to_nbt().expect("stack saves");

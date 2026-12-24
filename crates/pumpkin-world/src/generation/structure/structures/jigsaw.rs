@@ -1046,31 +1046,17 @@ fn pool_element_processors(
 pub fn place_pool_element_templates(
     piece: &PoolElementStructurePiece,
     placer: &mut impl BlockPlacer,
+    reference: Vector3<i32>,
     chunk_box: Option<&BlockBox>,
     keep_jigsaws: bool,
     level_seed: i64,
+    random: &mut pumpkin_util::random::RandomGenerator,
 ) {
     let origin = Vector3::new(piece.pos.0.x, piece.pos.0.y, piece.pos.0.z);
-    // Outside of world generation there is no piece random: one of the seed and the position.
-    let mut random = pumpkin_util::random::RandomGenerator::Legacy(
-        pumpkin_util::random::legacy_rand::LegacyRand::from_seed(
-            (level_seed ^ pumpkin_util::random::hash_block_pos(origin.x, origin.y, origin.z))
-                as u64,
-        ),
-    );
 
     piece
         .element
         .for_each_template(|_name, processor_list, legacy, template| {
-            let corner = piece.rotation.rotate_offset(
-                template.size.x.saturating_sub(1),
-                template.size.z.saturating_sub(1),
-            );
-            let placement_origin = Vector3::new(
-                origin.x + corner.0.min(0),
-                origin.y,
-                origin.z + corner.1.min(0),
-            );
             let settings = piece.element.template_settings(
                 piece.rotation,
                 chunk_box.copied(),
@@ -1082,9 +1068,9 @@ pub fn place_pool_element_templates(
                 &template,
                 origin,
                 &settings,
-                &mut random,
+                random,
                 TemplatePlacement {
-                    reference: placement_origin,
+                    reference,
                     level_seed,
                     skip_air: legacy,
                     keep_jigsaws,

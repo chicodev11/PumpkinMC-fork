@@ -161,21 +161,9 @@ impl ItemRegistry {
         let pumpkin_item = self.get_pumpkin_item(stack.item.id);
         let result = if let Some(pumpkin_item) = pumpkin_item {
             pumpkin_item.use_on_block(stack, player, location, face, cursor_pos, block, server)
-        } else if let Some(bt) = stack
-            .get_data_component::<pumpkin_data::data_component_impl::BlockTransformerImpl>()
-            .map(|b| b.transformer.clone())
-        {
-            match bt.strip_prefix("minecraft:").unwrap_or(&bt) {
-                "axe" => crate::item::items::axe::AxeItem
-                    .use_on_block(stack, player, location, face, cursor_pos, block, server),
-                "hoe" => crate::item::items::hoe::HoeItem
-                    .use_on_block(stack, player, location, face, cursor_pos, block, server),
-                "shovel" => crate::item::items::shovel::ShovelItem
-                    .use_on_block(stack, player, location, face, cursor_pos, block, server),
-                _ => BlockActionResult::Pass,
-            }
         } else {
-            BlockActionResult::Pass
+            // Vanilla `Item.useOn`: axes, hoes, shovels and whatever else has the component.
+            super::block_transform::use_transformer_on(stack, player, location, face, block)
         };
 
         if matches!(

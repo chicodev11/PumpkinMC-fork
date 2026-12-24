@@ -1242,6 +1242,7 @@ mod test {
                 dimension_type: "minecraft:overworld".to_string(),
             },
         );
+        wgs.generate_structures = false;
         write_world_gen_settings(temp_dir.path(), &wgs, 5023).unwrap();
 
         let loaded = AnvilLevelInfo.read_world_info(temp_dir.path()).unwrap();
@@ -1256,6 +1257,7 @@ mod test {
 
         let read_wgs = read_world_gen_settings(temp_dir.path()).unwrap();
         assert_eq!(read_wgs.seed, 777);
+        assert!(!read_wgs.generate_structures);
         let overworld_dim = read_wgs.dimensions.get("minecraft:overworld").unwrap();
         assert_eq!(overworld_dim.generator.generator_type, "minecraft:flat");
         if let Some(crate::world_info::GeneratorSettings::Compound(val)) =

@@ -148,9 +148,17 @@ fn load_tag_category_recursive<S: std::hash::BuildHasher>(
             let stem_path = stem_path.replace('\\', "/");
             let tag_id = format!("{namespace}:{stem_path}");
 
-            if let Ok(content) = super::read_json_file(&path)
-                && let Ok(raw) = serde_json::from_str::<RawTagFile>(&content)
-            {
+            let Ok(content) = super::read_json_file(&path) else {
+                tracing::error!("Couldn't read tag list {tag_id} from {}", path.display());
+                continue;
+            };
+            let raw = serde_json::from_str::<RawTagFile>(&content).inspect_err(|error| {
+                tracing::error!(
+                    "Couldn't read tag list {tag_id} from {}: {error}",
+                    path.display()
+                );
+            });
+            if let Ok(raw) = raw {
                 // A pack adds to what the packs before it and vanilla have, or replaces it.
                 let entry = category_map
                     .entry(tag_id.clone())

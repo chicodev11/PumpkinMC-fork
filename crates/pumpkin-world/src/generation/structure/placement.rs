@@ -52,6 +52,8 @@ pub struct GlobalStructureCache {
     /// The generator's biome source, which every ring search reads (vanilla
     /// `ChunkGeneratorStructureState` uses its generator's `BiomeSource`).
     ring_biomes: ActiveBiomeSupplier,
+    /// What the rings are placed with instead of the world's seed.
+    ring_seed: Option<i64>,
     /// Ring positions of concentric-ring sets a data pack adds whose rings differ from the
     /// strongholds', by their parameters.
     other_rings: Mutex<Vec<OtherRing>>,
@@ -110,6 +112,7 @@ impl GlobalStructureCache {
             stronghold_bounds: OnceLock::new(),
             ring_router: None,
             ring_biomes: ActiveBiomeSupplier::MultiNoise(MultiNoiseBiomeSupplier::OVERWORLD),
+            ring_seed: None,
             other_rings: Mutex::new(Vec::new()),
             structure_starts: OnceLock::new(),
         }
@@ -131,6 +134,16 @@ impl GlobalStructureCache {
     /// Whether the chunk holds a ring position of a set whose rings differ from the
     /// strongholds'. Vanilla computes every concentric-ring set's positions
     /// (`ChunkGeneratorStructureState.generateRingPositions`).
+    /// Places the rings with `seed` instead of the world's.
+    #[must_use]
+    pub const fn with_ring_seed(mut self, seed: i64) -> Self {
+        self.ring_seed = Some(seed);
+        if let Some(job) = &mut self.stronghold_job {
+            job.seed = seed;
+        }
+        self
+    }
+
     fn is_other_ring_chunk(
         &self,
         seed: i64,
@@ -379,6 +392,18 @@ impl GlobalStructureCache {
         preferred_biomes: &[u16],
     ) -> (i32, i32) {
         let mut search_rng = LegacyRand::from_seed(task.fork_seed);
+        // Vanilla `FixedBiomeSource.findBiomeHorizontal`: any block in range will do.
+        if let ActiveBiomeSupplier::Fixed(fixed) = biomes {
+            if !preferred_biomes.contains(&u16::from(fixed.biome.id)) {
+                return (task.initial_x, task.initial_z);
+            }
+            let mut near = |chunk: i32| {
+                let block = (chunk << 4) + 8 - 112 + search_rng.next_bounded_i32(225);
+                block >> 4
+            };
+            let x = near(task.initial_x);
+            return (x, near(task.initial_z));
+        }
         let mut sampler = MultiNoiseSampler::generate(multi_noise);
         let noise_center_x = (task.initial_x << 2) + 2;
         let noise_center_z = (task.initial_z << 2) + 2;
@@ -486,6 +511,7 @@ impl GlobalStructureCache {
         chunk_x: i32,
         chunk_z: i32,
     ) -> bool {
+        let seed = self.ring_seed.unwrap_or(seed);
         let main = self.stronghold_job.as_ref().map_or_else(
             || match StructureSet::get("strongholds").map(|set| &set.placement.placement_type) {
                 Some(StructurePlacementType::ConcentricRings(rings)) => Some(ring_key(rings)),

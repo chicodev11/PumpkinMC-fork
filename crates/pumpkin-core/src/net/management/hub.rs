@@ -32,7 +32,6 @@ pub struct ManagementSettings {
     pub operator_user_permission_level: AtomicU8,
     pub hide_online_players: AtomicBool,
     pub status_replies: AtomicBool,
-    pub entity_broadcast_range: AtomicU32,
 }
 
 impl ManagementSettings {
@@ -49,7 +48,7 @@ impl ManagementSettings {
             ),
             enforce_allowlist: AtomicBool::new(basic.enforce_whitelist),
             max_players: AtomicU32::new(advanced.networking.java.max_players),
-            pause_when_empty_seconds: AtomicI32::new(60),
+            pause_when_empty_seconds: AtomicI32::new(basic.pause_when_empty_seconds),
             allow_flight: AtomicBool::new(basic.allow_flight),
             motd: ArcSwap::from_pointee(advanced.networking.java.motd.clone()),
             spawn_protection_radius: AtomicU32::new(basic.spawn_protection),
@@ -64,9 +63,8 @@ impl ManagementSettings {
             accept_transfers: AtomicBool::new(basic.accepts_transfers),
             status_heartbeat_interval: AtomicU64::new(management.status_heartbeat_interval.into()),
             operator_user_permission_level: AtomicU8::new(basic.op_permission_level as u8),
-            hide_online_players: AtomicBool::new(false),
-            status_replies: AtomicBool::new(true),
-            entity_broadcast_range: AtomicU32::new(100),
+            hide_online_players: AtomicBool::new(advanced.networking.java.hide_online_players),
+            status_replies: AtomicBool::new(advanced.networking.java.enable_status),
         }
     }
 }

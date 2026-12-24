@@ -66,6 +66,7 @@ pub enum LootCondition {
     },
     DamageSourceProperties(&'static std::sync::LazyLock<serde_json::Value>),
     TimeCheck {
+        clock: &'static str,
         value: &'static std::sync::LazyLock<serde_json::Value>,
         period: Option<u64>,
     },
@@ -245,6 +246,7 @@ pub enum DynamicLootCondition {
     },
     DamageSourceProperties(serde_json::Value),
     TimeCheck {
+        clock: String,
         value: serde_json::Value,
         period: Option<u64>,
     },
@@ -354,7 +356,12 @@ impl From<LootCondition> for DynamicLootCondition {
             LootCondition::DamageSourceProperties(predicate) => {
                 Self::DamageSourceProperties((**predicate).clone())
             }
-            LootCondition::TimeCheck { value, period } => Self::TimeCheck {
+            LootCondition::TimeCheck {
+                clock,
+                value,
+                period,
+            } => Self::TimeCheck {
+                clock: clock.into(),
                 value: (**value).clone(),
                 period,
             },

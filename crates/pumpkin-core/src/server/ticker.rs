@@ -100,6 +100,20 @@ impl Ticker {
             let should_tick_game_tests = (manager.runs_normally() || sprinting)
                 && (has_pending_game_tests() || !game_test_runner.is_empty());
 
+            if !should_tick_game_tests && server.is_paused_when_empty() {
+                super::safety::end_tick();
+                // Plugin tasks go on, like with Paper.
+                server.plugin_manager.tick_loaders(server);
+                if server.stop_token.is_cancelled() {
+                    break 'ticker;
+                }
+                wait_until_next_tick(server, base, schedule.next_tick_nanos);
+                if server.stop_token.is_cancelled() {
+                    break 'ticker;
+                }
+                continue 'ticker;
+            }
+
             super::safety::set_phase(super::safety::TickPhase::Worlds);
             if sprinting {
                 manager.start_sprint_tick_work();

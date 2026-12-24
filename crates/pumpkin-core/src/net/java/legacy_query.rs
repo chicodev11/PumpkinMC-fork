@@ -1,7 +1,7 @@
 //! Server list pings of clients older than 1.7 (vanilla `LegacyQueryHandler`).
 
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, atomic::Ordering};
 use std::time::Duration;
 
 use pumpkin_data::packet::CURRENT_MC_VERSION;
@@ -84,7 +84,13 @@ fn disconnect_packet(reason: &str) -> Vec<u8> {
 /// for the first bytes and leaves them unread when they are not a legacy ping.
 pub async fn handle(stream: &mut TcpStream, address: SocketAddr, server: &Arc<Server>) -> bool {
     let config = &server.advanced_config.networking.java;
-    if !config.enable_legacy_status {
+    if !config.enable_legacy_status
+        || !server
+            .management_hub
+            .settings
+            .status_replies
+            .load(Ordering::Relaxed)
+    {
         return false;
     }
     let mut buf = [0u8; 1024];

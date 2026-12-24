@@ -36,6 +36,11 @@ impl JavaClient {
             }
         }
 
+        // Vanilla `ServerPlayerGameMode.useItem` passes for spectators.
+        if player.is_spectator() {
+            return;
+        }
+
         let mut item_in_hand = inventory.get_stack_in_hand(hand);
 
         let mut consume_event =

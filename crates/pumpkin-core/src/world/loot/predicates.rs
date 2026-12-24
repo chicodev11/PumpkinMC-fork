@@ -5,7 +5,7 @@ use pumpkin_data::{
     data_component_impl::{DataComponentImpl, EquipmentSlot, read_data},
     item_stack::ItemStack,
 };
-use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
+use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::loot_table::LootNumberProvider;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::random::RandomImpl;
@@ -16,7 +16,9 @@ use super::slots::{SlotAccess, entity_slot};
 use crate::entity::player::advancement::predicate::MobEffectsPredicate;
 use pumpkin_data::entity::EntityPose;
 
-use super::{EntityBase, LootContextParameters, LootEntityTarget, RandomGenerator, Taggable};
+use super::{
+    EntityBase, LootContextParameters, LootEntityTarget, RandomGenerator, Taggable, World,
+};
 use pumpkin_command::component_predicate::{StackPredicate, json_to_nbt, nbt_predicate};
 
 pub(super) fn matches_entity(
@@ -269,9 +271,8 @@ fn entity_matches(
                 let Ok(expected) = nbt_predicate(expected) else {
                     return false;
                 };
-                let mut actual = NbtCompound::new();
-                entity.write_nbt(&mut actual);
-                NbtTag::Compound(actual).holds_all_of(&expected)
+                NbtTag::Compound(crate::entity::entity_tag_to_compare(entity))
+                    .holds_all_of(&expected)
             }
             "components" => expected.as_object().is_some_and(|components| {
                 components.iter().all(|(key, expected)| {
@@ -419,44 +420,11 @@ fn player_matches(
 
 /// A statistic of the player by its type and name, as `PlayerPredicate.StatMatcher` reads it.
 fn stat_value(player: &crate::entity::player::Player, kind: &str, name: &str) -> Option<i32> {
-    use pumpkin_data::statistic::{CustomStatistic, StatisticCategory};
+    use pumpkin_data::statistic::StatisticCategory;
     let category = StatisticCategory::from_registry_key(kind)?;
     let key = name.strip_prefix("minecraft:").unwrap_or(name);
-    let id = match category {
-        StatisticCategory::Mined => {
-            i32::from(pumpkin_data::Block::from_registry_key(key)?.id.as_u16())
-        }
-        StatisticCategory::Crafted
-        | StatisticCategory::Used
-        | StatisticCategory::Broken
-        | StatisticCategory::PickedUp
-        | StatisticCategory::Dropped => {
-            i32::from(pumpkin_data::item::Item::from_registry_key(key)?.id)
-        }
-        StatisticCategory::Killed | StatisticCategory::KilledBy => {
-            i32::from(pumpkin_data::entity::EntityType::from_name(key)?.id)
-        }
-        StatisticCategory::Custom => (0..256).find(|id| {
-            CustomStatistic::from_i32(*id)
-                .is_some_and(|stat| heck_snake(&format!("{stat:?}")) == key)
-        })?,
-    };
+    let id = crate::world::score_criteria::stat_id(category, key)?;
     Some(player.get_stat(category, id))
-}
-
-fn heck_snake(name: &str) -> String {
-    let mut out = String::with_capacity(name.len() + 4);
-    for (i, c) in name.chars().enumerate() {
-        if c.is_ascii_uppercase() {
-            if i > 0 {
-                out.push('_');
-            }
-            out.push(c.to_ascii_lowercase());
-        } else {
-            out.push(c);
-        }
-    }
-    out
 }
 
 /// Vanilla `PlayerPredicate.AdvancementPredicate`: done or not, or criteria done or not.
@@ -659,6 +627,75 @@ fn float_matches(actual: f64, expected: &Value) -> bool {
     )
 }
 
+/// Vanilla `FluidPredicate.matches` for a loaded position.
+fn matches_fluid(predicate: &Value, world: &World, position: &BlockPos) -> bool {
+    let Some(predicate) = predicate.as_object() else {
+        return false;
+    };
+    let (fluid, state) = world.get_fluid_type(position);
+    let property = |key: &str| match key {
+        "falling" if !state.is_empty => Some(state.falling.to_string()),
+        "level" if !state.is_empty && !state.is_source => Some(state.level.to_string()),
+        _ => None,
+    };
+    predicate.iter().all(
+        |(key, expected)| match key.strip_prefix("minecraft:").unwrap_or(key) {
+            "fluids" => holder_set_matches(expected, |name| {
+                name.strip_prefix('#').map_or_else(
+                    || fluid.name == name.strip_prefix("minecraft:").unwrap_or(name),
+                    |tag| fluid.is_tagged_with(tag) == Some(true),
+                )
+            }),
+            "state" => expected.as_object().is_some_and(|expected| {
+                expected.iter().all(|(key, expected)| {
+                    property(key).is_some_and(|actual| match expected {
+                        Value::String(expected) => actual == *expected,
+                        Value::Object(bounds) => actual.parse::<i32>().is_ok_and(|actual| {
+                            let bound = |name| bounds.get(name).and_then(Value::as_str);
+                            bound("min")
+                                .is_none_or(|min| min.parse::<i32>().is_ok_and(|min| actual >= min))
+                                && bound("max").is_none_or(|max| {
+                                    max.parse::<i32>().is_ok_and(|max| actual <= max)
+                                })
+                        }),
+                        _ => false,
+                    })
+                })
+            }),
+            _ => true,
+        },
+    )
+}
+
+/// Vanilla `BlockPredicate.matchesComponents`: the `components` / `predicates` of the predicate
+/// against what the block entity's `collectComponents` gives.
+fn matches_block_entity_components(
+    predicate: &serde_json::Map<String, Value>,
+    params: &LootContextParameters<'_>,
+) -> bool {
+    let (Some(world), Some(pos)) = (params.world, params.position) else {
+        return false;
+    };
+    let pos = BlockPos::containing(pos.x, pos.y, pos.z);
+    let Some(block_entity) = world.get_block_entity(&pos) else {
+        return false;
+    };
+    let mut collected = ItemStack::new(1, &pumpkin_data::item::Item::STONE);
+    world.collect_kept_components(&pos, &mut collected);
+    block_entity.collect_item_components(&mut collected);
+    let matchers = predicate
+        .iter()
+        .filter(|(key, _)| {
+            matches!(
+                key.strip_prefix("minecraft:").unwrap_or(key),
+                "components" | "predicates"
+            )
+        })
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    item_matches(&collected, &Value::Object(matchers))
+}
+
 pub(super) fn matches_block(predicate: &Value, params: &LootContextParameters<'_>) -> bool {
     let Some(state) = params.block_state else {
         return false;
@@ -667,9 +704,19 @@ pub(super) fn matches_block(predicate: &Value, params: &LootContextParameters<'_
     let Some(predicate) = predicate.as_object() else {
         return false;
     };
+    let is_matcher = |key: &str| matches!(key, "components" | "predicates");
+    if predicate
+        .keys()
+        .any(|key| is_matcher(key.strip_prefix("minecraft:").unwrap_or(key)))
+        && !matches_block_entity_components(predicate, params)
+    {
+        return false;
+    }
     predicate.iter().all(
         |(key, expected)| match key.strip_prefix("minecraft:").unwrap_or(key) {
             "type" | "condition" => true,
+            // Checked above, both together.
+            key if is_matcher(key) => true,
             "blocks" | "block" => holder_set_matches(expected, |name| {
                 name.strip_prefix('#').map_or_else(
                     || block.name == name.strip_prefix("minecraft:").unwrap_or(name),
@@ -802,43 +849,22 @@ pub(super) fn matches_location(
                 if !loaded {
                     return false;
                 }
-                let state = world.get_block_state(&position);
-                let block = state.id.to_block();
-                expected.as_object().is_some_and(|fpred| {
-                    fpred
-                        .iter()
-                        .all(|(k, v)| match k.strip_prefix("minecraft:").unwrap_or(k) {
-                            "fluids" | "fluid" => holder_set_matches(v, |name| {
-                                let name = name.strip_prefix("minecraft:").unwrap_or(name);
-                                block.name == name || block.is_tagged_with(name) == Some(true)
-                            }),
-                            _ => true,
-                        })
-                })
+                matches_fluid(expected, world, &position)
             }
+            // Vanilla `LightPredicate`: the brightness left after the sky darkened.
             "light" => {
-                if !loaded {
-                    return false;
-                }
-                let block_light = i32::from(world.get_block_light_level(&position).unwrap_or(0));
-                let sky_light = i32::from(world.get_sky_light_level(&position));
-                let total = block_light.max(sky_light);
-                if expected.is_number()
-                    || expected.get("min").is_some()
-                    || expected.get("max").is_some()
-                {
-                    integer_matches(total, expected)
-                } else if let Some(map) = expected.as_object() {
-                    map.iter()
-                        .all(|(k, v)| match k.strip_prefix("minecraft:").unwrap_or(k) {
-                            "light" | "composite" => integer_matches(total, v),
-                            "block" => integer_matches(block_light, v),
-                            "sky" => integer_matches(sky_light, v),
-                            _ => true,
-                        })
-                } else {
-                    false
-                }
+                loaded
+                    && expected.as_object().is_some_and(|light| {
+                        light
+                            .iter()
+                            .filter(|(key, _)| {
+                                key.strip_prefix("minecraft:").unwrap_or(key) == "light"
+                            })
+                            .all(|(_, bounds)| {
+                                let light = world.get_max_local_raw_brightness(&position);
+                                integer_matches(i32::from(light), bounds)
+                            })
+                    })
             }
             "position" => expected.as_object().is_some_and(|pos_pred| {
                 pos_pred
@@ -862,15 +888,8 @@ pub(super) fn matches_location(
                 if !loaded {
                     return false;
                 }
-                let is_smokey = (1..=5).any(|dy| {
-                    let check_pos = BlockPos::new(position.0.x, position.0.y - dy, position.0.z);
-                    let state = world.get_block_state(&check_pos);
-                    let block = state.id.to_block();
-                    (block == &pumpkin_data::Block::CAMPFIRE
-                        || block == &pumpkin_data::Block::SOUL_CAMPFIRE)
-                        && block.get_property(state.id, pumpkin_data::PropertyKey::Lit)
-                            == Some(pumpkin_data::Property::Lit(true))
-                });
+                let is_smokey =
+                    crate::block::blocks::campfire::CampfireBlock::is_smokey_pos(world, &position);
                 expected.as_bool().is_some_and(|exp| is_smokey == exp)
             }
             // Vanilla `getStructureWithPieceAt(pos, structures).isValid()`: a piece of one of
@@ -914,7 +933,8 @@ pub(super) fn matches_location(
                 name.strip_prefix("minecraft:").unwrap_or(name)
                     == dim_name.strip_prefix("minecraft:").unwrap_or(dim_name)
             }),
-            _ => false,
+            // Like a vanilla record codec, which skips what it does not know.
+            _ => true,
         },
     )
 }
@@ -981,12 +1001,19 @@ pub(super) fn matches_damage_source(predicate: &Value, params: &LootContextParam
     )
 }
 
+/// Vanilla `TimeCheck.test`: the time of the named clock, whatever the dimension.
 pub(super) fn matches_time(
+    clock: &str,
     value: &Value,
     period: Option<u64>,
     params: &LootContextParameters<'_>,
 ) -> bool {
-    let time = params.world_time;
+    let time = params
+        .world
+        .and_then(|world| crate::world::time::clock_ticks(world, clock))
+        .map(|ticks| ticks as u64)
+        .or(params.world_time)
+        .unwrap_or_default();
     let effective_time = match period {
         Some(p) if p > 0 => time % p,
         _ => time,

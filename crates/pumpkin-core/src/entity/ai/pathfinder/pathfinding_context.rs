@@ -1,5 +1,6 @@
 use pumpkin_data::{
     Block, BlockState,
+    block_properties::{CampfireLikeProperties, OakDoorLikeProperties},
     fluid::Fluid,
     tag::{self, Taggable},
 };
@@ -15,6 +16,12 @@ use crate::{
 
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
+
+/// Vanilla `CampfireBlock.isLitCampfire`.
+fn is_lit_campfire(block: &Block, state_id: pumpkin_data::BlockStateId) -> bool {
+    block.has_tag(&tag::Block::MINECRAFT_CAMPFIRES)
+        && CampfireLikeProperties::from_state_id(state_id).lit
+}
 
 pub struct PathfindingContext {
     path_type_cache: Option<PathTypeCache>,
@@ -127,15 +134,14 @@ impl PathfindingContext {
         if block.id == Block::FIRE.id
             || block.id == Block::SOUL_FIRE.id
             || block.id == Block::MAGMA_BLOCK.id
-            || block.id == Block::CAMPFIRE.id
-            || block.id == Block::SOUL_CAMPFIRE.id
+            || is_lit_campfire(block, state_id)
             || block.id == Block::LAVA_CAULDRON.id
         {
             return PathType::DamageFire;
         }
 
         if block.has_tag(&tag::Block::MINECRAFT_DOORS) {
-            if state.collision_shapes.is_empty() {
+            if OakDoorLikeProperties::from_state_id(state_id).open {
                 return PathType::DoorOpen;
             }
 
@@ -202,8 +208,8 @@ impl PathfindingContext {
         pos: Vector3<i32>,
         fallback: PathType,
     ) -> PathType {
-        for dy in -1..=1i32 {
-            for dx in -1..=1i32 {
+        for dx in -1..=1i32 {
+            for dy in -1..=1i32 {
                 for dz in -1..=1i32 {
                     if dx == 0 && dz == 0 {
                         continue;
@@ -265,7 +271,7 @@ impl PathfindingContext {
 
         for pos in BlockPos::iterate(min, max) {
             let state = self.world.get_block_state(&pos);
-            if state.is_air() || !state.is_solid() {
+            if state.is_air() {
                 continue;
             }
             for shape in state.get_block_collision_shapes_at(&pos) {
@@ -289,6 +295,13 @@ impl PathfindingContext {
         self.world
             .get_fluid(pos)
             .has_tag(&tag::Fluid::MINECRAFT_WATER)
+    }
+
+    #[must_use]
+    pub fn is_lava(&self, pos: &BlockPos) -> bool {
+        self.world
+            .get_fluid(pos)
+            .has_tag(&tag::Fluid::MINECRAFT_LAVA)
     }
 
     #[must_use]

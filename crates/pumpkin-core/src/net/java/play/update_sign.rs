@@ -68,7 +68,7 @@ impl JavaClient {
             return;
         }
 
-        let lines = vec![
+        let mut lines = vec![
             strip_formatting(sign_data.line_1),
             strip_formatting(sign_data.line_2),
             strip_formatting(sign_data.line_3),
@@ -79,7 +79,7 @@ impl JavaClient {
             let mut event = crate::plugin::api::events::block::sign_change::SignChangeEvent::new(
                 player_arc,
                 sign_data.location,
-                lines,
+                lines.clone(),
             );
             if let Some(server) = world.server.upgrade() {
                 server.plugin_manager.fire_blocking(&server, &mut event);
@@ -87,16 +87,15 @@ impl JavaClient {
             if event.cancelled {
                 return;
             }
+            lines = event.lines;
         }
 
         let text = sign_entity.get_text(sign_data.is_front_text);
 
-        let new_messages = [
-            strip_formatting(sign_data.line_1).into_boxed_str(),
-            strip_formatting(sign_data.line_2).into_boxed_str(),
-            strip_formatting(sign_data.line_3).into_boxed_str(),
-            strip_formatting(sign_data.line_4).into_boxed_str(),
-        ];
+        // A plugin may have left lines out.
+        lines.resize(4, String::new());
+        let new_messages: [Box<str>; 4] =
+            std::array::from_fn(|i| std::mem::take(&mut lines[i]).into_boxed_str());
 
         text.set_client_messages(&new_messages);
         *sign_entity

@@ -4,6 +4,7 @@ use crate::biome::ParameterPoint;
 use crate::dimension::Dimension;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NoiseSettings {
+    pub disable_mob_generation: bool,
     pub aquifers_enabled: bool,
     pub ore_veins_enabled: bool,
     pub legacy_random_source: bool,
@@ -63,6 +64,7 @@ impl GenerationShapeConfig {
 }
 impl NoiseSettings {
     pub const AMPLIFIED: NoiseSettings = NoiseSettings {
+        disable_mob_generation: false,
         aquifers_enabled: true,
         ore_veins_enabled: true,
         legacy_random_source: false,
@@ -96,6 +98,7 @@ impl NoiseSettings {
         ],
     };
     pub const CAVES: NoiseSettings = NoiseSettings {
+        disable_mob_generation: false,
         aquifers_enabled: false,
         ore_veins_enabled: true,
         legacy_random_source: true,
@@ -110,6 +113,7 @@ impl NoiseSettings {
         spawn_target: &[],
     };
     pub const END: NoiseSettings = NoiseSettings {
+        disable_mob_generation: true,
         aquifers_enabled: false,
         ore_veins_enabled: false,
         legacy_random_source: true,
@@ -124,6 +128,7 @@ impl NoiseSettings {
         spawn_target: &[],
     };
     pub const FLOATING_ISLANDS: NoiseSettings = NoiseSettings {
+        disable_mob_generation: false,
         aquifers_enabled: false,
         ore_veins_enabled: true,
         legacy_random_source: true,
@@ -138,6 +143,7 @@ impl NoiseSettings {
         spawn_target: &[],
     };
     pub const LARGE_BIOMES: NoiseSettings = NoiseSettings {
+        disable_mob_generation: false,
         aquifers_enabled: true,
         ore_veins_enabled: true,
         legacy_random_source: false,
@@ -171,6 +177,7 @@ impl NoiseSettings {
         ],
     };
     pub const NETHER: NoiseSettings = NoiseSettings {
+        disable_mob_generation: false,
         aquifers_enabled: false,
         ore_veins_enabled: false,
         legacy_random_source: true,
@@ -185,6 +192,7 @@ impl NoiseSettings {
         spawn_target: &[],
     };
     pub const OVERWORLD: NoiseSettings = NoiseSettings {
+        disable_mob_generation: false,
         aquifers_enabled: true,
         ore_veins_enabled: true,
         legacy_random_source: false,

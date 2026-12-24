@@ -16,12 +16,9 @@ use pumpkin_util::text::TextComponent;
 use pumpkin_world::generation::feature::configured_features::CONFIGURED_FEATURES;
 use pumpkin_world::generation::height_limit::HeightLimitView;
 use pumpkin_world::generation::proto_chunk::ProtoChunk;
-use pumpkin_world::generation::structure::structures::jigsaw::{
-    PoolElementStructurePiece, place_pool_element_templates,
-};
-use pumpkin_world::generation::structure::template::RegionPlacer;
-use pumpkin_world::generation::structure::{generate_jigsaw_at, generate_structure_at};
+use pumpkin_world::generation::structure::generate_structure_at;
 
+use crate::block::entities::jigsaw_block::generate_jigsaw;
 use crate::block::entities::structure_block::{
     StructurePlacementSettings, load_or_cache_structure_template, place_structure_template_in_world,
 };
@@ -191,43 +188,9 @@ impl CommandExecutor for PlaceJigsawExecutor {
         let chunk = pos.chunk_position();
         check_loaded(world, chunk, chunk)?;
 
-        let seed = world.level.seed.0 as i64;
-        let start = generate_jigsaw_at(
-            &world.level.world_gen.load(),
-            seed,
-            &pool,
-            &target,
-            max_depth,
-            pos,
-        )
-        .ok_or_else(|| JIGSAW_FAILED.create_without_context())?;
-
-        let portal = world.level.world_portal.load_full();
-        let mut random = level_random();
-        let mut cache = generation_cache(world, chunk)?;
-        {
-            let collector = start
-                .collector
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            for piece in collector
-                .pieces
-                .iter()
-                .filter_map(|piece| piece.as_any().downcast_ref::<PoolElementStructurePiece>())
-            {
-                place_pool_element_templates(
-                    piece,
-                    &mut RegionPlacer(&mut cache),
-                    None,
-                    false,
-                    seed,
-                );
-                if let Some(portal) = portal.as_ref() {
-                    piece.place_feature(&mut cache, &**portal, &mut random);
-                }
-            }
+        if !generate_jigsaw(world, &pool, &target, max_depth, pos, false) {
+            return Err(JIGSAW_FAILED.create_without_context());
         }
-        cache.apply_structure(true, false);
 
         context.source.send_feedback(
             pumpkin_macros::translate_cross!(

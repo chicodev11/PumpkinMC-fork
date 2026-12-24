@@ -13,7 +13,7 @@ use pumpkin_util::text::hover::HoverEvent;
 use pumpkin_util::text::{TextComponent, color::NamedColor};
 use pumpkin_world::generation::generator::biome_finder::find_closest_biome_3d;
 use pumpkin_world::generation::generator::structure_finder::{
-    StructureSearch, find_nearest_structure, find_nearest_structure_start,
+    StructureSearch, find_nearest_structure, find_nearest_structure_start_in_sets,
 };
 use rustc_hash::FxHashSet;
 
@@ -287,49 +287,53 @@ pub fn locate_structure(
     }
 
     let mut found: Option<(BlockPos, StructureKeys)> = None;
-    for (set_index, keys) in scans {
-        let set = StructureSet::all()[set_index].1;
-        let nearest = match &set.placement.placement_type {
-            // Strongholds come out of the pre-computed ring cache, which
-            // already holds positions they really occupy. A concentric-ring
-            // set holds exactly one structure, so the hit is unambiguous.
-            StructurePlacementType::ConcentricRings(_) => {
-                let search = world_gen.global_structure_cache().map(|global_cache| {
-                    find_nearest_structure(
-                        origin,
-                        &[&set.placement],
-                        search_radius,
-                        seed as i64,
-                        global_cache,
-                    )
-                });
-                match search {
-                    Some(StructureSearch::Found(pos)) => Some((pos, keys[0])),
-                    Some(StructureSearch::Pending) => {
-                        return Err(StructurePending);
-                    }
-                    Some(StructureSearch::NotFound) | None => None,
-                }
-            }
-            // Everything else is spread over a grid whose candidate chunks
-            // are only *possible* sites: the biome at a candidate can still
-            // reject every structure in the set. Resolving the start makes
-            // sure the reported position actually holds one, and says which.
-            StructurePlacementType::RandomSpread(_) => {
-                find_nearest_structure_start(origin, set, &keys, search_radius, &world_gen)
-            }
-        };
-
-        if let Some((pos, key)) = nearest
-            && found.as_ref().is_none_or(|(best, _)| {
-                horizontal_distance_exact(&origin, &pos) < horizontal_distance_exact(&origin, best)
-            })
-        {
-            found = Some((pos, key));
+    let mut spread = Vec::new();
+    for (set_index, keys) in &scans {
+        let set = StructureSet::all()[*set_index].1;
+        // Strongholds come out of the pre-computed ring cache, which already holds positions they
+        // really occupy. A concentric-ring set holds exactly one structure, so the hit is
+        // unambiguous.
+        if !matches!(
+            set.placement.placement_type,
+            StructurePlacementType::ConcentricRings(_)
+        ) {
+            spread.push((set, keys.as_slice()));
+            continue;
         }
+        let search = world_gen.global_structure_cache().map(|global_cache| {
+            find_nearest_structure(
+                origin,
+                &[&set.placement],
+                search_radius,
+                seed as i64,
+                global_cache,
+            )
+        });
+        match search {
+            Some(StructureSearch::Found(pos)) if is_nearer(&origin, &pos, found.as_ref()) => {
+                found = Some((pos, keys[0]));
+            }
+            Some(StructureSearch::Pending) => return Err(StructurePending),
+            _ => {}
+        }
+    }
+    // Everything else is spread over a grid whose candidate chunks are only *possible* sites: the
+    // biome at a candidate can still reject every structure in the set. Resolving the start makes
+    // sure the reported position actually holds one, and says which.
+    if let Some((pos, key)) =
+        find_nearest_structure_start_in_sets(origin, &spread, search_radius, &world_gen)
+        && is_nearer(&origin, &pos, found.as_ref())
+    {
+        found = Some((pos, key));
     }
 
     Ok(found)
+}
+
+fn is_nearer(origin: &BlockPos, pos: &BlockPos, found: Option<&(BlockPos, StructureKeys)>) -> bool {
+    found.is_none_or(|(best, _)| {
+        horizontal_distance_exact(origin, pos) < horizontal_distance_exact(origin, best)
+    })
 }
 
 /// Vanilla `ServerLevel.findClosestBiome3d` for `/locate biome` and plugins (Paper

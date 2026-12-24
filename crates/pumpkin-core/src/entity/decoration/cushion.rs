@@ -208,7 +208,7 @@ impl CushionEntity {
     /// Vanilla `Cushion.isCoveredBySuffocatingBlocks`.
     fn is_covered_by_suffocating_blocks(world: &World, bounding_box: &BoundingBox) -> bool {
         blocks_in(&next_deflated(bounding_box))
-            .all(|pos| world.get_block_state(&pos).is_suffocating())
+            .all(|pos| world.is_suffocating(&pos, world.get_block_state(&pos)))
     }
 
     fn survives(&self) -> bool {

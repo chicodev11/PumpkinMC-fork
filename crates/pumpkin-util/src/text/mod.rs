@@ -83,9 +83,15 @@ impl TextComponentBase {
                 compound.put_string("text", text.to_string());
             }
             TextContent::Translate {
-                translate, with, ..
+                translate,
+                with,
+                fallback,
+                ..
             } => {
                 compound.put_string("translate", translate.to_string());
+                if let Some(fallback) = fallback {
+                    compound.put_string("fallback", fallback.to_string());
+                }
                 if !with.is_empty() {
                     let list = with
                         .iter()
@@ -100,8 +106,22 @@ impl TextComponentBase {
             } => {
                 compound.put_string("selector", selector.to_string());
                 if let Some(sep) = separator {
-                    compound.put_string("separator", sep.to_string());
+                    compound.put("separator", sep.to_nbt_tag_for_version(version));
                 }
+            }
+            TextContent::Nbt(contents) => {
+                compound.put_string("nbt", contents.nbt.to_string());
+                if contents.interpret {
+                    compound.put_bool("interpret", true);
+                }
+                if contents.plain {
+                    compound.put_bool("plain", true);
+                }
+                if let Some(sep) = &contents.separator {
+                    compound.put("separator", sep.to_nbt_tag_for_version(version));
+                }
+                let (key, value) = contents.source.entry();
+                compound.put_string(key, value.to_string());
             }
             TextContent::Keybind { keybind } => {
                 compound.put_string("keybind", keybind.to_string());
@@ -452,12 +472,21 @@ impl TextComponentBase {
                 );
             }
             TextContent::Translate {
-                translate, with, ..
+                translate,
+                with,
+                fallback,
+                ..
             } => {
                 map.insert(
                     "translate".to_string(),
                     serde_json::Value::String(translate.to_string()),
                 );
+                if let Some(fallback) = fallback {
+                    map.insert(
+                        "fallback".to_string(),
+                        serde_json::Value::String(fallback.to_string()),
+                    );
+                }
                 if !with.is_empty() {
                     let list: Vec<serde_json::Value> = with
                         .iter()
@@ -477,9 +506,26 @@ impl TextComponentBase {
                 if let Some(sep) = separator {
                     map.insert(
                         "separator".to_string(),
-                        serde_json::Value::String(sep.to_string()),
+                        sep.to_json_value_for_version(version),
                     );
                 }
+            }
+            TextContent::Nbt(contents) => {
+                map.insert("nbt".to_string(), contents.nbt.as_ref().into());
+                if contents.interpret {
+                    map.insert("interpret".to_string(), true.into());
+                }
+                if contents.plain {
+                    map.insert("plain".to_string(), true.into());
+                }
+                if let Some(sep) = &contents.separator {
+                    map.insert(
+                        "separator".to_string(),
+                        sep.to_json_value_for_version(version),
+                    );
+                }
+                let (key, value) = contents.source.entry();
+                map.insert(key.to_string(), value.into());
             }
             TextContent::Keybind { keybind } => {
                 map.insert(
@@ -1055,9 +1101,9 @@ impl TextComponentBase {
                 separator: _,
             } => selector.into_owned(),
             TextContent::Keybind { keybind } => keybind.into_owned(),
-            ref content @ (TextContent::Score { .. } | TextContent::AtlasSprite { .. }) => {
-                content.plain_fallback().unwrap_or_default()
-            }
+            ref content @ (TextContent::Score { .. }
+            | TextContent::Nbt(_)
+            | TextContent::AtlasSprite { .. }) => content.plain_fallback().unwrap_or_default(),
             TextContent::Custom { key, with, .. } => translation_to_pretty(key, Locale::EnUs, with),
             TextContent::PlayerSprite { ref profile, .. } => profile
                 .0
@@ -1112,7 +1158,9 @@ impl TextComponentBase {
             }
             TextContent::EntityNames { selector, .. } => text.push_str(selector),
             TextContent::Keybind { keybind } => text.push_str(keybind),
-            content @ (TextContent::Score { .. } | TextContent::AtlasSprite { .. }) => {
+            content @ (TextContent::Score { .. }
+            | TextContent::Nbt(_)
+            | TextContent::AtlasSprite { .. }) => {
                 text.push_str(&content.plain_fallback().unwrap_or_default());
             }
             TextContent::Custom { key, .. } => {
@@ -1203,7 +1251,9 @@ impl TextComponentBase {
             }
             TextContent::EntityNames { selector, .. } => text.push_str(selector),
             TextContent::Keybind { keybind } => text.push_str(keybind),
-            content @ (TextContent::Score { .. } | TextContent::AtlasSprite { .. }) => {
+            content @ (TextContent::Score { .. }
+            | TextContent::Nbt(_)
+            | TextContent::AtlasSprite { .. }) => {
                 text.push_str(&content.plain_fallback().unwrap_or_default());
             }
             TextContent::Custom { key, with, .. } => {
@@ -1252,9 +1302,9 @@ impl TextComponentBase {
                 separator: _,
             } => selector.into_owned(),
             TextContent::Keybind { keybind } => keybind.into_owned(),
-            ref content @ (TextContent::Score { .. } | TextContent::AtlasSprite { .. }) => {
-                content.plain_fallback().unwrap_or_default()
-            }
+            ref content @ (TextContent::Score { .. }
+            | TextContent::Nbt(_)
+            | TextContent::AtlasSprite { .. }) => content.plain_fallback().unwrap_or_default(),
             TextContent::Custom { key, with, .. } => get_translation_text(key, locale, with),
             TextContent::PlayerSprite { profile, .. } => profile
                 .0
@@ -1427,7 +1477,12 @@ impl TextComponent {
     /// Parses a text component from its NBT representation
     #[must_use]
     pub fn from_nbt(tag: &pumpkin_nbt::tag::NbtTag) -> Self {
-        Self::deserialize(nbt_de::TagDeserializer(tag)).unwrap_or_else(|_| Self::empty())
+        Self::try_from_nbt(tag).unwrap_or_else(|_| Self::empty())
+    }
+
+    /// Like [`Self::from_nbt`], with the error of a tag that is no text component.
+    pub fn try_from_nbt(tag: &pumpkin_nbt::tag::NbtTag) -> Result<Self, String> {
+        Self::deserialize(nbt_de::TagDeserializer(tag)).map_err(|error| error.to_string())
     }
 
     /// Creates a new text component with plain text content.
@@ -1553,7 +1608,7 @@ impl TextComponent {
         Self(TextComponentBase {
             content: Box::new(TextContent::EntityNames {
                 selector: selector.into(),
-                separator: separator.map(Into::into),
+                separator: separator.map(|separator| Box::new(Self::text(separator).0)),
             }),
             style: Box::new(Style::default()),
             extra: vec![],
@@ -2301,8 +2356,12 @@ pub enum TextContent {
         /// The entity selector string (e.g., "@e[type=pig]").
         selector: Cow<'static, str>,
         /// Optional separator between multiple entity names.
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        separator: Option<Cow<'static, str>>,
+        #[serde(
+            default,
+            skip_serializing_if = "Option::is_none",
+            deserialize_with = "short_form::boxed_component"
+        )]
+        separator: Option<Box<TextComponentBase>>,
     },
     /// A keybind identifier for a configurable control.
     ///
@@ -2315,6 +2374,9 @@ pub enum TextContent {
     /// score holder or a selector) in `objective`. Sent as is; the client shows it once the
     /// server resolved it, like vanilla's own unresolved score components.
     Score { score: ScoreContents },
+    /// Values of an entity's, a block entity's or a command storage's NBT (vanilla
+    /// `NbtContents`). Like a score, the server resolves it and clients show nothing before.
+    Nbt(NbtContents),
     /// A sprite from a texture atlas (vanilla `object` component with `AtlasSprite`).
     /// Clients before 26.1 get vanilla's fallback text (`[sprite]` or `[sprite@atlas]`).
     AtlasSprite {
@@ -2348,6 +2410,85 @@ pub enum TextContent {
     },
 }
 
+/// An `nbt` component: where to look, and how to show what is there.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(try_from = "RawNbtContents")]
+pub struct NbtContents {
+    /// The NBT path.
+    pub nbt: Cow<'static, str>,
+    /// Whether the values found are text components.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub interpret: bool,
+    /// Whether the values are shown without syntax colours. Not together with `interpret`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub plain: bool,
+    /// Between the values; `, ` when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub separator: Option<Box<TextComponentBase>>,
+    #[serde(flatten)]
+    pub source: NbtSource,
+}
+
+/// Vanilla `DataSource`.
+#[derive(Clone, Debug, Serialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "lowercase")]
+pub enum NbtSource {
+    /// The entities found by a selector.
+    Entity(Cow<'static, str>),
+    /// The block entity at block coordinates (`~ ~1 ~`).
+    Block(Cow<'static, str>),
+    /// A command storage's id.
+    Storage(Cow<'static, str>),
+}
+
+impl NbtSource {
+    /// The field's name and value.
+    fn entry(&self) -> (&'static str, &str) {
+        match self {
+            Self::Entity(selector) => ("entity", selector),
+            Self::Block(position) => ("block", position),
+            Self::Storage(id) => ("storage", id),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct RawNbtContents {
+    nbt: Cow<'static, str>,
+    #[serde(default, deserialize_with = "bool_or_byte")]
+    interpret: bool,
+    #[serde(default, deserialize_with = "bool_or_byte")]
+    plain: bool,
+    #[serde(default, deserialize_with = "short_form::boxed_component")]
+    separator: Option<Box<TextComponentBase>>,
+    entity: Option<Cow<'static, str>>,
+    block: Option<Cow<'static, str>>,
+    storage: Option<Cow<'static, str>>,
+}
+
+impl TryFrom<RawNbtContents> for NbtContents {
+    type Error = &'static str;
+
+    fn try_from(raw: RawNbtContents) -> Result<Self, Self::Error> {
+        if raw.interpret && raw.plain {
+            return Err("'interpret' and 'plain' flags can't be both on");
+        }
+        let source = raw
+            .entity
+            .map(NbtSource::Entity)
+            .or_else(|| raw.block.map(NbtSource::Block))
+            .or_else(|| raw.storage.map(NbtSource::Storage))
+            .ok_or("an nbt component needs an entity, a block or a storage")?;
+        Ok(Self {
+            nbt: raw.nbt,
+            interpret: raw.interpret,
+            plain: raw.plain,
+            separator: raw.separator,
+            source,
+        })
+    }
+}
+
 /// The `score` object of a score component.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
 pub struct ScoreContents {
@@ -2378,10 +2519,10 @@ fn atlas_sprite_fallback(atlas: Option<&str>, sprite: &str) -> String {
 
 impl TextContent {
     /// The plain text shown where the client cannot render this content (consoles, Bedrock,
-    /// legacy strings): nothing for a score, vanilla's fallback for an atlas sprite.
+    /// legacy strings): nothing for a score or NBT, vanilla's fallback for an atlas sprite.
     fn plain_fallback(&self) -> Option<String> {
         match self {
-            Self::Score { .. } => Some(String::new()),
+            Self::Score { .. } | Self::Nbt(_) => Some(String::new()),
             Self::AtlasSprite { atlas, sprite } => {
                 Some(atlas_sprite_fallback(atlas.as_deref(), sprite))
             }
@@ -2992,5 +3133,49 @@ mod custom_name_nbt_tests {
             .0
             .to_nbt_tag_for_version(&crate::version::JavaMinecraftVersion::V_26_4);
         assert!(matches!(tag, NbtTag::String(ref s) if &**s == "Bob"));
+    }
+}
+
+#[cfg(test)]
+mod content_tests {
+    use super::{NbtSource, TextComponent, TextContent};
+    use pumpkin_nbt::tag::NbtTag;
+
+    fn parse(json: serde_json::Value) -> Result<TextComponent, serde_json::Error> {
+        serde_json::from_value(json)
+    }
+
+    #[test]
+    fn nbt_components_survive_nbt_and_json() {
+        let json = serde_json::json!({
+            "nbt": "Items[0].id", "block": "~ ~1 ~", "interpret": true,
+            "separator": {"text": "-", "color": "red"},
+        });
+        let text = parse(json.clone()).expect("a valid component");
+        let TextContent::Nbt(contents) = &*text.0.content else {
+            panic!("not an nbt component: {text:?}");
+        };
+        assert_eq!(contents.source, NbtSource::Block("~ ~1 ~".into()));
+        assert_eq!(serde_json::to_value(&text).expect("it serializes"), json);
+        let nbt = NbtTag::Compound(text.0.to_nbt_compound());
+        assert_eq!(TextComponent::from_nbt(&nbt), text);
+    }
+
+    #[test]
+    fn nbt_components_need_a_source_and_one_style() {
+        assert!(parse(serde_json::json!({"nbt": "a"})).is_err());
+        assert!(
+            parse(serde_json::json!({
+                "nbt": "a", "storage": "x:y", "interpret": true, "plain": true
+            }))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn a_translation_fallback_is_sent() {
+        let text = parse(serde_json::json!({"translate": "my.key", "fallback": "Hi"}))
+            .expect("a valid component");
+        assert_eq!(text.0.to_nbt_compound().get_string("fallback"), Some("Hi"));
     }
 }

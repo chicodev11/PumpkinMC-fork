@@ -3180,6 +3180,7 @@ dependencies = [
  "pumpkin-world",
  "rand 0.10.3",
  "rayon",
+ "regex",
  "reqwest",
  "rsa",
  "rustc-hash",
@@ -3204,6 +3205,7 @@ dependencies = [
  "webrtc",
  "x25519-dalek",
  "xxhash-rust",
+ "zip",
 ]
 
 [[package]]

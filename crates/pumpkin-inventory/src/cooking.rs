@@ -8,18 +8,43 @@ use std::sync::RwLock;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::recipes::{CookingRecipeKind, CookingRecipeType, RECIPES_COOKING};
-use pumpkin_protocol::codec::recipe::{OwnedCookingRecipe, OwnedCookingRecipeType};
+use pumpkin_protocol::codec::recipe::{
+    DynamicRecipe, OwnedCookingRecipe, OwnedCookingRecipeType, is_replaced,
+};
 
 /// The cooking recipes the server's recipe manager holds, kept here so block entities and
 /// menus without server access can find them.
 static DYNAMIC_COOKING: RwLock<Vec<OwnedCookingRecipeType>> = RwLock::new(Vec::new());
 
-/// Replaces the plugin and datapack cooking recipes (the recipe manager calls this whenever
-/// its recipes change).
-pub fn set_dynamic_cooking_recipes(recipes: Vec<OwnedCookingRecipeType>) {
+/// The vanilla cooking recipes a plugin or datapack recipe of any type stands in for.
+static REPLACED_COOKING: RwLock<Vec<&'static str>> = RwLock::new(Vec::new());
+
+/// Takes the cooking recipes out of the plugin and datapack recipes (the recipe manager calls
+/// this whenever its recipes change).
+pub fn set_dynamic_cooking_recipes(recipes: &[DynamicRecipe]) {
     *DYNAMIC_COOKING
         .write()
-        .unwrap_or_else(std::sync::PoisonError::into_inner) = recipes;
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = recipes
+        .iter()
+        .filter_map(|recipe| match recipe {
+            DynamicRecipe::Cooking(cooking) => Some(cooking.clone()),
+            _ => None,
+        })
+        .collect();
+    *REPLACED_COOKING
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = RECIPES_COOKING
+        .iter()
+        .map(CookingRecipeType::recipe_id)
+        .filter(|id| is_replaced(recipes, id))
+        .collect();
+}
+
+fn is_kept(recipe: &pumpkin_data::recipes::CookingRecipe) -> bool {
+    !REPLACED_COOKING
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .contains(&recipe.recipe_id)
 }
 
 /// A cooking recipe found for an input.
@@ -104,7 +129,9 @@ fn find_cooking_recipe_for(
     let recipe = RECIPES_COOKING
         .iter()
         .filter_map(|recipe| vanilla_of_kind(recipe, kind))
-        .find(|recipe| recipe.ingredient.match_item_or(input.item, substitutes))?;
+        .find(|recipe| {
+            recipe.ingredient.match_item_or(input.item, substitutes) && is_kept(recipe)
+        })?;
     let item = Item::from_registry_key(
         recipe
             .result
@@ -141,7 +168,7 @@ pub fn is_cooking_input(item: &Item, kind: CookingRecipeKind) -> bool {
         || RECIPES_COOKING
             .iter()
             .filter_map(|recipe| vanilla_of_kind(recipe, &kind))
-            .any(|recipe| recipe.ingredient.match_item(item))
+            .any(|recipe| recipe.ingredient.match_item(item) && is_kept(recipe))
 }
 
 /// The experience a cooking recipe gives per item, for furnaces paying out stored experience.
@@ -170,7 +197,8 @@ mod tests {
     use pumpkin_data::recipes::CookingRecipeKind;
     use pumpkin_data::recipes::RecipeCategoryTypes;
     use pumpkin_protocol::codec::recipe::{
-        OwnedCookingRecipe, OwnedCookingRecipeType, OwnedRecipeIngredient, OwnedRecipeResult,
+        DynamicRecipe, OwnedCookingRecipe, OwnedCookingRecipeType, OwnedRecipeIngredient,
+        OwnedRecipeResult,
     };
 
     #[test]
@@ -180,19 +208,22 @@ mod tests {
         let vanilla = find_cooking_recipe(&raw_iron, CookingRecipeKind::Smelting).unwrap();
         assert_eq!(vanilla.result.item.id, Item::IRON_INGOT.id);
 
-        set_dynamic_cooking_recipes(vec![OwnedCookingRecipeType::Smelting(OwnedCookingRecipe {
-            recipe_id: "test:raw_iron_to_gold".into(),
-            category: RecipeCategoryTypes::Misc,
-            group: None,
-            ingredient: OwnedRecipeIngredient::Simple("minecraft:raw_iron".into()),
-            cooking_time: 50,
-            experience: 2.0,
-            result: OwnedRecipeResult {
-                item_id: "minecraft:gold_ingot".into(),
-                count: 1,
-                stack: None,
-            },
-        })]);
+        let gold = |recipe_id: &str| {
+            DynamicRecipe::Cooking(OwnedCookingRecipeType::Smelting(OwnedCookingRecipe {
+                recipe_id: recipe_id.into(),
+                category: RecipeCategoryTypes::Misc,
+                group: None,
+                ingredient: OwnedRecipeIngredient::Simple("minecraft:raw_iron".into()),
+                cooking_time: 50,
+                experience: 2.0,
+                result: OwnedRecipeResult {
+                    item_id: "minecraft:gold_ingot".into(),
+                    count: 1,
+                    stack: None,
+                },
+            }))
+        };
+        set_dynamic_cooking_recipes(&[gold("test:raw_iron_to_gold")]);
         let plugin = find_cooking_recipe(&raw_iron, CookingRecipeKind::Smelting).unwrap();
         assert_eq!(plugin.result.item.id, Item::GOLD_INGOT.id);
         assert_eq!(plugin.cooking_time, 50);
@@ -203,6 +234,10 @@ mod tests {
         // Blasting still only has vanilla's recipe.
         let blast = find_cooking_recipe(&raw_iron, CookingRecipeKind::Blasting).unwrap();
         assert_eq!(blast.result.item.id, Item::IRON_INGOT.id);
-        set_dynamic_cooking_recipes(Vec::new());
+        // With vanilla's id it takes the place of that recipe, even of another type.
+        set_dynamic_cooking_recipes(&[gold("minecraft:iron_ingot_from_blasting_raw_iron")]);
+        assert!(find_cooking_recipe(&raw_iron, CookingRecipeKind::Blasting).is_none());
+        set_dynamic_cooking_recipes(&[]);
+        assert!(find_cooking_recipe(&raw_iron, CookingRecipeKind::Blasting).is_some());
     }
 }

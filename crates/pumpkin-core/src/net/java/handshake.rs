@@ -7,7 +7,7 @@ use pumpkin_util::{text::TextComponent, version::JavaMinecraftVersion};
 use tracing::debug;
 
 use crate::{net::java::pending::PendingConnection, server::Server};
-use std::sync::Arc;
+use std::sync::{Arc, atomic::Ordering};
 
 /// Vanilla `QueryProperties.unescape` (`URLDecoder`): `+` is a space, `%XX` a byte.
 fn unescape(text: &str) -> String {
@@ -76,6 +76,17 @@ impl PendingConnection {
             .await;
             return;
         }
+        if handshake.next_state == ConnectionState::Status
+            && !server
+                .management_hub
+                .settings
+                .status_replies
+                .load(Ordering::Relaxed)
+        {
+            debug!("Ignoring status request");
+            self.close();
+            return;
+        }
         // Paper `PlayerHandshakeEvent`: a plugin handling the handshake (it stays cancelled
         // otherwise) may rewrite the server address (for example to read proxy data) or refuse it
         if handshake.next_state != ConnectionState::Status {
@@ -119,16 +130,19 @@ impl PendingConnection {
             {
                 return;
             }
-            if protocol < LOWEST_SUPPORTED_MC_VERSION.protocol_version() as u32 {
+            // Vanilla: only clients older than 1.16.5 are "outdated", all others "incompatible".
+            if protocol < 754 {
                 self.kick(TextComponent::translate_cross(
                     translation::java::MULTIPLAYER_DISCONNECT_OUTDATED_CLIENT,
                     translation::bedrock::DISCONNECTIONSCREEN_OUTDATEDCLIENT,
                     [TextComponent::text(CURRENT_MC_VERSION.to_string())],
                 ))
                 .await;
-            } else if protocol > CURRENT_MC_VERSION.protocol_version() as u32 {
+            } else if protocol < LOWEST_SUPPORTED_MC_VERSION.protocol_version() as u32
+                || protocol > CURRENT_MC_VERSION.protocol_version() as u32
+            {
                 self.kick(TextComponent::translate_cross(
-                    translation::java::MULTIPLAYER_DISCONNECT_OUTDATED_SERVER,
+                    translation::java::MULTIPLAYER_DISCONNECT_INCOMPATIBLE,
                     translation::bedrock::DISCONNECTIONSCREEN_OUTDATEDSERVER,
                     [TextComponent::text(CURRENT_MC_VERSION.to_string())],
                 ))

@@ -374,17 +374,17 @@ impl ProtoChunk {
         let bottom_y = dimension.min_y as i16;
         let section_count = (height as usize) / 16;
 
-        let (generation_height, generation_bottom_y, sea_level) = match generator {
-            super::generator::WorldGenerator::Noise(noise_gen) => {
-                let shape = noise_gen
-                    .settings
-                    .shape
-                    .trim_height(bottom_y, (dimension.min_y + dimension.height) as u16);
-                (shape.height, shape.min_y, noise_gen.settings.sea_level)
-            }
-            super::generator::WorldGenerator::Flat(_)
-            | super::generator::WorldGenerator::Custom(_) => (height, bottom_y, 63),
-        };
+        let (generation_height, generation_bottom_y, sea_level) =
+            match generator.structure_generator() {
+                Some(noise_gen) => {
+                    let shape = noise_gen
+                        .settings
+                        .shape
+                        .trim_height(bottom_y, (dimension.min_y + dimension.height) as u16);
+                    (shape.height, shape.min_y, noise_gen.settings.sea_level)
+                }
+                None => (height, bottom_y, 63),
+            };
 
         let default_block = match generator {
             super::generator::WorldGenerator::Noise(noise_gen) => noise_gen.default_block,
@@ -675,7 +675,7 @@ impl ProtoChunk {
                     .clone(),
             );
         }
-        if let super::generator::WorldGenerator::Noise(generator) = generator
+        if let Some(generator) = generator.structure_generator()
             && (StagedChunkEnum::StructureStart..StagedChunkEnum::Features).contains(&saved_stage)
         {
             // Structure starts and references are currently transient proto-chunk data.
@@ -914,9 +914,11 @@ impl ProtoChunk {
     }
 
     pub fn prime_heightmaps(&mut self) {
-        let bottom_y = self.generation_bottom_y() as i32;
+        let bottom_y = i32::from(self.bottom_y());
         let max_populated_y = bottom_y + (self.flat_block_map.len() / CHUNK_AREA) as i32 - 1;
-        let top_y = (bottom_y + self.generation_height() as i32 - 1).min(max_populated_y);
+        let top_y = (i32::from(self.generation_bottom_y()) + i32::from(self.generation_height())
+            - 1)
+        .min(max_populated_y);
         let default_y = (self.bottom_y() as i32 - 1) as i16;
 
         for lx in 0..16 {
@@ -1748,7 +1750,12 @@ impl ProtoChunk {
         }
     }
 
-    pub fn spawn_mobs<T: GenerationCache>(cache: &mut T, block_registry: &dyn WorldPortalExt) {
+    /// Spawns the chunk's structure entities and, `with_mobs`, its first animals.
+    pub fn spawn_mobs<T: GenerationCache>(
+        cache: &mut T,
+        block_registry: &dyn WorldPortalExt,
+        with_mobs: bool,
+    ) {
         let chunk = cache.get_center_chunk();
         if chunk.stage >= StagedChunkEnum::Spawn {
             return;
@@ -1763,7 +1770,9 @@ impl ProtoChunk {
         let x = chunk.x;
         let z = chunk.z;
 
-        block_registry.spawn_mobs_for_chunk_generation(cache, biome, x, z);
+        if with_mobs {
+            block_registry.spawn_mobs_for_chunk_generation(cache, biome, x, z);
+        }
 
         let center = cache.get_center_chunk_mut();
         let entities = center

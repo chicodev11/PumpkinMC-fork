@@ -539,7 +539,7 @@ fn extract_enchantments(val: Option<&serde_json::Value>, tags_dir: &Path) -> Vec
     result
 }
 
-fn resolve_tag_recursive(
+pub fn resolve_tag_recursive(
     tag: &str,
     tags_dir: &Path,
     visited: &mut HashSet<String>,

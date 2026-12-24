@@ -17,6 +17,8 @@ pub struct ResolvedTradeSet {
     /// Vanilla `TradeSet.amount`, a number provider.
     pub amount: Value,
     pub random_sequence: Option<String>,
+    /// Whether one trade can be offered more than once.
+    pub allow_duplicates: bool,
     /// Vanilla `HolderSet<VillagerTrade>` (duplicates removed).
     pub trades: Vec<Value>,
 }
@@ -143,6 +145,10 @@ impl TradeRegistry {
         }
         Some(ResolvedTradeSet {
             amount: set.get("amount").cloned().unwrap_or(Value::from(1)),
+            allow_duplicates: set
+                .get("allow_duplicates")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
             random_sequence: set
                 .get("random_sequence")
                 .and_then(Value::as_str)

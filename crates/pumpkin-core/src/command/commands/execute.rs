@@ -41,7 +41,7 @@ use crate::command::argument_types::resource_key::{
 };
 use crate::command::argument_types::resource_or_id::ResourceOrIdArgumentType;
 use crate::command::argument_types::resource_or_tag::{ResourceOrTag, ResourceOrTagArgument};
-use crate::command::argument_types::score_holder::ScoreHolderArgumentType;
+use crate::command::argument_types::score_holder::{ResolvedScoreHolder, ScoreHolderArgumentType};
 use crate::command::commands::bossbar::{BossbarIdArgumentType, ERROR_UNKNOWN_BOSSBAR};
 use crate::command::commands::data::{DataAccessor, TargetKind, make_target_arg};
 use crate::command::commands::function;
@@ -839,12 +839,11 @@ fn execute_on_passengers_modifier(context: &CommandContext) -> RedirectModifierR
         .collect())
 }
 
-#[allow(clippy::too_many_lines)]
 /// Vanilla `ExecuteCommand.storeValue` (scores): every holder gets the result (or 1/0 for
 /// `success`) whenever the command reports one.
 struct StoreScore {
     world: Arc<crate::world::World>,
-    holders: Vec<String>,
+    holders: Vec<ResolvedScoreHolder>,
     objective: String,
     requests_result: bool,
 }
@@ -868,11 +867,12 @@ impl ReturnValueCallable for StoreScore {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         for holder in &self.holders {
-            scoreboard.set_score_value(
+            scoreboard.set_score(
                 self.world.as_ref(),
-                holder.clone(),
-                self.objective.clone(),
+                holder.name.as_str(),
+                self.objective.as_str(),
                 value,
+                holder.entity_name(),
             );
         }
     }
@@ -962,10 +962,7 @@ fn with_store(
 
 fn store_score_modifier(requests_result: bool) -> RedirectModifier {
     RedirectModifier::Custom(Arc::new(move |context: &CommandContext| {
-        let holders = ScoreHolderArgumentType::get_score_holders(context, "targets")?
-            .into_iter()
-            .map(|holder| holder.name)
-            .collect();
+        let holders = ScoreHolderArgumentType::get_score_holders(context, "targets")?;
         let objective = ObjectiveArgumentType::get(context, "objective")?.to_string();
         let world = context.world().clone();
         ObjectiveArgumentType::objective_or_error(

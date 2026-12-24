@@ -91,6 +91,26 @@ pub fn default_clock(dimension: &str) -> Option<&'static str> {
     }
 }
 
+/// Vanilla `clockManager().getInstance(clock).totalTicks()`: the time of `clock`, which need not
+/// be the one of `world`'s dimension.
+#[must_use]
+pub fn clock_ticks(world: &World, clock: &str) -> Option<i64> {
+    let on_clock = |world: &World| {
+        default_clock(world.dimension.minecraft_name).is_some_and(|name| name == clock)
+    };
+    if on_clock(world) {
+        return Some(world.get_time_of_day());
+    }
+    world
+        .server
+        .upgrade()?
+        .worlds
+        .load()
+        .iter()
+        .find(|world| on_clock(world))
+        .map(|world| world.get_time_of_day())
+}
+
 /// The `world_clock` registry id of the world's clock: the End has its own, the other
 /// dimensions show the overworld's.
 #[must_use]

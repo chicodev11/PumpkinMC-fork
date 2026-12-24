@@ -35,13 +35,25 @@ pub enum ScoreHolder {
 pub struct ResolvedScoreHolder {
     pub name: String,
     pub display_name: TextComponent,
+    pub is_entity: bool,
 }
 
 impl ResolvedScoreHolder {
+    /// Vanilla `ScoreHolder.getDisplayName`, which a plain name does not have.
+    #[must_use]
+    pub const fn entity_name(&self) -> Option<&TextComponent> {
+        if self.is_entity {
+            Some(&self.display_name)
+        } else {
+            None
+        }
+    }
+
     fn named(name: String) -> Self {
         Self {
             display_name: TextComponent::text(name.clone()),
             name,
+            is_entity: false,
         }
     }
 
@@ -49,6 +61,7 @@ impl ResolvedScoreHolder {
         Self {
             name: entity.get_scoreboard_name(),
             display_name: entity.get_display_name(),
+            is_entity: true,
         }
     }
 

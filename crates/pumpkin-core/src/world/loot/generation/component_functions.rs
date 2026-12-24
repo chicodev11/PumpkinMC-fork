@@ -217,7 +217,7 @@ impl Generator<'_, '_> {
             "set_contents" | "modify_contents" => {}
             "set_custom_data" => set_custom_data(stack, function),
             "copy_custom_data" => self.copy_custom_data(stack, function),
-            "set_lore" => set_lore(stack, function),
+            "set_lore" => self.set_lore(stack, function),
             "copy_name" => self.copy_name(stack, function),
             "toggle_tooltips" => toggle_tooltips(stack, function),
             "set_custom_model_data" => self.set_custom_model_data(stack, function),
@@ -475,15 +475,7 @@ impl Generator<'_, '_> {
             }
         } else {
             let entity = self.entity_target(target)?;
-            entity.write_nbt(&mut nbt);
-            if let Some(player) = entity.get_player() {
-                let selected = player.inventory().held_item();
-                if !selected.is_empty()
-                    && let Some(item) = selected.to_nbt()
-                {
-                    nbt.put("SelectedItem", NbtTag::Compound(item));
-                }
-            }
+            nbt = crate::entity::entity_tag_to_compare(entity);
         }
         Some(NbtTag::Compound(nbt))
     }
@@ -564,6 +556,24 @@ impl Generator<'_, '_> {
         if let Some(NbtTag::Compound(data)) = target {
             set_custom_data_tag(stack, data);
         }
+    }
+
+    /// Vanilla `SetLoreFunction.run`: the lore list operation, at most 256 lines.
+    fn set_lore(&self, stack: &mut ItemStack, function: &Value) {
+        let lines: Vec<TextComponent> = function
+            .get("lore")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(text)
+            .map(|line| self.resolve_text(function, line))
+            .collect();
+        let current = stack
+            .get_data_component::<LoreImpl>()
+            .map(|lore| lore.lines.clone())
+            .unwrap_or_default();
+        let lines = list_operation(function, &current, lines, 256);
+        stack.set_data_component(LoreImpl { lines });
     }
 
     /// Vanilla `SetCustomModelDataFunction.run`: each present list operation applied to the
@@ -767,23 +777,6 @@ fn set_custom_data(stack: &mut ItemStack, function: &Value) {
     let mut data = stack.custom_data_compound().cloned().unwrap_or_default();
     data.merge(&tag);
     set_custom_data_tag(stack, data);
-}
-
-/// Vanilla `SetLoreFunction.run`: the lore list operation, at most 256 lines.
-fn set_lore(stack: &mut ItemStack, function: &Value) {
-    let lines: Vec<TextComponent> = function
-        .get("lore")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter_map(text)
-        .collect();
-    let current = stack
-        .get_data_component::<LoreImpl>()
-        .map(|lore| lore.lines.clone())
-        .unwrap_or_default();
-    let lines = list_operation(function, &current, lines, 256);
-    stack.set_data_component(LoreImpl { lines });
 }
 
 /// Vanilla `ToggleTooltips.run`: `TooltipDisplay.withHidden(component, !shown)` per toggle.

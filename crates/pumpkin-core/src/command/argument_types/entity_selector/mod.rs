@@ -14,7 +14,6 @@ use pumpkin_data::Advancement;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::tag::Taggable;
 use pumpkin_nbt::compound::NbtCompound;
-use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::GameMode;
 use pumpkin_util::identifier::Identifier;
 use pumpkin_util::math::boundingbox::BoundingBox;
@@ -543,17 +542,7 @@ impl EntitySelectorPredicate {
                         .is_some_and(|player| advancements_match(player, expected))
             }
             Self::Nbt(expected_nbt, invert) => {
-                let mut actual_nbt = NbtCompound::default();
-                entity.write_nbt(&mut actual_nbt);
-                if let Some(player) = entity.get_player() {
-                    let selected = player.inventory().held_item();
-                    if !selected.is_empty()
-                        && let Some(item) = selected.to_nbt()
-                    {
-                        actual_nbt.put("SelectedItem", NbtTag::Compound(item));
-                    }
-                }
-                actual_nbt.holds_all_of(expected_nbt) ^ invert
+                crate::entity::entity_tag_to_compare(entity).holds_all_of(expected_nbt) ^ invert
             }
             Self::Predicate(predicate_id, invert) => {
                 let ent = entity.get_entity();

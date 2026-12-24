@@ -48,7 +48,7 @@ use pumpkin_data::screen::WindowType;
 use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_data::tag;
 use pumpkin_data::tag::Taggable;
-use pumpkin_protocol::codec::recipe::{DynamicRecipe, OwnedCraftingRecipe};
+use pumpkin_protocol::codec::recipe::{DynamicRecipe, OwnedCraftingRecipe, is_replaced};
 
 /// The result slot in a crafting screen.
 pub struct ResultSlot {
@@ -1103,7 +1103,7 @@ pub fn match_crafting_recipe(
     let dynamic = provider.map_or_else(Vec::new, RecipeProvider::get_dynamic_recipes);
     let passes = 1 + usize::from(substitutes.iter().any(|s| !s.items.is_empty()));
     for substitutes in [&no_substitutes, &substitutes].into_iter().take(passes) {
-        for (index, recipe) in RECIPES_CRAFTING.iter().enumerate() {
+        for (recipe, id) in RECIPES_CRAFTING.iter().zip(RECIPES_CRAFTING_IDS) {
             if let Some(result) = recipe_matches(
                 GenericRecipe::Vanilla(recipe),
                 input_height,
@@ -1113,7 +1113,8 @@ pub fn match_crafting_recipe(
                 count,
                 inventory,
                 substitutes,
-            ) {
+            ) && !is_replaced(&dynamic, id)
+            {
                 let special = match recipe {
                     CraftingRecipeTypes::CraftingDecoratedPot { .. } => true,
                     CraftingRecipeTypes::CraftingSpecial(special) => !matches!(
@@ -1122,7 +1123,7 @@ pub fn match_crafting_recipe(
                     ),
                     _ => false,
                 };
-                return gate(result, RECIPES_CRAFTING_IDS.get(index).copied(), special);
+                return gate(result, Some(id), special);
             }
         }
 

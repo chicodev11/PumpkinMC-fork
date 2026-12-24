@@ -263,7 +263,7 @@ toml = { version = "1.2", default-features = false, features = ["parse", "displa
 reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider", "json"] }
 notify = { version = "8.2.2", default-features = false, features = ["macos_fsevent"] }
 
-sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+sysinfo = { version = "0.40", default-features = false, features = ["system", "disk"] }
 xxhash-rust = { version = "0.8", default-features = false, features = ["xxh64"] }
 
 wasmtime = { version = "51.0.0", default-features = false, features = ["runtime", "component-model", "component-model-async", "async", "cache", "cranelift", "gc", "gc-drc", "threads", "std"] }
@@ -285,5 +285,6 @@ wasm-encoder = { version = "0.263", default-features = false, features = ["compo
 webpki-root-certs = { version = "1.0.11", default-features = false }
 # Install AWS-LC explicitly because dependencies can also enable the ring provider.
 rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "tls12", "logging"] }
+regex = { version = "1.13", default-features = false, features = ["std", "unicode"] }
 zip = { version = "9.5", default-features = false, features = ["deflate-flate2"] }
 

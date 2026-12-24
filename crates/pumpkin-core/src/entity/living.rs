@@ -3669,7 +3669,6 @@ impl LivingEntity {
                 killer_entity: killer,
                 direct_killer_entity: source,
                 position: Some(self.entity.pos.load()),
-                world_time: world.get_time_of_day() as u64,
                 damage_type: Some(damage_type),
                 tool,
                 is_raining: Some(is_raining),
@@ -4031,16 +4030,40 @@ impl LivingEntity {
         cause: Option<&dyn EntityBase>,
         blow: crate::entity::player::advancement::predicate::KillingBlow<'_>,
     ) {
+        if dyn_self.get_player().is_some() {
+            crate::world::score_criteria::update_scores(
+                dyn_self,
+                |criterion| criterion == "deathCount",
+                |score| score.wrapping_add(1),
+            );
+        }
         // Vanilla `awardKillScore` on the kill credit: `ENTITY_KILLED_PLAYER` for a player
         // victim, and `PLAYER_KILLED_ENTITY` for a player killer (not killing itself).
         if let Some(killer) = cause {
-            if let Some(victim_player) = dyn_self.get_player() {
-                victim_player.trigger_entity_killed_player(killer, blow);
+            let victim_player = dyn_self.get_player();
+            if let Some(victim_player) = victim_player {
+                victim_player.increment_stat(
+                    StatisticCategory::KilledBy,
+                    i32::from(killer.get_entity().entity_type.id),
+                    1,
+                );
             }
-            if let Some(killer_player) = killer.get_player()
-                && killer_player.entity_id() != self.entity.entity_id
-            {
-                killer_player.trigger_player_killed_entity(dyn_self, blow);
+            if killer.get_entity().entity_id != self.entity.entity_id {
+                if let Some(victim_player) = victim_player {
+                    victim_player.trigger_entity_killed_player(killer, blow);
+                }
+                if let Some(killer_player) = killer.get_player() {
+                    crate::world::score_criteria::on_player_kill(killer, dyn_self);
+                    killer_player.increment_custom_stat(
+                        if victim_player.is_some() {
+                            CustomStatistic::PlayerKills
+                        } else {
+                            CustomStatistic::MobKills
+                        },
+                        1,
+                    );
+                    killer_player.trigger_player_killed_entity(dyn_self, blow);
+                }
             }
         }
         if let Some(victim_player) = dyn_self.get_player() {
@@ -4055,34 +4078,13 @@ impl LivingEntity {
                 CustomStatistic::TimeSinceRest as i32,
                 0,
             );
-            if let Some(killer_entity) = cause.map(EntityBase::get_entity) {
-                victim_player.increment_stat(
-                    StatisticCategory::KilledBy,
-                    killer_entity.entity_type.id as i32,
-                    1,
-                );
-            }
-        }
-
-        if let Some(killer_player) = cause.and_then(|c| c.get_player()) {
-            killer_player.increment_stat(
+        } else if let Some(killer) = blow.attacker.and_then(EntityBase::get_player) {
+            // Vanilla `Player.killedEntity`, which a player's own death does not go through.
+            killer.increment_stat(
                 StatisticCategory::Killed,
-                self.entity.entity_type.id as i32,
+                i32::from(self.entity.entity_type.id),
                 1,
             );
-            if dyn_self.get_player().is_some() {
-                killer_player.increment_stat(
-                    StatisticCategory::Custom,
-                    CustomStatistic::PlayerKills as i32,
-                    1,
-                );
-            } else {
-                killer_player.increment_stat(
-                    StatisticCategory::Custom,
-                    CustomStatistic::MobKills as i32,
-                    1,
-                );
-            }
         }
     }
 
@@ -5468,6 +5470,7 @@ impl LivingEntity {
         }
 
         let max_h = self.get_max_health();
+        let was_alive = self.health.load() > 0.0 && !self.dead.load(Relaxed);
         let new_health = (self.health.load() - dmg_to_health).clamp(0.0, max_h);
 
         if dmg_to_health > 0.0 {
@@ -5515,11 +5518,11 @@ impl LivingEntity {
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 tracker.record_damage(
                     current_tick,
-                    self.health.load() > 0.0 && !self.dead.load(Relaxed),
+                    was_alive,
                     fall_distance,
                     fall_location,
                     damage_type,
-                    effective_amount,
+                    dmg_to_health,
                     source,
                     cause,
                 );

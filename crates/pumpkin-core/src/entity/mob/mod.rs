@@ -3021,6 +3021,9 @@ pub trait Mob: EntityBase + Send + Sync {
 
     fn mob_read_nbt(&self, _nbt: &NbtCompound) {}
 
+    /// See [`EntityBase::post_data_manipulated`].
+    fn mob_post_data_manipulated(&self) {}
+
     fn mob_remove_nbt(&self, _removed: &[Box<str>]) {}
 
     /// Drops a target the mob is not allowed to attack, such as a creative player.
@@ -3744,6 +3747,10 @@ impl<T: Mob + Send + 'static> EntityBase for T {
             neutral.read_anger_nbt(nbt);
         }
         self.mob_read_nbt(nbt);
+    }
+
+    fn post_data_manipulated(&self) {
+        self.mob_post_data_manipulated();
     }
 
     fn remove_custom_nbt(&self, removed: &[Box<str>]) {

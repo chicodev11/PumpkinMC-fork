@@ -659,30 +659,38 @@ pub fn spawn_mobs_for_chunk_generation(
 
                     // The chunk is not in the world yet: read the generation cache. Vanilla
                     // skips the shuffle below when the spot is blocked or the spawn rules fail.
-                    if !is_space_empty_in_cache(
-                        cache,
-                        &entity_type.get_spawn_bounding_box(fx, f64::from(pos.0.y), fz),
-                    ) || !check_chunk_generation_spawn_rules(
+                    let bounding_box =
+                        entity_type.get_spawn_bounding_box(fx, f64::from(pos.0.y), fz);
+                    if !is_space_empty_in_cache(cache, &bounding_box)
+                        || !check_chunk_generation_spawn_rules(
+                            entity_type,
+                            world,
+                            cache,
+                            biome,
+                            &check_pos,
+                        )
+                    {
+                        continue;
+                    }
+                    let yaw = rng.next_f32() * 360.0;
+                    if check_chunk_generation_spawn_obstruction(
                         entity_type,
                         world,
                         cache,
-                        biome,
+                        &bounding_box,
                         &check_pos,
                     ) {
-                        continue;
+                        let entity = from_type(entity_type, spawn_pos_f64, world, Uuid::new_v4());
+                        entity.get_entity().set_rotation(yaw, 0.0);
+                        group_data = finalize_spawn(
+                            &entity,
+                            world,
+                            crate::entity::mob::spawn::EntitySpawnReason::ChunkGeneration,
+                            group_data,
+                        );
+                        world.spawn_entity_non_save(entity);
+                        success = true;
                     }
-                    let entity = from_type(entity_type, spawn_pos_f64, world, Uuid::new_v4());
-                    entity
-                        .get_entity()
-                        .set_rotation(rng.next_f32() * 360.0, 0.0);
-                    group_data = finalize_spawn(
-                        &entity,
-                        world,
-                        crate::entity::mob::spawn::EntitySpawnReason::ChunkGeneration,
-                        group_data,
-                    );
-                    world.spawn_entity_non_save(entity);
-                    success = true;
                 }
 
                 x += rng.next_bounded_i32(5) - rng.next_bounded_i32(5);
@@ -710,6 +718,31 @@ fn is_space_empty_in_cache(
                 .get_block_collision_shapes_at(&pos)
                 .any(|shape| shape.at_pos(pos).intersects(bounding_box))
     })
+}
+
+/// Vanilla `Mob.checkSpawnObstruction` on a `WorldGenRegion`, for the mobs of the chunk
+/// generation.
+fn check_chunk_generation_spawn_obstruction(
+    entity_type: &'static EntityType,
+    world: &World,
+    cache: &dyn GenerationCache,
+    bounding_box: &pumpkin_util::math::boundingbox::BoundingBox,
+    pos: &BlockPos,
+) -> bool {
+    if entity_type == &EntityType::STRIDER {
+        return true;
+    }
+    let min = BlockPos::floored_v(bounding_box.min);
+    let max = bounding_box.max_block_pos();
+    if BlockPos::iterate(min, max).any(|pos| !cache.get_fluid_and_fluid_state(&pos.0).1.is_empty) {
+        return false;
+    }
+    entity_type != &EntityType::OCELOT
+        || pos.0.y >= world.sea_level && {
+            let below = pumpkin_world::world::BlockAccessor::get_block(cache, &pos.down());
+            below == &Block::GRASS_BLOCK
+                || below.has_tag(&pumpkin_data::tag::Block::MINECRAFT_LEAVES)
+        }
 }
 
 /// Spawn rules for chunk generation, read from the generation cache like vanilla does on a
@@ -1042,11 +1075,11 @@ pub fn is_right_distance_to_player_and_spawn_point(
     }
 
     // Vanilla compares with `RespawnData.dimension()`, not the overworld.
-    let level_info = world.level_info.load();
-    if level_info.spawn_dimension == world.dimension.minecraft_name {
-        let dx = f64::from(level_info.spawn_x - pos.0.x);
-        let dy = (f64::from(level_info.spawn_y) + 0.5) - f64::from(pos.0.y);
-        let dz = f64::from(level_info.spawn_z - pos.0.z);
+    if world.level_info.load().spawn_dimension == world.dimension.minecraft_name {
+        let spawn = world.get_spawn_location().0;
+        let dx = f64::from(spawn.0.x - pos.0.x);
+        let dy = (f64::from(spawn.0.y) + 0.5) - f64::from(pos.0.y);
+        let dz = f64::from(spawn.0.z - pos.0.z);
         if dx * dx + dy * dy + dz * dz < 576.0 {
             return false;
         }

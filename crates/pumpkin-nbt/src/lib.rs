@@ -30,6 +30,8 @@ pub mod nbt_compress;
 pub mod nbt_ops;
 /// Low-level NBT serialization support.
 pub mod serializer;
+/// Text (SNBT) helpers.
+pub mod snbt;
 /// The individual NBT tag types.
 pub mod tag;
 

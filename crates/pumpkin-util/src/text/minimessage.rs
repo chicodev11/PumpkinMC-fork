@@ -15,7 +15,7 @@ use super::click::ClickEvent;
 use super::color::{ARGBColor, Color, NamedColor, RGBColor, hsv_to_rgb};
 use super::hover::HoverEvent;
 use super::style::Style;
-use super::{TextComponent, TextComponentBase, TextContent};
+use super::{NbtContents, NbtSource, TextComponent, TextComponentBase, TextContent};
 
 const NAMED_COLORS: [(&str, NamedColor); 16] = [
     ("black", NamedColor::Black),
@@ -546,11 +546,12 @@ impl<'a> Parser<'a> {
                 }
                 let separator: Vec<&String> = parts.collect();
                 let separator = (!separator.is_empty()).then(|| {
-                    separator
+                    let separator = separator
                         .iter()
                         .map(|s| s.as_str())
                         .collect::<Vec<_>>()
-                        .join(":")
+                        .join(":");
+                    self.sub_parse(&separator)
                 });
                 self.flush_text();
                 let mut component = TextComponent::entity_names(selector, None::<String>).0;
@@ -560,7 +561,7 @@ impl<'a> Parser<'a> {
                             TextContent::EntityNames { selector, .. } => selector,
                             _ => Cow::Borrowed(""),
                         },
-                        separator: Some(separator.into()),
+                        separator: Some(Box::new(separator)),
                     });
                 }
                 self.push_child(component);
@@ -571,6 +572,38 @@ impl<'a> Parser<'a> {
                 };
                 self.flush_text();
                 self.push_child(TextComponent::score(name.clone(), objective.clone()).0);
+            }
+            "nbt" | "data" => {
+                let [kind, id, path, options @ ..] = rest else {
+                    return false;
+                };
+                let id = id.clone().into();
+                let source = match kind.as_str() {
+                    "entity" => NbtSource::Entity(id),
+                    "block" => NbtSource::Block(id),
+                    "storage" => NbtSource::Storage(id),
+                    _ => return false,
+                };
+                let (separator, interpret) = match options {
+                    [] => (None, false),
+                    [only] if only == "interpret" => (None, true),
+                    [separator, more @ ..] => (
+                        Some(Box::new(self.sub_parse(separator))),
+                        more.iter().any(|option| option == "interpret"),
+                    ),
+                };
+                self.flush_text();
+                self.push_child(TextComponentBase {
+                    content: Box::new(TextContent::Nbt(NbtContents {
+                        nbt: path.clone().into(),
+                        interpret,
+                        plain: false,
+                        separator,
+                        source,
+                    })),
+                    style: Box::default(),
+                    extra: Vec::new(),
+                });
             }
             "sprite" => {
                 let (atlas, sprite) = match rest.len() {
@@ -935,7 +968,9 @@ fn serialize(node: &TextComponentBase, out: &mut String) {
         } => {
             let _ = write!(out, "<selector:{}", quote(selector));
             if let Some(separator) = separator {
-                let _ = write!(out, ":{}", quote(separator));
+                let mut inner = String::new();
+                serialize(separator, &mut inner);
+                let _ = write!(out, ":{}", quote(&inner));
             }
             out.push('>');
         }
@@ -946,6 +981,19 @@ fn serialize(node: &TextComponentBase, out: &mut String) {
                 quote(&score.name),
                 quote(&score.objective)
             );
+        }
+        TextContent::Nbt(contents) => {
+            let (kind, id) = contents.source.entry();
+            let _ = write!(out, "<nbt:{kind}:{}:{}", quote(id), quote(&contents.nbt));
+            if let Some(separator) = &contents.separator {
+                let mut inner = String::new();
+                serialize(separator, &mut inner);
+                let _ = write!(out, ":{}", quote(&inner));
+            }
+            if contents.interpret {
+                out.push_str(":interpret");
+            }
+            out.push('>');
         }
         TextContent::AtlasSprite { atlas, sprite } => match atlas {
             Some(atlas) => {

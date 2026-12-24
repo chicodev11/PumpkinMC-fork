@@ -93,7 +93,12 @@ impl BlockEntity for TestBlockBlockEntity {
     where
         Self: Sized,
     {
-        let mode = nbt.get_string("mode").unwrap_or("FAIL").to_string();
+        let mode = nbt
+            .get_string("mode")
+            .and_then(TestBlockMode::from_serialized_name)
+            .unwrap_or(TestBlockMode::Fail)
+            .serialized_name()
+            .to_string();
         let message = nbt.get_string("message").unwrap_or("").to_string();
         let powered = nbt.get_bool("powered").unwrap_or(false);
 

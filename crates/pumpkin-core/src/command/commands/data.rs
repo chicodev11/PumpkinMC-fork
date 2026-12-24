@@ -20,7 +20,6 @@ use pumpkin_util::PermissionLvl;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
-use pumpkin_util::text::color::NamedColor;
 
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
 use crate::command::argument_types::coordinates::block_pos::BlockPosArgumentType;
@@ -37,6 +36,7 @@ use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
+use crate::command::snbt_component::snbt_component;
 use crate::entity::EntityBase;
 use crate::server::Server;
 use crate::world::World;
@@ -89,120 +89,6 @@ pub const ERROR_ENTITY_INVALID: CommandErrorType<0> = CommandErrorType::new(
     translation::java::COMMANDS_DATA_ENTITY_INVALID,
 );
 
-#[must_use]
-pub fn snbt_colorful_display(tag: &NbtTag, _depth: usize) -> TextComponent {
-    let folded = TextComponent::text("<...>").color_named(NamedColor::Gray);
-    match tag {
-        NbtTag::End => TextComponent::text(""),
-        NbtTag::Byte(value) => TextComponent::text(format!("{value}"))
-            .color_named(NamedColor::Gold)
-            .add_child(TextComponent::text("b").color_named(NamedColor::Red)),
-        NbtTag::Short(value) => TextComponent::text(format!("{value}"))
-            .color_named(NamedColor::Gold)
-            .add_child(TextComponent::text("s").color_named(NamedColor::Red)),
-        NbtTag::Int(value) => TextComponent::text(format!("{value}")).color_named(NamedColor::Gold),
-        NbtTag::Long(value) => TextComponent::text(format!("{value}"))
-            .color_named(NamedColor::Gold)
-            .add_child(TextComponent::text("L").color_named(NamedColor::Red)),
-        NbtTag::Float(value) => TextComponent::text(format!("{value}"))
-            .color_named(NamedColor::Gold)
-            .add_child(TextComponent::text("f").color_named(NamedColor::Red)),
-        NbtTag::Double(value) => TextComponent::text(format!("{value}"))
-            .color_named(NamedColor::Gold)
-            .add_child(TextComponent::text("d").color_named(NamedColor::Red)),
-        NbtTag::ByteArray(value) => {
-            let mut content = TextComponent::text("[")
-                .add_child(TextComponent::text("B").color_named(NamedColor::Red))
-                .add_child(TextComponent::text("; "));
-
-            for (index, byte) in value.iter().take(128).enumerate() {
-                content = content
-                    .add_child(TextComponent::text(format!("{byte}")))
-                    .add_child(TextComponent::text("b").color_named(NamedColor::Red));
-                if index < value.len() - 1 {
-                    content = content.add_child(TextComponent::text(", "));
-                }
-            }
-
-            if value.len() > 128 {
-                content = content.add_child(folded);
-            }
-
-            content.add_child(TextComponent::text("]"))
-        }
-        NbtTag::String(value) => {
-            let escaped = value.replace('"', "\\\"");
-            TextComponent::text(format!("\"{escaped}\"")).color_named(NamedColor::Green)
-        }
-        NbtTag::List(value) => {
-            let mut content = TextComponent::text("[");
-            for (index, tag) in value.iter().take(128).enumerate() {
-                content = content.add_child(snbt_colorful_display(tag, 0));
-                if index < value.len() - 1 {
-                    content = content.add_child(TextComponent::text(", "));
-                }
-            }
-            if value.len() > 128 {
-                content = content.add_child(folded);
-            }
-            content.add_child(TextComponent::text("]"))
-        }
-        NbtTag::Compound(value) => {
-            let mut content = TextComponent::text("{");
-            let mut keys: Vec<&Box<str>> = value.child_tags.keys().collect();
-            keys.sort();
-            for (index, key) in keys.into_iter().take(128).enumerate() {
-                let tag = &value.child_tags[key];
-                content = content
-                    .add_child(
-                        TextComponent::text(format!("{key}: ")).color_named(NamedColor::Aqua),
-                    )
-                    .add_child(snbt_colorful_display(tag, 0));
-                if index < value.child_tags.len() - 1 {
-                    content = content.add_child(TextComponent::text(", "));
-                }
-            }
-            if value.child_tags.len() > 128 {
-                content = content.add_child(folded);
-            }
-            content.add_child(TextComponent::text("}"))
-        }
-        NbtTag::IntArray(value) => {
-            let mut content = TextComponent::text("[")
-                .add_child(TextComponent::text("I").color_named(NamedColor::Red))
-                .add_child(TextComponent::text("; "));
-            for (index, int) in value.iter().take(128).enumerate() {
-                content = content
-                    .add_child(TextComponent::text(format!("{int}")).color_named(NamedColor::Gold));
-                if index < value.len() - 1 {
-                    content = content.add_child(TextComponent::text(", "));
-                }
-            }
-            if value.len() > 128 {
-                content = content.add_child(folded);
-            }
-            content.add_child(TextComponent::text("]"))
-        }
-        NbtTag::LongArray(value) => {
-            let mut content = TextComponent::text("[")
-                .add_child(TextComponent::text("L").color_named(NamedColor::Red))
-                .add_child(TextComponent::text("; "));
-            for (index, long) in value.iter().take(128).enumerate() {
-                content = content
-                    .add_child(TextComponent::text(format!("{long}")).color_named(NamedColor::Gold))
-                    .add_child(TextComponent::text("L").color_named(NamedColor::Red));
-                if index < value.len() - 1 {
-                    content = content.add_child(TextComponent::text(", "));
-                }
-            }
-            if value.len() > 128 {
-                content = content.add_child(folded);
-            }
-            content.add_child(TextComponent::text("]"))
-        }
-    }
-}
-
 // ---------------- DATA ACCESSOR ABSTRACTION ----------------
 
 pub trait DataAccessor: Send + Sync {
@@ -238,6 +124,7 @@ impl DataAccessor for EntityDataAccessor {
             return Err(ERROR_ENTITY_INVALID.create_without_context());
         }
         self.entity.read_nbt_non_mut(tag);
+        self.entity.post_data_manipulated();
         Ok(())
     }
 
@@ -252,9 +139,7 @@ impl DataAccessor for EntityDataAccessor {
     }
 
     fn get_data(&self) -> Result<NbtCompound, CommandSyntaxError> {
-        let mut nbt = NbtCompound::new();
-        self.entity.write_nbt(&mut nbt);
-        Ok(nbt)
+        Ok(crate::entity::entity_tag_to_compare(self.entity.as_ref()))
     }
 
     fn get_modified_success(&self) -> TextComponent {
@@ -269,10 +154,7 @@ impl DataAccessor for EntityDataAccessor {
         TextComponent::translate_cross(
             translation::java::COMMANDS_DATA_ENTITY_QUERY,
             translation::java::COMMANDS_DATA_ENTITY_QUERY,
-            [
-                self.entity.get_display_name(),
-                snbt_colorful_display(data, 0),
-            ],
+            [self.entity.get_display_name(), snbt_component(data, false)],
         )
     }
 
@@ -340,7 +222,7 @@ impl DataAccessor for BlockDataAccessor {
                 TextComponent::text(self.pos.0.x.to_string()),
                 TextComponent::text(self.pos.0.y.to_string()),
                 TextComponent::text(self.pos.0.z.to_string()),
-                snbt_colorful_display(data, 0),
+                snbt_component(data, false),
             ],
         )
     }
@@ -407,7 +289,7 @@ impl DataAccessor for StorageDataAccessor {
             translation::java::COMMANDS_DATA_STORAGE_QUERY,
             [
                 TextComponent::text(self.id.clone()),
-                snbt_colorful_display(data, 0),
+                snbt_component(data, false),
             ],
         )
     }
@@ -444,41 +326,32 @@ pub fn get_single_tag(
 fn get_as_text(tag: &NbtTag) -> Result<String, CommandSyntaxError> {
     match tag {
         NbtTag::String(s) => Ok(s.to_string()),
-        NbtTag::Byte(b) => Ok(b.to_string()),
-        NbtTag::Short(s) => Ok(s.to_string()),
-        NbtTag::Int(i) => Ok(i.to_string()),
-        NbtTag::Long(l) => Ok(l.to_string()),
-        NbtTag::Float(f) => Ok(f.to_string()),
-        NbtTag::Double(d) => Ok(d.to_string()),
-        _ => {
-            Err(ERROR_EXPECTED_VALUE
-                .create_without_context(TextComponent::text(format!("{tag:?}"))))
-        }
+        // Vanilla `PrimitiveTag.toString`: with the type's suffix.
+        NbtTag::Byte(_)
+        | NbtTag::Short(_)
+        | NbtTag::Int(_)
+        | NbtTag::Long(_)
+        | NbtTag::Float(_)
+        | NbtTag::Double(_) => Ok(tag.to_string()),
+        _ => Err(ERROR_EXPECTED_VALUE.create_without_context(TextComponent::text(tag.to_string()))),
     }
 }
 
+/// Vanilla `DataCommands.substring`: offsets count UTF-16 units, negative ones from the end.
 fn substring(input: &str, start: i32, end: Option<i32>) -> Result<String, CommandSyntaxError> {
-    let len = input.chars().count() as i32;
-    let abs_start = if start >= 0 { start } else { len + start };
-    let abs_end = match end {
-        Some(e) => {
-            if e >= 0 {
-                e
-            } else {
-                len + e
-            }
-        }
-        None => len,
-    };
-    if abs_start >= 0 && abs_end <= len && abs_start <= abs_end {
-        let chars: Vec<char> = input.chars().collect();
-        Ok(chars[(abs_start as usize)..(abs_end as usize)]
-            .iter()
-            .collect())
+    let units: Vec<u16> = input.encode_utf16().collect();
+    let length = units.len() as i32;
+    let offset = |index: i32| if index >= 0 { index } else { length + index };
+    let start = offset(start);
+    let end = end.map_or(length, offset);
+    if start >= 0 && end <= length && start <= end {
+        Ok(String::from_utf16_lossy(
+            &units[start as usize..end as usize],
+        ))
     } else {
         Err(ERROR_INVALID_SUBSTRING.create_without_context(
             TextComponent::text(start.to_string()),
-            TextComponent::text(end.unwrap_or(len).to_string()),
+            TextComponent::text(end.to_string()),
         ))
     }
 }
@@ -739,7 +612,7 @@ fn execute_modify(
                     }
                 } else {
                     return Err(ERROR_EXPECTED_OBJECT
-                        .create_without_context(TextComponent::text(format!("{tag:?}"))));
+                        .create_without_context(TextComponent::text(tag.to_string())));
                 }
             }
 

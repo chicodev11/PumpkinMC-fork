@@ -315,21 +315,17 @@ impl FallLocation {
         }
     }
 
+    /// Vanilla `FellFromLocation.getCurrentFellFromLocation`: what the entity last climbed, the
+    /// water it is in, or nothing.
     pub fn get_current_fall_location(
         living: &crate::entity::living::LivingEntity,
         world: &World,
-    ) -> Self {
+    ) -> Option<Self> {
         let Some(pos) = living.climbing_pos.load() else {
-            return if living.entity.is_in_water() {
-                Self::Water
-            } else {
-                Self::Generic
-            };
+            return living.entity.is_in_water().then_some(Self::Water);
         };
         let block = world.get_block(&pos);
-        if block == &pumpkin_data::Block::LADDER
-            || block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_TRAPDOORS)
-        {
+        Some(if block == &pumpkin_data::Block::LADDER {
             Self::Ladder
         } else if block == &pumpkin_data::Block::VINE {
             Self::Vines
@@ -345,7 +341,7 @@ impl FallLocation {
             Self::Scaffolding
         } else {
             Self::OtherClimbable
-        }
+        })
     }
 }
 
@@ -355,13 +351,11 @@ pub struct CombatEntry {
     pub damage: f32,
     pub fall_location: Option<FallLocation>,
     pub fall_distance: f32,
-    pub timestamp: i64,
-    pub source_id: Option<i32>,
-    pub attacker_id: Option<i32>,
+    /// Whether the attacker caused the damage (vanilla `getEntity`), not only dealt it.
+    pub has_cause: bool,
+    /// The name of the cause, else of the direct source.
     pub attacker_name: Option<pumpkin_util::text::TextComponent>,
     pub attacker_item_name: Option<pumpkin_util::text::TextComponent>,
-    pub attacker_is_living: bool,
-    pub attacker_is_player: bool,
 }
 
 #[derive(Default)]
@@ -386,7 +380,7 @@ impl CombatTracker {
         current_tick: i64,
         is_alive: bool,
         fall_distance: f32,
-        fall_location: FallLocation,
+        fall_location: Option<FallLocation>,
         damage_type: pumpkin_data::damage::DamageType,
         damage: f32,
         source: Option<&dyn EntityBase>,
@@ -395,12 +389,7 @@ impl CombatTracker {
         self.recheck_status(current_tick, is_alive);
 
         let attacker = cause.or(source);
-        let attacker_id = attacker.map(|e| e.get_entity().entity_id);
         let attacker_name = attacker.map(super::EntityBase::get_display_name);
-        let attacker_is_living = attacker.is_some_and(|e| e.get_living_entity().is_some());
-        let attacker_is_player = attacker.is_some_and(|e| {
-            e.get_entity().entity_type == &pumpkin_data::entity::EntityType::PLAYER
-        });
 
         // Check for custom named item in attacker's main hand
         let attacker_item_name = attacker.and_then(|e| {
@@ -431,22 +420,21 @@ impl CombatTracker {
         let entry = CombatEntry {
             damage_type,
             damage,
-            fall_location: Some(fall_location),
+            fall_location,
             fall_distance,
-            timestamp: current_tick,
-            source_id: source.map(|e| e.get_entity().entity_id),
-            attacker_id,
+            has_cause: cause.is_some(),
             attacker_name,
             attacker_item_name,
-            attacker_is_living,
-            attacker_is_player,
         };
 
         self.entries.push(entry);
         self.last_damage_time = current_tick;
         self.taking_damage = true;
 
-        if !self.in_combat && is_alive && attacker_is_living {
+        if !self.in_combat
+            && is_alive
+            && cause.is_some_and(|cause| cause.get_living_entity().is_some())
+        {
             self.in_combat = true;
             self.combat_start_time = current_tick;
             self.combat_end_time = self.combat_start_time;
@@ -482,38 +470,6 @@ impl CombatTracker {
     }
 
     #[must_use]
-    pub fn has_player_attacker(&self) -> bool {
-        self.entries.iter().any(|e| e.attacker_is_player)
-    }
-
-    #[must_use]
-    pub fn get_killer_entry(&self) -> Option<&CombatEntry> {
-        let mut best_living: Option<&CombatEntry> = None;
-        let mut best_player: Option<&CombatEntry> = None;
-        let mut max_living_dmg = 0.0f32;
-        let mut max_player_dmg = 0.0f32;
-
-        for entry in &self.entries {
-            if entry.attacker_is_player && (best_player.is_none() || entry.damage > max_player_dmg)
-            {
-                max_player_dmg = entry.damage;
-                best_player = Some(entry);
-            }
-            if entry.attacker_is_living && (best_living.is_none() || entry.damage > max_living_dmg)
-            {
-                max_living_dmg = entry.damage;
-                best_living = Some(entry);
-            }
-        }
-
-        if best_player.is_some() && max_player_dmg >= max_living_dmg / 3.0 {
-            best_player
-        } else {
-            best_living
-        }
-    }
-
-    #[must_use]
     pub fn get_death_message(
         &self,
         victim_name: pumpkin_util::text::TextComponent,
@@ -532,17 +488,9 @@ impl CombatTracker {
         let knock_off_entry = self.get_most_significant_fall();
 
         match killing_damage_type.death_message_type {
-            pumpkin_data::damage::DeathMessageType::FallVariants => {
-                if let Some(knock_off) = knock_off_entry {
-                    Self::get_fall_message(victim_name, knock_off, killing_blow)
-                } else {
-                    let loc = killing_blow.fall_location.unwrap_or(FallLocation::Generic);
-                    pumpkin_util::text::TextComponent::translate_cross(
-                        loc.language_key(),
-                        loc.language_key(),
-                        [victim_name],
-                    )
-                }
+            pumpkin_data::damage::DeathMessageType::FallVariants if knock_off_entry.is_some() => {
+                let knock_off = knock_off_entry.unwrap_or(killing_blow);
+                Self::get_fall_message(victim_name, knock_off, killing_blow)
             }
             pumpkin_data::damage::DeathMessageType::IntentionalGameDesign => {
                 let death_msg = format!("death.attack.{}", killing_damage_type.message_id);
@@ -566,9 +514,7 @@ impl CombatTracker {
                     [victim_name, link],
                 )
             }
-            pumpkin_data::damage::DeathMessageType::Default => {
-                self.get_default_death_message(victim_name, killing_blow, kill_credit_name)
-            }
+            _ => Self::get_default_death_message(victim_name, killing_blow, kill_credit_name),
         }
     }
 
@@ -629,16 +575,22 @@ impl CombatTracker {
             && !knock_off_type
                 .has_tag(&pumpkin_data::tag::DamageType::MINECRAFT_ALWAYS_MOST_SIGNIFICANT_FALL)
         {
-            let killer_name = killing_blow.attacker_name.as_ref();
-            let attacker_name = knock_off_entry.attacker_name.as_ref();
+            let caused_by = |entry: &CombatEntry| {
+                entry
+                    .has_cause
+                    .then(|| entry.attacker_name.clone())
+                    .flatten()
+            };
+            let killer_name = caused_by(killing_blow);
+            let attacker_name = caused_by(knock_off_entry);
             let attacker_item = knock_off_entry.attacker_item_name.clone();
 
             if let Some(attacker_name) = attacker_name
-                && (killer_name.is_none() || killer_name != Some(attacker_name))
+                && killer_name.as_ref() != Some(&attacker_name)
             {
                 Self::get_message_for_assisted_fall(
                     victim_name,
-                    attacker_name.clone(),
+                    attacker_name,
                     attacker_item,
                     "death.fell.assist.item",
                     "death.fell.assist",
@@ -646,7 +598,7 @@ impl CombatTracker {
             } else if let Some(killer_name) = killer_name {
                 Self::get_message_for_assisted_fall(
                     victim_name,
-                    killer_name.clone(),
+                    killer_name,
                     killing_blow.attacker_item_name.clone(),
                     "death.fell.finish.item",
                     "death.fell.finish",
@@ -693,7 +645,6 @@ impl CombatTracker {
     }
 
     fn get_default_death_message(
-        &self,
         victim_name: pumpkin_util::text::TextComponent,
         killing_blow: &CombatEntry,
         kill_credit_name: Option<pumpkin_util::text::TextComponent>,
@@ -715,10 +666,7 @@ impl CombatTracker {
                     [victim_name, attacker_name.clone()],
                 )
             }
-        } else if let Some(killer_name) = kill_credit_name.or_else(|| {
-            self.get_killer_entry()
-                .and_then(|k| k.attacker_name.clone())
-        }) {
+        } else if let Some(killer_name) = kill_credit_name {
             pumpkin_util::text::TextComponent::translate_cross(
                 format!("death.attack.{msg_id}.player"),
                 format!("death.attack.{msg_id}.player"),
@@ -748,6 +696,40 @@ mod tests {
     }
 
     use super::*;
+    use pumpkin_data::damage::DamageType;
+    use pumpkin_util::text::{TextComponent, TextContent};
+
+    fn death_message(tracker: &CombatTracker) -> String {
+        let text = tracker.get_death_message(TextComponent::text("Alex"), None);
+        match &*text.0.content {
+            TextContent::Translate { translate, .. } => translate.to_string(),
+            other => panic!("not a translation: {other:?}"),
+        }
+    }
+
+    /// Vanilla `getMostSignificantFall`: only a fall of more than five blocks, or a hard hit on
+    /// something climbable, gives another message than the plain fall.
+    #[test]
+    fn fall_deaths_name_what_was_fallen_from() {
+        let mut short = CombatTracker::new();
+        short.record_damage(0, true, 4.0, None, DamageType::FALL, 1.0, None, None);
+        assert_eq!(death_message(&short), "death.attack.fall");
+
+        let mut high = CombatTracker::new();
+        high.record_damage(0, true, 9.0, None, DamageType::FALL, 6.0, None, None);
+        assert_eq!(death_message(&high), "death.fell.accident.generic");
+
+        let mut ladder = CombatTracker::new();
+        let location = Some(FallLocation::Ladder);
+        ladder.record_damage(0, true, 9.0, location, DamageType::FALL, 6.0, None, None);
+        assert_eq!(death_message(&ladder), "death.fell.accident.ladder");
+
+        // Knocked off by something without a name of its own.
+        let mut knocked = CombatTracker::new();
+        knocked.record_damage(0, true, 0.0, None, DamageType::GENERIC, 1.0, None, None);
+        knocked.record_damage(5, true, 9.0, None, DamageType::FALL, 6.0, None, None);
+        assert_eq!(death_message(&knocked), "death.fell.killer");
+    }
 
     #[test]
     fn zero_resistance_keeps_full_strength() {

@@ -244,18 +244,16 @@ pub(super) fn generate(
     generator.table(table, &[], &mut stacks);
     let mut result = Vec::new();
     for stack in stacks {
-        let max_count = i32::from(ItemStack::new(1, stack.item).get_max_stack_size());
+        // Vanilla `createStackSplitter` asks the finished stack, whose `max_stack_size` a
+        // function may have changed.
+        let mut whole = ItemStack::new(1, stack.item);
+        whole.patch = stack.patch;
+        let max_count = i32::from(whole.get_max_stack_size()).max(1);
         let mut count = stack.count;
         while count > 0 {
             let split = count.min(max_count);
-            let mut item_stack = ItemStack::new(split as u8, stack.item);
-            item_stack.patch = stack
-                .patch
-                .iter()
-                .map(|(component, value)| {
-                    (*component, value.as_ref().map(|value| value.clone_dyn()))
-                })
-                .collect();
+            let mut item_stack = whole.clone();
+            item_stack.set_count(split as u8);
             result.push(item_stack);
             count -= split;
         }

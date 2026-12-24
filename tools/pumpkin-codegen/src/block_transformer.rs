@@ -12,7 +12,7 @@ struct TransformerEntryJson {
     block_state_provider: BlockStateProviderWrapperJson,
     #[serde(default)]
     disallowed_faces: Vec<String>,
-    #[serde(default = "default_item_damage")]
+    #[serde(default)]
     item_damage_per_use: u16,
     #[serde(default)]
     sound: Option<String>,
@@ -26,10 +26,8 @@ struct TransformerEntryJson {
     transform_type: Option<String>,
     #[serde(default = "default_true")]
     update_from_neighbors: bool,
-}
-
-const fn default_item_damage() -> u16 {
-    1
+    #[serde(default = "default_true")]
+    consume_on_use: bool,
 }
 
 const fn default_true() -> bool {
@@ -347,6 +345,7 @@ pub fn build() -> TokenStream {
             );
 
             let update_neighbors = entry.update_from_neighbors;
+            let consume_on_use = entry.consume_on_use;
 
             let rule_tokens: Vec<_> = entry
                 .block_state_provider
@@ -379,6 +378,7 @@ pub fn build() -> TokenStream {
                     drop_strategy: #drop_strategy_tok,
                     transform_type: #transform_type_tok,
                     update_from_neighbors: #update_neighbors,
+                    consume_on_use: #consume_on_use,
                 }
             });
         }
@@ -468,6 +468,7 @@ pub fn build() -> TokenStream {
             pub drop_strategy: Option<DropStrategy>,
             pub transform_type: Option<TransformType>,
             pub update_from_neighbors: bool,
+            pub consume_on_use: bool,
         }
 
         #[derive(Debug, Clone, Copy)]

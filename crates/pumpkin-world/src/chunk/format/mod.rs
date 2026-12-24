@@ -370,8 +370,26 @@ fn write_post_processing(
         .collect()
 }
 
-/// The post-processing block of a pump chunk: section count, then per section the packed
-/// positions; every length bounded before it is read.
+/// Vanilla `BlockEntity.getPosFromTag`: where a saved block entity of the chunk belongs. One
+/// saved with a position in another chunk (the chunk was copied) keeps its place in the chunk.
+fn locate_block_entity(chunk: Vector2<i32>, mut nbt: NbtCompound) -> (BlockPos, NbtCompound) {
+    let coordinate = |key| nbt.get_int(key).unwrap_or(0);
+    let mut pos = BlockPos::new(coordinate("x"), coordinate("y"), coordinate("z"));
+    if pos.chunk_position() != chunk {
+        tracing::warn!(
+            "Block entity {:?} at {pos:?} found in a wrong chunk, expected position from chunk {chunk:?}",
+            nbt.get_string("id")
+        );
+        let relative = pos.chunk_relative_position();
+        pos.0.x = chunk.x * 16 + relative.x;
+        pos.0.z = chunk.y * 16 + relative.z;
+    }
+    nbt.put_int("x", pos.0.x);
+    nbt.put_int("y", pos.0.y);
+    nbt.put_int("z", pos.0.z);
+    (pos, nbt)
+}
+
 /// Vanilla's `entities` of a proto chunk: the entity compounds waiting for the spawn stage.
 fn read_pending_entities(root_tag: &NbtCompound) -> Vec<NbtCompound> {
     root_tag
@@ -428,6 +446,8 @@ fn read_pump_pending_entities(buf: &mut &[u8]) -> Result<Vec<NbtCompound>, Chunk
     Ok(entities)
 }
 
+/// The post-processing block of a pump chunk: section count, then per section the packed
+/// positions; every length bounded before it is read.
 fn read_pump_post_processing(
     buf: &mut &[u8],
     max_sections: usize,
@@ -754,12 +774,9 @@ impl ChunkData {
         let mut block_entities = FxHashMap::default();
         if let Some(list) = root_tag.get_list("block_entities") {
             for tag in list {
-                if let pumpkin_nbt::tag::NbtTag::Compound(nbt) = tag
-                    && let Some(x) = nbt.get_int("x")
-                    && let Some(y) = nbt.get_int("y")
-                    && let Some(z) = nbt.get_int("z")
-                {
-                    block_entities.insert(BlockPos::new(x, y, z), nbt.clone());
+                if let pumpkin_nbt::tag::NbtTag::Compound(nbt) = tag {
+                    let (pos, nbt) = locate_block_entity(position, nbt.clone());
+                    block_entities.insert(pos, nbt);
                 }
             }
         }
@@ -1654,12 +1671,8 @@ impl ChunkData {
                 .map_err(|e| ChunkParsingError::ErrorDeserializingChunk(e.to_string()))?
                 .root_tag;
             buf.advance(len);
-            if let Some(x) = nbt.get_int("x")
-                && let Some(y) = nbt.get_int("y")
-                && let Some(z) = nbt.get_int("z")
-            {
-                block_entities.insert(BlockPos::new(x, y, z), nbt);
-            }
+            let (pos, nbt) = locate_block_entity(position, nbt);
+            block_entities.insert(pos, nbt);
         }
 
         let custom_data = if (flags & (1 << 4)) != 0 {
@@ -2057,6 +2070,26 @@ mod tests {
     use pumpkin_data::Block;
     use pumpkin_nbt::compound::NbtCompound;
     use pumpkin_nbt::tag::NbtTag;
+
+    /// Vanilla `BlockEntity.getPosFromTag`: a block entity of a copied chunk stays at its place
+    /// within the chunk, and missing coordinates read as zero.
+    #[test]
+    fn block_entities_from_another_chunk_are_relocated() {
+        let mut nbt = NbtCompound::new();
+        nbt.put_int("x", -30);
+        nbt.put_int("y", 70);
+        nbt.put_int("z", 5);
+        let (pos, moved) = locate_block_entity(Vector2::new(3, -1), nbt.clone());
+        assert_eq!(pos, BlockPos::new(50, 70, -11));
+        assert_eq!(
+            (moved.get_int("x"), moved.get_int("z")),
+            (Some(50), Some(-11))
+        );
+        let (pos, _) = locate_block_entity(Vector2::new(-2, 0), nbt);
+        assert_eq!(pos, BlockPos::new(-30, 70, 5));
+        let (pos, _) = locate_block_entity(Vector2::new(1, 1), NbtCompound::new());
+        assert_eq!(pos, BlockPos::new(16, 0, 16));
+    }
 
     fn test_section(y: i32, block: &str, with_biomes: bool) -> NbtCompound {
         let mut block_states = NbtCompound::new();

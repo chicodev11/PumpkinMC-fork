@@ -18,13 +18,13 @@ use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::recipes::{
     RECIPES_SMITHING_TRANSFORM, RECIPES_SMITHING_TRANSFORM_IDS, RECIPES_SMITHING_TRIM,
-    RECIPES_SMITHING_TRIM_IDS,
+    RECIPES_SMITHING_TRIM_IDS, SmithingTransformRecipe, SmithingTrimRecipe,
 };
 use pumpkin_data::screen::WindowType;
 use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_data::world::WorldEvent;
 use pumpkin_nbt::tag::NbtTag;
-use pumpkin_protocol::codec::recipe::DynamicRecipe;
+use pumpkin_protocol::codec::recipe::{DynamicRecipe, is_replaced};
 use pumpkin_protocol::java::server::play::SlotActionType;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -34,26 +34,41 @@ pub enum SmithingInputSlotKind {
     Addition,
 }
 
+/// The vanilla transform recipes no dynamic one replaces, with their ids.
+fn kept_transforms(
+    dynamic: &[DynamicRecipe],
+) -> impl Iterator<Item = (&'static SmithingTransformRecipe, &'static str)> {
+    RECIPES_SMITHING_TRANSFORM
+        .iter()
+        .zip(RECIPES_SMITHING_TRANSFORM_IDS.iter().copied())
+        .filter(|(_, id)| !is_replaced(dynamic, id))
+}
+
+/// The vanilla trim recipes no dynamic one replaces, with their ids.
+fn kept_trims(
+    dynamic: &[DynamicRecipe],
+) -> impl Iterator<Item = (&'static SmithingTrimRecipe, &'static str)> {
+    RECIPES_SMITHING_TRIM
+        .iter()
+        .zip(RECIPES_SMITHING_TRIM_IDS.iter().copied())
+        .filter(|(_, id)| !is_replaced(dynamic, id))
+}
+
 #[must_use]
 pub fn is_smithing_template_item(stack: &ItemStack, provider: Option<&dyn RecipeProvider>) -> bool {
     let substitutes = pumpkin_data::custom_item::recipe_substitutes(stack);
     let item = stack.item;
-    RECIPES_SMITHING_TRANSFORM
-        .iter()
-        .any(|r| r.template.match_item_or(item, &substitutes))
-        || RECIPES_SMITHING_TRIM
-            .iter()
-            .any(|r| r.template.match_item_or(item, &substitutes))
-        || provider.is_some_and(|p| {
-            p.get_dynamic_recipes().iter().any(|d| match d {
-                DynamicRecipe::SmithingTransform(r) => {
-                    r.template.match_item(item) || r.template.match_stack_or(stack, &substitutes)
-                }
-                DynamicRecipe::SmithingTrim(r) => {
-                    r.template.match_item(item) || r.template.match_stack_or(stack, &substitutes)
-                }
-                _ => false,
-            })
+    let dynamic = provider.map_or_else(Vec::new, RecipeProvider::get_dynamic_recipes);
+    kept_transforms(&dynamic).any(|(r, _)| r.template.match_item_or(item, &substitutes))
+        || kept_trims(&dynamic).any(|(r, _)| r.template.match_item_or(item, &substitutes))
+        || dynamic.iter().any(|d| match d {
+            DynamicRecipe::SmithingTransform(r) => {
+                r.template.match_item(item) || r.template.match_stack_or(stack, &substitutes)
+            }
+            DynamicRecipe::SmithingTrim(r) => {
+                r.template.match_item(item) || r.template.match_stack_or(stack, &substitutes)
+            }
+            _ => false,
         })
 }
 
@@ -61,22 +76,17 @@ pub fn is_smithing_template_item(stack: &ItemStack, provider: Option<&dyn Recipe
 pub fn is_smithing_base_item(stack: &ItemStack, provider: Option<&dyn RecipeProvider>) -> bool {
     let substitutes = pumpkin_data::custom_item::recipe_substitutes(stack);
     let item = stack.item;
-    RECIPES_SMITHING_TRANSFORM
-        .iter()
-        .any(|r| r.base.match_item_or(item, &substitutes))
-        || RECIPES_SMITHING_TRIM
-            .iter()
-            .any(|r| r.base.match_item_or(item, &substitutes))
-        || provider.is_some_and(|p| {
-            p.get_dynamic_recipes().iter().any(|d| match d {
-                DynamicRecipe::SmithingTransform(r) => {
-                    r.base.match_item(item) || r.base.match_stack_or(stack, &substitutes)
-                }
-                DynamicRecipe::SmithingTrim(r) => {
-                    r.base.match_item(item) || r.base.match_stack_or(stack, &substitutes)
-                }
-                _ => false,
-            })
+    let dynamic = provider.map_or_else(Vec::new, RecipeProvider::get_dynamic_recipes);
+    kept_transforms(&dynamic).any(|(r, _)| r.base.match_item_or(item, &substitutes))
+        || kept_trims(&dynamic).any(|(r, _)| r.base.match_item_or(item, &substitutes))
+        || dynamic.iter().any(|d| match d {
+            DynamicRecipe::SmithingTransform(r) => {
+                r.base.match_item(item) || r.base.match_stack_or(stack, &substitutes)
+            }
+            DynamicRecipe::SmithingTrim(r) => {
+                r.base.match_item(item) || r.base.match_stack_or(stack, &substitutes)
+            }
+            _ => false,
         })
 }
 
@@ -84,22 +94,17 @@ pub fn is_smithing_base_item(stack: &ItemStack, provider: Option<&dyn RecipeProv
 pub fn is_smithing_addition_item(stack: &ItemStack, provider: Option<&dyn RecipeProvider>) -> bool {
     let substitutes = pumpkin_data::custom_item::recipe_substitutes(stack);
     let item = stack.item;
-    RECIPES_SMITHING_TRANSFORM
-        .iter()
-        .any(|r| r.addition.match_item_or(item, &substitutes))
-        || RECIPES_SMITHING_TRIM
-            .iter()
-            .any(|r| r.addition.match_item_or(item, &substitutes))
-        || provider.is_some_and(|p| {
-            p.get_dynamic_recipes().iter().any(|d| match d {
-                DynamicRecipe::SmithingTransform(r) => {
-                    r.addition.match_item(item) || r.addition.match_stack_or(stack, &substitutes)
-                }
-                DynamicRecipe::SmithingTrim(r) => {
-                    r.addition.match_item(item) || r.addition.match_stack_or(stack, &substitutes)
-                }
-                _ => false,
-            })
+    let dynamic = provider.map_or_else(Vec::new, RecipeProvider::get_dynamic_recipes);
+    kept_transforms(&dynamic).any(|(r, _)| r.addition.match_item_or(item, &substitutes))
+        || kept_trims(&dynamic).any(|(r, _)| r.addition.match_item_or(item, &substitutes))
+        || dynamic.iter().any(|d| match d {
+            DynamicRecipe::SmithingTransform(r) => {
+                r.addition.match_item(item) || r.addition.match_stack_or(stack, &substitutes)
+            }
+            DynamicRecipe::SmithingTrim(r) => {
+                r.addition.match_item(item) || r.addition.match_stack_or(stack, &substitutes)
+            }
+            _ => false,
         })
 }
 
@@ -187,19 +192,6 @@ pub struct SmithingTableScreenHandler {
     pub recipe_used: Arc<std::sync::Mutex<Option<String>>>,
 }
 
-/// The vanilla id of a generated smithing recipe, found by its place in the list.
-fn vanilla_recipe_id<T>(
-    recipes: &'static [T],
-    ids: &'static [&'static str],
-    recipe: &T,
-) -> Option<String> {
-    recipes
-        .iter()
-        .position(|candidate| std::ptr::eq(candidate, recipe))
-        .and_then(|index| ids.get(index))
-        .map(|id| (*id).to_string())
-}
-
 impl SmithingTableScreenHandler {
     pub fn new(
         sync_id: u8,
@@ -263,7 +255,11 @@ impl SmithingTableScreenHandler {
         addition: &ItemStack,
         substitutes: &[RecipeSubstitutes; 3],
     ) -> Option<ItemStack> {
-        if let Some(recipe) = RECIPES_SMITHING_TRANSFORM.iter().find(|recipe| {
+        let dynamic = self
+            .recipe_provider
+            .as_ref()
+            .map_or_else(Vec::new, |provider| provider.get_dynamic_recipes());
+        let vanilla = kept_transforms(&dynamic).find(|(recipe, _)| {
             recipe
                 .template
                 .match_item_or(template.item, &substitutes[0])
@@ -271,12 +267,9 @@ impl SmithingTableScreenHandler {
                 && recipe
                     .addition
                     .match_item_or(addition.item, &substitutes[2])
-        }) {
-            self.set_recipe_used(vanilla_recipe_id(
-                RECIPES_SMITHING_TRANSFORM,
-                RECIPES_SMITHING_TRANSFORM_IDS,
-                recipe,
-            ));
+        });
+        if let Some((recipe, id)) = vanilla {
+            self.set_recipe_used(Some(id.to_string()));
             let res_key = recipe
                 .result
                 .id
@@ -296,32 +289,30 @@ impl SmithingTableScreenHandler {
             }
         }
 
-        if let Some(provider) = &self.recipe_provider {
-            for dynamic in provider.get_dynamic_recipes() {
-                if let DynamicRecipe::SmithingTransform(recipe) = dynamic
-                    && recipe.template.match_stack_or(template, &substitutes[0])
-                    && recipe.base.match_stack_or(base, &substitutes[1])
-                    && recipe.addition.match_stack_or(addition, &substitutes[2])
-                {
-                    self.set_recipe_used(Some(recipe.recipe_id.clone()));
-                    // A plugin result with components: vanilla `SmithingTransformRecipe`
-                    // copies the base's components onto the result, then applies its own.
-                    if let Some(stack) = &recipe.result.stack {
-                        let mut result = base.transmute_copy(stack.0.item, stack.0.item_count);
-                        for (component, value) in &stack.0.patch {
-                            result.patch.retain(|(existing, _)| existing != component);
-                            result.patch.push((*component, value.clone()));
-                        }
-                        return Some(result);
+        for dynamic in &dynamic {
+            if let DynamicRecipe::SmithingTransform(recipe) = dynamic
+                && recipe.template.match_stack_or(template, &substitutes[0])
+                && recipe.base.match_stack_or(base, &substitutes[1])
+                && recipe.addition.match_stack_or(addition, &substitutes[2])
+            {
+                self.set_recipe_used(Some(recipe.recipe_id.clone()));
+                // A plugin result with components: vanilla `SmithingTransformRecipe`
+                // copies the base's components onto the result, then applies its own.
+                if let Some(stack) = &recipe.result.stack {
+                    let mut result = base.transmute_copy(stack.0.item, stack.0.item_count);
+                    for (component, value) in &stack.0.patch {
+                        result.patch.retain(|(existing, _)| existing != component);
+                        result.patch.push((*component, value.clone()));
                     }
-                    let res_key = recipe
-                        .result
-                        .item_id
-                        .strip_prefix("minecraft:")
-                        .unwrap_or(&recipe.result.item_id);
-                    if let Some(target_item) = Item::from_registry_key(res_key) {
-                        return Some(base.transmute_copy(target_item, recipe.result.count));
-                    }
+                    return Some(result);
+                }
+                let res_key = recipe
+                    .result
+                    .item_id
+                    .strip_prefix("minecraft:")
+                    .unwrap_or(&recipe.result.item_id);
+                if let Some(target_item) = Item::from_registry_key(res_key) {
+                    return Some(base.transmute_copy(target_item, recipe.result.count));
                 }
             }
         }
@@ -335,7 +326,11 @@ impl SmithingTableScreenHandler {
         addition: &ItemStack,
         substitutes: &[RecipeSubstitutes; 3],
     ) -> Option<String> {
-        if let Some(recipe) = RECIPES_SMITHING_TRIM.iter().find(|recipe| {
+        let dynamic = self
+            .recipe_provider
+            .as_ref()
+            .map_or_else(Vec::new, |provider| provider.get_dynamic_recipes());
+        let vanilla = kept_trims(&dynamic).find(|(recipe, _)| {
             recipe
                 .template
                 .match_item_or(template.item, &substitutes[0])
@@ -343,16 +338,12 @@ impl SmithingTableScreenHandler {
                 && recipe
                     .addition
                     .match_item_or(addition.item, &substitutes[2])
-        }) {
-            self.set_recipe_used(vanilla_recipe_id(
-                RECIPES_SMITHING_TRIM,
-                RECIPES_SMITHING_TRIM_IDS,
-                recipe,
-            ));
+        });
+        if let Some((recipe, id)) = vanilla {
+            self.set_recipe_used(Some(id.to_string()));
             return Some(recipe.pattern.to_string());
         }
-        let provider = self.recipe_provider.as_ref()?;
-        provider.get_dynamic_recipes().iter().find_map(|d| {
+        dynamic.iter().find_map(|d| {
             if let DynamicRecipe::SmithingTrim(recipe) = d
                 // Clients cannot be sent a trim whose pattern they do not know.
                 && pumpkin_data::dynamic_registry::raw_id("trim_pattern", &recipe.pattern).is_some()

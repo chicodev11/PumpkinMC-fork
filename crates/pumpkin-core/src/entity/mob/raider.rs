@@ -148,9 +148,9 @@ pub fn create_ominous_banner() -> ItemStack {
         hidden_components: Cow::Borrowed(&[DataComponent::BannerPatterns]),
         ..TooltipDisplayImpl::DEFAULT
     });
-    stack.set_data_component(ItemNameImpl {
-        name: Cow::Borrowed(pumpkin_data::translation::java::BLOCK_MINECRAFT_OMINOUS_BANNER),
-    });
+    stack.set_data_component(ItemNameImpl::translatable(
+        pumpkin_data::translation::java::BLOCK_MINECRAFT_OMINOUS_BANNER,
+    ));
     stack.set_data_component(RarityImpl {
         rarity: Rarity::Uncommon,
     });

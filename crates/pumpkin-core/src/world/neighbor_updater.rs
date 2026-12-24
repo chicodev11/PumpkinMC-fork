@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicI32, Ordering};
 
 use pumpkin_data::{Block, BlockDirection, BlockId, BlockStateId};
 use pumpkin_util::math::position::BlockPos;
@@ -8,8 +9,17 @@ use tracing::error;
 
 use super::World;
 
-/// Default limit for Vanilla for updating neighbors
-const MAX_CHAINED_UPDATES: usize = 1_000_000;
+/// Vanilla `max-chained-neighbor-updates`; a negative number means no limit.
+static MAX_CHAINED_UPDATES: AtomicI32 = AtomicI32::new(1_000_000);
+
+/// Sets how many updates one chain may have, from the server config.
+pub fn set_max_chained_updates(limit: i32) {
+    MAX_CHAINED_UPDATES.store(limit, Ordering::Relaxed);
+}
+
+fn max_chained_updates() -> usize {
+    usize::try_from(MAX_CHAINED_UPDATES.load(Ordering::Relaxed)).unwrap_or(usize::MAX)
+}
 
 #[derive(Clone, Copy)]
 enum UpdateKind {
@@ -60,25 +70,26 @@ impl<W: Clone> UpdateStack<W> {
         }
     }
 
-    fn stage(&mut self, world: &W, kinds: impl Iterator<Item = UpdateKind>) {
-        for kind in kinds {
-            if self.submitted >= self.limit {
-                if !self.gave_up {
-                    self.gave_up = true;
-                    error!(
-                        "block updates chained beyond {}, updates starting at {} have been skipped",
-                        self.limit,
-                        kind.position()
-                    );
-                }
-                return;
+    /// Adds one update. The updates of all sides of a block count as one, like vanilla's
+    /// `MultiNeighborUpdate`.
+    fn stage(&mut self, world: &W, mut kinds: impl Iterator<Item = UpdateKind>) {
+        if self.submitted >= self.limit {
+            if !self.gave_up
+                && let Some(kind) = kinds.next()
+            {
+                self.gave_up = true;
+                error!(
+                    "Too many chained neighbor updates. Skipping the rest. First skipped position: {}",
+                    kind.position()
+                );
             }
-            self.submitted += 1;
-            self.staged.push(QueuedUpdate {
-                world: world.clone(),
-                kind,
-            });
+            return;
         }
+        self.submitted += 1;
+        self.staged.extend(kinds.map(|kind| QueuedUpdate {
+            world: world.clone(),
+            kind,
+        }));
     }
 
     fn promote_staged(&mut self) {
@@ -170,7 +181,7 @@ fn submit(world: &Arc<World>, updates: impl Iterator<Item = UpdateKind>) {
         return;
     }
 
-    let mut stack = UpdateStack::new(MAX_CHAINED_UPDATES);
+    let mut stack = UpdateStack::new(max_chained_updates());
     stack.stage(world, updates);
     stack.promote_staged();
 
@@ -239,8 +250,8 @@ fn execute(update: QueuedUpdate<Arc<World>>) {
 #[cfg(test)]
 mod tests {
     use super::{
-        CascadeGuard, MAX_CHAINED_UPDATES, PENDING_UPDATES, UpdateKind, UpdateStack,
-        cascade_in_progress,
+        CascadeGuard, PENDING_UPDATES, UpdateKind, UpdateStack, cascade_in_progress,
+        max_chained_updates,
     };
     use pumpkin_data::{BlockDirection, BlockId};
     use pumpkin_util::math::position::BlockPos;
@@ -273,7 +284,7 @@ mod tests {
 
     #[test]
     fn staged_updates_are_popped_in_submission_order() {
-        let mut stack = UpdateStack::new(MAX_CHAINED_UPDATES);
+        let mut stack = UpdateStack::new(max_chained_updates());
         stack.stage(
             &OVERWORLD,
             [neighbor_at(1), neighbor_at(2), neighbor_at(3)].into_iter(),
@@ -292,7 +303,7 @@ mod tests {
 
     #[test]
     fn updates_staged_while_running_are_handled_before_the_rest() {
-        let mut stack = UpdateStack::new(MAX_CHAINED_UPDATES);
+        let mut stack = UpdateStack::new(max_chained_updates());
         stack.stage(&OVERWORLD, [neighbor_at(1), neighbor_at(2)].into_iter());
         stack.promote_staged();
         stack.remaining.pop();
@@ -305,7 +316,7 @@ mod tests {
 
     #[test]
     fn updates_stay_bound_to_the_world_that_staged_them() {
-        let mut stack = UpdateStack::new(MAX_CHAINED_UPDATES);
+        let mut stack = UpdateStack::new(max_chained_updates());
         stack.stage(&OVERWORLD, [neighbor_at(1), neighbor_at(2)].into_iter());
         stack.promote_staged();
 
@@ -331,6 +342,7 @@ mod tests {
             &OVERWORLD,
             [neighbor_at(1), neighbor_at(2), neighbor_at(3)].into_iter(),
         );
+        stack.stage(&OVERWORLD, std::iter::once(neighbor_at(5)));
         stack.stage(
             &OVERWORLD,
             std::iter::once(UpdateKind::Shape {
@@ -344,7 +356,8 @@ mod tests {
         stack.promote_staged();
 
         assert!(stack.gave_up);
-        assert_eq!(remaining_positions(&stack), vec![2, 1]);
+        // All sides of one block are a single update.
+        assert_eq!(remaining_positions(&stack), vec![5, 3, 2, 1]);
     }
 
     #[test]
@@ -352,7 +365,7 @@ mod tests {
     fn panic_does_not_leave_a_cascade_running() {
         let result = std::panic::catch_unwind(|| {
             PENDING_UPDATES.with(|pending| {
-                *pending.borrow_mut() = Some(UpdateStack::new(MAX_CHAINED_UPDATES));
+                *pending.borrow_mut() = Some(UpdateStack::new(max_chained_updates()));
             });
             let _guard = CascadeGuard;
             panic!("block callback panicked");

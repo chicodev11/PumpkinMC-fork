@@ -529,7 +529,7 @@ impl Scoreboard {
     }
 
     /// Vanilla `PlayerTeam.formatNameForTeam`: the team's prefix, the name and its suffix, in
-    /// the team color. Pumpkin keeps "no color" (vanilla `RESET`) as white.
+    /// the team color.
     #[must_use]
     pub fn format_name_for_team(
         &self,
@@ -543,10 +543,9 @@ impl Scoreboard {
             .add_child(team.player_prefix.clone())
             .add_child(name)
             .add_child(team.player_suffix.clone());
-        if team.color == NamedColor::White {
-            formatted
-        } else {
-            formatted.color_named(team.color)
+        match team.color {
+            Some(color) => formatted.color_named(color),
+            None => formatted,
         }
     }
 
@@ -755,14 +754,33 @@ impl Scoreboard {
         objective_name: impl Into<String>,
         value: i32,
     ) {
+        self.set_score(target, entity_name, objective_name, value, None);
+    }
+
+    /// Vanilla `ScoreAccess.set`: an objective with `displayautoupdate` also takes the
+    /// `holder_name`, which is only known for entities.
+    pub fn set_score(
+        &mut self,
+        target: &impl ScoreboardTarget,
+        entity_name: impl Into<String>,
+        objective_name: impl Into<String>,
+        value: i32,
+        holder_name: Option<&TextComponent>,
+    ) {
         let entity_s = entity_name.into();
         let obj_s = objective_name.into();
         let existing = self.get_score(&entity_s, &obj_s).cloned();
+        let auto_name = holder_name.filter(|_| {
+            self.get_objective(&obj_s)
+                .is_some_and(|objective| objective.display_auto_update)
+        });
         let score = ScoreboardScore {
             entity_name: entity_s,
             objective_name: obj_s,
             value: VarInt(value),
-            display_name: existing.as_ref().and_then(|s| s.display_name.clone()),
+            display_name: auto_name
+                .cloned()
+                .or_else(|| existing.as_ref().and_then(|s| s.display_name.clone())),
             number_format: existing.as_ref().and_then(|s| s.number_format.clone()),
             locked: existing.as_ref().is_none_or(|s| s.locked),
         };
@@ -866,7 +884,7 @@ impl Scoreboard {
             options: team.options,
             nametag_visibility: team.nametag_visibility.to_str(),
             collision_rule: team.collision_rule.to_str(),
-            color: team.color as i32,
+            color: team.color.map_or(-1, |color| color as i32),
             player_prefix: &team.player_prefix,
             player_suffix: &team.player_suffix,
         };
@@ -906,7 +924,7 @@ impl Scoreboard {
             options: team.options,
             nametag_visibility: team.nametag_visibility.to_str(),
             collision_rule: team.collision_rule.to_str(),
-            color: team.color as i32,
+            color: team.color.map_or(-1, |color| color as i32),
             player_prefix: &team.player_prefix,
             player_suffix: &team.player_suffix,
         };
@@ -1053,7 +1071,7 @@ impl Scoreboard {
                 options: team.options,
                 nametag_visibility: team.nametag_visibility.to_str(),
                 collision_rule: team.collision_rule.to_str(),
-                color: team.color as i32,
+                color: team.color.map_or(-1, |color| color as i32),
                 player_prefix: &team.player_prefix,
                 player_suffix: &team.player_suffix,
             };
@@ -1266,7 +1284,7 @@ pub struct Team {
     /// Who is told of a member's death; server-side only.
     pub death_message_visibility: NameTagVisibility,
     pub collision_rule: CollisionRule,
-    pub color: NamedColor,
+    pub color: Option<NamedColor>,
     pub player_prefix: TextComponent,
     pub player_suffix: TextComponent,
     pub players: Vec<String>,
@@ -1288,11 +1306,9 @@ impl Team {
                 TextComponent::text(self.name.clone()),
             ))
             .wrap_in_square_brackets();
-        // Pumpkin keeps "no color" as white.
-        if self.color == NamedColor::White {
-            name
-        } else {
-            name.color_named(self.color)
+        match self.color {
+            Some(color) => name.color_named(color),
+            None => name,
         }
     }
 
@@ -1301,9 +1317,8 @@ impl Team {
         let mut compound = NbtCompound::new();
         compound.put_string("Name", self.name.clone());
         compound.put("DisplayName", component_to_nbt(&self.display_name));
-        // Pumpkin keeps "no color" as white.
-        if self.color != NamedColor::White {
-            compound.put_string("TeamColor", self.color.name().to_string());
+        if let Some(color) = self.color {
+            compound.put_string("TeamColor", color.name().to_string());
         }
         if !self.is_allow_friendly_fire() {
             compound.put_bool("AllowFriendlyFire", false);
@@ -1378,8 +1393,7 @@ impl Team {
             collision_rule,
             color: compound
                 .get_string("TeamColor")
-                .and_then(|color| NamedColor::try_from(color).ok())
-                .unwrap_or(NamedColor::White),
+                .and_then(|color| NamedColor::try_from(color).ok()),
             player_prefix: component("MemberNamePrefix").unwrap_or_else(TextComponent::empty),
             player_suffix: component("MemberNameSuffix").unwrap_or_else(TextComponent::empty),
             players,
@@ -1952,7 +1966,7 @@ mod save_data_tests {
             nametag_visibility: NameTagVisibility::Always,
             death_message_visibility: NameTagVisibility::HideForOwnTeam,
             collision_rule: CollisionRule::Always,
-            color: NamedColor::White,
+            color: None,
             player_prefix: TextComponent::empty(),
             player_suffix: TextComponent::empty(),
             players: vec!["Steve".to_string()],

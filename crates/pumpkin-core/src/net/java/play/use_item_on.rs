@@ -24,14 +24,20 @@ fn use_portal_as_spectator(
     server: &Arc<Server>,
     position: &BlockPos,
 ) {
-    let (portal_type, here, there) = if block == &Block::NETHER_PORTAL {
-        (
-            PortalType::Nether,
-            Dimension::THE_NETHER,
-            Dimension::OVERWORLD,
-        )
+    let (portal_type, target) = if block == &Block::NETHER_PORTAL {
+        let target = if world.dimension == Dimension::THE_NETHER {
+            Dimension::OVERWORLD
+        } else {
+            Dimension::THE_NETHER
+        };
+        (PortalType::Nether, server.get_world_from_dimension(&target))
     } else if block == &Block::END_PORTAL {
-        (PortalType::End, Dimension::THE_END, Dimension::OVERWORLD)
+        let target = if world.dimension == Dimension::THE_END {
+            server.respawn_world()
+        } else {
+            server.get_world_from_dimension(&Dimension::THE_END)
+        };
+        (PortalType::End, target)
     } else if block == &Block::END_GATEWAY {
         let destination = world.get_block_entity(position).and_then(|block_entity| {
             block_entity
@@ -56,9 +62,8 @@ fn use_portal_as_spectator(
     } else {
         return;
     };
-    let target = if world.dimension == here { there } else { here };
-    let target = server.get_world_from_dimension(&target);
-    if Arc::ptr_eq(&target, world) {
+    // Only the exit portal may lead back into its own world, where the world spawn can be.
+    if Arc::ptr_eq(&target, world) && target.dimension != Dimension::THE_END {
         send_cannot_teleport(player);
         return;
     }
@@ -296,9 +301,13 @@ impl JavaClient {
             return Ok(());
         }
 
-        let item_result = server
-            .item_registry
-            .use_on_block(&mut item, player, position, face, cursor_pos, block, server);
+        let item_result = if crate::item::block_transform::prefers_blocking(player, hand, &item) {
+            BlockActionResult::Pass
+        } else {
+            server
+                .item_registry
+                .use_on_block(&mut item, player, position, face, cursor_pos, block, server)
+        };
 
         if should_try_block_placement(&item_result) {
             // Check if the item is a block, because not every item can be placed :D

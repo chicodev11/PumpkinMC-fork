@@ -50,30 +50,34 @@ pub fn get_world_gen_with_settings(
     get_world_gen_with_all_settings(
         seed,
         dimension,
-        is_flat,
-        flat_layers,
-        flat_biome,
+        is_flat.then(|| generator::flat::FlatSettings {
+            layers: flat_layers,
+            biome: flat_biome,
+            ..Default::default()
+        }),
         generator_settings,
         None,
         None,
     )
 }
 
-#[expect(clippy::too_many_arguments)]
 #[must_use]
 pub fn get_world_gen_with_all_settings(
     seed: Seed,
     dimension: Dimension,
-    is_flat: bool,
-    flat_layers: Vec<generator::FlatLayer>,
-    flat_biome: String,
+    flat: Option<generator::flat::FlatSettings>,
     generator_settings: Option<&str>,
     biome_source: Option<&crate::world_info::BiomeSource>,
     structure_overrides: Option<&[String]>,
 ) -> Box<generator::WorldGenerator> {
-    if is_flat {
+    if let Some(flat) = flat {
         Box::new(generator::WorldGenerator::Flat(Box::new(
-            generator::flat::FlatGenerator::new(seed, dimension, flat_layers, flat_biome),
+            generator::flat::FlatGenerator::with_settings(
+                seed,
+                dimension,
+                flat,
+                structure_overrides,
+            ),
         )))
     } else {
         Box::new(generator::WorldGenerator::Noise(Box::new(

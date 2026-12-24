@@ -148,7 +148,7 @@ pub fn get_offer(session: &mut LootSession<'_, '_>, trade: &Value) -> Option<Mer
     })
 }
 
-/// `TradeSet.calculateNumberOfTrades` offers, trades picked at random without repeats; a trade
+/// `TradeSet.calculateNumberOfTrades` offers, trades picked at random, without repeats unless allowed; a trade
 /// whose `getOffer` is null does not count.
 fn roll(session: &mut LootSession<'_, '_>, set: &ResolvedTradeSet) -> Vec<MerchantOffer> {
     let amount = session.int(&set.amount).unwrap_or(0);
@@ -156,10 +156,12 @@ fn roll(session: &mut LootSession<'_, '_>, set: &ResolvedTradeSet) -> Vec<Mercha
     let mut rolled = Vec::new();
     while (rolled.len() as i32) < amount && !remaining.is_empty() {
         let index = session.next_int(remaining.len() as i32) as usize;
-        let trade = remaining.remove(index);
-        if let Some(offer) = get_offer(session, trade) {
-            rolled.push(offer);
+        let offer = get_offer(session, remaining[index]);
+        // Vanilla `addOffersFromItemListings` only drops the trades that give nothing.
+        if !set.allow_duplicates || offer.is_none() {
+            remaining.remove(index);
         }
+        rolled.extend(offer);
     }
     rolled
 }

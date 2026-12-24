@@ -233,6 +233,15 @@ pub enum DynamicRecipe {
     SmithingTransform(OwnedSmithingTransformRecipe),
     SmithingTrim(OwnedSmithingTrimRecipe),
     SpecialCrafting(OwnedSpecialCraftingRecipe),
+    /// No recipe: the vanilla one with this id is gone.
+    Removed(String),
+}
+
+/// Whether one of `dynamic` has the id of the vanilla recipe `id`, and so stands in its place
+/// (a datapack's `minecraft:stick` replaces vanilla's, whatever its type).
+#[must_use]
+pub fn is_replaced(dynamic: &[DynamicRecipe], id: &str) -> bool {
+    dynamic.iter().any(|recipe| recipe.replaces_vanilla(id))
 }
 
 impl DynamicRecipe {
@@ -254,6 +263,14 @@ impl DynamicRecipe {
             Self::SmithingTransform(r) => Some(&r.recipe_id),
             Self::SmithingTrim(r) => Some(&r.recipe_id),
             Self::SpecialCrafting(r) => Some(&r.recipe_id),
+            Self::Removed(id) => Some(id),
         }
+    }
+
+    /// Whether this recipe stands in the place of the vanilla recipe `id`. Special recipes are
+    /// run by the vanilla ones, so those stay.
+    #[must_use]
+    pub fn replaces_vanilla(&self, id: &str) -> bool {
+        !matches!(self, Self::SpecialCrafting(_)) && self.recipe_id() == Some(id)
     }
 }

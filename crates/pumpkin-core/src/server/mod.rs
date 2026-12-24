@@ -22,7 +22,8 @@ use crate::{
     world::map::MapManager,
 };
 use arc_swap::ArcSwap;
-use connection_cache::{CachedBranding, CachedStatus};
+use connection_cache::CachedBranding;
+pub use connection_cache::CachedStatus;
 use key_store::KeyStore;
 use pumpkin_config::{AdvancedConfiguration, BasicConfiguration, TelemetryConfig};
 use pumpkin_data::dimension::Dimension;
@@ -65,10 +66,12 @@ use tokio_util::task::TaskTracker;
 pub mod builtin_game_tests;
 mod connection_cache;
 pub(crate) mod debug_profiler;
+mod disk_space;
 pub mod enchantment;
 mod key_store;
 pub mod perf_profiler;
 pub mod recipe;
+mod respawn;
 pub mod safety;
 pub mod scheduler;
 pub mod seasonal_events;
@@ -79,6 +82,7 @@ pub mod world_folders;
 pub mod world_generators;
 
 pub use recipe::RecipeManager;
+pub use respawn::RespawnData;
 
 use crate::data::advancement_data::AdvancementManager;
 
@@ -111,7 +115,7 @@ pub struct Server {
     pub bedrock_oidc_keys: Arc<OnceCell<(String, pumpkin_auth::jwt::Jwks)>>,
     /// Cached Bedrock server private key (process-lifetime). Generated on first Bedrock login and reused.
     /// Manages server status information.
-    listing: std::sync::Mutex<CachedStatus>,
+    listing: CachedStatus,
     /// Saves server branding information.
     branding: CachedBranding,
     /// Saves and dispatches commands to appropriate handlers.
@@ -160,6 +164,8 @@ pub struct Server {
     pub aggregated_tick_times_nanos: AtomicI64,
     /// Total number of ticks processed by the server
     pub tick_count: AtomicI32,
+    /// Vanilla `emptyTicks`: ticks in a row without players.
+    empty_ticks: AtomicI32,
     /// Owns the server-wide tick profiling session used by `/debug`.
     pub(crate) debug_profiler: debug_profiler::DebugProfiler,
     /// The metrics recording session driven by `/perf`
@@ -230,6 +236,14 @@ impl Server {
         crate::command::set_broadcast_console_to_ops(
             advanced_config.commands.broadcast_console_to_ops,
         );
+
+        crate::world::border::set_absolute_max_size(basic_config.max_world_size);
+        crate::world::set_max_chained_updates(basic_config.max_chained_neighbor_updates);
+        crate::world::entity_tracker::set_entity_broadcast_range(
+            basic_config.entity_broadcast_range_percentage,
+        );
+
+        let player_idle_timeout = basic_config.player_idle_timeout;
 
         let world_path = basic_config.get_world_path();
 
@@ -310,11 +324,11 @@ impl Server {
         let seed = level_info.world_gen_settings.seed;
         let level_info = Arc::new(ArcSwap::new(Arc::new(level_info)));
 
-        let listing = std::sync::Mutex::new(CachedStatus::new(
+        let listing = CachedStatus::new(
             &basic_config,
             &advanced_config.networking.java.motd,
             advanced_config.networking.java.max_players,
-        ));
+        );
         let defaultgamemode = std::sync::Mutex::new(DefaultGamemode {
             gamemode: basic_config.default_gamemode,
         });
@@ -431,6 +445,7 @@ impl Server {
             tick_times_nanos: std::sync::Mutex::new([0; 100]),
             aggregated_tick_times_nanos: AtomicI64::new(0),
             tick_count: AtomicI32::new(0),
+            empty_ticks: AtomicI32::new(0),
             debug_profiler: debug_profiler::DebugProfiler::new(),
             perf_profiler: perf_profiler::PerfProfiler::default(),
             tasks: TaskTracker::new(),
@@ -457,7 +472,7 @@ impl Server {
                 ),
             ),
             server_guid: rand::random(),
-            player_idle_timeout: AtomicI32::new(0),
+            player_idle_timeout: AtomicI32::new(player_idle_timeout),
             mojang_public_keys: ArcSwap::from_pointee(Vec::new()),
             world_info_writer: Arc::new(AnvilLevelInfo),
             level_info,
@@ -542,6 +557,7 @@ impl Server {
                 server.basic_config.seed,
             );
             info.world_gen_settings.seed = level_data.world_gen_settings.seed;
+            info.world_gen_settings.generate_structures = server.basic_config.generate_structures;
             if info.world_gen_settings != level_data.world_gen_settings {
                 AnvilLevelInfo.write_world_info(&info, &world_path)?;
                 server.level_info.store(Arc::new(info));
@@ -587,6 +603,7 @@ impl Server {
                 seed,
                 dim.clone(),
                 generator,
+                level_data.world_gen_settings.generate_structures,
             );
             let level_time = if default_clock(dim.minecraft_name) == Some(THE_END_CLOCK) {
                 &end_time
@@ -1192,6 +1209,7 @@ impl Server {
         }
 
         self.management_hub.broadcast_server_saved();
+        self.warn_on_low_disk_space();
 
         Ok(())
     }
@@ -1205,7 +1223,6 @@ impl Server {
     /// 3. Selects the world for the player: the dimension saved in its player data, else the overworld.
     /// 4. Creates a new `Player` instance using the provided information.
     /// 5. Adds the player to the chosen world.
-    /// 6. Adds the player to the server listing sample if its client allows listing.
     ///
     /// # Arguments
     ///
@@ -1226,11 +1243,12 @@ impl Server {
         id: &uuid::Uuid,
     ) -> Option<(Arc<World>, Option<pumpkin_nbt::compound::NbtCompound>)> {
         let first_world = self.worlds.load().first().cloned()?;
+        // Vanilla `PrepareSpawnTask`: without a saved dimension where the world spawn is.
         let Ok(Some(data)) = self.player_data_storage.load_data(id) else {
-            return Some((first_world, None));
+            return Some((self.respawn_world(), None));
         };
         let Some(dimension_key) = data.get_string("Dimension") else {
-            return Some((first_world, Some(data)));
+            return Some((self.respawn_world(), Some(data)));
         };
         let Some(dimension) = Dimension::from_name(dimension_key) else {
             warn!("Invalid dimension key in player data: {dimension_key}");
@@ -1267,6 +1285,13 @@ impl Server {
             // sessions could persist HasPlayedBefore as false and mask a valid Pos.
             player.has_played_before.store(true, Ordering::Relaxed);
         }
+        self.player_data_storage.load_stats(
+            &player.gameprofile.id,
+            player
+                .stats
+                .get_mut()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
 
         // Wrap in Arc after data is loaded
         let player = Arc::new(player);
@@ -1315,16 +1340,6 @@ impl Server {
                         user_cache.upsert(player.gameprofile.id, player.gameprofile.name.clone());
                     };
 
-                    // Vanilla `allowsListing`: only listed players show in the status sample.
-                    if let Some(config) = config
-                        && config.server_listing
-                    {
-                        self.listing
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner)
-                            .add_player(&player);
-                    }
-
                     let player_dto = crate::net::management::dto::PlayerDto::new(
                         Some(player.gameprofile.id),
                         Some(player.gameprofile.name.clone()),
@@ -1368,11 +1383,6 @@ impl Server {
             pumpkin_data::statistic::CustomStatistic::LeaveGame as i32,
             1,
         );
-        // Only removes the player if it was listed.
-        self.listing
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove_player(player);
     }
 
     /// Adds player to `world` unless shutdown already closed admission.
@@ -1445,6 +1455,23 @@ impl Server {
         for world in self.worlds.load().iter() {
             world.broadcast_packet_all(packet);
         }
+    }
+
+    /// The view distance Java clients get, which the management server can change.
+    #[must_use]
+    pub fn view_distance(&self) -> u8 {
+        let settings = &self.management_hub.settings;
+        settings.view_distance.load(Ordering::Relaxed).clamp(2, 32) as u8
+    }
+
+    /// How far around a player chunks tick, which the management server can change.
+    #[must_use]
+    pub fn simulation_distance(&self) -> u8 {
+        let settings = &self.management_hub.settings;
+        settings
+            .simulation_distance
+            .load(Ordering::Relaxed)
+            .clamp(2, 32) as u8
     }
 
     /// Broadcasts custom server links to all players on the server.
@@ -1805,7 +1832,7 @@ impl Server {
         self.branding.get_branding()
     }
 
-    pub const fn get_status(&self) -> &std::sync::Mutex<CachedStatus> {
+    pub const fn get_status(&self) -> &CachedStatus {
         &self.listing
     }
 
@@ -1892,6 +1919,40 @@ impl Server {
             self.flush_pending_block_updates();
             Self::resume_player_flushes(&suspended);
         });
+    }
+
+    /// Vanilla `tickServer` with `pause-when-empty-seconds`: counts the ticks without players
+    /// and returns whether the worlds are paused. Saves everything when the pause starts.
+    pub fn is_paused_when_empty(self: &Arc<Self>) -> bool {
+        let settings = &self.management_hub.settings;
+        let seconds = settings.pause_when_empty_seconds.load(Ordering::Relaxed);
+        let threshold = seconds.saturating_mul(20);
+        if threshold <= 0 {
+            return false;
+        }
+        let has_players = self
+            .worlds
+            .load()
+            .iter()
+            .any(|world| !world.players.load().is_empty());
+        if has_players || self.tick_rate_manager.is_sprinting() {
+            self.empty_ticks.store(0, Ordering::Relaxed);
+            return false;
+        }
+        let empty_ticks = self.empty_ticks.load(Ordering::Relaxed).saturating_add(1);
+        self.empty_ticks.store(empty_ticks, Ordering::Relaxed);
+        if empty_ticks == threshold {
+            info!("Server empty for {seconds} seconds, pausing");
+            if settings.autosave.load(Ordering::Relaxed) {
+                let server = self.clone();
+                self.spawn_task(async move {
+                    if let Err(err) = server.save_all().await {
+                        error!("Failed to save server data: {err}");
+                    }
+                });
+            }
+        }
+        empty_ticks >= threshold
     }
 
     fn flush_pending_block_updates(&self) {
@@ -1989,10 +2050,11 @@ impl Server {
         // Global tasks
         self.player_data_storage.tick(self);
         // Vanilla saves the level data and the maps with its 6000-tick autosave.
-        if self.tick_count.load(Ordering::Relaxed) % 6000 == 5999
-            && let Err(err) = self.save_world_info()
-        {
-            error!("Failed to save world info: {err}");
+        if self.tick_count.load(Ordering::Relaxed) % 6000 == 5999 {
+            if let Err(err) = self.save_world_info() {
+                error!("Failed to save world info: {err}");
+            }
+            self.warn_on_low_disk_space();
         }
     }
 
@@ -2154,9 +2216,7 @@ impl WorldGeneratorChoice {
             pumpkin_world::generation::get_world_gen_with_all_settings(
                 seed,
                 dimension.clone(),
-                false,
-                Vec::new(),
-                String::new(),
+                None,
                 settings,
                 None,
                 None,

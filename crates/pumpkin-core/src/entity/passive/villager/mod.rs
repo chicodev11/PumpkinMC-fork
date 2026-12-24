@@ -1296,6 +1296,12 @@ impl Mob for VillagerEntity {
     }
 
     #[allow(clippy::too_many_lines)]
+    fn mob_post_data_manipulated(&self) {
+        if let Some(player) = self.get_trading_player() {
+            self.update_special_prices(&player);
+        }
+    }
+
     fn mob_read_nbt(&self, nbt: &NbtCompound) {
         if nbt.get_bool("VillagerDataFinalized").unwrap_or(false)
             || nbt.get_compound("VillagerData").is_some()

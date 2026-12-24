@@ -30,7 +30,8 @@ pub struct LootContextParameters<'a> {
     pub killer_entity: Option<&'a dyn EntityBase>,
     pub direct_killer_entity: Option<&'a dyn EntityBase>,
     pub position: Option<pumpkin_util::math::vector3::Vector3<f64>>,
-    pub world_time: u64,
+    /// The clocks' time where there is no world to ask (tests).
+    pub world_time: Option<u64>,
     pub damage_type: Option<DamageType>,
     pub tool: Option<ItemStack>,
     pub is_raining: Option<bool>,
@@ -262,9 +263,11 @@ fn check_dynamic_condition(
         DynamicLootCondition::DamageSourceProperties(predicate) => {
             predicates::matches_damage_source(predicate, params)
         }
-        DynamicLootCondition::TimeCheck { value, period } => {
-            predicates::matches_time(value, *period, params)
-        }
+        DynamicLootCondition::TimeCheck {
+            clock,
+            value,
+            period,
+        } => predicates::matches_time(clock, value, *period, params),
         DynamicLootCondition::ValueCheck { value, range } => {
             predicates::matches_value(*value, range, params, rng)
         }
@@ -375,9 +378,11 @@ fn check_condition(
         LootCondition::DamageSourceProperties(predicate) => {
             predicates::matches_damage_source(predicate, params)
         }
-        LootCondition::TimeCheck { value, period } => {
-            predicates::matches_time(value, period, params)
-        }
+        LootCondition::TimeCheck {
+            clock,
+            value,
+            period,
+        } => predicates::matches_time(clock, value, period, params),
         LootCondition::ValueCheck { value, range } => {
             predicates::matches_value(value, range, params, rng)
         }
@@ -758,7 +763,6 @@ pub fn entity_predicate_matches(
             world: Some(world),
             this_entity: entity,
             position: Some(origin),
-            world_time: world.get_time_of_day() as u64,
             is_raining: Some(world.is_raining()),
             is_thundering: Some(world.is_thundering()),
             ..Default::default()
@@ -885,10 +889,6 @@ fn place_items(mut empty_slots: Vec<usize>, roll: LootRoll, mut set: impl FnMut(
         items: mut items_to_place,
         mut rng,
     } = roll;
-    if items_to_place.is_empty() {
-        return;
-    }
-
     rng.with(|rng| {
         // Vanilla `getAvailableSlots`: `Util.shuffle` of the empty slots.
         for i in (1..empty_slots.len()).rev() {
@@ -932,6 +932,16 @@ pub fn fill_chest_inventory(
     place_items_in_chest(inventory, LootRoll { items, rng });
 }
 
+/// Vanilla `Mth.nextInt`, which draws nothing for a range of one number.
+fn next_int(rng: &mut RandomGenerator, min: i32, max: i32) -> i32 {
+    if min >= max {
+        min
+    } else {
+        min + rng.next_bounded_i32(max - min + 1)
+    }
+}
+
+/// Vanilla `LootTable.shuffleAndSplitItems`, which keeps the order of what is left in both lists.
 fn shuffle_and_split_items(
     result: &mut Vec<ItemStack>,
     available_slots: usize,
@@ -941,20 +951,20 @@ fn shuffle_and_split_items(
     let mut i = 0;
     while i < result.len() {
         if result[i].is_empty() {
-            result.swap_remove(i);
+            result.remove(i);
         } else if result[i].item_count > 1 {
-            splittable.push(result.swap_remove(i));
+            splittable.push(result.remove(i));
         } else {
             i += 1;
         }
     }
 
     while available_slots > result.len() + splittable.len() && !splittable.is_empty() {
-        let idx = rng.next_bounded_i32(splittable.len() as i32) as usize;
-        let mut stack = splittable.swap_remove(idx);
+        let idx = next_int(rng, 0, splittable.len() as i32 - 1) as usize;
+        let mut stack = splittable.remove(idx);
 
         let count = stack.item_count as i32;
-        let split_off = 1 + rng.next_bounded_i32(count / 2);
+        let split_off = next_int(rng, 1, count / 2);
         stack.item_count = (count - split_off) as u8;
         let mut copy = stack.clone();
         copy.item_count = split_off as u8;

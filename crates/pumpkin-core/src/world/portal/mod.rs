@@ -88,7 +88,7 @@ impl PortalType {
                     || current_level.dimension == Dimension::THE_END;
 
                 if is_end_portal {
-                    if dest_world.dimension == Dimension::THE_END {
+                    if current_level.dimension != Dimension::THE_END {
                         // Entering the End: spawn on the obsidian platform at (100, 49, 0) for players, or (100, 50, 0) for other entities
                         let is_player = caller
                             .get_living_entity()
@@ -148,14 +148,9 @@ impl PortalType {
                     } else {
                         // Leaving the End through the exit portal: a player goes where they
                         // would respawn, anything else to the world spawn.
-                        let (spawn, spawn_yaw, spawn_pitch) = {
-                            let info = dest_world.level_info.load();
-                            (
-                                BlockPos::new(info.spawn_x, info.spawn_y, info.spawn_z),
-                                info.spawn_yaw,
-                                info.spawn_pitch,
-                            )
-                        };
+                        let respawn = dest_world.server.upgrade()?.loaded_respawn_data().await;
+                        let (spawn, spawn_yaw, spawn_pitch) =
+                            (respawn.position, respawn.yaw, respawn.pitch);
                         let entity = caller.get_entity();
                         if let Some(player) = current_level.get_player_by_id(entity.entity_id) {
                             // Java players saw the credits before (`EndPortalBlock.entityInside`).

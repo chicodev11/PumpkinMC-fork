@@ -280,7 +280,9 @@ impl TextComponent {
             }
             TextContent::EntityNames { selector, .. } => text.push_str(selector),
             TextContent::Keybind { keybind } => text.push_str(keybind),
-            content @ (TextContent::Score { .. } | TextContent::AtlasSprite { .. }) => {
+            content @ (TextContent::Score { .. }
+            | TextContent::Nbt(_)
+            | TextContent::AtlasSprite { .. }) => {
                 text.push_str(&content.plain_fallback().unwrap_or_default());
             }
             TextContent::Custom { key, with, .. } => {

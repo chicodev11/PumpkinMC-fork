@@ -195,6 +195,7 @@ pub mod environment;
 pub mod natural_spawner;
 mod player_touch;
 pub(crate) use player_touch::pickup_area;
+pub mod score_criteria;
 pub mod scoreboard;
 pub mod spawn_finder;
 pub mod structure_spawns;
@@ -203,6 +204,7 @@ pub mod waypoints;
 pub mod weather;
 
 pub use environment::EnvironmentAttributes;
+pub use neighbor_updater::set_max_chained_updates;
 pub use pumpkin_data::environment_attribute::{Activity, MoonPhase};
 
 use crate::plugin::api::events::{Cancellable, Payload};
@@ -646,12 +648,10 @@ impl World {
         scoreboard: Arc<std::sync::Mutex<Scoreboard>>,
     ) -> Self {
         // Vanilla `ChunkGenerator.getSeaLevel`: a noise generator's settings decide.
-        let generation_settings = match &**level.world_gen.load() {
-            pumpkin_world::generation::generator::WorldGenerator::Noise(generator) => {
-                generator.settings
-            }
-            _ => NoiseSettings::from_dimension(&dimension),
-        };
+        let generation_settings = level.world_gen.load().structure_generator().map_or_else(
+            || NoiseSettings::from_dimension(&dimension),
+            |generator| generator.settings,
+        );
         // Vanilla `Level.getMinY` comes from the dimension type.
         let min_y = i32::from(NoiseSettings::from_dimension(&dimension).shape.min_y);
 
@@ -950,9 +950,11 @@ impl World {
 
     #[expect(clippy::too_many_lines)]
     pub fn update_active_chunks(&self) {
-        let sim_dist = self.server.upgrade().map_or(16, |s| {
-            s.advanced_config.networking.java.simulation_distance.get()
-        }) as i32;
+        let sim_dist = i32::from(
+            self.server
+                .upgrade()
+                .map_or(16, |server| server.simulation_distance()),
+        );
         let players = self.players.load();
         self.sync_forced_chunk_tickets();
         let forced_chunks = self.held_chunks();
@@ -1175,9 +1177,26 @@ impl World {
             .unwrap_or("world")
     }
 
-    /// Returns the configured shared world spawn block position and rotation.
+    /// The block column at the centre of the world border.
+    #[must_use]
+    pub fn border_center(&self) -> (i32, i32) {
+        let border = self
+            .worldborder
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        (
+            border.center_x.floor() as i32,
+            border.center_z.floor() as i32,
+        )
+    }
+
+    /// Returns the shared world spawn block position and rotation, inside of the world border.
     #[must_use]
     pub fn get_spawn_location(&self) -> (BlockPos, f32, f32) {
+        if let Some(server) = self.server.upgrade() {
+            let respawn = server.respawn_data();
+            return (respawn.position, respawn.yaw, respawn.pitch);
+        }
         let level_info = self.level_info.load();
         (
             BlockPos::new(level_info.spawn_x, level_info.spawn_y, level_info.spawn_z),
@@ -3503,37 +3522,23 @@ impl World {
         inside
     }
 
-    pub fn check_collision<F>(
-        bounding_box: &BoundingBox,
-        pos: BlockPos,
-        state: &BlockState,
-        use_collision_shape: bool,
-        mut on_collision: F,
-    ) -> bool
-    where
-        F: FnMut(&BoundingBox),
-    {
-        if state.is_air() || !state.is_solid() {
-            return false;
-        }
-
-        let mut shapes = state
-            .get_block_collision_shapes_at(&pos)
-            .map(|shape| shape.at_pos(pos));
-
-        if use_collision_shape {
-            let mut collided = false;
-            for collision_shape in shapes {
-                if collision_shape.intersects(bounding_box) {
-                    collided = true;
-                    // Convert to BB and trigger the callback
-                    on_collision(&collision_shape);
-                }
-            }
-            collided
-        } else {
-            shapes.any(|s| s.intersects(bounding_box))
-        }
+    /// Vanilla `BlockState.isSuffocating`: a shulker box only does while it is closed.
+    #[must_use]
+    pub fn is_suffocating(&self, pos: &BlockPos, state: &BlockState) -> bool {
+        state.is_suffocating()
+            && (!state
+                .id
+                .to_block()
+                .has_tag(&tag::Block::MINECRAFT_SHULKER_BOXES)
+                || self.get_block_entity(pos).is_none_or(|entity| {
+                    entity
+                        .as_any()
+                        .downcast_ref::<crate::block::entities::shulker_box::ShulkerBoxBlockEntity>(
+                        )
+                        .is_none_or(
+                            crate::block::entities::shulker_box::ShulkerBoxBlockEntity::is_closed,
+                        )
+                }))
     }
 
     // For adjusting movement
@@ -3542,6 +3547,15 @@ impl World {
         bounding_box: BoundingBox,
         entity: &dyn EntityBase,
     ) -> (Vec<BoundingBox>, Vec<(usize, BlockPos)>) {
+        self.block_collisions(bounding_box, Some(entity))
+    }
+
+    /// Vanilla `BlockCollisions`, for an entity or (`CollisionContext.empty()`) for none.
+    fn block_collisions(
+        &self,
+        bounding_box: BoundingBox,
+        entity: Option<&dyn EntityBase>,
+    ) -> (Vec<BoundingBox>, Vec<(usize, BlockPos)>) {
         let mut collisions = Vec::new();
 
         let mut positions = Vec::new();
@@ -3549,12 +3563,16 @@ impl World {
         let min = BlockPos::floored_v(bounding_box.min.add_raw(0.0, -0.50001, 0.0));
         let max = bounding_box.max_block_pos();
         let pos_iter = BlockPos::iterate(min, max);
-        let ignored = entity.ignored_block_collisions();
+        let ignored = entity.map(EntityBase::ignored_block_collisions);
 
         for pos in pos_iter {
             let state = self.get_block_state(&pos);
 
-            if state.is_air() || ignored.contains(&Some(pos)) {
+            if state.is_air()
+                || ignored
+                    .as_ref()
+                    .is_some_and(|ignored| ignored.contains(&Some(pos)))
+            {
                 continue;
             }
 
@@ -3565,10 +3583,12 @@ impl World {
                 // Vanilla `LiquidBlock.getCollisionShape`: a still lava surface is a half slab
                 // for entities that can stand on it, as long as they are above it already.
                 if state.id == Block::LAVA.default_state.id
-                    && entity
-                        .get_mob()
-                        .is_some_and(crate::entity::mob::Mob::can_stand_on_lava)
-                    && entity.get_entity().pos.load().y > f64::from(pos.0.y) + 0.5 - 1.0E-5
+                    && entity.is_some_and(|entity| {
+                        entity
+                            .get_mob()
+                            .is_some_and(crate::entity::mob::Mob::can_stand_on_lava)
+                            && entity.get_entity().pos.load().y > f64::from(pos.0.y) + 0.5 - 1.0E-5
+                    })
                     && !self
                         .get_fluid(&pos.up())
                         .has_tag(&tag::Fluid::MINECRAFT_LAVA)
@@ -3605,9 +3625,9 @@ impl World {
                     }
                 }
             } else if block == &Block::POWDER_SNOW {
-                if let Some(shape) =
+                if let Some(shape) = entity.and_then(|entity| {
                     crate::block::blocks::powder_snow::collision_shape_for_entity(entity, &pos)
-                {
+                }) {
                     let shape = shape.at_pos(pos);
                     if shape.intersects(&bounding_box) {
                         collided = true;
@@ -3745,19 +3765,9 @@ impl World {
             })
     }
 
+    /// Vanilla `noBlockCollision(null, box)`: no block (or plugin collider) is in the way.
     pub fn is_space_empty(&self, bounding_box: BoundingBox) -> bool {
-        let min = bounding_box.min_block_pos();
-        let max = bounding_box.max_block_pos();
-
-        for pos in BlockPos::iterate(min, max) {
-            let state = self.get_block_state(&pos);
-            let collided = Self::check_collision(&bounding_box, pos, state, false, |_| ());
-
-            if collided {
-                return false;
-            }
-        }
-        true
+        self.block_collisions(bounding_box, None).0.is_empty()
     }
 
     /// Vanilla `UnobstructedPredicate`: no building-blocking entity inside the block at `pos`.
@@ -3802,7 +3812,7 @@ impl World {
     }
 
     pub fn no_collision(&self, source: &dyn EntityBase, bounding_box: BoundingBox) -> bool {
-        self.is_space_empty(bounding_box)
+        self.get_block_collisions(bounding_box, source).0.is_empty()
             && self.no_entity_collision(source, bounding_box)
             && self.no_border_collision(source, bounding_box)
     }
@@ -4436,10 +4446,9 @@ impl World {
 
             (position, yaw, pitch)
         } else {
-            let suggestion =
-                BlockPos::new(level_info.spawn_x, level_info.spawn_y, level_info.spawn_z);
-            let position = spawn_finder::find_player_spawn(self, suggestion).await;
-            (position, level_info.spawn_yaw, level_info.spawn_pitch)
+            let respawn = server.loaded_respawn_data().await;
+            let position = spawn_finder::find_player_spawn(self, respawn.position).await;
+            (position, respawn.yaw, respawn.pitch)
         };
 
         // Keep the server-side transform aligned with the StartGame position. In
@@ -4937,20 +4946,8 @@ impl World {
                 base_config.hardcore,
                 &dimensions,
                 server.max_players().try_into().unwrap_or(u16::MAX.into()),
-                server
-                    .advanced_config
-                    .networking
-                    .java
-                    .view_distance
-                    .get()
-                    .into(),
-                server
-                    .advanced_config
-                    .networking
-                    .java
-                    .simulation_distance
-                    .get()
-                    .into(),
+                i32::from(server.view_distance()).into(),
+                i32::from(server.simulation_distance()).into(),
                 // Vanilla `PlayerList.placeNewPlayer`: the rules the client needs to know.
                 login_rules.0,
                 !login_rules.1,
@@ -5157,10 +5154,9 @@ impl World {
 
             (position, yaw, pitch)
         } else {
-            let info = self.level_info.load_full();
-            let suggestion = BlockPos::new(info.spawn_x, info.spawn_y, info.spawn_z);
-            let position = spawn_finder::find_player_spawn(self, suggestion).await;
-            (position, info.spawn_yaw, info.spawn_pitch)
+            let respawn = server.loaded_respawn_data().await;
+            let position = spawn_finder::find_player_spawn(self, respawn.position).await;
+            (position, respawn.yaw, respawn.pitch)
         };
 
         // Load chunks around the real spawn position before teleporting the client there.
@@ -5303,26 +5299,8 @@ impl World {
         // Sends initial scoreboard state
         player.send_scoreboard();
 
-        let (spawn_block_pos, yaw, pitch) = {
-            let level_info_lock = self.level_info.load();
-            (
-                BlockPos::new(
-                    level_info_lock.spawn_x,
-                    level_info_lock.spawn_y,
-                    level_info_lock.spawn_z,
-                ),
-                level_info_lock.spawn_yaw,
-                level_info_lock.spawn_pitch,
-            )
-        };
-
         client
-            .send_packet(&CPlayerSpawnPosition::new(
-                spawn_block_pos,
-                yaw,
-                pitch,
-                self.dimension.minecraft_name.to_owned(),
-            ))
+            .send_packet(&server.respawn_data().java_packet())
             .await;
 
         // Send initial weather state
@@ -5708,23 +5686,7 @@ impl World {
         let data_kept = u8::from(alive);
 
         let server = self.server.upgrade();
-        let default_world = server.as_ref().map_or_else(
-            || self.clone(),
-            |s| s.get_world_from_dimension(&Dimension::OVERWORLD),
-        );
-
-        // Copy spawn info from default world level_info to avoid holding lock across await
-        let (spawn_x, spawn_y, spawn_z, spawn_yaw, spawn_pitch, keep_inventory) = {
-            let info = default_world.level_info.load();
-            (
-                info.spawn_x,
-                info.spawn_y,
-                info.spawn_z,
-                info.spawn_yaw,
-                info.spawn_pitch,
-                info.game_rules.keep_inventory,
-            )
-        };
+        let keep_inventory = self.level_info.load().game_rules.keep_inventory;
 
         // Get respawn position and dimension
         let calculated = player.calculate_respawn_point(!alive).await;
@@ -5755,17 +5717,15 @@ impl World {
             }
 
             // Vanilla `PlayerSpawnFinder.findSpawn` around the world spawn.
-            let position = spawn_finder::find_player_spawn(
-                &default_world,
-                BlockPos::new(spawn_x, spawn_y, spawn_z),
-            )
-            .await;
-            (
-                position,
-                spawn_yaw,
-                spawn_pitch,
-                default_world.dimension.clone(),
-            )
+            let (spawn_world, spawn, yaw, pitch) = if let Some(server) = &server {
+                let respawn = server.loaded_respawn_data().await;
+                (respawn.world, respawn.position, respawn.yaw, respawn.pitch)
+            } else {
+                let (spawn, yaw, pitch) = self.get_spawn_location();
+                (self.clone(), spawn, yaw, pitch)
+            };
+            let position = spawn_finder::find_player_spawn(&spawn_world, spawn).await;
+            (position, yaw, pitch, spawn_world.dimension.clone())
         };
 
         let mut spawn_loc_event = crate::plugin::api::events::player::player_spawn_location::PlayerSpawnLocationEvent::new(
@@ -5900,33 +5860,20 @@ impl World {
         let bedrock_dimension = crate::entity::player::bedrock_dimension_id(&target_world);
         // Java: vanilla PlayerList.respawn sends the world spawn (ServerLevel.getRespawnData),
         // which is what compasses point at, not the bed.
-        let (world_spawn, world_spawn_yaw, world_spawn_pitch, world_spawn_dim) = self
-            .server
-            .upgrade()
-            .map(|server| {
-                let overworld = server.get_world_from_dimension(&Dimension::OVERWORLD);
-                let info = overworld.level_info.load();
-                (
-                    BlockPos::new(info.spawn_x, info.spawn_y, info.spawn_z),
-                    info.spawn_yaw,
-                    info.spawn_pitch,
-                    overworld.dimension.minecraft_name.to_string(),
+        let world_spawn = server.as_ref().map_or_else(
+            || {
+                CPlayerSpawnPosition::new(
+                    spawn_block_pos,
+                    yaw,
+                    pitch,
+                    target_world.dimension.minecraft_name.to_string(),
                 )
-            })
-            .unwrap_or((
-                spawn_block_pos,
-                yaw,
-                pitch,
-                target_world.dimension.minecraft_name.to_string(),
-            ));
+            },
+            |server| server.respawn_data().java_packet(),
+        );
         player
             .send_packet_now_editioned(
-                &CPlayerSpawnPosition::new(
-                    world_spawn,
-                    world_spawn_yaw,
-                    world_spawn_pitch,
-                    world_spawn_dim,
-                ),
+                &world_spawn,
                 &pumpkin_protocol::bedrock::client::CSetSpawnPosition {
                     spawn_position_type:
                         pumpkin_protocol::bedrock::client::SpawnPositionType::WorldRespawn,
@@ -7499,7 +7446,11 @@ impl World {
             custom.state_changed(replaced_block_state_id);
         }
 
-        if is_new_block && (flags.contains(BlockFlags::NOTIFY_NEIGHBORS) || block_moved) {
+        // `newBlock instanceof BaseRailBlock`: rails also tell their neighbours about a new shape.
+        let affects_neighbors = is_new_block
+            || (replaced_block_state_id != block_state_id
+                && new_block.has_tag(&pumpkin_data::tag::Block::MINECRAFT_RAILS));
+        if affects_neighbors && (flags.contains(BlockFlags::NOTIFY_NEIGHBORS) || block_moved) {
             self.block_registry.on_state_replaced(
                 self,
                 old_block,
@@ -8569,6 +8520,26 @@ impl World {
         );
     }
 
+    /// Vanilla `levelEvent(player, ..)`: everyone but `except`, whose client predicted it.
+    pub fn sync_world_event_except(
+        &self,
+        except: Option<&Player>,
+        world_event: WorldEvent,
+        position: BlockPos,
+        data: i32,
+    ) {
+        let packet = CWorldEvent::new(world_event as i32, position, data, false);
+        let chunk_pos = position.chunk_position();
+        match except {
+            Some(player) => self.broadcast_to_chunk_except(
+                chunk_pos,
+                &[player.get_entity().entity_uuid],
+                &packet,
+            ),
+            None => self.broadcast_to_chunk(chunk_pos, &packet),
+        }
+    }
+
     /// Vanilla `ServerLevel.globalLevelEvent`. With `global_sound_events`, every player on the
     /// server hears it: players in this world at most 32 blocks away towards the event, others at
     /// their own position. Otherwise it is a plain `levelEvent` within 64 blocks.
@@ -8764,6 +8735,11 @@ impl World {
         tag: &'static pumpkin_data::tag::Tag,
     ) -> bool {
         use pumpkin_data::tag::Taggable;
+        self.get_fluid_type(position).0.has_tag(tag)
+    }
+
+    /// The vanilla `FluidState` at `position`: its fluid (the still one for a source) and state.
+    pub fn get_fluid_type(&self, position: &BlockPos) -> (&'static Fluid, FluidState) {
         let (fluid, state) = self.get_fluid_and_fluid_state(position);
         let fluid = if !state.is_source {
             fluid
@@ -8774,7 +8750,7 @@ impl World {
         } else {
             fluid
         };
-        fluid.has_tag(tag)
+        (fluid, state)
     }
 
     /// `FluidState#getHeight` includes the full block when the same fluid is above.
@@ -9188,7 +9164,10 @@ impl World {
                     .get(block_pos)
                     .cloned()
             })
-            .flatten()?;
+            .flatten();
+        let Some(nbt) = nbt else {
+            return self.create_missing_block_entity(block_pos);
+        };
         if let Some(custom_data) = nbt
             .get_compound("PumpkinCustomData")
             .or_else(|| nbt.get_compound("BukkitValues"))
@@ -9205,6 +9184,19 @@ impl World {
             .entry(chunk_pos)
             .or_default()
             .insert(*block_pos, entity.clone());
+        Some(entity)
+    }
+
+    /// Vanilla `LevelChunk.getBlockEntity` with `EntityCreationType.IMMEDIATE`: a block entity
+    /// block without saved data gets a new one. A moving piston has none until it is set
+    /// (`MovingPistonBlock.newBlockEntity` returns `null`).
+    fn create_missing_block_entity(&self, block_pos: &BlockPos) -> Option<Arc<dyn BlockEntity>> {
+        let state_id = self.get_block_state_id(block_pos);
+        if Block::from_state_id(state_id) == &Block::MOVING_PISTON {
+            return None;
+        }
+        let entity = crate::block::entities::create_block_entity_for_state(state_id, *block_pos)?;
+        self.add_block_entity(entity.clone());
         Some(entity)
     }
 

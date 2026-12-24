@@ -123,10 +123,15 @@ pub struct AnvilScreenHandler {
     pub only_renaming: Arc<AtomicBool>,
 }
 
+/// Vanilla `validateName`: the name without the characters chat does not allow, if it is at most
+/// 50 (UTF-16) characters long.
 #[must_use]
 pub fn validate_name(name: &str) -> Option<String> {
-    let filtered: String = name.chars().filter(|&c| c >= ' ' && c != '\x7F').collect();
-    (filtered.chars().count() <= 50).then_some(filtered)
+    let filtered: String = name
+        .chars()
+        .filter(|&c| c != '§' && c >= ' ' && c != '\x7F')
+        .collect();
+    (filtered.encode_utf16().count() <= 50).then_some(filtered)
 }
 
 #[must_use]

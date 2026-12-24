@@ -60,6 +60,7 @@ pub struct BlockTransformerEntry {
     pub drop_strategy: Option<DropStrategy>,
     pub transform_type: Option<TransformType>,
     pub update_from_neighbors: bool,
+    pub consume_on_use: bool,
 }
 #[derive(Debug, Clone, Copy)]
 pub struct BlockTransformer {
@@ -350,6 +351,7 @@ pub static AXE: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: None,
             update_from_neighbors: true,
+            consume_on_use: true,
         },
         BlockTransformerEntry {
             rules: &[
@@ -699,6 +701,7 @@ pub static AXE: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: None,
             update_from_neighbors: true,
+            consume_on_use: false,
         },
         BlockTransformerEntry {
             rules: &[
@@ -736,6 +739,7 @@ pub static AXE: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: Some(TransformType::CopperChest),
             update_from_neighbors: false,
+            consume_on_use: false,
         },
         BlockTransformerEntry {
             rules: &[
@@ -773,6 +777,7 @@ pub static AXE: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: None,
             update_from_neighbors: false,
+            consume_on_use: false,
         },
         BlockTransformerEntry {
             rules: &[
@@ -1239,6 +1244,7 @@ pub static AXE: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: None,
             update_from_neighbors: true,
+            consume_on_use: false,
         },
         BlockTransformerEntry {
             rules: &[
@@ -1285,6 +1291,7 @@ pub static AXE: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: Some(TransformType::CopperChest),
             update_from_neighbors: false,
+            consume_on_use: false,
         },
         BlockTransformerEntry {
             rules: &[
@@ -1331,6 +1338,7 @@ pub static AXE: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: None,
             update_from_neighbors: false,
+            consume_on_use: false,
         },
     ],
 };
@@ -1373,6 +1381,7 @@ pub static HOE: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: None,
             update_from_neighbors: true,
+            consume_on_use: true,
         },
         BlockTransformerEntry {
             rules: &[BlockTransformerRule {
@@ -1390,6 +1399,7 @@ pub static HOE: BlockTransformer = BlockTransformer {
             drop_strategy: Some(DropStrategy::ClickedFace),
             transform_type: None,
             update_from_neighbors: true,
+            consume_on_use: true,
         },
     ],
 };
@@ -1874,6 +1884,7 @@ pub static HONEYCOMB: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: None,
             update_from_neighbors: true,
+            consume_on_use: true,
         },
         BlockTransformerEntry {
             rules: &[
@@ -1922,6 +1933,7 @@ pub static HONEYCOMB: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: Some(TransformType::CopperChest),
             update_from_neighbors: false,
+            consume_on_use: true,
         },
         BlockTransformerEntry {
             rules: &[
@@ -1970,6 +1982,7 @@ pub static HONEYCOMB: BlockTransformer = BlockTransformer {
             drop_strategy: None,
             transform_type: None,
             update_from_neighbors: false,
+            consume_on_use: true,
         },
     ],
 };
@@ -1996,6 +2009,7 @@ pub static SHOVEL: BlockTransformer = BlockTransformer {
         drop_strategy: None,
         transform_type: None,
         update_from_neighbors: true,
+        consume_on_use: true,
     }],
 };
 #[must_use]

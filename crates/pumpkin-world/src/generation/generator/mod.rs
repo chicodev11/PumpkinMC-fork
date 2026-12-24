@@ -117,6 +117,16 @@ impl WorldGenerator {
         )
     }
 
+    /// The generator that places this world's structures and features; `None` for plugins' ones.
+    #[must_use]
+    pub fn structure_generator(&self) -> Option<&VanillaGenerator> {
+        match self {
+            Self::Noise(noise_gen) => Some(noise_gen),
+            Self::Flat(flat_gen) => Some(&flat_gen.structures),
+            Self::Custom(_) => None,
+        }
+    }
+
     #[must_use]
     pub fn dimension(&self) -> &Dimension {
         match self {
@@ -138,24 +148,19 @@ impl WorldGenerator {
     /// See [`VanillaGenerator::can_locate_structure`]. Other generators keep every structure.
     #[must_use]
     pub fn can_locate_structure(&self, set_index: usize, key: StructureKeys) -> bool {
-        match self {
-            Self::Noise(noise_gen) => noise_gen.can_locate_structure(set_index, key),
-            Self::Flat(_) | Self::Custom(_) => true,
-        }
+        self.structure_generator()
+            .is_none_or(|generator| generator.can_locate_structure(set_index, key))
     }
 
-    /// Whether a piece of one of the `wanted` structures covers `pos`. Only noise worlds
-    /// generate structures.
+    /// Whether a piece of one of the `wanted` structures covers `pos`.
     #[must_use]
     pub fn has_structure_piece_at(
         &self,
         pos: pumpkin_util::math::position::BlockPos,
         wanted: &[StructureKeys],
     ) -> bool {
-        match self {
-            Self::Noise(noise_gen) => noise_gen.has_structure_piece_at(pos, wanted),
-            Self::Flat(_) | Self::Custom(_) => false,
-        }
+        self.structure_generator()
+            .is_some_and(|generator| generator.has_structure_piece_at(pos, wanted))
     }
 
     #[must_use]
@@ -164,7 +169,7 @@ impl WorldGenerator {
     ) -> Option<&crate::generation::structure::placement::GlobalStructureCache> {
         match self {
             Self::Noise(noise_gen) => Some(&noise_gen.global_structure_cache),
-            Self::Flat(_) => None,
+            Self::Flat(flat_gen) => Some(&flat_gen.structures.global_structure_cache),
             Self::Custom(custom_gen) => custom_gen.global_structure_cache(),
         }
     }
@@ -246,6 +251,8 @@ pub struct VanillaGenerator {
     /// The feature order of a biome source a data pack defines; vanilla's sources use the
     /// built-in orders.
     pub feature_order: Option<Arc<crate::generation::feature_order::FeatureOrder>>,
+    /// The blocks of every column from the dimension's bottom up, for a flat world.
+    pub flat_column: Option<Vec<&'static BlockState>>,
 }
 
 impl VanillaGenerator {
@@ -361,12 +368,30 @@ impl VanillaGenerator {
     }
 
     #[must_use]
-    #[expect(clippy::too_many_lines)]
     pub fn new_with_all_settings(
         seed: Seed,
         dimension: Dimension,
         settings_name: Option<&str>,
         biome_source: Option<&crate::world_info::BiomeSource>,
+        structure_overrides: Option<&[String]>,
+    ) -> Self {
+        let biome_supplier =
+            crate::biome::ActiveBiomeSupplier::from_biome_source(biome_source, &dimension);
+        Self::with_biomes(
+            seed,
+            dimension,
+            settings_name,
+            biome_supplier,
+            structure_overrides,
+        )
+    }
+
+    #[expect(clippy::too_many_lines)]
+    fn with_biomes(
+        seed: Seed,
+        dimension: Dimension,
+        settings_name: Option<&str>,
+        biome_supplier: crate::biome::ActiveBiomeSupplier,
         structure_overrides: Option<&[String]>,
     ) -> Self {
         // Settings a data pack changed or added compile from data; the rest are generated.
@@ -379,8 +404,6 @@ impl VanillaGenerator {
             .map(|compiled| compiled.surface_rule)
             .or_else(|| settings_name.and_then(MaterialRule::from_name))
             .unwrap_or_else(|| MaterialRule::from_dimension(&dimension));
-        let biome_supplier =
-            crate::biome::ActiveBiomeSupplier::from_biome_source(biome_source, &dimension);
         let random_config = GlobalRandomConfig::new(seed.0, settings.legacy_random_source);
 
         let base = compiled
@@ -492,11 +515,18 @@ impl VanillaGenerator {
             enabled_structure_sets,
             uniform_carvers,
             possible_biomes,
-            feature_order: biome_supplier.data_pack_biome_order().map(|biomes| {
+            feature_order: match &biome_supplier {
+                crate::biome::ActiveBiomeSupplier::Fixed(fixed) => {
+                    Some(std::slice::from_ref(&fixed.biome))
+                }
+                supplier => supplier.data_pack_biome_order(),
+            }
+            .map(|biomes| {
                 Arc::new(crate::generation::feature_order::FeatureOrder::for_biomes(
                     biomes,
                 ))
             }),
+            flat_column: None,
         }
     }
 }

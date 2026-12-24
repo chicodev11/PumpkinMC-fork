@@ -482,7 +482,6 @@ impl Mob for EndermanEntity {
             block_state: Some(state),
             this_entity: Some(self),
             position: Some(entity.pos.load()),
-            world_time: world.get_time_of_day() as u64,
             tool: Some(tool),
             ..Default::default()
         };

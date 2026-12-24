@@ -750,6 +750,9 @@ impl BlockState {
     /// Bit flag indicating this state receives random tick events.
     const HAS_RANDOM_TICKS: u16 = 1 << 9;
 
+    /// Vanilla `legacySolid`.
+    const IS_SOLID: u16 = 1 << 6;
+
     const IS_SOLID_RENDER: u16 = 1 << 10;
     const CAN_OCCLUDE: u16 = 1 << 11;
     const HAS_ANALOG_OUTPUT_SIGNAL: u16 = 1 << 12;
@@ -768,6 +771,10 @@ impl BlockState {
 
     pub const fn is_liquid(&self) -> bool {
         self.state_flags & Self::IS_LIQUID != 0
+    }
+
+    pub const fn is_solid(&self) -> bool {
+        self.state_flags & Self::IS_SOLID != 0
     }
 
     pub const fn is_solid_render(&self) -> bool {
@@ -1130,6 +1137,24 @@ pub fn build() -> TokenStream {
     let blocks_assets: BlockAssets =
         serde_json::from_str(&fs::read_to_string("../../assets/blocks.json").unwrap())
             .expect("Failed to parse blocks.json");
+
+    // Vanilla asks the `blocks_motion` tag. Only blocks whose states are solid without being in
+    // it (cobweb, bamboo saplings, signs) differ from the solid flag.
+    let mut blocks_motion = Vec::new();
+    crate::enchantment_provider::resolve_tag_recursive(
+        "#minecraft:blocks_motion",
+        std::path::Path::new("../../assets/datapack/data/minecraft/tags/block"),
+        &mut std::collections::HashSet::new(),
+        &mut blocks_motion,
+    );
+    let solid_without_blocking_motion: Vec<_> = blocks_assets
+        .blocks
+        .iter()
+        .filter(|block| {
+            !blocks_motion.contains(&block.name) && block.states.iter().any(BlockState::is_solid)
+        })
+        .map(|block| format_ident!("{}", const_block_name_from_block_name(&block.name)))
+        .collect();
 
     let shape_offset_arms = blocks_assets
         .blocks
@@ -1853,7 +1878,7 @@ pub fn build() -> TokenStream {
 
         #[must_use]
         pub const fn blocks_movement(block_state: &BlockState, id: BlockId) -> bool {
-            block_state.is_solid() && !matches!(id, BlockId::COBWEB | BlockId::BAMBOO_SAPLING)
+            block_state.is_solid() && !matches!(id, #(BlockId::#solid_without_blocking_motion)|*)
         }
 
         impl BlockState {

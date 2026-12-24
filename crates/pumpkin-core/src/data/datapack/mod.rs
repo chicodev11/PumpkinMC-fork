@@ -8,6 +8,7 @@ pub mod function_loader;
 pub mod item_modifier_loader;
 pub mod loot_table_loader;
 mod network_tags;
+mod pack_files;
 pub mod predicate_loader;
 pub mod recipe_loader;
 mod server_tags;
@@ -66,7 +67,8 @@ pub struct LoadedDatapack {
     pub name: String,
     pub description: String,
     pub pack_format: u32,
-    pub root_path: PathBuf,
+    /// The folders of the pack: its own, then its overlays for this version.
+    pub roots: Vec<PathBuf>,
     pub recipe_count: usize,
     pub function_count: usize,
     pub known_packs: Vec<KnownPackData>,
@@ -1301,17 +1303,18 @@ impl DatapackManager {
 
             // Runtime datapacks override embedded resources.
             'packs: for pack in loaded_packs.iter().rev() {
-                for structure_dir in ["structure", "structures"] {
-                    let candidate = pack
-                        .root_path
-                        .join("data")
-                        .join(namespace)
-                        .join(structure_dir)
-                        .join(format!("{path}.nbt"));
+                for root in pack.roots.iter().rev() {
+                    for structure_dir in ["structure", "structures"] {
+                        let candidate = root
+                            .join("data")
+                            .join(namespace)
+                            .join(structure_dir)
+                            .join(format!("{path}.nbt"));
 
-                    if candidate.is_file() {
-                        nbt_path = Some(candidate);
-                        break 'packs;
+                        if candidate.is_file() {
+                            nbt_path = Some(candidate);
+                            break 'packs;
+                        }
                     }
                 }
             }
@@ -1687,7 +1690,8 @@ impl DatapackManager {
                 .get_world_path()
                 .join("datapacks")
                 .join(stripped);
-            let (desc, format, _) = read_pack_mcmeta(&pack_path);
+            let (desc, format, _) =
+                read_pack_mcmeta(&pack_files::pack_dir(&pack_path).unwrap_or(pack_path));
             (resolved_name.to_owned(), stripped.to_string(), desc, format)
         } else {
             (
@@ -2078,20 +2082,17 @@ fn world_pack_dirs(datapacks_dir: &Path) -> Vec<(String, PathBuf)> {
     };
     entries
         .flatten()
-        .map(|entry| {
-            (
+        .filter_map(|entry| {
+            Some((
                 entry.file_name().to_string_lossy().into_owned(),
-                entry.path(),
-            )
+                pack_files::pack_dir(&entry.path())?,
+            ))
         })
-        .filter(|(name, path)| !name.starts_with('.') && path.is_dir())
         .collect()
 }
 
 /// Loads the enabled world and feature packs in `DataPacks.Enabled` order, so a later pack
 /// overrides an earlier one like in vanilla `MultiPackResourceManager`.
-// TODO: recipes don't follow that yet: every pack's recipes are appended and lookups take the
-// first match, so an earlier pack wins a duplicate recipe id.
 fn load_enabled_packs(
     datapacks_dir: &Path,
     enabled_packs: &[String],
@@ -2122,7 +2123,9 @@ fn load_enabled_packs(
         };
 
         let (description, pack_format, known_packs) = read_pack_mcmeta(&pack_path);
-        let counts = load_pack_contents(&pack_path, acc);
+        hide_filtered(&pack_files::PackFilter::read(&pack_path), acc);
+        let roots = pack_files::pack_roots(&pack_path);
+        let counts = load_pack_contents(&roots, acc);
         info!(
             "Loaded {kind} '{name}': {} recipe(s), {} function(s), {} test instance(s), {} damage type(s), {} int provider(s), {} float provider(s), {} loot table(s), {} structure(s), {} template pool(s), {} processor list(s), {} dynamic registry entry/entries, {} trade set(s), {} trade(s), {} advancement(s), {} predicate(s), {} tag(s)",
             counts.recipes,
@@ -2147,7 +2150,7 @@ fn load_enabled_packs(
             name: name.to_owned(),
             description,
             pack_format,
-            root_path: pack_path,
+            roots,
             recipe_count: counts.recipes,
             function_count: counts.functions,
             known_packs,
@@ -2155,19 +2158,75 @@ fn load_enabled_packs(
     }
 }
 
+/// Takes the files `filter` hides out of what the packs below gave (vanilla
+/// `FallbackResourceManager.pushFilterOnly`). Hidden vanilla recipes and loot tables are gone as
+/// well; the other vanilla files are not hidden.
+fn hide_filtered(filter: &pack_files::PackFilter, acc: &mut PackContentAccumulators<'_>) {
+    if filter.is_empty() {
+        return;
+    }
+    let shown = |directory: &'static str| move |id: &String| !filter.hides(directory, id, "json");
+    acc.recipes.retain(|recipe| {
+        recipe
+            .recipe_id()
+            .is_none_or(|id| !filter.hides("recipe", id, "json"))
+    });
+    acc.recipes.extend(
+        crate::server::recipe::vanilla_recipe_ids()
+            .filter(|id| filter.hides("recipe", id, "json"))
+            .map(|id| DynamicRecipe::Removed(id.to_string())),
+    );
+    let loot_table = shown("loot_table");
+    acc.loot_tables.retain(|id, _| loot_table(id));
+    if let Some(empty) = loot_table_loader::parse_loot_table("{}").map(Arc::new) {
+        for name in pumpkin_data::loot_table::loot_table_names() {
+            if !loot_table(&name.to_string()) {
+                acc.loot_tables.insert(name.to_string(), empty.clone());
+            }
+        }
+    }
+    acc.functions
+        .retain(|id, _| !filter.hides("function", id, "mcfunction"));
+    let function_tag = shown("tags/function");
+    acc.function_tags.retain(|id, _| function_tag(id));
+    let advancement = shown("advancement");
+    acc.advancements.retain(|id, _| advancement(id));
+    for (directory, entries) in [
+        ("predicate", &mut *acc.predicates),
+        ("item_modifier", &mut *acc.item_modifiers),
+        ("slot_source", &mut *acc.slot_sources),
+        ("enchantment", &mut *acc.enchantments),
+        ("trade_set", &mut acc.trade_registry.trade_sets),
+        ("villager_trade", &mut acc.trade_registry.trades),
+    ] {
+        let entry = shown(directory);
+        entries.retain(|id, _| entry(id));
+    }
+    for (category, tags) in acc.tags.iter_mut() {
+        let directory = format!("tags/{category}");
+        for (id, tag) in tags {
+            // The vanilla values are hidden with the others.
+            if filter.hides(&directory, id, "json") {
+                tag.values.clear();
+                tag.optional.clear();
+            }
+        }
+    }
+}
+
 /// Loads recipes, functions, function tags, test instances, damage types, context number providers,
 /// and loot tables from a single datapack directory, returning per-pack counts as [`PackContentCounts`].
 #[allow(clippy::too_many_lines)]
 fn load_pack_contents(
-    pack_path: &Path,
+    roots: &[PathBuf],
     acc: &mut PackContentAccumulators<'_>,
 ) -> PackContentCounts {
-    let data_dir = pack_path.join("data");
     let mut counts = PackContentCounts::default();
 
-    if data_dir.is_dir()
-        && let Ok(ns_entries) = fs::read_dir(&data_dir)
-    {
+    for root in roots {
+        let Ok(ns_entries) = fs::read_dir(root.join("data")) else {
+            continue;
+        };
         for ns_entry in ns_entries.flatten() {
             let ns_path = ns_entry.path();
             if !ns_path.is_dir() {
@@ -2522,16 +2581,9 @@ fn missing_flags<S: AsRef<str>>(requested: &[&'static str], allowed: &[S]) -> Ve
         .collect()
 }
 
-/// Vanilla zip packs are `file/<name>.zip`. Pumpkin keeps them in `level.dat` but doesn't load
-/// them.
-// TODO: read and load zip data packs like vanilla `FilePackResources`.
-#[expect(
-    clippy::case_sensitive_file_extension_comparisons,
-    reason = "vanilla `PackDetector` matches `.zip` case-sensitively"
-)]
+/// Archives are `file/<name>.zip`. One that can't be read stays in `level.dat`.
 fn is_archive_pack(id: &str) -> bool {
-    id.strip_prefix("file/")
-        .is_some_and(|name| name.ends_with(".zip"))
+    id.strip_prefix("file/").is_some_and(pack_files::is_archive)
 }
 
 fn is_world_archive_pack(world_path: &Path, id: &str) -> bool {
@@ -2685,9 +2737,11 @@ fn available_packs(world_path: &Path, warn_unreadable: bool) -> Vec<AvailablePac
     if let Ok(entries) = fs::read_dir(world_path.join("datapacks")) {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
-            let path = entry.path();
+            let Some(path) = pack_files::pack_dir(&entry.path()) else {
+                continue;
+            };
             // `PackDetector`: a folder is a pack only with a `pack.mcmeta`.
-            if name.starts_with('.') || !path.join("pack.mcmeta").is_file() {
+            if !path.join("pack.mcmeta").is_file() {
                 continue;
             }
             let id = format!("file/{name}");
@@ -3806,7 +3860,7 @@ mod tests {
             worldgen: &mut std::collections::HashMap::new(),
         };
 
-        let counts = super::load_pack_contents(&datapack_path, &mut acc);
+        let counts = super::load_pack_contents(&[datapack_path], &mut acc);
         assert_eq!(counts.recipes, 2107, "all vanilla recipes must load");
         assert_eq!(
             counts.loot_tables, 1473,
@@ -3894,7 +3948,7 @@ mod tests {
                 worldgen: &mut std::collections::HashMap::new(),
             };
 
-            let counts = super::load_pack_contents(&pack_path, &mut acc);
+            let counts = super::load_pack_contents(&[pack_path], &mut acc);
             assert!(counts.trades > 0, "trade rebalance must load trades");
             assert!(
                 counts.trade_tags > 0,

@@ -13,7 +13,6 @@ use pumpkin_data::entity::{EntityStatus, EntityType};
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::particle::Particle;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::tag;
 use pumpkin_data::tracked_data;
@@ -34,6 +33,7 @@ use pumpkin_util::math::vector3::Vector3;
 use rand::RngExt;
 use uuid::Uuid;
 
+use crate::entity::EntityBase;
 use crate::entity::ageable::AgeableMob;
 use crate::entity::ai::goal::{
     breed::BreedGoal, escape_danger::EscapeDangerGoal, follow_parent::FollowParentGoal,
@@ -51,7 +51,6 @@ use crate::entity::mob::spawn::{EntitySpawnReason, SpawnGroupData};
 use crate::entity::passive::animal::Animal;
 use crate::entity::player::Player;
 use crate::entity::r#type::from_type;
-use crate::entity::{Entity, EntityBase};
 use crate::world::World;
 
 pub const FLAG_TAME: i8 = 2;

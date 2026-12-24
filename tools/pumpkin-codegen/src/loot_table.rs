@@ -212,10 +212,14 @@ impl Generator {
                 let predicate = self.predicate(predicate);
                 quote! { LootCondition::DamageSourceProperties(#predicate) }
             }
-            DynamicLootCondition::TimeCheck { value, period } => {
+            DynamicLootCondition::TimeCheck {
+                clock,
+                value,
+                period,
+            } => {
                 let v = self.predicate(value);
                 let period = period.map_or_else(|| quote! {None}, |p| quote! {Some(#p)});
-                quote! { LootCondition::TimeCheck { value: #v, period: #period } }
+                quote! { LootCondition::TimeCheck { clock: #clock, value: #v, period: #period } }
             }
             DynamicLootCondition::ValueCheck { value, range } => {
                 let val = number_tokens(*value);

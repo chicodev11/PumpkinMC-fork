@@ -7395,7 +7395,38 @@ pub fn has_random_ticks(id: BlockStateId) -> bool {
 }
 #[must_use]
 pub const fn blocks_movement(block_state: &BlockState, id: BlockId) -> bool {
-    block_state.is_solid() && !matches!(id, BlockId::COBWEB | BlockId::BAMBOO_SAPLING)
+    block_state.is_solid()
+        && !matches!(
+            id,
+            BlockId::COBWEB
+                | BlockId::OAK_SIGN
+                | BlockId::SPRUCE_SIGN
+                | BlockId::BIRCH_SIGN
+                | BlockId::ACACIA_SIGN
+                | BlockId::CHERRY_SIGN
+                | BlockId::JUNGLE_SIGN
+                | BlockId::DARK_OAK_SIGN
+                | BlockId::PALE_OAK_SIGN
+                | BlockId::MANGROVE_SIGN
+                | BlockId::POPLAR_SIGN
+                | BlockId::BAMBOO_SIGN
+                | BlockId::OAK_WALL_SIGN
+                | BlockId::SPRUCE_WALL_SIGN
+                | BlockId::BIRCH_WALL_SIGN
+                | BlockId::ACACIA_WALL_SIGN
+                | BlockId::CHERRY_WALL_SIGN
+                | BlockId::JUNGLE_WALL_SIGN
+                | BlockId::DARK_OAK_WALL_SIGN
+                | BlockId::PALE_OAK_WALL_SIGN
+                | BlockId::MANGROVE_WALL_SIGN
+                | BlockId::POPLAR_WALL_SIGN
+                | BlockId::BAMBOO_WALL_SIGN
+                | BlockId::BAMBOO_SAPLING
+                | BlockId::CRIMSON_SIGN
+                | BlockId::WARPED_SIGN
+                | BlockId::CRIMSON_WALL_SIGN
+                | BlockId::WARPED_WALL_SIGN
+        )
 }
 impl BlockState {
     const STATE_ID_TO_BEDROCK: &[u32] = &[

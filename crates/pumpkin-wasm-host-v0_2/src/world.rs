@@ -823,14 +823,14 @@ impl pumpkin::plugin::world::HostWorld for PluginHostState {
         location: WitWorldSpawnLocation,
     ) -> wasmtime::Result<()> {
         let world_ref = self.get(&world)?;
-        let current_info = world_ref.level_info.load();
-        let mut new_info = (**current_info).clone();
-        new_info.spawn_x = location.pos.x;
-        new_info.spawn_y = location.pos.y;
-        new_info.spawn_z = location.pos.z;
-        new_info.spawn_yaw = location.yaw;
-        new_info.spawn_pitch = location.pitch;
-        world_ref.level_info.store(Arc::new(new_info));
+        if let Some(server) = world_ref.server.upgrade() {
+            server.set_respawn_data(&pumpkin_core::server::RespawnData {
+                world: world_ref.clone(),
+                position: BlockPos::new(location.pos.x, location.pos.y, location.pos.z),
+                yaw: location.yaw,
+                pitch: location.pitch,
+            });
+        }
         Ok(())
     }
 
