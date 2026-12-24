@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::any::Any;
 
 use crate::entity::EntityBase;
@@ -46,37 +47,19 @@ impl GlassBottleItem {
         player: &Player,
         hand: pumpkin_util::Hand,
         mut held: ItemStack,
-        mut stack_to_give: ItemStack,
+        stack_to_give: ItemStack,
     ) {
         player.increment_stat(StatisticCategory::Used, i32::from(Item::GLASS_BOTTLE.id), 1);
-        let world = player.world();
-        if held.item_count == 1 && player.gamemode.load() != pumpkin_util::GameMode::Creative {
-            match hand {
-                pumpkin_util::Hand::Right => player.inventory().set_held_item(stack_to_give),
-                pumpkin_util::Hand::Left => player
-                    .inventory()
-                    .set_stack_in_hand(pumpkin_util::Hand::Left, stack_to_give),
-            }
-        } else {
-            held.decrement_unless_creative(player.gamemode.load(), 1);
-            match hand {
-                pumpkin_util::Hand::Right => player.inventory().set_held_item(held),
-                pumpkin_util::Hand::Left => player
-                    .inventory()
-                    .set_stack_in_hand(pumpkin_util::Hand::Left, held),
-            }
-            let was_added = player.inventory().insert_stack_anywhere(&mut stack_to_give);
-            if !was_added && !stack_to_give.is_empty() {
-                world.drop_stack(&player.position().to_block_pos(), stack_to_give);
-            }
-        }
+        // Vanilla `ItemUtils.createFilledResult`
+        super::bucket::create_filled_result(&mut held, player, stack_to_give, true);
+        player.inventory().set_stack_in_hand(hand, held);
     }
 }
 
 impl ItemBehaviour for GlassBottleItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -86,13 +69,13 @@ impl ItemBehaviour for GlassBottleItem {
         yaw: f32,
         pitch: f32,
         hand: pumpkin_util::Hand,
-    ) {
+    ) -> BlockActionResult {
         let held = match hand {
             pumpkin_util::Hand::Right => player.inventory().held_item(),
             pumpkin_util::Hand::Left => player.inventory().off_hand_item(),
         };
         if held.is_empty() || held.item.id != Item::GLASS_BOTTLE.id {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let world = player.world();
@@ -136,7 +119,7 @@ impl ItemBehaviour for GlassBottleItem {
                     held,
                     ItemStack::new(1, &Item::DRAGON_BREATH),
                 );
-                return;
+                return BlockActionResult::Success;
             }
         }
 
@@ -151,7 +134,7 @@ impl ItemBehaviour for GlassBottleItem {
         if !hit.is_miss {
             let hit_pos = hit.block_pos;
             if !world.may_interact(player, &hit_pos) {
-                return;
+                return BlockActionResult::Pass;
             }
             let (block, state_id) = world.get_block_and_state_id(&hit_pos);
             if block.id == Block::WATER.id || block.is_waterlogged(state_id) {
@@ -164,8 +147,10 @@ impl ItemBehaviour for GlassBottleItem {
                 );
                 world.emit_block_game_event(Some(player), GameEvent::FluidPickup, &hit_pos);
                 Self::turn_bottle_into_item(player, hand, held, water_bottle());
+                return BlockActionResult::Success;
             }
         }
+        BlockActionResult::Pass
     }
 
     fn as_any(&self) -> &dyn Any {

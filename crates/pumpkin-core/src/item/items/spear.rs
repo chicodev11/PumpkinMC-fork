@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use crate::entity::mob::Mob;
 use std::any::Any;
 use std::sync::Arc;
@@ -45,7 +46,7 @@ impl ItemBehaviour for SpearItem {
         _yaw: f32,
         _pitch: f32,
         hand: Hand,
-    ) {
+    ) -> BlockActionResult {
         if player
             .living_entity
             .item_in_use
@@ -53,7 +54,7 @@ impl ItemBehaviour for SpearItem {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .is_some()
         {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let inventory = player.inventory();
@@ -72,6 +73,7 @@ impl ItemBehaviour for SpearItem {
                 &player.position(),
             );
         }
+        BlockActionResult::Consume
     }
 
     fn on_spear_jab(&self, stack: &ItemStack, player: &Player) {

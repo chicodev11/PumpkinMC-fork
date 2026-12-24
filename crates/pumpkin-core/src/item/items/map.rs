@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use crate::entity::player::Player;
 use crate::item::ItemBehaviour;
 use crate::item::ItemMetadata;
@@ -21,8 +22,8 @@ impl ItemMetadata for MapItem {
 }
 
 impl ItemBehaviour for MapItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
-        self.normal_use_with_hand(item, player, 0.0, 0.0, Hand::Right);
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
+        self.normal_use_with_hand(item, player, 0.0, 0.0, Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -32,15 +33,15 @@ impl ItemBehaviour for MapItem {
         _yaw: f32,
         _pitch: f32,
         hand: Hand,
-    ) {
+    ) -> BlockActionResult {
         let Some(server) = player.world().server.upgrade() else {
-            return;
+            return BlockActionResult::Pass;
         };
 
         let inventory = player.inventory();
         let mut hand_stack = inventory.get_stack_in_hand(hand);
         if hand_stack.is_empty() || hand_stack.item.id != item.id {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let pos = player.position();
@@ -92,14 +93,13 @@ impl ItemBehaviour for MapItem {
             inventory.set_stack_in_hand(hand, hand_stack.clone());
             player.sync_hand_slot(slot_index, hand_stack);
             let mut stack_to_give = filled_map;
-            let was_added = inventory.insert_stack_anywhere(&mut stack_to_give);
+            let was_added = player.add_item(&mut stack_to_give);
             if !was_added && !stack_to_give.is_empty() {
-                player
-                    .world()
-                    .drop_stack(&pos.to_block_pos(), stack_to_give);
+                player.drop_item(stack_to_give);
             }
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn Any {

@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::{
     Arc, Weak,
     atomic::{AtomicU8, Ordering},
@@ -83,6 +84,7 @@ impl SheepEntity {
             .map(|dye| dye.color.id())
             .filter(|color| *color != self.get_color())
         else {
+            player.interaction_swing.store(SwingSource::None);
             return;
         };
         let entity = self.get_entity();
@@ -400,8 +402,10 @@ impl Mob for SheepEntity {
 
         if item == &Item::SHEARS {
             if !self.ready_for_shearing() {
+                player.interaction_swing.store(SwingSource::None);
                 return true;
             }
+            player.interaction_swing.store(SwingSource::ServerOnly);
             return shear_by_player(self, player, item_stack);
         }
         if item.has_tag(&tag::Item::MINECRAFT_SHEEP_WOOL_DYES)

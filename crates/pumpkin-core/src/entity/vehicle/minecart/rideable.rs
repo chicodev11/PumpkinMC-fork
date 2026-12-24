@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::Arc;
 
 use crate::entity::{Entity, EntityBase, player::Player};
@@ -24,6 +25,13 @@ impl RideableMinecart {
             return false;
         };
 
-        crate::entity::start_riding(&(passenger as Arc<dyn EntityBase>), &vehicle, true)
+        let riding =
+            crate::entity::start_riding(&(passenger as Arc<dyn EntityBase>), &vehicle, true);
+        player.interaction_swing.store(if riding {
+            SwingSource::ServerOnly
+        } else {
+            SwingSource::None
+        });
+        riding
     }
 }

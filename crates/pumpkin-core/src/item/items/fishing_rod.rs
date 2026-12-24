@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::any::Any;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
@@ -42,12 +43,19 @@ impl ItemMetadata for FishingRodItem {
 }
 
 impl ItemBehaviour for FishingRodItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right)
     }
 
-    fn normal_use_with_hand(&self, item: &Item, player: &Player, yaw: f32, pitch: f32, hand: Hand) {
+    fn normal_use_with_hand(
+        &self,
+        item: &Item,
+        player: &Player,
+        yaw: f32,
+        pitch: f32,
+        hand: Hand,
+    ) -> BlockActionResult {
         let world = player.world();
         let rod = player.inventory().get_stack_in_hand(hand);
         // Vanilla clears `player.fishing` whenever the hook is removed (`FishingHook.remove`),
@@ -142,6 +150,7 @@ impl ItemBehaviour for FishingRodItem {
                 .living_entity
                 .cause_use_vibration(&rod, GameEvent::ItemInteractStart);
         }
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn Any {

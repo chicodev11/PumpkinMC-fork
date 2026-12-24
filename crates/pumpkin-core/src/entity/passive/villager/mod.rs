@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64, Ordering};
 use std::sync::{Arc, Weak};
 use uuid::Uuid;
@@ -1626,6 +1627,7 @@ impl Mob for VillagerEntity {
             1,
         );
         if !has_offers {
+            player.interaction_swing.store(SwingSource::None);
             return true;
         }
 

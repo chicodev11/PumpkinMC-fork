@@ -67,9 +67,9 @@ impl ItemBehaviour for FireworkRocketItem {
         BlockActionResult::Success
     }
 
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -79,14 +79,14 @@ impl ItemBehaviour for FireworkRocketItem {
         _yaw: f32,
         _pitch: f32,
         hand: pumpkin_util::Hand,
-    ) {
+    ) -> BlockActionResult {
         if player.get_entity().is_fall_flying() {
             let mut held = match hand {
                 pumpkin_util::Hand::Right => player.inventory().held_item(),
                 pumpkin_util::Hand::Left => player.inventory().off_hand_item(),
             };
             if held.is_empty() || held.item.id != Item::FIREWORK_ROCKET.id {
-                return;
+                return BlockActionResult::Pass;
             }
 
             let world = player.world();
@@ -121,7 +121,9 @@ impl ItemBehaviour for FireworkRocketItem {
                     .set_stack_in_hand(pumpkin_util::Hand::Left, held),
             }
             player.increment_stat(StatisticCategory::Used, i32::from(item_id), 1);
+            return BlockActionResult::Success;
         }
+        BlockActionResult::Pass
     }
 
     fn as_any(&self) -> &dyn std::any::Any {

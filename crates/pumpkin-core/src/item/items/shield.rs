@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::any::Any;
 
 use crate::entity::player::Player;
@@ -21,11 +22,12 @@ impl ItemBehaviour for ShieldItem {
         _yaw: f32,
         _pitch: f32,
         hand: Hand,
-    ) {
+    ) -> BlockActionResult {
         let stack = player.inventory.get_stack_in_hand(hand);
         player
             .living_entity
             .set_active_hand(hand, stack, self.get_use_duration());
+        BlockActionResult::Consume
     }
 
     fn get_use_duration(&self) -> i32 {

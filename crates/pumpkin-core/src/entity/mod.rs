@@ -7654,6 +7654,7 @@ impl Entity {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner) =
                     Some((id.into(), placeholder));
+                player.restart_teleport_wait();
                 Some(id)
             } else {
                 None

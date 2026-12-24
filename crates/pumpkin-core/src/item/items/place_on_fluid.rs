@@ -41,12 +41,19 @@ impl ItemBehaviour for PlaceOnFluidBlockItem {
         BlockActionResult::Fail
     }
 
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right)
     }
 
-    fn normal_use_with_hand(&self, item: &Item, player: &Player, yaw: f32, pitch: f32, hand: Hand) {
+    fn normal_use_with_hand(
+        &self,
+        item: &Item,
+        player: &Player,
+        yaw: f32,
+        pitch: f32,
+        hand: Hand,
+    ) -> BlockActionResult {
         let world = player.world();
         let (start_pos, end_pos) = self.get_start_and_end_pos_with_rotation(player, yaw, pitch);
         let hit = world.clip(&pumpkin_world::clip::ClipContext::new(
@@ -56,14 +63,14 @@ impl ItemBehaviour for PlaceOnFluidBlockItem {
             pumpkin_world::clip::ClipFluid::SourceOnly,
         ));
         if hit.is_miss {
-            return;
+            return BlockActionResult::Pass;
         }
         let (Some(server), Some(player), Some(block)) = (
             world.server.upgrade(),
             world.get_player_by_uuid(player.gameprofile.id),
             Block::from_item_id(item.id),
         ) else {
-            return;
+            return BlockActionResult::Pass;
         };
 
         // `BlockItem.useOn` with the hit moved one block up.
@@ -92,7 +99,7 @@ impl ItemBehaviour for PlaceOnFluidBlockItem {
             ),
             Ok(Some(_))
         ) {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let mut stack = player.inventory.get_stack_in_hand(hand);
@@ -106,6 +113,7 @@ impl ItemBehaviour for PlaceOnFluidBlockItem {
             player.sync_hand_slot(slot_index, stack);
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn Any {

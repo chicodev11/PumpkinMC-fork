@@ -21,7 +21,6 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_data::{Block, BlockId, BlockState, BlockStateId};
-use pumpkin_inventory::screen_handler::InventoryPlayer;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::world::BlockFlags;
@@ -164,11 +163,7 @@ impl BeehiveBlock {
         for mut harvested in event.harvested_items {
             if args.item_stack.is_empty() {
                 *args.item_stack = harvested;
-            } else if args
-                .player
-                .get_inventory()
-                .insert_stack_anywhere(&mut harvested)
-            {
+            } else if args.player.add_item(&mut harvested) {
                 inserted_into_inventory = true;
                 if !harvested.is_empty() {
                     args.player.drop_item(harvested);

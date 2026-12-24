@@ -372,10 +372,12 @@ impl ItemStack {
         self.get_data_component::<UseCooldownImpl>()
     }
 
+    /// Vanilla `getDamageValue`: between nothing and the maximum, whatever was loaded.
     #[must_use]
     pub fn get_damage(&self) -> i32 {
         self.get_data_component::<DamageImpl>()
             .map_or(0, |value| value.damage)
+            .clamp(0, self.get_max_damage().unwrap_or(0).max(0))
     }
 
     #[must_use]
@@ -418,7 +420,7 @@ impl ItemStack {
     }
 
     pub fn set_damage(&mut self, damage: i32) {
-        let damage = damage.max(0);
+        let damage = damage.clamp(0, self.get_max_damage().unwrap_or(0).max(0));
         if damage == 0 {
             self.patch.retain(|(id, _)| *id != DataComponent::Damage);
             return;
@@ -435,17 +437,18 @@ impl ItemStack {
             .push((DataComponent::Damage, Some(DamageImpl { damage }.to_dyn())));
     }
 
+    /// Vanilla `isDamageableItem`: an unbreakable item is not.
     #[must_use]
     pub fn is_damageable(&self) -> bool {
         self.get_max_damage().unwrap_or(0) > 0
+            && !self.is_unbreakable()
+            && self.has_data_component(DataComponent::Damage)
     }
 
     /// Vanilla `isBroken`
     #[must_use]
     pub fn is_broken(&self) -> bool {
-        self.is_damageable()
-            && !self.is_unbreakable()
-            && self.get_damage() >= self.get_max_damage().unwrap_or(0)
+        self.is_damageable() && self.get_damage() >= self.get_max_damage().unwrap_or(0)
     }
 
     /// Vanilla `ItemStack.validateStrict`: the message says why the stack may not exist.
@@ -501,9 +504,7 @@ impl ItemStack {
     /// Vanilla `nextDamageWillBreak`
     #[must_use]
     pub fn next_damage_will_break(&self) -> bool {
-        self.is_damageable()
-            && !self.is_unbreakable()
-            && self.get_damage() >= self.get_max_damage().unwrap_or(0) - 1
+        self.is_damageable() && self.get_damage() >= self.get_max_damage().unwrap_or(0) - 1
     }
 
     #[must_use]
@@ -563,7 +564,7 @@ impl ItemStack {
     }
 
     fn compute_durability_damage_applied(&self, amount: i32) -> Option<(i32, i32)> {
-        if amount <= 0 || !self.is_damageable() || self.is_unbreakable() {
+        if amount <= 0 || !self.is_damageable() {
             return None;
         }
 
@@ -723,19 +724,26 @@ impl ItemStack {
             .retain(|(id, _)| *id != DataComponent::CustomName);
     }
 
+    /// The text of vanilla `getHoverName`: the custom name, a written book's title or the item's
+    /// name.
     #[must_use]
+    #[expect(deprecated, reason = "the key comes from the component")]
     pub fn get_hover_name(&self) -> String {
-        if let Some(custom_name) =
-            self.get_data_component::<crate::data_component_impl::CustomNameImpl>()
-        {
-            return custom_name.name.clone().get_text();
+        if let Some(name) = self.get_custom_name() {
+            return name.clone().get_text();
         }
-        if let Some(item_name) =
-            self.get_data_component::<crate::data_component_impl::ItemNameImpl>()
+        if let Some(book) =
+            self.get_data_component::<crate::data_component_impl::WrittenBookContentImpl>()
+            && !book.title.trim().is_empty()
         {
-            return item_name.name.to_string();
+            return book.title.clone();
         }
-        self.item.registry_key.to_string()
+        self.get_data_component::<crate::data_component_impl::ItemNameImpl>()
+            .map_or_else(
+                || self.item.translated_name(),
+                |name| pumpkin_util::text::TextComponent::translate(name.name.to_string(), []),
+            )
+            .get_text()
     }
 
     #[must_use]
@@ -1529,6 +1537,22 @@ mod tests {
         // AIR has no MaxDamage component.
         let mut stack = ItemStack::new(1, &Item::AIR);
         assert_eq!(stack.damage_item(1), DamageResult::Untouched);
+    }
+
+    #[test]
+    fn an_unbreakable_item_is_not_damageable_and_damage_stays_in_range() {
+        let mut sword = iron_sword();
+        assert!(sword.is_damageable());
+        let max = sword.get_max_damage().unwrap();
+        sword.set_data_component(DamageImpl { damage: max + 50 });
+        assert_eq!(sword.get_damage(), max);
+        sword.set_data_component(UnbreakableImpl);
+        assert!(!sword.is_damageable());
+    }
+
+    #[test]
+    fn hover_names_are_text() {
+        assert_eq!(iron_sword().get_hover_name(), "Iron Sword");
     }
 
     #[test]

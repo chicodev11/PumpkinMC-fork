@@ -420,13 +420,13 @@ impl TridentEntity {
             ArrowPickup::CreativeOnly => player.is_creative(),
             ArrowPickup::Allowed => {
                 let mut stack = self.item();
-                player.inventory.insert_stack_anywhere(&mut stack)
+                player.add_item(&mut stack)
             }
         };
         allowed
             || (self.entity.no_physics.load(Ordering::Relaxed)
                 && owned
-                && player.inventory.insert_stack_anywhere(&mut self.item()))
+                && player.add_item(&mut self.item()))
     }
 }
 

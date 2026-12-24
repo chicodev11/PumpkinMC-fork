@@ -276,15 +276,22 @@ pub(crate) fn prepare_egg_mob(
 }
 
 impl ItemBehaviour for SpawnEggItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right)
     }
 
-    fn normal_use_with_hand(&self, item: &Item, player: &Player, yaw: f32, pitch: f32, hand: Hand) {
+    fn normal_use_with_hand(
+        &self,
+        item: &Item,
+        player: &Player,
+        yaw: f32,
+        pitch: f32,
+        hand: Hand,
+    ) -> BlockActionResult {
         let mut stack = player.inventory.get_stack_in_hand(hand);
         if stack.is_empty() || stack.item.id != item.id {
-            return;
+            return BlockActionResult::Pass;
         }
         if let Some(entity_type) = entity_type_from_spawn_egg_stack(&stack) {
             let world = player.world();
@@ -297,19 +304,19 @@ impl ItemBehaviour for SpawnEggItem {
             ));
 
             if hit.is_miss {
-                return;
+                return BlockActionResult::Pass;
             }
 
             let hit_pos = hit.block_pos;
             let hit_block = world.get_block(&hit_pos);
             if hit_block != &Block::WATER && hit_block != &Block::LAVA {
-                return;
+                return BlockActionResult::Pass;
             }
             if !world.may_interact(player, &hit_pos)
                 || !player.may_use_item_at(&hit_pos, hit.direction, &stack)
                 || is_disallowed_in_peaceful(entity_type, &world)
             {
-                return;
+                return BlockActionResult::Pass;
             }
 
             let pos = Vector3::new(
@@ -333,7 +340,7 @@ impl ItemBehaviour for SpawnEggItem {
                 CreatureSpawnReason::SpawnerEgg,
                 world.get_player_by_uuid(player.gameprofile.id),
             ) {
-                return;
+                return BlockActionResult::Pass;
             }
 
             stack.decrement_unless_creative(player.gamemode.load(), 1);
@@ -349,7 +356,9 @@ impl ItemBehaviour for SpawnEggItem {
                 pos,
             );
             player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
+            return BlockActionResult::Success;
         }
+        BlockActionResult::Pass
     }
 
     fn use_on_block(

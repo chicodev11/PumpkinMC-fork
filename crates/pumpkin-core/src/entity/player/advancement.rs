@@ -722,7 +722,7 @@ impl PlayerAdvancement {
                 &params,
             );
             for mut stack in items {
-                if player.inventory().insert_stack_anywhere(&mut stack) {
+                if player.add_item(&mut stack) {
                     let pitch = ((rand::random::<f32>() - rand::random::<f32>()) * 0.7 + 1.0) * 2.0;
                     world.play_sound_fine(
                         pumpkin_data::sound::Sound::EntityItemPickup,

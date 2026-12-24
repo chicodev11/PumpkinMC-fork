@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::any::Any;
 
 use crate::entity::EntityBase;
@@ -20,9 +21,9 @@ impl ItemMetadata for GoatHornItem {
 }
 
 impl ItemBehaviour for GoatHornItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -32,7 +33,7 @@ impl ItemBehaviour for GoatHornItem {
         _yaw: f32,
         _pitch: f32,
         hand: Hand,
-    ) {
+    ) -> BlockActionResult {
         let stack = player.inventory().get_stack_in_hand(hand);
         let Some(instrument) = stack
             .get_data_component::<InstrumentImpl>()
@@ -49,7 +50,7 @@ impl ItemBehaviour for GoatHornItem {
                     .and_then(Instrument::from_name)
             })
         else {
-            return;
+            return BlockActionResult::Pass;
         };
 
         let duration = i32::try_from(instrument.use_duration_ticks()).unwrap_or(i32::MAX);
@@ -62,7 +63,7 @@ impl ItemBehaviour for GoatHornItem {
             .and_then(|c| c.cooldown_group.clone())
             .unwrap_or_else(|| item.registry_key.to_string());
         if player.is_on_cooldown(&cooldown_group) {
-            return;
+            return BlockActionResult::Pass;
         }
 
         player.living_entity.set_active_hand(hand, stack, duration);
@@ -84,6 +85,7 @@ impl ItemBehaviour for GoatHornItem {
             player.start_cooldown(cooldown_group, duration);
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
+        BlockActionResult::Consume
     }
 
     fn get_use_duration(&self) -> i32 {

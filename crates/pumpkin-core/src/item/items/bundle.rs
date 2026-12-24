@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use crate::entity::EntityBase;
 use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
@@ -23,9 +24,9 @@ impl ItemMetadata for BundleItem {
 }
 
 impl ItemBehaviour for BundleItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -35,14 +36,15 @@ impl ItemBehaviour for BundleItem {
         _yaw: f32,
         _pitch: f32,
         hand: Hand,
-    ) {
+    ) -> BlockActionResult {
         let stack = player.inventory.get_stack_in_hand(hand);
         if stack.is_empty() || !Self::ids().contains(&stack.item.id) {
-            return;
+            return BlockActionResult::Pass;
         }
         player
             .living_entity
             .set_active_hand(hand, stack, Self::USE_DURATION);
+        BlockActionResult::Success
     }
 
     fn on_use_tick(

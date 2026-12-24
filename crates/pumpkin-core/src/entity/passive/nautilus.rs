@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use crossbeam::atomic::AtomicCell;
 use std::sync::{
     Arc, Mutex,
@@ -734,6 +735,7 @@ pub(super) fn interact_abstract_nautilus<M: Animal>(
     if !item_stack.is_empty() {
         // Vanilla `AbstractNautilus.tryToTame`.
         if !is_tame && mob.is_food(item_stack) {
+            player.interaction_swing.store(SwingSource::ServerOnly);
             use_player_item(item_stack);
             let world = entity.world.load();
             if rand::random::<u32>().is_multiple_of(3) && mob.approve_taming(player) {

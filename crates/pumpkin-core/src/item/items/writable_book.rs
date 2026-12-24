@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::any::Any;
 
 use crate::command::resolve_component::{ResolutionContext, resolve_written_book};
@@ -16,8 +17,8 @@ impl ItemMetadata for WritableBookItem {
 }
 
 impl ItemBehaviour for WritableBookItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
-        self.normal_use_with_hand(item, player, 0.0, 0.0, Hand::Right);
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
+        self.normal_use_with_hand(item, player, 0.0, 0.0, Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -27,7 +28,7 @@ impl ItemBehaviour for WritableBookItem {
         _yaw: f32,
         _pitch: f32,
         hand: Hand,
-    ) {
+    ) -> BlockActionResult {
         // The client opens a book and quill by itself when the player uses it.
         // Sending the open-book packet for it makes the client open the book
         // again and it lands in the read-only view, where nothing can be
@@ -49,6 +50,7 @@ impl ItemBehaviour for WritableBookItem {
             player.open_book(hand);
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn Any {

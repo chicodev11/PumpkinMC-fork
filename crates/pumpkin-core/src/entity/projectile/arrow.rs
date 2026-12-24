@@ -661,7 +661,7 @@ impl EntityBase for ArrowEntity {
         // Vanilla `tryPickup`: a creative-only arrow is just taken away. A full creative
         // inventory swallows the rest.
         if self.pickup.load() == ArrowPickup::CreativeOnly
-            || player.inventory.insert_stack_anywhere(&mut stack)
+            || player.add_item(&mut stack)
             || player.is_creative()
         {
             player.living_entity.send_pickup_animation(&self.entity, 1);

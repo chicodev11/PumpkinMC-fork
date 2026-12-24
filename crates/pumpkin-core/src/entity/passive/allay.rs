@@ -316,7 +316,7 @@ impl AllayEntity {
             self.mob_entity
                 .with_brain(self, |brain| brain.erase(types::LIKED_PLAYER.id()));
             let mut given = sample;
-            player.inventory().insert_stack_anywhere(&mut given);
+            player.add_item(&mut given);
             *stack = player.inventory().held_item();
             sound = Sound::EntityAllayItemTaken;
         } else {

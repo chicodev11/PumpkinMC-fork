@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::{
     Arc, Weak,
     atomic::{AtomicBool, AtomicU8, Ordering},
@@ -616,6 +617,7 @@ impl Mob for WolfEntity {
                 return parent_interaction;
             }
         } else if item == &Item::BONE && !self.mob_entity.is_attacking() {
+            player.interaction_swing.store(SwingSource::ServerOnly);
             item_stack.decrement_unless_creative(player.gamemode.load(), 1);
             let mut rng = rand::rng();
             if rng.random_range(0..3) == 0 && self.approve_taming(player) {

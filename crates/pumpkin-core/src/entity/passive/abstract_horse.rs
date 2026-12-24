@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, AtomicI8, AtomicI32, Ordering::Relaxed},
@@ -509,6 +510,7 @@ pub trait AbstractHorse: Animal + AgeableMob {
         let ate = self.handle_eating(player, stack);
         if ate {
             stack.decrement_unless_creative(player.gamemode.load(), 1);
+            player.interaction_swing.store(SwingSource::ServerOnly);
         }
         ate
     }

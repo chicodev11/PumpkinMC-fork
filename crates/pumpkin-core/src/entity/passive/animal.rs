@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::Arc;
 
 use pumpkin_data::dye_color::DyeColor;
@@ -121,6 +122,7 @@ pub trait Animal: Mob {
                 if self.set_in_love(player) {
                     self.play_eating_sound();
                 }
+                player.interaction_swing.store(SwingSource::ServerOnly);
                 return true;
             }
 

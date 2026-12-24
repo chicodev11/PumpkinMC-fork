@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::any::Any;
 use std::sync::atomic::Ordering;
 
@@ -28,13 +29,13 @@ impl ItemBehaviour for BowItem {
         _yaw: f32,
         _pitch: f32,
         hand: Hand,
-    ) {
+    ) -> BlockActionResult {
         // Check if player has arrows (or is in creative mode)
         let has_arrows = Self::has_arrows(player);
         let gamemode = player.gamemode.load();
 
         if !has_arrows && gamemode != GameMode::Creative {
-            return;
+            return BlockActionResult::Pass;
         }
 
         // Get the held item stack
@@ -44,6 +45,7 @@ impl ItemBehaviour for BowItem {
         player
             .living_entity
             .set_active_hand(hand, stack, Self::USE_DURATION);
+        BlockActionResult::Consume
     }
 
     fn on_stopped_using(&self, stack: &ItemStack, player: &Player) {

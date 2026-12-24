@@ -74,7 +74,14 @@ impl ItemBehaviour for EnderEyeItem {
         BlockActionResult::Success
     }
 
-    fn normal_use_with_hand(&self, item: &Item, player: &Player, yaw: f32, pitch: f32, hand: Hand) {
+    fn normal_use_with_hand(
+        &self,
+        item: &Item,
+        player: &Player,
+        yaw: f32,
+        pitch: f32,
+        hand: Hand,
+    ) -> BlockActionResult {
         let world = player.world();
 
         let (start_pos, end_pos) = self.get_start_and_end_pos_with_rotation(player, yaw, pitch);
@@ -85,14 +92,14 @@ impl ItemBehaviour for EnderEyeItem {
             pumpkin_world::clip::ClipFluid::None,
         ));
         if !hit.is_miss && world.get_block(&hit.block_pos) == &Block::END_PORTAL_FRAME {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let origin = player.get_entity().block_pos.load();
         let target_block_pos = find_stronghold(&world, origin);
 
         let Some(target) = target_block_pos else {
-            return;
+            return BlockActionResult::Consume;
         };
 
         let pos = player.get_entity().pos.load();
@@ -139,6 +146,7 @@ impl ItemBehaviour for EnderEyeItem {
         stack.decrement_unless_creative(player.gamemode.load(), 1);
         player.inventory.set_stack_in_hand(hand, stack);
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
+        BlockActionResult::SuccessServer
     }
 
     fn as_any(&self) -> &dyn std::any::Any {

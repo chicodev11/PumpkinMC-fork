@@ -249,7 +249,9 @@ impl PlayerInventory {
             *self_stack = stack.copy_with_count(0);
         }
 
-        let count_left = self_stack.get_max_stack_size() - self_stack.item_count;
+        let count_left = self_stack
+            .get_max_stack_size()
+            .saturating_sub(self_stack.item_count);
         let count_min = stack_count.min(count_left);
 
         if count_min != 0 {
@@ -280,11 +282,7 @@ impl PlayerInventory {
     /// renamed items alone.
     #[must_use]
     pub fn is_usable_for_crafting(stack: &ItemStack) -> bool {
-        let damaged = stack.is_damageable()
-            && stack.get_damage() > 0
-            && stack
-                .get_data_component::<pumpkin_data::data_component_impl::UnbreakableImpl>()
-                .is_none();
+        let damaged = stack.is_damageable() && stack.get_damage() > 0;
         !damaged && !stack.has_enchantments() && !stack.has_custom_name()
     }
 

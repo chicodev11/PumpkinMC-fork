@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::{
     Arc, Mutex, PoisonError,
     atomic::{AtomicI32, AtomicI64, Ordering},
@@ -661,6 +662,7 @@ impl Mob for CopperGolemEntity {
             world.sync_world_event(WorldEvent::ParticlesWaxOn, entity.block_pos.load(), 0);
             world.play_sound(Sound::ItemHoneycombWaxOn, SoundCategory::Blocks, &pos);
             player.use_item_on_mob(item_stack);
+            player.interaction_swing.store(SwingSource::ServerOnly);
             return true;
         }
         if item_stack.item.has_tag(&tag::Item::MINECRAFT_AXES) {
@@ -672,6 +674,7 @@ impl Mob for CopperGolemEntity {
                 world.play_sound(Sound::ItemAxeScrape, SoundCategory::Neutral, &pos);
                 world.sync_world_event(WorldEvent::ParticlesWaxOff, entity.block_pos.load(), 0);
                 Self::damage_player_item(player, item_stack);
+                player.interaction_swing.store(SwingSource::ServerOnly);
                 return true;
             }
 
@@ -684,6 +687,7 @@ impl Mob for CopperGolemEntity {
                 world.play_sound(Sound::ItemAxeScrape, SoundCategory::Neutral, &pos);
                 world.sync_world_event(WorldEvent::ParticlesScrape, entity.block_pos.load(), 0);
                 Self::damage_player_item(player, item_stack);
+                player.interaction_swing.store(SwingSource::ServerOnly);
                 return true;
             }
         }

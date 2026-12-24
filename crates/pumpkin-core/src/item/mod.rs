@@ -23,15 +23,24 @@ pub trait ItemMetadata {
 }
 
 pub trait ItemBehaviour: Send + Sync {
-    fn normal_use(&self, _item: &Item, _player: &Player) {}
+    /// Vanilla `Item.use`; the result decides whether the arm swings.
+    fn normal_use(&self, _item: &Item, _player: &Player) -> BlockActionResult {
+        BlockActionResult::Pass
+    }
 
     /// Handles an item use with the rotation reported for that action.
     ///
     /// Java clients include this rotation in the use-item packet. Item behaviours
     /// that perform a raycast should override this method instead of relying on
     /// the player's potentially stale entity rotation.
-    fn normal_use_with_rotation(&self, item: &Item, player: &Player, _yaw: f32, _pitch: f32) {
-        self.normal_use(item, player);
+    fn normal_use_with_rotation(
+        &self,
+        item: &Item,
+        player: &Player,
+        _yaw: f32,
+        _pitch: f32,
+    ) -> BlockActionResult {
+        self.normal_use(item, player)
     }
 
     /// Handles an item use with the rotation and the hand reported for that
@@ -46,8 +55,8 @@ pub trait ItemBehaviour: Send + Sync {
         yaw: f32,
         pitch: f32,
         _hand: Hand,
-    ) {
-        self.normal_use_with_rotation(item, player, yaw, pitch);
+    ) -> BlockActionResult {
+        self.normal_use_with_rotation(item, player, yaw, pitch)
     }
 
     #[expect(clippy::too_many_arguments)]

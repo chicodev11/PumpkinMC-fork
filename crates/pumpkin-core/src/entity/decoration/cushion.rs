@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::{
     Arc,
     atomic::{AtomicU8, AtomicU32, Ordering},
@@ -546,6 +547,9 @@ impl EntityBase for CushionEntity {
         // Vanilla `Cushion.interact`: the sit sound only once `startRiding` succeeded.
         if player.get_entity().has_vehicle() {
             self.play_entity_sound(Sound::EntityCushionSit, 1.0, 1.0);
+            player.interaction_swing.store(SwingSource::ServerOnly);
+        } else {
+            player.interaction_swing.store(SwingSource::None);
         }
         true
     }

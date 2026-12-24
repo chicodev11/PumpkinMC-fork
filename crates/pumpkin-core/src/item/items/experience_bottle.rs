@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use rand::RngExt;
 use std::any::Any;
 use std::sync::Arc;
@@ -25,12 +26,19 @@ impl ItemMetadata for ExperienceBottleItem {
 }
 
 impl ItemBehaviour for ExperienceBottleItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right)
     }
 
-    fn normal_use_with_hand(&self, item: &Item, player: &Player, yaw: f32, pitch: f32, hand: Hand) {
+    fn normal_use_with_hand(
+        &self,
+        item: &Item,
+        player: &Player,
+        yaw: f32,
+        pitch: f32,
+        hand: Hand,
+    ) -> BlockActionResult {
         let world = player.world();
         let pos = player.position();
         world.play_sound_fine(
@@ -53,7 +61,7 @@ impl ItemBehaviour for ExperienceBottleItem {
         let projectile: Arc<dyn crate::entity::EntityBase> = Arc::new(bottle);
         // Paper `PlayerLaunchProjectileEvent`
         let Some(consume) = player.launch_projectile_event(&stack, &projectile) else {
-            return;
+            return BlockActionResult::Pass;
         };
         world.spawn_entity(projectile);
 
@@ -62,6 +70,7 @@ impl ItemBehaviour for ExperienceBottleItem {
         }
         inventory.set_stack_in_hand(hand, stack);
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn Any {

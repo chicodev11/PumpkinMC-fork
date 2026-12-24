@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::any::Any;
 
 use crate::entity::player::Player;
@@ -18,9 +19,9 @@ impl ItemMetadata for KnowledgeBookItem {
 }
 
 impl ItemBehaviour for KnowledgeBookItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -30,10 +31,10 @@ impl ItemBehaviour for KnowledgeBookItem {
         _yaw: f32,
         _pitch: f32,
         hand: Hand,
-    ) {
+    ) -> BlockActionResult {
         let mut held = player.inventory().get_stack_in_hand(hand);
         if held.is_empty() || held.item.id != Item::KNOWLEDGE_BOOK.id {
-            return;
+            return BlockActionResult::Pass;
         }
 
         // Vanilla `KnowledgeBookItem.use`: the book is used up even when it teaches nothing.
@@ -51,16 +52,16 @@ impl ItemBehaviour for KnowledgeBookItem {
         player.sync_hand_slot(slot_index, held);
 
         if recipe_ids.is_empty() {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let Some(server) = player.world().server.upgrade() else {
-            return;
+            return BlockActionResult::Pass;
         };
         let index = server.recipe_manager.book_index();
         if let Some(missing) = recipe_ids.iter().find(|id| index.resolve_id(id).is_none()) {
             tracing::error!("Invalid recipe: {missing}");
-            return;
+            return BlockActionResult::Pass;
         }
         let ids: Vec<&str> = recipe_ids.iter().map(String::as_str).collect();
         player.award_recipes_by_id(&ids);
@@ -69,6 +70,7 @@ impl ItemBehaviour for KnowledgeBookItem {
             i32::from(Item::KNOWLEDGE_BOOK.id),
             1,
         );
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn Any {

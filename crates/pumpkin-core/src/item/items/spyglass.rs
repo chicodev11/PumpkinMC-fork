@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::any::Any;
 
 use crate::entity::player::Player;
@@ -16,8 +17,8 @@ impl ItemMetadata for SpyglassItem {
 }
 
 impl ItemBehaviour for SpyglassItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
-        self.normal_use_with_hand(item, player, 0.0, 0.0, Hand::Right);
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
+        self.normal_use_with_hand(item, player, 0.0, 0.0, Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -27,7 +28,7 @@ impl ItemBehaviour for SpyglassItem {
         _yaw: f32,
         _pitch: f32,
         hand: Hand,
-    ) {
+    ) -> BlockActionResult {
         // Vanilla SpyglassItem.use: player.playSound(..) leaves out the player.
         player.world().play_sound_raw_expect(
             player,
@@ -42,6 +43,7 @@ impl ItemBehaviour for SpyglassItem {
         player
             .living_entity
             .set_active_hand(hand, stack, Self::USE_DURATION);
+        BlockActionResult::Consume
     }
 
     fn on_stopped_using(&self, _stack: &pumpkin_data::item_stack::ItemStack, player: &Player) {

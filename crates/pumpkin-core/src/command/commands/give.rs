@@ -59,7 +59,7 @@ impl CommandExecutor for GiveExecutor {
                 remaining -= take;
                 let mut stack = prototype.clone();
                 stack.item_count = take as u8;
-                let added = target.inventory().insert_stack_anywhere(&mut stack);
+                let added = target.add_item(&mut stack);
                 if added && stack.is_empty() {
                     // Vanilla: a fake item that nobody can pick up shows what was given.
                     target

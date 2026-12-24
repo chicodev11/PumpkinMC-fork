@@ -184,6 +184,7 @@ use crate::entity::player::Player;
 use crate::server::Server;
 use crate::world::World;
 use pumpkin_data::BlockStateId;
+use pumpkin_data::HorizontalFacingExt;
 use pumpkin_data::block_properties::SnowLikeProperties;
 use pumpkin_data::block_rotation::{Mirror, Rotation};
 use pumpkin_data::data_component_impl::EquipmentSlot;
@@ -506,7 +507,28 @@ pub enum BlockActionResult {
     PassToDefaultBlockAction,
 }
 
+/// Vanilla `InteractionResult.SwingSource`: who shows the arm swing of a successful use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SwingSource {
+    /// `CONSUME`: no swing.
+    None,
+    /// `SUCCESS`: the player's client swings by itself, the others hear of it from the server.
+    Predicted,
+    /// `SUCCESS_SERVER`: the player's client is told as well.
+    ServerOnly,
+}
+
 impl BlockActionResult {
+    /// Vanilla `InteractionResult.Success.swingSource`, nothing for a result without success.
+    #[must_use]
+    pub const fn swing_source(&self) -> SwingSource {
+        match self {
+            Self::Success => SwingSource::Predicted,
+            Self::SuccessServer => SwingSource::ServerOnly,
+            _ => SwingSource::None,
+        }
+    }
+
     #[must_use]
     pub const fn consumes_action(&self) -> bool {
         matches!(self, Self::Consume | Self::Success | Self::SuccessServer)
@@ -676,6 +698,78 @@ impl BlockRegistry {
         })
     }
 
+    /// Vanilla `ScaffoldingBlockItem.updatePlacementContext`: scaffolding used on scaffolding goes
+    /// on top of the tower, or out from it in the clicked (sneaking) or faced direction. The
+    /// outer `None` means the usual placement rules apply.
+    fn scaffolding_target(
+        world: &World,
+        player: &Player,
+        use_item_on: &SUseItemOn,
+        location: BlockPos,
+        face: BlockDirection,
+    ) -> Option<Option<(BlockPos, BlockDirection, BlockIsReplacing)>> {
+        const MAX_DISTANCE: i32 = 7;
+        let relative = BlockPos(location.0 + face.to_offset());
+        let (clicked, clicked_state) = world.get_block_and_state(&location);
+        let start = if clicked == &Block::SCAFFOLDING {
+            location
+        } else if !can_be_replaced_by_item(
+            world,
+            clicked,
+            clicked_state,
+            &location,
+            player,
+            use_item_on,
+        ) && world.get_block(&relative) == &Block::SCAFFOLDING
+        {
+            relative
+        } else {
+            return None;
+        };
+        let direction = if player.get_entity().is_sneaking() {
+            if use_item_on.inside_block {
+                face.opposite()
+            } else {
+                face
+            }
+        } else if face == BlockDirection::Up {
+            player
+                .get_entity()
+                .get_horizontal_facing()
+                .to_block_direction()
+        } else {
+            BlockDirection::Up
+        };
+
+        let mut pos = start.offset(direction.to_offset());
+        let mut horizontal_distance = 0;
+        while horizontal_distance < MAX_DISTANCE {
+            if !world.is_in_build_limit(pos) {
+                if pos.0.y > world.get_top_y() {
+                    player.send_build_limit_message(true, world.get_top_y());
+                }
+                break;
+            }
+            let (block, state) = world.get_block_and_state(&pos);
+            if block != &Block::SCAFFOLDING {
+                return Some(
+                    can_be_replaced_by_item(world, block, state, &pos, player, use_item_on).then(
+                        || {
+                            let replacing =
+                                replaced_water(block, state).unwrap_or(BlockIsReplacing::Other);
+                            (pos, direction.opposite(), replacing)
+                        },
+                    ),
+                );
+            }
+            pos = pos.offset(direction.to_offset());
+            if direction.is_horizontal() {
+                horizontal_distance += 1;
+            }
+        }
+        Some(None)
+    }
+
     /// Mirrors vanilla `BlockPlaceContext`: where the placed block would go, or `None` when `canPlace()` is false.
     pub fn placement_target(
         &self,
@@ -686,6 +780,13 @@ impl BlockRegistry {
         location: BlockPos,
         face: BlockDirection,
     ) -> Option<(BlockPos, BlockDirection, BlockIsReplacing)> {
+        if placed_block == &Block::SCAFFOLDING
+            && let Some(target) =
+                Self::scaffolding_target(world, player, use_item_on, location, face)
+        {
+            return target;
+        }
+
         let clicked_block_pos = BlockPos(location.0);
         let (clicked_block, clicked_block_state) = world.get_block_and_state(&clicked_block_pos);
 
@@ -871,17 +972,23 @@ impl BlockRegistry {
             with_fallback_state(placed_block, state, fallback_state)
         });
 
-        if !self.can_place_at(
-            Some(server),
-            Some(&*world),
-            &*world,
-            Some(player),
-            placed_block,
-            custom_state.map_or(placed_block.default_state, BlockStateId::to_state),
-            &final_block_pos,
-            Some(final_face),
-            Some(use_item_on),
-        ) {
+        // Vanilla `ScaffoldingBlockItem.mustSurvive`: scaffolding put onto scaffolding may be out
+        // of reach of the ground, and then falls.
+        let extends_scaffolding = placed_block == &Block::SCAFFOLDING
+            && Self::scaffolding_target(&world, player, use_item_on, location, face).is_some();
+        if !extends_scaffolding
+            && !self.can_place_at(
+                Some(server),
+                Some(&*world),
+                &*world,
+                Some(player),
+                placed_block,
+                custom_state.map_or(placed_block.default_state, BlockStateId::to_state),
+                &final_block_pos,
+                Some(final_face),
+                Some(use_item_on),
+            )
+        {
             return Ok(None);
         }
 

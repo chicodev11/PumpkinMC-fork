@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use rand::{RngExt, rng};
 use std::sync::Arc;
 
@@ -23,9 +24,9 @@ const POWER: f32 = 1.5;
 const THROW_SOUND_VOLUME: f32 = 0.5;
 
 impl ItemBehaviour for SnowBallItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -35,13 +36,13 @@ impl ItemBehaviour for SnowBallItem {
         yaw: f32,
         pitch: f32,
         hand: pumpkin_util::Hand,
-    ) {
+    ) -> BlockActionResult {
         let mut stack = match hand {
             pumpkin_util::Hand::Right => player.inventory.held_item(),
             pumpkin_util::Hand::Left => player.inventory.off_hand_item(),
         };
         if stack.is_empty() || stack.item.id != Item::SNOWBALL.id {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let position = player.position();
@@ -62,7 +63,7 @@ impl ItemBehaviour for SnowBallItem {
         let projectile: Arc<dyn crate::entity::EntityBase> = Arc::new(snowball);
         // Paper `PlayerLaunchProjectileEvent`
         let Some(consume) = player.launch_projectile_event(&stack, &projectile) else {
-            return;
+            return BlockActionResult::Pass;
         };
         world.spawn_entity(projectile);
 
@@ -77,6 +78,7 @@ impl ItemBehaviour for SnowBallItem {
                 .set_stack_in_hand(pumpkin_util::Hand::Left, stack),
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item_id), 1);
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn std::any::Any {

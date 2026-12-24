@@ -8,6 +8,7 @@ pub mod statistics;
 
 pub use client_move::{ClientMove, ClientMoveOutcome};
 
+use crate::block::registry::SwingSource;
 use core::f32;
 use pumpkin_data::HorizontalFacingExt;
 use pumpkin_data::data_component_impl::SwingAnimationImpl;
@@ -800,6 +801,8 @@ pub struct Player {
     /// Set by an entity interaction that succeeded without using the held item (vanilla
     /// `InteractionResult.Success.withoutItem`); the interaction trigger then gets an empty stack.
     pub interaction_without_item: AtomicBool,
+    /// Vanilla `Success.swingSource()` of the entity interaction going on.
+    pub interaction_swing: AtomicCell<SwingSource>,
     /// Vanilla `ServerPlayer.startingToFallPosition`.
     pub starting_to_fall_position: AtomicCell<Option<Vector3<f64>>>,
     /// Vanilla `ServerPlayer.enteredNetherPosition` (saved as `entered_nether_pos`).
@@ -1219,6 +1222,7 @@ impl Player {
             score: AtomicI32::new(0),
             spawn_extra_particles_on_fall: AtomicBool::new(false),
             interaction_without_item: AtomicBool::new(false),
+            interaction_swing: AtomicCell::new(SwingSource::Predicted),
             starting_to_fall_position: AtomicCell::new(None),
             entered_nether_position: AtomicCell::new(None),
             current_explosion_impact_pos: AtomicCell::new(None),
@@ -1423,7 +1427,28 @@ impl Player {
         Some(event.should_consume)
     }
 
+    /// Vanilla `Inventory.add`: puts what fits into the inventory; in creative the rest vanishes
+    /// and counts as added.
+    pub fn add_item(&self, stack: &mut ItemStack) -> bool {
+        let inserted = self.inventory.insert_stack_anywhere(stack);
+        if !stack.is_empty() && self.is_creative() {
+            stack.set_count(0);
+            return true;
+        }
+        inserted
+    }
+
+    /// Vanilla `ItemCooldowns.getCooldownGroup`: the `use_cooldown` group, else the item.
+    #[must_use]
+    pub fn cooldown_group(stack: &ItemStack) -> String {
+        stack
+            .get_use_cooldown()
+            .and_then(|cooldown| cooldown.cooldown_group.clone())
+            .unwrap_or_else(|| stack.item.registry_key.to_string())
+    }
+
     fn apply_cooldown(&self, group: String, duration: i32) {
+        let group = namespaced(&group);
         let mut cooldowns = self
             .item_cooldowns
             .lock()
@@ -1438,12 +1463,31 @@ impl Player {
         self.try_send_client_packet(&CItemCooldown::new(group, VarInt(duration)));
     }
 
+    /// Vanilla `ItemCooldowns.tick`: the client hears of every cooldown that ran out.
+    fn tick_item_cooldowns(&self) {
+        let now = self.tick_counter.load(Ordering::Relaxed);
+        let mut ended = Vec::new();
+        self.item_cooldowns
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain(|group, cooldown| {
+                let running = now - cooldown.start_tick < cooldown.duration;
+                if !running {
+                    ended.push(group.clone());
+                }
+                running
+            });
+        for group in ended {
+            self.try_send_client_packet(&CItemCooldown::new(group, VarInt(0)));
+        }
+    }
+
     pub fn get_cooldown(&self, group: &str) -> f32 {
         let cooldowns = self
             .item_cooldowns
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(cooldown) = cooldowns.get(group) {
+        if let Some(cooldown) = cooldowns.get(&namespaced(group)) {
             let current_tick = self.tick_counter.load(Ordering::Relaxed);
             let elapsed = current_tick - cooldown.start_tick;
             if elapsed < cooldown.duration {
@@ -1465,18 +1509,7 @@ impl Player {
     }
 
     pub fn is_on_cooldown(&self, group: &str) -> bool {
-        let mut cooldowns = self
-            .item_cooldowns
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(cooldown) = cooldowns.get(group) {
-            let current_tick = self.tick_counter.load(Ordering::Relaxed);
-            if current_tick - cooldown.start_tick < cooldown.duration {
-                return true;
-            }
-            cooldowns.remove(group);
-        }
-        false
+        self.get_cooldown(group) > 0.0
     }
 
     pub fn set_display_name(&self, display_name: Option<TextComponent>) {
@@ -4145,6 +4178,7 @@ impl Player {
 
         self.try_bedrock_spawn();
         self.tick_counter.fetch_add(1, Ordering::Relaxed);
+        self.tick_item_cooldowns();
         self.living_entity
             .entity
             .tick_count
@@ -6272,6 +6306,7 @@ impl Player {
         let teleport_id = i + 1;
         self.living_entity.entity.set_pos(position);
         self.reset_flying_ticks();
+        self.restart_teleport_wait();
         let entity = &self.living_entity.entity;
         entity.set_rotation(yaw, pitch);
         // Moves are ignored until the client confirms (teleport confirmation was added in 1.9).
@@ -6424,7 +6459,7 @@ impl Player {
                 count_before,
                 gamemode == GameMode::Creative,
                 |mut extra| {
-                    if !self.inventory.insert_stack_anywhere(&mut extra) && !extra.is_empty() {
+                    if !self.add_item(&mut extra) && !extra.is_empty() {
                         self.drop_item(extra);
                     }
                 },
@@ -9359,17 +9394,35 @@ impl Player {
     /// Vanilla `handlePunch`: the held item's attack animation.
     pub fn swing_for_attack(&self, hand: Hand) -> bool {
         let stack = self.inventory.get_stack_in_hand(hand);
-        self.living_entity
-            .swing(hand, LivingEntity::attack_animation(&stack), false)
+        let started = self
+            .living_entity
+            .swing(hand, LivingEntity::attack_animation(&stack), false);
+        self.last_attacked_ticks.store(0, Ordering::Relaxed);
+        started
     }
 
-    /// Vanilla `ServerPlayer.swingAndResetAttackStrength` with the held item's interact
-    /// animation: the attack charge restarts only when the swing started.
-    pub fn swing_and_reset_attack_strength(&self, hand: Hand, all: bool) {
-        let stack = self.inventory.get_stack_in_hand(hand);
+    /// Vanilla `ServerPlayer.swingAndResetAttackStrength` after a successful use, with the
+    /// interact animation of the stack before it: the attack charge restarts only when the swing
+    /// started.
+    pub fn swing_after_use(&self, hand: Hand, used: &ItemStack, source: SwingSource) {
+        let send_to_self = match source {
+            SwingSource::None => return,
+            SwingSource::ServerOnly => true,
+            // Clients before 26.3 report the swing of a use themselves, like a punch.
+            SwingSource::Predicted => {
+                if matches!(
+                    self.client.as_ref(),
+                    ClientPlatform::Java(client)
+                        if client.version.load() < JavaMinecraftVersion::V_26_3
+                ) {
+                    return;
+                }
+                false
+            }
+        };
         if self
             .living_entity
-            .swing(hand, LivingEntity::interact_animation(&stack), all)
+            .swing(hand, LivingEntity::interact_animation(used), send_to_self)
         {
             self.last_attacked_ticks.store(0, Ordering::Relaxed);
         }

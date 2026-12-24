@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Weak};
 use uuid::Uuid;
@@ -741,8 +742,10 @@ impl Mob for WanderingTraderEntity {
         };
 
         if !has_offers {
+            player.interaction_swing.store(SwingSource::None);
             return true;
         }
+        player.interaction_swing.store(SwingSource::ServerOnly);
 
         let trader = self
             .self_weak

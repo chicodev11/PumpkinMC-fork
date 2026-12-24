@@ -97,6 +97,7 @@ CartographyTableMenu c1277bcb831e
 CarvedPumpkinBlock e7177020046a
 CatSitOnBlockGoal b228c6fb1504
 CauldronBlock f7438fe40764
+CaveSpider c39a4eb12fb6
 CeilingHangingSignBlock 68545e95d33d
 CelebrateVillagersSurvivedRaid ae3b616cc3e6
 ChargeAttack d5cdeb0c6354
@@ -104,6 +105,7 @@ ChestBlock 37f1f7552331
 ChestBlockEntity 673a61881762
 ChestBoat be3f98a1427b
 ChestRaft 84e4c1d8f9d0
+Chicken 2bb3ec9b3b18
 ChiseledBookShelfBlock d861c251738e
 ChiseledBookShelfBlockEntity ba36baa939ee
 ChorusFlowerBlock ef040b3bbba4
@@ -114,20 +116,26 @@ CommandBlockEntity d304e6ee46dc
 CommandResponseTracker 8a0a2b4a3cf1
 ComparatorBlock b6126d8c8833
 ComposterBlock 3341251d4ee3
+CompoundContainer 6c12ebfd8b52
 ConduitBlockEntity 28992dedd6e7
+Consumable a1d15a82db1e
 ContainerEntity 2f081416f623
 ContainerOpenersCounter dfa0d543b814
+Containers 30863f312f34
 ConversionTracker edbe5af465bf
 CopperBulbBlock f34a369283f4
+CopperGolem e24c7b2b04c7
 CopperGolemStatueBlock f6538dfea825
 CoralBlock ef94f3b85d69
 CoralFanBlock d12a16141e0a
 CoralPlantBlock 7acad3006827
 CoralWallFanBlock 97de1abe7f2e
+Cow 84377abb855a
 CrackingIceBlock 7cea45168308
 CrafterBlock 7b7b70fd08ca
 CrafterBlockEntity 9611ff207e14
 CrafterMenu 27e7a68334e4
+CraftingMenu b1c74ac89b74
 CreakingHeartBlock 5e5b705e6467
 CreakingHeartBlockEntity 142369197c62
 Creeper 22662869c1bf
@@ -136,12 +144,14 @@ CrossbowAttack 40bd5361aa60
 CrossbowAttackMob 9ea18d3192b0
 CrossbowItem c485cecbf88f
 Cushion 8c293a5b0cd3
+CustomData c6d4c9e78a90
 DataPackCommand 2e8109877a99
 DaylightDetectorBlock b98437a87d14
 DebugStickItem 9a98eca85237
 DecoratedPotBlock 795659a6eabd
 DecoratedPotBlockEntity a511267cd963
 DefaultRedstoneWireEvaluator b02e1b39fbb4
+DifficultyInstance dbbc389853b5
 DiodeBlock 7db906d1612b
 DismountHelper 81234fb93306
 DispenserBlock bf5185a0814b
@@ -220,6 +230,7 @@ FollowFlockLeaderGoal 95dcf9ac51c2
 FoodData ef51be461a65
 Fox 4aa31d52b8e9
 FrogspawnBlock e63ac3566c6c
+Frostbite f06bdc1abe4e
 FrostedIceBlock 84602ee80786
 FunctionCommand fcf2ddd0c92f
 FurnaceBlock a5eb26a056e2
@@ -230,6 +241,7 @@ GiveCommand ea006644a867
 GiveGiftToHero fa5977c87521
 GlowItemFrame b38e87b06ad9
 GlowLichenBlock 816579205f21
+GlowSquid 1581673338ea
 GoToTargetLocation aa52ab4fa1d3
 GoalSelector 5eeaae25a1a5
 Goat c01ddd1a64a7
@@ -247,6 +259,7 @@ HopperBlockEntity 930505cc2d03
 Horse f674d5e0cd34
 HungerMobEffect de1609e49eb2
 HurtByTargetGoal b7cfac07e878
+Husk 74d9234ec829
 IceBlock 5016894225d9
 IcicleBlock e919c362df4b
 InfestedBlock 98976fa4e181
@@ -255,11 +268,14 @@ InkSacItem 9dc867343540
 InstantaneousMobEffect 8435f9c7d98d
 InstrumentItem b83c4aa1d916
 Interaction 14d1da0b6739
+Inventory 99aa20314652
 InventoryMenu 9e90eb5eedfe
 IronBarsBlock 51900c8766b0
 Item 7b9521e55a09
 ItemBasedSteering 085ba2832366
+ItemCooldowns 31d94f74211f
 ItemFrame ed9221656d7a
+ItemStack a3b1ae0117eb
 ItemUtils 16288fdce8d0
 JigsawBlockEntity 895f20ec2407
 JukeboxBlock 256aaac7a643
@@ -295,6 +311,7 @@ MagmaCube dcb4607dca9f
 MangrovePropaguleBlock c601c2ed8f45
 MapItem 05b568645c4c
 MerchantMenu 7616181db0e3
+MerchantOffer d1b09b76ff5a
 MerchantResultSlot 3ee090beb71b
 Minecart 146c43f92ef8
 MinecartChest 160ef1df3041
@@ -314,6 +331,7 @@ Mule 5155f29918fc
 MultifaceBlock b1a437d55206
 MultifaceSpreadeableBlock 830c3b8d6245
 MultifaceSpreader e948e98b8085
+MushroomCow 24dbe905d09d
 NameTagItem 97d1d077663f
 NearestAttackableTargetGoal 937e40e2eb5b
 NetherPortalBlock 253adc85f3d3
@@ -329,7 +347,10 @@ Parched 1b3596e5740b
 Parrot 96e4ecb85f61
 PathfindToRaidGoal 90785de51db2
 PathfinderMob 08826baf88fa
+PatrolSpawner aa3c5f70c9cd
 Phantom c6d42dd2edbd
+PhantomSpawner 347acf3e252b
+Pig 28ce169ec6bd
 Piglin 48580df4cffd
 PitcherCropBlock 3caf6fa67111
 Player cc4150289a23
@@ -337,6 +358,7 @@ PlayerList 453d8082375e
 PlayerSpawnFinder 0975de796748
 PointedDripstoneBlock aee3392993c5
 PoisonMobEffect 99b1c8561ee3
+PolarBear 4823316206e6
 PotentSulfurBlock e10308fb17a7
 PotentSulfurBlockEntity f0ee44559de8
 PotionItem 54cab4cb3f25
@@ -360,6 +382,7 @@ RandomStroll 6d2597c251bf
 RandomStrollGoal 113c701ee2cc
 RandomizableContainerBlockEntity b58bdd39fc04
 RangedCrossbowAttackGoal e9776c06505c
+RangedZombie 59d723ab89ed
 Ravager a22735a1c555
 RedstoneTorchBlock 4527dfd98ebb
 RedstoneWallTorchBlock e55031b4fe89
@@ -376,6 +399,7 @@ RunAroundLikeCrazyGoal 0552a97d4f8f
 SaplingBlock 0a4758c91345
 SaturationMobEffect 122d6498c9d7
 ScaffoldingBlock 31d53d01fbcb
+ScaffoldingBlockItem 702fab170f7e
 SculkBehaviour fa9e596c0743
 SculkBlock c459e939ec38
 SculkCatalystBlock 2325643fafb7
@@ -394,9 +418,12 @@ ServerLevel 604d687507a7
 ServerLoginPacketListenerImpl eefb5c0ffec0
 ServerPlayer 7cb6f1e0721f
 ServerPlayerGameMode cacbc49aac07
+ServerScoreboard 94e3a3a0d4b8
+ServerWaypointManager 8c8747d63381
 SetRaidStatus 99448d191349
 ShelfBlock 43d77270b6b1
 ShelfBlockEntity a851cf2e5436
+ShootTongue 7839ee3da223
 ShufflingList 7fc6e2df4b32
 Shulker 09b167bf87b8
 ShulkerBoxBlock 7386b8fbe23b
@@ -407,6 +434,7 @@ SignBlock 5831bea7aa55
 SignBlockEntity b86bc508f072
 SignText 047925d22a52
 SignalGetter e3ca83ecdb6c
+Silverfish b4ea00c7164b
 SimpleWaterloggedBlock c41e696684c8
 SitWhenOrderedToGoal b75c3b32fb2c
 SkeletonHorse 983f3dac0446
@@ -419,6 +447,7 @@ SmallDripleafBlock 80ecd40afdb8
 SmallFireball bad171c97740
 SmokerBlock f8c567df2e5a
 Sniffer 5beb5edecffe
+SnowGolem 9602e98fb3eb
 SocializeAtBell 2a78f3ed8848
 SoulFireBlock ce029cdb0f70
 SoulSandBlock ec77becf6b8c
@@ -442,6 +471,7 @@ SugarCaneBlock 61c5b4ffb12b
 SulfurSpikeBlock cf2b9f161d64
 SummonCommand 2c269912821b
 SweetBerryBushBlock 892e023b63cb
+Tadpole 0d91ff702055
 TallFlowerBlock a61b82b9af2f
 TallSeagrassBlock 639c05f3c128
 TamableAnimal ea21698f6d16
@@ -470,7 +500,9 @@ TrialSpawnerStateData 3548633c2237
 TridentItem 19570db100aa
 TripWireBlock 7ce7bfccf495
 TripWireHookBlock 40713d119bd6
+Turtle af5be6ced9ca
 TurtleEggBlock d64487884be2
+TypedEntityData 7aba3400bd92
 VaultBlockEntity 5c0b4aacf339
 VaultConfig 4f5d1c83a979
 VaultServerData e06a72ab31bd

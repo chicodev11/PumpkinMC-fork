@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::any::Any;
 
 use crate::entity::EntityBase;
@@ -23,7 +24,7 @@ fn boost_vehicle(
     hand: pumpkin_util::Hand,
     entity_type_id: u16,
     damage: i32,
-) {
+) -> BlockActionResult {
     if let Some(vehicle) = player.get_entity().get_vehicle()
         && vehicle
             .get_controlling_passenger()
@@ -39,15 +40,16 @@ fn boost_vehicle(
             }
             player.inventory.set_stack_in_hand(hand, stack);
         }
-        return;
+        return BlockActionResult::SuccessServer;
     }
     player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
+    BlockActionResult::Pass
 }
 
 impl ItemBehaviour for CarrotOnAStickItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -57,8 +59,8 @@ impl ItemBehaviour for CarrotOnAStickItem {
         _yaw: f32,
         _pitch: f32,
         hand: pumpkin_util::Hand,
-    ) {
-        boost_vehicle(player, item, hand, EntityType::PIG.id, 7);
+    ) -> BlockActionResult {
+        boost_vehicle(player, item, hand, EntityType::PIG.id, 7)
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -73,9 +75,9 @@ impl ItemMetadata for WarpedFungusOnAStickItem {
 }
 
 impl ItemBehaviour for WarpedFungusOnAStickItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -85,8 +87,8 @@ impl ItemBehaviour for WarpedFungusOnAStickItem {
         _yaw: f32,
         _pitch: f32,
         hand: pumpkin_util::Hand,
-    ) {
-        boost_vehicle(player, item, hand, EntityType::STRIDER.id, 1);
+    ) -> BlockActionResult {
+        boost_vehicle(player, item, hand, EntityType::STRIDER.id, 1)
     }
 
     fn as_any(&self) -> &dyn Any {

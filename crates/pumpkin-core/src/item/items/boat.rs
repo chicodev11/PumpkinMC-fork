@@ -1,3 +1,4 @@
+use crate::block::registry::BlockActionResult;
 use std::sync::Arc;
 
 use crate::entity::Entity;
@@ -90,13 +91,20 @@ impl ItemMetadata for BoatItem {
 }
 
 impl ItemBehaviour for BoatItem {
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, Hand::Right)
     }
 
     /// Vanilla: `BoatItem.use()` - raycasts to find placement position
-    fn normal_use_with_hand(&self, item: &Item, player: &Player, yaw: f32, pitch: f32, hand: Hand) {
+    fn normal_use_with_hand(
+        &self,
+        item: &Item,
+        player: &Player,
+        yaw: f32,
+        pitch: f32,
+        hand: Hand,
+    ) -> BlockActionResult {
         let world = player.world();
         let (start_pos, end_pos) = self.get_start_and_end_pos_with_rotation(player, yaw, pitch);
 
@@ -108,7 +116,7 @@ impl ItemBehaviour for BoatItem {
             pumpkin_world::clip::ClipFluid::Any,
         ));
         if hit.is_miss {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let hit_vec = hit.location;
@@ -137,7 +145,7 @@ impl ItemBehaviour for BoatItem {
             // Check if entity's bounding box contains the player's eye position
             if entity_box.intersects(&BoundingBox::new(player_eye_pos, player_eye_pos)) {
                 // Entity is blocking the line of sight at eye position
-                return;
+                return BlockActionResult::Pass;
             }
         }
 
@@ -159,7 +167,7 @@ impl ItemBehaviour for BoatItem {
         // Vanilla `level.noCollision(boat, box)`: blocks, the border and whatever a boat bumps
         // into, the player included.
         if !world.no_collision(boat_entity.as_ref(), boat_box) {
-            return;
+            return BlockActionResult::Pass;
         }
 
         world.spawn_entity(boat_entity);
@@ -179,6 +187,7 @@ impl ItemBehaviour for BoatItem {
             player.sync_hand_slot(slot_index, stack);
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn std::any::Any {

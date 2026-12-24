@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::atomic::{AtomicI32, AtomicI64, AtomicU8, Ordering};
 
 use crate::entity::{Entity, EntityBase, living::LivingEntity, player::Player};
@@ -309,6 +310,7 @@ impl ArmorStandEntity {
                 && self.manipulate_allowed(player, &slot)
                 && self.swap_item(player, &slot, hand)
             {
+                player.interaction_swing.store(SwingSource::ServerOnly);
                 return Some(true);
             }
             return None;
@@ -320,6 +322,7 @@ impl ArmorStandEntity {
             return Some(false);
         }
         if self.manipulate_allowed(player, &preferred) && self.swap_item(player, &preferred, hand) {
+            player.interaction_swing.store(SwingSource::ServerOnly);
             return Some(true);
         }
         None

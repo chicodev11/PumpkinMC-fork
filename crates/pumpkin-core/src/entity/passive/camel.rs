@@ -1,5 +1,6 @@
 mod ai;
 
+use crate::block::registry::SwingSource;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicI32, AtomicI64, Ordering},
@@ -614,6 +615,7 @@ impl Mob for CamelEntity {
             .len();
         if passengers < MAX_PASSENGERS && !self.is_baby() {
             self.do_player_ride(player);
+            player.interaction_swing.store(SwingSource::None);
             return true;
         }
         self.is_baby()

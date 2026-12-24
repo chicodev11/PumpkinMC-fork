@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, Ordering},
@@ -342,6 +343,7 @@ impl EntityBase for InteractionEntity {
             player: player.gameprofile.id,
             timestamp,
         });
+        player.interaction_swing.store(SwingSource::None);
         true
     }
 }

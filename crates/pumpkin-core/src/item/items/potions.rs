@@ -20,7 +20,6 @@ use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_data::tag::Taggable;
 use pumpkin_data::{Block, BlockDirection, tag};
-use pumpkin_util::GameMode;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::world::BlockFlags;
@@ -102,23 +101,15 @@ fn try_convert_to_mud(
         BlockFlags::NOTIFY_ALL,
     );
 
-    let mut glass_bottle = ItemStack::new(1, &Item::GLASS_BOTTLE);
-    if item.item_count == 1 && player.gamemode.load() != GameMode::Creative {
-        *item = glass_bottle;
-    } else if player.gamemode.load() != GameMode::Creative {
-        item.decrement(1);
-        let was_added = player.inventory.insert_stack_anywhere(&mut glass_bottle);
-        if !was_added && !glass_bottle.is_empty() {
-            world.drop_stack(&player.position().to_block_pos(), glass_bottle);
-        }
-    }
+    super::bucket::create_filled_result(item, player, ItemStack::new(1, &Item::GLASS_BOTTLE), true);
 
     BlockActionResult::Success
 }
 
 impl ItemBehaviour for PotionItem {
-    fn normal_use(&self, _item: &Item, _player: &Player) {
+    fn normal_use(&self, _item: &Item, _player: &Player) -> BlockActionResult {
         // Drinking is handled by the consumable flow in the server (active hand + consumption tick).
+        BlockActionResult::Consume
     }
 
     fn use_on_block(
@@ -153,9 +144,9 @@ impl ItemBehaviour for SplashPotionItem {
         try_convert_to_mud(item, player, location, face, block)
     }
 
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -165,13 +156,13 @@ impl ItemBehaviour for SplashPotionItem {
         yaw: f32,
         pitch: f32,
         hand: pumpkin_util::Hand,
-    ) {
+    ) -> BlockActionResult {
         let mut stack = match hand {
             pumpkin_util::Hand::Right => player.inventory.held_item(),
             pumpkin_util::Hand::Left => player.inventory.off_hand_item(),
         };
         if stack.is_empty() || stack.item.id != Item::SPLASH_POTION.id {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let position = player.position();
@@ -196,7 +187,7 @@ impl ItemBehaviour for SplashPotionItem {
         // Paper `PlayerLaunchProjectileEvent`
 
         let Some(consume) = player.launch_projectile_event(&stack, &projectile) else {
-            return;
+            return BlockActionResult::Pass;
         };
 
         world.spawn_entity(projectile);
@@ -212,6 +203,7 @@ impl ItemBehaviour for SplashPotionItem {
                 .set_stack_in_hand(pumpkin_util::Hand::Left, stack),
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item_id), 1);
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn std::any::Any {
@@ -233,9 +225,9 @@ impl ItemBehaviour for LingeringPotionItem {
         try_convert_to_mud(item, player, location, face, block)
     }
 
-    fn normal_use(&self, item: &Item, player: &Player) {
+    fn normal_use(&self, item: &Item, player: &Player) -> BlockActionResult {
         let (yaw, pitch) = player.rotation();
-        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right);
+        self.normal_use_with_hand(item, player, yaw, pitch, pumpkin_util::Hand::Right)
     }
 
     fn normal_use_with_hand(
@@ -245,13 +237,13 @@ impl ItemBehaviour for LingeringPotionItem {
         yaw: f32,
         pitch: f32,
         hand: pumpkin_util::Hand,
-    ) {
+    ) -> BlockActionResult {
         let mut stack = match hand {
             pumpkin_util::Hand::Right => player.inventory.held_item(),
             pumpkin_util::Hand::Left => player.inventory.off_hand_item(),
         };
         if stack.is_empty() || stack.item.id != Item::LINGERING_POTION.id {
-            return;
+            return BlockActionResult::Pass;
         }
 
         let position = player.position();
@@ -275,7 +267,7 @@ impl ItemBehaviour for LingeringPotionItem {
         // Paper `PlayerLaunchProjectileEvent`
 
         let Some(consume) = player.launch_projectile_event(&stack, &projectile) else {
-            return;
+            return BlockActionResult::Pass;
         };
 
         world.spawn_entity(projectile);
@@ -291,6 +283,7 @@ impl ItemBehaviour for LingeringPotionItem {
                 .set_stack_in_hand(pumpkin_util::Hand::Left, stack),
         }
         player.increment_stat(StatisticCategory::Used, i32::from(item_id), 1);
+        BlockActionResult::Success
     }
 
     fn as_any(&self) -> &dyn std::any::Any {

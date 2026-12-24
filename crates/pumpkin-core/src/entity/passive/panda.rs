@@ -1,3 +1,4 @@
+use crate::block::registry::SwingSource;
 use std::sync::{
     Arc, PoisonError, Weak,
     atomic::{AtomicBool, AtomicI32, AtomicU8, Ordering},
@@ -869,6 +870,9 @@ impl Mob for PandaEntity {
             return true;
         }
         let is_food = self.is_food(item_stack);
+        if is_food {
+            player.interaction_swing.store(SwingSource::ServerOnly);
+        }
         if is_food && self.mob_entity.get_target().is_some() {
             self.got_bamboo.store(true, Ordering::Relaxed);
         }

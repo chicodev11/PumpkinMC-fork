@@ -1,5 +1,6 @@
 //! The leash part of vanilla `Entity.interact`, for mobs and boats.
 
+use crate::block::registry::SwingSource;
 use std::sync::{Arc, atomic::Ordering::Relaxed};
 
 use pumpkin_data::{
@@ -58,6 +59,7 @@ pub fn transfer_player_leashes(
             &entity.pos.load(),
         );
         // `SUCCESS_SERVER.withoutItem()`
+        player.interaction_swing.store(SwingSource::ServerOnly);
         player.interaction_without_item.store(true, Relaxed);
     }
     any_leashed
@@ -122,6 +124,7 @@ pub fn interact_leash(
                 SoundCategory::Neutral,
                 &entity.pos.load(),
             );
+            player.interaction_swing.store(SwingSource::ServerOnly);
             return Some(true);
         }
     }

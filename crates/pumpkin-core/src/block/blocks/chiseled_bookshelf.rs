@@ -22,7 +22,6 @@ use pumpkin_data::{
     tag,
     tag::Taggable,
 };
-use pumpkin_inventory::screen_handler::InventoryPlayer;
 use pumpkin_util::math::position::BlockPos;
 
 #[pumpkin_block("minecraft:chiseled_bookshelf")]
@@ -170,7 +169,7 @@ impl ChiseledBookshelfBlock {
             Sound::BlockChiseledBookshelfPickup
         };
 
-        if player.get_inventory().insert_stack_anywhere(&mut stack) {
+        if player.add_item(&mut stack) {
             player.sync_inventory_to_client();
         }
         if !stack.is_empty() {

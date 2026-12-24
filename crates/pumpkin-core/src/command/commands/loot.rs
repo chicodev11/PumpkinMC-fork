@@ -368,7 +368,7 @@ impl CommandExecutor for LootExecutor {
                 let targets = EntityArgumentType::get_players(context, "players")?;
                 for stack in &drops {
                     for player in &targets {
-                        if player.inventory().insert_stack_anywhere(&mut stack.clone()) {
+                        if player.add_item(&mut stack.clone()) {
                             used_items.push(stack.clone());
                         }
                     }
