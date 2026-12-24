@@ -1,7 +1,7 @@
 use std::{
     collections::HashMap,
     ffi::{CString, NulError},
-    net::SocketAddr,
+    net::{IpAddr, Ipv4Addr, SocketAddr},
     sync::Arc,
     time::Duration,
 };
@@ -17,7 +17,27 @@ use tracing::{error, info};
 
 use crate::server::Server;
 
-pub async fn start_query_handler(server: Arc<Server>, query_addr: SocketAddr) {
+/// Vanilla's `hostIp`: the address the server is bound to, or this machine's own one.
+fn host_ip(server_addr: SocketAddr) -> IpAddr {
+    if !server_addr.ip().is_unspecified() {
+        return server_addr.ip();
+    }
+    // Connecting a datagram socket only picks the route's local address, it sends nothing.
+    std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))
+        .and_then(|socket| {
+            socket.connect((Ipv4Addr::new(192, 0, 2, 1), 9))?;
+            socket.local_addr()
+        })
+        .map_or(server_addr.ip(), |local| local.ip())
+}
+
+/// Vanilla `QueryThreadGs4`. `server_addr` is where the players connect.
+pub async fn start_query_handler(
+    server: Arc<Server>,
+    query_addr: SocketAddr,
+    server_addr: SocketAddr,
+) {
+    let server_addr = SocketAddr::new(host_ip(server_addr), server_addr.port());
     let Ok(socket) = UdpSocket::bind(query_addr).await else {
         error!("Unable to bind query UDP socket");
         return;
@@ -74,7 +94,7 @@ pub async fn start_query_handler(server: Arc<Server>, query_addr: SocketAddr) {
                 server,
                 socket,
                 addr,
-                query_addr,
+                server_addr,
             )
             .await
             {
@@ -94,7 +114,7 @@ async fn handle_packet(
     server: Arc<Server>,
     socket: Arc<UdpSocket>,
     addr: SocketAddr,
-    bound_addr: SocketAddr,
+    server_addr: SocketAddr,
 ) -> Result<(), NulError> {
     if let Ok(mut raw_packet) = RawQueryPacket::decode(buf).await {
         match raw_packet.packet_type {
@@ -124,26 +144,13 @@ async fn handle_packet(
                         .is_some_and(|token_bound_ip: &SocketAddr| token_bound_ip == &addr)
                 {
                     if packet.is_full_request {
-                        // Get 4 players
-                        let mut players: Vec<CString> = Vec::new();
-                        for world in server.worlds.load().iter() {
-                            let mut world_players = world
-                                .players
-                                .load()
-                                // Although there is no documented limit, we will limit to 4 players
-                                .iter()
-                                .take(4 - players.len())
-                                .filter_map(|player| {
-                                    CString::new(player.gameprofile.name.as_str()).ok()
-                                })
-                                .collect::<Vec<_>>();
-
-                            players.append(&mut world_players); // Append players from this world
-
-                            if players.len() >= 4 {
-                                break; // Stop if we've collected 4 players
-                            }
-                        }
+                        let players = server
+                            .get_all_players()
+                            .iter()
+                            .filter_map(|player| {
+                                CString::new(player.gameprofile.name.as_str()).ok()
+                            })
+                            .collect();
 
                         let plugins = server
                             .plugin_manager
@@ -167,8 +174,8 @@ async fn handle_packet(
                             )?,
                             num_players: server.get_player_count(),
                             max_players: server.max_players() as usize,
-                            host_port: bound_addr.port(),
-                            host_ip: CString::new(bound_addr.ip().to_string())?,
+                            host_port: server_addr.port(),
+                            host_ip: CString::new(server_addr.ip().to_string())?,
                             players,
                         };
 
@@ -188,8 +195,8 @@ async fn handle_packet(
                             )?,
                             num_players: server.get_player_count(),
                             max_players: server.max_players() as usize,
-                            host_port: bound_addr.port(),
-                            host_ip: CString::new(bound_addr.ip().to_string())?,
+                            host_port: server_addr.port(),
+                            host_ip: CString::new(server_addr.ip().to_string())?,
                         };
 
                         if let Some(encoded) = response.encode() {

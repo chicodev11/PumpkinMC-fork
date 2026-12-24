@@ -5,19 +5,21 @@ use thiserror::Error;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ServerboundPacket {
     /// Typically, the first packet sent by the client, which is used to authenticate the connection with the server.
-    Auth = 3,
+    Auth,
     /// This packet type represents a command issued by a client to the server. This can be a `ConCommand` such as `/kill <player>` or `/weather clear`.
     /// The response will vary depending on the command issued.
-    ExecCommand = 2,
+    ExecCommand,
+    /// Anything else, answered with `Unknown request`.
+    Unknown(i32),
 }
 
 impl ServerboundPacket {
     #[must_use]
-    pub const fn from_i32(n: i32) -> Option<Self> {
+    pub const fn from_i32(n: i32) -> Self {
         match n {
-            3 => Some(Self::Auth),
-            2 => Some(Self::ExecCommand),
-            _ => None,
+            3 => Self::Auth,
+            2 => Self::ExecCommand,
+            _ => Self::Unknown(n),
         }
     }
 }
@@ -57,8 +59,6 @@ pub enum PacketError {
     MissingNullTerminator,
     #[error("Invalid packet string body: {0}")]
     InvalidBody(std::str::Utf8Error),
-    #[error("Unknown packet type: {0}")]
-    UnknownPacketType(i32),
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -108,7 +108,7 @@ impl Packet {
                 .map_err(|_| PacketError::InvalidLength)?,
         );
 
-        let ptype = ServerboundPacket::from_i32(ty).ok_or(PacketError::UnknownPacketType(ty))?;
+        let ptype = ServerboundPacket::from_i32(ty);
 
         // Calculate body boundaries (starts after len, id, and ty -> 4+4+4 = 12)
         // Ends 2 bytes before the total length (excluding the two trailing null bytes)

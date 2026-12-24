@@ -166,6 +166,14 @@ impl RCONClient {
                     self.closed = true;
                 }
             }
+            ServerboundPacket::Unknown(kind) => {
+                self.send(
+                    ClientboundPacket::Output,
+                    packet.get_id(),
+                    &format!("Unknown request {kind:x}"),
+                )
+                .await?;
+            }
             ServerboundPacket::ExecCommand => {
                 if self.logged_in {
                     let output = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
