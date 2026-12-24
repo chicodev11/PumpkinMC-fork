@@ -164,6 +164,8 @@ pub struct TrackedEntity {
     bedrock_watchers: AtomicU32,
     pub last_section_pos: AtomicCell<Vector3<i32>>,
     pos_dirty: AtomicBool,
+    /// Vanilla `sectionPosChanged`: the entity entered another section since its last sync.
+    section_changed: AtomicBool,
     tick_count: AtomicU32,
     teleport_delay: AtomicU32,
     was_on_ground: AtomicBool,
@@ -213,6 +215,7 @@ impl TrackedEntity {
             bedrock_watchers: AtomicU32::new(0),
             last_section_pos: AtomicCell::new(last_section_pos),
             pos_dirty: AtomicBool::new(false),
+            section_changed: AtomicBool::new(false),
             tick_count: AtomicU32::new(0),
             teleport_delay: AtomicU32::new(0),
             was_on_ground: AtomicBool::new(on_ground),
@@ -695,14 +698,38 @@ impl TrackedEntity {
         effective_range
     }
 
+    /// Vanilla `getEffectiveRange` in blocks, scaled by `entity-broadcast-range-percentage`.
+    fn effective_range_blocks(&self) -> i32 {
+        let percentage = self
+            .entity
+            .get_entity()
+            .world
+            .load()
+            .server
+            .upgrade()
+            .map_or(100, |server| {
+                server
+                    .management_hub
+                    .settings
+                    .entity_broadcast_range
+                    .load(Relaxed)
+            });
+        percentage as i32 * (self.get_effective_range() as i32 * 16) / 100
+    }
+
     fn broadcast_to_player(&self, player: &Player) -> bool {
         // Plugin `hide-entity` / `hide-player` / visible-by-default (Paper `canSee`).
         if !player.can_see_entity(self.entity.get_entity()) {
             return false;
         }
         self.entity.get_player().is_none_or(|target_player| {
-            player.gamemode.load() == GameMode::Spectator
-                || target_player.gamemode.load() != GameMode::Spectator
+            // Vanilla `ServerPlayer.broadcastToPlayer`: a player looking through another
+            // entity's eyes is hidden from spectators.
+            if player.gamemode.load() == GameMode::Spectator {
+                target_player.camera_target_id.load().is_none()
+            } else {
+                target_player.gamemode.load() != GameMode::Spectator
+            }
         })
     }
 
@@ -746,7 +773,7 @@ impl TrackedEntity {
             player_vd,
             entity_chunk,
             entity_pos,
-            self.get_effective_range(),
+            self.effective_range_blocks(),
             true,
         );
     }
@@ -759,14 +786,14 @@ impl TrackedEntity {
         player_vd: i32,
         entity_chunk: Vector2<i32>,
         entity_pos: Vector3<f64>,
-        effective_range: u32,
+        effective_range_blocks: i32,
         chunk_changed: bool,
     ) {
         let dx = player_pos.x - entity_pos.x;
         let dz = player_pos.z - entity_pos.z;
         let dist_sq = dx.mul_add(dx, dz * dz);
 
-        let visible_range_blocks = f64::from((effective_range as i32).min(player_vd) * 16);
+        let visible_range_blocks = f64::from(effective_range_blocks.min(player_vd * 16));
         let range_sq = visible_range_blocks * visible_range_blocks;
 
         if dist_sq <= range_sq && self.broadcast_to_player(player) {
@@ -822,7 +849,7 @@ impl TrackedEntity {
             return;
         }
         let entity_chunk = self.entity.get_entity().chunk_pos.load();
-        let mut lazy_state: Option<(Vector3<f64>, u32)> = None;
+        let mut lazy_state: Option<(Vector3<f64>, i32)> = None;
         for player in players {
             let player_entity = player.get_entity();
             if player_entity.entity_id == self.entity_id {
@@ -839,7 +866,7 @@ impl TrackedEntity {
             let (entity_pos, effective_range) = *lazy_state.get_or_insert_with(|| {
                 (
                     self.entity.get_entity().pos.load(),
-                    self.get_effective_range(),
+                    self.effective_range_blocks(),
                 )
             });
             let player_pos = player_entity.pos.load();
@@ -865,7 +892,7 @@ impl TrackedEntity {
             return;
         }
         let entity_chunk = self.entity.get_entity().chunk_pos.load();
-        let mut lazy_state: Option<(Vector3<f64>, u32)> = None;
+        let mut lazy_state: Option<(Vector3<f64>, i32)> = None;
         for snap in snapshots {
             if snap.entity_id == self.entity_id {
                 continue;
@@ -880,7 +907,7 @@ impl TrackedEntity {
             let (entity_pos, effective_range) = *lazy_state.get_or_insert_with(|| {
                 (
                     self.entity.get_entity().pos.load(),
-                    self.get_effective_range(),
+                    self.effective_range_blocks(),
                 )
             });
             self.update_player_in_view(
@@ -1577,7 +1604,9 @@ impl EntityTracker {
     pub fn update_entity_position(&self, entity: &dyn EntityBase, world: &World) {
         if let Some(tracked) = self.entity_map.get(&entity.get_entity().entity_id) {
             let new_pos = chunk_section_from_pos(&entity.get_entity().block_pos.load());
-            tracked.last_section_pos.store(new_pos);
+            if tracked.last_section_pos.swap(new_pos) != new_pos {
+                tracked.section_changed.store(true, Relaxed);
+            }
             let players = world.players.load();
             tracked.update_players(players.as_ref(), world);
         }
@@ -1622,6 +1651,7 @@ impl EntityTracker {
                     tracked.update_players_from_snapshots(&all_snapshots, chunk_changed);
                     if section_changed {
                         tracked.last_section_pos.store(new_pos);
+                        tracked.section_changed.store(true, Relaxed);
                     }
                     tracked.entity.get_player().map(|_| tracked.entity_id)
                 }
@@ -1644,8 +1674,25 @@ impl EntityTracker {
                 });
         }
 
+        // Vanilla `TrackedEntity.sendChanges`: outside the entity-ticking range only entities that
+        // changed section or need a sync send anything.
+        let active_chunks = world
+            .active_chunks
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
         tracked_entities.par_iter().for_each(|tracked| {
-            tracked.send_changes(world);
+            let section = tracked.last_section_pos.load();
+            if tracked.section_changed.swap(false, Relaxed)
+                || tracked
+                    .entity
+                    .get_entity()
+                    .velocity_dirty
+                    .load(Ordering::SeqCst)
+                || active_chunks.contains(&Vector2::new(section.x, section.z))
+            {
+                tracked.send_changes(world);
+            }
         });
     }
 }

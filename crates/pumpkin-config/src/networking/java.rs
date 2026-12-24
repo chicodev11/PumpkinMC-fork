@@ -21,6 +21,9 @@ pub struct JavaConfig {
     pub view_distance: NonZero<u8>,
     /// The maximum simulated view distance.
     pub simulation_distance: NonZero<u8>,
+    /// How far entities are shown, in percent of each type's default range (10 to 1000).
+    #[serde(alias = "entity-broadcast-range-percentage")]
+    pub entity_broadcast_range_percentage: u32,
     /// Time interval in seconds between keep-alive packets sent to Java clients.
     #[serde(
         alias = "keep-alive-time",
@@ -65,6 +68,7 @@ impl Default for JavaConfig {
             max_players: 1000,
             view_distance,
             simulation_distance,
+            entity_broadcast_range_percentage: 100,
             keep_alive_time: 15,
             compression: CompressionConfig::default(),
             motd: "A Minecraft Server".to_string(),

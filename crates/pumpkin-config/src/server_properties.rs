@@ -160,6 +160,9 @@ impl PumpkinConfig {
             }),
             "view-distance" => distance(value).map(|d| net.java.view_distance = d),
             "simulation-distance" => distance(value).map(|d| net.java.simulation_distance = d),
+            "entity-broadcast-range-percentage" => value.trim().parse::<i32>().ok().map(|n| {
+                net.java.entity_broadcast_range_percentage = n.clamp(10, 1000) as u32;
+            }),
             "difficulty" => {
                 let v = value.trim();
                 Difficulty::from_str(v)

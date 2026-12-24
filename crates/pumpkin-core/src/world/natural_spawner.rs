@@ -675,14 +675,20 @@ pub fn spawn_mobs_for_chunk_generation(
                     entity
                         .get_entity()
                         .set_rotation(rng.next_f32() * 360.0, 0.0);
-                    group_data = finalize_spawn(
-                        &entity,
-                        world,
-                        crate::entity::mob::spawn::EntitySpawnReason::ChunkGeneration,
-                        group_data,
-                    );
-                    world.spawn_entity_non_save(entity);
-                    success = true;
+                    // Vanilla `checkSpawnObstruction`: no liquid touches the mob; only the
+                    // strider does not mind.
+                    if entity_type == &EntityType::STRIDER
+                        || !touches_liquid_in_cache(cache, &entity.get_entity().bounding_box.load())
+                    {
+                        group_data = finalize_spawn(
+                            &entity,
+                            world,
+                            crate::entity::mob::spawn::EntitySpawnReason::ChunkGeneration,
+                            group_data,
+                        );
+                        world.spawn_entity_non_save(entity);
+                        success = true;
+                    }
                 }
 
                 x += rng.next_bounded_i32(5) - rng.next_bounded_i32(5);
@@ -709,6 +715,19 @@ fn is_space_empty_in_cache(
             || !state
                 .get_block_collision_shapes_at(&pos)
                 .any(|shape| shape.at_pos(pos).intersects(bounding_box))
+    })
+}
+
+/// Vanilla `containsAnyLiquid` on a `WorldGenRegion`.
+fn touches_liquid_in_cache(
+    cache: &dyn GenerationCache,
+    bounding_box: &pumpkin_util::math::boundingbox::BoundingBox,
+) -> bool {
+    let min = BlockPos::floored_v(bounding_box.min);
+    let max = bounding_box.max_block_pos();
+    BlockPos::iterate(min, max).any(|pos| {
+        let state = pumpkin_world::world::BlockAccessor::get_block_state(cache, &pos);
+        state.is_liquid() || state.is_waterlogged()
     })
 }
 
@@ -836,10 +855,11 @@ pub fn get_top_non_colliding_pos(
 
     let pos = BlockPos::new(x, y, z);
 
-    adjust_spawn_position_cache(cache, pos, entity_type)
+    adjust_spawn_position_cache(world, cache, pos, entity_type)
 }
 
 pub fn adjust_spawn_position_cache(
+    world: &World,
     cache: &dyn GenerationCache,
     pos: BlockPos,
     entity_type: &'static EntityType,
@@ -851,7 +871,11 @@ pub fn adjust_spawn_position_cache(
         let below = pos.down();
         let state = GenerationCache::get_block_state(cache, &below.0).to_state();
 
-        if !state.is_full_cube() && !state.is_liquid() {
+        if world.block_registry.is_pathfindable(
+            Block::from_state_id(state.id),
+            state,
+            PathComputationType::Land,
+        ) {
             return below;
         }
     }
@@ -950,7 +974,7 @@ pub fn spawn_category_for_position(
                     &check_pos,
                     category,
                     entity_type,
-                    spawner.r#type,
+                    spawner,
                     player_distance_sq,
                     is_thundering,
                 ) && spawn_state.can_spawn(entity_type, &check_pos, world)
@@ -1061,29 +1085,32 @@ pub fn is_right_distance_to_player_and_spawn_point(
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .contains(&target_chunk)
-            && world
-                .worldborder
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .contains_block(pos.0.x, pos.0.z))
+            && {
+                // Vanilla `canSpawnEntitiesInChunk`: the whole chunk is inside the border.
+                let border = world
+                    .worldborder
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let (min_x, min_z) = (chunk_x << 4, chunk_z << 4);
+                border.contains_block(min_x, min_z) && border.contains_block(min_x + 15, min_z + 15)
+            })
 }
 
 #[must_use]
 pub fn can_spawn_mob_at(
     world: &World,
     category: &'static MobCategory,
-    spawner_type: &'static str,
+    spawner: &Spawner,
     pos: &BlockPos,
 ) -> bool {
     let biome = world.get_biome(pos);
     let spawners = super::structure_spawns::structure_mobs_at(world, category, pos)
         .unwrap_or_else(|| biome_spawners(biome, category));
-    let target = spawner_type
-        .strip_prefix("minecraft:")
-        .unwrap_or(spawner_type);
+    // Vanilla compares the whole `SpawnerData`: the type and its group size.
     spawners.iter().any(|s| {
-        let name = s.r#type.strip_prefix("minecraft:").unwrap_or(s.r#type);
-        name == target
+        s.r#type == spawner.r#type
+            && s.min_count == spawner.min_count
+            && s.max_count == spawner.max_count
     })
 }
 
@@ -1153,7 +1180,7 @@ pub fn is_valid_spawn_position_for_type(
     block_pos: &BlockPos,
     category: &'static MobCategory,
     entity_type: &'static EntityType,
-    spawner_type: &'static str,
+    spawner: &Spawner,
     distance: f64,
     is_thundering: bool,
 ) -> bool {
@@ -1167,7 +1194,7 @@ pub fn is_valid_spawn_position_for_type(
     {
         return false;
     }
-    if !entity_type.summonable || !can_spawn_mob_at(world, category, spawner_type, block_pos) {
+    if !entity_type.summonable || !can_spawn_mob_at(world, category, spawner, block_pos) {
         return false;
     }
     if !is_spawn_position_ok(world, block_pos, entity_type) {
@@ -1222,7 +1249,10 @@ pub fn is_spawn_position_ok(
             let down = world.get_block_state(&block_pos.down());
             let up = world.get_block_state(&block_pos.up());
             let cur = world.get_block_state(block_pos);
-            let is_valid_spawn_below = is_valid_spawn_floor(down, entity_type);
+            let is_valid_spawn_below = is_valid_spawn_floor(down, entity_type)
+                && world
+                    .open_shulker_box_support(&block_pos.down())
+                    .is_none_or(|support| support == BlockDirection::Up);
 
             if is_valid_spawn_below {
                 is_valid_empty_spawn_block(world, cur, entity_type)

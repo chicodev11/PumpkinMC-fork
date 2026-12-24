@@ -10470,7 +10470,7 @@ impl World {
 
     /// Vanilla `ShulkerBoxBlock.getBlockSupportShape`: a box that is not closed only supports
     /// blocks with the face opposite its lid.
-    fn open_shulker_box_support(&self, position: &BlockPos) -> Option<BlockDirection> {
+    pub(crate) fn open_shulker_box_support(&self, position: &BlockPos) -> Option<BlockDirection> {
         let (block, state) = self.get_block_and_state(position);
         if !block.has_tag(&tag::Block::MINECRAFT_SHULKER_BOXES) {
             return None;

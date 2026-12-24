@@ -1236,6 +1236,7 @@ async fn execute_method(
         }
         "minecraft:serversettings/entity_broadcast_range/set" => {
             let pts: u32 = parse_param(params, "percentage_points")?;
+            let pts = pts.clamp(10, 1000);
             server
                 .management_hub
                 .settings
