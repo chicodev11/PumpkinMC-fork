@@ -749,8 +749,8 @@ impl Behavior for SonicBoom {
             Self::DAMAGE,
             DamageType::SONIC_BOOM,
             None,
-            Some(entity),
-            Some(entity),
+            Some(tick.mob),
+            Some(tick.mob),
         ) {
             let resistance = target.get_living_entity().map_or(0.0, |living| {
                 living.get_attribute_value(&Attributes::KNOCKBACK_RESISTANCE)

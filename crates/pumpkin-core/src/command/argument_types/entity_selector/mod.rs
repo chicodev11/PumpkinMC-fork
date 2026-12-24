@@ -8,11 +8,15 @@ use crate::command::context::command_source::CommandSource;
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::entity::EntityBase;
 use crate::entity::player::Player;
+use crate::entity::player::advancement::AdvancementProgress;
 use crate::world::World;
 use pumpkin_data::Advancement;
 use pumpkin_data::entity::EntityType;
+use pumpkin_data::tag::Taggable;
 use pumpkin_nbt::compound::NbtCompound;
+use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::GameMode;
+use pumpkin_util::identifier::Identifier;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::bounds::{DoubleBounds, FloatDegreeBounds, IntBounds};
 use pumpkin_util::math::vector3::Vector3;
@@ -160,11 +164,10 @@ impl EntitySelector {
         source: &CommandSource,
     ) -> Result<Arc<Player>, CommandSyntaxError> {
         let mut list = self.find_players(source)?;
-        match list.len() {
-            0 => Err(entity::NO_PLAYERS_ERROR_TYPE.create_without_context()),
-            1 => Ok(list.pop().unwrap()),
-            _ => Err(entity::NOT_SINGLE_PLAYER_ERROR_TYPE.create_without_context()),
-        }
+        // Vanilla reports too many players as none too.
+        list.pop()
+            .filter(|_| list.is_empty())
+            .ok_or_else(|| entity::NO_PLAYERS_ERROR_TYPE.create_without_context())
     }
 
     /// Tries to find any players represented by this selector.
@@ -380,6 +383,8 @@ pub enum EntitySelectorPredicate {
     Distance(DoubleBounds, Vector3<f64>),
     /// A predicate to check the entity type. This check can also be inverted.
     EntityType(&'static EntityType, bool),
+    /// A predicate to check whether the entity type is in a tag. This check can also be inverted.
+    EntityTypeTag(Identifier, bool),
     /// A predicate to check the entity's name (custom or profile name).
     Name(String, bool),
     /// A predicate to check the entity's scoreboard tags.
@@ -389,14 +394,46 @@ pub enum EntitySelectorPredicate {
     /// A predicate to check the entity's scores.
     Scores(HashMap<String, IntBounds>),
     /// A predicate to check the player's advancements.
-    Advancements(HashMap<String, bool>),
+    Advancements(HashMap<Identifier, ExpectedProgress>),
     /// A predicate to check the entity's raw NBT data.
     Nbt(NbtCompound, bool),
     /// A predicate to check loot table conditions / predicates.
-    Predicate(String, bool),
+    Predicate(Identifier, bool),
 
     /// Used to combine sub-predicates.
     AllOf(Vec<Self>),
+}
+
+/// What the `advancements` option wants of one advancement.
+#[derive(Debug, Clone)]
+pub enum ExpectedProgress {
+    /// Whether the whole advancement is done.
+    Done(bool),
+    /// Whether each of these criteria is done.
+    Criteria(HashMap<String, bool>),
+}
+
+fn advancements_match(player: &Player, expected: &HashMap<Identifier, ExpectedProgress>) -> bool {
+    let advancements = player
+        .advancements
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    expected.iter().all(|(id, expected)| {
+        let Some(advancement) = Advancement::from_minecraft_name(&id.to_string()) else {
+            return false;
+        };
+        let progress = advancements.progress.map.get(advancement);
+        match expected {
+            ExpectedProgress::Done(done) => {
+                progress.is_some_and(AdvancementProgress::is_done) == *done
+            }
+            ExpectedProgress::Criteria(criteria) => criteria.iter().all(|(criterion, done)| {
+                advancement.criteria.contains(&criterion.as_str())
+                    && progress.is_some_and(|progress| progress.is_criterion_done(criterion))
+                        == *done
+            }),
+        }
+    })
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -416,17 +453,6 @@ impl RotationType {
     }
 }
 
-#[allow(clippy::option_if_let_else)]
-fn entity_actual_name(entity: &dyn EntityBase) -> String {
-    if let Some(player) = entity.get_player() {
-        player.gameprofile.name.clone()
-    } else if let Some(custom_name) = &**entity.get_entity().custom_name.load() {
-        custom_name.clone().get_text()
-    } else {
-        entity.get_entity().entity_type.resource_name.to_string()
-    }
-}
-
 impl EntitySelectorPredicate {
     #[must_use]
     pub const fn new_all_of(predicates: Vec<Self>) -> Self {
@@ -436,7 +462,10 @@ impl EntitySelectorPredicate {
     #[allow(clippy::too_many_lines)]
     pub fn test(&self, entity: &dyn EntityBase) -> bool {
         match self {
-            Self::IsAlive => entity.get_entity().is_alive(),
+            Self::IsAlive => entity.get_living_entity().map_or_else(
+                || entity.get_entity().is_alive(),
+                crate::entity::living::LivingEntity::is_alive,
+            ),
             Self::GameMode(mode, invert) => entity
                 .get_player()
                 .is_some_and(|p| (p.gamemode.load() == *mode) ^ invert),
@@ -445,7 +474,7 @@ impl EntitySelectorPredicate {
                 .is_some_and(|p| bounds.matches(p.experience_level.load(Ordering::Relaxed))),
             Self::Rotation(bounds, f) => {
                 let min = wrap_degrees(bounds.min().unwrap_or(0.0f32));
-                let max = wrap_degrees(bounds.max().unwrap_or(360.0f32));
+                let max = wrap_degrees(bounds.max().unwrap_or(359.0f32));
                 let degrees = wrap_degrees(f.value_from_entity(entity));
                 if min > max {
                     degrees >= min || degrees <= max
@@ -465,68 +494,65 @@ impl EntitySelectorPredicate {
                 let actual_type = entity.get_entity().entity_type;
                 (actual_type.id == expected_type.id) ^ invert
             }
+            Self::EntityTypeTag(tag, invert) => {
+                let has_tag = entity
+                    .get_entity()
+                    .entity_type
+                    .is_tagged_with(&tag.to_string());
+                (has_tag == Some(true)) ^ invert
+            }
             Self::Name(expected_name, invert) => {
-                let actual_name = entity_actual_name(entity);
-                (actual_name == *expected_name) ^ invert
+                (entity.get_plain_text_name() == *expected_name) ^ invert
             }
             Self::Tag(expected_tag, invert) => {
-                let has_tag = entity
+                let tags = entity
                     .get_entity()
                     .scoreboard_tags
                     .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .contains(expected_tag);
-                has_tag ^ invert
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                // No name stands for having no tags at all.
+                let matches = if expected_tag.is_empty() {
+                    tags.is_empty()
+                } else {
+                    tags.contains(expected_tag)
+                };
+                matches ^ invert
             }
             Self::Team(expected_team, invert) => {
-                let actual_name = entity_actual_name(entity);
+                // No name stands for having no team.
+                let team = entity.get_team().map_or_else(String::new, |team| team.name);
+                (team == *expected_team) ^ invert
+            }
+            Self::Scores(scores) => {
+                let holder = entity.get_scoreboard_name();
                 let world = entity.get_entity().world.load();
                 let scoreboard = world
                     .scoreboard
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                let has_team = scoreboard.get_teams().iter().any(|(name, team)| {
-                    name == expected_team && team.players.contains(&actual_name)
-                });
-                has_team ^ invert
+                scores.iter().all(|(objective, bounds)| {
+                    scoreboard
+                        .get_score_value(&holder, objective)
+                        .is_some_and(|score| bounds.matches(score))
+                })
             }
-            Self::Scores(scores_map) => {
-                let actual_name = entity_actual_name(entity);
-                let world = entity.get_entity().world.load();
-                let scoreboard = world
-                    .scoreboard
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                let entity_scores = scoreboard.get_scores().get(&actual_name);
-                for (objective, bounds) in scores_map {
-                    let score_val = entity_scores
-                        .and_then(|obj_map| obj_map.get(objective))
-                        .map_or(0, |score| score.value.0);
-                    if !bounds.matches(score_val) {
-                        return false;
-                    }
-                }
-                true
-            }
-            Self::Advancements(advancements_map) => {
-                let Some(player) = entity.get_player() else {
-                    return false;
-                };
-                for (adv_id, expected_done) in advancements_map {
-                    if let Some(advancement) = Advancement::from_name(adv_id) {
-                        let is_done = player.has_advancement(advancement);
-                        if is_done != *expected_done {
-                            return false;
-                        }
-                    } else {
-                        return false;
-                    }
-                }
-                true
+            Self::Advancements(expected) => {
+                expected.is_empty()
+                    || entity
+                        .get_player()
+                        .is_some_and(|player| advancements_match(player, expected))
             }
             Self::Nbt(expected_nbt, invert) => {
                 let mut actual_nbt = NbtCompound::default();
                 entity.write_nbt(&mut actual_nbt);
+                if let Some(player) = entity.get_player() {
+                    let selected = player.inventory().held_item();
+                    if !selected.is_empty()
+                        && let Some(item) = selected.to_nbt()
+                    {
+                        actual_nbt.put("SelectedItem", NbtTag::Compound(item));
+                    }
+                }
                 actual_nbt.holds_all_of(expected_nbt) ^ invert
             }
             Self::Predicate(predicate_id, invert) => {
@@ -538,7 +564,9 @@ impl EntitySelectorPredicate {
                     world: Some(&world_arc),
                     ..Default::default()
                 };
-                crate::world::loot::evaluate_predicate(predicate_id, &params) ^ *invert
+                // An unknown predicate matches nothing, inverted or not.
+                crate::world::loot::try_evaluate_predicate(&predicate_id.to_string(), &params)
+                    .is_some_and(|matches| matches ^ invert)
             }
             Self::AllOf(predicates) => predicates.iter().all(|predicate| predicate.test(entity)),
         }

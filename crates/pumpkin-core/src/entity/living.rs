@@ -585,7 +585,7 @@ impl LivingEntity {
                 || caller.sound_source(),
                 super::custom_sound::CustomSound::sound_category,
             ),
-            custom_sound.map_or(1.0, super::custom_sound::CustomSound::sound_volume),
+            caller.get_mob().map_or(1.0, |mob| mob.mob_sound_volume()),
             custom_sound.map_or_else(
                 || self.get_pitch(),
                 super::custom_sound::CustomSound::voice_pitch,
@@ -5778,7 +5778,18 @@ impl EntityBase for LivingEntity {
         // post-friction motion together with the new position.
 
         // Vanilla `LivingEntity.onAttributeUpdated(SCALE)`: resize when the attribute moves.
-        let scale = self.get_attribute_value(&Attributes::SCALE) as f32;
+        // Vanilla `sanitizeScale`.
+        let max_scale = match self.entity.entity_type {
+            entity_type
+                if entity_type == &EntityType::HAPPY_GHAST
+                    || entity_type == &EntityType::ENDER_DRAGON =>
+            {
+                1.0
+            }
+            entity_type if entity_type == &EntityType::SHULKER => 3.0,
+            _ => f32::MAX,
+        };
+        let scale = (self.get_attribute_value(&Attributes::SCALE) as f32).min(max_scale);
         if (self.entity.scale.load() - scale).abs() > f32::EPSILON {
             self.entity.scale.store(scale);
             self.entity.refresh_dimensions();

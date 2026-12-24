@@ -904,6 +904,11 @@ impl Shearable for SulfurCubeEntity {
 }
 
 impl Mob for SulfurCubeEntity {
+    /// Vanilla `getSoundVolume`.
+    fn mob_sound_volume(&self) -> f32 {
+        self.get_sound_volume()
+    }
+
     fn on_changed_block(&self, world: &Arc<World>) {
         let archetypes: Vec<_> = matching_archetypes(&self.body_item()).collect();
         self.run_location_effects(world, &archetypes);

@@ -980,11 +980,7 @@ impl ScreenHandlerFactory for VillagerEntity {
     }
 
     fn get_display_name(&self) -> TextComponent {
-        let profession = self
-            .villager_data
-            .try_lock()
-            .map_or(VillagerProfession::None, |data| data.profession_enum());
-        TextComponent::translate(profession.translation_key(), [])
+        EntityBase::get_display_name(self)
     }
 }
 
@@ -1093,6 +1089,14 @@ impl AgeableMob for VillagerEntity {
 }
 
 impl Mob for VillagerEntity {
+    fn mob_type_name(&self) -> TextComponent {
+        let profession = self
+            .villager_data
+            .try_lock()
+            .map_or(VillagerProfession::None, |data| data.profession_enum());
+        TextComponent::translate(profession.translation_key(), [])
+    }
+
     fn mob_get_component(
         &self,
         component: pumpkin_data::data_component::DataComponent,

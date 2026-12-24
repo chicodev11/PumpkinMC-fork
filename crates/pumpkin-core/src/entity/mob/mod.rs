@@ -49,6 +49,7 @@ use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::math::wrap_degrees;
 use pumpkin_util::random::xoroshiro128::Xoroshiro;
 use pumpkin_util::random::{RandomGenerator, get_seed};
+use pumpkin_util::text::TextComponent;
 use pumpkin_util::version::JavaMinecraftVersion;
 use rand::RngExt;
 use std::sync::atomic::Ordering::Relaxed;
@@ -1874,6 +1875,9 @@ pub trait Mob: EntityBase + Send + Sync {
 
     fn on_elastic_leash_pull(&self) {}
 
+    /// Vanilla `Entity.notifyLeashHolder` for a leashed entity that supports quad leashes.
+    fn on_quad_leash_held(&self) {}
+
     fn follow_leash_speed(&self) -> f64 {
         1.0
     }
@@ -2558,7 +2562,8 @@ pub trait Mob: EntityBase + Send + Sync {
     }
 
     fn do_hurt_target(&self, target: &dyn EntityBase) -> bool {
-        self.get_mob_entity().try_attack(self.get_entity(), target)
+        self.get_mob_entity()
+            .try_attack(self.as_entity_base(), target)
     }
 
     fn do_push(&self, _entity: &Arc<dyn EntityBase>) {}
@@ -2660,6 +2665,12 @@ pub trait Mob: EntityBase + Send + Sync {
         })
     }
 
+    /// Vanilla `LivingEntity.getSoundVolume`.
+    fn mob_sound_volume(&self) -> f32 {
+        self.as_custom_sound()
+            .map_or(1.0, crate::entity::custom_sound::CustomSound::sound_volume)
+    }
+
     fn as_custom_sound(&self) -> Option<&dyn crate::entity::custom_sound::CustomSound> {
         None
     }
@@ -2693,7 +2704,7 @@ pub trait Mob: EntityBase + Send + Sync {
                 || self.sound_source(),
                 crate::entity::custom_sound::CustomSound::sound_category,
             ),
-            custom_sound.map_or(1.0, crate::entity::custom_sound::CustomSound::sound_volume),
+            self.mob_sound_volume(),
             custom_sound.map_or_else(
                 || living_entity.get_pitch(),
                 crate::entity::custom_sound::CustomSound::voice_pitch,
@@ -3319,6 +3330,15 @@ pub trait Mob: EntityBase + Send + Sync {
     }
     fn mob_set_sound_variant_name(&self, _name: &str) {}
 
+    /// Vanilla `Entity.getTypeName`.
+    fn mob_type_name(&self) -> TextComponent {
+        let key = format!(
+            "entity.minecraft.{}",
+            self.get_entity().entity_type.resource_name
+        );
+        TextComponent::translate_cross(key.clone(), key, [])
+    }
+
     fn mob_is_pushable(&self) -> bool {
         self.get_mob_entity()
             .living_entity
@@ -3330,7 +3350,7 @@ pub trait Mob: EntityBase + Send + Sync {
     }
 
     /// Vanilla `Entity.canBeCollidedWith` for mobs (shulkers are solid while alive).
-    fn mob_can_be_collided_with(&self, _other: &dyn EntityBase) -> bool {
+    fn mob_can_be_collided_with(&self, _other: Option<&dyn EntityBase>) -> bool {
         false
     }
 
@@ -3349,6 +3369,10 @@ pub trait Mob: EntityBase + Send + Sync {
     }
 }
 impl<T: Mob + Send + 'static> EntityBase for T {
+    fn get_type_name(&self) -> TextComponent {
+        self.mob_type_name()
+    }
+
     fn can_use_portal(&self) -> bool {
         self.mob_can_use_portal()
     }
@@ -3409,7 +3433,7 @@ impl<T: Mob + Send + 'static> EntityBase for T {
         self.mob_is_pushable()
     }
 
-    fn can_be_collided_with(&self, other: &dyn EntityBase) -> bool {
+    fn can_be_collided_with(&self, other: Option<&dyn EntityBase>) -> bool {
         self.mob_can_be_collided_with(other)
     }
 

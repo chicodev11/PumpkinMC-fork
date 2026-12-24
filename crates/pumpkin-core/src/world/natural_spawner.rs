@@ -1285,6 +1285,15 @@ pub fn is_valid_empty_spawn_block(
     state: &'static BlockState,
     entity_type: &'static EntityType,
 ) -> bool {
+    !state.is_liquid() && !state.is_waterlogged() && is_spawn_block_free(world, state, entity_type)
+}
+
+/// [`is_valid_empty_spawn_block`] without its fluid check.
+pub fn is_spawn_block_free(
+    world: &World,
+    state: &'static BlockState,
+    entity_type: &'static EntityType,
+) -> bool {
     if state.is_full_cube() {
         return false;
     }
@@ -1293,9 +1302,6 @@ pub fn is_valid_empty_spawn_block(
         .into_iter()
         .any(|dir| world.block_registry.emits_redstone_power(block, state, dir))
     {
-        return false;
-    }
-    if state.is_liquid() || state.is_waterlogged() {
         return false;
     }
     if Block::from_state_id(state.id).has_tag(&MINECRAFT_PREVENT_MOB_SPAWNING_INSIDE) {

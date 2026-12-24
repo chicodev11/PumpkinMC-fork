@@ -3790,9 +3790,9 @@ impl World {
         !self.get_all_at_box(&area).iter().any(|entity| {
             let other = entity.get_entity();
             !entity.is_spectator()
-                && (other.entity_type == &EntityType::SHULKER
-                    || other.entity_type == &EntityType::HAPPY_GHAST
-                    || other.entity_type.has_tag(&tag::EntityType::C_BOATS))
+                && (entity.can_be_collided_with(source)
+                    || source.is_some_and(EntityBase::collides_with_pushables)
+                        && entity.is_pushable())
                 && !source
                     .is_some_and(|source| source.get_entity().is_passenger_of_same_vehicle(other))
         })

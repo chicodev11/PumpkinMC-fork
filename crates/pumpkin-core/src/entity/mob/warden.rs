@@ -398,6 +398,11 @@ impl VibrationUser for WardenEntity {
 }
 
 impl Mob for WardenEntity {
+    /// Vanilla `getSoundVolume`.
+    fn mob_sound_volume(&self) -> f32 {
+        4.0
+    }
+
     /// Vanilla `Warden.getWalkTargetValue`.
     fn get_walk_target_value(&self, _pos: &pumpkin_util::math::position::BlockPos) -> f32 {
         0.0
@@ -548,7 +553,7 @@ impl Mob for WardenEntity {
         self.mob_entity.post_to_brain(Box::new(|tick| {
             warden_ai::set_sonic_boom_cooldown(tick.state, warden_ai::SONIC_BOOM_COOLDOWN);
         }));
-        self.get_mob_entity().try_attack(entity, target)
+        self.get_mob_entity().try_attack(self, target)
     }
 
     /// Vanilla `Warden.doPush`.

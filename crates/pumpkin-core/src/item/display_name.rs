@@ -16,6 +16,12 @@ pub fn hover_name(stack: &ItemStack) -> TextComponent {
     {
         return TextComponent::text(book.title.clone());
     }
+    item_name(stack)
+}
+
+/// Vanilla `ItemStack.getItemName`: the name of the item, whatever the stack was renamed to.
+#[must_use]
+pub fn item_name(stack: &ItemStack) -> TextComponent {
     stack.get_data_component::<ItemNameImpl>().map_or_else(
         || stack.item.translated_name(),
         |name| TextComponent::translate(name.name.to_string(), []),

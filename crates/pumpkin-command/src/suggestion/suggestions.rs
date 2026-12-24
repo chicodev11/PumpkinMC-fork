@@ -178,20 +178,35 @@ impl SuggestionsBuilder {
         self
     }
 
-    /// Suggests each tag id as `#id`, filtered like vanilla's
-    /// `SharedSuggestionProvider.suggestResource(tags, builder, "#")`.
+    /// Suggests each tag id as `#id`, see [`Self::filter_and_suggest_prefixed`].
     #[must_use]
-    pub fn filter_and_suggest_tags<'a>(mut self, tags: impl IntoIterator<Item = &'a str>) -> Self {
-        let remaining = self.remaining_lowercase().to_owned();
-        // Empty input offers every tag; otherwise tags need the `#` typed first.
-        let pattern = match remaining.strip_prefix('#') {
-            Some(pattern) => pattern,
-            None if remaining.is_empty() => "",
-            None => return self,
-        };
-        for tag in tags {
-            if Self::matches_substr(pattern, tag) {
-                self = self.suggest(format!("#{tag}"));
+    pub fn filter_and_suggest_tags<'a>(self, tags: impl IntoIterator<Item = &'a str>) -> Self {
+        self.filter_and_suggest_prefixed("#", tags)
+    }
+
+    /// Suggests each id behind `prefix`, filtered like vanilla's
+    /// `SuggestionContext.suggestResource(values, builder, prefix)`.
+    #[must_use]
+    pub fn filter_and_suggest_prefixed(
+        mut self,
+        prefix: &str,
+        ids: impl IntoIterator<Item = impl AsRef<str>>,
+    ) -> Self {
+        let remaining = self.remaining_lowercase();
+        // Empty input offers every id; otherwise the prefix needs to be begun first.
+        let begun = remaining
+            .bytes()
+            .zip(prefix.bytes())
+            .take_while(|(typed, expected)| typed == expected)
+            .count();
+        if begun == 0 && !remaining.is_empty() {
+            return self;
+        }
+        let pattern = remaining[begun..].to_owned();
+        for id in ids {
+            let id = id.as_ref();
+            if Self::matches_substr(&pattern, id) {
+                self = self.suggest(format!("{prefix}{id}"));
             }
         }
         self

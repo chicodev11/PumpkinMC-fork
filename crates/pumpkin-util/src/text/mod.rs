@@ -1624,6 +1624,18 @@ impl TextComponent {
         self
     }
 
+    /// The component and its children without their click events.
+    #[must_use]
+    pub fn without_click_events(self) -> Self {
+        fn strip(component: &mut TextComponentBase) {
+            component.style.click_event = None;
+            component.extra.iter_mut().for_each(strip);
+        }
+        let mut component = self.0;
+        strip(&mut component);
+        Self(component)
+    }
+
     /// Extracts the raw text content for English (US).
     ///
     /// # Returns

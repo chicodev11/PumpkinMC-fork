@@ -160,8 +160,8 @@ impl Behavior for RamTarget {
                 damage,
                 DamageType::MOB_ATTACK_NO_AGGRO,
                 None,
-                Some(entity),
-                Some(entity),
+                Some(tick.mob),
+                Some(tick.mob),
             ) {
                 EnchantmentHelper::on_post_attack(
                     tick.mob,
@@ -181,8 +181,8 @@ impl Behavior for RamTarget {
                         damage,
                         DamageType::MOB_ATTACK,
                         None,
-                        Some(entity),
-                        Some(entity),
+                        Some(tick.mob),
+                        Some(tick.mob),
                     )
                     .is_some()
             });

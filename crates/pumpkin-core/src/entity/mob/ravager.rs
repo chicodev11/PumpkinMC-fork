@@ -312,7 +312,7 @@ impl Mob for RavagerEntity {
             ActorEventID::StartAttacking,
         );
         self.play_entity_sound(Sound::EntityRavagerAttack, 1.0, 1.0);
-        self.mob_entity.try_attack(entity, target)
+        self.mob_entity.try_attack(self, target)
     }
 
     fn mob_play_step_sound(&self, _pos: &BlockPos, _state: &BlockState) {

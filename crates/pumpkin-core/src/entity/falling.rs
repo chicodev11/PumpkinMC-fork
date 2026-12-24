@@ -11,6 +11,7 @@ use pumpkin_protocol::bedrock::client::CUpdateBlock;
 use pumpkin_protocol::java::client::play::CBlockUpdate;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::resource_location::ToResourceLocation;
+use pumpkin_util::text::TextComponent;
 use pumpkin_world::generation::structure::template::{BlockStateResolver, PaletteEntry};
 use pumpkin_world::world::BlockFlags;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicUsize};
@@ -413,6 +414,17 @@ impl FallingEntity {
 }
 
 impl EntityBase for FallingEntity {
+    fn get_type_name(&self) -> TextComponent {
+        let block = Block::from_state_id(self.block_state_id.load());
+        TextComponent::translate(
+            pumpkin_data::translation::java::ENTITY_MINECRAFT_FALLING_BLOCK_TYPE,
+            [TextComponent::translate(
+                format!("block.minecraft.{}", block.name),
+                [],
+            )],
+        )
+    }
+
     fn can_hit(&self) -> bool {
         !self.get_entity().is_removed()
     }

@@ -377,14 +377,13 @@ pub fn hurt_and_throw_target(body: &dyn Mob, target: &dyn EntityBase) -> bool {
     } else {
         base_damage
     };
-    let entity = body.get_entity();
     let hurt = target.damage_with_context(
         target,
         damage,
         DamageType::MOB_ATTACK,
         None,
-        Some(entity),
-        Some(entity),
+        Some(body),
+        Some(body),
     );
     if hurt {
         EnchantmentHelper::on_post_attack(

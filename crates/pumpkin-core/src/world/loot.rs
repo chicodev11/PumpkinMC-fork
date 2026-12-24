@@ -642,6 +642,15 @@ impl Drop for PredicateGuard {
 
 #[must_use]
 pub fn evaluate_predicate(predicate_name: &str, params: &LootContextParameters<'_>) -> bool {
+    try_evaluate_predicate(predicate_name, params).unwrap_or(false)
+}
+
+/// Tests the named predicate; `None` when there is no such predicate.
+#[must_use]
+pub fn try_evaluate_predicate(
+    predicate_name: &str,
+    params: &LootContextParameters<'_>,
+) -> Option<bool> {
     let full_key = if predicate_name.contains(':') {
         predicate_name.to_string()
     } else {
@@ -650,7 +659,7 @@ pub fn evaluate_predicate(predicate_name: &str, params: &LootContextParameters<'
     let inserted = ACTIVE_PREDICATES.with(|set| set.borrow_mut().insert(full_key.clone()));
     if !inserted {
         tracing::warn!("Recursive loot predicate evaluation detected for '{full_key}'");
-        return false;
+        return Some(false);
     }
     let _guard = PredicateGuard(full_key.clone());
 
@@ -661,11 +670,11 @@ pub fn evaluate_predicate(predicate_name: &str, params: &LootContextParameters<'
             .get_predicate(&full_key)
             .or_else(|| server.datapack_manager.get_predicate(predicate_name))
     {
-        return evaluate_predicate_value(&val, params);
+        return Some(evaluate_predicate_value(&val, params));
     }
     pumpkin_data::loot_table::get_loot_predicate(&full_key)
         .or_else(|| pumpkin_data::loot_table::get_loot_predicate(predicate_name))
-        .is_some_and(|val| evaluate_predicate_value(val, params))
+        .map(|val| evaluate_predicate_value(val, params))
 }
 
 #[must_use]

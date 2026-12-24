@@ -108,6 +108,11 @@ impl GhastEntity {
 }
 
 impl Mob for GhastEntity {
+    /// Vanilla `getSoundVolume`.
+    fn mob_sound_volume(&self) -> f32 {
+        5.0
+    }
+
     fn mob_support_quad_leash_as_holder(&self) -> bool {
         true
     }

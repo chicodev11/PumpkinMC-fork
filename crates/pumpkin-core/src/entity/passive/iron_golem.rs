@@ -38,7 +38,10 @@ use crate::entity::{
     player::Player,
 };
 use crate::plugin::api::events::entity::entity_target::TargetReason;
-use crate::world::{World, natural_spawner::is_valid_empty_spawn_block};
+use crate::world::{
+    World,
+    natural_spawner::{is_spawn_block_free, is_valid_empty_spawn_block},
+};
 
 use super::water_animal;
 
@@ -258,8 +261,8 @@ impl Mob for IronGolemEntity {
             damage,
             DamageType::MOB_ATTACK,
             None,
-            Some(entity),
-            Some(entity),
+            Some(self),
+            Some(self),
         );
         if hurt {
             let knockback_resistance = target.get_living_entity().map_or(0.0, |living| {
@@ -311,9 +314,11 @@ impl Mob for IronGolemEntity {
             return false;
         }
         let entity_type = &EntityType::IRON_GOLEM;
-        [pos, pos.up(), pos.up().up()]
-            .iter()
-            .all(|pos| is_valid_empty_spawn_block(world, world.get_block_state(pos), entity_type))
+        // The feet may stand in a fluid.
+        is_spawn_block_free(world, world.get_block_state(&pos), entity_type)
+            && [pos.up(), pos.up().up()].iter().all(|pos| {
+                is_valid_empty_spawn_block(world, world.get_block_state(pos), entity_type)
+            })
             && water_animal::check_spawn_obstruction(self, world)
     }
 

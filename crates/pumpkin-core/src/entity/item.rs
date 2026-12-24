@@ -655,6 +655,18 @@ impl ItemEntity {
 }
 
 impl EntityBase for ItemEntity {
+    /// Vanilla `ItemEntity.getName`, which keeps a custom name as it is.
+    fn get_name(&self) -> pumpkin_util::text::TextComponent {
+        let custom_name = self.entity.custom_name.load();
+        custom_name.as_ref().clone().unwrap_or_else(|| {
+            let stack = self
+                .item_stack
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            crate::item::display_name::item_name(&stack)
+        })
+    }
+
     /// Vanilla `ItemEntity.shouldPlayLavaHurtSound`: every tenth tick, or when it burns up.
     fn should_play_lava_hurt_sound(&self) -> bool {
         self.health.load(Ordering::Relaxed) <= 0.0

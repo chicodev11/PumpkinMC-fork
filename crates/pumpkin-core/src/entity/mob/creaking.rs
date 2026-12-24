@@ -539,7 +539,7 @@ impl Mob for CreakingEntity {
             EntityStatus::StartAttacking,
             ActorEventID::StartAttacking,
         );
-        let hurt = self.mob_entity.try_attack(entity, target);
+        let hurt = self.mob_entity.try_attack(self, target);
         if hurt {
             // `Mob.doHurtTarget` -> `Creaking.playAttackSound`.
             self.play_sound(Sound::EntityCreakingAttack);

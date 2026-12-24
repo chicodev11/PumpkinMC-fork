@@ -13,6 +13,7 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::tag::{self, Taggable};
 use pumpkin_nbt::compound::NbtCompound;
+use pumpkin_protocol::java::client::play::CEntityPositionSync;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -229,6 +230,24 @@ impl HappyGhastEntity {
     }
 
     pub fn set_server_still_timeout(&self, timeout: i32) {
+        if timeout > 0 && self.server_still_timeout.load(Ordering::Relaxed) <= 0 {
+            // It has to stop at the same place for everyone who may stand on it.
+            let entity = self.get_entity();
+            let pos = entity.pos.load();
+            entity.last_sent_pos.store(pos);
+            entity.world.load().broadcast_to_chunk(
+                entity.chunk_pos.load(),
+                &CEntityPositionSync::new(
+                    entity.entity_id.into(),
+                    pos,
+                    entity.velocity.load(),
+                    entity.yaw.load(),
+                    entity.pitch.load(),
+                    entity.head_yaw.load(),
+                    entity.on_ground.load(Ordering::Relaxed),
+                ),
+            );
+        }
         self.server_still_timeout.store(timeout, Ordering::Relaxed);
         self.sync_stay_still_flag();
     }
@@ -495,6 +514,10 @@ impl AgeableMob for HappyGhastEntity {
 }
 
 impl Animal for HappyGhastEntity {
+    fn can_fall_in_love(&self) -> bool {
+        false
+    }
+
     fn is_food(&self, item_stack: &ItemStack) -> bool {
         item_stack
             .item
@@ -604,6 +627,51 @@ impl Mob for HappyGhastEntity {
         *slot == pumpkin_data::data_component_impl::EquipmentSlot::BODY
     }
 
+    fn on_elastic_leash_pull(&self) {
+        self.mob_entity
+            .move_control
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_wait();
+    }
+
+    fn on_quad_leash_held(&self) {
+        self.leash_holder_time.store(5, Ordering::Relaxed);
+    }
+
+    fn on_climbable(&self) -> bool {
+        false
+    }
+
+    fn should_check_fall_damage(&self) -> bool {
+        false
+    }
+
+    fn can_breathe_underwater(&self) -> bool {
+        self.is_baby()
+            || self
+                .get_entity()
+                .entity_type
+                .has_tag(&tag::EntityType::MINECRAFT_CAN_BREATHE_UNDER_WATER)
+    }
+
+    /// Vanilla `HappyGhast.canBeCollidedWith`: solid while it holds still for someone on top.
+    fn mob_can_be_collided_with(&self, other: Option<&dyn EntityBase>) -> bool {
+        let entity = self.get_entity();
+        !self.is_baby()
+            && entity.is_alive()
+            && (self.is_on_still_timeout()
+                || entity.is_vehicle()
+                    && other.is_some_and(|other| {
+                        other.get_entity().entity_type == &EntityType::HAPPY_GHAST
+                    }))
+    }
+
+    /// Vanilla `HappyGhastBodyRotationControl`: a ridden one faces where it flies.
+    fn ticks_body_rotation(&self) -> bool {
+        !self.get_entity().is_vehicle()
+    }
+
     fn should_stay_close_to_leash_holder(&self) -> bool {
         false
     }
@@ -678,10 +746,13 @@ impl Mob for HappyGhastEntity {
     }
 
     fn mob_tick(&self, _caller: &dyn EntityBase) {
-        let leash_time = self.leash_holder_time.load(Ordering::Relaxed);
-        if leash_time > 0 {
-            self.leash_holder_time.fetch_sub(1, Ordering::Relaxed);
+        if self.get_entity().is_vehicle() {
+            let yaw = self.get_entity().yaw.load();
+            self.get_entity().head_yaw.store(yaw);
+            self.get_entity().body_yaw.store(yaw);
         }
+        let leash_time = (self.leash_holder_time.load(Ordering::Relaxed) - 1).max(0);
+        self.leash_holder_time.store(leash_time, Ordering::Relaxed);
         self.set_leash_holder(leash_time > 0);
 
         let still_timeout = self.server_still_timeout.load(Ordering::Relaxed);

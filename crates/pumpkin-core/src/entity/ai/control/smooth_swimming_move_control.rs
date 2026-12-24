@@ -141,6 +141,10 @@ impl MoveControlTrait for SmoothSwimmingMoveControl {
         self.speed_modifier = 0.25;
     }
 
+    fn set_wait(&mut self) {
+        self.operation = Operation::Wait;
+    }
+
     fn has_wanted(&self) -> bool {
         self.operation == Operation::MoveTo
     }

@@ -1295,7 +1295,8 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     }
 
     /// Vanilla `Entity.canBeCollidedWith`: solid for other entities' movement (boats, shulkers).
-    fn can_be_collided_with(&self, _other: &dyn EntityBase) -> bool {
+    /// `other` is `None` when no entity asks.
+    fn can_be_collided_with(&self, _other: Option<&dyn EntityBase>) -> bool {
         false
     }
 
@@ -1376,44 +1377,45 @@ pub trait EntityBase: Send + Sync + std::any::Any {
         None
     }
 
-    /// Should return the name of the entity without click or hover events.
+    /// Vanilla `Entity.getTypeName`: what the entity is called without a custom name.
+    fn get_type_name(&self) -> TextComponent {
+        let key = format!(
+            "entity.minecraft.{}",
+            self.get_entity().entity_type.resource_name
+        );
+        TextComponent::translate_cross(key.clone(), key, [])
+    }
+
+    /// Vanilla `Entity.getName`: the custom name without its click events, or the type's name.
     fn get_name(&self) -> TextComponent {
-        let entity = self.get_entity();
-        entity
-            .custom_name
-            .load()
+        let custom_name = self.get_entity().custom_name.load();
+        custom_name
             .as_ref()
             .clone()
-            .unwrap_or(TextComponent::translate_cross(
-                format!("entity.minecraft.{}", entity.entity_type.resource_name),
-                format!("entity.minecraft.{}", entity.entity_type.resource_name),
-                [],
-            ))
+            .map_or_else(|| self.get_type_name(), TextComponent::without_click_events)
+    }
+
+    /// Vanilla `Entity.getPlainTextName`, which the server reads in English.
+    fn get_plain_text_name(&self) -> String {
+        self.get_name().get_text()
     }
 
     /// Vanilla `Entity.getDisplayName`: `formatNameForTeam`, with hover and insertion.
     fn get_display_name(&self) -> TextComponent {
         let entity = self.get_entity();
-        let mut name =
-            entity
-                .custom_name
-                .load()
-                .as_ref()
-                .clone()
-                .unwrap_or(TextComponent::translate_cross(
-                    format!("entity.minecraft.{}", entity.entity_type.resource_name),
-                    format!("entity.minecraft.{}", entity.entity_type.resource_name),
-                    [],
-                ));
-        let name_clone = name.clone();
-        name = team_formatted_name(&entity.world.load(), &self.get_scoreboard_name(), name);
-        name = name.hover_event(HoverEvent::show_entity(
-            entity.entity_uuid.to_string(),
+        let name = self.get_name();
+        let uuid = entity.entity_uuid.to_string();
+        team_formatted_name(
+            &entity.world.load(),
+            &self.get_scoreboard_name(),
+            name.clone(),
+        )
+        .hover_event(HoverEvent::show_entity(
+            uuid.clone(),
             entity.entity_type.resource_name.into(),
-            Some(name_clone),
-        ));
-        name = name.insertion(entity.entity_uuid.to_string());
-        name
+            Some(name),
+        ))
+        .insertion(uuid)
     }
 
     /// Kills the Entity.
@@ -3134,7 +3136,7 @@ impl Entity {
         let area = area.expand(1.0e-7, 1.0e-7, 1.0e-7);
         let collides = |other: &dyn EntityBase| {
             other.get_entity().entity_id != self.entity_id
-                && (other.can_be_collided_with(caller)
+                && (other.can_be_collided_with(Some(caller))
                     || (caller.collides_with_pushables() && other.is_pushable()))
                 && !caller.is_passenger_of_same_vehicle(other)
         };
@@ -7044,6 +7046,14 @@ impl Entity {
         } else {
             LeashTick::CloseRange(holder)
         };
+
+        // Vanilla `Entity.notifyLeashHolder`.
+        if caller.support_quad_leash()
+            && let LeashTick::Elastic(holder) | LeashTick::CloseRange(holder) = &result
+            && let Some(mob) = holder.get_mob()
+        {
+            mob.on_quad_leash_held();
+        }
 
         let momentum = self.leash_angular_momentum.load();
         self.yaw.store(self.yaw.load() - momentum as f32);

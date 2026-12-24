@@ -306,6 +306,11 @@ impl CustomSound for SlimeEntity {
 }
 
 impl Mob for SlimeEntity {
+    /// Vanilla `getSoundVolume`.
+    fn mob_sound_volume(&self) -> f32 {
+        self.get_sound_volume()
+    }
+
     fn xp_reward(&self) -> u32 {
         u32::try_from(self.get_size()).unwrap_or(0)
     }

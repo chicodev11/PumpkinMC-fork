@@ -212,7 +212,7 @@ pub fn bite(mob: &dyn Mob, target: &dyn EntityBase) {
         panda.did_bite.store(true, Relaxed);
     }
     panda.mob_entity.living_entity.swing_hand();
-    if panda.mob_entity.try_attack(panda.get_entity(), target) {
+    if panda.mob_entity.try_attack(panda, target) {
         panda.on_attack(target);
     }
 }

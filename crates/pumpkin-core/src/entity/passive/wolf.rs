@@ -8,8 +8,13 @@ use crossbeam::atomic::AtomicCell;
 
 use pumpkin_data::BlockState;
 use pumpkin_data::attributes::Attributes;
+use pumpkin_data::biome::Biome;
 use pumpkin_data::damage::DamageType;
-use pumpkin_data::data_component_impl::EquipmentSlot;
+use pumpkin_data::data_component::DataComponent;
+use pumpkin_data::data_component_impl::{
+    DataComponentImpl, EquipmentSlot, WolfCollarImpl, WolfSoundVariantImpl, WolfVariantImpl,
+};
+use pumpkin_data::dye_color::DyeColor;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
@@ -47,15 +52,17 @@ use crate::entity::{
     mob::{
         Mob, MobEntity,
         neutral::{NeutralData, NeutralMob},
+        spawn::{EntitySpawnReason, SpawnGroupData},
     },
     passive::{
-        animal::Animal,
+        animal::{Animal, get_mixed_color},
         llama::scares_wolves,
         tamable::{TamableAnimal, TamableData, is_untamed},
     },
     player::Player,
 };
 use crate::plugin::api::events::entity::entity_target::TargetReason;
+use crate::world::World;
 
 const WOLF_PREY: TargetMatch =
     TargetMatch::AnyOf(&[&EntityType::SHEEP, &EntityType::RABBIT, &EntityType::FOX]);
@@ -125,7 +132,11 @@ impl WolfEntity {
             // 1: SwimGoal (FloatGoal)
             goal_selector.add_goal(1, Box::new(SwimGoal::default()));
             // 1: EscapeDangerGoal (TamableAnimalPanicGoal)
-            goal_selector.add_goal(1, EscapeDangerGoal::new(1.5));
+            goal_selector.add_goal(
+                1,
+                EscapeDangerGoal::tamable(1.5)
+                    .with_panic_tag(|_| &tag::DamageType::MINECRAFT_PANIC_ENVIRONMENTAL_CAUSES),
+            );
             // 2: SitWhenOrderedToGoal
             goal_selector.add_goal(2, Box::new(SitWhenOrderedToGoal::new()));
             // 3: WolfAvoidEntityGoal (Llama)
@@ -190,6 +201,33 @@ impl WolfEntity {
     }
 }
 
+fn random_sound_variant(random: &mut impl rand::Rng) -> WolfSoundVariant {
+    WolfSoundVariant::ALL[random.random_range(0..WolfSoundVariant::ALL.len())]
+}
+
+/// The variant whose spawn condition matches the biome, as in the `wolf_variant` data.
+fn variant_for_biome(biome: &'static Biome) -> WolfVariant {
+    if biome == &Biome::SNOWY_TAIGA {
+        WolfVariant::Ashen
+    } else if biome == &Biome::OLD_GROWTH_PINE_TAIGA {
+        WolfVariant::Black
+    } else if biome == &Biome::OLD_GROWTH_SPRUCE_TAIGA {
+        WolfVariant::Chestnut
+    } else if biome == &Biome::GROVE {
+        WolfVariant::Snowy
+    } else if biome == &Biome::FOREST {
+        WolfVariant::Woods
+    } else if biome.has_tag(&tag::WorldgenBiome::MINECRAFT_IS_JUNGLE) {
+        WolfVariant::Rusty
+    } else if biome.has_tag(&tag::WorldgenBiome::MINECRAFT_IS_SAVANNA) {
+        WolfVariant::Spotted
+    } else if biome.has_tag(&tag::WorldgenBiome::MINECRAFT_IS_BADLANDS) {
+        WolfVariant::Striped
+    } else {
+        WolfVariant::Pale
+    }
+}
+
 impl AgeableMob for WolfEntity {
     fn get_ageable_data(&self) -> &crate::entity::ageable::AgeableData {
         &self.ageable_data
@@ -199,7 +237,45 @@ impl AgeableMob for WolfEntity {
 impl Animal for WolfEntity {
     fn is_food(&self, item_stack: &ItemStack) -> bool {
         let item = item_stack.get_item();
-        item.has_tag(&tag::Item::MINECRAFT_WOLF_FOOD) || item == &Item::BONE
+        item.has_tag(&tag::Item::MINECRAFT_WOLF_FOOD)
+    }
+
+    fn can_mate(&self, partner: &dyn EntityBase) -> bool {
+        self.is_tame()
+            && partner
+                .cast_any()
+                .downcast_ref::<Self>()
+                .is_some_and(|wolf| wolf.is_tame() && !wolf.is_in_sitting_pose())
+    }
+
+    fn get_breed_offspring(&self, partner: &dyn EntityBase) -> Arc<dyn EntityBase> {
+        let entity = self.get_entity();
+        let world = entity.world.load_full();
+        let baby = Self::new(Entity::new(
+            world.clone(),
+            entity.pos.load(),
+            &EntityType::WOLF,
+        ));
+        if let Some(partner) = partner.cast_any().downcast_ref::<Self>() {
+            let parent = if self.get_random().random::<bool>() {
+                self
+            } else {
+                partner
+            };
+            baby.set_variant_id(parent.variant.load(Ordering::Relaxed));
+            if self.is_tame() {
+                baby.set_owner(self.get_owner());
+                baby.set_tame(true);
+                let color = get_mixed_color(
+                    &world,
+                    DyeColor::from(self.get_collar_color()),
+                    DyeColor::from(partner.get_collar_color()),
+                );
+                baby.set_collar_color(color.id());
+            }
+            baby.set_sound_variant(random_sound_variant(&mut self.get_random()));
+        }
+        baby
     }
 }
 
@@ -232,6 +308,62 @@ impl NeutralMob for WolfEntity {
 }
 
 impl Mob for WolfEntity {
+    fn finalize_spawn(
+        &self,
+        world: &Arc<World>,
+        _reason: EntitySpawnReason,
+        group_data: Option<SpawnGroupData>,
+    ) -> Option<SpawnGroupData> {
+        let (variant, group_size) = match group_data {
+            Some(SpawnGroupData::Wolf {
+                variant,
+                group_size,
+            }) => (variant, group_size),
+            _ => {
+                let biome = world.get_biome(&self.get_entity().block_pos.load());
+                (variant_for_biome(biome).id(), 0)
+            }
+        };
+        self.set_variant_id(variant);
+        self.set_sound_variant(random_sound_variant(&mut self.get_random()));
+        let group_size = match self.finalize_spawn_super(Some(SpawnGroupData::Ageable {
+            group_size,
+            should_spawn_baby: false,
+            baby_spawn_chance: 0.0,
+        })) {
+            Some(SpawnGroupData::Ageable { group_size, .. }) => group_size,
+            _ => group_size + 1,
+        };
+        Some(SpawnGroupData::Wolf {
+            variant,
+            group_size,
+        })
+    }
+
+    fn mob_get_component(&self, component: DataComponent) -> Option<Box<dyn DataComponentImpl>> {
+        match component {
+            DataComponent::WolfVariant => Some(Box::new(WolfVariantImpl {
+                value: self.variant_name().into(),
+            })),
+            DataComponent::WolfSoundVariant => Some(Box::new(WolfSoundVariantImpl {
+                value: self.sound_variant_name().into(),
+            })),
+            DataComponent::WolfCollar => Some(Box::new(WolfCollarImpl {
+                value: DyeColor::from(self.get_collar_color()).name().into(),
+            })),
+            _ => None,
+        }
+    }
+
+    /// Vanilla `Wolf.getMaxHeadXRot`.
+    fn get_max_look_pitch_change(&self) -> f32 {
+        if self.is_in_sitting_pose() {
+            20.0
+        } else {
+            40.0
+        }
+    }
+
     /// Vanilla `Wolf.aiStep`: a wet wolf standing still on the ground starts shaking.
     fn mob_ai_step(&self) {
         let entity = &self.mob_entity.living_entity.entity;
@@ -406,7 +538,7 @@ impl Mob for WolfEntity {
                     return false;
                 }
                 let world = target_player.world();
-                if !world.level_info.load().game_rules.pvp {
+                if !world.level_info.load().game_rules.pvp || !owner.do_teams_allow_damage(target) {
                     return false;
                 }
             }
@@ -417,22 +549,8 @@ impl Mob for WolfEntity {
     }
 
     fn mob_write_nbt(&self, nbt: &mut NbtCompound) {
-        let variant_id = u32::from(self.variant.load(Ordering::Relaxed));
-        let variant_str =
-            self.resolve_dynamic_entry_id("minecraft:wolf_variant", variant_id, |id| {
-                WolfVariant::all()
-                    .get(id as usize)
-                    .map_or("minecraft:pale", WolfVariant::asset_id)
-                    .to_string()
-            });
-        nbt.put_string("variant", variant_str);
-        let sound_variant_id = u32::from(self.sound_variant.load(Ordering::Relaxed));
-        let sound_variant_str =
-            self.resolve_dynamic_entry_id("minecraft:wolf_sound_variant", sound_variant_id, |id| {
-                let sound_variant = WolfSoundVariant::from_id(id as u8).unwrap_or_default();
-                format!("minecraft:{}", sound_variant.to_name())
-            });
-        nbt.put_string("sound_variant", sound_variant_str);
+        nbt.put_string("variant", self.variant_name());
+        nbt.put_string("sound_variant", self.sound_variant_name());
         nbt.put_byte(
             "CollarColor",
             self.collar_color.load(Ordering::Relaxed) as i8,
@@ -616,7 +734,7 @@ impl Mob for WolfEntity {
                 }
                 return parent_interaction;
             }
-        } else if item == &Item::BONE && !self.mob_entity.is_attacking() {
+        } else if item == &Item::BONE && !self.is_angry() {
             player.interaction_swing.store(SwingSource::ServerOnly);
             item_stack.decrement_unless_creative(player.gamemode.load(), 1);
             let mut rng = rand::rng();
@@ -654,6 +772,10 @@ impl Mob for WolfEntity {
 }
 
 impl CustomSound for WolfEntity {
+    fn sound_volume(&self) -> f32 {
+        0.4
+    }
+
     fn death_sound(&self) -> Option<pumpkin_data::sound::Sound> {
         let is_baby = self.is_baby();
         let sound_variant = WolfSoundVariant::from_id(self.sound_variant.load(Ordering::Relaxed))
@@ -677,6 +799,24 @@ impl CustomSound for WolfEntity {
 }
 
 impl WolfEntity {
+    fn variant_name(&self) -> String {
+        let variant_id = u32::from(self.variant.load(Ordering::Relaxed));
+        self.resolve_dynamic_entry_id("minecraft:wolf_variant", variant_id, |id| {
+            WolfVariant::all()
+                .get(id as usize)
+                .map_or("minecraft:pale", WolfVariant::asset_id)
+                .to_string()
+        })
+    }
+
+    fn sound_variant_name(&self) -> String {
+        let sound_variant_id = u32::from(self.sound_variant.load(Ordering::Relaxed));
+        self.resolve_dynamic_entry_id("minecraft:wolf_sound_variant", sound_variant_id, |id| {
+            let sound_variant = WolfSoundVariant::from_id(id as u8).unwrap_or_default();
+            format!("minecraft:{}", sound_variant.to_name())
+        })
+    }
+
     fn body_armor_item(&self) -> ItemStack {
         self.mob_entity
             .living_entity
