@@ -3,7 +3,8 @@ use std::sync::atomic::Ordering;
 
 use pumpkin_data::translation;
 use pumpkin_protocol::bedrock::client::CMovePlayer;
-use pumpkin_protocol::java::client::play::{CMoveVehicle, CPlayerPosition};
+use pumpkin_protocol::codec::var_int::VarInt;
+use pumpkin_protocol::java::client::play::{CBlockEntityData, CMoveVehicle, CPlayerPosition};
 use pumpkin_protocol::java::server::play::SPlayerInput;
 use pumpkin_util::GameMode;
 use pumpkin_util::math::{
@@ -43,6 +44,12 @@ pub struct MoveCheck {
     /// `receivedMovePacketCount` / `knownMovePacketCount`
     received: i32,
     known: i32,
+    /// `tickCount`, and what `awaitingTeleportTime` / `lastSupportedBlocksSend` were set from it
+    ticks: i32,
+    awaiting_teleport_since: i32,
+    support_blocks_sent_at: i32,
+    /// `verticalCollisionBelow` of the player's last move
+    rests_on_something: bool,
     /// `clientIsFloating` / `aboveGroundTickCount`
     client_is_floating: bool,
     above_ground_ticks: i32,
@@ -211,6 +218,7 @@ impl Player {
 
     /// Snap the client back. Vanilla `ServerGamePacketListenerImpl.teleport` used when a move is refused.
     pub fn reject_client_move(&self) {
+        self.restart_teleport_wait();
         let entity = self.get_entity();
         let position = entity.pos.load();
         let teleport_id = self.teleport_id_count.fetch_add(1, Ordering::Relaxed) + 1;
@@ -250,10 +258,6 @@ impl Player {
         server: &Arc<Server>,
         requested: ClientMove,
     ) -> ClientMoveOutcome {
-        if !self.has_client_loaded() {
-            return ClientMoveOutcome::Ignored;
-        }
-
         if requested
             .position
             .is_some_and(|p| !(p.x.is_finite() && p.y.is_finite() && p.z.is_finite()))
@@ -264,14 +268,13 @@ impl Player {
             self.kick_invalid_movement();
             return ClientMoveOutcome::Rejected;
         }
+        // Nothing moves behind the credits.
+        if self.won_game.load(Ordering::Relaxed) || !self.has_client_loaded() {
+            return ClientMoveOutcome::Ignored;
+        }
 
         // Vanilla `absSnapRotationTo` while awaiting a teleport: look only.
-        if self
-            .awaiting_teleport
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .is_some()
-        {
+        if self.update_awaiting_teleport() {
             self.apply_and_broadcast_look(requested);
             return ClientMoveOutcome::Ignored;
         }
@@ -301,20 +304,18 @@ impl Player {
             return ClientMoveOutcome::Applied;
         }
 
-        // Vanilla handlePlayerPositionChange ignores every move from a sleeping player and only
-        // teleports it back when it is more than one block off.
-        if self.sleeping_since.load().is_some()
-            && let Some(pos) = target
-        {
-            if (pos - last_pos).length_squared() > 1.0 {
+        // Vanilla handlePlayerPositionChange ignores every move from a sleeping player, its look
+        // included, and only teleports it back when it is more than one block off.
+        if self.sleeping_since.load().is_some() {
+            if target.is_some_and(|pos| (pos - last_pos).length_squared() > 1.0) {
+                self.apply_look(requested);
                 self.reject_client_move();
             }
             return ClientMoveOutcome::Rejected;
         }
 
-        if let Some(pos) = target
-            && self.refuse_client_move(server, last_pos, pos, requested)
-        {
+        let rested = self.lock_move_check().rests_on_something;
+        if self.refuse_client_move(server, last_pos, target.unwrap_or(last_pos), requested) {
             return ClientMoveOutcome::Rejected;
         }
 
@@ -359,6 +360,9 @@ impl Player {
             }
         }
         entity.set_pos(pos);
+        if requested.on_ground && !rested {
+            self.send_support_blocks();
+        }
 
         let delta = Vector3::new(pos.x - last_pos.x, pos.y - last_pos.y, pos.z - last_pos.z);
 
@@ -412,7 +416,7 @@ impl Player {
         }
         entity.emit_client_movement(self, delta);
         self.check_movement_statistics(delta);
-        self.update_client_floating(server, last_pos, pos, was_on_ground);
+        self.update_client_floating(server, last_pos, pos, rested);
 
         ClientMoveOutcome::Applied
     }
@@ -474,7 +478,17 @@ impl Player {
         // the move's side effects (fall damage, block stepping, statistics) run below for the
         // client's position, as they do in vanilla after `absSnapTo`.
         let old_box = entity.bounding_box.load();
-        let collided = entity.adjust_movement_for_collisions(pos - last_pos, self);
+        let step = pos - last_pos;
+        let no_physics = entity.no_physics.load(Ordering::Relaxed);
+        let collided = if no_physics {
+            step
+        } else {
+            entity.adjust_movement_for_collisions(step, self)
+        };
+        if no_physics || step.y != 0.0 {
+            self.lock_move_check().rests_on_something =
+                !no_physics && step.y < 0.0 && step.y != collided.y;
+        }
         let server_pos = last_pos + collided;
         // Vanilla `if (dy > -0.5 || dy < 0.5) dy = 0`: the vertical error never counts.
         let error_x = pos.x - server_pos.x;
@@ -489,11 +503,12 @@ impl Player {
         if moved_wrongly {
             tracing::warn!("{} moved wrongly!", self.gameprofile.name);
         }
-        if !entity.no_physics.load(Ordering::Relaxed)
+        if !no_physics
             && !sleeping
             && ((moved_wrongly && world.no_collision(self, old_box))
                 || is_colliding_with_anything_new(self, old_box, old_box.shift(pos - last_pos)))
         {
+            self.apply_look(requested);
             self.reject_client_move();
             self.do_check_fall_damage(Vector3::default(), requested.on_ground, false);
             return true;
@@ -519,7 +534,7 @@ impl Player {
         server: &Server,
         last_pos: Vector3<f64>,
         pos: Vector3<f64>,
-        was_on_ground: bool,
+        rested: bool,
     ) {
         if !matches!(self.client.as_ref(), ClientPlatform::Java(_)) {
             return;
@@ -531,7 +546,7 @@ impl Player {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .allow_flying;
         let floating = pos.y - last_pos.y >= -0.031_25
-            && !was_on_ground
+            && !rested
             && !self.is_spectator()
             && !server
                 .management_hub
@@ -575,13 +590,7 @@ impl Player {
             );
             return false;
         }
-        if !self.has_client_loaded()
-            || self
-                .awaiting_teleport
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .is_some()
-        {
+        if self.update_awaiting_teleport() || !self.has_client_loaded() {
             return false;
         }
         let Some(vehicle) = self.get_entity().get_root_vehicle() else {
@@ -706,6 +715,81 @@ impl Player {
         true
     }
 
+    /// Vanilla `updateAwaitingTeleport`: whether the client still has to accept a teleport. One it
+    /// has not answered for a second is sent again.
+    fn update_awaiting_teleport(&self) -> bool {
+        let awaited = self
+            .awaiting_teleport
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .map(|(_, position)| *position);
+        let mut check = self.lock_move_check();
+        let Some(position) = awaited else {
+            check.awaiting_teleport_since = check.ticks;
+            return false;
+        };
+        if check.ticks.wrapping_sub(check.awaiting_teleport_since) > 20 {
+            check.awaiting_teleport_since = check.ticks;
+            drop(check);
+            self.get_entity().set_pos(position);
+            self.reject_client_move();
+        }
+        true
+    }
+
+    /// Vanilla `awaitingTeleportTime = tickCount`, on every teleport.
+    pub(crate) fn restart_teleport_wait(&self) {
+        let mut check = self.lock_move_check();
+        check.awaiting_teleport_since = check.ticks;
+    }
+
+    /// Vanilla `forceSendPlayerSupportBlocks`: the client stands on blocks the server has no
+    /// collision for, so it gets the ones below its feet again, at most every 200 ticks.
+    fn send_support_blocks(&self) {
+        if !matches!(self.client.as_ref(), ClientPlatform::Java(_)) {
+            return;
+        }
+        {
+            let mut check = self.lock_move_check();
+            if check.ticks < check.support_blocks_sent_at.saturating_add(200) {
+                return;
+            }
+            check.support_blocks_sent_at = check.ticks;
+        }
+        tracing::info!(
+            "Player {} standing on air - force-sending blocks below",
+            self.gameprofile.name
+        );
+        let feet = self.get_entity().bounding_box.load();
+        let below = feet.min.y - f64::from(1.0E-5f32);
+        let mut sent: Vec<BlockPos> = Vec::with_capacity(4);
+        let world = self.world();
+        for (x, z) in [
+            (feet.min.x, feet.min.z),
+            (feet.max.x, feet.min.z),
+            (feet.min.x, feet.max.z),
+            (feet.max.x, feet.max.z),
+        ] {
+            let pos = BlockPos::floored(x, below, z);
+            if sent.contains(&pos) {
+                continue;
+            }
+            sent.push(pos);
+            self.send_block_change(pos, world.get_block_state_id(&pos).as_u16());
+            if let Some(block_entity) = world.get_block_entity(&pos)
+                && let Some(nbt) = block_entity.chunk_data_nbt()
+            {
+                let bytes = pumpkin_nbt::Nbt::from(nbt).write_unnamed();
+                self.try_send_client_packet(&CBlockEntityData::new(
+                    pos,
+                    VarInt(block_entity.get_id() as i32),
+                    bytes.as_ref().into(),
+                ));
+            }
+        }
+    }
+
     fn lock_move_check(&self) -> std::sync::MutexGuard<'_, MoveCheck> {
         self.move_check
             .lock()
@@ -808,6 +892,7 @@ impl Player {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         check.first_good = Some(entity.pos.load());
         check.known = check.received;
+        check.ticks = check.ticks.wrapping_add(1);
         if check.client_is_floating
             && !self.is_sleeping()
             && !entity.has_vehicle()

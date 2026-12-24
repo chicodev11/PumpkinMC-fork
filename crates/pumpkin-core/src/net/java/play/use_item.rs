@@ -1,5 +1,6 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use crate::block::registry::SwingSource;
 use pumpkin_util::version::JavaMinecraftVersion;
 
 impl JavaClient {
@@ -78,7 +79,7 @@ impl JavaClient {
         } else {
             player.rotation()
         };
-        Self::prepare_hand_item_for_use(player, hand, &mut item_in_hand);
+        let equipped = Self::prepare_hand_item_for_use(player, hand, &mut item_in_hand);
 
         if !Self::should_continue_use_after_fish_event(server, player, hand, item_for_use) {
             return;
@@ -90,12 +91,25 @@ impl JavaClient {
                 return;
             }
         }
-        server
-            .item_registry
-            .on_use_with_rotation(&stack_for_use, player, use_yaw, use_pitch, hand);
+        let result = server.item_registry.on_use_with_rotation(
+            &stack_for_use,
+            player,
+            use_yaw,
+            use_pitch,
+            hand,
+        );
+        // Vanilla `Equippable.swapWithEquipmentSlot` is a `SUCCESS`.
+        let swing_source = if equipped {
+            SwingSource::Predicted
+        } else {
+            result.swing_source()
+        };
+        player.swing_after_use(hand, &stack_for_use, swing_source);
     }
 
-    fn prepare_hand_item_for_use(player: &Arc<Player>, hand: Hand, held: &mut ItemStack) {
+    /// Starts using a consumable, shield or spear, or swaps equipment on. True when the item was
+    /// equipped.
+    fn prepare_hand_item_for_use(player: &Arc<Player>, hand: Hand, held: &mut ItemStack) -> bool {
         let inventory = player.inventory();
 
         let group = held
@@ -103,7 +117,7 @@ impl JavaClient {
             .and_then(|c| c.cooldown_group.clone())
             .unwrap_or_else(|| held.item.registry_key.to_string());
         if player.is_on_cooldown(&group) {
-            return;
+            return false;
         }
 
         if held.get_data_component::<ConsumableImpl>().is_some()
@@ -151,7 +165,7 @@ impl JavaClient {
             if (current_equipped.has_prevent_armor_change() && gamemode != GameMode::Creative)
                 || current_equipped.are_items_and_components_equal(held)
             {
-                return;
+                return false;
             }
 
             // Paper `PlayerSwapWithEquipmentSlotEvent`
@@ -168,7 +182,7 @@ impl JavaClient {
                 .is_some_and(|event| event.cancelled)
             {
                 player.sync_inventory_to_client();
-                return;
+                return false;
             }
 
             // Vanilla `Equippable.swapWithEquipmentSlot`
@@ -206,7 +220,9 @@ impl JavaClient {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .send_content_updates();
+            return true;
         }
+        false
     }
 
     fn should_continue_use_after_fish_event(

@@ -8,11 +8,6 @@ impl JavaClient {
         packet: &STeleportToEntity,
         server: &Server,
     ) {
-        if !player.has_client_loaded() {
-            return;
-        }
-        player.update_last_action_time();
-
         if player.gamemode.load() != GameMode::Spectator {
             return;
         }

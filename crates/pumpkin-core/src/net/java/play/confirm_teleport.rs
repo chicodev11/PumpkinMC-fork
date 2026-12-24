@@ -1,20 +1,29 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use crate::entity::player::ClientMove;
+use pumpkin_util::version::JavaMinecraftVersion;
 
 impl JavaClient {
     pub fn handle_confirm_teleport(
         &self,
         player: &Arc<Player>,
+        server: &Arc<Server>,
         confirm_teleport: &SConfirmTeleport,
     ) {
         let confirm_id = confirm_teleport.teleport_id;
+        let accepted_at = confirm_teleport.position;
+        let is_valid = [accepted_at.x, accepted_at.y, accepted_at.z]
+            .iter()
+            .all(|value| value.is_finite())
+            && confirm_teleport.yaw.is_finite()
+            && confirm_teleport.pitch.is_finite();
         {
             let mut awaiting_teleport = player
                 .awaiting_teleport
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             match *awaiting_teleport {
-                Some((id, position)) if id == confirm_id => {
+                Some((id, position)) if id == confirm_id && is_valid => {
                     player.get_entity().set_pos(position);
                     player.reset_move_check_position(position);
                     *awaiting_teleport = None;
@@ -24,15 +33,31 @@ impl JavaClient {
                     // Vanilla handleAcceptTeleportPacket -> handlePlayerPositionChange
                     // moves the chunk view even when the client then stands still.
                     crate::world::chunker::update_position(player);
+                    // Clients before 26.3 send a move of their own instead.
+                    if self.version.load() >= JavaMinecraftVersion::V_26_3 {
+                        player.apply_client_move(
+                            server,
+                            ClientMove {
+                                position: Some(accepted_at),
+                                yaw: Some(confirm_teleport.yaw),
+                                pitch: Some(confirm_teleport.pitch),
+                                head_yaw: Some(confirm_teleport.yaw),
+                                on_ground: false,
+                                horizontal_collision: false,
+                            },
+                        );
+                    }
                     return;
                 }
-                Some(_) => return,
+                Some((id, _)) if id != confirm_id => return,
                 None if confirm_id.0 != player.teleport_id_count.load(Ordering::Relaxed) => return,
-                None => {}
+                _ => {}
             }
         }
-        self.try_kick(&TextComponent::text(
-            "Send Teleport confirm, but we did not teleport",
+        self.try_kick(&TextComponent::translate_cross(
+            translation::java::MULTIPLAYER_DISCONNECT_INVALID_PLAYER_MOVEMENT,
+            translation::java::MULTIPLAYER_DISCONNECT_INVALID_PLAYER_MOVEMENT,
+            [],
         ));
     }
 }
@@ -128,6 +153,7 @@ mod tests {
         };
         java.handle_confirm_teleport(
             &player,
+            &server,
             &SConfirmTeleport {
                 teleport_id: VarInt(player.teleport_id_count.load(Ordering::Relaxed)),
                 position: target,

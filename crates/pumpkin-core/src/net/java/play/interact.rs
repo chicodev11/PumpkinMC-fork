@@ -1,5 +1,6 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
+use crate::block::registry::SwingSource;
 use pumpkin_util::version::JavaMinecraftVersion;
 
 /// Vanilla `Player.interactOn` for a spectator: only an entity with a menu reacts.
@@ -139,6 +140,7 @@ impl JavaClient {
                             }
                             let before = stack.clone();
                             player.interaction_without_item.store(false, std::sync::atomic::Ordering::Relaxed);
+                            player.interaction_swing.store(SwingSource::Predicted);
                             let native_interaction = interact
                                 .target_position
                                 .and_then(|location| {
@@ -201,7 +203,15 @@ impl JavaClient {
                                     );
                                 }
                             }
+                            let used = interacted || !stack.are_equal(&before);
                             player.inventory().set_stack_in_hand(hand, stack);
+                            if used {
+                                player.swing_after_use(
+                                    hand,
+                                    &before,
+                                    player.interaction_swing.load(),
+                                );
+                            }
                         }
                     }
                 }

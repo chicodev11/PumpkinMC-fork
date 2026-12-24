@@ -34,14 +34,13 @@ impl JavaClient {
                 }
             }
             // <= 1.21.5
-            Action::StartSneaking | Action::StopSneaking => {
-                self.handle_player_input(
-                    player,
-                    &SPlayerInput {
-                        input: SPlayerInput::SNEAK,
-                    },
-                    server,
-                );
+            Action::StartSneaking => {
+                let input = player.last_input.load(Ordering::Relaxed) | SPlayerInput::SNEAK;
+                self.handle_player_input(player, &SPlayerInput { input }, server);
+            }
+            Action::StopSneaking => {
+                let input = player.last_input.load(Ordering::Relaxed) & !SPlayerInput::SNEAK;
+                self.handle_player_input(player, &SPlayerInput { input }, server);
             }
         }
     }

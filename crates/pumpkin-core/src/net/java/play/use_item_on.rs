@@ -1,6 +1,7 @@
 #[allow(clippy::wildcard_imports)]
 use super::*;
 use crate::block::entities::end_gateway::EndGatewayBlockEntity;
+use crate::block::registry::SwingSource;
 use crate::item::ItemMetadata;
 use crate::item::items::bucket::FilledBucketItem;
 use crate::item::registry::should_try_block_placement;
@@ -272,9 +273,7 @@ impl JavaClient {
                 trigger_any_block_use_advancement(player, &position, &item);
                 sync_used_hand_item(player, hand, slot_index, &before, item);
 
-                if matches!(result, BlockActionResult::SuccessServer) {
-                    player.swing_and_reset_attack_strength(hand, true);
-                }
+                player.swing_after_use(hand, &before, result.swing_source());
                 return Ok(());
             }
         }
@@ -344,9 +343,13 @@ impl JavaClient {
             trigger_any_block_use_advancement(player, &position, &item);
         }
 
-        if matches!(item_result, BlockActionResult::SuccessServer) {
-            player.swing_and_reset_attack_strength(hand, true);
-        }
+        // Vanilla `BlockItem.useOn` is a `SUCCESS`.
+        let swing_source = if should_try_decrement {
+            SwingSource::Predicted
+        } else {
+            item_result.swing_source()
+        };
+        player.swing_after_use(hand, &before, swing_source);
 
         sync_used_hand_item(player, hand, slot_index, &before, item);
 

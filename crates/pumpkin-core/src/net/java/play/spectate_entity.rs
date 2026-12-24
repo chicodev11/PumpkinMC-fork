@@ -8,11 +8,10 @@ impl JavaClient {
         if !player.has_client_loaded() {
             return;
         }
-        player.update_last_action_time();
-
         if player.gamemode.load() != GameMode::Spectator {
             return;
         }
+        player.update_last_action_time();
 
         let Some(target_id) = packet.target_entity_id() else {
             return;
