@@ -1,78 +1,28 @@
 # 바닐라 대조 진행 현황 (vanilla-compare)
 
-생성: 2026-12-17, `node tools/vanilla-compare/compare.mjs scan <srcs> --top 100000 --none` 결과 (26.4 디컴파일 소스, 4422개 .java 파일).
+생성: 2026-12-24, `node tools/vanilla-compare/compare.mjs scan <srcs> --top 100000 --none` 결과 (26.4 디컴파일 소스, 4422개 .java 파일).
 다시 만들려면 같은 명령을 돌리면 됩니다. 2026-12-17부터는 영역 단위로 메서드마다 직접 대조하고, 끝난 클래스를 `done`으로 기록합니다 (도구는 순서만 정함).
-checked.txt의 해시는 Vineflower 1.12.0으로 디컴파일한 소스 기준입니다 (다른 디컴파일러로는 해시가 달라 전부 다시 목록에 뜹니다).
+checked.txt의 해시는 IntelliJ 2026.2 java-decompiler로 디컴파일한 `srcs4` 기준입니다 (2026-12-24에 Vineflower 기준에서 바꿈. 다른 디컴파일러로는 해시가 달라 전부 다시 목록에 뜹니다).
 도구 기준: 숫자/사운드/파티클/메서드 이름이 Rust 쪽에 없으면 차이 후보로 잡습니다. 클라이언트 전용 코드도 잡히고, 숫자가 맞는데 로직이 틀린 경우는 못 잡습니다.
 
 ## 요약
 
 | 구분 | 개수 | 뜻 |
 |---|---|---|
-| 대조 완료 (checked.txt) | 507 | 메서드 단위로 바닐라와 비교하고 고친 클래스. 바닐라가 바뀌면 다시 목록에 뜸 |
-| 차이 후보 있음 (안 함) | 251 | Rust 대응 파일은 있는데 도구가 빠진 값/메서드를 찾은 클래스 |
-| Rust 대응 없음 | 1804 | 이름으로 대응 파일을 못 찾음. 미구현이거나, 이름이 달라서 못 찾았거나, 클라이언트/데이터/코덱 전용 |
-| 나머지 | 1951 | 도구 기준 차이 없음, 또는 interface/enum/record라 스캔 대상 아님 |
+| 대조 완료 (checked.txt) | 568 | 메서드 단위로 바닐라와 비교하고 고친 클래스. 바닐라가 바뀌면 다시 목록에 뜸 |
+| 차이 후보 있음 (안 함) | 201 | Rust 대응 파일은 있는데 도구가 빠진 값/메서드를 찾은 클래스 |
+| Rust 대응 없음 | 1742 | 이름으로 대응 파일을 못 찾음. 미구현이거나, 이름이 달라서 못 찾았거나, 클라이언트/데이터/코덱 전용 |
+| 나머지 | 1911 | 도구 기준 차이 없음, 또는 interface/enum/record라 스캔 대상 아님 |
 
 참고: checked.txt는 2026-12-16부터 기록. 그 전의 대조 작업(26.4 포트에서 바뀐 서버 클래스 전부, 2026-12-13/14 "every vanilla difference" 패스, 몹/블록별 포트 등)은 FORK_TODO.md "Done"과 FORK_DONE.md에 있고 여기 "완료" 수에는 안 들어갑니다. 그래서 "차이 후보 있음"에 있어도 예전에 이미 본 클래스일 수 있습니다.
 
-## 대조 완료 (507)
+## 대조 완료 (568)
 
-AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, AbstractBoat, AbstractCandleBlock, AbstractCauldronBlock, AbstractChestBoat, AbstractChestedHorse, AbstractContainerMenu, AbstractCubeMob, AbstractDragonPhaseInstance, AbstractDragonSittingPhase, AbstractFurnaceBlock, AbstractFurnaceBlockEntity, AbstractHorse, AbstractHurtingProjectile, AbstractMinecart, AbstractMinecartContainer, AbstractMountInventoryMenu, AbstractNautilus, AbstractPiglin, AbstractThrownPotion, AbstractVillager, AbstractWindCharge, Allay, AnimalPanic, AreaEffectCloud, ArmorStand, Arrow, AssignProfessionFromJobSite, BadOmenMobEffect, BambooSaplingBlock, BambooStalkBlock, BannerBlock, BannerBlockEntity, BarrelBlockEntity, BarrierBlock, BaseCommandBlock, BaseContainerBlockEntity, BaseCoralFanBlock, BaseCoralPlantTypeBlock, BaseCoralWallFanBlock, BaseEntityBlock, BaseFireBlock, BasePressurePlateBlock, BaseRailBlock, BaseSpawner, Bat, BeaconBlockEntity, BeaconMenu, BedBlock, BeehiveBlock, BeehiveBlockEntity, Behavior, BehaviorUtils, BellBlock, BellBlockEntity, BigDripleafBlock, BigDripleafStemBlock, BlastFurnaceBlock, Blaze, BlockAttachedEntity, BlockEntityType, BlockItem, BlockSetType, Boat, BoatItem, Bogged, BoneMealItem, BottleItem, BreakDoorGoal, BreedGoal, Breeze, BreezeWindCharge, BrewingStandBlockEntity, BrewingStandMenu, BrittleIceBlock, BrushItem, BrushableBlock, BrushableBlockEntity, BubbleColumnBlock, BucketItem, BuddingAmethystBlock, BundleContents, BundleItem, ButtonBlock, CactusBlock, CakeBlock, CalibratedSculkSensorBlock, CalibratedSculkSensorBlockEntity, CampfireBlock, CampfireBlockEntity, CandleBlock, CandleCakeBlock, CartographyTableMenu, CarvedPumpkinBlock, CatSitOnBlockGoal, CauldronBlock, CeilingHangingSignBlock, CelebrateVillagersSurvivedRaid, ChargeAttack, ChestBlock, ChestBlockEntity, ChestBoat, ChestRaft, ChiseledBookShelfBlock, ChiseledBookShelfBlockEntity, ChorusFlowerBlock, ChorusPlantBlock, ClientDebugInfo, CommandBlock, CommandBlockEntity, CommandResponseTracker, ComparatorBlock, ComposterBlock, ConduitBlockEntity, ContainerEntity, ContainerOpenersCounter, ConversionTracker, CopperBulbBlock, CopperGolemStatueBlock, CoralBlock, CoralFanBlock, CoralPlantBlock, CoralWallFanBlock, CrackingIceBlock, CrafterBlock, CrafterBlockEntity, CrafterMenu, CreakingHeartBlock, CreakingHeartBlockEntity, Creeper, CropBlock, CrossbowAttack, CrossbowAttackMob, CrossbowItem, Cushion, DataPackCommand, DaylightDetectorBlock, DebugStickItem, DecoratedPotBlock, DecoratedPotBlockEntity, DefaultRedstoneWireEvaluator, DiodeBlock, DismountHelper, DispenserBlock, DispenserBlockEntity, Display, Dolphin, DolphinJumpGoal, Donkey, DoorBlock, DoublePlantBlock, DragonChargePlayerPhase, DragonDeathPhase, DragonEggBlock, DragonFireball, DragonFlightHistory, DragonHoldingPatternPhase, DragonHoverPhase, DragonLandingApproachPhase, DragonLandingPhase, DragonPhaseInstance, DragonRespawnStage, DragonSittingAttackingPhase, DragonSittingFlamingPhase, DragonSittingScanningPhase, DragonStrafePlayerPhase, DragonTakeoffPhase, DriedGhastBlock, DropperBlock, Drowned, DyeItem, EffectCommands, ElderGuardian, EnchantingTableBlock, EnchantingTableBlockEntity, EnchantmentMenu, EndCrystal, EndGatewayBlock, EndGatewayFeature, EndPlatformFeature, EndPodiumFeature, EndPortalBlock, EndPortalFrameBlock, EndSpikeFeature, EnderChestBlockEntity, EnderDragon, EnderDragonFight, EnderDragonPart, EnderDragonPhase, EnderDragonPhaseManager, EnderEyeItem, Enderman, Entity, EntityFluidInteraction, EntitySelector, EntityType, Evoker, EvokerFangs, ExecuteCommand, ExperienceOrb, EyeOfEnder, EyeblossomBlock, FarmlandBlock, FenceGateBlock, FillBiomeCommand, FireBlock, FireChargeItem, Fireball, FireworkRocketEntity, FishingHook, FleeSunGoal, FlintAndSteelItem, FlowerBlock, FlowerPotBlock, FlowingFluid, FollowFlockLeaderGoal, FoodData, Fox, FrogspawnBlock, FrostedIceBlock, FunctionCommand, FurnaceBlock, GameMasterBlockItem, GateBehavior, Ghast, GiveCommand, GiveGiftToHero, GlowItemFrame, GlowLichenBlock, GoToTargetLocation, GoalSelector, Goat, GrassBlock, Guardian, HangingEntity, HangingEntityItem, HangingSignBlockEntity, HangingSignItem, HealOrHarmMobEffect, HoneyBlock, HoneycombItem, HopperBlock, HopperBlockEntity, Horse, HungerMobEffect, HurtByTargetGoal, IceBlock, IcicleBlock, InfestedBlock, InfestedMobEffect, InkSacItem, InstantaneousMobEffect, InstrumentItem, Interaction, InventoryMenu, IronBarsBlock, Item, ItemBasedSteering, ItemFrame, ItemUtils, JigsawBlockEntity, JukeboxBlock, JukeboxBlockEntity, JukeboxPlayable, JukeboxSongPlayer, JumpOnBed, LargeFireball, LavaCauldronBlock, LayeredCauldronBlock, LeapAtTargetGoal, LeashFenceKnotEntity, Leashable, LeavesBlock, LecternBlock, LecternBlockEntity, LegacyQueryHandler, LeverBlock, LightningBolt, LightningRodBlock, LiquidBlock, LivingEntity, Llama, LlamaFollowCaravanGoal, LlamaSpit, LocateCommand, LongJumpToRandomPos, LookAtPlayerGoal, LootCommand, MaceItem, MagmaBlock, MagmaCube, MangrovePropaguleBlock, MapItem, MerchantMenu, MerchantResultSlot, Minecart, MinecartChest, MinecartCommandBlock, MinecartFurnace, MinecartHopper, MinecartSpawner, MinecartTNT, Mob, MobEffect, MobEffectInstance, MoveThroughVillageGoal, MoveToSkySeeingSpot, MoveToTargetSink, MudBlock, Mule, MultifaceBlock, MultifaceSpreadeableBlock, MultifaceSpreader, NameTagItem, NearestAttackableTargetGoal, NetherPortalBlock, NetherWartBlock, NoteBlock, ObserverBlock, Ocelot, OldMinecartBehavior, OminousItemSpawner, OozingMobEffect, Painting, Parched, Parrot, PathfindToRaidGoal, PathfinderMob, Phantom, Piglin, PitcherCropBlock, Player, PlayerList, PlayerSpawnFinder, PointedDripstoneBlock, PoisonMobEffect, PotentSulfurBlock, PotentSulfurBlockEntity, PotionItem, PowderSnowBlock, PoweredRailBlock, PrepareRamNearestTarget, PressurePlateBlock, Projectile, ProjectileUtil, ProjectileWeaponItem, PumpkinBlock, Raft, RaidOmenMobEffect, Raider, RaiderPredicate, RailBlock, RailState, RamTarget, RandomStandGoal, RandomStroll, RandomStrollGoal, RandomizableContainerBlockEntity, RangedCrossbowAttackGoal, Ravager, RedstoneTorchBlock, RedstoneWallTorchBlock, RedstoneWireBlock, RedstoneWireEvaluator, RegenerationMobEffect, RemoveBlockGoal, RepeaterBlock, ResetRaidStatus, RespawnAnchorBlock, ResultSlot, ReturnCommand, RunAroundLikeCrazyGoal, SaplingBlock, SaturationMobEffect, ScaffoldingBlock, SculkBehaviour, SculkBlock, SculkCatalystBlock, SculkCatalystBlockEntity, SculkSensorBlock, SculkSensorBlockEntity, SculkShriekerBlock, SculkShriekerBlockEntity, SculkSpreader, SculkVeinBlock, SeaPickleBlock, ServerBossEvent, ServerChunkCache, ServerCommonPacketListenerImpl, ServerLevel, ServerLoginPacketListenerImpl, ServerPlayer, ServerPlayerGameMode, SetRaidStatus, ShelfBlock, ShelfBlockEntity, ShufflingList, Shulker, ShulkerBoxBlock, ShulkerBoxBlockEntity, ShulkerBullet, SideChainPartBlock, SignBlock, SignBlockEntity, SignText, SignalGetter, SimpleWaterloggedBlock, SitWhenOrderedToGoal, SkeletonHorse, SkullBlockEntity, SlabBlock, Slime, SlimeBlock, Slot, SmallDripleafBlock, SmallFireball, SmokerBlock, Sniffer, SocializeAtBell, SoulFireBlock, SoulSandBlock, SpawnEggItem, SpawnerBlock, SpawnerBlockEntity, SpectralArrow, SpeleothemBlock, SpellcasterIllager, Spider, SpreadPlayersCommand, SpreadingSnowyBlock, Squid, StairBlock, StandingAndWallBlockItem, StandingSignBlock, StrawBedBlock, Strider, StrollThroughVillageGoal, SugarCaneBlock, SulfurSpikeBlock, SummonCommand, SweetBerryBushBlock, TallFlowerBlock, TallSeagrassBlock, TamableAnimal, TargetBlock, TeamMsgCommand, TestBlock, TheEndGatewayBlockEntity, ThrownEnderpearl, ThrownLingeringPotion, ThrownSplashPotion, ThrownTrident, TickCommand, TimeCommand, TintedGlassBlock, TntBlock, TorchflowerCropBlock, TraderLlama, TransportItemsBetweenContainers, TrapDoorBlock, TrappedChestBlockEntity, TreeGrower, TrialSpawner, TrialSpawnerBlockEntity, TrialSpawnerState, TrialSpawnerStateData, TridentItem, TripWireBlock, TripWireHookBlock, TurtleEggBlock, VaultBlockEntity, VaultConfig, VaultServerData, VaultSharedData, VaultState, VehicleEntity, Vex, VibrationSelector, VibrationSystem, VillageSiege, Villager, VillagerMakeLove, VineBlock, WallBannerBlock, WallBlock, WallHangingSignBlock, WallSignBlock, WanderingTrader, WanderingTraderSpawner, WaypointCommand, WeavingMobEffect, WeightedPressurePlateBlock, WindCharge, WindChargeItem, WindChargedMobEffect, Witch, WitherBoss, WitherMobEffect, WitherRoseBlock, WitherSkeleton, WitherSkull, WoodType, Zombie, ZombieVillager
+AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, AbstractBoat, AbstractCandleBlock, AbstractCauldronBlock, AbstractChestBoat, AbstractChestedHorse, AbstractContainerMenu, AbstractCubeMob, AbstractDragonPhaseInstance, AbstractDragonSittingPhase, AbstractFish, AbstractFurnaceBlock, AbstractFurnaceBlockEntity, AbstractHorse, AbstractHurtingProjectile, AbstractMinecart, AbstractMinecartContainer, AbstractMountInventoryMenu, AbstractNautilus, AbstractPiglin, AbstractSkeleton, AbstractThrownPotion, AbstractVillager, AbstractWindCharge, Allay, AngerManagement, Animal, AnimalPanic, AreaEffectCloud, Armadillo, ArmadilloAi, ArmorStand, Arrow, AssignProfessionFromJobSite, Axolotl, BadOmenMobEffect, BambooSaplingBlock, BambooStalkBlock, BannerBlock, BannerBlockEntity, BarrelBlockEntity, BarrierBlock, BaseCommandBlock, BaseContainerBlockEntity, BaseCoralFanBlock, BaseCoralPlantTypeBlock, BaseCoralWallFanBlock, BaseEntityBlock, BaseFireBlock, BasePressurePlateBlock, BaseRailBlock, BaseSpawner, Bat, BeaconBlockEntity, BeaconMenu, BedBlock, Bee, BeehiveBlock, BeehiveBlockEntity, Behavior, BehaviorUtils, BellBlock, BellBlockEntity, BigDripleafBlock, BigDripleafStemBlock, BlastFurnaceBlock, Blaze, BlockAttachedEntity, BlockEntityType, BlockItem, BlockSetType, Boat, BoatItem, Bogged, BoneMealItem, BottleItem, BreakDoorGoal, BreedGoal, Breeze, BreezeWindCharge, BrewingStandBlockEntity, BrewingStandMenu, BrittleIceBlock, BrushItem, BrushableBlock, BrushableBlockEntity, BubbleColumnBlock, BucketItem, BuddingAmethystBlock, BundleContents, BundleItem, ButtonBlock, CactusBlock, CakeBlock, CalibratedSculkSensorBlock, CalibratedSculkSensorBlockEntity, Camel, CampfireBlock, CampfireBlockEntity, CandleBlock, CandleCakeBlock, CartographyTableMenu, CarvedPumpkinBlock, Cat, CatSitOnBlockGoal, CauldronBlock, CaveSpider, CeilingHangingSignBlock, CelebrateVillagersSurvivedRaid, ChargeAttack, ChestBlock, ChestBlockEntity, ChestBoat, ChestRaft, Chicken, ChiseledBookShelfBlock, ChiseledBookShelfBlockEntity, ChorusFlowerBlock, ChorusPlantBlock, ChunkMap, ClientDebugInfo, CommandBlock, CommandBlockEntity, CommandResponseTracker, ComparatorBlock, ComposterBlock, ConduitBlockEntity, ContainerEntity, ContainerOpenersCounter, ConversionTracker, CopperBulbBlock, CopperGolem, CopperGolemAi, CopperGolemStatueBlock, CopperGolemStatueBlockEntity, CoralBlock, CoralFanBlock, CoralPlantBlock, CoralWallFanBlock, Cow, CrackingIceBlock, CrafterBlock, CrafterBlockEntity, CrafterMenu, Creaking, CreakingHeartBlock, CreakingHeartBlockEntity, Creeper, CropBlock, CrossbowAttack, CrossbowAttackMob, CrossbowItem, Cushion, DataPackCommand, DaylightDetectorBlock, DebugStickItem, DecoratedPotBlock, DecoratedPotBlockEntity, DefaultRedstoneWireEvaluator, DetectorRailBlock, DiodeBlock, DismountHelper, DispenserBlock, DispenserBlockEntity, Display, Dolphin, DolphinJumpGoal, Donkey, DoorBlock, DoublePlantBlock, DragonChargePlayerPhase, DragonDeathPhase, DragonEggBlock, DragonFireball, DragonFlightHistory, DragonHoldingPatternPhase, DragonHoverPhase, DragonLandingApproachPhase, DragonLandingPhase, DragonPhaseInstance, DragonRespawnStage, DragonSittingAttackingPhase, DragonSittingFlamingPhase, DragonSittingScanningPhase, DragonStrafePlayerPhase, DragonTakeoffPhase, DriedGhastBlock, DropperBlock, Drowned, DyeItem, EffectCommands, ElderGuardian, EnchantingTableBlock, EnchantingTableBlockEntity, EnchantmentMenu, EndCrystal, EndGatewayBlock, EndGatewayFeature, EndPlatformFeature, EndPodiumFeature, EndPortalBlock, EndPortalFrameBlock, EndSpikeFeature, EnderChestBlockEntity, EnderDragon, EnderDragonFight, EnderDragonPart, EnderDragonPhase, EnderDragonPhaseManager, EnderEyeItem, Enderman, Entity, EntityFluidInteraction, EntitySelector, EntityType, Evoker, EvokerFangs, ExecuteCommand, ExperienceOrb, EyeOfEnder, EyeblossomBlock, FarmlandBlock, FenceGateBlock, FillBiomeCommand, FireBlock, FireChargeItem, Fireball, FireworkRocketEntity, FishingHook, FleeSunGoal, FlintAndSteelItem, FlowerBlock, FlowerPotBlock, FlowingFluid, Fluid, FollowFlockLeaderGoal, FoodData, Fox, Frog, FrogspawnBlock, Frostbite, FrostedIceBlock, FunctionCommand, FurnaceBlock, GameMasterBlockItem, GateBehavior, Ghast, GiveCommand, GiveGiftToHero, GlowItemFrame, GlowLichenBlock, GlowSquid, GoToTargetLocation, GoalSelector, Goat, GrassBlock, Guardian, HangingEntity, HangingEntityItem, HangingSignBlockEntity, HangingSignItem, HappyGhast, HealOrHarmMobEffect, HoneyBlock, HoneycombItem, HopperBlock, HopperBlockEntity, Horse, HungerMobEffect, HurtByTargetGoal, Husk, IceBlock, IcicleBlock, Illusioner, InfestedBlock, InfestedMobEffect, InkSacItem, InstantaneousMobEffect, InstrumentItem, Interaction, InventoryMenu, IronBarsBlock, IronGolem, Item, ItemBasedSteering, ItemFrame, ItemUtils, JigsawBlockEntity, JukeboxBlock, JukeboxBlockEntity, JukeboxPlayable, JukeboxSongPlayer, JumpOnBed, LargeFireball, LavaCauldronBlock, LavaFluid, LayeredCauldronBlock, LeapAtTargetGoal, LeashFenceKnotEntity, Leashable, LeavesBlock, LecternBlock, LecternBlockEntity, LegacyQueryHandler, LeverBlock, LightningBolt, LightningRodBlock, LiquidBlock, LivingEntity, Llama, LlamaFollowCaravanGoal, LlamaSpit, LocateCommand, LongJumpToRandomPos, LookAtPlayerGoal, LootCommand, MaceItem, MagmaBlock, MagmaCube, MangrovePropaguleBlock, MapItem, MerchantMenu, MerchantResultSlot, Minecart, MinecartChest, MinecartCommandBlock, MinecartFurnace, MinecartHopper, MinecartSpawner, MinecartTNT, Mob, MobEffect, MobEffectInstance, MoveThroughVillageGoal, MoveToSkySeeingSpot, MoveToTargetSink, MovingPistonBlock, MudBlock, Mule, MultifaceBlock, MultifaceSpreadeableBlock, MultifaceSpreader, MushroomCow, NameTagItem, NaturalSpawner, Nautilus, NearestAttackableTargetGoal, NetherPortalBlock, NetherWartBlock, NoteBlock, ObserverBlock, Ocelot, OldMinecartBehavior, OminousItemSpawner, OozingMobEffect, Painting, Panda, Parched, Parrot, PathfindToRaidGoal, PathfinderMob, PatrolSpawner, PatrollingMonster, Phantom, PhantomSpawner, Pig, Piglin, PiglinAi, Pillager, PistonBaseBlock, PistonHeadBlock, PistonMovingBlockEntity, PistonStructureResolver, PitcherCropBlock, Player, PlayerList, PlayerSpawnFinder, PointedDripstoneBlock, PoisonMobEffect, PolarBear, PotentSulfurBlock, PotentSulfurBlockEntity, PotionItem, PowderSnowBlock, PoweredRailBlock, PrepareRamNearestTarget, PressurePlateBlock, Projectile, ProjectileUtil, ProjectileWeaponItem, PumpkinBlock, Rabbit, Raft, RaidOmenMobEffect, Raider, RaiderPredicate, RailBlock, RailState, RamTarget, RandomStandGoal, RandomStroll, RandomStrollGoal, RandomizableContainerBlockEntity, RangedCrossbowAttackGoal, RangedZombie, Ravager, RedstoneTorchBlock, RedstoneWallTorchBlock, RedstoneWireBlock, RedstoneWireEvaluator, RegenerationMobEffect, RemoveBlockGoal, RepeaterBlock, ResetRaidStatus, RespawnAnchorBlock, ResultSlot, ReturnCommand, RunAroundLikeCrazyGoal, Salmon, SaplingBlock, SaturationMobEffect, ScaffoldingBlock, SculkBehaviour, SculkBlock, SculkCatalystBlock, SculkCatalystBlockEntity, SculkSensorBlock, SculkSensorBlockEntity, SculkShriekerBlock, SculkShriekerBlockEntity, SculkSpreader, SculkVeinBlock, SeaPickleBlock, ServerBossEvent, ServerChunkCache, ServerCommonPacketListenerImpl, ServerGamePacketListenerImpl, ServerLevel, ServerLoginPacketListenerImpl, ServerPlayer, ServerPlayerGameMode, SetRaidStatus, Sheep, ShelfBlock, ShelfBlockEntity, ShufflingList, Shulker, ShulkerBoxBlock, ShulkerBoxBlockEntity, ShulkerBullet, SideChainPartBlock, SignBlock, SignBlockEntity, SignText, SignalGetter, Silverfish, SimpleWaterloggedBlock, SitWhenOrderedToGoal, SkeletonHorse, SkullBlockEntity, SlabBlock, Slime, SlimeBlock, Slot, SmallDripleafBlock, SmallFireball, SmokerBlock, Sniffer, SnowGolem, SocializeAtBell, SoulFireBlock, SoulSandBlock, SpawnEggItem, SpawnerBlock, SpawnerBlockEntity, SpectralArrow, SpeleothemBlock, SpellcasterIllager, Spider, SpreadPlayersCommand, SpreadingSnowyBlock, Squid, StairBlock, StandingAndWallBlockItem, StandingSignBlock, StrawBedBlock, Strider, StrollThroughVillageGoal, StructureBlockEntity, SugarCaneBlock, SulfurCube, SulfurSpikeBlock, SummonCommand, SweetBerryBushBlock, Tadpole, TallFlowerBlock, TallSeagrassBlock, TamableAnimal, TargetBlock, TeamMsgCommand, TestBlock, TestBlockEntity, TheEndGatewayBlockEntity, ThrownEnderpearl, ThrownLingeringPotion, ThrownSplashPotion, ThrownTrident, TickCommand, TimeCommand, TintedGlassBlock, TntBlock, TorchflowerCropBlock, TraderLlama, TransportItemsBetweenContainers, TrapDoorBlock, TrappedChestBlockEntity, TreeGrower, TrialSpawner, TrialSpawnerBlockEntity, TrialSpawnerState, TrialSpawnerStateData, TridentItem, TripWireBlock, TripWireHookBlock, TropicalFish, Turtle, TurtleEggBlock, VaultBlockEntity, VaultConfig, VaultServerData, VaultSharedData, VaultState, VehicleEntity, Vex, VibrationSelector, VibrationSystem, VillageSiege, Villager, VillagerMakeLove, Vindicator, VineBlock, WallBannerBlock, WallBlock, WallHangingSignBlock, WallSignBlock, WanderingTrader, WanderingTraderSpawner, Warden, WaterFluid, WaypointCommand, WeavingMobEffect, WeightedPressurePlateBlock, WindCharge, WindChargeItem, WindChargedMobEffect, Witch, WitherBoss, WitherMobEffect, WitherRoseBlock, WitherSkeleton, WitherSkull, Wolf, WoodType, Zombie, ZombieVillager
 
-## 차이 후보 있음, 아직 안 함 (251)
+## 차이 후보 있음, 아직 안 함 (201)
 
 점수 = 빠진 항목 가중치 합(높을수록 먼저 볼 만함). 콜론 뒤는 빠진 것 상위 몇 개.
-
-### world/level/block (3)
-
-- [ ] Block (3): popResourceFromFace, getShapeForEachState, ShapePairKey
-- [ ] DetectorRailBlock (3): entityInside, getDirectSignal, getAnalogOutputSignal
-- [ ] Blocks (1): wallVariant
-
-### world/level/block/entity (5)
-
-- [ ] TestInstanceBlockEntity (14): number 818, getTestHolder, setChanged, saveAdditional, getBeamSections, getTransformedSize
-- [ ] StructureBlockEntity (10): number 816, saveAdditional, loadAdditional, updateBlockState, usedBy, getEnclosingBoundingBox
-- [ ] BlockEntity (8): validateBlockState, getPosFromTag, saveWithoutMetadata, saveCustomOnly, saveMetadata, fillCrashReportCategory
-- [ ] CopperGolemStatueBlockEntity (1): initCopperGolem
-- [ ] TestBlockEntity (1): updateBlockState
-
-### util (6)
-
-- [ ] Mth (71): number 10430.378350470453, number 65535, number 16384.0, number 256.0, number 125613361, number 27
-- [ ] Util (45): number 1000.0, number 2147483639, number 2147483647, makeExecutor, onTermination, getMaxThreads
-- [ ] ExtraCodecs (22): hexColor, intervalCodec, orElsePartial, apply, idResolverCodec, orCompressed
-- [ ] FileUtil (12): number 255, number 47, sanitizeName, findAvailableName, isPathPortable, decomposePath
-- [ ] StringUtil (9): number 256, number 167, formatTickDuration, lineCount, filterText
-- [ ] BlockUtil (7): getLargestRectangleAround, getLimit, getMaxRectangleLocation, getTopConnectedBlock, packDifferenceInPosition, checkDifferenceInBounds
-
-### world/item (5)
-
-- [ ] ItemStack (28): number 31, validateStrict, createOptionalStreamCodec, validatedStreamCodec, validateComponents, validateContainedItemSizes
-- [ ] ItemCooldowns (1): getCooldownPercent
-- [ ] Items (1): registerItem
-- [ ] ScaffoldingBlockItem (1): updatePlacementContext
-- [ ] ShieldItem (1): getName
-
-### server/network (1)
-
-- [ ] ServerGamePacketListenerImpl (92): number 1.0E-5, number 3.0E7, number 2.0E7, number 40, number 1.0000001, number 4096
-
-### server/level (3)
-
-- [ ] ChunkMap (45): number 2000, number 10000, isChunkOnTrackedBorder, getChunkQueueLevel, getChunkDebugData, debugFuturesAndCreateReportedException
-- [ ] WorldGenRegion (16): number 3, number 15, getFluidState, getBlockEntity, warnIfReadOutsideWriteZone, findBlocksIn
-- [ ] ChunkHolder (7): addSendDependency, addSaveDependency, blockChanged, sectionLightChanged, broadcastChanges, scheduleFullChunkPromotion
-
-### world/level/levelgen (6)
-
-- [ ] RandomSupport (58): number 30, number 4658895280553007687, number 27, number 7723592293110705685, number 31, number 7640891576956012809
-- [ ] WorldgenRandom (23): number 10000, number 341873128712, number 132897987541, number 4987142, number 5947611, number 4392871
-- [ ] NoiseBasedChunkGenerator (14): number 54, number 7, createFluidPicker, createNoiseChunk, chunkSamplerFields, getOrigin
-- [ ] PhantomSpawner (9): number 24000, number 15, number 21
-- [ ] PatrolSpawner (6): number 1200, number 5
-- [ ] Heightmap (3): primeHeightmaps, update, setRawData
 
 ### server (6)
 
@@ -83,24 +33,42 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - [ ] ServerFunctionManager (1): executeTagFunctions
 - [ ] ServerTickRateManager (1): checkShouldSprintThisTick
 
-### world/inventory (1)
+### util (6)
 
-- [ ] CraftingMenu (2): slotsChanged, quickMoveStack
+- [ ] Mth (71): number 10430.378350470453, number 65535, number 16384.0, number 256.0, number 125613361, number 27
+- [ ] Util (43): number 1000.0, number 2147483639, number 2147483647, makeExecutor, onTermination, getMaxThreads
+- [ ] ExtraCodecs (21): hexColor, intervalCodec, orElsePartial, idResolverCodec, orCompressed, overrideLifecycle
+- [ ] FileUtil (12): number 255, number 47, sanitizeName, findAvailableName, isPathPortable, decomposePath
+- [ ] StringUtil (9): number 256, number 167, formatTickDuration, lineCount, filterText
+- [ ] BlockUtil (7): getLargestRectangleAround, getLimit, getMaxRectangleLocation, getTopConnectedBlock, packDifferenceInPosition, checkDifferenceInBounds
 
-### world/level/biome (2)
+### world/level/levelgen (4)
 
-- [ ] Biome (47): number 17, number 8.0, number 0.05, number 40.0, number 1024, number 10
-- [ ] BiomeManager (14): number 24, number 1024, number 1024.0, number 0.9, getFiddledDistance, prepareFiddleSeed
-
-### world/level/chunk (3)
-
-- [ ] LevelChunk (24): number 256, number 512, setUnsavedListener, markUnsaved, getListenerRegistry, getFluidState
-- [ ] ChunkGeneratorStructureState (23): number 4, number 6, number 2.5, number 8, number 112, number 1000.0
-- [ ] ChunkGenerator (11): createNoiseBiomes, doCreateNoiseBiomes, createBiomes, getNearestGeneratedStructure, getStructureGeneratingAt, applyBiomeDecoration
+- [ ] RandomSupport (58): number 30, number 4658895280553007687, number 27, number 7723592293110705685, number 31, number 7640891576956012809
+- [ ] WorldgenRandom (23): number 10000, number 341873128712, number 132897987541, number 4987142, number 5947611, number 4392871
+- [ ] NoiseBasedChunkGenerator (14): number 54, number 7, createFluidPicker, createNoiseChunk, chunkSamplerFields, getOrigin
+- [ ] Heightmap (3): primeHeightmaps, update, setRawData
 
 ### world/level/storage/loot/providers/number/ints (1)
 
 - [ ] ContextIntProviders (50): number 30, number 65, number 85, number 100, number 67, number 150
+
+### world/level/biome (2)
+
+- [ ] Biome (47): number 17, number 8.0, number 0.05, number 40.0, number 1024, number 10
+- [ ] BiomeManager (11): number 24, number 1024, number 1024.0, getFiddledDistance, prepareFiddleSeed
+
+### world/level/block/state (1)
+
+- [ ] BlockBehaviour (29): number 0.25, number 0.2, number 8, number 4, number 0.7291666666666666, number 512
+
+### world/item (5)
+
+- [ ] ItemStack (27): number 31, validateStrict, createOptionalStreamCodec, validatedStreamCodec, validateComponents, validateContainedItemSizes
+- [ ] ItemCooldowns (1): getCooldownPercent
+- [ ] Items (1): registerItem
+- [ ] ScaffoldingBlockItem (1): updatePlacementContext
+- [ ] ShieldItem (1): getName
 
 ### core (5)
 
@@ -110,40 +78,16 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - [ ] Vec3i (4): distToCenterSqr, distToLowCornerSqr, distManhattan, distChessboard
 - [ ] HolderSet (1): emptyNamed
 
-### world/entity/vehicle/minecart (1)
-
-- [ ] NewMinecartBehavior (10): number 20.0, number 0.997, number 0.975, getCurrentLerpStep
-
-### world/level (5)
-
-- [ ] NaturalSpawner (14): number 3, number 6, number 24.0, createState, spawnCategoryForChunk, isValidSpawnPostitionForType
-- [ ] Level (12): number 34, number 1013904223, guardEntityTick, loadedAndEntityCanStandOnFace, getWorldBorderAdjustedRespawnData, hasEntities
-- [ ] ServerExplosion (4): getSeenPercent, canTriggerBlocks, shouldAffectBlocklikeEntities, tryMerge
-- [ ] StructureManager (4): forWorldGenRegion, startsForStructure, fillStartsForStructure, matching
-- [ ] BlockCollisions (2): getChunk, computeNext
-
-### world/level/block/state (1)
-
-- [ ] BlockBehaviour (36): number 0.25, number 0.2, number 15, number 15.0, number 8, number 4
-
 ### server/dedicated (2)
 
-- [ ] DedicatedServer (32): number 4, number 1024, number 512, number 1.0E9, number 5000, number 100
+- [ ] DedicatedServer (24): number 1024, number 512, number 1.0E9, number 5000, readCodeOfConducts, initServer
 - [ ] ServerWatchdog (4): number 10000, createWatchdogCrashReport
 
-### world/item/component (4)
+### world/level/chunk (3)
 
-- [ ] ItemContainerContents (7): fromSlots, findLastNonEmptySlot, asSlots, createStackFromSlot, copyInto, asMutable
-- [ ] Consumable (5): number 0.21875, startConsuming, canConsume
-- [ ] TypedEntityData (5): decode, encode, asNbtOps, stripId, addToTooltip
-- [ ] CustomData (1): update
-
-### world/entity/animal/golem (4)
-
-- [ ] CopperGolemAi (18): number 9, SoundEvents.COPPER_GOLEM_ITEM_GET, SoundEvents.COPPER_GOLEM_ITEM_NO_GET, SoundEvents.COPPER_GOLEM_ITEM_DROP, SoundEvents.COPPER_GOLEM_ITEM_NO_DROP, onReachedTargetInteraction
-- [ ] IronGolem (9): number 2.5000003E-7, number 11, number 34
-- [ ] CopperGolem (4): setWaxed, playHeadSpinSound, hasContainerOpen, thunderHit
-- [ ] SnowGolem (4): number 17, setPumpkin
+- [ ] LevelChunk (24): number 256, number 512, setUnsavedListener, markUnsaved, getListenerRegistry, getFluidState
+- [ ] ChunkGeneratorStructureState (23): number 4, number 6, number 2.5, number 8, number 112, number 1000.0
+- [ ] ChunkGenerator (11): createNoiseBiomes, doCreateNoiseBiomes, createBiomes, getNearestGeneratedStructure, getStructureGeneratingAt, applyBiomeDecoration
 
 ### world/level/levelgen/structure (3)
 
@@ -151,128 +95,31 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - [ ] BoundingBox (8): orientBox, intersectingChunks, encapsulatingPositions, encapsulatingBoxes, encapsulate, forAllCorners
 - [ ] StructureStart (2): placeInChunk, createTag
 
-### world/effect (1)
-
-- [ ] MobEffectUtil (8): MobEffects.HASTE, MobEffects.BREATH_OF_THE_NAUTILUS, formatDuration, getDigSpeedAmplification
-
-### world/entity/ai/control (4)
-
-- [ ] SmoothSwimmingMoveControl (12): number 2.5000003E-7, number 180, number 1.0E-5, number 50.0
-- [ ] FlyingMoveControl (9): number 2.5000003E-7, number 180, number 1.0E-5
-- [ ] MoveControl (7): number 180, number 2.5000003E-7, isWalkable
-- [ ] BodyRotationControl (3): number 2.5000003E-7
-
 ### world/level/levelgen/structure/templatesystem (1)
 
-- [ ] StructureTemplate (28): number 820, number 16, createFromWorld, fillFromWorld, addToLists, buildInfoList
+- [ ] StructureTemplate (20): number 820, number 16, createFromWorld, fillFromWorld, buildInfoList, getJigsaws
 
-### world/entity/monster/illager (4)
+### world/entity/animal/golem (0)
 
-- [ ] Illusioner (17): number 13, number 16, number 0.3333333333333333, ParticleTypes.CLOUD, SoundEvents.ILLUSIONER_MIRROR_MOVE, getIllusionOffsets
-- [ ] Pillager (4): number 1.6, getArmPose
-- [ ] Vindicator (2): customServerAiStep, getArmPose
-- [ ] AbstractIllager (1): considersEntityAsAlly
-
-### world/level/block/piston (4)
-
-- [ ] PistonBaseBlock (13): number 67, number 0.25, number 0.15, number 324, getNeighborSignal
-- [ ] PistonMovingBlockEntity (8): number 67, getProgress, finalTick, loadAdditional, saveAdditional, setLevel
-- [ ] PistonHeadBlock (2): playerWillDestroy, affectNeighborsAfterRemoval
-- [ ] MovingPistonBlock (1): useWithoutItem
-
-### world/phys/shapes (3)
-
-- [ ] Shapes (13): number 1.0000001, number 256, findBits, joinUnoptimized, joinIsNotEmpty, blockOccludes
-- [ ] VoxelShape (8): number 0.9999999, forAllBoxes, getFaceShape, calculateFace, isCubeLike, collideX
-- [ ] MinecartCollisionContext (1): setupContext
-
-### world/entity/animal/fish (4)
-
-- [ ] AbstractFish (12): number 0.125, number 0.1, number 180, number 90.0
-- [ ] TropicalFish (5): number 255, applyImplicitComponents, addToTooltip
-- [ ] WaterAnimal (3): number 300
-- [ ] Salmon (1): applyImplicitComponent
-
-### world/entity/animal/happyghast (1)
-
-- [ ] HappyGhast (20): number 3.9, number 0.08, number 0.03125, number 0.4375, number 0.46875, doPlayerRide
-
-### world/entity/monster/warden (2)
-
-- [ ] Warden (18): number 0.55, number 4500.0, number 1200, number 61, SoundEvents.WARDEN_HEARTBEAT, clientDiggingParticles
-- [ ] AngerManagement (2): Sorter, compare
-
-### world/level/material (3)
-
-- [ ] LavaFluid (6): number 10, number 30
-- [ ] WaterFluid (3): number 5
-- [ ] Fluid (1): getAABB
-
-### server/players (2)
-
-- [ ] StoredUserList (3): add, clear, removeExpired
-- [ ] BanListEntry (1): serialize
-
-### world/item/enchantment (3)
-
-- [ ] Enchantment (11): number 1024, number 255, getSlotItems, getFullname, isImmuneToDamage, modifyUnfilteredValue
-- [ ] EnchantmentHelper (6): runIterationOnEquipment, doPostAttackEffectsWithItemSourceOnBreak, getHighestLevel, getRandomItemWith, getEnchantmentCost, isEnchantmentCompatible
-- [ ] ItemEnchantments (2): addToTooltip, getTagOrEmpty
-
-### world/entity/animal/wolf (1)
-
-- [ ] Wolf (18): number 56, number 1.5393804, number 0.55, ParticleTypes.SPLASH, getTexture, applyImplicitComponents
-
-### world/entity/ai/attributes (4)
-
-- [ ] AttributeInstance (7): setBaseValue, addModifier, addOrUpdateTransientModifier, addPermanentModifiers, removeModifiers, getValue
-- [ ] AttributeMap (7): onAttributeModified, addTransientAttributeModifiers, removeAttributeModifiers, assignAllValues, assignBaseValues, assignPermanentModifiers
-- [ ] AttributeSupplier (3): getAttributeInstance, getModifierValue, createInstance
-- [ ] Attribute (1): getStyle
-
-### world/entity/animal/bee (1)
-
-- [ ] Bee (17): number 0.33333334, ParticleTypes.FALLING_NECTAR, doesHiveHaveSpace, getBeehiveBlockEntity, alertOther, findPos
-
-### commands (2)
-
-- [ ] CommandSourceStack (12): number 180, withLevel, getEntityOrException, getPlayerOrException, shouldFilterMessageTo, sendChatMessage
-- [ ] Commands (5): registerVanillaCommands, finishParsing, createValidator, validateParseResults, getParseException
-
-### world/phys (3)
-
-- [ ] AABB (11): number 1.0E-7, inflate, minmax, clip, getDirection, clipPoint
-- [ ] Vec3 (4): distanceToSqr, zRot, directionFromRotation, align
-- [ ] BlockHitResult (2): decode, encode
-
-### world (5)
-
-- [ ] SimpleContainer (10): removeItem, removeItemType, canAddItem, removeItemNoUpdate, fillStackedContents, moveItemToEmptySlots
-- [ ] Containers (3): number 0.05
-- [ ] DifficultyInstance (2): getSpecialMultiplier, calculateDifficulty
-- [ ] CompoundContainer (1): setItem
-- [ ] Container (1): countItem
 
 ### world/item/equipment (1)
 
 - [ ] Equippable (16): SoundEvents.LLAMA_SWAG, SoundEvents.LLAMA_CARPET_UNEQUIP, SoundEvents.SADDLE_UNEQUIP, SoundEvents.HARNESS_EQUIP, SoundEvents.HARNESS_UNEQUIP, equipOnTarget
 
-### server/jsonrpc (2)
-
-- [ ] Connection (11): number 5000, exceptionCaught, channelRead0, handleBatchRequest, sendRequest, handleIncomingRequest
-- [ ] ManagementServer (5): number 65536, scheduleHeartbeat, initChannel
-
-### world/entity/animal/camel (1)
-
-- [ ] Camel (15): number 50, number 22.2222, number 1.4285, ParticleTypes.HAPPY_VILLAGER, tickRidden, executeRidersJump
-
-### world/entity/player (1)
+### world/entity/player (2)
 
 - [ ] Inventory (14): getFreeSlot, addAndPickItem, pickSlot, findSlotMatchingItem, findSlotMatchingCraftingIngredient, getSuitableHotbarSlot
+- [ ] StackedContents (8): getUniqueAvailableIngredientItems, anyIngredientMatches, getResultUpperBound, setInitialConnections, findNewItemAssignmentPath, getConnectionIndex
 
-### world/entity/animal/rabbit (1)
+### world/level/block/entity (2)
 
-- [ ] Rabbit (14): number 180, number 20, number 100, getJumpPower, playAttackSound, applyImplicitComponent
+- [ ] TestInstanceBlockEntity (14): number 818, getTestHolder, setChanged, saveAdditional, getBeamSections, getTransformedSize
+- [ ] BlockEntity (5): validateBlockState, getPosFromTag, saveMetadata, fillCrashReportCategory, BlockEntityPathElement
+
+### server/level (2)
+
+- [ ] WorldGenRegion (13): number 3, getFluidState, getBlockEntity, warnIfReadOutsideWriteZone, findBlocksIn, ensureCanWrite
+- [ ] ChunkHolder (7): addSendDependency, addSaveDependency, blockChanged, sectionLightChanged, broadcastChanges, scheduleFullChunkPromotion
 
 ### world/ticks (1)
 
@@ -282,13 +129,68 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 
 - [ ] RconClient (13): number 10, number 4, number 3, number 1248, closeSocket
 
-### world/entity/animal/sheep (1)
+### world/phys/shapes (4)
 
-- [ ] Sheep (13): number 15, number 240, number 16, number 17, applyImplicitComponent
+- [ ] Shapes (13): number 1.0000001, number 256, findBits, joinUnoptimized, joinIsNotEmpty, blockOccludes
+- [ ] VoxelShape (8): number 0.9999999, forAllBoxes, getFaceShape, calculateFace, isCubeLike, collideX
+- [ ] DiscreteVoxelShape (5): fixupCoordinate, isFullWide, firstFull, forAllAxisEdges, forAllAxisFaces
+- [ ] MinecartCollisionContext (1): setupContext
+
+### world/level (5)
+
+- [ ] Level (12): number 34, number 1013904223, guardEntityTick, loadedAndEntityCanStandOnFace, getWorldBorderAdjustedRespawnData, hasEntities
+- [ ] TicketStorage (10): fromPacked, packTickets, forEachTicket, activateAllDeactivatedTickets, shouldKeepDimensionActive, getLowestTicket
+- [ ] StructureManager (4): forWorldGenRegion, startsForStructure, fillStartsForStructure, matching
+- [ ] ServerExplosion (3): getSeenPercent, canTriggerBlocks, tryMerge
+- [ ] BlockCollisions (2): getChunk, computeNext
+
+### world/entity/ai/control (4)
+
+- [ ] SmoothSwimmingMoveControl (12): number 2.5000003E-7, number 180, number 1.0E-5, number 50.0
+- [ ] FlyingMoveControl (9): number 2.5000003E-7, number 180, number 1.0E-5
+- [ ] MoveControl (7): number 180, number 2.5000003E-7, isWalkable
+- [ ] BodyRotationControl (3): number 2.5000003E-7
+
+### commands (2)
+
+- [ ] CommandSourceStack (11): number 180, getEntityOrException, getPlayerOrException, shouldFilterMessageTo, sendChatMessage, sendSuccess
+- [ ] Commands (5): registerVanillaCommands, finishParsing, createValidator, validateParseResults, getParseException
+
+### server/jsonrpc (2)
+
+- [ ] Connection (11): number 5000, exceptionCaught, channelRead0, handleBatchRequest, sendRequest, handleIncomingRequest
+- [ ] ManagementServer (5): number 65536, scheduleHeartbeat, initChannel
+
+### world/attribute (2)
+
+- [ ] EnvironmentAttributeSystem (11): bakeLayerSampler, addDynamicLayers, describeModifier, kindName, addConstantLayer, addConstantEntry
+- [ ] WeatherAttributes (1): addBuiltinLayers
 
 ### commands/arguments/selector (1)
 
 - [ ] EntitySelectorParser (11): number 359.0, getSelector, createAabb, finalizePredicates, createRotationPredicate, shouldInvertValue
+
+### world/entity/ai (1)
+
+- [ ] Brain (11): accept, getMemorySlot, eraseMemory, setMemoryInternal, checkMemory, getRunningBehaviors
+
+### world/item/enchantment (3)
+
+- [ ] Enchantment (11): number 1024, number 255, getSlotItems, getFullname, isImmuneToDamage, modifyUnfilteredValue
+- [ ] EnchantmentHelper (6): runIterationOnEquipment, doPostAttackEffectsWithItemSourceOnBreak, getHighestLevel, getRandomItemWith, getEnchantmentCost, isEnchantmentCompatible
+- [ ] ItemEnchantments (2): addToTooltip, getTagOrEmpty
+
+### world/entity/ai/village/poi (1)
+
+- [ ] PoiManager (11): number 16, number 6, getInSquare, take, checkConsistencyWithBlocks, updateFromSection
+
+### world (5)
+
+- [ ] SimpleContainer (10): removeItem, removeItemType, canAddItem, removeItemNoUpdate, fillStackedContents, moveItemToEmptySlots
+- [ ] Containers (3): number 0.05
+- [ ] DifficultyInstance (2): getSpecialMultiplier, calculateDifficulty
+- [ ] CompoundContainer (1): setItem
+- [ ] Container (1): countItem
 
 ### world/scores (3)
 
@@ -296,108 +198,31 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - [ ] PlayerTeam (2): setDisplayName, packOptions
 - [ ] ScoreboardSaveData (1): setData
 
-### world/item/crafting (4)
+### world/entity/vehicle/minecart (1)
 
-- [ ] RecipeManager (7): finalizeRecipeLoading, listDisplaysForRecipe, createCheck, getRecipeFor, unpackRecipeInfo, forSingleInput
-- [ ] ShapedRecipePattern (4): unpack, firstNonEmpty, lastNonEmpty, matches
-- [ ] DyeRecipe (1): assemble
-- [ ] ImbueRecipe (1): assemble
-
-### world/entity/animal/feline (1)
-
-- [ ] Cat (12): number 1.33, number 11, number 180, applyImplicitComponents, applyImplicitComponent, reassessTameGoals
-
-### world/attribute (2)
-
-- [ ] EnvironmentAttributeSystem (11): bakeLayerSampler, addDynamicLayers, describeModifier, kindName, addConstantLayer, addConstantEntry
-- [ ] WeatherAttributes (1): addBuiltinLayers
-
-### world/level/pathfinder (5)
-
-- [ ] Node (4): number 255, createDebugStreamCodec
-- [ ] PathTypeCache (3): number 4095
-- [ ] WalkNodeEvaluator (3): getPathTypeStatic, checkNeighbourBlocks, getPathTypeFromState
-- [ ] FlyNodeEvaluator (1): iteratePathfindingStartNodeCandidatePositions
-- [ ] Path (1): DebugData
-
-### world/entity/ai (1)
-
-- [ ] Brain (11): accept, getMemorySlot, eraseMemory, setMemoryInternal, checkMemory, getRunningBehaviors
-
-### world/entity/ai/village/poi (1)
-
-- [ ] PoiManager (11): number 16, number 6, getInSquare, take, checkConsistencyWithBlocks, updateFromSection
+- [ ] NewMinecartBehavior (10): number 20.0, number 0.997, number 0.975, getCurrentLerpStep
 
 ### world/level/levelgen/structure/structures (1)
 
 - [ ] NetherFortressStructure (10): number 64, number 48, number 70, generatePieces
 
-### world/entity/animal (2)
-
-- [ ] Animal (7): number 0.02, number 18, finalizeSpawnChildFromBreeding
-- [ ] AgeableWaterCreature (3): number 300
-
-### world/entity/animal/frog (3)
-
-- [ ] Tadpole (6): number 40, ParticleTypes.HAPPY_VILLAGER
-- [ ] ShootTongue (3): number 3
-- [ ] Frog (1): applyImplicitComponent
-
-### commands/arguments (5)
-
-- [ ] MessageArgument (3): resolveSignedMessage, toComponent, parseText
-- [ ] ResourceArgument (3): getResource, getSummonableEntityType, getLearnableRecipe
-- [ ] ResourceOrTagArgument (2): getResourceOrTag, parse
-- [ ] EntityAnchorArgument (1): parse
-- [ ] ResourceOrIdArgument (1): createGrammar
-
 ### server/packs (1)
 
 - [ ] FilePackResources (9): number 47, getNamespaces, extractNamespace, listResources, getOrCreateZipFile, close
 
-### world/entity/animal/nautilus (1)
+### world/phys (3)
 
-- [ ] Nautilus (9): number 300, number 20, getBreedOffspring, handleAirSupply, baseTick
-
-### world/entity/animal/polarbear (1)
-
-- [ ] PolarBear (9): number 0.98, number 8.0, finalizeSpawn, alertOther, canUse
-
-### world/entity/animal/turtle (1)
-
-- [ ] Turtle (9): number 1025, number 6000, number 180
-
-### world/entity/monster/cubemob (1)
-
-- [ ] SulfurCube (9): ParticleTypes.SULFUR_CUBE_GOO, collectEquipmentChanges, setSpawnSize, getBreedOffspring, applyImplicitComponent, stopNavigation
-
-### world/entity/ai/sensing (4)
-
-- [ ] NearestBedSensor (6): number 20, number 48
-- [ ] GolemSensor (1): checkForNearbyGolem
-- [ ] MobSensor (1): checkForMobsNearby
-- [ ] Sensor (1): updateTargetingConditionRanges
-
-### world/entity/item (3)
-
-- [ ] ItemEntity (4): number 5999, restoreFrom
-- [ ] PrimedTnt (3): ParticleTypes.SMOKE
-- [ ] FallingBlockEntity (2): addAdditionalSaveData, readAdditionalSaveData
-
-### world/level/storage/loot/functions (8)
-
-- [ ] CopyCustomDataFunction (2): CopyOperation, apply
-- [ ] ListOperation (1): apply
-- [ ] SetAttributesFunction (1): updateModifiers
-- [ ] SetBookCoverFunction (1): apply
-- [ ] SetCustomModelDataFunction (1): apply
-- [ ] SetFireworkExplosionFunction (1): apply
-- [ ] SetLoreFunction (1): updateLore
-- [ ] SetNameFunction (1): createResolver
+- [ ] AABB (9): number 1.0E-7, inflate, minmax, getDirection, clipPoint, collidedAlongVector
+- [ ] Vec3 (4): distanceToSqr, zRot, directionFromRotation, align
+- [ ] BlockHitResult (2): decode, encode
 
 ### server/bossevents (1)
 
 - [ ] CustomBossEvent (8): number 100, addPlayer, removePlayer, removeAllPlayers, setPlayers, onPlayerConnect
+
+### world/effect (1)
+
+- [ ] MobEffectUtil (8): MobEffects.HASTE, MobEffects.BREATH_OF_THE_NAUTILUS, formatDuration, getDigSpeedAmplification
 
 ### world/entity/ai/behavior/declarative (1)
 
@@ -407,29 +232,57 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 
 - [ ] Timeline (7): validateRegistry, validateInternal, getPeriodCount, registerTimeMarkers, createTrackSampler, TimeMarkerInfo
 
-### world/entity/animal/axolotl (1)
+### world/item/component (4)
 
-- [ ] Axolotl (7): number 24000, tickBabyAnimations, soloAnimation, tickAdultAnimations, applyImplicitComponent
+- [ ] ItemContainerContents (7): fromSlots, findLastNonEmptySlot, asSlots, createStackFromSlot, copyInto, asMutable
+- [ ] Consumable (5): number 0.21875, startConsuming, canConsume
+- [ ] TypedEntityData (5): decode, encode, asNbtOps, stripId, addToTooltip
+- [ ] CustomData (1): update
 
-### world/entity/animal/armadillo (2)
+### world/item/crafting (7)
 
-- [ ] Armadillo (4): number 32, createBodyControl
-- [ ] ArmadilloAi (3): number 64
+- [ ] RecipeManager (7): finalizeRecipeLoading, listDisplaysForRecipe, createCheck, getRecipeFor, unpackRecipeInfo, forSingleInput
+- [ ] TransmuteRecipe (5): number 8, assemble, createPlacementInfo
+- [ ] ImbueRecipe (4): number 9, assemble
+- [ ] ShapedRecipePattern (4): unpack, firstNonEmpty, lastNonEmpty, matches
+- [ ] DyeRecipe (2): matches, assemble
+- [ ] PlacementInfo (2): createFromOptionals, create
+- [ ] Ingredient (1): displayForSingleItem
 
-### world/entity/monster/zombie (3)
+### world/entity/ai/attributes (4)
 
-- [ ] Husk (3): number 0.55
-- [ ] RangedZombie (3): number 0.3333333333333333
-- [ ] Frostbite (1): getRangedAttackIntervalMax
+- [ ] AttributeInstance (7): setBaseValue, addModifier, addOrUpdateTransientModifier, addPermanentModifiers, removeModifiers, getValue
+- [ ] AttributeMap (7): onAttributeModified, addTransientAttributeModifiers, removeAttributeModifiers, assignAllValues, assignBaseValues, assignPermanentModifiers
+- [ ] AttributeSupplier (3): getAttributeInstance, getModifierValue, createInstance
+- [ ] Attribute (1): getStyle
+
+### world/entity/ai/sensing (4)
+
+- [ ] NearestBedSensor (6): number 20, number 48
+- [ ] GolemSensor (1): checkForNearbyGolem
+- [ ] MobSensor (1): checkForMobsNearby
+- [ ] Sensor (1): updateTargetingConditionRanges
 
 ### world/level/saveddata/maps (1)
 
 - [ ] MapItemSavedData (6): mapMatcher, decorationTypeForPlayerOutsideMap, getHoldingPlayer, addClientSideDecorations, applyToMap, createPatch
 
+### util/random (1)
+
+- [ ] WeightedRandom (5): number 2147483647, getTotalWeight, getWeightedItem
+
 ### server/packs/repository (2)
 
 - [ ] PackRepository (5): displayPackList, discoverAvailable, addPack, removePack, rebuildSelected
 - [ ] PackDetector (1): detectPackResources
+
+### world/scores/criteria (1)
+
+- [ ] ObjectiveCriteria (5): number 58, registerForEveryTeamColor, byName
+
+### recipebook (1)
+
+- [ ] ServerPlaceRecipe (4): tryPlaceRecipe, clampToMaxStackSize, calculateAmountToCraft, getAmountOfFreeSlotsInInventory
 
 ### advancements/predicates (3)
 
@@ -437,85 +290,55 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - [ ] LocationPredicate (1): PositionPredicate
 - [ ] MobEffectsPredicate (1): MobEffectInstancePredicate
 
-### world/entity/raid (2)
+### core/component (1)
 
-- [ ] Raids (4): number 200, getId
-- [ ] Raid (2): validPlayer, getBannerComponentPatch
+- [ ] BlockTransformer (4): number 11, BlockTransformData
 
-### util/random (1)
+### server/commands (2)
 
-- [ ] WeightedRandom (5): number 2147483647, getTotalWeight, getWeightedItem
-
-### world/scores/criteria (1)
-
-- [ ] ObjectiveCriteria (5): number 58, registerForEveryTeamColor, byName
-
-### world/entity/animal/chicken (1)
-
-- [ ] Chicken (5): number 0.9, applyImplicitComponent, positionRider
-
-### world/entity/animal/pig (1)
-
-- [ ] Pig (5): number 0.225, getControllingPassenger, applyImplicitComponent
+- [ ] ExecuteCommand (4): checkScore, checkIfRegions, checkUnlessRegions, createRelationOperations
+- [ ] GameModeCommand (2): logGamemodeChange, setMode
 
 ### util/crypto (2)
 
 - [ ] SessionKeyExchange (4): createKeyPair, pickA, pickB, rekeyIfNeeded
 - [ ] StreamCryptoUtils (1): getCipher
 
-### world/entity/monster/creaking (2)
+### world/entity/raid (2)
 
-- [ ] Creaking (4): number 1024.0, getPathType
-- [ ] CreakingAi (1): isAttackTargetStillValid
+- [ ] Raids (4): number 200, getId
+- [ ] Raid (2): validPlayer, getBannerComponentPatch
 
-### core/component (1)
+### world/level/pathfinder (5)
 
-- [ ] BlockTransformer (4): number 11, BlockTransformData
-
-### world/entity/animal/panda (1)
-
-- [ ] Panda (4): number 11, alertOther
-
-### world/entity/monster/skeleton (1)
-
-- [ ] AbstractSkeleton (4): number 0.3333333333333333, onEquipItem
+- [ ] Node (4): number 255, createDebugStreamCodec
+- [ ] PathTypeCache (3): number 4095
+- [ ] WalkNodeEvaluator (3): getPathTypeStatic, checkNeighbourBlocks, getPathTypeFromState
+- [ ] FlyNodeEvaluator (1): iteratePathfindingStartNodeCandidatePositions
+- [ ] Path (1): DebugData
 
 ### advancements (2)
 
 - [ ] AdvancementProgress (3): getPercent, getProgressText, compareTo
 - [ ] Advancement (1): decorateName
 
+### commands/arguments (5)
+
+- [ ] MessageArgument (3): resolveSignedMessage, toComponent, parseText
+- [ ] ResourceArgument (3): getResource, getSummonableEntityType, getLearnableRecipe
+- [ ] ResourceOrTagArgument (2): getResourceOrTag, parse
+- [ ] EntityAnchorArgument (1): parse
+- [ ] ResourceOrIdArgument (1): createGrammar
+
 ### core/particles (2)
 
 - [ ] SpellParticleOption (3): number 255.0
 - [ ] ParticleTypes (1): register
 
-### world/entity/monster (2)
+### server/players (2)
 
-- [ ] PatrollingMonster (3): number 1000
-- [ ] Silverfish (1): notifyHurt
-
-### world/item/trading (2)
-
-- [ ] MerchantOffer (3): satisfiedBy, writeToStream, createFromStream
-- [ ] VillagerTrade (1): validate
-
-### world/level/gameevent (2)
-
-- [ ] GameEvent (3): number 16
-- [ ] GameEventDispatcher (1): handleGameEventMessagesInQueue
-
-### world/entity/animal/cow (2)
-
-- [ ] MushroomCow (3): thunderHit, applyImplicitComponent, getOffspringVariant
-- [ ] Cow (1): applyImplicitComponent
-
-### world/level/storage/loot (4)
-
-- [ ] BuiltInLootTables (1): register
-- [ ] LootContext (1): getByName
-- [ ] LootContextArg (1): anyOf
-- [ ] LootTable (1): getRandomItemsRaw
+- [ ] StoredUserList (3): add, clear, removeExpired
+- [ ] BanListEntry (1): serialize
 
 ### world/waypoints (1)
 
@@ -529,40 +352,46 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 
 - [ ] MultiPackResourceManager (3): getPackFilterSection, listResources, listResourceStacks
 
+### world/entity/animal (1)
+
+- [ ] AgeableWaterCreature (3): number 300
+
+### world/entity/item (3)
+
+- [ ] PrimedTnt (3): ParticleTypes.SMOKE
+- [ ] FallingBlockEntity (2): addAdditionalSaveData, readAdditionalSaveData
+- [ ] ItemEntity (1): restoreFrom
+
+### world/item/trading (2)
+
+- [ ] MerchantOffer (3): satisfiedBy, writeToStream, createFromStream
+- [ ] VillagerTrade (1): validate
+
+### world/level/block (2)
+
+- [ ] Block (3): popResourceFromFace, getShapeForEachState, ShapePairKey
+- [ ] Blocks (1): wallVariant
+
 ### world/level/border (1)
 
 - [ ] WorldBorder (3): setSafeZone, setWarningBlocks, updateBox
 
-### world/entity/animal/squid (1)
+### world/level/gameevent (2)
 
-- [ ] GlowSquid (3): number 0.6
+- [ ] GameEvent (3): number 16
+- [ ] GameEventDispatcher (1): handleGameEventMessagesInQueue
 
-### world/entity/monster/piglin (1)
+### world/entity/animal/fish (1)
 
-- [ ] PiglinAi (3): holdInOffhand, removeOneItemFromItemEntity, getSoundForActivity
+- [ ] WaterAnimal (3): number 300
 
-### world/entity/monster/spider (1)
+### world/entity/animal/frog (1)
 
-- [ ] CaveSpider (3): number 12.0
+- [ ] ShootTongue (3): number 3
 
 ### world/entity/ai/behavior/warden (1)
 
 - [ ] SonicBoom (3): number 62
-
-### advancements/predicates/entity (2)
-
-- [ ] PlayerPredicate (2): AdvancementDonePredicate, AdvancementCriterionsPredicate
-- [ ] EntityPredicate (1): combine
-
-### world/entity/ai/navigation (2)
-
-- [ ] PathNavigation (2): resetTimeout, advancePath
-- [ ] WaterBoundPathNavigation (1): createPathFinder
-
-### world/level/storage/loot/predicates (2)
-
-- [ ] LootItemCondition (2): validateConstantConditions, ConstantConditionEvaluationContext
-- [ ] EntityHasScoreCondition (1): hasScore
 
 ### server/waypoints (1)
 
@@ -572,9 +401,35 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 
 - [ ] ServerClockManager (2): getInstance, moveToTimeMarker
 
+### advancements/predicates/entity (2)
+
+- [ ] PlayerPredicate (2): AdvancementDonePredicate, AdvancementCriterionsPredicate
+- [ ] EntityPredicate (1): combine
+
 ### world/entity/ai/gossip (1)
 
 - [ ] GossipContainer (2): getGossipEntries, makeSureValueIsntTooLowOrTooHigh
+
+### world/entity/ai/navigation (2)
+
+- [ ] PathNavigation (2): resetTimeout, advancePath
+- [ ] WaterBoundPathNavigation (1): createPathFinder
+
+### world/level/storage/loot/functions (8)
+
+- [ ] CopyCustomDataFunction (2): CopyOperation, apply
+- [ ] ListOperation (1): apply
+- [ ] SetAttributesFunction (1): updateModifiers
+- [ ] SetBookCoverFunction (1): apply
+- [ ] SetCustomModelDataFunction (1): apply
+- [ ] SetFireworkExplosionFunction (1): apply
+- [ ] SetLoreFunction (1): updateLore
+- [ ] SetNameFunction (1): createResolver
+
+### world/level/storage/loot/predicates (2)
+
+- [ ] LootItemCondition (2): validateConstantConditions, ConstantConditionEvaluationContext
+- [ ] EntityHasScoreCondition (1): hasScore
 
 ### advancements/triggers (2)
 
@@ -596,6 +451,14 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 ### world/damagesource (1)
 
 - [ ] DamageSource (1): getLocalizedDeathMessage
+
+### world/entity (1)
+
+- [ ] EntitySelector (1): notRiding
+
+### world/inventory (1)
+
+- [ ] CraftingMenu (1): quickMoveStack
 
 ### commands/arguments/blocks (1)
 
@@ -629,9 +492,24 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 
 - [ ] TargetingConditions (1): copy
 
+### world/entity/animal/wolf (1)
+
+- [ ] WolfVariants (1): bootstrap
+
+### world/entity/monster/creaking (1)
+
+- [ ] CreakingAi (1): isAttackTargetStillValid
+
 ### world/entity/monster/hoglin (1)
 
 - [ ] HoglinAi (1): getSoundForActivity
+
+### world/level/storage/loot (4)
+
+- [ ] BuiltInLootTables (1): register
+- [ ] LootContext (1): getByName
+- [ ] LootContextArg (1): anyOf
+- [ ] LootTable (1): getRandomItemsRaw
 
 ### world/level/block/state/pattern (1)
 
@@ -641,7 +519,7 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 
 - [ ] RotationSegment (1): convertToDirection
 
-## Rust 대응 없음 (1804)
+## Rust 대응 없음 (1742)
 
 미구현만 있는 게 아닙니다: 다른 이름으로 구현된 것, 클라이언트 전용, 코덱/데이터 클래스가 섞여 있습니다.
 
@@ -650,7 +528,7 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - **advancements/predicates/entity** (3): EntityEquipmentPredicate, EntityFlagsPredicate, EntitySubPredicates
 - **advancements/triggers** (12): ChangeDimensionTrigger, ConstructBeaconTrigger, ConsumeItemTrigger, EffectsChangedTrigger, FilledBucketTrigger, ImpossibleTrigger, PlayerTrigger, RecipeUnlockedTrigger, ShotCrossbowTrigger, SpearMobsTrigger, StartRidingTrigger, UsedTotemTrigger
 - **commands** (11): ArgumentUtils, ArgumentVisitor, BrigadierExceptions, CacheableFunction, CommandBox, CommandPermissionLevels, ParseBox, ParserUtils, PlaceholderRegistries, ServerPlayerSuggestionContext, SuggestionBox
-- **commands/arguments** (44): AngleArgument, BooleanArgument, BrigadierWrapperArgument, CompoundTagArgument, ContextFloatProviderArgument, ContextIntProviderArgument, DialogArgument, DimensionArgument, DoubleArgument, EntityArgument, FeatureArgument, FloatArgument, GameModeArgument, GameProfileArgument, HeightmapTypeArgument, HexColorArgument, IdentifierArgument, IntegerArgument, LongArgument, LootModifierArgument, LootPredicateArgument, LootTableArgument, NbtPathArgument, NbtTagArgument, ObjectiveCriteriaArgument, OperationArgument, ParticleArgument, RangeArgument, ResourceSelectorArgument, ScoreHolderArgument, SerializableArgumentTypes, SlotArgument, SlotsArgument, StringArgument, StringRepresentableArgument, SwingAnimationArgument, TeamArgument, TeamColorArgument, TemplateMirrorArgument, TemplateRotationArgument, TimeArgument, UuidArgument, ValidatableResourceOrIdArgument, ValidationWrapper
+- **commands/arguments** (43): AngleArgument, BooleanArgument, BrigadierWrapperArgument, CompoundTagArgument, ContextFloatProviderArgument, ContextIntProviderArgument, DialogArgument, DimensionArgument, DoubleArgument, EntityArgument, FeatureArgument, FloatArgument, GameModeArgument, GameProfileArgument, HeightmapTypeArgument, HexColorArgument, IdentifierArgument, IntegerArgument, LongArgument, LootModifierArgument, LootPredicateArgument, LootTableArgument, NbtPathArgument, NbtTagArgument, ObjectiveCriteriaArgument, OperationArgument, ParticleArgument, RangeArgument, ResourceSelectorArgument, ScoreHolderArgument, SerializableArgumentTypes, SlotArgument, SlotsArgument, StringArgument, SwingAnimationArgument, TeamArgument, TeamColorArgument, TemplateMirrorArgument, TemplateRotationArgument, TimeArgument, UuidArgument, ValidatableResourceOrIdArgument, ValidationWrapper
 - **commands/arguments/blocks** (3): BlockPredicateArgument, BlockStateArgument, BlockStateParser
 - **commands/arguments/coordinates** (6): BlockPosArgument, ColumnPosArgument, RotationArgument, SwizzleArgument, Vec2Argument, Vec3Argument
 - **commands/arguments/item** (4): ComponentPredicateParser, ItemArgument, ItemParser, ItemPredicateArgument
@@ -663,7 +541,7 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - **core/component** (9): DataComponentExactPredicate, DataComponentInitializers, DataComponentLookup, DataComponentMap, DataComponentPatch, DataComponentType, DataComponents, PatchedDataComponentMap, Removed
 - **core/component/predicates** (3): DataComponentPredicate, DataComponentPredicates, EnchantmentsPredicate
 - **core/dispenser** (18): BrushArmadilloDispenseBehavior, ChargeRespawnAnchorDispenseBehavior, ConvertToMudDispenseBehavior, EmptyBucketDispenseBehavior, EquipChestBehavior, EquipSulfurCubeDispenseBehavior, FillBottleDispenseBehavior, FillBucketDispenseBehavior, GrowPlantDispenseBehavior, IgniteDispenseBehavior, PlaceArmorStandDispenseBehavior, PlaceBoatDispenseBehavior, PlaceMinecartDispenseBehavior, ShearDispenseBehavior, SpawnGolemFromCarvedPumpkinDispenseBehavior, SpawnMobDispenseBehavior, SpawnTNTDispenseBehavior, SpawnWitherFromWitherSkeletonSkullDispenseBehavior
-- **core/particles** (12): BlockParticleOption, ColorParticleOption, DustColorTransitionOptions, DustParticleOptions, ItemParticleOption, ParticleLimit, ParticleType, PowerParticleOption, ScalableParticleOptionsBase, ShriekParticleOption, SimpleParticleType, VibrationParticleOption
+- **core/particles** (11): BlockParticleOption, ColorParticleOption, DustColorTransitionOptions, DustParticleOptions, ItemParticleOption, ParticleLimit, ParticleType, ScalableParticleOptionsBase, ShriekParticleOption, SimpleParticleType, VibrationParticleOption
 - **core/registries** (5): BootstrapRegistry, BuiltInRegistries, BuiltinRegistryBuilder, ConcurrentHolderGetter, PatchedRegistry
 - **core/registries/codec** (4): HolderSetCodec, RegistryCodecs, RegistryFileCodec, RegistryFixedCodec
 - **data/worldgen** (25): AbandonedCampStructurePools, AncientCityStructurePieces, AncientCityStructurePools, BastionBridgePools, BastionHoglinStablePools, BastionHousingUnitsPools, BastionPieces, BastionSharedPools, BastionTreasureRoomPools, BiomeDefaultFeatures, DesertVillagePools, DimensionTypes, NoiseData, PillagerOutpostPools, PlainVillagePools, Pools, ProcessorLists, SavannaVillagePools, SnowyVillagePools, Structures, TaigaVillagePools, TerrainProvider, TrailRuinsStructurePools, TrialChambersStructurePools, VillagePools
@@ -675,7 +553,7 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - **server/advancements** (1): AdvancementVisibilityEvaluator
 - **server/bossevents** (1): CustomBossEvents
 - **server/chase** (2): ChaseClient, ChaseServer
-- **server/commands** (79): AdvancementCommands, AttributeCommand, BanIpCommands, BanListCommands, BanPlayerCommands, BossBarCommands, ChaseCommand, ClearInventoryCommands, CloneCommands, ComputeCommand, DamageCommand, DeOpCommands, DebugCommand, DebugConfigCommand, DebugMobSpawningCommand, DebugPathCommand, DefaultGameModeCommands, DialogCommand, DifficultyCommand, EmoteCommands, EnchantCommand, EnvironmentAttributeCommand, ExperienceCommand, FetchProfileCommand, FillCommand, ForceLoadCommand, GameModeCommand, GameRuleCommand, HelpCommand, JfrCommand, KickCommand, KillCommand, ListPlayersCommand, OpCommand, PardonCommand, PardonIpCommand, ParticleCommand, PerfCommand, PlaceCommand, PlaySoundCommand, PostEffectCommand, PublishCommand, RaidCommand, RandomCommand, RecipeCommand, ReloadCommand, RideCommand, RotateCommand, SaveAllCommand, SaveOffCommand, SaveOnCommand, SayCommand, ScheduleCommand, ScoreboardCommand, SeedCommand, ServerPackCommand, SetBlockCommand, SetPlayerIdleTimeoutCommand, SetSpawnCommand, SetWorldSpawnCommand, SpawnArmorTrimsCommand, SpectateCommand, StopCommand, StopSoundCommand, StopwatchCommand, SummonCommand, SwingCommand, TagCommand, TeamCommand, TeleportCommand, TellRawCommand, TitleCommand, TransferCommand, TriggerCommand, UnpublishCommand, WardenSpawnTrackerCommand, WeatherCommand, WhitelistCommand, WorldBorderCommand
+- **server/commands** (77): AdvancementCommands, AttributeCommand, BanIpCommands, BanListCommands, BanPlayerCommands, BossBarCommands, ChaseCommand, ClearInventoryCommands, CloneCommands, ComputeCommand, DamageCommand, DeOpCommands, DebugCommand, DebugConfigCommand, DebugMobSpawningCommand, DebugPathCommand, DefaultGameModeCommands, DialogCommand, DifficultyCommand, EmoteCommands, EnchantCommand, EnvironmentAttributeCommand, ExperienceCommand, FetchProfileCommand, FillCommand, ForceLoadCommand, GameRuleCommand, HelpCommand, JfrCommand, KickCommand, KillCommand, ListPlayersCommand, OpCommand, PardonCommand, PardonIpCommand, ParticleCommand, PerfCommand, PlaceCommand, PlaySoundCommand, PostEffectCommand, PublishCommand, RaidCommand, RandomCommand, RecipeCommand, ReloadCommand, RideCommand, RotateCommand, SaveAllCommand, SaveOffCommand, SaveOnCommand, SayCommand, ScheduleCommand, ScoreboardCommand, SeedCommand, ServerPackCommand, SetBlockCommand, SetPlayerIdleTimeoutCommand, SetSpawnCommand, SetWorldSpawnCommand, SpawnArmorTrimsCommand, SpectateCommand, StopCommand, StopSoundCommand, StopwatchCommand, SwingCommand, TagCommand, TeamCommand, TeleportCommand, TellRawCommand, TitleCommand, TransferCommand, TriggerCommand, UnpublishCommand, WardenSpawnTrackerCommand, WeatherCommand, WhitelistCommand, WorldBorderCommand
 - **server/commands/data** (1): DataCommands
 - **server/commands/item** (1): ItemCommands
 - **server/dedicated** (4): DedicatedPlayerList, DedicatedServerProperties, DedicatedServerSettings, Settings
@@ -738,13 +616,13 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - **util/worldupdate** (4): RegionStorageUpgrader, UpgradeProgress, UpgradeStatusTranslator, WorldUpgrader
 - **world** (2): ContainerHelper, SimpleMenuProvider
 - **world/attribute** (6): EnvironmentAttribute, EnvironmentAttributeDebugFormat, EnvironmentAttributeDebugger, EnvironmentAttributeProbe, GaussianSampler, SpatialAttributeInterpolator
-- **world/effect** (4): BadOmenMobEffect, InstantaneousMobEffect, MobEffectIds, MobEffects
+- **world/effect** (1): MobEffectIds
 - **world/entity** (14): AbstractInterpolationHandler, AnimationState, Avatar, ElytraAnimationState, EntityAttachments, EntityEvent, EntityTypeIds, InsideBlockEffectApplier, InterpolationHandler, LinearInterpolationHandler, SpawnPlacements, SteppedInterpolationHandler, SulfurCubeArchetypes, WalkAnimationState
 - **world/entity/ai/attributes** (1): DefaultAttributes
 - **world/entity/ai/behavior** (6): LongJumpToPreferredBlock, LongJumpUtil, RunOne, TriggerGate, TryFindLandNearLiquid, VillagerGoalPackages
 - **world/entity/ai/behavior/declarative** (1): MemoryAccessor
 - **world/entity/ai/control** (1): StandardLookControl
-- **world/entity/ai/goal** (9): EatBlockGoal, FloatGoal, JumpGoal, LandOnOwnersShoulderGoal, LookAtPlayerGoal, MoveToBlockGoal, SwellGoal, WaterAvoidingRandomStrollGoal, WrappedGoal
+- **world/entity/ai/goal** (8): EatBlockGoal, FloatGoal, JumpGoal, LandOnOwnersShoulderGoal, MoveToBlockGoal, SwellGoal, WaterAvoidingRandomStrollGoal, WrappedGoal
 - **world/entity/ai/goal/target** (1): ResetUniversalAngerTargetGoal
 - **world/entity/ai/memory** (1): MemoryMap
 - **world/entity/ai/sensing** (1): NearestVisibleLivingEntitySensor
@@ -761,41 +639,35 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - **world/entity/animal/parrot** (1): ShoulderRidingEntity
 - **world/entity/animal/pig** (2): PigSoundVariants, PigVariants
 - **world/entity/animal/sheep** (1): SheepColorSpawnRules
-- **world/entity/animal/wolf** (2): WolfSoundVariants, WolfVariants
-- **world/entity/decoration** (2): GlowItemFrame, LeashFenceKnotEntity
+- **world/entity/animal/wolf** (1): WolfSoundVariants
 - **world/entity/decoration/painting** (1): PaintingVariants
 - **world/entity/monster/piglin** (6): RememberIfHoglinWasKilled, StartAdmiringItemIfSeen, StartHuntingHoglin, StopAdmiringIfItemTooFarAway, StopAdmiringIfTiredOfTryingToReachItem, StopHoldingItemIfNoLongerAdmiring
 - **world/entity/npc** (1): ClientSideMerchant
 - **world/entity/npc/villager** (1): VillagerType
-- **world/entity/player** (4): PlayerEquipment, ProfilePublicKey, StackedContents, StackedItemContents
+- **world/entity/player** (2): PlayerEquipment, ProfilePublicKey
 - **world/entity/projectile** (1): ThrowableProjectile
-- **world/entity/projectile/arrow** (1): SpectralArrow
-- **world/entity/projectile/hurtingprojectile/windcharge** (2): AbstractWindCharge, BreezeWindCharge
-- **world/entity/projectile/throwableitemprojectile** (5): ThrowableItemProjectile, ThrownEgg, ThrownExperienceBottle, ThrownLingeringPotion, ThrownSplashPotion
+- **world/entity/projectile/throwableitemprojectile** (2): ThrownEgg, ThrownExperienceBottle
 - **world/entity/variant** (2): SpawnConditions, VariantUtils
-- **world/entity/vehicle/boat** (4): AbstractChestBoat, ChestBoat, ChestRaft, Raft
-- **world/entity/vehicle/minecart** (1): AbstractMinecartContainer
 - **world/flag** (4): FeatureFlag, FeatureFlagRegistry, FeatureFlagSet, FeatureFlagUniverse
 - **world/food** (2): FoodConstants, Foods
-- **world/inventory** (33): AbstractCraftingMenu, AbstractFurnaceMenu, AnvilMenu, BlastFurnaceMenu, ChestMenu, DataSlot, DispenserMenu, FurnaceFuelSlot, FurnaceMenu, FurnaceResultSlot, GrindstoneMenu, HopperMenu, HorseInventoryMenu, InventoryMenu, ItemCombinerMenu, ItemCombinerMenuSlotDefinition, LecternMenu, LoomMenu, MenuType, MerchantContainer, MerchantMenu, NautilusInventoryMenu, PlayerEnderChestContainer, RecipeBookMenu, RemoteSlot, ShulkerBoxMenu, ShulkerBoxSlot, SimpleContainerData, SlotRanges, SmithingMenu, SmokerMenu, StonecutterMenu, TransientCraftingContainer
-- **world/item** (19): AdventureModePredicate, AirItem, ArrayItemProvider, CreativeModeTab, CreativeModeTabs, DoubleHighBlockItem, EnderpearlItem, FoodOnAStickItem, GlowInkSacItem, ItemStackLinkedSet, JukeboxSongPlayer, MobBucketItem, PlayerHeadItem, ServerItemCooldowns, SmithingTemplateItem, SpectralArrowItem, ThrowablePotionItem, TippedArrowItem, WrittenBookItem
+- **world/inventory** (30): AbstractCraftingMenu, AbstractFurnaceMenu, AnvilMenu, BlastFurnaceMenu, ChestMenu, DataSlot, DispenserMenu, FurnaceFuelSlot, FurnaceMenu, FurnaceResultSlot, GrindstoneMenu, HopperMenu, HorseInventoryMenu, ItemCombinerMenu, ItemCombinerMenuSlotDefinition, LecternMenu, LoomMenu, MenuType, MerchantContainer, NautilusInventoryMenu, PlayerEnderChestContainer, RemoteSlot, ShulkerBoxMenu, ShulkerBoxSlot, SimpleContainerData, SlotRanges, SmithingMenu, SmokerMenu, StonecutterMenu, TransientCraftingContainer
+- **world/item** (18): AdventureModePredicate, AirItem, ArrayItemProvider, CreativeModeTab, CreativeModeTabs, DoubleHighBlockItem, EnderpearlItem, FoodOnAStickItem, GlowInkSacItem, ItemStackLinkedSet, MobBucketItem, PlayerHeadItem, ServerItemCooldowns, SmithingTemplateItem, SpectralArrowItem, ThrowablePotionItem, TippedArrowItem, WrittenBookItem
 - **world/item/alchemy** (1): PotionIds
 - **world/item/component** (6): BlockTransformers, ChargedProjectiles, Consumables, ItemAttributeModifiers, ResolvableProfile, SimpleMutableContainer
 - **world/item/context** (1): UseOnContext
-- **world/item/crafting** (32): AbstractCookingRecipe, BannerDuplicateRecipe, BlastingRecipe, BookCloningRecipe, BrewingRecipe, CampfireCookingRecipe, CraftingInput, CustomRecipe, DecoratedPotRecipe, FireworkRocketRecipe, FireworkStarFadeRecipe, FireworkStarRecipe, Ingredient, MapExtendingRecipe, NormalCraftingRecipe, PlacementInfo, RecipeBookCategories, RecipeBookCategory, RecipeCache, RecipeMap, RecipeSerializers, RepairItemRecipe, ShapedRecipe, ShapelessRecipe, ShieldDecorationRecipe, SimpleSmithingRecipe, SingleItemRecipe, SmeltingRecipe, SmithingTrimRecipe, SmokingRecipe, StonecutterRecipe, TransmuteRecipe
+- **world/item/crafting** (28): AbstractCookingRecipe, BannerDuplicateRecipe, BlastingRecipe, BookCloningRecipe, BrewingRecipe, CampfireCookingRecipe, CraftingInput, DecoratedPotRecipe, FireworkRocketRecipe, FireworkStarFadeRecipe, FireworkStarRecipe, MapExtendingRecipe, NormalCraftingRecipe, RecipeBookCategories, RecipeBookCategory, RecipeCache, RecipeMap, RecipeSerializers, RepairItemRecipe, ShapedRecipe, ShapelessRecipe, ShieldDecorationRecipe, SimpleSmithingRecipe, SingleItemRecipe, SmeltingRecipe, SmithingTrimRecipe, SmokingRecipe, StonecutterRecipe
 - **world/item/crafting/display** (4): RecipeDisplays, SlotDisplay, SlotDisplayContext, SlotDisplays
 - **world/item/enchantment** (1): Enchantments
 - **world/item/equipment** (1): EquipmentAsset
 - **world/item/equipment/trim** (2): TrimMaterials, TrimPatterns
 - **world/item/slot** (9): CompositeSlotSource, ContentsSlotSource, CountingModifier, FilteredSlotSource, GroupSlotSource, LimitSlotSource, RangeSlotSource, TrackingSlotSelector, TransformedSlotSource
 - **world/item/trading** (4): MerchantOffers, TradeRebalanceVillagerTrades, TradeSets, VillagerTrades
-- **world/level** (9): ClipBlockStateContext, DataPackConfig, DryFoliageColor, EmptyStructureManager, EntityBasedExplosionDamageCalculator, FoliageColor, GrassColor, PathNavigationRegion, TicketStorage
+- **world/level** (8): ClipBlockStateContext, DataPackConfig, DryFoliageColor, EmptyStructureManager, EntityBasedExplosionDamageCalculator, FoliageColor, GrassColor, PathNavigationRegion
 - **world/level/biome** (17): BiomeGenerationSettings, BiomeSource, BiomeSources, BiomeSpecialEffects, Biomes, CachedChunkBiomeResolver, CheckerboardColumnBiomeSource, Climate, FeatureSorter, FixedBiomeSource, MobSpawnSettings, MultiNoiseBiomeSource, MultiNoiseBiomeSourceParameterList, MultiNoiseBiomeSourceParameterLists, NoiseBiomeChunk, OverworldBiomeBuilder, TheEndBiomeSource
-- **world/level/block** (84): AbstractBannerBlock, AbstractCauldronBlock, AbstractChestBlock, AbstractFurnaceBlock, AbstractSkullBlock, AirBlock, AmethystClusterBlock, BambooStalkBlock, BaseCoralFanBlock, BaseCoralPlantBlock, BaseCoralPlantTypeBlock, BaseCoralWallFanBlock, BasePressurePlateBlock, BaseTorchBlock, CaveVinesPlantBlock, CeilingHangingSignBlock, ColoredFallingBlock, CoralWallFanBlock, CrossCollisionBlock, CryingObsidianBlock, DirectionalBlock, DoublePlantBlock, DropExperienceEntityBlock, FaceAttachedHorizontalDirectionalBlock, FallingParticlesLeavesBlock, FireflyBushBlock, FlowerBedBlock, GrowingPlantBlock, GrowingPlantBodyBlock, GrowingPlantHeadBlock, HalfTransparentBlock, HangingMossBlock, HeavyCoreBlock, HorizontalDirectionalBlock, InfestedRotatedPillarBlock, KelpPlantBlock, LavaCauldronBlock, MangroveLeavesBlock, MossyCarpetBlock, MultifaceSpreadeableBlock, MushroomBlock, NetherFungusBlock, NetherRootsBlock, NetherVines, PiglinWallSkullBlock, PipeBlock, PlayerHeadBlock, PlayerWallHeadBlock, PointedDripstoneBlock, PoweredBlock, RedStoneOreBlock, RedstoneWallTorchBlock, RodBlock, RotatedPillarBlock, SandBlock, ShortDryGrassBlock, StainedGlassBlock, StainedGlassPaneBlock, StandingSignBlock, SulfurSpikeBlock, TallDryGrassBlock, TallFlowerBlock, TallGrassBlock, TintedParticleLeavesBlock, TransparentBlock, TripWireBlock, TwistingVinesPlantBlock, UntintedParticleLeavesBlock, VegetationBlock, WallBannerBlock, WallSignBlock, WallTorchBlock, WaterloggedTransparentBlock, WeatheringCopperBarsBlock, WeatheringCopperBulbBlock, WeatheringCopperChestBlock, WeatheringCopperFullBlock, WeatheringCopperGolemStatueBlock, WeatheringLanternBlock, WeatheringLightningRodBlock, WebBlock, WeepingVinesPlantBlock, WitherWallSkullBlock, WoolCarpetBlock
-- **world/level/block/entity** (10): BannerPatternLayers, BannerPatterns, BeaconBeamOwner, BlockEntityType, BlockEntityTypeIds, BlockEntityTypes, ChestLidController, DecoratedPotPatterns, TheEndGatewayBlockEntity, TheEndPortalBlockEntity
+- **world/level/block** (63): AbstractChestBlock, AbstractSkullBlock, AirBlock, AmethystClusterBlock, BaseCoralPlantBlock, BaseTorchBlock, CaveVinesPlantBlock, ColoredFallingBlock, CrossCollisionBlock, CryingObsidianBlock, DirectionalBlock, DropExperienceEntityBlock, FaceAttachedHorizontalDirectionalBlock, FallingParticlesLeavesBlock, FireflyBushBlock, FlowerBedBlock, GrowingPlantBlock, GrowingPlantBodyBlock, GrowingPlantHeadBlock, HalfTransparentBlock, HangingMossBlock, HeavyCoreBlock, HorizontalDirectionalBlock, InfestedRotatedPillarBlock, KelpPlantBlock, MangroveLeavesBlock, MossyCarpetBlock, MushroomBlock, NetherFungusBlock, NetherRootsBlock, NetherVines, PiglinWallSkullBlock, PipeBlock, PlayerHeadBlock, PlayerWallHeadBlock, PoweredBlock, RedStoneOreBlock, RodBlock, RotatedPillarBlock, SandBlock, ShortDryGrassBlock, StainedGlassBlock, StainedGlassPaneBlock, TallDryGrassBlock, TallGrassBlock, TintedParticleLeavesBlock, TransparentBlock, TwistingVinesPlantBlock, UntintedParticleLeavesBlock, VegetationBlock, WallTorchBlock, WaterloggedTransparentBlock, WeatheringCopperBarsBlock, WeatheringCopperBulbBlock, WeatheringCopperChestBlock, WeatheringCopperFullBlock, WeatheringCopperGolemStatueBlock, WeatheringLanternBlock, WeatheringLightningRodBlock, WebBlock, WeepingVinesPlantBlock, WitherWallSkullBlock, WoolCarpetBlock
+- **world/level/block/entity** (7): BannerPatternLayers, BannerPatterns, BeaconBeamOwner, BlockEntityTypeIds, ChestLidController, DecoratedPotPatterns, TheEndPortalBlockEntity
 - **world/level/block/entity/trialspawner** (1): TrialSpawnerConfigs
 - **world/level/block/entity/vault** (1): VaultClientData
-- **world/level/block/piston** (1): PistonStructureResolver
 - **world/level/block/sounds** (4): AmbientDesertBlockSoundsPlayer, AmbientIceBlockSoundsPlayer, AmbientIceCrystalBlockSoundsPlayer, BlockSoundSets
 - **world/level/block/state** (3): SolidDebugger, StateDefinition, StateHolder
 - **world/level/block/state/pattern** (2): BlockInWorld, BlockPatternBuilder
@@ -833,14 +705,14 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - **world/level/levelgen/structure/pools** (9): EmptyPoolElement, FeaturePoolElement, JigsawJunction, JigsawPlacement, LegacySinglePoolElement, ListPoolElement, SinglePoolElement, StructurePoolElement, StructureTemplatePool
 - **world/level/levelgen/structure/pools/alias** (1): PoolAliasBindings
 - **world/level/levelgen/structure/structures** (30): BuriedTreasurePieces, BuriedTreasureStructure, DesertPyramidPiece, DesertPyramidStructure, EndCityPieces, EndCityStructure, IglooPieces, IglooStructure, JigsawStructure, JungleTemplePiece, JungleTempleStructure, MineshaftPieces, MineshaftStructure, NetherFortressPieces, NetherFossilPieces, NetherFossilStructure, OceanMonumentPieces, OceanMonumentStructure, OceanRuinPieces, OceanRuinStructure, RuinedPortalPiece, RuinedPortalStructure, ShipwreckPieces, ShipwreckStructure, StrongholdPieces, StrongholdStructure, SwampHutPiece, SwampHutStructure, WoodlandMansionPieces, WoodlandMansionStructure
-- **world/level/levelgen/structure/templatesystem** (20): AxisAlignedLinearPosTest, BlackstoneReplaceProcessor, BlockAgeProcessor, BlockIgnoreProcessor, BlockRotProcessor, CappedProcessor, GravityProcessor, JigsawReplacementProcessor, LavaSubmergedBlockProcessor, LinearPosTest, NopProcessor, PosAlwaysTrueTest, PosRuleTest, ProcessorRule, RuleProcessor, RuleTestTypes, StructurePlaceSettings, StructureProcessorList, StructureProcessorTypes, StructureTemplateManager
+- **world/level/levelgen/structure/templatesystem** (19): AxisAlignedLinearPosTest, BlackstoneReplaceProcessor, BlockAgeProcessor, BlockIgnoreProcessor, CappedProcessor, GravityProcessor, JigsawReplacementProcessor, LavaSubmergedBlockProcessor, LinearPosTest, NopProcessor, PosAlwaysTrueTest, PosRuleTest, ProcessorRule, RuleProcessor, RuleTestTypes, StructurePlaceSettings, StructureProcessorList, StructureProcessorTypes, StructureTemplateManager
 - **world/level/levelgen/structure/templatesystem/loader** (4): DirectoryTemplateSource, ResourceManagerTemplateSource, TemplatePathFactory, TemplateSource
 - **world/level/levelgen/structure/templatesystem/rule/blockentity** (3): AppendLoot, AppendStatic, Passthrough
 - **world/level/levelgen/synth** (8): GradientNoise, LegacyFbmInitializer, NoiseStack, NoiseUtils, NormalNoise, PerlinNoise, SimplexNoise, SmearedPerlinNoise
 - **world/level/lighting** (12): BlockLightEngine, BlockLightSectionStorage, ChunkSkyLightSources, DataLayerStorageMap, DynamicGraphMinFixedPoint, LayerLightSectionStorage, LevelLightEngine, LeveledPriorityQueue, LightEngine, SkyLightEngine, SkyLightSectionStorage, SpatialLongSet
 - **world/level/material** (1): FluidIds
 - **world/level/portal** (2): PortalForcer, PortalShape
-- **world/level/redstone** (7): CollectingNeighborUpdater, DefaultRedstoneWireEvaluator, ExperimentalRedstoneUtils, ExperimentalRedstoneWireEvaluator, InstantNeighborUpdater, Orientation, RedstoneWireEvaluator
+- **world/level/redstone** (5): CollectingNeighborUpdater, ExperimentalRedstoneUtils, ExperimentalRedstoneWireEvaluator, InstantNeighborUpdater, Orientation
 - **world/level/saveddata** (3): SavedData, WanderingTraderData, WeatherData
 - **world/level/saveddata/maps** (2): MapDecorationTypes, MapIndex
 - **world/level/storage** (12): CommandStorage, DerivedLevelData, FileNameDateFormatter, LevelStorageException, LevelStorageSource, LevelSummary, LevelVersion, PrimaryLevelData, SavedDataStorage, TagValueInput, TagValueOutput, ValueInputContextHelper
@@ -856,7 +728,7 @@ AbsorptionMobEffect, AbstractArrow, AbstractBannerBlock, AbstractBedBlock, Abstr
 - **world/level/timers** (2): TimerCallbacks, TimerQueue
 - **world/level/validation** (3): ContentValidationException, DirectoryValidator, PathAllowList
 - **world/phys** (3): EntityHitResult, HitResult, Vec2
-- **world/phys/shapes** (14): ArrayVoxelShape, BitSetDiscreteVoxelShape, CubePointRange, CubeVoxelShape, DiscreteCubeMerger, DiscreteVoxelShape, EntityCollisionContext, IdenticalMerger, IndirectMerger, NonOverlappingMerger, OffsetDoubleList, PositionCollisionContext, SliceShape, SubShape
+- **world/phys/shapes** (13): ArrayVoxelShape, BitSetDiscreteVoxelShape, CubePointRange, CubeVoxelShape, DiscreteCubeMerger, EntityCollisionContext, IdenticalMerger, IndirectMerger, NonOverlappingMerger, OffsetDoubleList, PositionCollisionContext, SliceShape, SubShape
 - **world/scores** (2): PlayerScores, Score
 - **world/ticks** (4): BlackholeTickAccess, LevelChunkTicks, ProtoChunkTicks, WorldGenTickAccess
 - **world/timeline** (1): AttributeTrackSampler
