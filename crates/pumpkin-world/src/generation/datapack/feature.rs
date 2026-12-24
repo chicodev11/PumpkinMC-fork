@@ -485,7 +485,6 @@ fn value_to_configured_feature(v: &Value) -> Result<ConfiguredFeature> {
         "minecraft:simple_block" => {
             let to_place = value_to_block_state_provider(&config["to_place"])?;
             let schedule = config["schedule_tick"].is_boolean().then(|| {
-                
                 config["schedule_tick"].as_bool().unwrap_or(false)
             });
             ConfiguredFeature::SimpleBlock(SimpleBlockFeature {
@@ -1452,9 +1451,7 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
         }
         if v.get("type").is_none() && (v.get("id").is_some() || v.get("Name").is_some()) {
             let state = value_to_block_state(v)?;
-            return Ok(BlockStateProvider::Simple(SimpleStateProvider {
-                state,
-            }));
+            return Ok(BlockStateProvider::Simple(SimpleStateProvider { state }));
         }
         let type_str = v["type"].as_str().unwrap_or("");
         match type_str {
@@ -1471,10 +1468,7 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                     Ok({
                         let data = value_to_block_state(&e["data"])?;
                         let weight = e["weight"].as_i64().unwrap_or(1) as i32;
-                        Weighted {
-                            data,
-                            weight,
-                        }
+                        Weighted { data, weight }
                     })
                 })?;
                 BlockStateProvider::Weighted(WeightedBlockStateProvider { entries })
@@ -1499,10 +1493,7 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
             "minecraft:noise_provider" | "minecraft:noise" => {
                 let base = value_to_noise_base(v)?;
                 let states: Vec<_> = list(&v["states"], value_to_block_state)?;
-                BlockStateProvider::NoiseProvider(NoiseBlockStateProvider {
-                    base,
-                    states,
-                })
+                BlockStateProvider::NoiseProvider(NoiseBlockStateProvider { base, states })
             }
             "minecraft:dual_noise_provider" | "minecraft:dual_noise" => {
                 let base_provider = value_to_noise_base(v)?;
@@ -1562,16 +1553,10 @@ fn value_to_block_state_provider(v: &Value) -> Result<BlockStateProvider> {
                     Ok({
                         let if_true = value_to_block_predicate(&rule["if_true"])?;
                         let then = value_to_block_state_provider(&rule["then"])?;
-                        BlockStateRule {
-                            if_true,
-                            then,
-                        }
+                        BlockStateRule { if_true, then }
                     })
                 })?;
-                BlockStateProvider::Rule(RuleBasedBlockStateProvider {
-                    fallback,
-                    rules,
-                })
+                BlockStateProvider::Rule(RuleBasedBlockStateProvider { fallback, rules })
             }
             _ => {
                 // Default to air
@@ -1588,15 +1573,14 @@ fn value_to_noise_base(v: &Value) -> Result<NoiseBlockStateProviderBase> {
         let seed = v["seed"].as_i64().unwrap_or(0);
         let noise = value_to_dpnp(&v["noise"])?;
         let scale = v["scale"].as_f64().unwrap_or(1.0) as f32;
-        NoiseBlockStateProviderBase {
-            seed,
-            noise,
-            scale,
-        }
+        NoiseBlockStateProviderBase { seed, noise, scale }
     })
 }
 
-#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every value_to_* reader returns Result so callers use `?` the same way"
+)]
 fn value_to_dpnp(v: &Value) -> Result<DoublePerlinNoiseParametersCodec> {
     let first_octave = v["firstOctave"]
         .as_i64()
@@ -1714,7 +1698,10 @@ fn value_to_rule_test(v: &Value) -> Result<RuleTest> {
     })
 }
 
-#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every value_to_* reader returns Result so callers use `?` the same way"
+)]
 fn value_to_block_wrapper(v: &Value) -> Result<BlockWrapper> {
     Ok(match v {
         Value::String(s) => BlockWrapper::Single(s.clone()),
@@ -1978,13 +1965,15 @@ fn value_to_foliage_placer(v: &Value) -> Result<FoliagePlacer> {
     })
 }
 
-#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every value_to_* reader returns Result so callers use `?` the same way"
+)]
 fn value_to_feature_size(v: &Value) -> Result<FeatureSize> {
     Ok({
-        let min_clipped = v["min_clipped_height"].is_number().then(|| {
-            
-            v["min_clipped_height"].as_u64().unwrap_or(0) as u8
-        });
+        let min_clipped = v["min_clipped_height"]
+            .is_number()
+            .then(|| v["min_clipped_height"].as_u64().unwrap_or(0) as u8);
         let type_str = v["type"].as_str().unwrap_or("");
         let size_type = match type_str {
             "minecraft:two_layers_feature_size" => {
@@ -2137,10 +2126,7 @@ fn value_to_inline_placed_feature(v: &Value) -> Result<PlacedFeature> {
             .iter()
             .map(value_to_placement_modifier_cf)
             .collect::<Result<_>>()?;
-        PlacedFeature {
-            feature,
-            placement,
-        }
+        PlacedFeature { feature, placement }
     })
 }
 
@@ -2308,10 +2294,7 @@ fn value_to_placed_feature(v: &Value) -> Result<PlacedFeature> {
             .iter()
             .map(value_to_placement_modifier)
             .collect::<Result<_>>()?;
-        PlacedFeature {
-            feature,
-            placement,
-        }
+        PlacedFeature { feature, placement }
     })
 }
 
@@ -2341,9 +2324,7 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
                         .as_str()
                         .ok_or_else(|| missing("heightmap"))?,
                 )?;
-                PlacementModifier::Heightmap(HeightmapPlacementModifier {
-                    heightmap,
-                })
+                PlacementModifier::Heightmap(HeightmapPlacementModifier { heightmap })
             }
             "minecraft:height_range" => {
                 let height = value_to_height_provider(&v["height"])?;
@@ -2355,9 +2336,7 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
             }
             "minecraft:count_on_every_layer" => {
                 let count = value_to_int_provider(&v["count"])?;
-                PlacementModifier::CountOnEveryLayer(CountOnEveryLayerPlacementModifier {
-                    count,
-                })
+                PlacementModifier::CountOnEveryLayer(CountOnEveryLayerPlacementModifier { count })
             }
             "minecraft:rarity_filter" => {
                 let chance = v["chance"].as_u64().unwrap_or(1) as u32;
@@ -2400,9 +2379,7 @@ fn value_to_placement_modifier(v: &Value) -> Result<PlacementModifier> {
             }
             "minecraft:block_predicate_filter" => {
                 let predicate = value_to_block_predicate(&v["predicate"])?;
-                PlacementModifier::BlockPredicateFilter(BlockFilterPlacementModifier {
-                    predicate,
-                })
+                PlacementModifier::BlockPredicateFilter(BlockFilterPlacementModifier { predicate })
             }
             "minecraft:surface_relative_threshold_filter" => {
                 let heightmap =
@@ -2540,10 +2517,7 @@ fn value_to_block_predicate(v: &Value) -> Result<BlockPredicate> {
             "minecraft:matching_blocks" => {
                 let offset = value_to_offset_predicate(&v["offset"])?;
                 let blocks = value_to_matching_blocks_wrapper(&v["blocks"])?;
-                BlockPredicate::MatchingBlocks(MatchingBlocksBlockPredicate {
-                    offset,
-                    blocks,
-                })
+                BlockPredicate::MatchingBlocks(MatchingBlocksBlockPredicate { offset, blocks })
             }
             "minecraft:matching_block_tag" => {
                 let offset = value_to_offset_predicate(&v["offset"])?;
@@ -2596,10 +2570,7 @@ fn value_to_block_predicate(v: &Value) -> Result<BlockPredicate> {
             "minecraft:would_survive" => {
                 let offset = value_to_offset_predicate(&v["offset"])?;
                 let state = value_to_block_state_codec(&v["state"])?;
-                BlockPredicate::WouldSurvive(WouldSurviveBlockPredicate {
-                    offset,
-                    state,
-                })
+                BlockPredicate::WouldSurvive(WouldSurviveBlockPredicate { offset, state })
             }
             "minecraft:inside_world_bounds" => {
                 let offset_v = &v["offset"];
@@ -2611,21 +2582,15 @@ fn value_to_block_predicate(v: &Value) -> Result<BlockPredicate> {
                 } else {
                     Vector3::new(0, 0, 0)
                 };
-                BlockPredicate::InsideWorldBounds(InsideWorldBoundsBlockPredicate {
-                    offset,
-                })
+                BlockPredicate::InsideWorldBounds(InsideWorldBoundsBlockPredicate { offset })
             }
             "minecraft:any_of" => {
                 let predicates: Vec<_> = list(&v["predicates"], value_to_block_predicate)?;
-                BlockPredicate::AnyOf(AnyOfBlockPredicate {
-                    predicates,
-                })
+                BlockPredicate::AnyOf(AnyOfBlockPredicate { predicates })
             }
             "minecraft:all_of" => {
                 let predicates: Vec<_> = list(&v["predicates"], value_to_block_predicate)?;
-                BlockPredicate::AllOf(AllOfBlockPredicate {
-                    predicates,
-                })
+                BlockPredicate::AllOf(AllOfBlockPredicate { predicates })
             }
             "minecraft:not" => {
                 let inner = value_to_block_predicate(&v["predicate"])?;
@@ -2812,10 +2777,7 @@ pub(super) fn value_to_int_provider(v: &Value) -> Result<IntProvider> {
                             Ok({
                                 let data = value_to_int_provider(&e["data"])?;
                                 let weight = e["weight"].as_i64().unwrap_or(1) as i32;
-                                WeightedEntry {
-                                    data,
-                                    weight,
-                                }
+                                WeightedEntry { data, weight }
                             })
                         })?;
                         IntProvider::Object(NormalIntProvider::WeightedList(
@@ -2914,7 +2876,10 @@ fn value_to_block_direction(s: &str) -> Result<BlockDirection> {
     })
 }
 
-#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every value_to_* reader returns Result so callers use `?` the same way"
+)]
 fn value_to_offset_predicate(v: &Value) -> Result<OffsetBlocksBlockPredicate> {
     Ok({
         if v.is_null() || v.is_object() && v.as_object().is_none_or(serde_json::Map::is_empty) {
@@ -2932,7 +2897,10 @@ fn value_to_offset_predicate(v: &Value) -> Result<OffsetBlocksBlockPredicate> {
     })
 }
 
-#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every value_to_* reader returns Result so callers use `?` the same way"
+)]
 fn value_to_matching_blocks_wrapper(v: &Value) -> Result<MatchingBlocksWrapper> {
     Ok(match v {
         Value::String(s) => MatchingBlocksWrapper::Single(s.clone()),
@@ -2988,7 +2956,10 @@ fn value_to_block_state(v: &Value) -> Result<&'static BlockState> {
     })
 }
 
-#[expect(clippy::unnecessary_wraps, reason = "every value_to_* reader returns Result so callers use `?` the same way")]
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "every value_to_* reader returns Result so callers use `?` the same way"
+)]
 fn value_to_option_i32(v: &Value) -> Result<Option<i32>> {
     Ok({
         if v.is_null() {

@@ -362,7 +362,11 @@ fn compile_biome(
         else {
             continue;
         };
-        if let Some(attribute) = EnvironmentAttribute::from_name(name) { boolean_attributes.push((attribute, flag)) } else { tracing::warn!("Biome {registry_id}: unknown environment attribute {name}") }
+        if let Some(attribute) = EnvironmentAttribute::from_name(name) {
+            boolean_attributes.push((attribute, flag));
+        } else {
+            tracing::warn!("Biome {registry_id}: unknown environment attribute {name}");
+        }
     }
 
     let carvers = string_list(&v["carvers"])

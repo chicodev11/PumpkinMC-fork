@@ -348,6 +348,14 @@ impl Identifier {
     }
 }
 
+impl std::str::FromStr for Identifier {
+    type Err = IdentifierError;
+
+    fn from_str(value: &str) -> IdentifierCreationResult {
+        Self::parse(value)
+    }
+}
+
 impl TryFrom<&str> for Identifier {
     type Error = IdentifierError;
 

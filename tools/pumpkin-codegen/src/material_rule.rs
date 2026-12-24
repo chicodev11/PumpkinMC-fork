@@ -6,9 +6,9 @@ use std::{collections::BTreeMap, fs};
 
 /// Java `String.hashCode`.
 fn java_string_hash(string: &str) -> i32 {
-    string
-        .encode_utf16()
-        .fold(0i32, |hash, c| hash.wrapping_mul(31).wrapping_add(i32::from(c)))
+    string.encode_utf16().fold(0i32, |hash, c| {
+        hash.wrapping_mul(31).wrapping_add(i32::from(c))
+    })
 }
 
 /// Deserialized block reference used in material rules.
@@ -62,7 +62,9 @@ impl ToTokens for YOffsetStruct {
             Self::BelowTop { below_top } => {
                 tokens.extend(quote!(YOffset::BelowTop(pumpkin_util::y_offset::BelowTop { below_top: #below_top })));
             }
-            Self::RelativeToSeaLevel { relative_to_sea_level } => {
+            Self::RelativeToSeaLevel {
+                relative_to_sea_level,
+            } => {
                 tokens.extend(quote!(YOffset::RelativeToSeaLevel(pumpkin_util::y_offset::RelativeToSeaLevel { relative_to_sea_level: #relative_to_sea_level })));
             }
         }

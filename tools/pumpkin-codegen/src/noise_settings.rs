@@ -429,7 +429,8 @@ fn uses_ore_veins(value: &serde_json::Value) -> bool {
     match value {
         serde_json::Value::String(id) => {
             let path = id.strip_prefix("minecraft:").unwrap_or(id);
-            let file = format!("../../assets/datapack/data/minecraft/worldgen/material_rule/{path}.json");
+            let file =
+                format!("../../assets/datapack/data/minecraft/worldgen/material_rule/{path}.json");
             fs::read_to_string(file)
                 .ok()
                 .and_then(|content| serde_json::from_str(&content).ok())
