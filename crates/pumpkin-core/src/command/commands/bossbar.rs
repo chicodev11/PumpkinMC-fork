@@ -1,10 +1,9 @@
-use uuid::Uuid;
+use std::sync::Arc;
 
 use pumpkin_data::translation;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
-use pumpkin_util::text::hover::HoverEvent;
 
 use crate::command::CommandSource;
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
@@ -15,6 +14,7 @@ use crate::command::argument_types::core::bool::BoolArgumentType;
 use crate::command::argument_types::core::integer::IntegerArgumentType;
 use crate::command::argument_types::entity::EntityArgumentType;
 use crate::command::argument_types::identifier::IdentifierArgumentType;
+use crate::command::commands::scoreboard::format_list;
 use crate::command::context::command_context::CommandContext;
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
@@ -22,8 +22,11 @@ use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
 use crate::command::string_reader::StringReader;
 use crate::command::suggestion::suggestions::{Suggestions, SuggestionsBuilder};
+use crate::entity::EntityBase;
+use crate::entity::player::Player;
+use crate::server::Server;
 use crate::world::bossbar::{Bossbar, BossbarColor, BossbarDivisions};
-use crate::world::custom_bossbar::BossbarUpdateError;
+use crate::world::custom_bossbar::{BossbarUpdateError, CustomBossbar};
 
 const DESCRIPTION: &str = "Creates and modifies boss bars";
 const PERMISSION: &str = "minecraft:command.bossbar";
@@ -83,37 +86,24 @@ const STYLES: [&str; 5] = [
     "progress",
 ];
 
-/// `BossEvent.BossBarColor` by its name.
-fn parse_color(name: &str) -> Option<BossbarColor> {
-    Some(match name {
-        "blue" => BossbarColor::Blue,
-        "green" => BossbarColor::Green,
-        "pink" => BossbarColor::Pink,
-        "purple" => BossbarColor::Purple,
-        "red" => BossbarColor::Red,
-        "white" => BossbarColor::White,
-        "yellow" => BossbarColor::Yellow,
-        _ => return None,
-    })
+/// The bar's name as it is now, for messages.
+fn shown_name(server: &Server, id: &str) -> TextComponent {
+    server
+        .bossbars
+        .lock()
+        .unwrap()
+        .get_bossbar(id)
+        .map_or_else(TextComponent::empty, |bar| bar.display_name())
 }
 
-/// `BossEvent.BossBarOverlay` by its name.
-fn parse_style(name: &str) -> Option<BossbarDivisions> {
-    Some(match name {
-        "notched_10" => BossbarDivisions::Notches10,
-        "notched_12" => BossbarDivisions::Notches12,
-        "notched_20" => BossbarDivisions::Notches20,
-        "notched_6" => BossbarDivisions::Notches6,
-        "progress" => BossbarDivisions::NoDivision,
-        _ => return None,
-    })
-}
-
-fn bossbar_prefix(title: TextComponent, namespace: String) -> TextComponent {
-    TextComponent::text("[")
-        .add_child(title)
-        .add_child(TextComponent::text("]"))
-        .hover_event(HoverEvent::show_text(TextComponent::text(namespace)))
+/// Vanilla `ComponentUtils.formatList(players, Player::getDisplayName)`.
+fn player_list(players: &[Arc<Player>]) -> TextComponent {
+    format_list(
+        players
+            .iter()
+            .map(|player| player.get_display_name())
+            .collect(),
+    )
 }
 
 fn handle_bossbar_error(error: BossbarUpdateError) -> CommandSyntaxError {
@@ -174,7 +164,7 @@ impl CommandExecutor for AddExecutor {
             TextComponent::translate_cross(
                 translation::java::COMMANDS_BOSSBAR_CREATE_SUCCESS,
                 translation::bedrock::COMMANDS_BOSSBAR_ADD_SUCCESS,
-                [bossbar_prefix(bossbar.title, namespace)],
+                [shown_name(server, &namespace)],
             ),
             true,
         );
@@ -203,7 +193,7 @@ impl CommandExecutor for GetExecutor {
                         translation::java::COMMANDS_BOSSBAR_GET_MAX,
                         translation::bedrock::COMMANDS_BOSSBAR_GET_MAX,
                         [
-                            bossbar_prefix(bossbar.bossbar_data.title.clone(), namespace),
+                            bossbar.display_name(),
                             TextComponent::text(bossbar.max.to_string()),
                         ],
                     ),
@@ -212,11 +202,10 @@ impl CommandExecutor for GetExecutor {
                 Ok(bossbar.max)
             }
             CommandValueGet::Players => {
-                let online_players: Vec<String> = server
+                let online_players: Vec<Arc<Player>> = server
                     .get_all_players()
-                    .iter()
+                    .into_iter()
                     .filter(|player| bossbar.players.contains(&player.gameprofile.id))
-                    .map(|player| player.gameprofile.name.clone())
                     .collect();
                 let count = online_players.len() as i32;
 
@@ -225,7 +214,7 @@ impl CommandExecutor for GetExecutor {
                         TextComponent::translate_cross(
                             translation::java::COMMANDS_BOSSBAR_GET_PLAYERS_NONE,
                             translation::bedrock::COMMANDS_BOSSBAR_GET_PLAYERS_NONE,
-                            [bossbar_prefix(bossbar.bossbar_data.title, namespace)],
+                            [bossbar.display_name()],
                         ),
                         true,
                     );
@@ -239,9 +228,9 @@ impl CommandExecutor for GetExecutor {
                                 translation::bedrock::COMMANDS_BOSSBAR_GET_PLAYERS
                             },
                             [
-                                bossbar_prefix(bossbar.bossbar_data.title, namespace),
+                                bossbar.display_name(),
                                 TextComponent::text(count.to_string()),
-                                TextComponent::text(online_players.join(", ")),
+                                player_list(&online_players),
                             ],
                         ),
                         true,
@@ -255,7 +244,7 @@ impl CommandExecutor for GetExecutor {
                         translation::java::COMMANDS_BOSSBAR_GET_VALUE,
                         translation::bedrock::COMMANDS_BOSSBAR_GET_VALUE,
                         [
-                            bossbar_prefix(bossbar.bossbar_data.title.clone(), namespace),
+                            bossbar.display_name(),
                             TextComponent::text(bossbar.value.to_string()),
                         ],
                     ),
@@ -276,14 +265,7 @@ impl CommandExecutor for GetExecutor {
                     )
                 };
                 context.source.send_feedback(
-                    TextComponent::translate_cross(
-                        java_key,
-                        bedrock_key,
-                        [bossbar_prefix(
-                            bossbar.bossbar_data.title.clone(),
-                            namespace,
-                        )],
-                    ),
+                    TextComponent::translate_cross(java_key, bedrock_key, [bossbar.display_name()]),
                     true,
                 );
                 Ok(bossbar.visible as i32)
@@ -311,21 +293,7 @@ impl CommandExecutor for ListExecutor {
             return Ok(0);
         }
 
-        let mut bossbars_text = TextComponent::empty();
-        for (i, bossbar) in bossbars.iter().enumerate() {
-            if i == 0 {
-                bossbars_text = bossbars_text.add_child(bossbar_prefix(
-                    bossbar.bossbar_data.title.clone(),
-                    bossbar.namespace.clone(),
-                ));
-            } else {
-                bossbars_text =
-                    bossbars_text.add_child(TextComponent::text(", ").add_child(bossbar_prefix(
-                        bossbar.bossbar_data.title.clone(),
-                        bossbar.namespace.clone(),
-                    )));
-            }
-        }
+        let bossbars_text = format_list(bossbars.iter().map(CustomBossbar::display_name).collect());
 
         context.source.send_feedback(
             TextComponent::translate_cross(
@@ -360,10 +328,7 @@ impl CommandExecutor for RemoveExecutor {
             TextComponent::translate_cross(
                 translation::java::COMMANDS_BOSSBAR_REMOVE_SUCCESS,
                 translation::bedrock::COMMANDS_BOSSBAR_REMOVE,
-                [bossbar_prefix(
-                    bossbar.bossbar_data.title,
-                    namespace.clone(),
-                )],
+                [bossbar.display_name()],
             ),
             true,
         );
@@ -388,11 +353,11 @@ impl CommandExecutor for SetExecutor {
         let namespace = BossbarIdArgumentType::get(context, "id")?;
         let server = context.source.server();
 
-        let Some(bossbar) = server.bossbars.lock().unwrap().get_bossbar(&namespace) else {
+        if !server.bossbars.lock().unwrap().has_bossbar(&namespace) {
             return Err(handle_bossbar_error(
                 BossbarUpdateError::InvalidResourceLocation(namespace),
             ));
-        };
+        }
 
         match self.0 {
             CommandValueSet::Color(color) => {
@@ -407,7 +372,7 @@ impl CommandExecutor for SetExecutor {
                     TextComponent::translate_cross(
                         translation::java::COMMANDS_BOSSBAR_SET_COLOR_SUCCESS,
                         translation::java::COMMANDS_BOSSBAR_SET_COLOR_SUCCESS,
-                        [bossbar_prefix(bossbar.bossbar_data.title, namespace)],
+                        [shown_name(server, &namespace)],
                     ),
                     true,
                 );
@@ -429,7 +394,7 @@ impl CommandExecutor for SetExecutor {
                         translation::java::COMMANDS_BOSSBAR_SET_MAX_SUCCESS,
                         translation::java::COMMANDS_BOSSBAR_SET_MAX_SUCCESS,
                         [
-                            bossbar_prefix(bossbar.bossbar_data.title, namespace),
+                            shown_name(server, &namespace),
                             TextComponent::text(max_value.to_string()),
                         ],
                     ),
@@ -453,7 +418,7 @@ impl CommandExecutor for SetExecutor {
                     TextComponent::translate_cross(
                         translation::java::COMMANDS_BOSSBAR_SET_NAME_SUCCESS,
                         translation::java::COMMANDS_BOSSBAR_SET_NAME_SUCCESS,
-                        [bossbar_prefix(name, namespace)],
+                        [shown_name(server, &namespace)],
                     ),
                     true,
                 );
@@ -461,58 +426,42 @@ impl CommandExecutor for SetExecutor {
                 Ok(0)
             }
             CommandValueSet::Players(has_players) => {
-                if !has_players {
-                    server
-                        .bossbars
-                        .lock()
-                        .unwrap()
-                        .set_players(server, namespace.clone(), vec![])
-                        .map_err(handle_bossbar_error)?;
-
-                    context.source.send_feedback(
-                        TextComponent::translate_cross(
-                            translation::java::COMMANDS_BOSSBAR_SET_PLAYERS_SUCCESS_NONE,
-                            translation::java::COMMANDS_BOSSBAR_SET_PLAYERS_SUCCESS_NONE,
-                            [bossbar_prefix(bossbar.bossbar_data.title, namespace)],
-                        ),
-                        true,
-                    );
-
-                    return Ok(0);
-                }
-
-                let targets = EntityArgumentType::get_players(context, "targets")?;
-                let players: Vec<Uuid> =
-                    targets.iter().map(|player| player.gameprofile.id).collect();
-                let count = players.len();
-
+                let targets = if has_players {
+                    EntityArgumentType::get_optional_players(context, "targets")?
+                } else {
+                    Vec::new()
+                };
                 server
                     .bossbars
                     .lock()
                     .unwrap()
-                    .set_players(server, namespace.clone(), players)
+                    .set_players(
+                        server,
+                        namespace.clone(),
+                        targets.iter().map(|player| player.gameprofile.id).collect(),
+                    )
                     .map_err(handle_bossbar_error)?;
 
-                let player_names = targets
-                    .iter()
-                    .map(|p| p.gameprofile.name.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ");
-
-                context.source.send_feedback(
+                let message = if targets.is_empty() {
+                    TextComponent::translate_cross(
+                        translation::java::COMMANDS_BOSSBAR_SET_PLAYERS_SUCCESS_NONE,
+                        translation::java::COMMANDS_BOSSBAR_SET_PLAYERS_SUCCESS_NONE,
+                        [shown_name(server, &namespace)],
+                    )
+                } else {
                     TextComponent::translate_cross(
                         translation::java::COMMANDS_BOSSBAR_SET_PLAYERS_SUCCESS_SOME,
                         translation::java::COMMANDS_BOSSBAR_SET_PLAYERS_SUCCESS_SOME,
                         [
-                            bossbar_prefix(bossbar.bossbar_data.title, namespace),
-                            TextComponent::text(count.to_string()),
-                            TextComponent::text(player_names),
+                            shown_name(server, &namespace),
+                            TextComponent::text(targets.len().to_string()),
+                            player_list(&targets),
                         ],
-                    ),
-                    true,
-                );
+                    )
+                };
+                context.source.send_feedback(message, true);
 
-                Ok(count as i32)
+                Ok(targets.len() as i32)
             }
             CommandValueSet::Style(style) => {
                 server
@@ -526,7 +475,7 @@ impl CommandExecutor for SetExecutor {
                     TextComponent::translate_cross(
                         translation::java::COMMANDS_BOSSBAR_SET_STYLE_SUCCESS,
                         translation::java::COMMANDS_BOSSBAR_SET_STYLE_SUCCESS,
-                        [bossbar_prefix(bossbar.bossbar_data.title, namespace)],
+                        [shown_name(server, &namespace)],
                     ),
                     true,
                 );
@@ -547,7 +496,7 @@ impl CommandExecutor for SetExecutor {
                         translation::java::COMMANDS_BOSSBAR_SET_VALUE_SUCCESS,
                         translation::java::COMMANDS_BOSSBAR_SET_VALUE_SUCCESS,
                         [
-                            bossbar_prefix(bossbar.bossbar_data.title, namespace),
+                            shown_name(server, &namespace),
                             TextComponent::text(value.to_string()),
                         ],
                     ),
@@ -573,11 +522,7 @@ impl CommandExecutor for SetExecutor {
                 };
 
                 context.source.send_feedback(
-                    TextComponent::translate_cross(
-                        state,
-                        state,
-                        [bossbar_prefix(bossbar.bossbar_data.title, namespace)],
-                    ),
+                    TextComponent::translate_cross(state, state, [shown_name(server, &namespace)]),
                     true,
                 );
 
@@ -614,7 +559,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
         argument("id", BossbarIdArgumentType)
             // Vanilla lists each colour and style as a literal.
             .then(COLORS.iter().fold(literal("color"), |node, &name| {
-                let color = parse_color(name).expect("listed colour");
+                let color = BossbarColor::from_name(name).expect("listed colour");
                 node.then(literal(name).executes(SetExecutor(CommandValueSet::Color(color))))
             }))
             .then(
@@ -638,7 +583,7 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                     ),
             )
             .then(STYLES.iter().fold(literal("style"), |node, &name| {
-                let style = parse_style(name).expect("listed style");
+                let style = BossbarDivisions::from_name(name).expect("listed style");
                 node.then(literal(name).executes(SetExecutor(CommandValueSet::Style(style))))
             }))
             .then(

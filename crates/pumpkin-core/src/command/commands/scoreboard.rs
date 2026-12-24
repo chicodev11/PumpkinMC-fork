@@ -794,7 +794,7 @@ impl CommandExecutor for ObjectivesListExecutor {
 }
 
 /// Vanilla `ComponentUtils.formatList(elements, ", ")`.
-fn format_list(elements: Vec<TextComponent>) -> TextComponent {
+pub fn format_list(elements: Vec<TextComponent>) -> TextComponent {
     let mut result = TextComponent::empty();
     for (index, element) in elements.into_iter().enumerate() {
         if index > 0 {

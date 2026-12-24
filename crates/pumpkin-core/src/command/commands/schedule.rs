@@ -1,5 +1,3 @@
-use std::sync::atomic::Ordering;
-
 use pumpkin_data::translation;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
@@ -10,6 +8,7 @@ use crate::command::argument_types::client_parsed::IdStringArgumentType;
 use crate::command::argument_types::core::string::StringArgumentType;
 use crate::command::argument_types::function::FunctionArgumentType;
 use crate::command::argument_types::time::TimeArgumentType;
+use crate::command::commands::function::{FunctionSuggestionProvider, get_functions};
 use crate::command::context::command_context::CommandContext;
 use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
@@ -31,28 +30,10 @@ pub const ERROR_CANT_REMOVE: CommandErrorType<1> = CommandErrorType::new(
     translation::java::COMMANDS_SCHEDULE_CLEARED_FAILURE,
 );
 
-#[expect(dead_code)]
 pub const ERROR_MACRO: CommandErrorType<0> = CommandErrorType::new(
     translation::java::COMMANDS_SCHEDULE_MACRO,
     translation::java::COMMANDS_SCHEDULE_MACRO,
 );
-
-struct FunctionSuggestionProvider;
-
-impl SuggestionProvider for FunctionSuggestionProvider {
-    fn suggest(
-        &self,
-        context: &CommandContext,
-        mut builder: SuggestionsBuilder,
-    ) -> SuggestionProviderResult {
-        let server = context.server();
-        let function_names = server.datapack_manager.get_function_names();
-        for name in function_names {
-            builder = builder.suggest(name);
-        }
-        builder.build()
-    }
-}
 
 struct ScheduleSuggestionProvider;
 
@@ -70,56 +51,51 @@ impl SuggestionProvider for ScheduleSuggestionProvider {
     }
 }
 
+/// Vanilla `ScheduleCommand.schedule`.
 fn execute_schedule(context: &CommandContext, replace: bool) -> Result<i32, CommandSyntaxError> {
-    let function_name = StringArgumentType::get(context, "function")?.to_string();
+    let function_name = FunctionArgumentType::get(context, "function")?.to_string();
+    let functions = get_functions(context, "function")?;
     let time = TimeArgumentType::get(context, "time")?;
 
     if time == 0 {
         return Err(ERROR_SAME_TICK.create_without_context());
     }
 
-    let server = context.server();
-    let current_tick = server.tick_count.load(Ordering::Relaxed) as u64;
-    let tick_time = current_tick + (time as u64);
-    let is_tag = function_name.starts_with('#');
-
-    server.scheduled_functions.schedule(
-        function_name.clone(),
-        tick_time,
-        function_name.clone(),
-        is_tag,
-        replace,
-    );
-
-    if is_tag {
-        context.source.send_feedback(
-            TextComponent::translate_cross(
-                translation::java::COMMANDS_SCHEDULE_CREATED_TAG,
-                translation::java::COMMANDS_SCHEDULE_CREATED_TAG,
-                [
-                    TextComponent::text(function_name),
-                    TextComponent::text(time.to_string()),
-                    TextComponent::text(tick_time.to_string()),
-                ],
-            ),
-            true,
-        );
-    } else {
-        context.source.send_feedback(
-            TextComponent::translate_cross(
-                translation::java::COMMANDS_SCHEDULE_CREATED_FUNCTION,
-                translation::java::COMMANDS_SCHEDULE_CREATED_FUNCTION,
-                [
-                    TextComponent::text(function_name),
-                    TextComponent::text(time.to_string()),
-                    TextComponent::text(tick_time.to_string()),
-                ],
-            ),
-            true,
-        );
+    let tick_time = context.source.world().get_world_age() + i64::from(time);
+    let tag = function_name.strip_prefix('#');
+    // A `$` line makes a macro function; tags are not checked.
+    if tag.is_none()
+        && functions
+            .iter()
+            .any(|function| function.lines.iter().any(|line| line.starts_with('$')))
+    {
+        return Err(ERROR_MACRO.create_without_context());
     }
 
-    Ok((tick_time % (i32::MAX as u64)) as i32)
+    let queue = &context.server().scheduled_functions;
+    if replace {
+        queue.remove(&function_name);
+    }
+    queue.schedule(function_name.clone(), tick_time, function_name.clone());
+
+    let key = if tag.is_some() {
+        translation::java::COMMANDS_SCHEDULE_CREATED_TAG
+    } else {
+        translation::java::COMMANDS_SCHEDULE_CREATED_FUNCTION
+    };
+    context.source.send_feedback(
+        TextComponent::translate_cross(
+            key,
+            key,
+            [
+                TextComponent::text(tag.unwrap_or(&function_name).to_string()),
+                TextComponent::text(time.to_string()),
+                TextComponent::text(tick_time.to_string()),
+            ],
+        ),
+        true,
+    );
+    Ok(tick_time.rem_euclid(i64::from(i32::MAX)) as i32)
 }
 
 struct ScheduleExecutor {

@@ -399,12 +399,25 @@ impl Server {
             bedrock_oidc_keys: Arc::new(OnceCell::new()),
             listing,
             branding: CachedBranding::new(),
-            bossbars: std::sync::Mutex::new(CustomBossbars::new()),
+            bossbars: std::sync::Mutex::new(
+                pumpkin_world::world_info::data_files::read_saved_data(
+                    &world_path,
+                    "custom_boss_events",
+                )
+                .map_or_else(CustomBossbars::new, |(data, _)| {
+                    CustomBossbars::from_nbt(&data)
+                }),
+            ),
             map_manager: MapManager::new(&world_path, level_info.load().map_id),
             defaultgamemode,
             player_data_storage,
             command_storage: std::sync::Mutex::new(std::collections::HashMap::new()),
-            stopwatches: std::sync::Mutex::new(crate::world::stopwatches::Stopwatches::new()),
+            stopwatches: std::sync::Mutex::new(
+                pumpkin_world::world_info::data_files::read_saved_data(&world_path, "stopwatches")
+                    .map_or_else(crate::world::stopwatches::Stopwatches::new, |(data, _)| {
+                        crate::world::stopwatches::Stopwatches::from_nbt(&data)
+                    }),
+            ),
             random_sequences: std::sync::Mutex::new(
                 pumpkin_world::world_info::data_files::read_random_sequences(&world_path)
                     .map_or_else(
@@ -426,7 +439,23 @@ impl Server {
             runtime: tokio::runtime::Handle::current(),
             simulation_pool,
             compute_pool,
-            scheduled_functions: Arc::new(crate::server::scheduler::ScheduledFunctionQueue::new()),
+            scheduled_functions: Arc::new(
+                pumpkin_world::world_info::data_files::read_saved_data(
+                    &world_path,
+                    "scheduled_events",
+                )
+                // Paper keeps them with the overworld.
+                .or_else(|| {
+                    pumpkin_world::world_info::data_files::read_saved_data(
+                        &world_path.join("dimensions/minecraft/overworld"),
+                        "scheduled_events",
+                    )
+                })
+                .map_or_else(
+                    crate::server::scheduler::ScheduledFunctionQueue::new,
+                    |(data, _)| crate::server::scheduler::ScheduledFunctionQueue::from_nbt(&data),
+                ),
+            ),
             server_guid: rand::random(),
             player_idle_timeout: AtomicI32::new(0),
             mojang_public_keys: ArcSwap::from_pointee(Vec::new()),
@@ -990,7 +1019,40 @@ impl Server {
         let world_path = self.basic_config.get_world_path();
         self.world_info_writer
             .write_world_info(&level_data, &world_path)?;
+        self.save_server_data(&world_path, level_data.data_version)?;
         self.save_random_sequences(&world_path, level_data.data_version)
+    }
+
+    /// Vanilla saves `CustomBossEvents`, `Stopwatches` and `TimerQueue` with the other server
+    /// saved data.
+    fn save_server_data(
+        &self,
+        world_path: &std::path::Path,
+        data_version: i32,
+    ) -> Result<(), WorldInfoError> {
+        let bossbars = self
+            .bossbars
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_nbt();
+        let stopwatches = self
+            .stopwatches
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_nbt();
+        for (name, data) in [
+            ("custom_boss_events", bossbars),
+            ("stopwatches", stopwatches),
+            ("scheduled_events", self.scheduled_functions.to_nbt()),
+        ] {
+            pumpkin_world::world_info::data_files::write_saved_data(
+                world_path,
+                name,
+                data,
+                data_version,
+            )?;
+        }
+        Ok(())
     }
 
     /// Vanilla saves `RandomSequences` with the other server saved data.
@@ -1358,6 +1420,11 @@ impl Server {
             .write_world_info(&level_data, &self.basic_config.get_world_path())
         {
             error!("Failed to save level.dat: {err}");
+        }
+        if let Err(err) =
+            self.save_server_data(&self.basic_config.get_world_path(), level_data.data_version)
+        {
+            error!("Failed to save the server data: {err}");
         }
         if let Err(err) =
             self.save_random_sequences(&self.basic_config.get_world_path(), level_data.data_version)
@@ -1900,15 +1967,19 @@ impl Server {
             .execute_function(self, &source, "#minecraft:tick");
 
         self.plugin_manager.tick_loaders(self);
-        self.scheduled_functions.tick(
-            self,
-            self.tick_count.load(std::sync::atomic::Ordering::Relaxed) as u64,
-        );
 
         self.sync_game_time();
 
         let worlds = self.worlds.load();
         self.tick_clocks(&worlds);
+        // Vanilla `ServerLevel.tickTime` of the overworld, right after the time moved on.
+        if let Some(overworld) = worlds
+            .iter()
+            .find(|world| world.dimension.minecraft_name == Dimension::OVERWORLD.minecraft_name)
+        {
+            self.scheduled_functions
+                .tick(self, overworld.get_world_age());
+        }
         worlds.par_iter().enumerate().for_each(|(index, world)| {
             safety::mark_world_ticking(index, true);
             world.tick(self);

@@ -850,7 +850,7 @@ pub fn write_custom_boss_events_stub(
 
 /// Creates an empty root scheduled-events file only when neither supported layout has one.
 ///
-/// Preserves imported events without loading or executing them. A path inspection error
+/// The server writes the real events after this. A path inspection error
 /// also prevents stub creation so potentially existing events are not shadowed.
 ///
 /// # Errors
@@ -859,7 +859,7 @@ pub fn write_scheduled_events_stub(
     level_folder: &Path,
     data_version: i32,
 ) -> Result<(), WorldInfoError> {
-    // Until events can be loaded, do not shadow imported events with an empty root file.
+    // Do not shadow imported events with an empty root file.
     if find_overworld_data_file(level_folder, "scheduled_events.dat").is_some() {
         return Ok(());
     }

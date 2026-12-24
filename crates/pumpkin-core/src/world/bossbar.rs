@@ -10,10 +10,10 @@ use pumpkin_protocol::bedrock::client::boss_event::{
 };
 use pumpkin_protocol::codec::var_long::VarLong;
 use pumpkin_protocol::java::client::play::{BosseventAction, CBossEvent};
-use pumpkin_util::text::TextComponent;
+use pumpkin_util::text::{TextComponent, color::NamedColor};
 use uuid::Uuid;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BossbarColor {
     Pink,
     Blue,
@@ -25,6 +25,48 @@ pub enum BossbarColor {
 }
 
 impl BossbarColor {
+    pub const VALUES: [Self; 7] = [
+        Self::Pink,
+        Self::Blue,
+        Self::Red,
+        Self::Green,
+        Self::Yellow,
+        Self::Purple,
+        Self::White,
+    ];
+
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Pink => "pink",
+            Self::Blue => "blue",
+            Self::Red => "red",
+            Self::Green => "green",
+            Self::Yellow => "yellow",
+            Self::Purple => "purple",
+            Self::White => "white",
+        }
+    }
+
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::VALUES.into_iter().find(|color| color.name() == name)
+    }
+
+    /// Vanilla `BossBarColor.getFormatting`: the text colour of the bar's name in messages.
+    #[must_use]
+    pub const fn formatting(self) -> NamedColor {
+        match self {
+            Self::Pink => NamedColor::Red,
+            Self::Blue => NamedColor::Blue,
+            Self::Red => NamedColor::DarkRed,
+            Self::Green => NamedColor::Green,
+            Self::Yellow => NamedColor::Yellow,
+            Self::Purple => NamedColor::DarkBlue,
+            Self::White => NamedColor::White,
+        }
+    }
+
     #[must_use]
     pub const fn to_bedrock(self) -> u8 {
         match self {
@@ -39,7 +81,7 @@ impl BossbarColor {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BossbarDivisions {
     NoDivision,
     Notches6,
@@ -49,6 +91,30 @@ pub enum BossbarDivisions {
 }
 
 impl BossbarDivisions {
+    pub const VALUES: [Self; 5] = [
+        Self::NoDivision,
+        Self::Notches6,
+        Self::Notches10,
+        Self::Notches12,
+        Self::Notches20,
+    ];
+
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::NoDivision => "progress",
+            Self::Notches6 => "notched_6",
+            Self::Notches10 => "notched_10",
+            Self::Notches12 => "notched_12",
+            Self::Notches20 => "notched_20",
+        }
+    }
+
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::VALUES.into_iter().find(|style| style.name() == name)
+    }
+
     #[must_use]
     pub const fn to_bedrock(self) -> u8 {
         match self {
