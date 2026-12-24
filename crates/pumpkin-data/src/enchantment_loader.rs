@@ -855,6 +855,8 @@ impl<P: Fn(&str) -> Option<Value>> Parser<'_, P> {
             trident_spin_attack_strength: single("trident_spin_attack_strength"),
             crossbow_charge_time: single("crossbow_charge_time"),
             location_changed: self.conditional(get("location_changed"), entity_effect)?,
+            tick: self.conditional(get("tick"), entity_effect)?,
+            damage_immunity: self.conditional(get("damage_immunity"), |_| Ok(()))?,
             prevent_armor_change: get("prevent_armor_change").is_some(),
             prevent_equipment_drop: get("prevent_equipment_drop").is_some(),
             attributes: leak_slice(

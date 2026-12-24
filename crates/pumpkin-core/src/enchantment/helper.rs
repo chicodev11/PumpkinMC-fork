@@ -8,6 +8,7 @@ use crate::entity::projectile::arrow::ArrowEntity;
 use crate::entity::{Entity, EntityBase};
 use crate::world::World;
 use crate::world::loot::LootContextParameters;
+use pumpkin_data::BlockState;
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::data_component_impl::Operation;
 use pumpkin_data::data_component_impl::{EnchantmentsImpl, EquipmentSlot};
@@ -15,7 +16,6 @@ use pumpkin_data::enchantment::{Enchantment, EnchantmentEntityEffect, Enchantmen
 use pumpkin_data::enchantment_loader::EnchantmentCondition;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::tag::{self, Taggable};
 use pumpkin_inventory::Inventory;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -668,6 +668,98 @@ impl EnchantmentHelper {
         protection
     }
 
+    /// The enchantments with `effects` on what `living` has equipped, in the slots they are
+    /// active in. Copies nothing when there are none, as this is asked every tick.
+    fn equipped_with<T: 'static>(
+        living: &LivingEntity,
+        player: Option<&Player>,
+        effects: impl Fn(&'static Enchantment) -> &'static [T],
+    ) -> Vec<(EquipmentSlot, &'static Enchantment, i32)> {
+        let mut found = Vec::new();
+        let mut visit = |slot: &EquipmentSlot, stack: &ItemStack| {
+            Self::run_iteration_on_item(stack, |enchantment, level| {
+                if !effects(enchantment).is_empty()
+                    && enchantment
+                        .slots
+                        .iter()
+                        .any(|group| attribute_modifier_slot_matches(group, slot))
+                {
+                    found.push((slot.clone(), enchantment, level));
+                }
+            });
+        };
+        if let Some(player) = player {
+            visit(&EquipmentSlot::MAIN_HAND, &player.inventory.held_item());
+            for (index, slot) in player.inventory.equipment_slots.iter() {
+                visit(slot, &player.inventory.get_stack(*index));
+            }
+        } else {
+            let equipment = living
+                .entity_equipment
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            for (slot, stack) in &equipment.equipment {
+                visit(slot, stack);
+            }
+        }
+        found
+    }
+
+    /// Vanilla `EnchantmentHelper.isImmuneToDamage`: a `damage_immunity` effect of what the
+    /// victim has equipped holds for the damage (Frost Walker on hot blocks).
+    #[must_use]
+    pub fn is_immune_to_damage(
+        living: &LivingEntity,
+        victim: &dyn EntityBase,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) -> bool {
+        let immunities =
+            Self::equipped_with(living, victim.get_player(), |e| e.effects.damage_immunity);
+        if immunities.is_empty() {
+            return false;
+        }
+        let world = victim.get_entity().world.load();
+        let params = Self::damage_context(&world, victim, damage_type, source, cause);
+        immunities.into_iter().any(|(_, enchantment, level)| {
+            enchantment
+                .effects
+                .damage_immunity
+                .iter()
+                .any(|effect| Self::requirements_match(effect.requirements, &params, level))
+        })
+    }
+
+    /// Vanilla `EnchantmentHelper.tickEffects`: the `tick` effects of everything equipped,
+    /// such as the souls and sounds of Soul Speed.
+    pub fn tick_effects(caller: &dyn EntityBase, living: &LivingEntity) {
+        let ticking = Self::equipped_with(living, caller.get_player(), |e| e.effects.tick);
+        if ticking.is_empty() {
+            return;
+        }
+        let entity = &living.entity;
+        let world = entity.world.load_full();
+        let owner = world.get_player_by_id(entity.entity_id);
+        for (slot, enchantment, level) in ticking {
+            for conditional in enchantment.effects.tick {
+                let params = Self::entity_context(&world, caller);
+                if Self::requirements_match(conditional.requirements, &params, level) {
+                    Self::apply_item_in_use_effect(
+                        &world,
+                        level,
+                        &conditional.effect,
+                        owner.as_ref(),
+                        entity,
+                        living,
+                        &slot,
+                        entity.pos.load(),
+                    );
+                }
+            }
+        }
+    }
+
     /// Applies post-attack enchantment effects for a projectile with `weapon` hitting `victim`.
     pub fn on_projectile_post_attack(
         world: &Arc<World>,
@@ -688,7 +780,8 @@ impl EnchantmentHelper {
         );
     }
 
-    /// Applies `hit_block` enchantment effects for a thrown trident hitting `block_pos`.
+    /// Applies `hit_block` enchantment effects for a projectile hitting `block_pos`, at the
+    /// hit point moved just inside the block (vanilla `BlockPos.clampLocationWithin`).
     pub fn on_trident_hit_block(
         world: &Arc<World>,
         trident: &Entity,
@@ -712,36 +805,8 @@ impl EnchantmentHelper {
                 .z
                 .clamp(bz + CLAMP_EPSILON, bz + 1.0 - CLAMP_EPSILON),
         );
-        let clamped_block_pos = BlockPos::floored_v(compensated_pos);
-
-        Self::run_iteration_on_item(weapon, |enchantment, level| {
-            for conditional_effect in enchantment.effects.hit_block {
-                if *enchantment == Enchantment::CHANNELING {
-                    if world.is_thunderstorm()
-                        && world
-                            .get_block(&clamped_block_pos)
-                            .has_tag(&tag::Block::MINECRAFT_LIGHTNING_RODS)
-                        && world.can_see_sky(&clamped_block_pos)
-                    {
-                        conditional_effect.effect.apply(
-                            world,
-                            level,
-                            owner,
-                            Some(trident),
-                            compensated_pos,
-                        );
-                    }
-                } else {
-                    conditional_effect.effect.apply(
-                        world,
-                        level,
-                        owner,
-                        Some(trident),
-                        compensated_pos,
-                    );
-                }
-            }
-        });
+        let hit_block = world.get_block_state(block_pos);
+        Self::on_hit_block(world, weapon, trident, owner, compensated_pos, hit_block);
     }
 
     /// Vanilla `EnchantmentHelper.modifyFallBasedDamage` (Density), in the damage context.
@@ -1228,22 +1293,35 @@ impl EnchantmentHelper {
         }
     }
 
-    /// Applies hit-block enchantment effects.
+    /// Vanilla `EnchantmentHelper.onHitBlock`: the weapon's `hit_block` effects whose
+    /// requirements hold for `entity` (the projectile, or a player hitting the block by hand)
+    /// at `position`. Channeling, for one, only works for a trident on a lightning rod.
     pub fn on_hit_block(
+        world: &Arc<World>,
         weapon: &ItemStack,
-        projectile_entity: &Entity,
-        position: pumpkin_util::math::vector3::Vector3<f64>,
+        entity: &dyn EntityBase,
+        owner: Option<&Arc<Player>>,
+        position: Vector3<f64>,
+        hit_block: &'static BlockState,
     ) {
-        let world = projectile_entity.world.load_full();
+        let params = LootContextParameters {
+            world: Some(world),
+            this_entity: Some(entity),
+            position: Some(position),
+            block_state: Some(hit_block),
+            ..Default::default()
+        };
         Self::run_iteration_on_item(weapon, |enchantment, level| {
-            for conditional_effect in enchantment.effects.hit_block {
-                conditional_effect.effect.apply(
-                    &world,
-                    level,
-                    None,
-                    Some(projectile_entity),
-                    position,
-                );
+            for conditional in enchantment.effects.hit_block {
+                if Self::requirements_match(conditional.requirements, &params, level) {
+                    conditional.effect.apply(
+                        world,
+                        level,
+                        owner,
+                        Some(entity.get_entity()),
+                        position,
+                    );
+                }
             }
         });
     }

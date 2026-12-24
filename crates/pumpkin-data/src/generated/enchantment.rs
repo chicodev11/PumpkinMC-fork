@@ -436,15 +436,128 @@ static LOOT_PREDICATE_27: std::sync::LazyLock<LootPredicateValue> =
 static LOOT_PREDICATE_28: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
-            [(
-                "items".to_owned(),
-                LootPredicateValue::String("#minecraft:enchantable/armor".to_owned()),
-            )]
+            [
+                (
+                    "minecraft:flags".to_owned(),
+                    LootPredicateValue::Object(
+                        [
+                            ("is_flying".to_owned(), LootPredicateValue::Bool(false)),
+                            ("is_on_ground".to_owned(), LootPredicateValue::Bool(true)),
+                        ]
+                        .into_iter()
+                        .collect(),
+                    ),
+                ),
+                (
+                    "minecraft:movement".to_owned(),
+                    LootPredicateValue::Object(
+                        [(
+                            "horizontal_speed".to_owned(),
+                            LootPredicateValue::Object(
+                                [(
+                                    "min".to_owned(),
+                                    LootPredicateValue::from(0.000009999999747378752f64),
+                                )]
+                                .into_iter()
+                                .collect(),
+                            ),
+                        )]
+                        .into_iter()
+                        .collect(),
+                    ),
+                ),
+                (
+                    "minecraft:movement_affected_by".to_owned(),
+                    LootPredicateValue::Object(
+                        [(
+                            "block".to_owned(),
+                            LootPredicateValue::Object(
+                                [(
+                                    "blocks".to_owned(),
+                                    LootPredicateValue::String(
+                                        "#minecraft:soul_speed_blocks".to_owned(),
+                                    ),
+                                )]
+                                .into_iter()
+                                .collect(),
+                            ),
+                        )]
+                        .into_iter()
+                        .collect(),
+                    ),
+                ),
+                (
+                    "minecraft:periodic_tick".to_owned(),
+                    LootPredicateValue::from(5i64),
+                ),
+            ]
             .into_iter()
             .collect(),
         )
     });
 static LOOT_PREDICATE_29: std::sync::LazyLock<LootPredicateValue> =
+    std::sync::LazyLock::new(|| {
+        LootPredicateValue::Object(
+            [
+                (
+                    "minecraft:flags".to_owned(),
+                    LootPredicateValue::Object(
+                        [
+                            ("is_flying".to_owned(), LootPredicateValue::Bool(false)),
+                            ("is_on_ground".to_owned(), LootPredicateValue::Bool(true)),
+                        ]
+                        .into_iter()
+                        .collect(),
+                    ),
+                ),
+                (
+                    "minecraft:movement".to_owned(),
+                    LootPredicateValue::Object(
+                        [(
+                            "horizontal_speed".to_owned(),
+                            LootPredicateValue::Object(
+                                [(
+                                    "min".to_owned(),
+                                    LootPredicateValue::from(0.000009999999747378752f64),
+                                )]
+                                .into_iter()
+                                .collect(),
+                            ),
+                        )]
+                        .into_iter()
+                        .collect(),
+                    ),
+                ),
+                (
+                    "minecraft:movement_affected_by".to_owned(),
+                    LootPredicateValue::Object(
+                        [(
+                            "block".to_owned(),
+                            LootPredicateValue::Object(
+                                [(
+                                    "blocks".to_owned(),
+                                    LootPredicateValue::String(
+                                        "#minecraft:soul_speed_blocks".to_owned(),
+                                    ),
+                                )]
+                                .into_iter()
+                                .collect(),
+                            ),
+                        )]
+                        .into_iter()
+                        .collect(),
+                    ),
+                ),
+                (
+                    "minecraft:periodic_tick".to_owned(),
+                    LootPredicateValue::from(5i64),
+                ),
+            ]
+            .into_iter()
+            .collect(),
+        )
+    });
+static LOOT_PREDICATE_30: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [(
@@ -455,7 +568,18 @@ static LOOT_PREDICATE_29: std::sync::LazyLock<LootPredicateValue> =
             .collect(),
         )
     });
-static LOOT_PREDICATE_30: std::sync::LazyLock<LootPredicateValue> =
+static LOOT_PREDICATE_31: std::sync::LazyLock<LootPredicateValue> =
+    std::sync::LazyLock::new(|| {
+        LootPredicateValue::Object(
+            [(
+                "items".to_owned(),
+                LootPredicateValue::String("#minecraft:enchantable/armor".to_owned()),
+            )]
+            .into_iter()
+            .collect(),
+        )
+    });
+static LOOT_PREDICATE_32: std::sync::LazyLock<LootPredicateValue> =
     std::sync::LazyLock::new(|| {
         LootPredicateValue::Object(
             [
@@ -848,6 +972,10 @@ pub struct EnchantmentEffects {
     pub trident_spin_attack_strength: Option<EnchantmentValueEffect>,
     pub crossbow_charge_time: Option<EnchantmentValueEffect>,
     pub location_changed: &'static [ConditionalEffect<EnchantmentEntityEffect>],
+    #[doc = r" Vanilla `tick`: run every tick for each enchanted item in a matching slot."]
+    pub tick: &'static [ConditionalEffect<EnchantmentEntityEffect>],
+    #[doc = r" Vanilla `damage_immunity`: damage passing the requirements does nothing."]
+    pub damage_immunity: &'static [ConditionalEffect<()>],
     pub prevent_armor_change: bool,
     pub prevent_equipment_drop: bool,
     #[doc = r" Vanilla `minecraft:attributes`: modifiers on the wearer while the item sits in one"]
@@ -1022,6 +1150,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[EnchantmentAttributeEffect {
@@ -1111,6 +1241,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -1161,6 +1293,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: true,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -1226,6 +1360,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[EnchantmentAttributeEffect {
@@ -1290,6 +1426,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -1394,6 +1532,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -1450,6 +1590,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -1500,6 +1642,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[EnchantmentAttributeEffect {
@@ -1558,6 +1702,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[EnchantmentAttributeEffect {
@@ -1628,6 +1774,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -1690,6 +1838,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -1755,6 +1905,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[EnchantmentAttributeEffect {
@@ -1818,6 +1970,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -1868,6 +2022,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -1961,6 +2117,20 @@ impl Enchantment {
                     }),
                 ]))),
             }],
+            tick: &[],
+            damage_immunity: &[ConditionalEffect {
+                effect: (),
+                requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::AllOf(&[
+                    LootCondition::DamageSourceTag {
+                        tag: "minecraft:burn_from_stepping",
+                        expected: true,
+                    },
+                    LootCondition::DamageSourceTag {
+                        tag: "minecraft:bypasses_invulnerability",
+                        expected: false,
+                    },
+                ]))),
+            }],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2022,6 +2192,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2077,6 +2249,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2133,6 +2307,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2196,6 +2372,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2252,6 +2430,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2308,6 +2488,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2417,6 +2599,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2473,6 +2657,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2526,6 +2712,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2588,6 +2776,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2644,6 +2834,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2705,6 +2897,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2770,6 +2964,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2831,6 +3027,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2892,6 +3090,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2948,6 +3148,8 @@ impl Enchantment {
                 per_level_above_first: -0.25f32,
             })),
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -2998,6 +3200,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[EnchantmentAttributeEffect {
@@ -3061,6 +3265,8 @@ impl Enchantment {
             )),
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -3117,6 +3323,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -3170,6 +3378,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -3231,6 +3441,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -3348,6 +3560,61 @@ impl Enchantment {
                     ]))),
                 },
             ],
+            tick: &[
+                ConditionalEffect {
+                    effect: EnchantmentEntityEffect::SpawnParticles {
+                        particle: crate::particle::Particle::Soul,
+                        horizontal_position: PositionSource {
+                            source_type: PositionSourceType::InBoundingBox,
+                            offset: 0f32,
+                            scale: 1f32,
+                        },
+                        vertical_position: PositionSource {
+                            source_type: PositionSourceType::EntityPosition,
+                            offset: 0.1f32,
+                            scale: 1f32,
+                        },
+                        horizontal_velocity: VelocitySource {
+                            movement_scale: -0.2f32,
+                            base: pumpkin_util::math::float_provider::FloatProvider::Constant(0.0),
+                        },
+                        vertical_velocity: VelocitySource {
+                            movement_scale: 0f32,
+                            base: pumpkin_util::math::float_provider::FloatProvider::Constant(
+                                0.1f32,
+                            ),
+                        },
+                        speed: pumpkin_util::math::float_provider::FloatProvider::Constant(1f32),
+                    },
+                    requirements: Some(EnchantmentCondition::BuiltIn(
+                        LootCondition::EntityProperties {
+                            target: LootEntityTarget::This,
+                            predicate: &LOOT_PREDICATE_28,
+                        },
+                    )),
+                },
+                ConditionalEffect {
+                    effect: EnchantmentEntityEffect::PlaySound {
+                        sounds: &["minecraft:particle.soul_escape"],
+                        volume: pumpkin_util::math::float_provider::FloatProvider::Constant(0.6f32),
+                        pitch: pumpkin_util::math::float_provider::FloatProvider::Object(
+                            pumpkin_util::math::float_provider::NormalFloatProvider::Uniform(
+                                pumpkin_util::math::float_provider::UniformFloatProvider::new(
+                                    0.6f32, 1f32,
+                                ),
+                            ),
+                        ),
+                    },
+                    requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::AllOf(&[
+                        LootCondition::RandomChance { chance: 0.35f32 },
+                        LootCondition::EntityProperties {
+                            target: LootEntityTarget::This,
+                            predicate: &LOOT_PREDICATE_29,
+                        },
+                    ]))),
+                },
+            ],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -3398,6 +3665,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[EnchantmentAttributeEffect {
@@ -3462,6 +3731,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[EnchantmentAttributeEffect {
@@ -3539,6 +3810,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -3590,7 +3863,7 @@ impl Enchantment {
                         },
                     }),
                     requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::MatchTool(
-                        &LOOT_PREDICATE_28,
+                        &LOOT_PREDICATE_30,
                     ))),
                 },
                 ConditionalEffect {
@@ -3605,7 +3878,7 @@ impl Enchantment {
                         },
                     }),
                     requirements: Some(EnchantmentCondition::BuiltIn(LootCondition::Inverted(
-                        &LootCondition::MatchTool(&LOOT_PREDICATE_29),
+                        &LootCondition::MatchTool(&LOOT_PREDICATE_31),
                     ))),
                 },
             ],
@@ -3620,6 +3893,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],
@@ -3670,6 +3945,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: true,
             attributes: &[],
@@ -3724,7 +4001,7 @@ impl Enchantment {
                 requirements: Some(EnchantmentCondition::BuiltIn(
                     LootCondition::EntityProperties {
                         target: LootEntityTarget::DirectAttacker,
-                        predicate: &LOOT_PREDICATE_30,
+                        predicate: &LOOT_PREDICATE_32,
                     },
                 )),
             }],
@@ -3750,6 +4027,8 @@ impl Enchantment {
             trident_spin_attack_strength: None,
             crossbow_charge_time: None,
             location_changed: &[],
+            tick: &[],
+            damage_immunity: &[],
             prevent_armor_change: false,
             prevent_equipment_drop: false,
             attributes: &[],

@@ -791,6 +791,23 @@ pub fn parse_conditional_entity_effects(
     quote! { &[#(#effects),*] }
 }
 
+/// Effects without data of their own, such as `damage_immunity`.
+fn parse_conditional_units(
+    val: Option<&serde_json::Value>,
+    generator: &mut LootConditionGenerator,
+) -> TokenStream {
+    let effects: Vec<TokenStream> = val
+        .and_then(|v| v.as_array())
+        .into_iter()
+        .flatten()
+        .map(|item| {
+            let requirements = parse_requirements(item, generator);
+            quote! { ConditionalEffect { effect: (), requirements: #requirements } }
+        })
+        .collect();
+    quote! { &[#(#effects),*] }
+}
+
 fn parse_requirements(
     item: &serde_json::Value,
     generator: &mut LootConditionGenerator,
@@ -1272,6 +1289,14 @@ pub fn build() -> TokenStream {
             effects_map.get("minecraft:location_changed"),
             &mut requirements_generator,
         );
+        let tick = parse_conditional_entity_effects(
+            effects_map.get("minecraft:tick"),
+            &mut requirements_generator,
+        );
+        let damage_immunity = parse_conditional_units(
+            effects_map.get("minecraft:damage_immunity"),
+            &mut requirements_generator,
+        );
         let prevent_armor_change = effects_map.contains_key("minecraft:prevent_armor_change");
         let prevent_equipment_drop = effects_map.contains_key("minecraft:prevent_equipment_drop");
         let attributes = parse_attribute_effects(effects_map.get("minecraft:attributes"));
@@ -1302,6 +1327,8 @@ pub fn build() -> TokenStream {
                 trident_spin_attack_strength: #trident_spin_attack_strength,
                 crossbow_charge_time: #crossbow_charge_time,
                 location_changed: #location_changed,
+                tick: #tick,
+                damage_immunity: #damage_immunity,
                 prevent_armor_change: #prevent_armor_change,
                 prevent_equipment_drop: #prevent_equipment_drop,
                 attributes: #attributes,
@@ -1792,6 +1819,10 @@ pub fn build() -> TokenStream {
             pub trident_spin_attack_strength: Option<EnchantmentValueEffect>,
             pub crossbow_charge_time: Option<EnchantmentValueEffect>,
             pub location_changed: &'static [ConditionalEffect<EnchantmentEntityEffect>],
+            /// Vanilla `tick`: run every tick for each enchanted item in a matching slot.
+            pub tick: &'static [ConditionalEffect<EnchantmentEntityEffect>],
+            /// Vanilla `damage_immunity`: damage passing the requirements does nothing.
+            pub damage_immunity: &'static [ConditionalEffect<()>],
             pub prevent_armor_change: bool,
             pub prevent_equipment_drop: bool,
             /// Vanilla `minecraft:attributes`: modifiers on the wearer while the item sits in one
