@@ -141,9 +141,9 @@ impl AttributeInstance {
     pub fn remove_modifier(&mut self, id: &str) {
         if let Some(pos) = self.modifiers.iter().position(|m| m.id == id) {
             self.modifiers.swap_remove(pos);
+            self.permanent_modifiers.retain(|permanent| permanent != id);
+            self.mark_dirty();
         }
-        self.permanent_modifiers.retain(|permanent| permanent != id);
-        self.mark_dirty();
     }
 
     fn pack(&self, attribute: &Attributes) -> NbtCompound {

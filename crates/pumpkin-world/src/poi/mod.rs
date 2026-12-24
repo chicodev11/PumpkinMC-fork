@@ -31,8 +31,7 @@ const HEADER_SIZE: usize = SECTOR_SIZE * 2; // Location table + timestamp table
 /// Compression type for MCA format
 const COMPRESSION_ZLIB: u8 = 2;
 
-// Data version for 1.21
-const DATA_VERSION: i32 = 3955;
+const DATA_VERSION: i32 = crate::CURRENT_MC_DATA_VERSION;
 
 /// A single Point of Interest entry (serializable)
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -245,9 +244,10 @@ impl PoiRegion {
             let mut rec_list = Vec::new();
             for rec in &sec_data.records {
                 let mut rec_comp = pumpkin_nbt::compound::NbtCompound::new();
-                rec_comp.put_int("x", rec.x);
-                rec_comp.put_int("y", rec.y);
-                rec_comp.put_int("z", rec.z);
+                rec_comp.put(
+                    "pos",
+                    pumpkin_nbt::tag::NbtTag::IntArray(vec![rec.x, rec.y, rec.z]),
+                );
                 rec_comp.put_string("type", rec.poi_type.clone());
                 rec_comp.put_int("free_tickets", rec.free_tickets);
                 rec_list.push(pumpkin_nbt::tag::NbtTag::Compound(rec_comp));
@@ -288,10 +288,22 @@ impl PoiRegion {
                     {
                         for rec_t in rec_list {
                             if let pumpkin_nbt::tag::NbtTag::Compound(rc) = rec_t {
+                                // Older Pumpkin versions wrote `x`, `y` and `z` on their own.
+                                let (x, y, z) = match (
+                                    rc.get_int_array("pos"),
+                                    rc.get_int("x"),
+                                    rc.get_int("y"),
+                                    rc.get_int("z"),
+                                ) {
+                                    (Some(&[x, y, z]), ..) | (_, Some(x), Some(y), Some(z)) => {
+                                        (x, y, z)
+                                    }
+                                    _ => continue,
+                                };
                                 records.push(PoiEntry {
-                                    x: rc.get_int("x").unwrap_or(0),
-                                    y: rc.get_int("y").unwrap_or(0),
-                                    z: rc.get_int("z").unwrap_or(0),
+                                    x,
+                                    y,
+                                    z,
                                     poi_type: rc
                                         .get_string("type")
                                         .unwrap_or(POI_TYPE_NETHER_PORTAL)
@@ -858,6 +870,7 @@ impl PoiStorage {
             .collect()
     }
 
+    /// Vanilla `take`: a ticket of the first match in scan order, not of the closest.
     pub fn take(
         &mut self,
         predicate: &dyn Fn(PoiType) -> bool,
@@ -866,7 +879,7 @@ impl PoiStorage {
         radius: i32,
     ) -> Option<BlockPos> {
         let record = self
-            .get_records_in_range(predicate, center, radius, Occupancy::HasSpace)
+            .records_in_range_scan_order(predicate, center, radius, Occupancy::HasSpace)
             .into_iter()
             .find(|record| filter(record.poi_type, record.pos))?;
         self.acquire_ticket(&record.pos).then_some(record.pos)
@@ -1130,6 +1143,55 @@ mod tests {
             java_hash_set_order(BlockPos::new(1, 2, 3), 13, 0).0,
             0xB82 & 0x1F
         );
+    }
+
+    #[test]
+    fn records_are_saved_like_vanilla_and_the_old_layout_still_loads() {
+        use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
+        let pos = BlockPos::new(-3, 70, 21);
+        let mut region = PoiRegion::new();
+        region.add(PoiEntry::new_portal(pos));
+        let data = region
+            .get_chunk_data(-1, 1)
+            .expect("the chunk has a record");
+        let bytes = PoiRegion::compress_chunk_data(&data).expect("it compresses");
+        let mut raw = Vec::new();
+        ZlibDecoder::new(bytes.as_slice())
+            .read_to_end(&mut raw)
+            .expect("it decompresses");
+        let mut cursor = Cursor::new(raw);
+        let nbt = pumpkin_nbt::Nbt::read(&mut pumpkin_nbt::deserializer::NbtReadHelperJava::new(
+            pumpkin_nbt::deserializer::NbtStreamReader(&mut cursor),
+        ))
+        .expect("it is NBT");
+        let record = nbt
+            .get_compound("Sections")
+            .and_then(|sections| sections.get_compound("4"))
+            .and_then(|section| section.get_list("Records"))
+            .and_then(|records| records[0].extract_compound())
+            .expect("the record is in its section");
+        assert_eq!(record.get_int_array("pos"), Some(&[-3, 70, 21][..]));
+
+        let mut old = NbtCompound::new();
+        old.put_int("x", -3);
+        old.put_int("y", 70);
+        old.put_int("z", 21);
+        old.put_string("type", POI_TYPE_NETHER_PORTAL.to_string());
+        let mut section = NbtCompound::new();
+        section.put_list("Records", vec![NbtTag::Compound(old)]);
+        let mut sections = NbtCompound::new();
+        sections.put_compound("4", section);
+        let mut root = NbtCompound::new();
+        root.put_compound("Sections", sections);
+        let mut encoder = ZlibEncoder::new(Vec::new(), Compression::default());
+        encoder
+            .write_all(&pumpkin_nbt::Nbt::from(root).write())
+            .expect("it encodes");
+        let old = PoiRegion::decompress_chunk_data(&encoder.finish().expect("it ends"))
+            .expect("the old layout loads");
+        assert_eq!(old.sections["4"].records[0].pos(), pos);
+        let new = PoiRegion::decompress_chunk_data(&bytes).expect("the new layout loads");
+        assert_eq!(new.sections["4"].records[0].pos(), pos);
     }
 
     #[test]
