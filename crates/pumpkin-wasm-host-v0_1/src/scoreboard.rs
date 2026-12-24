@@ -450,7 +450,7 @@ impl scoreboard::HostScoreboard for PluginHostState {
                     .scoreboard
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .update_team(world.as_ref(), team);
+                    .update_team_settings(world.as_ref(), team);
             }
             ScoreboardProvider::Player(player) => {
                 let mut custom_guard = player
@@ -460,7 +460,7 @@ impl scoreboard::HostScoreboard for PluginHostState {
                 if let Some(pumpkin_core::entity::player::CustomScoreboard::Java(sb)) =
                     custom_guard.as_mut()
                 {
-                    sb.update_team(player.as_ref(), team);
+                    sb.update_team_settings(player.as_ref(), team);
                 }
             }
         }
@@ -761,6 +761,7 @@ fn map_team_settings(
                 pumpkin_core::world::scoreboard::NameTagVisibility::HideForOwnTeam
             }
         },
+        death_message_visibility: pumpkin_core::world::scoreboard::NameTagVisibility::Always,
         collision_rule: match settings.collision_rule {
             CollisionRule::Always => pumpkin_core::world::scoreboard::CollisionRule::Always,
             CollisionRule::Never => pumpkin_core::world::scoreboard::CollisionRule::Never,

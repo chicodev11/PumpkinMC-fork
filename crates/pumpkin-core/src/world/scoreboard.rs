@@ -33,6 +33,30 @@ pub trait ScoreboardTarget: Send + Sync {
         be_packet: &B,
     );
     fn send_je<J: ClientPacket + Sync>(&self, je_packet: &J);
+    fn send_be<B: BClientPacket + Sync>(&self, be_packet: &B);
+}
+
+/// A player getting the whole scoreboard, before `scoreboard_sent`.
+struct InitialState<'a>(&'a Player);
+
+impl ScoreboardTarget for InitialState<'_> {
+    fn send_editioned<J: ClientPacket + Sync, B: BClientPacket + Sync>(
+        &self,
+        je_packet: &J,
+        be_packet: &B,
+    ) {
+        self.0.try_enqueue_packet_editioned(je_packet, be_packet);
+    }
+
+    fn send_je<J: ClientPacket + Sync>(&self, je_packet: &J) {
+        self.0.try_send_client_packet(je_packet);
+    }
+
+    fn send_be<B: BClientPacket + Sync>(&self, be_packet: &B) {
+        if let Some(client) = self.0.client.bedrock() {
+            client.try_enqueue_client_packet(be_packet);
+        }
+    }
 }
 
 /// The scoreboard is the server's, so its changes go to the players of every world.
@@ -58,6 +82,20 @@ impl ScoreboardTarget for World {
             None => self.broadcast_packet_all(je_packet),
         }
     }
+
+    fn send_be<B: BClientPacket + Sync>(&self, be_packet: &B) {
+        let send_in = |world: &Self| {
+            for player in world.players.load().iter() {
+                if let Some(client) = player.client.bedrock() {
+                    client.try_enqueue_client_packet(be_packet);
+                }
+            }
+        };
+        match self.server.upgrade() {
+            Some(server) => server.worlds.load().iter().for_each(|world| send_in(world)),
+            None => send_in(self),
+        }
+    }
 }
 
 impl<T: ScoreboardTarget + ?Sized> ScoreboardTarget for &T {
@@ -71,6 +109,10 @@ impl<T: ScoreboardTarget + ?Sized> ScoreboardTarget for &T {
 
     fn send_je<J: ClientPacket + Sync>(&self, je_packet: &J) {
         (*self).send_je(je_packet);
+    }
+
+    fn send_be<B: BClientPacket + Sync>(&self, be_packet: &B) {
+        (*self).send_be(be_packet);
     }
 }
 
@@ -86,6 +128,10 @@ impl ScoreboardTarget for std::sync::Arc<World> {
     fn send_je<J: ClientPacket + Sync>(&self, je_packet: &J) {
         (**self).send_je(je_packet);
     }
+
+    fn send_be<B: BClientPacket + Sync>(&self, be_packet: &B) {
+        (**self).send_be(be_packet);
+    }
 }
 
 impl ScoreboardTarget for Player {
@@ -96,13 +142,19 @@ impl ScoreboardTarget for Player {
     ) {
         // Before the initial scoreboard state, the change only goes into that state.
         if self.scoreboard_sent.load(Ordering::Relaxed) {
-            self.try_enqueue_packet_editioned(je_packet, be_packet);
+            InitialState(self).send_editioned(je_packet, be_packet);
         }
     }
 
     fn send_je<J: ClientPacket + Sync>(&self, je_packet: &J) {
         if self.scoreboard_sent.load(Ordering::Relaxed) {
-            self.try_send_client_packet(je_packet);
+            InitialState(self).send_je(je_packet);
+        }
+    }
+
+    fn send_be<B: BClientPacket + Sync>(&self, be_packet: &B) {
+        if self.scoreboard_sent.load(Ordering::Relaxed) {
+            InitialState(self).send_be(be_packet);
         }
     }
 }
@@ -113,16 +165,15 @@ impl ScoreboardTarget for std::sync::Arc<Player> {
         je_packet: &J,
         be_packet: &B,
     ) {
-        // Before the initial scoreboard state, the change only goes into that state.
-        if self.scoreboard_sent.load(Ordering::Relaxed) {
-            self.try_enqueue_packet_editioned(je_packet, be_packet);
-        }
+        (**self).send_editioned(je_packet, be_packet);
     }
 
     fn send_je<J: ClientPacket + Sync>(&self, je_packet: &J) {
-        if self.scoreboard_sent.load(Ordering::Relaxed) {
-            self.try_send_client_packet(je_packet);
-        }
+        (**self).send_je(je_packet);
+    }
+
+    fn send_be<B: BClientPacket + Sync>(&self, be_packet: &B) {
+        (**self).send_be(be_packet);
     }
 }
 
@@ -137,6 +188,8 @@ impl ScoreboardTarget for NoTarget {
     }
 
     fn send_je<J: ClientPacket + Sync>(&self, _je_packet: &J) {}
+
+    fn send_be<B: BClientPacket + Sync>(&self, _be_packet: &B) {}
 }
 
 /// Vanilla `DisplaySlot` serialized names, in enum order.
@@ -515,24 +568,7 @@ impl Scoreboard {
             return;
         }
 
-        let je_update = CUpdateObjectives::new(
-            objective.name.clone(),
-            Mode::Add,
-            objective.display_name.clone(),
-            objective.render_type,
-            objective.number_format.clone(),
-        );
-
-        let be_update = BSetDisplayObjective {
-            display_slot_name: "sidebar".to_string(), // Default to sidebar
-            objective_name: objective.name.clone(),
-            objective_display_name: objective.display_name.clone().get_text(),
-            criteria_name: "dummy".to_string(),
-            sort_order: VarInt(0),
-        };
-
-        target.send_editioned(&je_update, &be_update);
-
+        // Clients only hear of an objective once a slot shows it.
         self.objectives.insert(objective.name.clone(), objective);
     }
 
@@ -549,23 +585,20 @@ impl Scoreboard {
             return;
         }
 
-        let je_update = CUpdateObjectives::new(
-            objective.name.clone(),
-            Mode::Update,
-            objective.display_name.clone(),
-            objective.render_type,
-            objective.number_format.clone(),
-        );
-
-        let be_update = BSetDisplayObjective {
-            display_slot_name: "sidebar".to_string(),
-            objective_name: objective.name.clone(),
-            objective_display_name: objective.display_name.clone().get_text(),
-            criteria_name: "dummy".to_string(),
-            sort_order: VarInt(0),
-        };
-
-        target.send_editioned(&je_update, &be_update);
+        if self.is_tracked(&objective.name) {
+            target.send_je(&CUpdateObjectives::new(
+                objective.name.clone(),
+                Mode::Update,
+                objective.display_name.clone(),
+                objective.render_type,
+                objective.number_format.clone(),
+            ));
+            for slot in self.slots_showing(&objective.name) {
+                if let Some(display) = bedrock_display(slot, &objective.name, Some(&objective)) {
+                    target.send_be(&display);
+                }
+            }
+        }
 
         self.objectives.insert(objective.name.clone(), objective);
     }
@@ -576,36 +609,89 @@ impl Scoreboard {
         slot: ScoreboardDisplaySlot,
         objective_name: Option<&str>,
     ) {
-        let slot_str = match slot {
-            ScoreboardDisplaySlot::List => "list",
-            ScoreboardDisplaySlot::BelowName => "belowname",
-            _ => "sidebar",
+        let new = objective_name.filter(|name| self.objectives.contains_key(*name));
+        let old = self.display_slots.get(&slot).cloned();
+        let was_tracked = new.is_some_and(|name| self.is_tracked(name));
+        match new {
+            Some(name) => self.display_slots.insert(slot, name.to_string()),
+            None => self.display_slots.remove(&slot),
         };
+        if let Some(old) = old.filter(|old| new != Some(old.as_str())) {
+            if self.is_tracked(&old) {
+                self.send_display(target, slot, new);
+            } else {
+                // `stopTrackingObjective`
+                target.send_editioned(
+                    &CUpdateObjectives::new(
+                        old.clone(),
+                        Mode::Remove,
+                        TextComponent::empty(),
+                        RenderType::Integer,
+                        None,
+                    ),
+                    &BRemoveObjective {
+                        objective_name: old,
+                    },
+                );
+            }
+        }
+        if let Some(name) = new {
+            if was_tracked {
+                self.send_display(target, slot, new);
+            } else {
+                self.send_start_tracking(target, name);
+            }
+        }
+    }
 
-        let obj_name_str = objective_name.unwrap_or("");
+    /// Whether clients know the objective (vanilla `trackedObjectives`): a slot shows it.
+    fn is_tracked(&self, name: &str) -> bool {
+        self.display_slots.values().any(|shown| shown == name)
+    }
 
-        let display_name = objective_name
-            .and_then(|name| self.objectives.get(name))
-            .map_or_else(
-                || obj_name_str.to_string(),
-                |o| o.display_name.clone().get_text(),
-            );
+    /// The slots showing an objective, in vanilla `DisplaySlot` order.
+    fn slots_showing(&self, name: &str) -> impl Iterator<Item = ScoreboardDisplaySlot> {
+        DISPLAY_SLOTS
+            .iter()
+            .map(|(_, slot)| *slot)
+            .filter(move |slot| self.get_display_objective(*slot) == Some(name))
+    }
 
-        let je_display = CDisplayObjective::new(slot, obj_name_str.to_string());
-        let be_display = BSetDisplayObjective {
-            display_slot_name: slot_str.to_string(),
-            objective_name: obj_name_str.to_string(),
-            objective_display_name: display_name,
-            criteria_name: "dummy".to_string(),
-            sort_order: VarInt(0),
+    fn send_display(
+        &self,
+        target: &impl ScoreboardTarget,
+        slot: ScoreboardDisplaySlot,
+        name: Option<&str>,
+    ) {
+        let name = name.unwrap_or("");
+        target.send_je(&CDisplayObjective::new(slot, name.to_string()));
+        if let Some(display) = bedrock_display(slot, name, self.objectives.get(name)) {
+            target.send_be(&display);
+        }
+    }
+
+    /// Vanilla `getStartTrackingPackets`.
+    fn send_start_tracking(&self, target: &impl ScoreboardTarget, name: &str) {
+        let Some(objective) = self.objectives.get(name) else {
+            return;
         };
-
-        target.send_editioned(&je_display, &be_display);
-
-        if let Some(name) = objective_name {
-            self.display_slots.insert(slot, name.to_string());
-        } else {
-            self.display_slots.remove(&slot);
+        target.send_je(&CUpdateObjectives::new(
+            objective.name.clone(),
+            Mode::Add,
+            objective.display_name.clone(),
+            objective.render_type,
+            objective.number_format.clone(),
+        ));
+        for slot in self.slots_showing(name) {
+            self.send_display(target, slot, Some(name));
+        }
+        for score in self
+            .scores
+            .get(name)
+            .into_iter()
+            .flat_map(FxHashMap::values)
+        {
+            send_score(target, score);
         }
     }
 
@@ -626,23 +712,12 @@ impl Scoreboard {
             return;
         }
 
-        let je_packet = CUpdateObjectives::new(
-            name.to_string(),
-            Mode::Remove,
-            TextComponent::empty(),
-            RenderType::Integer,
-            None,
-        );
-
-        let be_packet = BRemoveObjective {
-            objective_name: name.to_string(),
-        };
-
-        target.send_editioned(&je_packet, &be_packet);
-
+        let slots: Vec<_> = self.slots_showing(name).collect();
+        for slot in slots {
+            self.set_display_objective(target, slot, None);
+        }
         self.objectives.remove(name);
         self.scores.remove(name);
-        self.display_slots.retain(|_, obj| obj != name);
     }
 
     pub fn update_score(&mut self, target: &impl ScoreboardTarget, score: ScoreboardScore) {
@@ -654,24 +729,17 @@ impl Scoreboard {
             return;
         }
 
-        let je_packet = CUpdateScore::new(
-            score.entity_name.clone(),
-            score.objective_name.clone(),
-            score.value,
-            score.display_name.clone(),
-            score.number_format.clone(),
-        );
-
-        let be_packet = BSetScore {
-            action: VarInt(0), // Change
-            entries: vec![bedrock_score_entry(
-                &score.entity_name,
-                &score.objective_name,
-                score.value.0,
-            )],
-        };
-
-        target.send_editioned(&je_packet, &be_packet);
+        // Vanilla `ScoreAccess`: only a new or changed score is sent.
+        let is_sent = self
+            .get_score(&score.entity_name, &score.objective_name)
+            .is_some_and(|old| {
+                old.value == score.value
+                    && old.display_name == score.display_name
+                    && old.number_format == score.number_format
+            });
+        if !is_sent && self.is_tracked(&score.objective_name) {
+            send_score(target, &score);
+        }
 
         self.scores
             .entry(score.objective_name.clone())
@@ -721,40 +789,69 @@ impl Scoreboard {
         entity_name: &str,
         objective_name: &str,
     ) {
-        let je_packet = CResetScore::new(entity_name.to_string(), Some(objective_name.to_string()));
-
-        let be_packet = BSetScore {
-            action: VarInt(1), // Remove
-            entries: vec![bedrock_score_entry(entity_name, objective_name, 0)],
+        let Some(objective_scores) = self.scores.get_mut(objective_name) else {
+            return;
         };
-
-        target.send_editioned(&je_packet, &be_packet);
-
-        if let Some(objective_scores) = self.scores.get_mut(objective_name) {
-            objective_scores.remove(entity_name);
+        if objective_scores.remove(entity_name).is_none() {
+            return;
+        }
+        let has_others = self
+            .scores
+            .values()
+            .any(|scores| scores.contains_key(entity_name));
+        // Vanilla `onPlayerRemoved` for the last score, `onPlayerScoreRemoved` for another.
+        let (is_sent, objective) = if has_others {
+            (
+                self.is_tracked(objective_name),
+                Some(objective_name.to_string()),
+            )
+        } else {
+            (!self.display_slots.is_empty(), None)
+        };
+        if is_sent {
+            target.send_editioned(
+                &CResetScore::new(entity_name.to_string(), objective),
+                &BSetScore {
+                    action: VarInt(1), // Remove
+                    entries: vec![bedrock_score_entry(entity_name, objective_name, 0)],
+                },
+            );
         }
     }
 
     pub fn reset_scores_for_entity(&mut self, target: &impl ScoreboardTarget, entity_name: &str) {
-        let je_packet = CResetScore::new(entity_name.to_string(), None);
-
-        let mut be_entries = Vec::new();
-        for (obj_name, obj_scores) in &self.scores {
-            if obj_scores.contains_key(entity_name) {
-                be_entries.push(bedrock_score_entry(entity_name, obj_name, 0));
+        let mut entries = Vec::new();
+        for (objective, scores) in &mut self.scores {
+            if scores.remove(entity_name).is_some() {
+                entries.push(bedrock_score_entry(entity_name, objective, 0));
             }
         }
-
-        let be_packet = BSetScore {
-            action: VarInt(1), // Remove
-            entries: be_entries,
-        };
-
-        target.send_editioned(&je_packet, &be_packet);
-
-        for obj_scores in self.scores.values_mut() {
-            obj_scores.remove(entity_name);
+        if !entries.is_empty() && !self.display_slots.is_empty() {
+            target.send_editioned(
+                &CResetScore::new(entity_name.to_string(), None),
+                &BSetScore {
+                    action: VarInt(1), // Remove
+                    entries,
+                },
+            );
         }
+    }
+
+    /// Vanilla `entityRemoved`: an entity that is gone for good loses its scores and its team.
+    pub fn entity_removed(&mut self, target: &impl ScoreboardTarget, entity_name: &str) {
+        self.reset_scores_for_entity(target, entity_name);
+        if let Some(team) = self
+            .get_entity_team(entity_name)
+            .map(|team| team.name.clone())
+        {
+            self.remove_player_from_team(target, &team, entity_name);
+        }
+    }
+
+    /// Whether there is anything `entity_removed` could take away.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.teams.is_empty() && self.scores.is_empty()
     }
 
     pub fn add_team(&mut self, target: &impl ScoreboardTarget, team: Team) {
@@ -787,11 +884,21 @@ impl Scoreboard {
         self.add_team(target, team);
     }
 
-    pub fn update_team(&mut self, target: &impl ScoreboardTarget, team: Team) {
-        if !self.teams.contains_key(&team.name) {
+    /// The same for a plugin, whose settings do not cover the death message visibility.
+    pub fn update_team_settings(&mut self, target: &impl ScoreboardTarget, mut team: Team) {
+        if let Some(current) = self.teams.get(&team.name) {
+            team.death_message_visibility = current.death_message_visibility;
+        }
+        self.update_team(target, team);
+    }
+
+    /// Vanilla `onTeamChanged`: new options for a team, which keeps its members.
+    pub fn update_team(&mut self, target: &impl ScoreboardTarget, mut team: Team) {
+        let Some(current) = self.teams.get_mut(&team.name) else {
             warn!("Tried to update Team which does not exist, {}", team.name);
             return;
-        }
+        };
+        team.players = std::mem::take(&mut current.players);
 
         let parameters = TeamParameters {
             display_name: &team.display_name,
@@ -918,7 +1025,7 @@ impl Scoreboard {
         if !matches!(player.client.as_ref(), crate::net::ClientPlatform::Java(_)) {
             return;
         }
-        for name in self.objectives.keys() {
+        for name in self.objectives.keys().filter(|name| self.is_tracked(name)) {
             player.try_send_client_packet(&CUpdateObjectives::new(
                 name.clone(),
                 Mode::Remove,
@@ -937,67 +1044,8 @@ impl Scoreboard {
         }
     }
 
+    /// Vanilla `PlayerList.updateEntireScoreboard`: the teams, then every objective on display.
     pub fn send_to_player(&self, player: &Player) {
-        for objective in self.objectives.values() {
-            let je_update = CUpdateObjectives::new(
-                objective.name.clone(),
-                Mode::Add,
-                objective.display_name.clone(),
-                objective.render_type,
-                objective.number_format.clone(),
-            );
-            let be_update = BSetDisplayObjective {
-                display_slot_name: "sidebar".to_string(),
-                objective_name: objective.name.clone(),
-                objective_display_name: objective.display_name.clone().get_text(),
-                criteria_name: "dummy".to_string(),
-                sort_order: VarInt(0),
-            };
-            player.try_enqueue_packet_editioned(&je_update, &be_update);
-        }
-
-        for (slot, objective_name) in &self.display_slots {
-            let slot_str = match slot {
-                ScoreboardDisplaySlot::List => "list",
-                ScoreboardDisplaySlot::BelowName => "belowname",
-                _ => "sidebar",
-            };
-            let display_name = self.objectives.get(objective_name).map_or_else(
-                || objective_name.clone(),
-                |o| o.display_name.clone().get_text(),
-            );
-            let je_display = CDisplayObjective::new(*slot, objective_name.clone());
-            let be_display = BSetDisplayObjective {
-                display_slot_name: slot_str.to_string(),
-                objective_name: objective_name.clone(),
-                objective_display_name: display_name,
-                criteria_name: "dummy".to_string(),
-                sort_order: VarInt(0),
-            };
-            player.try_enqueue_packet_editioned(&je_display, &be_display);
-        }
-
-        for objective_scores in self.scores.values() {
-            for score in objective_scores.values() {
-                let je_packet = CUpdateScore::new(
-                    score.entity_name.clone(),
-                    score.objective_name.clone(),
-                    score.value,
-                    score.display_name.clone(),
-                    score.number_format.clone(),
-                );
-                let be_packet = BSetScore {
-                    action: VarInt(0),
-                    entries: vec![bedrock_score_entry(
-                        &score.entity_name,
-                        &score.objective_name,
-                        score.value.0,
-                    )],
-                };
-                player.try_enqueue_packet_editioned(&je_packet, &be_packet);
-            }
-        }
-
         for team in self.teams.values() {
             let parameters = TeamParameters {
                 display_name: &team.display_name,
@@ -1016,7 +1064,60 @@ impl Scoreboard {
             };
             player.try_send_client_packet(&je_packet);
         }
+
+        let mut sent = Vec::new();
+        for (_, slot) in DISPLAY_SLOTS {
+            if let Some(name) = self.get_display_objective(slot)
+                && !sent.contains(&name)
+            {
+                self.send_start_tracking(&InitialState(player), name);
+                sent.push(name);
+            }
+        }
     }
+}
+
+fn send_score(target: &impl ScoreboardTarget, score: &ScoreboardScore) {
+    target.send_editioned(
+        &CUpdateScore::new(
+            score.entity_name.clone(),
+            score.objective_name.clone(),
+            score.value,
+            score.display_name.clone(),
+            score.number_format.clone(),
+        ),
+        &BSetScore {
+            action: VarInt(0), // Change
+            entries: vec![bedrock_score_entry(
+                &score.entity_name,
+                &score.objective_name,
+                score.value.0,
+            )],
+        },
+    );
+}
+
+/// Bedrock has no sidebars per team colour.
+fn bedrock_display(
+    slot: ScoreboardDisplaySlot,
+    name: &str,
+    objective: Option<&ScoreboardObjective>,
+) -> Option<BSetDisplayObjective> {
+    let slot = match slot {
+        ScoreboardDisplaySlot::List => "list",
+        ScoreboardDisplaySlot::BelowName => "belowname",
+        ScoreboardDisplaySlot::Sidebar => "sidebar",
+        _ => return None,
+    };
+    Some(BSetDisplayObjective {
+        display_slot_name: slot.to_string(),
+        objective_name: name.to_string(),
+        objective_display_name: objective.map_or_else(String::new, |objective| {
+            objective.display_name.clone().get_text()
+        }),
+        criteria_name: "dummy".to_string(),
+        sort_order: VarInt(0),
+    })
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1112,6 +1213,21 @@ impl NameTagVisibility {
             Self::HideForOwnTeam => "hideForOwnTeam",
         }
     }
+
+    fn from_nbt(name: Option<&str>) -> Self {
+        match name {
+            Some("never") => Self::Never,
+            Some("hideForOtherTeams") => Self::HideForOtherTeams,
+            Some("hideForOwnTeam") => Self::HideForOwnTeam,
+            _ => Self::Always,
+        }
+    }
+
+    /// Vanilla `Team.Visibility.getDisplayName`.
+    #[must_use]
+    pub fn display_name(self) -> TextComponent {
+        TextComponent::translate(format!("team.visibility.{}", self.to_str()), [])
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1132,6 +1248,12 @@ impl CollisionRule {
             Self::PushOwnTeam => "pushOwnTeam",
         }
     }
+
+    /// Vanilla `Team.CollisionRule.getDisplayName`.
+    #[must_use]
+    pub fn display_name(self) -> TextComponent {
+        TextComponent::translate(format!("team.collision.{}", self.to_str()), [])
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -1140,6 +1262,8 @@ pub struct Team {
     pub display_name: TextComponent,
     pub options: i8,
     pub nametag_visibility: NameTagVisibility,
+    /// Who is told of a member's death; server-side only.
+    pub death_message_visibility: NameTagVisibility,
     pub collision_rule: CollisionRule,
     pub color: NamedColor,
     pub player_prefix: TextComponent,
@@ -1198,6 +1322,12 @@ impl Team {
                 self.nametag_visibility.to_str().to_string(),
             );
         }
+        if self.death_message_visibility != NameTagVisibility::Always {
+            compound.put_string(
+                "DeathMessageVisibility",
+                self.death_message_visibility.to_str().to_string(),
+            );
+        }
         if self.collision_rule != CollisionRule::Always {
             compound.put_string("CollisionRule", self.collision_rule.to_str().to_string());
         }
@@ -1224,12 +1354,7 @@ impl Team {
         if compound.get_bool("SeeFriendlyInvisibles").unwrap_or(true) {
             options |= Self::SEE_FRIENDLY_INVISIBLES;
         }
-        let nametag_visibility = match compound.get_string("NameTagVisibility") {
-            Some("never") => NameTagVisibility::Never,
-            Some("hideForOtherTeams") => NameTagVisibility::HideForOtherTeams,
-            Some("hideForOwnTeam") => NameTagVisibility::HideForOwnTeam,
-            _ => NameTagVisibility::Always,
-        };
+        let visibility = |key: &str| NameTagVisibility::from_nbt(compound.get_string(key));
         let collision_rule = match compound.get_string("CollisionRule") {
             Some("never") => CollisionRule::Never,
             Some("pushOtherTeams") => CollisionRule::PushOtherTeams,
@@ -1247,7 +1372,8 @@ impl Team {
             display_name: component("DisplayName")
                 .unwrap_or_else(|| TextComponent::text(name.to_string())),
             options,
-            nametag_visibility,
+            nametag_visibility: visibility("NameTagVisibility"),
+            death_message_visibility: visibility("DeathMessageVisibility"),
             collision_rule,
             color: compound
                 .get_string("TeamColor")
@@ -1698,9 +1824,9 @@ impl ScoreboardBuilder {
             ScoreboardScore::new(entity_s.clone(), obj_s.clone(), VarInt(value), None, None);
         self.scoreboard
             .scores
-            .entry(entity_s)
+            .entry(obj_s)
             .or_default()
-            .insert(obj_s, score);
+            .insert(entity_s, score);
         self
     }
 
@@ -1776,7 +1902,134 @@ impl BedrockScoreboardBuilder {
 
 #[cfg(test)]
 mod save_data_tests {
+    use std::sync::Mutex;
+
     use super::*;
+
+    /// Writes down the class of every Java packet.
+    #[derive(Default)]
+    struct Recorder(Mutex<Vec<&'static str>>);
+
+    impl Recorder {
+        fn take(&self) -> Vec<&'static str> {
+            std::mem::take(&mut self.0.lock().unwrap())
+        }
+    }
+
+    impl ScoreboardTarget for Recorder {
+        fn send_editioned<J: ClientPacket + Sync, B: BClientPacket + Sync>(&self, je: &J, _: &B) {
+            self.send_je(je);
+        }
+
+        fn send_je<J: ClientPacket + Sync>(&self, _: &J) {
+            let name = std::any::type_name::<J>();
+            let name = name.split('<').next().unwrap_or(name);
+            self.0
+                .lock()
+                .unwrap()
+                .push(name.rsplit("::").next().unwrap_or(name));
+        }
+
+        fn send_be<B: BClientPacket + Sync>(&self, _: &B) {}
+    }
+
+    fn dummy(name: &str) -> ScoreboardObjective {
+        ScoreboardObjective::new(
+            name,
+            TextComponent::text(name.to_string()),
+            RenderType::Integer,
+            None,
+            "dummy",
+        )
+    }
+
+    fn team(name: &str) -> Team {
+        Team {
+            name: name.to_string(),
+            display_name: TextComponent::text(name.to_string()),
+            options: 0,
+            nametag_visibility: NameTagVisibility::Always,
+            death_message_visibility: NameTagVisibility::HideForOwnTeam,
+            collision_rule: CollisionRule::Always,
+            color: NamedColor::White,
+            player_prefix: TextComponent::empty(),
+            player_suffix: TextComponent::empty(),
+            players: vec!["Steve".to_string()],
+        }
+    }
+
+    #[test]
+    fn clients_only_hear_of_objectives_on_display() {
+        let sent = Recorder::default();
+        let mut scoreboard = Scoreboard::new();
+        scoreboard.add_objective(&sent, dummy("a"));
+        scoreboard.add_objective(&sent, dummy("b"));
+        scoreboard.set_score_value(&sent, "Steve", "a", 3);
+        scoreboard.reset_scores_for_entity(&sent, "nobody");
+        assert!(sent.take().is_empty());
+
+        scoreboard.set_display_objective(&sent, ScoreboardDisplaySlot::Sidebar, Some("a"));
+        assert_eq!(
+            sent.take(),
+            ["CUpdateObjectives", "CDisplayObjective", "CUpdateScore"]
+        );
+        scoreboard.set_score_value(&sent, "Steve", "a", 3);
+        assert!(sent.take().is_empty(), "the score did not change");
+        scoreboard.set_score_value(&sent, "Steve", "a", 4);
+        scoreboard.set_score_value(&sent, "Steve", "b", 1);
+        assert_eq!(sent.take(), ["CUpdateScore"]);
+
+        // Another slot shows an objective the clients know already.
+        scoreboard.set_display_objective(&sent, ScoreboardDisplaySlot::List, Some("a"));
+        assert_eq!(sent.take(), ["CDisplayObjective"]);
+        // `a` stays in the list; `b` is new to the clients and takes the sidebar.
+        scoreboard.set_display_objective(&sent, ScoreboardDisplaySlot::Sidebar, Some("b"));
+        assert_eq!(
+            sent.take(),
+            [
+                "CDisplayObjective",
+                "CUpdateObjectives",
+                "CDisplayObjective",
+                "CUpdateScore"
+            ]
+        );
+        scoreboard.remove_objective(&sent, "a");
+        assert_eq!(sent.take(), ["CUpdateObjectives"]);
+        assert_eq!(
+            scoreboard.get_display_objective(ScoreboardDisplaySlot::List),
+            None
+        );
+    }
+
+    #[test]
+    fn a_removed_entity_loses_its_scores_and_its_team() {
+        let sent = Recorder::default();
+        let mut scoreboard = Scoreboard::new();
+        scoreboard.add_objective(&NoTarget, dummy("a"));
+        scoreboard.set_score_value(&NoTarget, "Steve", "a", 3);
+        scoreboard.add_team(&NoTarget, team("red"));
+        scoreboard.entity_removed(&sent, "Steve");
+        assert_eq!(scoreboard.get_score_value("Steve", "a"), None);
+        assert!(scoreboard.get_entity_team("Steve").is_none());
+        assert_eq!(sent.take(), ["CSetPlayerTeam"]);
+    }
+
+    #[test]
+    fn a_team_keeps_its_members_and_death_message_visibility() {
+        let mut scoreboard = Scoreboard::new();
+        scoreboard.add_team(&NoTarget, team("red"));
+        let mut settings = team("red");
+        settings.players.clear();
+        settings.death_message_visibility = NameTagVisibility::Always;
+        scoreboard.update_team_settings(&NoTarget, settings);
+        let loaded = Scoreboard::from_nbt(&scoreboard.to_nbt());
+        let red = loaded.get_team("red").unwrap();
+        assert_eq!(red.players, ["Steve"]);
+        assert_eq!(
+            red.death_message_visibility,
+            NameTagVisibility::HideForOwnTeam
+        );
+    }
 
     #[test]
     fn scoreboard_save_data_round_trips_with_vanilla_defaults_left_out() {

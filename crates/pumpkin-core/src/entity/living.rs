@@ -33,7 +33,9 @@ use crate::entity::mob::equipment::DEFAULT_EQUIPMENT_DROP_CHANCE;
 use crate::entity::mob::neutral::find_by_uuid;
 use crate::entity::player::statistics::{CustomStatistic, StatisticCategory};
 use crate::server::Server;
+use crate::world::World;
 use crate::world::loot::LootContextParameters;
+use crate::world::scoreboard::NameTagVisibility;
 use crossbeam::atomic::AtomicCell;
 use pumpkin_data::AttributeModifierSlot;
 use pumpkin_data::Block;
@@ -296,6 +298,50 @@ fn is_allowed_by_team_rules(
 pub struct EffectSource<'a> {
     pub direct: &'a dyn EntityBase,
     pub owner: Option<&'a dyn EntityBase>,
+}
+
+/// Who hears of a player's death (vanilla `ServerPlayer.die` with the team's
+/// `deathMessageVisibility`).
+enum DeathMessageAudience {
+    Everyone,
+    Nobody,
+    /// The rest of the team, not the dead player.
+    Teammates {
+        players: Vec<String>,
+        dead: String,
+    },
+    AllExceptTeam(Vec<String>),
+}
+
+impl DeathMessageAudience {
+    fn of(world: &World, dead: &str) -> Self {
+        let scoreboard = world
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(team) = scoreboard.get_entity_team(dead) else {
+            return Self::Everyone;
+        };
+        match team.death_message_visibility {
+            NameTagVisibility::Always => Self::Everyone,
+            NameTagVisibility::Never => Self::Nobody,
+            NameTagVisibility::HideForOtherTeams => Self::Teammates {
+                players: team.players.clone(),
+                dead: dead.to_string(),
+            },
+            NameTagVisibility::HideForOwnTeam => Self::AllExceptTeam(team.players.clone()),
+        }
+    }
+
+    fn includes(&self, name: &str) -> bool {
+        let among = |players: &[String]| players.iter().any(|player| player == name);
+        match self {
+            Self::Everyone => true,
+            Self::Nobody => false,
+            Self::Teammates { players, dead } => name != dead && among(players),
+            Self::AllExceptTeam(players) => !among(players),
+        }
+    }
 }
 
 /// What a death says, after plugins heard of it.
@@ -3918,8 +3964,11 @@ impl LivingEntity {
             }
 
             if show_death_messages && let Some(server) = world.server.upgrade() {
+                let audience = DeathMessageAudience::of(&world, &dyn_self.get_scoreboard_name());
                 for player in server.get_all_players() {
-                    player.send_system_message(&final_death_message);
+                    if audience.includes(&player.get_scoreboard_name()) {
+                        player.send_system_message(&final_death_message);
+                    }
                 }
             }
         } else if matches!(player_death_message, PlayerDeathMessage::NotAPlayer)
@@ -5590,7 +5639,11 @@ impl LivingEntity {
             None => ticks,
         };
         if ticks > 0 {
-            player.start_item_cooldown(stack, stack.item.registry_key.to_string(), ticks);
+            player.start_item_cooldown(
+                stack,
+                crate::entity::player::Player::cooldown_group(stack),
+                ticks,
+            );
             self.clear_active_hand();
             if let Some(sound) = &blocks_attacks.disabled_sound {
                 let pos = self.entity.pos.load();
@@ -6031,9 +6084,7 @@ impl EntityBase for LivingEntity {
                                 stack_count_before_using,
                                 gamemode == GameMode::Creative,
                                 |mut extra| {
-                                    if !player.inventory.insert_stack_anywhere(&mut extra)
-                                        && !extra.is_empty()
-                                    {
+                                    if !player.add_item(&mut extra) && !extra.is_empty() {
                                         player.drop_item(extra);
                                     }
                                 },

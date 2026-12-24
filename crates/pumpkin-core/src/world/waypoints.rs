@@ -452,6 +452,17 @@ impl WaypointManager {
             .map(|player| player.clone() as Arc<dyn EntityBase>)
             .collect();
         sources.extend(self.transmitters.values().cloned());
+        // Vanilla `remakeConnections` when a player's team changes.
+        let player_icons: FxHashMap<i32, LocatorBarIcon> = sources
+            .iter()
+            .filter(|source| source.get_player().is_some())
+            .map(|source| {
+                (
+                    source.get_entity().entity_id,
+                    icon_for(source.as_ref(), world),
+                )
+            })
+            .collect();
         for receiver in self.players.values() {
             for source in &sources {
                 let source_id = source.get_entity().entity_id;
@@ -461,7 +472,10 @@ impl WaypointManager {
                 let key = (receiver.entity_id(), source_id);
                 if let Some(connection) = self.connections.get_mut(&key) {
                     // `updateConnection`
-                    if !connection.is_broken(source.as_ref(), receiver) {
+                    let is_same_icon = player_icons
+                        .get(&source_id)
+                        .is_none_or(|icon| *icon == connection.icon);
+                    if is_same_icon && !connection.is_broken(source.as_ref(), receiver) {
                         connection.update(source.as_ref(), receiver);
                         continue;
                     }
