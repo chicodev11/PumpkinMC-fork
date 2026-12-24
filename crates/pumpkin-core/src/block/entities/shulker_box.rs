@@ -381,10 +381,14 @@ impl ShulkerBoxBlockEntity {
                 f64::from(self.position.0.z) + 0.5,
             ),
         );
-        let entities = world.get_entities_at_box(&area);
+        let entities = world.get_all_at_box(&area);
         let step = facing.to_offset();
         for entity in entities {
-            if crate::block::entities::piston::PistonBlockEntity::ignores_pistons(entity.as_ref()) {
+            if entity.is_spectator()
+                || crate::block::entities::piston::PistonBlockEntity::ignores_pistons(
+                    entity.as_ref(),
+                )
+            {
                 continue;
             }
             // Vanilla `Shulker.move`: a shulker box lid makes a shulker teleport

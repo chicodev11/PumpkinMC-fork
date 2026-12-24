@@ -1,10 +1,10 @@
 use pumpkin_data::{Block, BlockState, FacingExt};
 use pumpkin_macros::pumpkin_block;
-use pumpkin_world::world::BlockFlags;
 
-use crate::block::{BlockBehaviour, BrokenArgs, PathComputationType};
+use crate::block::registry::BlockActionResult;
+use crate::block::{BlockBehaviour, BrokenArgs, NormalUseArgs, PathComputationType};
 
-use super::piston::PistonProps;
+use super::piston::{PistonProps, remove_block};
 
 pub(crate) type MovingPistonProps = pumpkin_data::block_properties::MovingPistonLikeProperties;
 
@@ -12,6 +12,15 @@ pub(crate) type MovingPistonProps = pumpkin_data::block_properties::MovingPiston
 pub struct PistonExtensionBlock;
 
 impl BlockBehaviour for PistonExtensionBlock {
+    /// Vanilla `MovingPistonBlock.useWithoutItem`: a click clears one left without its data.
+    fn normal_use(&self, args: NormalUseArgs<'_>) -> BlockActionResult {
+        if args.world.get_block_entity(args.position).is_none() {
+            remove_block(args.world, args.position);
+            return BlockActionResult::Consume;
+        }
+        BlockActionResult::Pass
+    }
+
     fn broken(&self, args: BrokenArgs<'_>) {
         {
             let props = MovingPistonProps::from_state_id(args.state.id);
@@ -23,11 +32,7 @@ impl BlockBehaviour for PistonExtensionBlock {
                 let props = PistonProps::from_state_id(new_state);
                 // Vanilla `MovingPistonBlock.destroy`: `removeBlock`, no drops or effects.
                 if props.extended {
-                    args.world.set_block_state(
-                        &pos,
-                        Block::AIR.default_state.id,
-                        BlockFlags::NOTIFY_ALL,
-                    );
+                    remove_block(args.world, &pos);
                 }
             }
         }

@@ -5,7 +5,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use pumpkin_data::block_properties::{StructureBlockLikeProperties, StructureblockMode};
 use pumpkin_data::entity::EntityType;
-use pumpkin_data::{Block, BlockStateId, Mirror, Rotation};
+use pumpkin_data::fluid::Fluid;
+use pumpkin_data::{Block, BlockDirection, BlockState, BlockStateId, Mirror, Rotation};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::nbt_compress::write_gzip_compound_tag_to_bytes;
 use pumpkin_util::math::block_box::BlockBox;
@@ -15,11 +16,13 @@ use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_util::random::{RandomImpl, legacy_rand::LegacyRand};
 use pumpkin_world::generation::structure::template::{
-    BlockPlacer, BlockStateResolver, Palette, PaletteEntry, StructureBlockInfo,
-    StructureEntityInfo, StructurePlaceSettings, StructureTemplate, global_cache, place_entities,
+    BlockStateResolver, Palette, PaletteEntry, StructureBlockInfo, StructureEntityInfo,
+    StructurePlaceSettings, StructureTemplate, global_cache, place_entities,
 };
 use pumpkin_world::world::BlockFlags;
+use rustc_hash::FxHashSet;
 
+use crate::block::fluid::place_water_in;
 use crate::world::World;
 use crate::world::block_placer::WorldBlockPlacer;
 
@@ -187,23 +190,10 @@ pub fn generated_structure_file_path(
     Some(full_path)
 }
 
-fn is_full_cube_template_block(name: &str) -> bool {
-    let stripped = name.strip_prefix("minecraft:").unwrap_or(name);
-    !(stripped.contains("air")
-        || stripped.contains("stair")
-        || stripped.contains("slab")
-        || stripped.contains("fence")
-        || stripped.contains("wall")
-        || stripped.contains("door")
-        || stripped.contains("torch")
-        || stripped.contains("pane")
-        || stripped.contains("lantern")
-        || stripped.contains("carpet")
-        || stripped.contains("chain")
-        || stripped.contains("iron_bars")
-        || stripped.contains("candle")
-        || stripped.contains("bell")
-        || stripped.contains("scaffolding"))
+/// Vanilla `StructureTemplate.addToLists`: the blocks saved first. Powder snow is the only
+/// full one with a dynamic shape and no block entity.
+fn is_full_template_block(block: &Block, state: &BlockState) -> bool {
+    block != &Block::POWDER_SNOW && state.is_collision_shape_full_block()
 }
 
 pub fn capture_structure_template_from_world(
@@ -246,12 +236,11 @@ pub fn capture_structure_template_from_world(
                     continue;
                 }
 
-                let block_name = block.registry_name();
                 let props = block
                     .properties(state.id)
                     .map(|p| p.to_props())
                     .unwrap_or_default();
-                let mut entry = PaletteEntry::with_properties(block_name.clone(), props);
+                let mut entry = PaletteEntry::with_properties(block.registry_name(), props);
                 entry.state_id = Some(state.id);
 
                 let nbt = world.get_block_entity(&world_pos).map(|be| {
@@ -264,7 +253,7 @@ pub fn capture_structure_template_from_world(
                 let info = StructureBlockInfo::new(rel_pos, entry, nbt);
                 if info.nbt.is_some() {
                     block_entity_blocks.push(info);
-                } else if is_full_cube_template_block(&block_name) {
+                } else if is_full_template_block(block, state) {
                     full_blocks.push(info);
                 } else {
                     other_blocks.push(info);
@@ -427,6 +416,8 @@ impl Default for StructurePlacementSettings {
     }
 }
 
+/// Vanilla `StructureTemplate.placeInWorld` as a structure block (or test instance block, which
+/// is always `strict`) calls it.
 pub fn place_structure_template_in_world(
     world: &Arc<World>,
     template: &StructureTemplate,
@@ -441,100 +432,297 @@ pub fn place_structure_template_in_world(
         strict,
         ignore_entities,
     } = *settings;
-    if template.size.x < 1 || template.size.y < 1 || template.size.z < 1 {
+    let palettes = template.palettes();
+    if palettes.is_empty() {
         return false;
     }
-    let Some(palette) = template.palettes().first() else {
-        return false;
-    };
-    if palette.blocks().is_empty() && (ignore_entities || template.entities.is_empty()) {
+    let place_settings = StructurePlaceSettings::new()
+        .set_mirror(mirror)
+        .set_rotation(rotation);
+
+    // Below full integrity the settings have their own random, which also draws the palette.
+    let mut rot_random =
+        (integrity < 1.0).then(|| LegacyRand::from_seed(create_structure_seed(seed)));
+    let palette = rot_random.as_mut().map_or_else(
+        || place_settings.get_random_palette(palettes, origin.0),
+        |random| &palettes[random.next_bounded_i32(palettes.len() as i32) as usize],
+    );
+    if (palette.blocks().is_empty() && (ignore_entities || template.entities.is_empty()))
+        || template.size.x < 1
+        || template.size.y < 1
+        || template.size.z < 1
+    {
         return false;
     }
 
-    let clamped_integrity = if integrity.is_nan() {
-        0.0
+    let known_shape_flags = BlockFlags::UPDATE_KNOWN_SHAPE
+        | BlockFlags::SKIP_DROPS
+        | BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK
+        | BlockFlags::SKIP_BLOCK_ADDED_CALLBACK;
+    let update_flags = if strict {
+        BlockFlags::NOTIFY_LISTENERS | known_shape_flags
     } else {
-        integrity.clamp(0.0, 1.0)
+        BlockFlags::NOTIFY_LISTENERS
     };
-    let mut rng = LegacyRand::from_seed(create_structure_seed(seed));
-    let mut placer = WorldBlockPlacer::new(world);
-    let pivot = Vector3::new(0, 0, 0);
 
+    let mut random = LegacyRand::from_seed(create_structure_seed(seed));
+    let mut placed = Vec::with_capacity(palette.blocks().len());
+    let mut to_fill = Vec::new();
+    let mut locked_fluids = FxHashSet::default();
     for block_info in palette.blocks() {
-        if block_info.state.name == "minecraft:structure_void" {
-            continue;
-        }
-        if clamped_integrity < 1.0 && rng.next_f32() > clamped_integrity {
-            continue;
-        }
-        let Some(resolved_state) = BlockStateResolver::resolve(&block_info.state, rotation, mirror)
-        else {
-            continue;
-        };
-
-        let rel = StructureTemplate::transform_block_pos(block_info.pos, mirror, rotation, pivot);
-        let world_vec = Vector3::new(origin.0.x + rel.x, origin.0.y + rel.y, origin.0.z + rel.z);
-        let world_pos = BlockPos(world_vec);
-        if !world.is_in_build_limit(world_pos) {
-            continue;
-        }
-
-        world.remove_block_entity(&world_pos);
-        placer.set_block_state(&world_vec, resolved_state);
-
-        if let Some(template_nbt) = &block_info.nbt {
-            let final_block = Block::from_id(resolved_state.id.to_block_id());
-            let mut placed_nbt = NbtCompound::new();
-            let id = template_nbt
-                .get_string("id")
-                .map_or_else(|| final_block.registry_name(), str::to_string);
-            placed_nbt.put_string("id", id);
-            placed_nbt.put_int("x", world_vec.x);
-            placed_nbt.put_int("y", world_vec.y);
-            placed_nbt.put_int("z", world_vec.z);
-            for (key, value) in &template_nbt.child_tags {
-                if key.as_ref() != "x" && key.as_ref() != "y" && key.as_ref() != "z" {
-                    placed_nbt.child_tags.insert(key.clone(), value.clone());
-                }
-            }
-            if placed_nbt.get_string("LootTable").is_some() {
-                placed_nbt.put_long("LootTableSeed", rng.next_i64());
-            }
-            placer.add_block_entity(&world_vec, placed_nbt);
-        }
-    }
-
-    placer.finalize();
-    for nbt in &placer.block_entity_nbts {
-        if let (Some(x), Some(y), Some(z)) = (nbt.get_int("x"), nbt.get_int("y"), nbt.get_int("z"))
-            && let Some(be) = world.get_block_entity(&BlockPos::new(x, y, z))
+        // Vanilla `BlockRotProcessor`
+        if let Some(rot_random) = &mut rot_random
+            && rot_random.next_f32() > integrity.clamp(0.0, 1.0)
         {
-            world.update_block_entity(&be);
+            continue;
         }
-    }
-    world.queue_block_updates(&placer.changed_positions);
-    world.flush_block_updates();
+        let rel = StructureTemplate::transform_block_pos(
+            block_info.pos,
+            mirror,
+            rotation,
+            Vector3::new(0, 0, 0),
+        );
+        let pos = origin.offset(rel);
+        if !world.is_in_build_limit(pos) || !world.is_loaded(&pos) {
+            continue;
+        }
+        // An unknown block reads as air, like `NbtUtils.readBlockState`.
+        let state = BlockStateResolver::resolve_simple(&block_info.state)
+            .unwrap_or(Block::AIR.default_state)
+            .mirror(mirror)
+            .rotate(rotation);
 
-    if !strict {
-        for (changed_pos, state_id) in &placer.changed_positions {
-            let block = Block::from_state_id(*state_id);
-            world.update_neighbors_at(changed_pos, block, None);
+        let previous = world.get_block_state_id(&pos);
+        if block_info.nbt.is_some() {
+            world.set_block_state(&pos, Block::BARRIER.default_state.id, known_shape_flags);
+        }
+        // `Level.setBlock` fails when nothing changes.
+        if world.get_block_state_id(&pos) == state.id {
+            continue;
+        }
+        world.set_block_state(&pos, state.id, update_flags);
+        placed.push((pos, block_info.nbt.is_some()));
+        if let Some(nbt) = &block_info.nbt {
+            load_template_block_entity(world, pos, state.id, nbt, &mut random);
+        }
+
+        if Fluid::fluid_state_of(state.id).1.is_source {
+            locked_fluids.insert(pos);
+        } else if state.set_waterlogged(true).is_some() {
+            if holds_water_source(previous) {
+                place_water_in(world, &pos, state.id);
+            }
+            if !Fluid::fluid_state_of(previous).1.is_source {
+                to_fill.push(pos);
+            }
         }
     }
+
+    fill_from_neighbours(world, to_fill, &locked_fluids);
+    finish_placed_blocks(world, &placed, strict);
 
     if !ignore_entities {
-        place_entities(
-            &mut placer,
-            template,
-            origin.0,
-            &StructurePlaceSettings::new()
-                .set_mirror(mirror)
-                .set_rotation(rotation),
-        );
+        let mut placer = WorldBlockPlacer::new(world);
+        place_entities(&mut placer, template, origin.0, &place_settings);
         placer.spawn_entities(world);
     }
 
     true
+}
+
+/// Gives the block entity of a placed template block its data. Every `RandomizableContainer`
+/// draws a loot seed, which only one with a loot table keeps.
+fn load_template_block_entity(
+    world: &Arc<World>,
+    pos: BlockPos,
+    state_id: BlockStateId,
+    nbt: &NbtCompound,
+    random: &mut LegacyRand,
+) {
+    if world.get_block_entity(&pos).is_none()
+        && let Some(block_entity) = super::create_block_entity_for_state(state_id, pos)
+    {
+        world.add_block_entity(block_entity);
+    }
+    let Some(block_entity) = world.get_block_entity(&pos) else {
+        return;
+    };
+    let mut nbt = nbt.clone();
+    if matches!(
+        block_entity.resource_location(),
+        "minecraft:chest"
+            | "minecraft:trapped_chest"
+            | "minecraft:barrel"
+            | "minecraft:dispenser"
+            | "minecraft:dropper"
+            | "minecraft:hopper"
+            | "minecraft:shulker_box"
+            | "minecraft:crafter"
+            | "minecraft:decorated_pot"
+    ) {
+        let loot_seed = random.next_i64();
+        if nbt.get_string("LootTable").is_some() {
+            nbt.put_long("LootTableSeed", loot_seed);
+        }
+    }
+    world.load_block_entity_nbt(pos, &nbt);
+}
+
+fn holds_water_source(state_id: BlockStateId) -> bool {
+    let (fluid, state) = Fluid::fluid_state_of(state_id);
+    state.is_source && fluid.id == Fluid::WATER.id
+}
+
+/// Waterloggable blocks that replaced no source take one from beside them, except from the
+/// template's own blocks.
+fn fill_from_neighbours(
+    world: &Arc<World>,
+    mut to_fill: Vec<BlockPos>,
+    locked_fluids: &FxHashSet<BlockPos>,
+) {
+    let mut filled = true;
+    while filled && !to_fill.is_empty() {
+        filled = false;
+        to_fill.retain(|pos| {
+            let current = world.get_block_state_id(pos);
+            let mut source = Fluid::fluid_state_of(current)
+                .1
+                .is_source
+                .then_some(current);
+            for direction in [
+                BlockDirection::Up,
+                BlockDirection::North,
+                BlockDirection::East,
+                BlockDirection::South,
+                BlockDirection::West,
+            ] {
+                if source.is_some() {
+                    break;
+                }
+                let neighbor_pos = pos.offset(direction.to_offset());
+                let neighbor = world.get_block_state_id(&neighbor_pos);
+                if Fluid::fluid_state_of(neighbor).1.is_source
+                    && !locked_fluids.contains(&neighbor_pos)
+                {
+                    source = Some(neighbor);
+                }
+            }
+            let Some(source) = source else {
+                return true;
+            };
+            if holds_water_source(source) {
+                place_water_in(world, pos, current);
+            }
+            filled = true;
+            false
+        });
+    }
+}
+
+/// The updates once the whole template stands: unless `strict`, the shapes at its edge, then
+/// every block's own shape and its neighbours.
+fn finish_placed_blocks(world: &Arc<World>, placed: &[(BlockPos, bool)], strict: bool) {
+    if !strict {
+        update_shape_at_edge(world, placed);
+    }
+    for (pos, has_nbt) in placed {
+        if !strict {
+            let state_id = world.get_block_state_id(pos);
+            let new_state_id = world.update_from_neighbor_shapes(state_id, pos);
+            if new_state_id != state_id {
+                world.set_block_state(
+                    pos,
+                    new_state_id,
+                    BlockFlags::NOTIFY_LISTENERS | BlockFlags::UPDATE_KNOWN_SHAPE,
+                );
+            }
+            world.update_neighbors_at(pos, Block::from_state_id(new_state_id), None);
+        }
+        // `BlockEntity.setChanged`
+        if *has_nbt && world.get_block_entity(pos).is_some() {
+            world.update_neighbour_for_output_signal(pos, world.get_block(pos));
+        }
+    }
+}
+
+/// Vanilla `StructureTemplate.updateShapeAtEdge`, in the order of
+/// `DiscreteVoxelShape.forAllFaces`, which goes over each axis twice.
+fn update_shape_at_edge(world: &Arc<World>, placed: &[(BlockPos, bool)]) {
+    let Some((first, _)) = placed.first() else {
+        return;
+    };
+    let (mut min, mut max) = (first.0, first.0);
+    let mut filled = FxHashSet::default();
+    for (pos, _) in placed {
+        min = Vector3::new(min.x.min(pos.0.x), min.y.min(pos.0.y), min.z.min(pos.0.z));
+        max = Vector3::new(max.x.max(pos.0.x), max.y.max(pos.0.y), max.z.max(pos.0.z));
+        filled.insert(*pos);
+    }
+    let (size_x, size_y, size_z) = (max.x - min.x + 1, max.y - min.y + 1, max.z - min.z + 1);
+
+    let axes = [
+        (BlockDirection::North, [size_x, size_y, size_z]),
+        (BlockDirection::Down, [size_z, size_x, size_y]),
+        (BlockDirection::West, [size_y, size_z, size_x]),
+    ];
+    for (negative, [size_a, size_b, size_c]) in axes {
+        let at = |a: i32, b: i32, c: i32| match negative {
+            BlockDirection::North => BlockPos::new(min.x + a, min.y + b, min.z + c),
+            BlockDirection::Down => BlockPos::new(min.x + b, min.y + c, min.z + a),
+            _ => BlockPos::new(min.x + c, min.y + a, min.z + b),
+        };
+        for _ in 0..2 {
+            for a in 0..size_a {
+                for b in 0..size_b {
+                    let mut last_full = false;
+                    for c in 0..=size_c {
+                        let full = c != size_c && filled.contains(&at(a, b, c));
+                        if !last_full && full {
+                            update_shape_across_face(world, at(a, b, c), negative);
+                        }
+                        if last_full && !full {
+                            update_shape_across_face(world, at(a, b, c - 1), negative.opposite());
+                        }
+                        last_full = full;
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn update_shape_across_face(world: &Arc<World>, pos: BlockPos, direction: BlockDirection) {
+    let neighbor_pos = pos.offset(direction.to_offset());
+    let state_id = world.get_block_state_id(&pos);
+    let neighbor_state_id = world.get_block_state_id(&neighbor_pos);
+    let new_state_id = world.block_registry.get_state_for_neighbor_update(
+        world,
+        Block::from_state_id(state_id),
+        state_id,
+        &pos,
+        direction,
+        &neighbor_pos,
+        neighbor_state_id,
+    );
+    if new_state_id != state_id {
+        world.set_block_state(&pos, new_state_id, BlockFlags::NOTIFY_LISTENERS);
+    }
+    let new_neighbor_state_id = world.block_registry.get_state_for_neighbor_update(
+        world,
+        Block::from_state_id(neighbor_state_id),
+        neighbor_state_id,
+        &neighbor_pos,
+        direction.opposite(),
+        &pos,
+        new_state_id,
+    );
+    if new_neighbor_state_id != neighbor_state_id {
+        world.set_block_state(
+            &neighbor_pos,
+            new_neighbor_state_id,
+            BlockFlags::NOTIFY_LISTENERS,
+        );
+    }
 }
 
 /// Computes `(offset, size)` from matching corner positions using vanilla `StructureBlockEntity.detectSize` rules.

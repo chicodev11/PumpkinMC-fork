@@ -8858,7 +8858,7 @@ impl World {
         pos: &BlockPos,
     ) -> BlockStateId {
         let mut current_state_id = state_id;
-        for direction in BlockDirection::all() {
+        for direction in BlockDirection::abstract_block_update_order() {
             let block = Block::from_state_id(current_state_id);
             let neighbor_pos = pos.offset(direction.to_offset());
             let neighbor_state_id = self.get_block_state_id(&neighbor_pos);

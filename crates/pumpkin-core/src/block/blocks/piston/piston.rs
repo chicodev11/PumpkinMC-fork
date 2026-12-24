@@ -7,12 +7,12 @@ use pumpkin_data::{
     Block, BlockDirection, BlockState, BlockStateId, FacingExt,
     block_properties::{MovingPistonLikeProperties, PistonHeadLikeProperties, PistonType},
     block_state::PistonBehavior,
+    fluid::Fluid,
     sound::{Sound, SoundCategory},
 };
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_world::world::BlockFlags;
 use rand::RngExt;
-use rustc_hash::FxHashMap;
 
 use crate::{
     block::{
@@ -226,10 +226,11 @@ impl PistonBlock {
             PistonType::Normal
         };
 
+        // Vanilla flags 276: nobody is told yet, the updates follow below.
         world.set_block_state(
             pos,
             props.to_state_id(&Block::MOVING_PISTON),
-            BlockFlags::NOTIFY_ALL | BlockFlags::FORCE_STATE,
+            BlockFlags::UPDATE_KNOWN_SHAPE | BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK,
         );
 
         let mut props = PistonProps::default(block);
@@ -248,7 +249,10 @@ impl PistonBlock {
             last_ticked: std::sync::atomic::AtomicI64::new(0),
         }));
 
-        world.update_neighbors(pos, None);
+        world.update_neighbors_at(pos, &Block::MOVING_PISTON, None);
+        world
+            .block_registry
+            .update_neighbors(world, pos, BlockFlags::NOTIFY_LISTENERS);
         if sticky {
             let pull_pos = pos.offset_dir(dir.to_offset(), 2);
             let (block, _) = world.get_block_and_state(&pull_pos);
@@ -276,21 +280,11 @@ impl PistonBlock {
                 {
                     move_piston(world, dir, pos, false, sticky);
                 } else {
-                    // remove
-                    world.set_block_state(
-                        &extended_pos,
-                        Block::AIR.default_state.id,
-                        BlockFlags::NOTIFY_ALL,
-                    );
+                    remove_block(world, &extended_pos);
                 }
             }
         } else {
-            // remove
-            world.set_block_state(
-                &extended_pos,
-                Block::AIR.default_state.id,
-                BlockFlags::NOTIFY_ALL,
-            );
+            remove_block(world, &extended_pos);
         }
         // Play piston contract sound
         let pitch = rand::rng().random_range(0.6f32..0.75);
@@ -352,10 +346,8 @@ pub fn try_move(world: &Arc<World>, _block: &Block, block_pos: &BlockPos) {
             let new_props = MovingPistonLikeProperties::from_state_id(new_state);
             if new_props.facing == props.facing
                 && let Some(entity) = world.get_block_entity(&new_pos)
+                && let Some(piston) = entity.as_any().downcast_ref::<PistonBlockEntity>()
             {
-                let Some(piston) = entity.as_any().downcast_ref::<PistonBlockEntity>() else {
-                    return;
-                };
                 // Vanilla `checkIfExtend`: a piston still extending this tick, or any piston
                 // retracted while the level handles its tick (scheduled ticks, block events),
                 // retracts instantly without pulling.
@@ -391,7 +383,7 @@ fn move_piston(
         world.set_block_state(
             &extended_pos,
             Block::AIR.default_state.id,
-            BlockFlags::FORCE_STATE | BlockFlags::UPDATE_KNOWN_SHAPE,
+            BlockFlags::UPDATE_KNOWN_SHAPE | BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK,
         );
     }
     let mut handler = PistonHandler::new(world, *block_pos, dir, extend);
@@ -399,7 +391,8 @@ fn move_piston(
         return false;
     }
 
-    let mut moved_blocks_map: FxHashMap<BlockPos, &BlockState> = FxHashMap::default();
+    // Vanilla `deleteAfterMove`
+    let mut left_blocks: Vec<(BlockPos, &BlockState)> = Vec::new();
     let moved_blocks: Vec<BlockPos> = handler.moved_blocks;
 
     let mut moved_block_states: Vec<&BlockState> = Vec::new();
@@ -407,7 +400,7 @@ fn move_piston(
     for &block_pos in &moved_blocks {
         let block_state = world.get_block_state(&block_pos);
         moved_block_states.push(block_state);
-        moved_blocks_map.insert(block_pos, block_state);
+        left_blocks.push((block_pos, block_state));
     }
 
     let broken_blocks: Vec<BlockPos> = handler.broken_blocks;
@@ -424,7 +417,7 @@ fn move_piston(
     for (index, &moved_block_pos) in moved_blocks.iter().rev().enumerate() {
         let block_state = world.get_block_state(&moved_block_pos);
         let target_pos = moved_block_pos.offset(move_direction.to_offset());
-        moved_blocks_map.remove(&target_pos);
+        left_blocks.retain(|(pos, _)| *pos != target_pos);
 
         let mut props = MovingPistonLikeProperties::default(&Block::MOVING_PISTON);
         props.facing = dir.to_facing();
@@ -433,7 +426,8 @@ fn move_piston(
         world.set_block_state(
             &target_pos,
             state,
-            BlockFlags::NOTIFY_LISTENERS | BlockFlags::MOVED,
+            // Vanilla flags 324
+            BlockFlags::MOVED | BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK,
         );
 
         if let Some(moved_state) = moved_block_states.get(moved_blocks.len() - 1 - index) {
@@ -460,11 +454,11 @@ fn move_piston(
         let mut props = MovingPistonLikeProperties::default(&Block::MOVING_PISTON);
         props.facing = dir.to_facing();
         props.r#type = pistion_type;
-        moved_blocks_map.remove(&extended_pos);
+        left_blocks.retain(|(pos, _)| *pos != extended_pos);
         world.set_block_state(
             &extended_pos,
             props.to_state_id(&Block::MOVING_PISTON),
-            BlockFlags::NOTIFY_LISTENERS | BlockFlags::MOVED,
+            BlockFlags::MOVED | BlockFlags::SKIP_BLOCK_ENTITY_REPLACED_CALLBACK,
         );
         let mut props = PistonHeadLikeProperties::default(&Block::PISTON_HEAD);
         props.facing = dir.to_facing();
@@ -481,10 +475,12 @@ fn move_piston(
         }));
     }
 
+    // Stable, so positions of one bucket stay in insertion order.
+    left_blocks.sort_by_key(|(pos, _)| java_hash_bucket(pos));
     let air_state = Block::AIR.default_state.id;
-    for &pos in moved_blocks_map.keys() {
+    for (pos, _) in &left_blocks {
         world.set_block_state(
-            &pos,
+            pos,
             air_state,
             // Vanilla flags 82
             BlockFlags::NOTIFY_LISTENERS
@@ -494,7 +490,7 @@ fn move_piston(
         );
     }
 
-    for (pos, state) in &moved_blocks_map {
+    for (pos, state) in &left_blocks {
         world.block_registry.prepare(
             world,
             pos,
@@ -539,7 +535,7 @@ fn move_piston(
         }
     }
     for (i, &moved_block_pos) in moved_blocks.iter().rev().enumerate() {
-        if let Some(old_state) = moved_block_states.get(moved_blocks.len() - 1 - i) {
+        if let Some(old_state) = affected_block_states.get(broken_blocks.len() + i) {
             let old_block = Block::from_state_id(old_state.id);
             world.update_neighbors_at(&moved_block_pos, old_block, None);
         }
@@ -550,6 +546,24 @@ fn move_piston(
     }
 
     true
+}
+
+/// The bucket of a `java.util.HashMap<BlockPos, _>` with 16 buckets, which holds the at most 12
+/// moved blocks without a resize: vanilla clears and updates the left positions in that order.
+const fn java_hash_bucket(pos: &BlockPos) -> i32 {
+    let hash = pos
+        .0
+        .y
+        .wrapping_add(pos.0.z.wrapping_mul(31))
+        .wrapping_mul(31)
+        .wrapping_add(pos.0.x);
+    (hash ^ (hash.cast_unsigned() >> 16).cast_signed()) & 15
+}
+
+/// Vanilla `Level.removeBlock(pos, false)`: the block's fluid stays.
+pub(super) fn remove_block(world: &Arc<World>, pos: &BlockPos) {
+    let fluid_state = Fluid::fluid_state_of(world.get_block_state_id(pos)).1;
+    world.set_block_state(pos, fluid_state.block_state_id, BlockFlags::NOTIFY_ALL);
 }
 
 /// Vanilla `moveBlocks` for a block the piston pops: `dropResources`, air with flags 18 (no
@@ -582,7 +596,7 @@ fn destroy_popped_block(world: &Arc<World>, pos: &BlockPos, state: &'static Bloc
     world.set_block_state(
         pos,
         Block::AIR.default_state.id,
-        BlockFlags::NOTIFY_LISTENERS | BlockFlags::FORCE_STATE | BlockFlags::UPDATE_KNOWN_SHAPE,
+        BlockFlags::NOTIFY_LISTENERS | BlockFlags::UPDATE_KNOWN_SHAPE,
     );
     world.emit_game_event(
         pumpkin_data::game_event::GameEvent::BlockDestroy.name(),

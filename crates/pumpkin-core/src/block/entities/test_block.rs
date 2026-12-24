@@ -2,7 +2,6 @@ use pumpkin_data::block_properties::TestBlockLikeProperties;
 use pumpkin_data::{Block, BlockStateId};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_world::tick::TickPriority;
 use pumpkin_world::world::BlockFlags;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -93,7 +92,12 @@ impl BlockEntity for TestBlockBlockEntity {
     where
         Self: Sized,
     {
-        let mode = nbt.get_string("mode").unwrap_or("FAIL").to_string();
+        let mode = nbt
+            .get_string("mode")
+            .and_then(TestBlockMode::from_serialized_name)
+            .unwrap_or(TestBlockMode::Fail)
+            .serialized_name()
+            .to_string();
         let message = nbt.get_string("message").unwrap_or("").to_string();
         let powered = nbt.get_bool("powered").unwrap_or(false);
 
@@ -239,12 +243,7 @@ impl TestBlockBlockEntity {
         if mode == TestBlockMode::Start {
             self.set_powered(true);
             world.update_neighbors(&self.position, None);
-
-            // START is a one-tick redstone pulse. TestBlock::on_scheduled_tick
-            // calls reset(), which drops the signal and notifies neighbors again.
-            let block = world.get_block(&self.position);
-            world.schedule_block_tick(block, self.position, 1, TickPriority::Normal);
-
+            // Vanilla only asks `willTickThisTick` here, so the signal stays on until a reset.
             self.log(mode);
             return;
         }

@@ -369,7 +369,10 @@ impl BlockEntity for TestInstanceBlockBlockEntity {
     where
         Self: Sized,
     {
-        let data = nbt.get_compound("data").cloned();
+        let data = nbt
+            .get_compound("data")
+            .cloned()
+            .or_else(|| Some(TestInstanceData::default().to_nbt()));
         let errors = nbt.get_list("errors").map(<[_]>::to_vec);
         Self {
             position,
@@ -426,10 +429,10 @@ impl TestInstanceBlockBlockEntity {
     pub const ID: &'static str = "minecraft:test_instance_block";
 
     #[must_use]
-    pub const fn new(position: BlockPos) -> Self {
+    pub fn new(position: BlockPos) -> Self {
         Self {
             position,
-            data: Mutex::new(None),
+            data: Mutex::new(Some(TestInstanceData::default().to_nbt())),
             errors: Mutex::new(None),
             dirty: AtomicBool::new(false),
         }
@@ -649,14 +652,6 @@ impl TestInstanceBlockBlockEntity {
             return false;
         }
 
-        let source_size = if let Some(ref tpl) = loaded_template {
-            [tpl.size.x, tpl.size.y, tpl.size.z]
-        } else if let Some(ref empty) = empty_template {
-            empty.size()
-        } else {
-            return false;
-        };
-
         let combined_rotation = test_instance
             .rotation
             .as_block_rotation()
@@ -664,9 +659,9 @@ impl TestInstanceBlockBlockEntity {
         let padding = test_instance.padding;
         let structure_pos = self.structure_pos(padding);
         let transformed_size = combined_rotation.transform_size(Vector3::new(
-            source_size[0],
-            source_size[1],
-            source_size[2],
+            data.size[0],
+            data.size[1],
+            data.size[2],
         ));
 
         let test_min = BlockPos::new(
@@ -680,11 +675,12 @@ impl TestInstanceBlockBlockEntity {
             structure_pos.0.z + transformed_size.z + padding,
         );
 
-        clear_non_player_entities_in_bounds(world, test_min, test_max);
+        // Clearing the blocks first also removes what they drop.
         clear_space_for_test_structure(world, self.position, test_min, test_max);
+        clear_non_player_entities_in_bounds(world, test_min, test_max);
 
         if let Some(ref template) = loaded_template {
-            let start_corner = compute_start_corner(structure_pos, source_size, combined_rotation);
+            let start_corner = compute_start_corner(structure_pos, data.size, combined_rotation);
             place_structure_template_in_world(
                 world,
                 template,

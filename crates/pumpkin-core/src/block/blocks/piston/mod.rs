@@ -97,12 +97,6 @@ impl<'a> PistonHandler<'a> {
         Self::is_block_sticky(state) || Self::is_block_sticky(adjacent_state)
     }
 
-    fn is_piston_head_or_base(&self, pos: BlockPos) -> bool {
-        pos == self.pos_from
-            || (!self.retracted && pos == self.pos_from.offset(self.piston_direction.to_offset()))
-    }
-
-    #[expect(clippy::too_many_lines)]
     fn try_move(&mut self, pos: BlockPos, dir: BlockDirection) -> bool {
         let (mut block, block_state) = self.world.get_block_and_state(&pos);
         if block_state.is_air() {
@@ -119,7 +113,7 @@ impl<'a> PistonHandler<'a> {
         ) {
             return true;
         }
-        if self.is_piston_head_or_base(pos) {
+        if pos == self.pos_from {
             return true;
         }
         if self.moved_blocks.contains(&pos) {
@@ -144,7 +138,7 @@ impl<'a> PistonHandler<'a> {
                     false,
                     self.motion_direction.opposite(),
                 )
-                || self.is_piston_head_or_base(block_pos)
+                || block_pos == self.pos_from
             {
                 break;
             }
@@ -177,10 +171,7 @@ impl<'a> PistonHandler<'a> {
                 return true;
             }
             let (block, block_state) = self.world.get_block_and_state(&block_pos2);
-            if block_state.is_air()
-                || (!self.retracted
-                    && block_pos2 == self.pos_from.offset(self.piston_direction.to_offset()))
-            {
+            if block_state.is_air() {
                 return true;
             }
             if !PistonBlock::is_movable(
@@ -191,7 +182,7 @@ impl<'a> PistonHandler<'a> {
                 self.motion_direction,
                 true,
                 self.motion_direction,
-            ) || self.is_piston_head_or_base(block_pos2)
+            ) || block_pos2 == self.pos_from
             {
                 return false;
             }

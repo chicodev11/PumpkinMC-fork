@@ -585,9 +585,11 @@ fn destroy_block(world: &Arc<World>, from: &BlockPos, pos: &BlockPos, state_id: 
     let left = Fluid::fluid_state_of(state_id).1.block_state_id;
     if left != state_id {
         world.set_block_state(pos, left, BlockFlags::NOTIFY_ALL);
-        world.emit_game_event(
-            pumpkin_data::game_event::GameEvent::BlockDestroy.name(),
+        world.emit_game_event_on_block(
+            None,
+            pumpkin_data::game_event::GameEvent::BlockDestroy,
             pos.to_centered_f64(),
+            state_id.to_state(),
         );
     }
 }

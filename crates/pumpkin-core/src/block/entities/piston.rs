@@ -180,13 +180,13 @@ impl PistonBlockEntity {
             return;
         };
         let area = Self::union(Self::movement_area(bounds, dir, delta), bounds);
-        let entities = world.get_entities_at_box(&area);
+        let entities = world.get_all_at_box(&area);
         if entities.is_empty() {
             return;
         }
         let slime = Block::from_state_id(self.pushed_block_state.id) == &Block::SLIME_BLOCK;
         for entity in entities {
-            if Self::ignores_pistons(entity.as_ref()) {
+            if entity.is_spectator() || Self::ignores_pistons(entity.as_ref()) {
                 continue;
             }
             let base = entity.get_entity();
@@ -246,8 +246,8 @@ impl PistonBlockEntity {
             Vector3::new(1.0, 1.500_001_000_000_000_1, 1.0),
         ));
         let delta = f64::from(new_progress - self.current_progress.load());
-        for entity in world.get_entities_at_box(&area) {
-            if Self::ignores_pistons(entity.as_ref()) {
+        for entity in world.get_all_at_box(&area) {
+            if entity.is_spectator() || Self::ignores_pistons(entity.as_ref()) {
                 continue;
             }
             // `matchesStickyCritera`
@@ -301,6 +301,11 @@ impl PistonBlockEntity {
         base.move_by_piston(entity, Self::dir_vec(dir, amount));
         // `applyEffectsFromBlocks`: what the entity was pushed into acts on it now
         base.tick_block_collisions_from(entity, previous_pos, true);
+        // `removeLatestMovementRecording`: not a second time in the entity's own tick
+        base.movement_this_tick
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .pop_back();
         NOCLIP.set(None);
     }
 
@@ -448,7 +453,6 @@ impl BlockEntity for PistonBlockEntity {
             .get_compound(BLOCK_STATE)
             .and_then(pumpkin_world::block::BlockStateCodec::state_from_nbt)
             .map_or(Block::AIR.default_state, BlockState::from_id);
-        // Vanilla writes `facing` as an int; older Pumpkin saves used a byte.
         let facing = nbt.get_int(FACING).unwrap_or(0);
         let last_progress = nbt.get_float(LAST_PROGRESS).unwrap_or(0.0);
         let extending = nbt.get_bool(EXTENDING).unwrap_or(false);
@@ -470,7 +474,7 @@ impl BlockEntity for PistonBlockEntity {
             BLOCK_STATE,
             pumpkin_world::block::BlockStateCodec::state_to_nbt(self.pushed_block_state.id),
         );
-        nbt.put_int(FACING, i32::from(self.facing.to_index()));
+        nbt.put_byte(FACING, self.facing.to_index() as i8);
         nbt.put_float(LAST_PROGRESS, self.last_progress.load());
         nbt.put_bool(EXTENDING, self.extending);
         nbt.put_bool(SOURCE, self.source);
@@ -513,7 +517,7 @@ fn clear_waterlogged(state_id: pumpkin_data::BlockStateId) -> pumpkin_data::Bloc
 mod tests {
     use super::*;
 
-    /// Vanilla saves the moved block as `blockState` and `facing` as an int.
+    /// Vanilla saves the moved block as `blockState` and `facing` as a byte.
     #[test]
     fn moving_block_state_round_trips() {
         let state = Block::OAK_LOG.default_state;
@@ -530,8 +534,8 @@ mod tests {
         let mut nbt = NbtCompound::new();
         piston.write_nbt(&mut nbt);
         assert_eq!(
-            nbt.get_int("facing"),
-            Some(i32::from(BlockDirection::East.to_index()))
+            nbt.get_byte("facing"),
+            Some(BlockDirection::East.to_index() as i8)
         );
         let loaded = PistonBlockEntity::from_nbt(&nbt, BlockPos::new(1, 64, 1));
         assert_eq!(loaded.pushed_block_state.id, state.id);

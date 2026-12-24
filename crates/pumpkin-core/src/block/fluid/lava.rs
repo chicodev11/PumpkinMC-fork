@@ -154,6 +154,10 @@ impl FluidBehaviour for FlowingLava {
 
     fn on_entity_collision(&self, entity: &dyn EntityBase) {
         let base_entity = entity.get_entity();
+        // Vanilla `InsideBlockEffectType.CLEAR_FREEZE`, also for fire-immune entities
+        if base_entity.get_frozen_ticks() != 0 {
+            base_entity.set_frozen_ticks(0);
+        }
         if !base_entity.is_fire_immune() {
             if let Some(seconds) =
                 crate::entity::combust_by_block(base_entity, 15.0, base_entity.block_pos.load())

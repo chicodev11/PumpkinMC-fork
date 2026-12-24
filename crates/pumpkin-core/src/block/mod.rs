@@ -559,6 +559,24 @@ pub fn collect_loot(
     pos: &BlockPos,
     params: &LootContextParameters,
 ) -> Vec<ItemStack> {
+    // Vanilla `MovingPistonBlock.getDrops`: the drops of the block being moved.
+    if block == &Block::MOVING_PISTON {
+        let Some(entity) = world.get_block_entity(pos) else {
+            return Vec::new();
+        };
+        let Some(piston) = entity
+            .as_any()
+            .downcast_ref::<entities::piston::PistonBlockEntity>()
+        else {
+            return Vec::new();
+        };
+        let moved = piston.pushed_block_state;
+        let params = LootContextParameters {
+            block_state: Some(moved),
+            ..params.clone()
+        };
+        return collect_loot(world, Block::from_state_id(moved.id), pos, &params);
+    }
     // Custom states can name their own loot table and let their plugin change the drops.
     let custom_state = params.block_state.filter(|state| state.id.is_custom());
     let loot_key = custom_state.map_or(block.loot_table, |state| {
@@ -884,6 +902,6 @@ pub fn calculate_comparator_output(inventory: &dyn pumpkin_inventory::Inventory)
         return 0;
     }
     let percentage = fill_sum / (size as f32);
-    let output = 1.0 + percentage * 14.0;
-    output.floor() as u8
+    // Vanilla `Mth.lerpDiscrete`: adding the one before the floor could round up.
+    (percentage * 14.0).floor() as u8 + 1
 }
