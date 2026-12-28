@@ -1,3 +1,8 @@
+use std::{
+    collections::BTreeMap,
+    sync::{Mutex, PoisonError},
+};
+
 use serde_json::Value;
 
 use super::{
@@ -141,21 +146,73 @@ fn level_based_chance(value: &Value) -> Option<(f32, f32)> {
     None
 }
 
-/// A loot number provider: a constant, `uniform` or `binomial`.
+/// The provider types of vanilla `ContextIntProviderTypes` and `ContextFloatProviderTypes`.
+const PROVIDER_TYPES: &[&str] = &[
+    "abs",
+    "add",
+    "avg",
+    "binomial",
+    "ceil",
+    "conditional",
+    "cos",
+    "div",
+    "enchantment_level",
+    "environment_attribute",
+    "floor",
+    "floor_div",
+    "floor_mod",
+    "from_float",
+    "from_int",
+    "length",
+    "max",
+    "min",
+    "mod",
+    "mul",
+    "negate",
+    "number_dispatcher",
+    "pow",
+    "round",
+    "score",
+    "sin",
+    "sqrt",
+    "storage",
+    "sub",
+    "truncate",
+    "uniform",
+    "weighted_list",
+];
+
+/// One shared copy of `value` for the rest of the process, so that a provider stays `Copy`. A
+/// reload finds the copies of the last one.
+fn intern(value: &Value) -> &'static Value {
+    static INTERNED: Mutex<BTreeMap<String, &'static Value>> = Mutex::new(BTreeMap::new());
+    INTERNED
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .entry(value.to_string())
+        .or_insert_with(|| Box::leak(Box::new(value.clone())))
+}
+
+/// A loot number provider: a constant, a provider type with its fields, or a provider's id.
 #[must_use]
 pub fn provider(value: &Value) -> Option<LootNumberProvider> {
+    if value.is_string() {
+        return Some(LootNumberProvider::Json(intern(value)));
+    }
     if let Some(value) = scalar(value) {
         return Some(LootNumberProvider::Constant(value));
     }
+    let bounds =
+        |first: &str, second: &str| Some((scalar(value.get(first)?)?, scalar(value.get(second)?)?));
     match kind(value) {
-        "uniform" | "" => Some(LootNumberProvider::Uniform {
-            min: scalar(value.get("min")?)?,
-            max: scalar(value.get("max")?)?,
+        "uniform" | "" if let Some((min, max)) = bounds("min", "max") => {
+            Some(LootNumberProvider::Uniform { min, max })
+        }
+        "binomial" if let Some((n, p)) = bounds("n", "p") => Some(LootNumberProvider::Binomial {
+            n: n as i32,
+            probability: p as f32,
         }),
-        "binomial" => Some(LootNumberProvider::Binomial {
-            n: number(value.get("n")?)?,
-            probability: scalar(value.get("p")?)? as f32,
-        }),
+        name if PROVIDER_TYPES.contains(&name) => Some(LootNumberProvider::Json(intern(value))),
         _ => None,
     }
 }
@@ -286,9 +343,11 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
             "survives_explosion" => Condition::SurvivesExplosion,
             "killed_by_player" => Condition::KilledByPlayer,
             "random_chance" => match value.get("chance") {
-                Some(chance) if kind(chance) == "enchantment_level" => {
-                    let (base, per_level_above_first) =
-                        chance.get("amount").and_then(level_based_chance)?;
+                Some(chance)
+                    if kind(chance) == "enchantment_level"
+                        && let Some((base, per_level_above_first)) =
+                            chance.get("amount").and_then(level_based_chance) =>
+                {
                     Condition::RandomChanceWithEnchantmentLevel {
                         base,
                         per_level_above_first,
@@ -452,9 +511,16 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
             Some("this") => LootEntityTarget::This,
             Some("attacker" | "killer") => LootEntityTarget::Attacker,
             Some("direct_attacker" | "direct_killer") => LootEntityTarget::DirectAttacker,
+            Some("attacking_player" | "killer_player") => LootEntityTarget::AttackingPlayer,
+            Some("target_entity") => LootEntityTarget::TargetEntity,
+            Some("interacting_entity") => LootEntityTarget::InteractingEntity,
             _ => return None,
         };
-        let mut predicate = value.get("predicate")?.as_object()?.clone();
+        // Vanilla `LootItemEntityPropertyCondition.test`: true without a predicate.
+        let Some(predicate) = value.get("predicate") else {
+            return Some(Condition::None);
+        };
+        let mut predicate = predicate.as_object()?.clone();
         let mut conditions = Vec::new();
         if target == LootEntityTarget::This {
             for key in ["minecraft:flags", "flags"] {
@@ -635,7 +701,11 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
                         _ => None,
                     });
                 Some(Function {
-                    json: matches!(kind, LootFunctionKind::Json).then(|| function.clone()),
+                    json: matches!(
+                        kind,
+                        LootFunctionKind::Json | LootFunctionKind::FurnaceSmelt
+                    )
+                    .then(|| function.clone()),
                     kind,
                     enchantment,
                     condition: self.conditions(function),

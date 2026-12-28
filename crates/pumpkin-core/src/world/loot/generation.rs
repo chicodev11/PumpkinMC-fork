@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use super::numbers::{provider_float, provider_int};
 use super::{
     DynamicLootCondition, DynamicLootEntry, DynamicLootEntryKind, DynamicLootFunction,
     DynamicLootPool, DynamicLootTable, Item, ItemStack, LootCondition, LootContextParameters,
@@ -302,34 +303,11 @@ impl Generator<'_, '_> {
             ),
         }
     }
-    fn between(&mut self, min: i32, max: i32) -> i32 {
-        if max <= min {
-            return min;
-        }
-        min + self.rng.next_bounded_i32(max - min + 1)
-    }
     fn number_int(&mut self, provider: LootNumberProvider) -> i32 {
-        match provider {
-            LootNumberProvider::Constant(value) => value as i32,
-            LootNumberProvider::Uniform { min, max } => self.between(min as i32, max as i32),
-            LootNumberProvider::Binomial { n, probability } => {
-                (0..n).filter(|_| self.rng.next_f32() < probability).count() as i32
-            }
-        }
+        provider_int(provider, self.params, self.rng)
     }
     fn number_float(&mut self, provider: LootNumberProvider) -> f32 {
-        match provider {
-            LootNumberProvider::Constant(value) => value as f32,
-            LootNumberProvider::Uniform { min, max } => {
-                let (min, max) = (min as f32, max as f32);
-                if min >= max {
-                    min
-                } else {
-                    min + self.rng.next_f32() * (max - min)
-                }
-            }
-            LootNumberProvider::Binomial { .. } => self.number_int(provider) as f32,
-        }
+        provider_float(provider, self.params, self.rng)
     }
     fn table(&mut self, table: Table<'_>, outer: &[Functions<'_>], output: &mut Vec<Stack>) {
         let identity = table.identity();
@@ -617,9 +595,19 @@ impl Generator<'_, '_> {
                         if stack.count <= 0 {
                             continue;
                         }
-                        let (item, count) = smelt(stack.item, stack.count);
-                        stack.item = item;
-                        stack.count = count;
+                        let mut input = ItemStack::new(1, stack.item);
+                        input.patch = std::mem::take(&mut stack.patch);
+                        let use_input_count = json
+                            .and_then(|json| json.get("use_input_count"))
+                            .and_then(serde_json::Value::as_bool)
+                            .unwrap_or(true);
+                        if let Some((result, count)) = smelt(&input, stack.count, use_input_count) {
+                            stack.item = result.item;
+                            stack.count = count;
+                            stack.patch = result.patch;
+                        } else {
+                            stack.patch = input.patch;
+                        }
                     }
                     LootFunctionKind::SetStewEffect(effects) => {
                         if stack.item != &Item::SUSPICIOUS_STEW || effects.is_empty() {

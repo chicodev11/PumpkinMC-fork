@@ -5674,10 +5674,9 @@ impl World {
         let data_kept = u8::from(alive);
 
         let server = self.server.upgrade();
-        let default_world = server.as_ref().map_or_else(
-            || self.clone(),
-            |s| s.respawn_world(),
-        );
+        let default_world = server
+            .as_ref()
+            .map_or_else(|| self.clone(), |s| s.respawn_world());
 
         // Copy spawn info from default world level_info to avoid holding lock across await
         let (spawn_x, spawn_y, spawn_z, spawn_yaw, spawn_pitch, keep_inventory) = {

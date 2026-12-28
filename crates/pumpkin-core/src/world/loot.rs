@@ -16,6 +16,7 @@ use pumpkin_util::random::{RandomGenerator, RandomImpl, legacy_rand::LegacyRand}
 
 mod generation;
 pub use generation::{LootSession, with_session};
+pub(crate) mod numbers;
 mod predicates;
 pub mod slots;
 
@@ -29,6 +30,10 @@ pub struct LootContextParameters<'a> {
     pub this_entity: Option<&'a dyn EntityBase>,
     pub killer_entity: Option<&'a dyn EntityBase>,
     pub direct_killer_entity: Option<&'a dyn EntityBase>,
+    /// Vanilla `TARGET_ENTITY`: the entity interacted with, or the target of `/compute`.
+    pub target_entity: Option<&'a dyn EntityBase>,
+    /// Vanilla `INTERACTING_ENTITY`: who interacts with a block or an entity.
+    pub interacting_entity: Option<&'a dyn EntityBase>,
     pub position: Option<pumpkin_util::math::vector3::Vector3<f64>>,
     pub world_time: u64,
     pub damage_type: Option<DamageType>,
@@ -105,22 +110,24 @@ fn direct_attacker_weapon_has_enchantment(params: &LootContextParameters, tag: &
         })
 }
 
-fn smelt(item: &'static Item, count: i32) -> (&'static Item, i32) {
-    // Vanilla `SmeltItemFunction` asks the recipe manager, so datapack and plugin smelting
-    // recipes count too.
-    let result = pumpkin_inventory::cooking::find_cooking_recipe(
-        &pumpkin_data::item_stack::ItemStack::new(1, item),
-        CookingRecipeKind::Smelting,
-    )
-    .map(|recipe| (recipe.result.item, recipe.result.item_count));
-    let Some((result, multiplier)) = result else {
+/// Vanilla `SmeltItemFunction.run`: the result of the smelting recipe, at most one full stack.
+/// `None` when nothing smelts `input`, which then stays as it is.
+fn smelt(input: &ItemStack, count: i32, use_input_count: bool) -> Option<(ItemStack, i32)> {
+    // Vanilla asks the recipe manager, so datapack and plugin smelting recipes count too.
+    let Some(recipe) =
+        pumpkin_inventory::cooking::find_cooking_recipe(input, CookingRecipeKind::Smelting)
+    else {
         tracing::warn!(
             "Couldn't smelt {} because there is no smelting recipe",
-            item.registry_key
+            input.item.registry_key
         );
-        return (item, count);
+        return None;
     };
-    (result, count.saturating_mul(i32::from(multiplier)))
+    let result = recipe.result;
+    let multiplier = i32::from(result.item_count);
+    let count = if use_input_count { count } else { 1 }.saturating_mul(multiplier);
+    let count = count.min(i32::from(result.get_max_stack_size()));
+    Some((result, count))
 }
 
 fn weather_matches(
@@ -184,20 +191,7 @@ fn check_dynamic_condition(
         DynamicLootCondition::RandomChance { chance } => rng.next_f32() < *chance,
         DynamicLootCondition::RandomChanceNumber { chance } => {
             // `ContextFloatProvider.getFloat` first, then `nextFloat`.
-            let chance = match *chance {
-                LootNumberProvider::Constant(value) => value as f32,
-                LootNumberProvider::Uniform { min, max } => {
-                    let (min, max) = (min as f32, max as f32);
-                    if min >= max {
-                        min
-                    } else {
-                        min + rng.next_f32() * (max - min)
-                    }
-                }
-                LootNumberProvider::Binomial { n, probability } => {
-                    (0..n).filter(|_| rng.next_f32() < probability).count() as f32
-                }
-            };
+            let chance = numbers::provider_float(*chance, params, rng);
             rng.next_f32() < chance
         }
         DynamicLootCondition::RandomChanceWithEnchantmentLevel {
@@ -263,7 +257,7 @@ fn check_dynamic_condition(
             predicates::matches_value(*value, range, params, rng)
         }
         DynamicLootCondition::IntValueCheck { value, range } => {
-            predicates::matches_int_value(*value, range, rng)
+            predicates::matches_int_value(*value, range, params, rng)
         }
         DynamicLootCondition::EntityScores { entity, scores } => {
             predicates::matches_scores(entity, scores, params)

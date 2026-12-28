@@ -245,7 +245,7 @@ impl ArmadilloEntity {
 
     pub fn brush_off_scute(
         &self,
-        _interacting_entity: Option<&dyn EntityBase>,
+        interacting_entity: Option<&dyn EntityBase>,
         tool: &ItemStack,
     ) -> bool {
         if self.is_baby() || !self.get_entity().is_alive() {
@@ -257,8 +257,8 @@ impl ArmadilloEntity {
         if let Some(table) = world.get_loot_table(ARMADILLO_BRUSH_LOOT_TABLE) {
             let params = crate::world::loot::LootContextParameters {
                 world: Some(&world),
-                position: Some(pos),
-                this_entity: Some(self),
+                target_entity: Some(self),
+                interacting_entity,
                 tool: Some(tool.clone()),
                 ..Default::default()
             };

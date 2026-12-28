@@ -58,7 +58,7 @@ impl BlockBehaviour for SweetBerryBushBlock {
                                 world: Some(args.world),
                                 position: Some(args.position.to_centered_f64()),
                                 block_state: Some(pumpkin_data::BlockState::from_id(state_id)),
-                                this_entity: Some(
+                                interacting_entity: Some(
                                     args.player.as_ref() as &dyn crate::entity::EntityBase
                                 ),
                                 ..Default::default()

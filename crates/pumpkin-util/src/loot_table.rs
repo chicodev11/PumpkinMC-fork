@@ -81,6 +81,9 @@ pub enum LootEntityTarget {
     This,
     Attacker,
     DirectAttacker,
+    AttackingPlayer,
+    TargetEntity,
+    InteractingEntity,
 }
 
 /// Bonus count formulas when tools have fortune or looting enchantments.
@@ -96,6 +99,8 @@ pub enum LootNumberProvider {
     Constant(f64),
     Uniform { min: f64, max: f64 },
     Binomial { n: i32, probability: f32 },
+    /// Any other vanilla provider type, or the id of one, calculated from its JSON.
+    Json(&'static serde_json::Value),
 }
 
 #[derive(Clone, Debug, PartialEq)]

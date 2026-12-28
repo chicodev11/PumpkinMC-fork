@@ -77,7 +77,7 @@ impl BeehiveBlock {
                         world: Some(args.world),
                         position: Some(drop_pos),
                         block_state: Some(BlockState::from_id(state_id)),
-                        this_entity: Some(args.player.as_ref() as &dyn EntityBase),
+                        interacting_entity: Some(args.player.as_ref() as &dyn EntityBase),
                         tool: Some(args.item_stack.clone()),
                         ..Default::default()
                     };

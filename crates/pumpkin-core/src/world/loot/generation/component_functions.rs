@@ -217,7 +217,13 @@ impl Generator<'_, '_> {
             "set_contents" | "modify_contents" => {}
             "set_custom_data" => set_custom_data(stack, function),
             "copy_custom_data" => self.copy_custom_data(stack, function),
-            "set_lore" => set_lore(stack, function),
+            "set_lore" => {
+                let lines = lore_lines(function)
+                    .into_iter()
+                    .map(|line| self.resolve_text(function, line))
+                    .collect();
+                set_lore(stack, function, lines);
+            }
             "copy_name" => self.copy_name(stack, function),
             "toggle_tooltips" => toggle_tooltips(stack, function),
             "set_custom_model_data" => self.set_custom_model_data(stack, function),
@@ -769,15 +775,18 @@ fn set_custom_data(stack: &mut ItemStack, function: &Value) {
     set_custom_data_tag(stack, data);
 }
 
-/// Vanilla `SetLoreFunction.run`: the lore list operation, at most 256 lines.
-fn set_lore(stack: &mut ItemStack, function: &Value) {
-    let lines: Vec<TextComponent> = function
+fn lore_lines(function: &Value) -> Vec<TextComponent> {
+    function
         .get("lore")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(text)
-        .collect();
+        .collect()
+}
+
+/// Vanilla `SetLoreFunction.run`: the lore list operation, at most 256 lines.
+fn set_lore(stack: &mut ItemStack, function: &Value, lines: Vec<TextComponent>) {
     let current = stack
         .get_data_component::<LoreImpl>()
         .map(|lore| lore.lines.clone())

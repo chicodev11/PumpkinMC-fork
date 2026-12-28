@@ -48,7 +48,7 @@ impl CaveVinesBlock {
                         world: Some(world),
                         position: Some(pos.to_centered_f64()),
                         block_state: Some(pumpkin_data::BlockState::from_id(state_id)),
-                        this_entity: Some(player as &dyn crate::entity::EntityBase),
+                        interacting_entity: Some(player as &dyn crate::entity::EntityBase),
                         ..Default::default()
                     };
                     crate::world::loot::generate_loot_from_handle(&handle, 0, &params)

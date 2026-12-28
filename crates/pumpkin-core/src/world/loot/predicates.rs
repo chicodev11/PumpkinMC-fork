@@ -7,14 +7,16 @@ use pumpkin_data::{
 use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_util::loot_table::LootNumberProvider;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::random::RandomImpl;
 use serde_json::{Value, json};
 
 use crate::entity::player::advancement::predicate::MobEffectsPredicate;
 
 use super::generation::functions::entity_component;
 use super::slots::{SlotAccess, entity_slot};
-use super::{EntityBase, LootContextParameters, LootEntityTarget, RandomGenerator, Taggable};
+use super::{
+    EntityBase, LootContextParameters, LootEntityTarget, RandomGenerator, Taggable,
+    numbers::{provider_float, provider_int},
+};
 use pumpkin_command::component_predicate::{StackPredicate, nbt_predicate};
 
 pub(super) fn matches_entity(
@@ -26,6 +28,9 @@ pub(super) fn matches_entity(
         LootEntityTarget::This => params.this_entity,
         LootEntityTarget::Attacker => params.killer_entity,
         LootEntityTarget::DirectAttacker => params.direct_killer_entity,
+        LootEntityTarget::AttackingPlayer => context_entity(params, "attacking_player"),
+        LootEntityTarget::TargetEntity => params.target_entity,
+        LootEntityTarget::InteractingEntity => params.interacting_entity,
     };
     entity.is_some_and(|entity| entity_matches(entity, predicate, params))
 }
@@ -996,23 +1001,10 @@ pub(super) fn matches_time(
 pub(super) fn matches_value(
     value: LootNumberProvider,
     range: &Value,
-    _params: &LootContextParameters<'_>,
+    params: &LootContextParameters<'_>,
     rng: &mut RandomGenerator,
 ) -> bool {
-    let num = match value {
-        LootNumberProvider::Constant(c) => c as f32,
-        LootNumberProvider::Uniform { min, max } => {
-            let (min, max) = (min as f32, max as f32);
-            if min >= max {
-                min
-            } else {
-                min + rng.next_f32() * (max - min)
-            }
-        }
-        LootNumberProvider::Binomial { n, probability } => {
-            (0..n).filter(|_| rng.next_f32() < probability).count() as f32
-        }
-    };
+    let num = provider_float(value, params, rng);
     float_matches(f64::from(num), range)
 }
 
@@ -1028,6 +1020,8 @@ pub(super) fn context_entity<'a>(
         "attacking_player" | "killer_player" => params
             .killer_entity
             .filter(|entity| entity.get_player().is_some()),
+        "target_entity" => params.target_entity,
+        "interacting_entity" => params.interacting_entity,
         _ => None,
     }
 }
@@ -1037,22 +1031,10 @@ pub(super) fn context_entity<'a>(
 pub(super) fn matches_int_value(
     value: LootNumberProvider,
     range: &Value,
+    params: &LootContextParameters<'_>,
     rng: &mut RandomGenerator,
 ) -> bool {
-    let num = match value {
-        LootNumberProvider::Constant(c) => c as i32,
-        LootNumberProvider::Uniform { min, max } => {
-            let (min, max) = (min as i32, max as i32);
-            if min >= max {
-                min
-            } else {
-                min + rng.next_bounded_i32(max - min + 1)
-            }
-        }
-        LootNumberProvider::Binomial { n, probability } => {
-            (0..n).filter(|_| rng.next_f32() < probability).count() as i32
-        }
-    };
+    let num = provider_int(value, params, rng);
     float_matches(f64::from(num), range)
 }
 

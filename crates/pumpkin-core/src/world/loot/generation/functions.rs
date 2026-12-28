@@ -18,11 +18,13 @@ use pumpkin_util::{
     loot_table::{LootNumberProvider, parser::provider},
     random::RandomImpl,
     text::TextComponent,
+    version::JavaMinecraftVersion,
 };
 use serde_json::Value;
 
 use super::Generator;
-use crate::world::loot::predicates::item_matches;
+use crate::command::resolve_component::resolve_for_entity;
+use crate::world::loot::predicates::{context_entity, item_matches};
 use pumpkin_command::component_predicate::json_to_nbt;
 
 type Levels = Vec<(&'static Enchantment, i32)>;
@@ -217,7 +219,7 @@ impl Generator<'_, '_> {
                 }
             }
             "set_instrument" => self.set_instrument(stack, function),
-            "set_name" => set_name(stack, function),
+            "set_name" => self.set_name(stack, function),
             "set_components" => set_components(stack, function),
             "copy_state" => self.copy_state(stack, function),
             "copy_components" => self.copy_components(stack, function),
@@ -517,58 +519,48 @@ fn set_potion(stack: &mut ItemStack, function: &Value) {
     stack.set_data_component(contents);
 }
 
-/// Vanilla `SetNameFunction.run`. No vanilla table resolves an entity into the name.
-fn set_name(stack: &mut ItemStack, function: &Value) {
-    let Some(name) = function.get("name") else {
-        return;
-    };
-    match function
-        .get("target")
-        .and_then(Value::as_str)
-        .unwrap_or("custom_name")
-        .trim_start_matches("minecraft:")
-    {
-        "item_name" => {
-            if let Some(name) = json_to_nbt(name).and_then(|name| ItemNameImpl::read_data(&name)) {
-                stack.set_data_component(name);
-            }
-        }
-        _ => {
-            if let Ok(name) = serde_json::from_value::<TextComponent>(name.clone()) {
-                stack.set_data_component(CustomNameImpl { name });
-            }
-        }
-    }
-}
-
 /// Vanilla `SetComponentsFunction.run`: `ItemStack.applyComponentsAndValidate`, with `!id`
 /// removing a component.
 impl Generator<'_, '_> {
-    /// A number provider read from JSON: a constant, `uniform`, `binomial` or `add` (vanilla
-    /// `ContextIntProviders`, whose `add` sums its `inputs`).
+    /// A number provider read from JSON (vanilla `ContextFloatProvider.getFloat`).
     pub(super) fn json_number(&mut self, value: &Value) -> Option<f32> {
-        if matches!(kind(value), "add" | "sum") {
-            let mut total = 0.0;
-            for input in value.get("inputs").and_then(Value::as_array)? {
-                total += self.json_number(input)?;
-            }
-            return Some(total);
-        }
-        let provider = provider(value)?;
-        Some(self.number_float(provider))
+        provider(value).map(|provider| self.number_float(provider))
     }
 
     /// [`Self::json_number`] as vanilla `ContextIntProvider.getInt`.
     pub(super) fn json_int(&mut self, value: &Value) -> Option<i32> {
-        if matches!(kind(value), "add" | "sum") {
-            let mut total = 0i32;
-            for input in value.get("inputs").and_then(Value::as_array)? {
-                total = total.saturating_add(self.json_int(input)?);
-            }
-            return Some(total);
+        provider(value).map(|provider| self.number_int(provider))
+    }
+
+    /// Vanilla `SetNameFunction.createResolver`: a text component as the function's `entity` sees
+    /// it, or as it is without that entity or when it can't be resolved.
+    pub(super) fn resolve_text(&self, function: &Value, text: TextComponent) -> TextComponent {
+        function
+            .get("entity")
+            .and_then(Value::as_str)
+            .and_then(|name| context_entity(self.params, name))
+            .and_then(|entity| resolve_for_entity(entity.get_entity(), &text))
+            .unwrap_or(text)
+    }
+
+    /// Vanilla `SetNameFunction.run`.
+    fn set_name(&self, stack: &mut ItemStack, function: &Value) {
+        let Some(name) = function
+            .get("name")
+            .and_then(|name| serde_json::from_value::<TextComponent>(name.clone()).ok())
+        else {
+            return;
+        };
+        let name = self.resolve_text(function, name);
+        if function.get("target").and_then(Value::as_str) == Some("item_name") {
+            // A plain translation keeps its key form.
+            let tag = name.to_nbt_tag_for_version(&JavaMinecraftVersion::V_26_4);
+            stack.set_data_component(
+                ItemNameImpl::read_data(&tag).unwrap_or(ItemNameImpl::Component(name)),
+            );
+        } else {
+            stack.set_data_component(CustomNameImpl { name });
         }
-        let provider = provider(value)?;
-        Some(self.number_int(provider))
     }
 
     /// Vanilla `SetRandomDyesFunction.run`: `number_of_dyes` random dye colours mixed into the
