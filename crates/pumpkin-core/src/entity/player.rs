@@ -4254,6 +4254,7 @@ impl Player {
         }
         self.last_attacked_ticks.fetch_add(1, Ordering::Relaxed);
         self.detect_main_hand_update();
+        self.detect_equipment_updates();
 
         self.living_entity.tick(self, server);
 
@@ -4860,6 +4861,29 @@ impl Player {
         drop(applied);
         self.living_entity
             .apply_and_send_equipment_attribute_modifiers(&[(EquipmentSlot::MAIN_HAND, held)]);
+    }
+
+    /// Vanilla `LivingEntity.detectEquipmentUpdates`: whatever changed the inventory, the tracking
+    /// clients see what the player holds and wears.
+    fn detect_equipment_updates(&self) {
+        let changed: Vec<_> = [
+            EquipmentSlot::MAIN_HAND,
+            EquipmentSlot::OFF_HAND,
+            EquipmentSlot::FEET,
+            EquipmentSlot::LEGS,
+            EquipmentSlot::CHEST,
+            EquipmentSlot::HEAD,
+        ]
+        .into_iter()
+        .filter_map(|slot| {
+            let index = self.inventory.equipment_slot_index(&slot)?;
+            let stack = self.inventory.get_slot(index);
+            self.living_entity
+                .equipment_has_changed(&slot, &stack)
+                .then_some((slot, stack))
+        })
+        .collect();
+        self.living_entity.send_equipment_changes(&changed);
     }
 
     pub fn get_attack_cooldown_progress(&self, tps: f64, base_time: f64, attack_speed: f64) -> f64 {

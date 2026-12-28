@@ -37,10 +37,7 @@ use crate::{
 };
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::{
-    Enchantment,
-    data_component_impl::{EquipmentSlot, EquipmentType, EquippableImpl},
-    screen::WindowType,
-    sound::Sound,
+    Enchantment, data_component_impl::EquipmentSlot, screen::WindowType, sound::Sound,
     statistic::StatisticCategory,
 };
 use pumpkin_protocol::{
@@ -479,12 +476,10 @@ pub trait ScreenHandler: Send + Sync {
         let other_behaviour = other_binding.get_behaviour();
 
         for (i, other_slot) in other_behaviour.slots.iter().enumerate() {
-            let mut hash_map = HashMap::new();
-            hash_map.insert(other_slot.get_index(), i);
-            table.insert(
-                ComparableInventory(other_slot.get_inventory().clone()),
-                hash_map,
-            );
+            table
+                .entry(ComparableInventory(other_slot.get_inventory().clone()))
+                .or_default()
+                .insert(other_slot.get_index(), i);
         }
 
         for i in 0..self.get_behaviour().slots.len() {
@@ -567,47 +562,37 @@ pub trait ScreenHandler: Send + Sync {
             self.update_tracked_slot(i, stack);
         }
 
-        let behaviour = self.get_behaviour_mut();
-        let mut prop_vec = vec![];
-        for (idx, prop) in behaviour.properties.iter_mut().enumerate() {
-            let value = prop.get();
-            if prop.has_changed() {
-                prop_vec.push((idx, value));
-            }
-        }
-
-        for (idx, value) in prop_vec {
-            self.update_tracked_properties(idx as i32, value);
-            self.check_property_updates(idx as i32, value);
-        }
+        self.update_property_listeners();
 
         self.sync_state();
     }
 
-    /// Updates a tracked property value.
-    fn update_tracked_properties(&mut self, idx: i32, value: i32) {
+    /// Vanilla `updateDataSlotListeners` for every property changed since the last call.
+    fn update_property_listeners(&mut self) {
         let behaviour = self.get_behaviour_mut();
-        if idx <= behaviour.tracked_property_values.len() as i32 {
-            behaviour.tracked_property_values[idx as usize] = value;
-            for listener in &behaviour.listeners {
-                listener.on_property_update(behaviour, idx as u8, value);
+        for idx in 0..behaviour.properties.len() {
+            let property = &mut behaviour.properties[idx];
+            if property.has_changed() {
+                let value = property.get();
+                for listener in &behaviour.listeners {
+                    listener.on_property_update(behaviour, idx as u8, value);
+                }
             }
         }
     }
 
-    /// Checks if a property needs to be synced to the client.
-    fn check_property_updates(&mut self, idx: i32, value: i32) {
+    /// Vanilla `synchronizeDataSlotToRemote` for every property.
+    fn check_property_updates(&mut self) {
         let behaviour = self.get_behaviour_mut();
-        if !behaviour.disable_sync
-            && let Some(old_value) = behaviour.tracked_property_values.get(idx as usize)
-        {
-            let old_value = *old_value;
-            if old_value != value {
-                behaviour
-                    .tracked_property_values
-                    .insert(idx as usize, value);
-                if let Some(ref sync_handler) = behaviour.sync_handler {
-                    sync_handler.update_property(behaviour, idx, value);
+        if behaviour.disable_sync {
+            return;
+        }
+        for idx in 0..behaviour.properties.len() {
+            let value = behaviour.properties[idx].get();
+            if behaviour.tracked_property_values[idx] != value {
+                behaviour.tracked_property_values[idx] = value;
+                if let Some(sync_handler) = &behaviour.sync_handler {
+                    sync_handler.update_property(behaviour, idx as i32, value);
                 }
             }
         }
@@ -675,19 +660,8 @@ pub trait ScreenHandler: Send + Sync {
 
         self.check_cursor_stack_updates();
 
-        let behaviour = self.get_behaviour_mut();
-        let mut prop_vec = vec![];
-        for (idx, prop) in behaviour.properties.iter_mut().enumerate() {
-            let value = prop.get();
-            if prop.has_changed() {
-                prop_vec.push((idx, value));
-            }
-        }
-
-        for (idx, value) in prop_vec {
-            self.update_tracked_properties(idx as i32, value);
-            self.check_property_updates(idx as i32, value);
-        }
+        self.update_property_listeners();
+        self.check_property_updates();
     }
 
     /// Checks if a slot index is valid.
@@ -879,11 +853,42 @@ pub trait ScreenHandler: Send + Sync {
         self.internal_on_slot_click(slot_index, button, action_type, player);
     }
 
+    /// [`Self::click_slot`], then vanilla `LivingEntity.onEquipItem` for the armor and offhand
+    /// slots it changed.
+    fn internal_on_slot_click(
+        &mut self,
+        slot_index: i32,
+        button: i32,
+        action_type: SlotActionType,
+        player: &dyn InventoryPlayer,
+    ) {
+        let equipped: Vec<_> = if self.window_type().is_none() {
+            self.get_behaviour()
+                .slots
+                .iter()
+                .enumerate()
+                .filter_map(|(index, slot)| {
+                    let equipment_slot = player_screen_equipment_slot(index)?;
+                    Some((equipment_slot, slot.clone(), slot.get_cloned_stack()))
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+        self.click_slot(slot_index, button, action_type, player);
+        for (equipment_slot, slot, previous) in equipped {
+            let stack = slot.get_cloned_stack();
+            if !stack.are_equal(&previous) {
+                player.enqueue_equipment_change(&equipment_slot, &previous, &stack);
+            }
+        }
+    }
+
     /// Internal slot click handling implementation.
     ///
     /// Handles all click types: pickup, quick move, swap, throw, drag, clone.
     #[expect(clippy::too_many_lines)]
-    fn internal_on_slot_click(
+    fn click_slot(
         &mut self,
         slot_index: i32,
         button: i32,
@@ -984,7 +989,7 @@ pub trait ScreenHandler: Send + Sync {
                     && !cursor_stack.is_empty()
                     && slot.can_insert(&cursor_stack)
                     && (stack.are_items_and_components_equal(&cursor_stack) || stack.is_empty())
-                    && slot.get_max_item_count_for_stack(&cursor_stack) > stack.item_count
+                    && stack.item_count <= cursor_stack.get_max_stack_size()
                     && (drag_button == 2
                         || usize::from(cursor_stack.item_count) > behaviour.drag_slots.len())
                     && !behaviour.drag_slots.contains(&(slot_index as u32))
@@ -996,7 +1001,7 @@ pub trait ScreenHandler: Send + Sync {
                 if behaviour.drag_slots.len() == 1 {
                     let slot = behaviour.drag_slots[0] as i32;
                     behaviour.reset_quick_craft();
-                    self.internal_on_slot_click(slot, drag_button, SlotActionType::Pickup, player);
+                    self.click_slot(slot, drag_button, SlotActionType::Pickup, player);
 
                     return;
                 }
@@ -1017,10 +1022,15 @@ pub trait ScreenHandler: Send + Sync {
                     let stack = slot.get_stack();
                     if behaviour.can_put_in_slot(*slot_index as usize)
                         && (stack.are_items_and_components_equal(&source) || stack.is_empty())
+                        && stack.item_count <= source.get_max_stack_size()
                         && slot.can_insert(&source)
                         && (drag_button == 2 || initial_count as usize >= slots_count)
                     {
-                        let start_count = i32::from(stack.item_count);
+                        let start_count = if stack.is_empty() {
+                            0
+                        } else {
+                            i32::from(stack.item_count)
+                        };
                         let max_size = i32::from(
                             source
                                 .get_max_stack_size()
@@ -1034,9 +1044,6 @@ pub trait ScreenHandler: Send + Sync {
                             _ => 0,
                         };
                         let new_count = (place + start_count).min(max_size);
-                        if new_count <= start_count {
-                            continue;
-                        }
                         remaining -= new_count - start_count;
                         slot.set_stack(source.copy_with_count(new_count as u8));
                     }
@@ -1077,25 +1084,6 @@ pub trait ScreenHandler: Send + Sync {
                         let drop_stack = slot.safe_take(1, u8::MAX, player);
                         if !drop_stack.is_empty() {
                             player.drop_item(drop_stack, true);
-                        }
-                    }
-                    if self.window_type().is_none() {
-                        let remaining = slot.get_cloned_stack();
-                        if (5..9).contains(&slot_index) && remaining.is_empty() {
-                            let eq_slot = prev_stack
-                                .get_data_component::<EquippableImpl>()
-                                .map_or(&EquipmentSlot::MAIN_HAND, |e| e.slot);
-                            player.enqueue_equipment_change(eq_slot, &prev_stack, ItemStack::EMPTY);
-                        } else if slot_index == OFF_HAND_SCREEN_SLOT {
-                            player.enqueue_equipment_change(
-                                &EquipmentSlot::OFF_HAND,
-                                &prev_stack,
-                                if remaining.is_empty() {
-                                    ItemStack::EMPTY
-                                } else {
-                                    &remaining
-                                },
-                            );
                         }
                     }
                 }
@@ -1304,10 +1292,6 @@ pub trait ScreenHandler: Send + Sync {
                     }
                 }
 
-                let equipment_slot = cursor_stack
-                    .get_data_component::<EquippableImpl>()
-                    .map_or(&EquipmentSlot::MAIN_HAND, |equippable| equippable.slot);
-
                 if self.handle_slot_click(
                     player,
                     click_type.clone(),
@@ -1320,32 +1304,6 @@ pub trait ScreenHandler: Send + Sync {
 
                 if slot_stack.is_empty() {
                     if can_put && !cursor_stack.is_empty() {
-                        if self.window_type().is_none()
-                            && equipment_slot.slot_type() == EquipmentType::HumanoidArmor
-                            && (5..9).contains(&slot_index)
-                            && slot.can_insert(&cursor_stack)
-                        {
-                            let equipped = cursor_stack.copy_with_count(1);
-                            player.enqueue_equipment_change(
-                                equipment_slot,
-                                ItemStack::EMPTY,
-                                &equipped,
-                            );
-                        } else if self.window_type().is_none() && slot_index == OFF_HAND_SCREEN_SLOT
-                        {
-                            let transfer_count = if click_type == MouseClick::Left {
-                                cursor_stack.item_count
-                            } else {
-                                1
-                            };
-                            let equipped = cursor_stack.copy_with_count(transfer_count);
-                            player.enqueue_equipment_change(
-                                &EquipmentSlot::OFF_HAND,
-                                ItemStack::EMPTY,
-                                &equipped,
-                            );
-                        }
-
                         let transfer_count = if click_type == MouseClick::Left {
                             cursor_stack.item_count
                         } else {
@@ -1366,56 +1324,12 @@ pub trait ScreenHandler: Send + Sync {
                             // Reverse order of operations, shouldn't affect anything
                             *cursor_stack = taken.clone();
                             slot.on_take_item(player, &taken);
-
-                            if self.window_type().is_none() && (5..9).contains(&slot_index) {
-                                let equipment_slot = cursor_stack
-                                    .get_data_component::<EquippableImpl>()
-                                    .map_or(&EquipmentSlot::MAIN_HAND, |equippable| {
-                                        equippable.slot
-                                    });
-                                player.enqueue_equipment_change(
-                                    equipment_slot,
-                                    &slot_stack,
-                                    ItemStack::EMPTY,
-                                );
-                            } else if self.window_type().is_none()
-                                && slot_index == OFF_HAND_SCREEN_SLOT
-                            {
-                                // A right click leaves half the stack in the offhand
-                                let remaining = slot.get_cloned_stack();
-                                player.enqueue_equipment_change(
-                                    &EquipmentSlot::OFF_HAND,
-                                    &slot_stack,
-                                    if remaining.is_empty() {
-                                        ItemStack::EMPTY
-                                    } else {
-                                        &remaining
-                                    },
-                                );
-                            }
                         }
                     } else if can_put && slot.can_insert(&cursor_stack) {
                         let matching_stack =
                             ItemStack::are_items_and_components_equal(&slot_stack, &cursor_stack);
                         if !matching_stack && !can_grab {
                             return;
-                        }
-                        if self.window_type().is_none()
-                            && equipment_slot.slot_type() == EquipmentType::HumanoidArmor
-                            && (5..9).contains(&slot_index)
-                        {
-                            player.enqueue_equipment_change(
-                                equipment_slot,
-                                &slot_stack,
-                                &cursor_stack,
-                            );
-                        } else if self.window_type().is_none() && slot_index == OFF_HAND_SCREEN_SLOT
-                        {
-                            player.enqueue_equipment_change(
-                                &EquipmentSlot::OFF_HAND,
-                                &slot_stack,
-                                &cursor_stack,
-                            );
                         }
 
                         if matching_stack {
@@ -1462,7 +1376,6 @@ pub trait ScreenHandler: Send + Sync {
             let mut button_stack = player_inventory.get_stack(button as usize);
             let source_slot = self.get_behaviour().slots[slot_index as usize].clone();
             let source_stack = source_slot.get_cloned_stack();
-            let old_stack = source_stack.clone();
             let can_put = self.get_behaviour().can_put_in_slot(slot_index as usize);
             let can_grab = self.get_behaviour().can_grab_from_slot(slot_index as usize);
 
@@ -1506,15 +1419,6 @@ pub trait ScreenHandler: Send + Sync {
                         source_slot.set_stack(button_stack);
                         source_slot.on_take_item(player, &source_stack);
                     }
-                }
-
-                // Vanilla `Slot.setByPlayer` of the armor and offhand slots
-                let new_stack = source_slot.get_cloned_stack();
-                if self.window_type().is_none()
-                    && let Some(slot) = player_screen_equipment_slot(slot_index as usize)
-                    && !new_stack.are_equal(&old_stack)
-                {
-                    player.enqueue_equipment_change(&slot, &old_stack, &new_stack);
                 }
             }
         }

@@ -136,6 +136,8 @@ pub struct LivingEntity {
     pub hidden_effects: std::sync::Mutex<FxHashMap<&'static StatusEffect, Vec<Effect>>>,
     pub entity_equipment: Arc<std::sync::Mutex<EntityEquipment>>,
     pub equipment_drop_chances: Arc<std::sync::Mutex<FxHashMap<EquipmentSlot, f32>>>,
+    /// Vanilla `lastEquipmentItems`: the equipment the tracking clients were last told about.
+    last_equipment_items: std::sync::Mutex<FxHashMap<EquipmentSlot, ItemStack>>,
     pub movement_input: AtomicCell<Vector3<f64>>,
     speed: AtomicCell<f32>,
     pub equipment_slots: Arc<FxHashMap<usize, EquipmentSlot>>,
@@ -610,6 +612,7 @@ impl LivingEntity {
             hidden_effects: std::sync::Mutex::new(FxHashMap::default()),
             entity_equipment: Arc::new(std::sync::Mutex::new(EntityEquipment::new())),
             equipment_drop_chances: Arc::new(std::sync::Mutex::new(FxHashMap::default())),
+            last_equipment_items: std::sync::Mutex::new(FxHashMap::default()),
             equipment_slots: Arc::new(build_equipment_slots()),
             jumping: AtomicBool::new(false),
             health_scaled: AtomicBool::new(false),
@@ -760,6 +763,15 @@ impl LivingEntity {
         self.send_equipment_changes(&changed);
     }
 
+    /// Whether the tracking clients were last told about another stack in `slot`.
+    pub fn equipment_has_changed(&self, slot: &EquipmentSlot, stack: &ItemStack) -> bool {
+        self.last_equipment_items
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(slot)
+            .map_or_else(|| !stack.is_empty(), |last| !last.are_equal(stack))
+    }
+
     pub fn send_equipment_changes(&self, equipment: &[(EquipmentSlot, ItemStack)]) {
         self.send_equipment_changes_with(equipment, false);
     }
@@ -775,6 +787,10 @@ impl LivingEntity {
         if equipment.is_empty() {
             return;
         }
+        self.last_equipment_items
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .extend(equipment.iter().cloned());
         // Paper `EntityEquipmentChangedEvent`
         self.entity
             .world
