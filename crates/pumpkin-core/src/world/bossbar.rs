@@ -25,6 +25,28 @@ pub enum BossbarColor {
 }
 
 impl BossbarColor {
+    const NAMES: [(Self, &'static str); 7] = [
+        (Self::Pink, "pink"),
+        (Self::Blue, "blue"),
+        (Self::Red, "red"),
+        (Self::Green, "green"),
+        (Self::Yellow, "yellow"),
+        (Self::Purple, "purple"),
+        (Self::White, "white"),
+    ];
+
+    /// The name vanilla saves the color under.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        Self::NAMES[self as usize].1
+    }
+
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        let (color, _) = Self::NAMES.into_iter().find(|(_, n)| *n == name)?;
+        Some(color)
+    }
+
     #[must_use]
     pub const fn to_bedrock(self) -> u8 {
         match self {
@@ -49,6 +71,26 @@ pub enum BossbarDivisions {
 }
 
 impl BossbarDivisions {
+    const NAMES: [(Self, &'static str); 5] = [
+        (Self::NoDivision, "progress"),
+        (Self::Notches6, "notched_6"),
+        (Self::Notches10, "notched_10"),
+        (Self::Notches12, "notched_12"),
+        (Self::Notches20, "notched_20"),
+    ];
+
+    /// The name vanilla saves the overlay under.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        Self::NAMES[self as usize].1
+    }
+
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        let (division, _) = Self::NAMES.into_iter().find(|(_, n)| *n == name)?;
+        Some(division)
+    }
+
     #[must_use]
     pub const fn to_bedrock(self) -> u8 {
         match self {

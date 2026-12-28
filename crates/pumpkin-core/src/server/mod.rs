@@ -400,7 +400,11 @@ impl Server {
             bedrock_oidc_keys: Arc::new(OnceCell::new()),
             listing,
             branding: CachedBranding::new(),
-            bossbars: std::sync::Mutex::new(CustomBossbars::new()),
+            bossbars: std::sync::Mutex::new(
+                read_saved_data(&world_path, "custom_boss_events")
+                    .map(|(data, _)| CustomBossbars::from_nbt(&data))
+                    .unwrap_or_default(),
+            ),
             map_manager: MapManager::new(&world_path, level_info.load().map_id),
             defaultgamemode,
             player_data_storage,
@@ -991,6 +995,17 @@ impl Server {
         let world_path = self.basic_config.get_world_path();
         self.world_info_writer
             .write_world_info(&level_data, &world_path)?;
+        let bossbars = self
+            .bossbars
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .to_nbt();
+        pumpkin_world::world_info::data_files::write_saved_data(
+            &world_path,
+            "custom_boss_events",
+            bossbars,
+            level_data.data_version,
+        )?;
         self.save_random_sequences(&world_path, level_data.data_version)
     }
 

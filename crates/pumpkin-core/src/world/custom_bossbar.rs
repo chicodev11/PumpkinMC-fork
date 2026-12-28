@@ -1,7 +1,10 @@
 use crate::entity::player::Player;
 use crate::server::Server;
-use crate::world::bossbar::{Bossbar, BossbarColor, BossbarDivisions};
+use crate::world::bossbar::{Bossbar, BossbarColor, BossbarDivisions, BossbarFlags};
+use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
+use pumpkin_util::math::java_string_hash;
 use pumpkin_util::text::TextComponent;
+use pumpkin_util::version::JavaMinecraftVersion;
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
 use thiserror::Error;
@@ -15,7 +18,14 @@ pub enum BossbarUpdateError {
     NoChanges(&'static str, Option<&'static str>),
 }
 
-/// Representing the stored custom boss bars from level.dat
+/// The flags with the names vanilla saves them under.
+const SAVED_FLAGS: [(&str, BossbarFlags); 3] = [
+    ("DarkenScreen", BossbarFlags::DARKEN_SKY),
+    ("PlayBossMusic", BossbarFlags::DRAGON_BAR),
+    ("CreateWorldFog", BossbarFlags::CREATE_FOG),
+];
+
+/// Vanilla `CustomBossEvent`, a boss bar made with `/bossbar`.
 #[derive(Clone)]
 pub struct CustomBossbar {
     pub namespace: String,
@@ -39,6 +49,106 @@ impl CustomBossbar {
             players: vec![],
         }
     }
+
+    /// Vanilla `CustomBossEvent.Packed.CODEC`: fields with their default value are left out.
+    fn to_nbt(&self) -> NbtCompound {
+        let bar = &self.bossbar_data;
+        let mut tag = NbtCompound::new();
+        tag.put(
+            "Name",
+            bar.title
+                .to_nbt_tag_for_version(&JavaMinecraftVersion::V_26_4),
+        );
+        if self.visible {
+            tag.put_bool("Visible", true);
+        }
+        if self.value != 0 {
+            tag.put_int("Value", self.value);
+        }
+        if self.max != 100 {
+            tag.put_int("Max", self.max);
+        }
+        if bar.color != BossbarColor::White {
+            tag.put_string("Color", bar.color.name().to_owned());
+        }
+        if bar.division != BossbarDivisions::NoDivision {
+            tag.put_string("Overlay", bar.division.name().to_owned());
+        }
+        for (name, flag) in SAVED_FLAGS {
+            if bar.flags.contains(flag) {
+                tag.put_bool(name, true);
+            }
+        }
+        if !self.players.is_empty() {
+            let players = self
+                .players
+                .iter()
+                .map(|uuid| {
+                    let bits = uuid.as_u128();
+                    NbtTag::IntArray(
+                        [96, 64, 32, 0]
+                            .map(|shift| (bits >> shift) as u32 as i32)
+                            .to_vec(),
+                    )
+                })
+                .collect();
+            tag.put_list("Players", players);
+        }
+        tag
+    }
+
+    /// `None` when the entry has no name, which vanilla requires.
+    fn from_nbt(id: String, tag: &NbtCompound) -> Option<Self> {
+        let mut bar = Bossbar::new(TextComponent::from_nbt(tag.get("Name")?));
+        if let Some(color) = tag.get_string("Color").and_then(BossbarColor::from_name) {
+            bar.color = color;
+        }
+        if let Some(division) = tag
+            .get_string("Overlay")
+            .and_then(BossbarDivisions::from_name)
+        {
+            bar.division = division;
+        }
+        for (name, flag) in SAVED_FLAGS {
+            bar.flags.set(flag, tag.get_bool(name).unwrap_or(false));
+        }
+        let value = tag.get_int("Value").unwrap_or(0);
+        let max = tag.get_int("Max").unwrap_or(100);
+        bar.health = (value as f32 / max as f32).clamp(0.0, 1.0);
+        let mut players = Vec::new();
+        for player in tag.get_list("Players").unwrap_or_default() {
+            if let NbtTag::IntArray(ints) = player
+                && let [a, b, c, d] = ints[..]
+            {
+                let uuid = [a, b, c, d]
+                    .iter()
+                    .fold(0, |bits: u128, int| (bits << 32) | u128::from(*int as u32));
+                players.push(Uuid::from_u128(uuid));
+            }
+        }
+        Some(Self {
+            namespace: id,
+            bossbar_data: bar,
+            max,
+            value,
+            visible: tag.get_bool("Visible").unwrap_or(false),
+            players,
+        })
+    }
+}
+
+/// The bucket of an id in a Java `HashMap` with `count` entries, which decides the order vanilla
+/// lists the bars in.
+fn java_hash_map_bucket(id: &str, count: usize) -> u32 {
+    let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
+    let hash = java_string_hash(namespace)
+        .wrapping_mul(31)
+        .wrapping_add(java_string_hash(path)) as u32;
+    let mut capacity = 16;
+    while count > capacity / 4 * 3 {
+        capacity *= 2;
+    }
+    (hash ^ (hash >> 16)) & (capacity as u32 - 1)
 }
 
 pub struct CustomBossbars {
@@ -57,6 +167,32 @@ impl CustomBossbars {
         Self {
             custom_bossbars: FxHashMap::default(),
         }
+    }
+
+    /// Vanilla `CustomBossEvents.CODEC`
+    #[must_use]
+    pub fn to_nbt(&self) -> NbtCompound {
+        let mut data = NbtCompound::new();
+        for bossbar in self.get_all_bossbars() {
+            data.put_compound(&bossbar.namespace, bossbar.to_nbt());
+        }
+        data
+    }
+
+    #[must_use]
+    pub fn from_nbt(data: &NbtCompound) -> Self {
+        let custom_bossbars = data
+            .child_tags
+            .iter()
+            .filter_map(|(id, tag)| {
+                let NbtTag::Compound(tag) = tag else {
+                    return None;
+                };
+                let id = id.to_string();
+                Some((id.clone(), CustomBossbar::from_nbt(id, tag)?))
+            })
+            .collect();
+        Self { custom_bossbars }
     }
 
     #[must_use]
@@ -86,10 +222,14 @@ impl CustomBossbars {
 
     #[must_use]
     pub fn get_all_bossbars(&self) -> Vec<CustomBossbar> {
-        let mut bossbars: Vec<CustomBossbar> = Vec::new();
-        for bossbar in self.custom_bossbars.clone() {
-            bossbars.push(bossbar.1);
-        }
+        let mut bossbars: Vec<CustomBossbar> = self.custom_bossbars.values().cloned().collect();
+        let count = bossbars.len();
+        bossbars.sort_by_cached_key(|bossbar| {
+            (
+                java_hash_map_bucket(&bossbar.namespace, count),
+                bossbar.namespace.clone(),
+            )
+        });
         bossbars
     }
 
@@ -469,5 +609,47 @@ impl CustomBossbars {
         Err(BossbarUpdateError::InvalidResourceLocation(
             resource_location,
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_bars_read_back_and_leave_defaults_out() {
+        let mut bars = CustomBossbars::new();
+        bars.create_bossbar(
+            "test:plain".to_owned(),
+            Bossbar::new(TextComponent::text("Plain")),
+        );
+        let mut bar = CustomBossbar::new(
+            "test:full".to_owned(),
+            Bossbar::new(TextComponent::text("Full")),
+        );
+        bar.bossbar_data.color = BossbarColor::Purple;
+        bar.bossbar_data.division = BossbarDivisions::Notches12;
+        bar.bossbar_data.flags = BossbarFlags::DRAGON_BAR;
+        bar.value = 30;
+        bar.max = 60;
+        bar.visible = false;
+        bar.players = vec![Uuid::from_u128(0x8000_0001_0000_0002_ffff_ffff_0000_0004)];
+        bars.replace_bossbar("test:full".to_owned(), bar.clone());
+
+        let data = bars.to_nbt();
+        let plain = data.get_compound("test:plain").unwrap();
+        assert_eq!(plain.child_tags.len(), 2);
+        assert_eq!(plain.get_bool("Visible"), Some(true));
+
+        let read = CustomBossbars::from_nbt(&data)
+            .get_bossbar("test:full")
+            .unwrap();
+        assert!(read.bossbar_data.title == bar.bossbar_data.title);
+        assert!(read.bossbar_data.color == BossbarColor::Purple);
+        assert!(read.bossbar_data.division == BossbarDivisions::Notches12);
+        assert_eq!(read.bossbar_data.flags, BossbarFlags::DRAGON_BAR);
+        assert_eq!((read.value, read.max, read.visible), (30, 60, false));
+        assert_eq!(read.bossbar_data.health, 0.5);
+        assert_eq!(read.players, bar.players);
     }
 }
