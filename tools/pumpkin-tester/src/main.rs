@@ -2,6 +2,7 @@ mod bot;
 mod bot_tests;
 mod gametests;
 mod harness;
+mod live_bot;
 
 use std::{net::SocketAddr, process::ExitCode, sync::Arc, time::Instant};
 
@@ -31,6 +32,16 @@ async fn main() -> ExitCode {
     let _ = rayon::ThreadPoolBuilder::new()
         .thread_name(|i| format!("Rayon-Tester-{i}"))
         .build_global();
+
+    if let Ok(addr) = std::env::var("LIVE_BOT") {
+        return match live_bot::run(&addr).await {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(err) => {
+                eprintln!("{err}");
+                ExitCode::FAILURE
+            }
+        };
+    }
 
     let start = Instant::now();
     println!("Starting pumpkin-tester (single server + headless bots + Mojang GameTests)...");
