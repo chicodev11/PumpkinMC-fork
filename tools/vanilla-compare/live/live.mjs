@@ -70,17 +70,37 @@ if (command === 'run') {
   const stems = new Map(rust.map((f) => [basename(f.path, '.rs'), f.path]));
   const snake = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').toLowerCase();
   const checked = new Set(readFileSync(join(here, '../checked.txt'), 'utf8').split(/\r?\n/).map((l) => l.split(' ')[0]));
+  // triage.txt: * stays within a folder, ** crosses folders.
+  const escaped = (s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+  const glob = (g) => new RegExp('^' + g.split('**').map((s) => s.split('*').map(escaped).join('[^/]*')).join('.*') + '$');
+  const rules = readFileSync(join(here, '../triage.txt'), 'utf8').split(/\r?\n/).filter((l) => l && !l.startsWith('#'))
+    .flatMap((l) => { const [kind, ...globs] = l.trim().split(/\s+/); return globs.map((g) => [kind, glob(g)]); });
+  const kindOf = (rel) => rules.find(([, r]) => r.test(rel))?.[0] ?? 'keep';
+  const lines = (path) => readFileSync(path, 'utf8').split('\n').filter((l) => /[;{]\s*$/.test(l) && !/^(import|package)\b/.test(l)).length;
   const groups = { missing: [], elsewhere: [], startup: [], idle: [], unloaded: [] };
+  const skipped = { worldgen: [], data: [], internal: [] };
+  const done = { count: 0, lines: 0 };
   for (const path of files(srcs, '.java')) {
     const rel = relative(srcs, path).replaceAll('\\', '/').slice(0, -5);
     const cls = basename(rel);
-    if (cls === 'package-info' || checked.has(cls)) continue;
+    if (cls === 'package-info') continue;
+    if (checked.has(cls)) {
+      if (kindOf(rel) !== 'keep') continue;
+      done.count++;
+      done.lines += lines(path);
+      continue;
+    }
     const t = traced.get(rel);
     // Constructors, static initialisers and accessors say little about behaviour.
     const real = (set) => [...set].filter((m) => !/<|^(?:.*\.)?(?:codec|type|toString|equals|hashCode|values|valueOf|lambda\$.*|access\$.*)$/.test(m));
     const bare = cls.replace(/(Goal|Block|Item|Entity|Command|Commands|Feature|Argument|Trigger|Predicate)$/, '');
     const found = [...new Set([...(words.get(cls) ?? []), stems.get(snake(cls)), stems.get(snake(bare))].filter(Boolean))];
-    const row = { rel, play: t ? real(t.play) : [], found };
+    const row = { rel, play: t ? real(t.play) : [], found, lines: lines(path) };
+    const kind = kindOf(rel);
+    if (kind !== 'keep') {
+      skipped[kind].push(row);
+      continue;
+    }
     if (!t) groups.unloaded.push(row);
     else if (row.play.length) groups[found.length ? 'elsewhere' : 'missing'].push(row);
     else (real(t.start).length ? groups.startup : groups.idle).push(row);
@@ -92,18 +112,29 @@ if (command === 'run') {
     for (const r of rows) by.set(dirname(r.rel), [...(by.get(dirname(r.rel)) ?? []), basename(r.rel)]);
     return [...by].sort().map(([d, c]) => `- **${d}** (${c.length}): ${c.sort().join(', ')}`).join('\n');
   };
+  const table = [
+    ['대조 완료 (checked.txt)', done.count, done.lines],
+    ...[
+      ['1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음', groups.missing],
+      ['2. 플레이 중 실행, Rust에 이름이 있음', groups.elsewhere],
+      ['3. 서버 시작 때만 실행', groups.startup],
+      ['4. 로드됐지만 의미 있는 메서드는 실행 안 됨', groups.idle],
+      ['5. 로드되지 않음', groups.unloaded],
+      ['6. 월드 생성 (생성된 청크로 비교)', skipped.worldgen],
+      ['7. 데이터 (생성된 데이터에서 옴)', skipped.data],
+      ['8. 내부 구현 (비교 안 함)', skipped.internal],
+    ].map(([name, rows]) => [name, rows.length, rows.reduce((sum, r) => sum + r.lines, 0)]),
+  ].map((row) => '| ' + row.join(' | ') + ' |').join('\n');
   const out = `# 실제로 실행되는 바닐라 코드 (live)
 
 생성: \`node tools/vanilla-compare/live/live.mjs report <vanilla> <srcs>\`. 이미 대조한 클래스(checked.txt)는 뺐습니다.
 바닐라 서버에서 시나리오를 돌리며 실행된 메서드를 기록한 결과입니다. 시나리오가 안 건드린 기능은 "실행 안 됨"으로 나오므로, 순서를 정하는 용도이고 필요 없다는 증거는 아닙니다.
 
-| 구분 | 개수 |
-|---|---|
-| 1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음 | ${groups.missing.length} |
-| 2. 플레이 중 실행, Rust에 이름이 있음 | ${groups.elsewhere.length} |
-| 3. 서버 시작 때만 실행 | ${groups.startup.length} |
-| 4. 로드됐지만 의미 있는 메서드는 실행 안 됨 | ${groups.idle.length} |
-| 5. 로드되지 않음 | ${groups.unloaded.length} |
+직접 비교할 필요가 없는 클래스는 \`triage.txt\` 규칙으로 걸러 6-8에 따로 적었습니다. 줄 수는 \`;\`나 \`{\`로 끝나는 코드 줄만 센 것입니다.
+
+| 구분 | 클래스 | 코드 줄 |
+|---|---|---|
+${table}
 
 ## 1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음
 
@@ -126,9 +157,21 @@ ${names(groups.idle)}
 ## 5. 로드되지 않음
 
 ${names(groups.unloaded)}
+
+## 6. 월드 생성
+
+${names(skipped.worldgen)}
+
+## 7. 데이터
+
+${names(skipped.data)}
+
+## 8. 내부 구현
+
+${names(skipped.internal)}
 `;
   writeFileSync(join(here, '../LIVE.md'), out);
-  console.log(Object.entries(groups).map(([k, v]) => `${k} ${v.length}`).join(', '));
+  console.log(Object.entries({ ...groups, ...skipped }).map(([k, v]) => `${k} ${v.length}`).join(', '));
 } else if (command === 'methods') {
   const traced = readTraces();
   for (const cls of rest)

@@ -35,6 +35,11 @@ that uses every item, opens the menus and meets every entity.
 The report matches classes by name and only knows what the scenario reached. "Not run" does not mean
 "not needed", and "a name in Rust" does not mean "the same": it is an order to work in, nothing more.
 
+`triage.txt` sorts out the classes that need no comparison by hand: how the Java server is built
+(`internal`), values that come from the generated data (`data`) and world generation (`worldgen`, which
+is to be compared by generated chunks). The sorting goes by path and name, not by reading each class. If
+one of them turns out to show in play, add it to a `keep` line.
+
 ## parity: the same results
 
 ```
