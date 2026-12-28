@@ -747,6 +747,8 @@ pub struct Player {
     pub held_chunk_tickets: Mutex<Option<HeldChunkTickets>>,
     pub chunk_send_epoch: AtomicU32,
     pub has_played_before: AtomicBool,
+    /// The name this player had on the last visit, if it was another one.
+    pub previous_name: std::sync::OnceLock<String>,
     root_vehicle_uuid: AtomicCell<Option<Uuid>>,
     /// Vanilla `ServerPlayer.enderPearls`: the thrown pearls that are saved with this player.
     ender_pearls: Mutex<Vec<Arc<dyn EntityBase>>>,
@@ -1181,6 +1183,7 @@ impl Player {
             last_food_saturation: AtomicBool::new(true),
             subscribed_debug_sample: AtomicBool::new(false),
             has_played_before: AtomicBool::new(false),
+            previous_name: std::sync::OnceLock::new(),
             root_vehicle_uuid: AtomicCell::new(None),
             ender_pearls: Mutex::new(Vec::new()),
             stored_ender_pearls: Mutex::new(Vec::new()),

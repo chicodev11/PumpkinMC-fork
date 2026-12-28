@@ -15,7 +15,6 @@ use crate::world::World;
 use pumpkin_data::{
     Block,
     block_properties::{BlockProperties, CommandBlockLikeProperties, Facing},
-    dimension::Dimension,
 };
 use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::math::vector3::Vector3;
@@ -429,7 +428,7 @@ impl CommandSender {
     }
 
     fn get_world_and_spawn_point(server: &Arc<Server>) -> (Arc<World>, Vector3<f64>) {
-        let world = server.get_world_from_dimension(&Dimension::OVERWORLD);
+        let world = server.respawn_world();
         let spawn_point = {
             let level_data = world.level_info.load();
 

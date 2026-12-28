@@ -732,6 +732,22 @@ impl Server {
             })
     }
 
+    /// The world the world spawn is in, if its dimension is known and loaded.
+    fn find_respawn_world(&self) -> Option<Arc<World>> {
+        let info = self.level_info.load();
+        self.worlds
+            .load()
+            .iter()
+            .find(|world| world.dimension.minecraft_name == info.spawn_dimension)
+            .cloned()
+    }
+
+    /// Vanilla `MinecraftServer.findRespawnDimension`.
+    pub fn respawn_world(&self) -> Arc<World> {
+        self.find_respawn_world()
+            .unwrap_or_else(|| self.get_world_from_dimension(&Dimension::OVERWORLD))
+    }
+
     /// The world's level key, as `/execute in` and the client know it: the dimension id
     /// (`minecraft:overworld`) for the default world of each dimension, and
     /// `minecraft:<folder name>` for other worlds (Paper's `WorldCreator` default key), e.g.
@@ -1187,10 +1203,7 @@ impl Server {
     ) -> Option<(Arc<World>, Option<pumpkin_nbt::compound::NbtCompound>)> {
         let first_world = self.worlds.load().first().cloned()?;
         // Vanilla `PrepareSpawnTask.start`: without a saved dimension, the one of the world spawn.
-        let first_world = Dimension::from_name(&self.level_info.load().spawn_dimension)
-            .map_or(first_world, |dimension| {
-                self.get_world_from_dimension(dimension)
-            });
+        let first_world = self.find_respawn_world().unwrap_or(first_world);
         let Ok(Some(data)) = self.player_data_storage.load_data(id) else {
             return Some((first_world, None));
         };
@@ -1227,10 +1240,14 @@ impl Server {
         );
 
         if let Some(mut nbt_data) = nbt {
+            // Vanilla `PrepareSpawnTask`: a file without `Pos` starts at the world spawn.
+            let has_position = nbt_data.get_list("Pos").is_some();
             player.read_nbt(&mut nbt_data);
             // The data file itself proves this is a returning player. Older Bedrock
             // sessions could persist HasPlayedBefore as false and mask a valid Pos.
-            player.has_played_before.store(true, Ordering::Relaxed);
+            player
+                .has_played_before
+                .store(has_position, Ordering::Relaxed);
         }
 
         // Wrap in Arc after data is loaded
@@ -1277,6 +1294,12 @@ impl Server {
                             .user_cache
                             .write()
                             .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        // Vanilla `PlayerList.placeNewPlayer`: the name of the last visit.
+                        if let Some(old) = user_cache.get_by_uuid(player.gameprofile.id)
+                            && old.name.to_lowercase() != player.gameprofile.name.to_lowercase()
+                        {
+                            let _ = player.previous_name.set(old.name);
+                        }
                         user_cache.upsert(player.gameprofile.id, player.gameprofile.name.clone());
                     };
 

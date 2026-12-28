@@ -38,7 +38,7 @@ impl BlockBehaviour for EndPortalBlock {
 
         let target_world =
             if args.world.dimension.minecraft_name == Dimension::THE_END.minecraft_name {
-                args.server.get_world_from_dimension(&Dimension::OVERWORLD)
+                args.server.respawn_world()
             } else {
                 args.server.get_world_from_dimension(&Dimension::THE_END)
             };

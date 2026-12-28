@@ -55,8 +55,14 @@ fn use_portal_as_spectator(
     } else {
         return;
     };
+    let from_end = portal_type == PortalType::End && world.dimension == here;
     let target = if world.dimension == here { there } else { here };
-    let target = server.get_world_from_dimension(&target);
+    // Vanilla `EndPortalBlock.getPortalDestination`: the End's exit leads to the world spawn.
+    let target = if from_end {
+        server.respawn_world()
+    } else {
+        server.get_world_from_dimension(&target)
+    };
     if Arc::ptr_eq(&target, world) {
         send_cannot_teleport(player);
         return;

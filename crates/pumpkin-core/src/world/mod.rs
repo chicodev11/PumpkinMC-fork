@@ -391,6 +391,27 @@ fn sees_particles_at(player: &Player, position: Vector3<f64>) -> bool {
         < 32.0 * 32.0
 }
 
+/// Vanilla `PlayerList.placeNewPlayer`: the join message, naming a changed name's old one.
+fn join_message(player: &Player) -> TextComponent {
+    let message = if let Some(old_name) = player.previous_name.get() {
+        TextComponent::translate_cross(
+            translation::java::MULTIPLAYER_PLAYER_JOINED_RENAMED,
+            translation::bedrock::MULTIPLAYER_PLAYER_JOINED_RENAMED,
+            [
+                player.get_display_name(),
+                TextComponent::text(old_name.clone()),
+            ],
+        )
+    } else {
+        TextComponent::translate_cross(
+            translation::java::MULTIPLAYER_PLAYER_JOINED,
+            translation::bedrock::MULTIPLAYER_PLAYER_JOINED,
+            [player.get_display_name()],
+        )
+    };
+    message.color_named(NamedColor::Yellow)
+}
+
 impl World {
     const TAB_LIST_ADD_FLAGS: u8 = PlayerInfoFlags::ADD_PLAYER.bits()
         | PlayerInfoFlags::UPDATE_LISTED.bits()
@@ -4821,12 +4842,7 @@ impl World {
         player.has_played_before.store(true, Ordering::Relaxed);
 
         // 3. Trigger Join Event and Broadcast Join Message
-        let msg_comp = TextComponent::translate_cross(
-            translation::java::MULTIPLAYER_PLAYER_JOINED,
-            translation::bedrock::MULTIPLAYER_PLAYER_JOINED,
-            [TextComponent::text(player.gameprofile.name.clone())],
-        )
-        .color_named(NamedColor::Yellow);
+        let msg_comp = join_message(&player);
 
         player.load_and_spawn_ender_pearls(server);
         let mut event = PlayerJoinEvent::new(player.clone(), msg_comp);
@@ -5340,12 +5356,7 @@ impl World {
         }
         // Vanilla `PlayerList.placeNewPlayer`: `sendInitialRecipeBook` (only known recipes).
         player.send_initial_recipe_book(server);
-        let msg_comp = TextComponent::translate_cross(
-            translation::java::MULTIPLAYER_PLAYER_JOINED,
-            translation::bedrock::MULTIPLAYER_PLAYER_JOINED,
-            [TextComponent::text(player.gameprofile.name.clone())],
-        )
-        .color_named(NamedColor::Yellow);
+        let msg_comp = join_message(&player);
         player.load_and_spawn_ender_pearls(server);
         let mut event = PlayerJoinEvent::new(player.clone(), msg_comp);
 
@@ -5665,7 +5676,7 @@ impl World {
         let server = self.server.upgrade();
         let default_world = server.as_ref().map_or_else(
             || self.clone(),
-            |s| s.get_world_from_dimension(&Dimension::OVERWORLD),
+            |s| s.respawn_world(),
         );
 
         // Copy spawn info from default world level_info to avoid holding lock across await
@@ -5859,13 +5870,13 @@ impl World {
             .server
             .upgrade()
             .map(|server| {
-                let overworld = server.get_world_from_dimension(&Dimension::OVERWORLD);
-                let info = overworld.level_info.load();
+                let respawn_world = server.respawn_world();
+                let info = respawn_world.level_info.load();
                 (
                     BlockPos::new(info.spawn_x, info.spawn_y, info.spawn_z),
                     info.spawn_yaw,
                     info.spawn_pitch,
-                    overworld.dimension.minecraft_name.to_string(),
+                    respawn_world.dimension.minecraft_name.to_string(),
                 )
             })
             .unwrap_or((
@@ -6780,7 +6791,7 @@ impl World {
                 let msg_comp = TextComponent::translate_cross(
                     translation::java::MULTIPLAYER_PLAYER_LEFT,
                     translation::bedrock::MULTIPLAYER_PLAYER_LEFT,
-                    [TextComponent::text(player.gameprofile.name.clone())],
+                    [player.get_display_name()],
                 )
                 .color_named(NamedColor::Yellow);
                 let mut event = PlayerLeaveEvent::new(player.clone(), msg_comp);
