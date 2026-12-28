@@ -1,10 +1,8 @@
 use std::any::Any;
-use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use crate::inventory::Inventory;
-use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::{EnchantmentsImpl, MaxDamageImpl, StoredEnchantmentsImpl};
 use pumpkin_data::enchantment::Enchantment;
 use pumpkin_data::item::Item;
@@ -15,7 +13,9 @@ use pumpkin_data::tag::Taggable;
 use pumpkin_protocol::java::server::play::SlotActionType;
 
 use crate::{
-    anvil::anvil_screen_handler::calculate_increased_repair_cost,
+    anvil::anvil_screen_handler::{
+        calculate_increased_repair_cost, get_enchantments_for_crafting, set_enchantments,
+    },
     player::player_inventory::PlayerInventory,
     screen_handler::{InventoryPlayer, ScreenHandler, ScreenHandlerBehaviour, offer_or_drop_stack},
     slot::Slot,
@@ -122,25 +122,6 @@ impl Slot for GrindstoneResultSlot {
 }
 
 #[must_use]
-pub fn get_enchantments_for_crafting(stack: &ItemStack) -> Vec<(&'static Enchantment, i32)> {
-    if stack.is_empty() {
-        return Vec::new();
-    }
-    if stack.item == &Item::ENCHANTED_BOOK {
-        if let Some(stored) = stack.get_data_component::<StoredEnchantmentsImpl>() {
-            return stored
-                .enchantment
-                .iter()
-                .map(|(e, lvl)| (*e, *lvl))
-                .collect();
-        }
-    } else if let Some(ench) = stack.get_data_component::<EnchantmentsImpl>() {
-        return ench.enchantment.iter().map(|(e, lvl)| (*e, *lvl)).collect();
-    }
-    Vec::new()
-}
-
-#[must_use]
 pub fn has_any_enchantments(stack: &ItemStack) -> bool {
     stack
         .get_data_component::<EnchantmentsImpl>()
@@ -148,33 +129,6 @@ pub fn has_any_enchantments(stack: &ItemStack) -> bool {
         || stack
             .get_data_component::<StoredEnchantmentsImpl>()
             .is_some_and(|e| !e.enchantment.is_empty())
-}
-
-pub fn set_enchantments(result: &mut ItemStack, enchantments: Vec<(&'static Enchantment, i32)>) {
-    if result.is_empty() {
-        return;
-    }
-    if enchantments.is_empty() {
-        result.patch.retain(|(id, _)| {
-            *id != DataComponent::Enchantments && *id != DataComponent::StoredEnchantments
-        });
-        return;
-    }
-    if result.item == &Item::ENCHANTED_BOOK
-        || result
-            .get_data_component::<StoredEnchantmentsImpl>()
-            .is_some()
-    {
-        let stored = StoredEnchantmentsImpl {
-            enchantment: Cow::Owned(enchantments),
-        };
-        result.set_data_component(stored);
-    } else {
-        let ench = EnchantmentsImpl {
-            enchantment: Cow::Owned(enchantments),
-        };
-        result.set_data_component(ench);
-    }
 }
 
 pub struct GrindstoneScreenHandler {

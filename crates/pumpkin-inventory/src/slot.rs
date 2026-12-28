@@ -211,9 +211,10 @@ pub trait Slot: Send + Sync {
     fn insert_stack_count(&self, mut stack: ItemStack, count: u8) -> ItemStack {
         if !stack.is_empty() && self.can_insert(&stack) {
             let mut stack_self = self.get_stack();
-            let min_count = count
-                .min(stack.item_count)
-                .min(self.get_max_item_count_for_stack(&stack) - stack_self.item_count);
+            let min_count = count.min(stack.item_count).min(
+                self.get_max_item_count_for_stack(&stack)
+                    .saturating_sub(stack_self.item_count),
+            );
 
             if min_count != 0 {
                 if stack_self.is_empty() {
@@ -276,6 +277,38 @@ impl Slot for NormalSlot {
 
     fn mark_dirty(&self) {
         self.inventory.mark_dirty();
+    }
+}
+
+/// A slot of a shulker box, which takes no other shulker boxes.
+// ShulkerBoxSlot.java
+pub struct ShulkerBoxSlot(NormalSlot);
+
+impl ShulkerBoxSlot {
+    pub fn new(inventory: Arc<dyn Inventory>, index: usize) -> Self {
+        Self(NormalSlot::new(inventory, index))
+    }
+}
+
+impl Slot for ShulkerBoxSlot {
+    fn get_inventory(&self) -> Arc<dyn Inventory> {
+        self.0.get_inventory()
+    }
+
+    fn get_index(&self) -> usize {
+        self.0.get_index()
+    }
+
+    fn set_id(&self, id: usize) {
+        self.0.set_id(id);
+    }
+
+    fn can_insert(&self, stack: &ItemStack) -> bool {
+        stack.can_fit_inside_container_items()
+    }
+
+    fn mark_dirty(&self) {
+        self.0.mark_dirty();
     }
 }
 

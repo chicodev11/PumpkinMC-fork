@@ -1,31 +1,15 @@
-use pumpkin_data::data_component_impl::{ItemNameImpl, Rarity, WrittenBookContentImpl};
+use pumpkin_data::data_component_impl::Rarity;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::text::TextComponent;
 use pumpkin_util::text::color::NamedColor;
 use pumpkin_util::text::hover::{HoverEvent, ItemComponents};
 
-/// Vanilla `ItemStack.getHoverName`: the custom name, a written book's title or the item's name.
-#[must_use]
-pub fn hover_name(stack: &ItemStack) -> TextComponent {
-    if let Some(name) = stack.get_custom_name() {
-        return name.clone();
-    }
-    if let Some(book) = stack.get_data_component::<WrittenBookContentImpl>()
-        && !book.title.raw.trim().is_empty()
-    {
-        return TextComponent::text(book.title.raw.clone());
-    }
-    stack
-        .get_data_component::<ItemNameImpl>()
-        .map_or_else(|| stack.item.translated_name(), ItemNameImpl::component)
-}
-
 /// Vanilla `ItemStack.getDisplayName`: the name in square brackets, in the rarity's color,
 /// showing the item when hovered.
 #[must_use]
 pub fn display_name(stack: &ItemStack) -> TextComponent {
-    let mut name = TextComponent::empty().add_child(hover_name(stack));
+    let mut name = TextComponent::empty().add_child(stack.hover_name());
     if stack.has_custom_name() {
         name = name.italic();
     }

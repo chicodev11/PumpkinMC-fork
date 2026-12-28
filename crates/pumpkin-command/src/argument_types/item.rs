@@ -125,8 +125,7 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for ItemStackArgumentType 
         if let Some(mut stack) = pumpkin_data::custom_item::get(raw_id) {
             if reader.peek() == Some('[') {
                 for (id, value) in read_components(reader)? {
-                    stack.patch.retain(|(existing, _)| *existing != id);
-                    stack.patch.push((id, value));
+                    stack.apply_component(id, value);
                 }
             }
             return Ok(stack);
@@ -143,7 +142,9 @@ impl<S: crate::source::CommandSource> ArgumentType<S> for ItemStackArgumentType 
         let mut stack = ItemStack::new(1, item);
 
         if reader.peek() == Some('[') {
-            stack.patch = read_components(reader)?;
+            for (id, value) in read_components(reader)? {
+                stack.apply_component(id, value);
+            }
         }
 
         Ok(stack)

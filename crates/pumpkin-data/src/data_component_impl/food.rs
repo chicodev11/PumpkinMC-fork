@@ -600,6 +600,22 @@ impl PotionContentsImpl {
             custom_name,
         })
     }
+
+    /// Vanilla `PotionContents.getName`: the prefix with the custom name or the potion's name,
+    /// which the long and strong potions share with the plain one.
+    #[must_use]
+    pub fn name(&self, prefix: &str) -> pumpkin_util::text::TextComponent {
+        let suffix = self.custom_name.as_deref().or_else(|| {
+            let id = u8::try_from(self.potion_id?).ok()?;
+            let name = crate::potion::Potion::from_id(id)?.name;
+            Some(
+                name.strip_prefix("long_")
+                    .or_else(|| name.strip_prefix("strong_"))
+                    .unwrap_or(name),
+            )
+        });
+        crate::item_stack::translated(format!("{prefix}{}", suffix.unwrap_or("empty")), Vec::new())
+    }
 }
 impl DataComponentImpl for PotionContentsImpl {
     fn write_data(&self) -> NbtTag {

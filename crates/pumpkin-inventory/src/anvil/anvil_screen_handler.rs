@@ -125,8 +125,16 @@ pub struct AnvilScreenHandler {
 
 #[must_use]
 pub fn validate_name(name: &str) -> Option<String> {
-    let filtered: String = name.chars().filter(|&c| c >= ' ' && c != '\x7F').collect();
-    (filtered.chars().count() <= 50).then_some(filtered)
+    let filtered: String = name
+        .chars()
+        .filter(|&c| c >= ' ' && c != '\x7F' && c != '§')
+        .collect();
+    (filtered.encode_utf16().count() <= 50).then_some(filtered)
+}
+
+/// Vanilla `StringUtil.isBlank`.
+fn is_blank(name: &str) -> bool {
+    name.trim().is_empty()
 }
 
 #[must_use]
@@ -179,17 +187,7 @@ pub fn set_enchantments(result: &mut ItemStack, enchantments: Vec<(&'static Ench
     if result.is_empty() {
         return;
     }
-    if enchantments.is_empty() {
-        result.patch.retain(|(id, _)| {
-            *id != DataComponent::Enchantments && *id != DataComponent::StoredEnchantments
-        });
-        return;
-    }
-    if result.item == &Item::ENCHANTED_BOOK
-        || result
-            .get_data_component::<StoredEnchantmentsImpl>()
-            .is_some()
-    {
+    if get_component_type(result) == DataComponent::StoredEnchantments {
         let stored = StoredEnchantmentsImpl {
             enchantment: Cow::Owned(enchantments),
         };
@@ -250,7 +248,7 @@ impl AnvilScreenHandler {
             let result_stack = self.inventory.get_stack(2);
             if !result_stack.is_empty() {
                 let mut updated_stack = result_stack;
-                if validated_name.trim().is_empty() {
+                if is_blank(&validated_name) {
                     updated_stack.remove_custom_name();
                 } else {
                     updated_stack.set_custom_name(validated_name);
@@ -310,8 +308,7 @@ impl AnvilScreenHandler {
         self.repair_cost.store(cost, Ordering::Relaxed);
         if let Some(sync_handler) = self.behaviour.sync_handler.as_ref() {
             let (property_id, property_value) =
-                WindowProperty::new(Anvil::RepairCost, cost.clamp(0, i16::MAX as i32) as i16)
-                    .into_tuple();
+                WindowProperty::new(Anvil::RepairCost, cost as i16).into_tuple();
             sync_handler.update_property(
                 &self.behaviour,
                 property_id as i32,
@@ -342,10 +339,7 @@ impl AnvilScreenHandler {
             self.repair_item_count_cost.store(0, Ordering::Relaxed);
 
             if !addition.is_empty() {
-                let using_book = addition.item == &Item::ENCHANTED_BOOK
-                    || addition
-                        .get_data_component::<StoredEnchantmentsImpl>()
-                        .is_some_and(|s| !s.enchantment.is_empty());
+                let using_book = addition.has_data_component(DataComponent::StoredEnchantments);
 
                 if result.is_damageable() && input.is_valid_repair_item(&addition) {
                     let max_damage = result.get_max_damage().unwrap_or(0);
@@ -458,7 +452,7 @@ impl AnvilScreenHandler {
 
             let input_hover_name = input.get_hover_name();
             if let Some(item_name) = &self.item_name
-                && !item_name.trim().is_empty()
+                && !is_blank(item_name)
             {
                 if item_name != &input_hover_name {
                     naming_cost = 1;

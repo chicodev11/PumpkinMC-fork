@@ -125,8 +125,7 @@ impl OwnedRecipeResult {
     pub fn apply_components(&self, stack: &mut ItemStack) {
         if let Some(template) = &self.stack {
             for (component, value) in &template.0.patch {
-                stack.patch.retain(|(existing, _)| existing != component);
-                stack.patch.push((*component, value.clone()));
+                stack.apply_component(*component, value.clone());
             }
         }
     }

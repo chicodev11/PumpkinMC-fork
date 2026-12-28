@@ -63,7 +63,7 @@ impl StonecutterRecipeChoice {
         };
         let mut stack = ItemStack::new(self.count, item);
         for (component, value) in self.components {
-            stack.patch.push((*component, Some(value.clone_dyn())));
+            stack.apply_component(*component, Some(value.clone_dyn()));
         }
         stack
     }

@@ -1462,6 +1462,7 @@ pub trait ScreenHandler: Send + Sync {
             let mut button_stack = player_inventory.get_stack(button as usize);
             let source_slot = self.get_behaviour().slots[slot_index as usize].clone();
             let source_stack = source_slot.get_cloned_stack();
+            let old_stack = source_stack.clone();
             let can_put = self.get_behaviour().can_put_in_slot(slot_index as usize);
             let can_grab = self.get_behaviour().can_grab_from_slot(slot_index as usize);
 
@@ -1505,6 +1506,15 @@ pub trait ScreenHandler: Send + Sync {
                         source_slot.set_stack(button_stack);
                         source_slot.on_take_item(player, &source_stack);
                     }
+                }
+
+                // Vanilla `Slot.setByPlayer` of the armor and offhand slots
+                let new_stack = source_slot.get_cloned_stack();
+                if self.window_type().is_none()
+                    && let Some(slot) = player_screen_equipment_slot(slot_index as usize)
+                    && !new_stack.are_equal(&old_stack)
+                {
+                    player.enqueue_equipment_change(&slot, &old_stack, &new_stack);
                 }
             }
         }

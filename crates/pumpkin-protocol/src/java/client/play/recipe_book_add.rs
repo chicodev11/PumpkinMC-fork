@@ -352,7 +352,7 @@ fn write_result_slot_display(
 fn result_stack(result: &RecipeResultStruct, item: &'static Item, count: u8) -> ItemStack {
     let mut stack = ItemStack::new(count, item);
     for (component, value) in result.components {
-        stack.patch.push((*component, Some(value.clone_dyn())));
+        stack.apply_component(*component, Some(value.clone_dyn()));
     }
     stack
 }

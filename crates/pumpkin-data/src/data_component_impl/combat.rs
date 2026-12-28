@@ -284,9 +284,40 @@ fn read_enchantment_levels(data: &NbtTag) -> Option<Vec<(&'static Enchantment, i
     Some(enchantments)
 }
 
-#[derive(Clone, Hash, PartialEq, Eq, Default)]
+/// Vanilla keeps the levels in a map, so their order does not matter.
+fn same_enchantment_levels(
+    a: &[(&'static Enchantment, i32)],
+    b: &[(&'static Enchantment, i32)],
+) -> bool {
+    a.len() == b.len() && a.iter().all(|entry| b.contains(entry))
+}
+
+fn hash_enchantment_levels<H: std::hash::Hasher>(
+    levels: &[(&'static Enchantment, i32)],
+    state: &mut H,
+) {
+    levels
+        .iter()
+        .fold(0u32, |sum, (enchantment, level)| {
+            sum.wrapping_add((u32::from(enchantment.id) << 8) ^ level.cast_unsigned())
+        })
+        .hash(state);
+}
+
+#[derive(Clone, Default)]
 pub struct EnchantmentsImpl {
     pub enchantment: Cow<'static, [(&'static Enchantment, i32)]>,
+}
+impl PartialEq for EnchantmentsImpl {
+    fn eq(&self, other: &Self) -> bool {
+        same_enchantment_levels(&self.enchantment, &other.enchantment)
+    }
+}
+impl Eq for EnchantmentsImpl {}
+impl Hash for EnchantmentsImpl {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        hash_enchantment_levels(&self.enchantment, state);
+    }
 }
 impl EnchantmentsImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {
@@ -1611,9 +1642,20 @@ impl DataComponentImpl for MobVisibilityImpl {
     default_impl!(MobVisibility);
 }
 
-#[derive(Clone, Hash, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct StoredEnchantmentsImpl {
     pub enchantment: Cow<'static, [(&'static Enchantment, i32)]>,
+}
+impl PartialEq for StoredEnchantmentsImpl {
+    fn eq(&self, other: &Self) -> bool {
+        same_enchantment_levels(&self.enchantment, &other.enchantment)
+    }
+}
+impl Eq for StoredEnchantmentsImpl {}
+impl Hash for StoredEnchantmentsImpl {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        hash_enchantment_levels(&self.enchantment, state);
+    }
 }
 impl StoredEnchantmentsImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {

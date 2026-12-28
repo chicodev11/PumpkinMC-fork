@@ -10249,11 +10249,7 @@ impl World {
             let Some(component) = pumpkin_data::data_component_impl::read_data(id, value) else {
                 continue;
             };
-            if let Some((_, old)) = stack.patch.iter_mut().find(|(patched, _)| *patched == id) {
-                *old = Some(component);
-            } else {
-                stack.patch.push((id, Some(component)));
-            }
+            stack.apply_component(id, Some(component));
         }
     }
 

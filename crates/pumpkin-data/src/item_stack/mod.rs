@@ -14,6 +14,7 @@ use crate::{Block, Enchantment};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_util::GameMode;
+use pumpkin_util::text::TextComponent;
 use rand;
 use std::borrow::Cow;
 use std::cmp::{max, min};
@@ -100,6 +101,12 @@ impl Default for ItemStackIdGenerator {
 pub const MAX_NBT_COUNT: u8 = 99;
 
 static ITEM_STACK_ID_GEN: ItemStackIdGenerator = ItemStackIdGenerator::new();
+
+/// A translated text whose key is only known at run time.
+#[expect(deprecated, reason = "the key is only known at run time")]
+pub(crate) fn translated(key: String, with: Vec<TextComponent>) -> TextComponent {
+    TextComponent::translate(key, with)
+}
 
 impl ItemStack {
     #[must_use]
@@ -188,12 +195,11 @@ impl ItemStack {
         if self.is_empty() {
             return Self::EMPTY.clone();
         }
-        Self {
-            item_count: count,
-            item: target_item,
-            patch: self.patch.clone(),
-            uid: ITEM_STACK_ID_GEN.next_id(),
+        let mut stack = Self::new(count, target_item);
+        for (id, component) in &self.patch {
+            stack.apply_component(*id, component.clone());
         }
+        stack
     }
     #[must_use]
     pub fn get_data_component_mut<T: DataComponentImpl + 'static>(&mut self) -> Option<&mut T> {
@@ -300,12 +306,35 @@ impl ItemStack {
         }
     }
 
-    pub fn remove_data_component(&mut self, to_remove_id: DataComponent) {
-        if let Some((_, c)) = self.patch.iter_mut().find(|(id, _)| *id == to_remove_id) {
-            *c = None;
+    /// Sets (`Some`) or removes (`None`) a component like vanilla
+    /// `PatchedDataComponentMap.applyPatch`: the patch keeps only what differs from the item.
+    pub fn apply_component(
+        &mut self,
+        id: DataComponent,
+        component: Option<Box<dyn DataComponentImpl>>,
+    ) {
+        let default = self
+            .item
+            .components
+            .iter()
+            .find(|(default_id, _)| *default_id == id)
+            .map(|(_, default)| *default);
+        let is_default = match (&component, default) {
+            (Some(component), Some(default)) => component.equal(default),
+            (None, None) => true,
+            _ => false,
+        };
+        if is_default {
+            self.patch.retain(|(patched, _)| *patched != id);
+        } else if let Some((_, old)) = self.patch.iter_mut().find(|(patched, _)| *patched == id) {
+            *old = component;
         } else {
-            self.patch.push((to_remove_id, None));
+            self.patch.push((id, component));
         }
+    }
+
+    pub fn remove_data_component(&mut self, to_remove_id: DataComponent) {
+        self.apply_component(to_remove_id, None);
     }
 
     pub fn add_lore(&mut self, line: pumpkin_util::text::TextComponent) {
@@ -376,6 +405,7 @@ impl ItemStack {
     pub fn get_damage(&self) -> i32 {
         self.get_data_component::<DamageImpl>()
             .map_or(0, |value| value.damage)
+            .clamp(0, self.get_max_damage().unwrap_or(0).max(0))
     }
 
     #[must_use]
@@ -418,26 +448,24 @@ impl ItemStack {
     }
 
     pub fn set_damage(&mut self, damage: i32) {
-        let damage = damage.max(0);
-        if damage == 0 {
-            self.patch.retain(|(id, _)| *id != DataComponent::Damage);
-            return;
-        }
-
-        for (id, component) in &mut self.patch {
-            if *id == DataComponent::Damage {
-                *component = Some(DamageImpl { damage }.to_dyn());
-                return;
-            }
-        }
-
-        self.patch
-            .push((DataComponent::Damage, Some(DamageImpl { damage }.to_dyn())));
+        let damage = damage.clamp(0, self.get_max_damage().unwrap_or(0).max(0));
+        self.set_data_component(DamageImpl { damage });
     }
 
     #[must_use]
     pub fn is_damageable(&self) -> bool {
-        self.get_max_damage().unwrap_or(0) > 0
+        self.has_data_component(DataComponent::MaxDamage)
+            && !self.is_unbreakable()
+            && self.has_data_component(DataComponent::Damage)
+    }
+
+    /// Vanilla `Item.canFitInsideContainerItems`: shulker boxes do not go into containers
+    /// carried as items.
+    #[must_use]
+    pub fn can_fit_inside_container_items(&self) -> bool {
+        !crate::tag::Item::MINECRAFT_SHULKER_BOXES
+            .ids()
+            .contains(&self.get_item().id)
     }
 
     /// Vanilla `isBroken`
@@ -689,21 +717,9 @@ impl ItemStack {
 
     pub fn set_custom_name(&mut self, name: String) {
         use crate::data_component_impl::CustomNameImpl;
-        let component = Some(
-            CustomNameImpl {
-                name: pumpkin_util::text::TextComponent::text(name),
-            }
-            .to_dyn(),
-        );
-        if let Some(pos) = self
-            .patch
-            .iter()
-            .position(|(id, _)| *id == DataComponent::CustomName)
-        {
-            self.patch[pos].1 = component;
-        } else {
-            self.patch.push((DataComponent::CustomName, component));
-        }
+        self.set_data_component(CustomNameImpl {
+            name: pumpkin_util::text::TextComponent::text(name),
+        });
     }
 
     #[must_use]
@@ -719,28 +735,64 @@ impl ItemStack {
     }
 
     pub fn remove_custom_name(&mut self) {
-        self.patch
-            .retain(|(id, _)| *id != DataComponent::CustomName);
+        self.remove_data_component(DataComponent::CustomName);
     }
 
     #[must_use]
     pub fn get_hover_name(&self) -> String {
-        if let Some(custom_name) =
-            self.get_data_component::<crate::data_component_impl::CustomNameImpl>()
-        {
-            return custom_name.name.clone().get_text();
+        self.hover_name().get_text()
+    }
+
+    /// Vanilla `ItemStack.getHoverName`: the custom name, a written book's title or the item's
+    /// name.
+    #[must_use]
+    pub fn hover_name(&self) -> TextComponent {
+        use crate::data_component_impl::WrittenBookContentImpl;
+        if let Some(name) = self.get_custom_name() {
+            return name.clone();
         }
-        if let Some(item_name) =
-            self.get_data_component::<crate::data_component_impl::ItemNameImpl>()
+        if let Some(book) = self.get_data_component::<WrittenBookContentImpl>()
+            && !book.title.raw.trim().is_empty()
         {
-            return match item_name {
-                crate::data_component_impl::ItemNameImpl::Translate(key) => key.to_string(),
-                crate::data_component_impl::ItemNameImpl::Component(name) => {
-                    name.clone().get_text()
-                }
-            };
+            return TextComponent::text(book.title.raw.clone());
         }
-        self.item.registry_key.to_string()
+        self.item_name()
+    }
+
+    /// Vanilla `Item.getName` with the overrides of the items named after a component.
+    fn item_name(&self) -> TextComponent {
+        use crate::data_component_impl::{
+            BaseColorImpl, ItemNameImpl, PotionContentsImpl, ProfileImpl,
+        };
+        let item = self.get_item();
+        if item == &Item::POTION
+            || item == &Item::SPLASH_POTION
+            || item == &Item::LINGERING_POTION
+            || item == &Item::TIPPED_ARROW
+        {
+            if let Some(potion) = self.get_data_component::<PotionContentsImpl>() {
+                return potion.name(&format!("item.minecraft.{}.effect.", item.registry_key));
+            }
+        } else if item == &Item::SHIELD {
+            if let Some(base) = self.get_data_component::<BaseColorImpl>() {
+                return translated(format!("item.minecraft.shield.{}", base.color), Vec::new());
+            }
+        } else if item == &Item::PLAYER_HEAD {
+            if let Some(name) = self
+                .get_data_component::<ProfileImpl>()
+                .and_then(|profile| profile.name.clone())
+            {
+                return translated(
+                    "block.minecraft.player_head.named".to_owned(),
+                    vec![TextComponent::text(name)],
+                );
+            }
+        } else if item == &Item::COMPASS && self.has_data_component(DataComponent::LodestoneTracker)
+        {
+            return translated("item.minecraft.lodestone_compass".to_owned(), Vec::new());
+        }
+        self.get_data_component::<ItemNameImpl>()
+            .map_or_else(TextComponent::empty, ItemNameImpl::component)
     }
 
     #[must_use]
@@ -1119,12 +1171,12 @@ impl ItemStack {
                 if let Some(name) = name.strip_prefix("!") {
                     let id = DataComponent::try_from_name(name)?;
                     if id.is_persistent() {
-                        item_stack.patch.push((id, None));
+                        item_stack.apply_component(id, None);
                     }
                 } else {
                     let id = DataComponent::try_from_name(name)?;
                     if id.is_persistent() {
-                        item_stack.patch.push((id, Some(read_data(id, data)?)));
+                        item_stack.apply_component(id, Some(read_data(id, data)?));
                     }
                 }
             }
@@ -2052,6 +2104,41 @@ mod tests {
         let loaded = ItemStack::read_item_stack(&compound).expect("failed to load item stack");
         assert_eq!(loaded.patch.len(), 1);
         assert_eq!(loaded.patch[0].0, DataComponent::Damage);
+    }
+
+    #[test]
+    fn hover_names_follow_the_components() {
+        use crate::data_component_impl::PotionContentsImpl;
+        assert_eq!(iron_sword().get_hover_name(), "Iron Sword");
+        let mut potion = ItemStack::new(1, &Item::POTION);
+        potion.set_data_component(PotionContentsImpl {
+            potion_id: Some(i32::from(crate::potion::Potion::LONG_SWIFTNESS.id)),
+            custom_color: None,
+            custom_effects: Vec::new(),
+            custom_name: None,
+        });
+        assert_eq!(potion.get_hover_name(), "Potion of Swiftness");
+    }
+
+    #[test]
+    fn the_patch_keeps_only_what_differs_from_the_item() {
+        let mut stack = iron_sword();
+        stack.remove_data_component(DataComponent::CustomName);
+        stack.set_damage(5);
+        stack.set_damage(0);
+        assert!(stack.patch.is_empty());
+        stack.set_damage(10_000);
+        assert_eq!(Some(stack.get_damage()), stack.get_max_damage());
+    }
+
+    #[test]
+    fn enchantment_order_does_not_matter() {
+        let (mut a, mut b) = (iron_sword(), iron_sword());
+        a.enchant(&Enchantment::SHARPNESS, 3);
+        a.enchant(&Enchantment::UNBREAKING, 2);
+        b.enchant(&Enchantment::UNBREAKING, 2);
+        b.enchant(&Enchantment::SHARPNESS, 3);
+        assert!(a.are_items_and_components_equal(&b));
     }
 
     #[test]

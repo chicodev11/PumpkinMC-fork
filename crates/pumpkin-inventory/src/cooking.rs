@@ -114,7 +114,7 @@ fn find_cooking_recipe_for(
     )?;
     let mut result = ItemStack::new(recipe.result.count, item);
     for (component, value) in recipe.result.components {
-        result.patch.push((*component, Some(value.clone_dyn())));
+        result.apply_component(*component, Some(value.clone_dyn()));
     }
     Some(CookingMatch {
         recipe_id: recipe.recipe_id.to_string(),

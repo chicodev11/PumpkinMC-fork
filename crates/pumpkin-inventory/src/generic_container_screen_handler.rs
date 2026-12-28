@@ -17,7 +17,7 @@ use pumpkin_data::{item_stack::ItemStack, screen::WindowType};
 use crate::{
     player::player_inventory::PlayerInventory,
     screen_handler::{InventoryPlayer, ScreenHandler, ScreenHandlerBehaviour},
-    slot::NormalSlot,
+    slot::{NormalSlot, ShulkerBoxSlot, Slot},
 };
 
 pub type ContainerValidityCheck = Box<dyn Fn(&dyn InventoryPlayer) -> bool + Send + Sync>;
@@ -34,6 +34,24 @@ pub fn create_generic_9x3(
 ) -> GenericContainerScreenHandler {
     GenericContainerScreenHandler::new(
         WindowType::Generic9x3,
+        sync_id,
+        player_inventory,
+        inventory,
+        3,
+        9,
+        player.is_spectator(),
+    )
+}
+
+/// Creates a shulker box container, whose slots take no other shulker boxes.
+pub fn create_shulker_box(
+    sync_id: u8,
+    player_inventory: &Arc<PlayerInventory>,
+    inventory: Arc<dyn Inventory>,
+    player: &dyn InventoryPlayer,
+) -> GenericContainerScreenHandler {
+    GenericContainerScreenHandler::new(
+        WindowType::ShulkerBox,
         sync_id,
         player_inventory,
         inventory,
@@ -190,10 +208,13 @@ impl GenericContainerScreenHandler {
     fn add_inventory_slots(&mut self) {
         for i in 0..self.rows {
             for j in 0..self.columns {
-                self.add_slot(Arc::new(NormalSlot::new(
-                    self.inventory.clone(),
-                    (j + i * self.columns) as usize,
-                )));
+                let index = (j + i * self.columns) as usize;
+                let slot: Arc<dyn Slot> = if self.window_type() == Some(WindowType::ShulkerBox) {
+                    Arc::new(ShulkerBoxSlot::new(self.inventory.clone(), index))
+                } else {
+                    Arc::new(NormalSlot::new(self.inventory.clone(), index))
+                };
+                self.add_slot(slot);
             }
         }
     }
@@ -244,18 +265,19 @@ impl ScreenHandler for GenericContainerScreenHandler {
         if slot.has_stack() {
             let mut slot_stack = slot.get_stack();
             stack_left = slot_stack.clone();
+            let container_size = i32::from(self.rows * self.columns);
 
-            if slot_index < i32::from(self.rows * 9) {
+            if slot_index < container_size {
                 // Move from inventory to player area (end)
                 if !self.insert_item(
                     &mut slot_stack,
-                    (self.rows * 9).into(),
+                    container_size,
                     self.get_behaviour().slots.len() as i32,
                     true,
                 ) {
                     return ItemStack::EMPTY.clone();
                 }
-            } else if !self.insert_item(&mut slot_stack, 0, (self.rows * 9).into(), false) {
+            } else if !self.insert_item(&mut slot_stack, 0, container_size, false) {
                 // Move from player area to inventory (start)
                 return ItemStack::EMPTY.clone();
             }

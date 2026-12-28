@@ -298,11 +298,7 @@ impl SmithingTableScreenHandler {
                 let mut result = base.transmute_copy(target_item, recipe.result.count);
                 for (component, value) in recipe.result.components {
                     let boxed = Some(value.clone_dyn());
-                    if let Some((_, c)) = result.patch.iter_mut().find(|(id, _)| id == component) {
-                        *c = boxed;
-                    } else {
-                        result.patch.push((*component, boxed));
-                    }
+                    result.apply_component(*component, boxed);
                 }
                 return Some(result);
             }

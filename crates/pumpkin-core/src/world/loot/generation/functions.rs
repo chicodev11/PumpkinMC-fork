@@ -695,13 +695,7 @@ impl Generator<'_, '_> {
                     continue;
                 }
                 if let Some(component) = get(id) {
-                    if let Some((_, old)) =
-                        stack.patch.iter_mut().find(|(patched, _)| *patched == id)
-                    {
-                        *old = Some(component);
-                    } else {
-                        stack.patch.push((id, Some(component)));
-                    }
+                    stack.apply_component(id, Some(component));
                 }
             }
             return;
@@ -725,11 +719,7 @@ impl Generator<'_, '_> {
             {
                 continue;
             }
-            if let Some((_, old)) = stack.patch.iter_mut().find(|(patched, _)| *patched == id) {
-                *old = Some(component);
-            } else {
-                stack.patch.push((id, Some(component)));
-            }
+            stack.apply_component(id, Some(component));
         }
     }
 }
@@ -806,10 +796,6 @@ fn set_components(stack: &mut ItemStack, function: &Value) {
             };
             Some(component)
         };
-        if let Some((_, old)) = stack.patch.iter_mut().find(|(patched, _)| *patched == id) {
-            *old = component;
-        } else {
-            stack.patch.push((id, component));
-        }
+        stack.apply_component(id, component);
     }
 }
