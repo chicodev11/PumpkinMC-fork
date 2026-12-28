@@ -2436,7 +2436,7 @@ impl World {
     /// doors, trapdoors and fence gates play their sounds. `except` is a player whose client
     /// already played it.
     pub fn play_open_close_sound(&self, except: Option<&Player>, sound: Sound, position: BlockPos) {
-        let pitch = rng().random::<f32>().mul_add(0.1, 0.9);
+        let pitch = rng().random::<f32>() * 0.1 + 0.9;
         let position = position.to_centered_f64();
         match except {
             Some(player) => self.play_sound_raw_expect(
@@ -8439,9 +8439,9 @@ impl World {
         let mut rng = Xoroshiro::from_seed(get_seed());
 
         // Vanilla uses the unseeded level random; a fresh unseeded one is equivalent.
-        let x = rng.next_f64().mul_add(spawn_area, x.floor()) + half_width;
-        let y = rng.next_f64().mul_add(spawn_area, y.floor());
-        let z = rng.next_f64().mul_add(spawn_area, z.floor()) + half_width;
+        let x = (rng.next_f64() * spawn_area + x.floor()) + half_width;
+        let y = rng.next_f64() * spawn_area + y.floor();
+        let z = (rng.next_f64() * spawn_area + z.floor()) + half_width;
 
         while !stack.is_empty() {
             let item = stack.split((rng.next_bounded_i32(21) + 10) as u8);

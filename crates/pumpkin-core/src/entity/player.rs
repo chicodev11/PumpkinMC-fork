@@ -2105,7 +2105,7 @@ impl Player {
             Some(self),
         ) as f32;
         let magic_bonus = attack_strength * (enchanted_damage - base_damage);
-        let mut damage = base_damage * attack_strength.mul_add(attack_strength * 0.8, 0.2);
+        let mut damage = base_damage * (attack_strength * (attack_strength * 0.8) + 0.2);
 
         // Vanilla `onAttack`; Paper `PlayerAttackEntityCooldownResetEvent`: a cancelled one keeps
         // the charge.
@@ -2149,9 +2149,8 @@ impl Player {
                     Some(self),
                     Some(self),
                 );
-            damage += smash_bonus_per_block
-                .mul_add(fall_distance, mace_smash_damage_bonus(fall_distance))
-                as f32;
+            damage += (smash_bonus_per_block * fall_distance
+                + mace_smash_damage_bonus(fall_distance)) as f32;
         }
 
         let critical = full_strength && self.can_critical_attack(victim.as_ref());
@@ -2304,7 +2303,7 @@ impl Player {
             return false;
         }
         let movement = entity.known_movement();
-        let moved_sq = movement.x.mul_add(movement.x, movement.z * movement.z);
+        let moved_sq = movement.x * movement.x + movement.z * movement.z;
         let max_speed = self
             .living_entity
             .get_attribute_value(&Attributes::MOVEMENT_SPEED) as f32;
@@ -2357,7 +2356,8 @@ impl Player {
             .living_entity
             .get_attribute_value(&Attributes::SWEEPING_DAMAGE_RATIO)
             as f32)
-            .mul_add(damage, 1.0);
+            * damage
+            + 1.0;
         let search_box = victim
             .get_entity()
             .bounding_box
@@ -2575,7 +2575,7 @@ impl Player {
             let entity = victim.get_entity();
             let pos = entity.pos.load();
             world.spawn_particle(
-                Vector3::new(pos.x, f64::from(entity.height()).mul_add(0.5, pos.y), pos.z),
+                Vector3::new(pos.x, f64::from(entity.height()) * 0.5 + pos.y, pos.z),
                 Vector3::new(0.1, 0.0, 0.1),
                 0.2,
                 (f64::from(dealt) * 0.5) as i32,
@@ -4619,7 +4619,7 @@ impl Player {
 
     /// Vanilla `handleFallFlyingCollisions`: the speed lost into a wall is taken as damage
     fn handle_fall_flying_collision(&self, last_speed: f64, new_speed: f64) {
-        let damage = (last_speed - new_speed).mul_add(10.0, -3.0) as f32;
+        let damage = ((last_speed - new_speed) * 10.0 - 3.0) as f32;
         if damage > 0.0 {
             self.play_entity_sound(
                 LivingEntity::get_fall_damage_sound(self, damage as i32),
@@ -7667,7 +7667,7 @@ impl Player {
         if self.living_entity.has_effect(&StatusEffect::HASTE)
             || self.living_entity.has_effect(&StatusEffect::CONDUIT_POWER)
         {
-            speed *= ((self.get_haste_amplifier() + 1) as f32).mul_add(0.2, 1.0);
+            speed *= ((self.get_haste_amplifier() + 1) as f32) * 0.2 + 1.0;
         }
         // Fatigue
         if let Some(fatigue) = self.living_entity.get_effect(&StatusEffect::MINING_FATIGUE) {
@@ -7771,10 +7771,9 @@ impl Player {
         let l = 0.02 * rand::random::<f64>();
 
         let velocity = Vector3::new(
-            (-yaw_sin * pitch_cos).mul_add(0.3, horizontal_offset.cos() * l),
-            (rand::random::<f64>() - rand::random::<f64>())
-                .mul_add(0.1, (-pitch_sin).mul_add(0.3, 0.1)),
-            (yaw_cos * pitch_cos).mul_add(0.3, horizontal_offset.sin() * l),
+            (-yaw_sin * pitch_cos) * 0.3 + horizontal_offset.cos() * l,
+            (rand::random::<f64>() - rand::random::<f64>()) * 0.1 + ((-pitch_sin) * 0.3 + 0.1),
+            (yaw_cos * pitch_cos) * 0.3 + horizontal_offset.sin() * l,
         );
 
         // Stacks merge later in `ItemEntity.tick` (`mergeWithNeighbours`), not here.

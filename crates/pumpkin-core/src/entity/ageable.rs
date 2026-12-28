@@ -74,10 +74,9 @@ pub fn make_age_locked_particle(
         let width = f64::from(entity.width());
         let height = f64::from(entity.height());
         let offset = if age_locked { 0.2 } else { 0.0 };
-        let x = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.x);
-        let y =
-            height.mul_add(rng.random::<f64>().mul_add(2.0, -1.0) * 0.2, pos.y) + height + offset;
-        let z = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.z);
+        let x = width * (rng.random::<f64>() * 2.0 - 1.0) + pos.x;
+        let y = (height * ((rng.random::<f64>() * 2.0 - 1.0) * 0.2) + pos.y) + height + offset;
+        let z = width * (rng.random::<f64>() * 2.0 - 1.0) + pos.z;
         entity.world.load().spawn_particles(
             if age_locked {
                 pumpkin_data::particle::Particle::PauseMobGrowth

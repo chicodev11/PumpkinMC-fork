@@ -146,7 +146,7 @@ impl SculkCatalystBlockEntity {
             2,
             Particle::SculkSoul,
         );
-        let pitch = rand::rng().random::<f32>().mul_add(0.4, 0.6);
+        let pitch = rand::rng().random::<f32>() * 0.4 + 0.6;
         world.play_sound_fine(
             Sound::BlockSculkCatalystBloom,
             SoundCategory::Blocks,

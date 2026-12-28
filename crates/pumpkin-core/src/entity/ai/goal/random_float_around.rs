@@ -27,7 +27,7 @@ impl RandomFloatAroundGoal {
 
 fn choose_random_position(pos: Vector3<f64>, mob: &dyn Mob) -> Vector3<f64> {
     let mut rng = mob.get_random();
-    let mut axis = || f64::from(rng.random::<f32>().mul_add(2.0, -1.0) * 16.0);
+    let mut axis = || f64::from((rng.random::<f32>() * 2.0 - 1.0) * 16.0);
     Vector3::new(pos.x + axis(), pos.y + axis(), pos.z + axis())
 }
 

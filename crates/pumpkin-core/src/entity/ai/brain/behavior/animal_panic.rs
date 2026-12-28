@@ -53,8 +53,7 @@ impl AnimalPanic {
             );
         };
         let entity = tick.mob.get_entity();
-        let view =
-            Vector3::rotation_vector(f64::from(entity.pitch.load()), f64::from(entity.yaw.load()));
+        let view = Vector3::view_vector(entity.pitch.load(), entity.yaw.load());
         air_and_water_random_pos::get_pos(
             tick.mob,
             Self::PANIC_DISTANCE_HORIZONTAL,

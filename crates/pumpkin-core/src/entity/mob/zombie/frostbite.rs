@@ -184,14 +184,14 @@ impl RangedAttackMob for FrostbiteEntity {
         let difficulty = world.level_info.load().difficulty as i32;
         ice_ball.thrown.set_velocity(
             dx,
-            horizontal_distance.mul_add(ICE_BALL_TRAJECTORY_CORRECTION, dy),
+            horizontal_distance * ICE_BALL_TRAJECTORY_CORRECTION + dy,
             dz,
             ICE_BALL_SHOOT_POWER,
             f64::from(14 - difficulty * 4),
         );
         world.spawn_entity(Arc::new(ice_ball));
 
-        let pitch = 0.4 / self.get_random().random::<f32>().mul_add(0.4, 0.8);
+        let pitch = 0.4 / (self.get_random().random::<f32>() * 0.4 + 0.8);
         self.play_entity_sound(Sound::EntityFrostbiteThrow, 1.0, pitch);
         self.get_mob_entity().living_entity.swing_hand();
     }

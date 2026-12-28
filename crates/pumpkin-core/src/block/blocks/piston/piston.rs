@@ -63,15 +63,6 @@ impl PistonBlock {
         {
             return false;
         }
-        // 26.3 gives these `PushReaction.BLOCK` in their properties; Pumpkin's generated
-        // push reaction does not carry it for every one of them.
-        if block == &Block::OBSIDIAN
-            || block == &Block::CRYING_OBSIDIAN
-            || block == &Block::RESPAWN_ANCHOR
-            || block == &Block::REINFORCED_DEEPSLATE
-        {
-            return false;
-        }
         if block == &Block::PISTON || block == &Block::STICKY_PISTON {
             let props = PistonProps::from_state_id(state.id);
             // Extended pistons are immovable. Non-extended pistons are movable

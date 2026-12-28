@@ -63,7 +63,7 @@ impl ApplyMobEffect {
         let dur_secs = if (max_dur - min_dur).abs() < f32::EPSILON || min_dur >= max_dur {
             min_dur
         } else {
-            rng.next_f32().mul_add(max_dur - min_dur, min_dur)
+            rng.next_f32() * (max_dur - min_dur) + min_dur
         };
         let ticks = (dur_secs * 20.0).round() as i32;
 
@@ -72,7 +72,7 @@ impl ApplyMobEffect {
         let amp_f = if (max_amp - min_amp).abs() < f32::EPSILON || min_amp >= max_amp {
             min_amp
         } else {
-            rng.next_f32().mul_add(max_amp - min_amp, min_amp)
+            rng.next_f32() * (max_amp - min_amp) + min_amp
         };
         let amplifier = (amp_f.round() as i32).max(0) as u8;
 

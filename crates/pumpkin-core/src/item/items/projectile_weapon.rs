@@ -288,7 +288,7 @@ impl ProjectileWeaponItem {
             return 1.0;
         }
         let base = if index & 1 == 1 { 0.63 } else { 0.43 };
-        1.0 / rand::random::<f32>().mul_add(0.5, 1.8) + base
+        1.0 / (rand::random::<f32>() * 0.5 + 1.8) + base
     }
 
     /// The shot of vanilla `CrossbowItem.shootProjectile` at a target, turned by `angle` degrees

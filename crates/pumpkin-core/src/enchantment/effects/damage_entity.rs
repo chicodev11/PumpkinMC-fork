@@ -39,7 +39,7 @@ impl DamageEntity {
         if (max - min).abs() < f32::EPSILON || min >= max {
             min
         } else {
-            rng.next_f32().mul_add(max - min, min)
+            rng.next_f32() * (max - min) + min
         }
     }
 

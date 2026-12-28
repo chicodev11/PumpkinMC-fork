@@ -263,7 +263,7 @@ impl RabbitEntity {
             .store(jump, Ordering::SeqCst);
         if jump {
             let mut rng = self.get_random();
-            let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0) * 0.8;
+            let pitch = ((rng.random::<f32>() - rng.random::<f32>()) * 0.2 + 1.0) * 0.8;
             self.play_entity_sound(Sound::EntityRabbitJump, 1.0, pitch);
         }
     }
@@ -380,7 +380,7 @@ impl Mob for RabbitEntity {
     fn on_attack(&self, _target: &dyn EntityBase) {
         if self.get_variant() == RabbitVariant::Evil {
             let mut rng = self.get_random();
-            let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
+            let pitch = (rng.random::<f32>() - rng.random::<f32>()) * 0.2 + 1.0;
             self.play_entity_sound(Sound::EntityRabbitAttack, 1.0, pitch);
         }
     }

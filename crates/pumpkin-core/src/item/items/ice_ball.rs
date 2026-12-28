@@ -52,7 +52,7 @@ impl ItemBehaviour for IceBallItem {
             SoundCategory::Players,
             &position,
             0.5,
-            0.4 / rng().random::<f32>().mul_add(0.4, 0.8),
+            0.4 / (rng().random::<f32>() * 0.4 + 0.8),
         );
         let entity = Entity::new(world.clone(), position, &EntityType::ICE_BALL);
         let ice_ball = IceBallEntity::new_shot(entity, player.get_entity());

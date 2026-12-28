@@ -116,11 +116,6 @@ impl BlockState {
     }
 
     #[must_use]
-    pub const fn sided_transparency(&self) -> bool {
-        self.state_flags & SIDED_TRANSPARENCY != 0
-    }
-
-    #[must_use]
     pub const fn replaceable(&self) -> bool {
         self.state_flags & REPLACEABLE != 0
     }
@@ -283,22 +278,8 @@ impl BlockState {
             .map(move |shape| shape.shift(offset))
     }
 
+    /// The outline boxes at the origin: vanilla `getShape`.
     pub fn get_block_outline_shapes(&self) -> impl Iterator<Item = BoundingBox> + '_ {
-        let base_shapes = self
-            .outline_shapes
-            .iter()
-            .map(|&id| custom_block::shape(id));
-
-        let water_shape = self
-            .is_waterlogged()
-            .then(|| BoundingBox::new(Vector3::new(0.0, 0.0, 0.0), Vector3::new(1.0, 0.875, 1.0)));
-
-        base_shapes.chain(water_shape)
-    }
-
-    /// The block's own outline boxes, without the waterlogged fluid box that
-    /// [`Self::get_block_outline_shapes`] adds: vanilla `getShape` at the origin.
-    pub fn get_block_base_outline_shapes(&self) -> impl Iterator<Item = BoundingBox> + '_ {
         self.outline_shapes
             .iter()
             .map(|&id| custom_block::shape(id))
@@ -309,17 +290,26 @@ impl BlockState {
         &self,
         pos: &BlockPos,
     ) -> impl Iterator<Item = BoundingBox> + '_ {
-        let offset = Block::from_state_id(self.id).shape_offset_delta(pos);
-        let base_shapes = self
-            .outline_shapes
-            .iter()
-            .map(move |&id| custom_block::shape(id).shift(offset));
+        let block = Block::from_state_id(self.id);
+        let offset = if block.outline_ignores_offset() {
+            Vector3::new(0.0, 0.0, 0.0)
+        } else {
+            block.shape_offset_delta(pos)
+        };
+        self.get_block_outline_shapes()
+            .map(move |shape| shape.shift(offset))
+    }
 
+    /// [`Self::get_block_outline_shapes_at`] and the water of a waterlogged state.
+    pub fn get_block_outline_and_water_shapes_at(
+        &self,
+        pos: &BlockPos,
+    ) -> impl Iterator<Item = BoundingBox> + '_ {
         let water_shape = self
             .is_waterlogged()
             .then(|| BoundingBox::new(Vector3::new(0.0, 0.0, 0.0), Vector3::new(1.0, 0.875, 1.0)));
 
-        base_shapes.chain(water_shape)
+        self.get_block_outline_shapes_at(pos).chain(water_shape)
     }
 
     #[must_use]

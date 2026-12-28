@@ -273,7 +273,7 @@ impl CamelEntity {
                 ),
                 (false, false) => (bottom_point - flex_point, 0.0),
             };
-            offset += f64::from(part.mul_add(to - from, from));
+            offset += f64::from(part * (to - from) + from);
         }
         if sitting && !in_transition {
             offset += f64::from(bottom_point);

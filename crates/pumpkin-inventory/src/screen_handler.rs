@@ -1654,7 +1654,7 @@ fn play_bundle_insert_sound(player: &dyn InventoryPlayer, inserted: bool) {
         player.play_sound(
             pumpkin_data::sound::Sound::ItemBundleInsert,
             0.8,
-            rand::random::<f32>().mul_add(0.4, 0.8),
+            rand::random::<f32>() * 0.4 + 0.8,
         );
     } else {
         player.play_sound(pumpkin_data::sound::Sound::ItemBundleInsertFail, 1.0, 1.0);
@@ -1666,6 +1666,6 @@ fn play_bundle_remove_sound(player: &dyn InventoryPlayer) {
     player.play_sound(
         pumpkin_data::sound::Sound::ItemBundleRemoveOne,
         0.8,
-        rand::random::<f32>().mul_add(0.4, 0.8),
+        rand::random::<f32>() * 0.4 + 0.8,
     );
 }

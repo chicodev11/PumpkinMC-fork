@@ -169,7 +169,7 @@ pub fn stick_in_block<A: AbstractArrow + ?Sized>(arrow: &A, sound: Sound) {
 /// Pitch of the sound an arrow makes when it hits something.
 #[must_use]
 pub fn hit_sound_pitch() -> f32 {
-    1.2 / rand::random::<f32>().mul_add(0.2, 0.9)
+    1.2 / (rand::random::<f32>() * 0.2 + 0.9)
 }
 
 /// Removes the arrow once it lay in the ground for [`DESPAWN_TIME`] ticks.

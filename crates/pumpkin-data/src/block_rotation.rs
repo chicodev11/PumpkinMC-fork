@@ -530,6 +530,15 @@ pub fn transform_block_properties(
         return properties.to_vec();
     }
 
+    // Vanilla overrides neither `rotate` nor `mirror` for these, and only `rotate` for anvils.
+    let name = block_name.strip_prefix("minecraft:").unwrap_or(block_name);
+    if matches!(name, "fire" | "chorus_plant")
+        || (rotation == Rotation::None
+            && matches!(name, "anvil" | "chipped_anvil" | "damaged_anvil"))
+    {
+        return properties.to_vec();
+    }
+
     let is_stairs = block_name.ends_with("_stairs");
     let is_door = block_name.ends_with("_door") && !block_name.ends_with("trapdoor");
     let is_rail = block_name == "minecraft:rail"

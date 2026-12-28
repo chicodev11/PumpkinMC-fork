@@ -74,15 +74,14 @@ impl crate::block::BlockBehaviour for PumpkinBlock {
         for drop_stack in drops {
             let direction = props.facing.to_offset();
             let (step_x, step_z) = (f64::from(direction.x), f64::from(direction.z));
-            let seed_pos = args.position.to_f64().add_raw(
-                step_x.mul_add(0.65, 0.5),
-                0.1,
-                step_z.mul_add(0.65, 0.5),
-            );
+            let seed_pos =
+                args.position
+                    .to_f64()
+                    .add_raw(step_x * 0.65 + 0.5, 0.1, step_z * 0.65 + 0.5);
             let velocity = Vector3::new(
-                step_x.mul_add(0.05, rand::random::<f64>() * 0.02),
+                step_x * 0.05 + (rand::random::<f64>() * 0.02),
                 0.05,
-                step_z.mul_add(0.05, rand::random::<f64>() * 0.02),
+                step_z * 0.05 + (rand::random::<f64>() * 0.02),
             );
             let entity = Entity::new(args.world.clone(), seed_pos, &EntityType::ITEM);
             let item_entity = Arc::new(ItemEntity::new_with_velocity(

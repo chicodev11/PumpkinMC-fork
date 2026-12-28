@@ -503,7 +503,7 @@ impl MoveControlTrait for TurtleMoveControl {
         let target_speed = (self.inner.speed_modifier
             * living.get_attribute_value(&Attributes::MOVEMENT_SPEED))
             as f32;
-        let speed = (target_speed - living.get_speed()).mul_add(0.125, living.get_speed());
+        let speed = (target_speed - living.get_speed()) * 0.125 + living.get_speed();
         mob_entity.set_speed(speed);
         entity.velocity.store(entity.velocity.load().add_raw(
             0.0,
@@ -672,7 +672,7 @@ impl TurtleLayEggGoal {
         let entity = turtle.get_entity();
         let world = entity.world.load();
         let turtle_pos = entity.block_pos.load();
-        let pitch = rand::random::<f32>().mul_add(0.2, 0.9);
+        let pitch = rand::random::<f32>() * 0.2 + 0.9;
         if !entity.is_silent() {
             world.play_sound_raw(
                 Sound::EntityTurtleLayEgg as u16,

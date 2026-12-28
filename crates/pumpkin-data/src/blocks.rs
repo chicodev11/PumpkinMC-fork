@@ -239,6 +239,30 @@ impl Block {
         self.jump_velocity_multiplier
     }
 
+    /// Whether `getShape` leaves out the random offset: only the model of these blocks moves.
+    pub(crate) const fn outline_ignores_offset(&self) -> bool {
+        matches!(
+            self.id,
+            BlockId::SHORT_GRASS
+                | BlockId::FERN
+                | BlockId::SHORT_DRY_GRASS
+                | BlockId::TALL_DRY_GRASS
+                | BlockId::TALL_SEAGRASS
+                | BlockId::SUNFLOWER
+                | BlockId::LILAC
+                | BlockId::ROSE_BUSH
+                | BlockId::PEONY
+                | BlockId::TALL_GRASS
+                | BlockId::LARGE_FERN
+                | BlockId::PITCHER_PLANT
+                | BlockId::WARPED_ROOTS
+                | BlockId::CRIMSON_ROOTS
+                | BlockId::NETHER_SPROUTS
+                | BlockId::SMALL_DRIPLEAF
+                | BlockId::HANGING_ROOTS
+        )
+    }
+
     pub(crate) fn shape_offset_delta(&self, pos: &BlockPos) -> Vector3<f64> {
         let Some(shape_offset) = self.shape_offset() else {
             return Vector3::new(0.0, 0.0, 0.0);
@@ -632,10 +656,23 @@ pub struct Flammable {
 #[cfg(test)]
 mod tests {
     use super::{Block, BlockId, ShapeOffsetType};
+    use crate::block_state::PistonBehavior;
     use pumpkin_util::math::position::BlockPos;
 
     fn assert_close(actual: f64, expected: f64) {
         assert!((actual - expected).abs() < 1.0e-6, "{actual} != {expected}");
+    }
+
+    #[test]
+    fn pistons_cannot_move_anvils_grindstones_and_lodestones() {
+        for block in [Block::ANVIL, Block::GRINDSTONE, Block::LODESTONE] {
+            assert_eq!(
+                block.default_state.piston_behavior,
+                PistonBehavior::Block,
+                "{}",
+                block.name
+            );
+        }
     }
 
     #[test]

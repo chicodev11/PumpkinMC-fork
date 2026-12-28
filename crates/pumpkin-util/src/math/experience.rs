@@ -75,8 +75,8 @@ pub fn points_to_level(level: i32) -> i32 {
     let wide = f64::from(level);
     match level {
         0..=16 => (wide * wide + 6.0 * wide) as i32,
-        17..=31 => (2.5f64.mul_add(wide * wide, -(40.5 * wide)) + 360.0) as i32,
-        _ => (4.5f64.mul_add(wide * wide, -(162.5 * wide)) + 2220.0) as i32,
+        17..=31 => ((2.5f64 * (wide * wide) + (-(40.5 * wide))) + 360.0) as i32,
+        _ => ((4.5f64 * (wide * wide) + (-(162.5 * wide))) + 2220.0) as i32,
     }
 }
 

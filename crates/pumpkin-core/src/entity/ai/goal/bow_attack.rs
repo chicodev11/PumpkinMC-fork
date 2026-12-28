@@ -224,14 +224,14 @@ impl BowAttackGoal {
 
         arrow.set_velocity(
             dx,
-            horizontal_distance.mul_add(0.2, dy),
+            horizontal_distance * 0.2 + dy,
             dz,
             Self::ARROW_SPEED,
             divergence,
         );
 
         // Vanilla `AbstractSkeleton` / `Illusioner.performRangedAttack`.
-        let pitch = 1.0 / mob.get_random().random::<f32>().mul_add(0.4, 0.8);
+        let pitch = 1.0 / (mob.get_random().random::<f32>() * 0.4 + 0.8);
         mob.play_entity_sound(Sound::EntitySkeletonShoot, 1.0, pitch);
 
         let arrow: Arc<dyn EntityBase> = Arc::new(arrow);

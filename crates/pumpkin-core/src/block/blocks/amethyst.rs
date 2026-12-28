@@ -29,7 +29,7 @@ fn play_projectile_chime(args: &OnProjectileHitArgs<'_>) {
         SoundCategory::Blocks,
         &args.position.to_centered_f64(),
         1.0,
-        rand::random::<f32>().mul_add(1.2, 0.5),
+        rand::random::<f32>() * 1.2 + 0.5,
     );
 }
 

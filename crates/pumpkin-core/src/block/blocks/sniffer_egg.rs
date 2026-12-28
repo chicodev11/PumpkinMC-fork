@@ -54,7 +54,7 @@ impl SnifferEggBlock {
         sound: Sound,
         pos: &pumpkin_util::math::position::BlockPos,
     ) {
-        let pitch = rand::rng().random::<f32>().mul_add(0.2, 0.9);
+        let pitch = rand::rng().random::<f32>() * 0.2 + 0.9;
         world.play_sound_fine(
             sound,
             SoundCategory::Blocks,

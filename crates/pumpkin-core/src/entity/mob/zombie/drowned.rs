@@ -216,7 +216,7 @@ impl RangedAttackMob for DrownedEntity {
         let difficulty = world.level_info.load().difficulty as i32;
         trident.set_velocity(
             dx,
-            horizontal_distance.mul_add(f64::from(0.2f32), dy),
+            horizontal_distance * f64::from(0.2f32) + dy,
             dz,
             TRIDENT_POWER,
             f64::from(14 - difficulty * 4),
@@ -224,7 +224,7 @@ impl RangedAttackMob for DrownedEntity {
         world.spawn_entity(Arc::new(trident));
 
         let mut rng = self.get_random();
-        let pitch = 1.0 / rng.random::<f32>().mul_add(0.4, 0.8);
+        let pitch = 1.0 / (rng.random::<f32>() * 0.4 + 0.8);
         world.play_sound_raw(
             Sound::EntityDrownedShoot as u16,
             self.mob_sound_source(),
@@ -463,7 +463,7 @@ impl MoveControlTrait for DrownedMoveControl {
             let target_speed = (self.inner.speed_modifier
                 * living.get_attribute_value(&Attributes::MOVEMENT_SPEED))
                 as f32;
-            let new_speed = (target_speed - living.get_speed()).mul_add(0.125, living.get_speed());
+            let new_speed = (target_speed - living.get_speed()) * 0.125 + living.get_speed();
             mob_entity.set_speed(new_speed);
             let new_speed = f64::from(new_speed);
             entity.velocity.store(entity.velocity.load().add_raw(

@@ -110,16 +110,42 @@ impl<T> Vector3<T> {
 
 impl Vector3<f64> {
     #[must_use]
-    pub fn from_yaw_pitch(yaw: f32, pitch: f32) -> Self {
-        let yaw_rad = f64::from(yaw).to_radians();
-        let pitch_rad = f64::from(pitch).to_radians();
+    /// Vanilla `Entity.calculateViewVector`, with the sine table.
+    pub fn view_vector(pitch: f32, yaw: f32) -> Self {
+        const RADIANS: f32 = std::f32::consts::PI / 180.0;
+        let (pitch, yaw) = (pitch * RADIANS, -yaw * RADIANS);
+        let horizontal = super::cos(pitch);
+        Self::new(
+            f64::from(super::sin(yaw) * horizontal),
+            f64::from(-super::sin(pitch)),
+            f64::from(super::cos(yaw) * horizontal),
+        )
+    }
 
-        let cos_pitch = pitch_rad.cos();
-        let sin_pitch = pitch_rad.sin();
-        let cos_yaw = yaw_rad.cos();
-        let sin_yaw = yaw_rad.sin();
+    /// Vanilla `Vec3.directionFromRotation`. Its angles are turned by half a circle first, so
+    /// the last bits differ from [`Self::view_vector`].
+    #[must_use]
+    pub fn direction_from_rotation(pitch: f32, yaw: f32) -> Self {
+        const PI: f32 = std::f32::consts::PI;
+        const RADIANS: f32 = PI / 180.0;
+        let yaw = -yaw * RADIANS - PI;
+        let pitch = -pitch * RADIANS;
+        let horizontal = -super::cos(pitch);
+        Self::new(
+            f64::from(super::sin(yaw) * horizontal),
+            f64::from(super::sin(pitch)),
+            f64::from(super::cos(yaw) * horizontal),
+        )
+    }
 
-        Self::new(-cos_pitch * sin_yaw, -sin_pitch, cos_pitch * cos_yaw)
+    /// Vanilla `Vec3.normalize`: zero for anything shorter than `1e-5`.
+    #[must_use]
+    pub fn normalize(&self) -> Self {
+        let length = self.length();
+        if length < f64::from(1.0e-5f32) {
+            return Self::new(0.0, 0.0, 0.0);
+        }
+        Self::new(self.x / length, self.y / length, self.z / length)
     }
 }
 
@@ -413,52 +439,6 @@ impl<T: Math + Copy + Float> Vector3<T> {
     /// The horizontal length of the vector.
     pub fn horizontal_length(&self) -> T {
         self.horizontal_length_squared().sqrt()
-    }
-
-    /// Returns a normalized version of this vector, or the zero vector when
-    /// normalization is not possible.
-    ///
-    /// The resulting vector will have the same direction but a length of 1.
-    ///
-    /// # Returns
-    /// A new unit vector pointing in the same direction.
-    #[must_use]
-    pub fn normalize(&self) -> Self {
-        let length_recip = self.length().recip();
-
-        if length_recip.is_finite() && length_recip > T::zero() {
-            Self {
-                x: self.x * length_recip,
-                y: self.y * length_recip,
-                z: self.z * length_recip,
-            }
-        } else {
-            Self {
-                x: T::zero(),
-                y: T::zero(),
-                z: T::zero(),
-            }
-        }
-    }
-
-    /// Creates a direction vector from pitch and yaw angles.
-    ///
-    /// # Arguments
-    /// - `pitch` – The pitch angle in degrees (up/down).
-    /// - `yaw` – The yaw angle in degrees (left/right).
-    ///
-    /// # Returns
-    /// A unit vector representing the direction.
-    pub fn rotation_vector(pitch: T, yaw: T) -> Self {
-        let h = pitch.to_radians();
-        let i = (-yaw).to_radians();
-
-        let l = h.cos();
-        Self {
-            x: i.sin() * l,
-            y: -h.sin(),
-            z: i.cos() * l,
-        }
     }
 }
 

@@ -24,7 +24,7 @@ pub fn mace_smash_damage_bonus(fall_distance: f64) -> f64 {
     if fall_distance <= 3.0 {
         4.0 * fall_distance
     } else if fall_distance <= 8.0 {
-        2.0f64.mul_add(fall_distance - 3.0, 12.0)
+        2.0f64 * (fall_distance - 3.0) + 12.0
     } else {
         22.0 + fall_distance - 8.0
     }
@@ -234,7 +234,7 @@ pub fn spawn_sweep_particle(attacker_entity: &Entity, world: &World) {
     let e = f64::from((yaw.to_radians()).cos());
 
     let scale = 0.5;
-    let body_y = f64::from(attacker_entity.height()).mul_add(scale, pos.y);
+    let body_y = f64::from(attacker_entity.height()) * scale + pos.y;
 
     world.spawn_particle(
         Vector3::new(pos.x + d, body_y, pos.z + e),

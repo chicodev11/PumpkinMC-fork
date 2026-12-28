@@ -181,7 +181,7 @@ impl SlimeEntity {
         ) {
             let pitch = {
                 let mut rng = self.get_random();
-                (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0)
+                (rng.random::<f32>() - rng.random::<f32>()) * 0.2 + 1.0
             };
             self.play_entity_sound(Sound::EntitySlimeAttack, 1.0, pitch);
             EnchantmentHelper::do_post_attack_effects(
@@ -409,7 +409,7 @@ impl Mob for SlimeEntity {
 
     fn lava_jump_velocity(&self) -> Option<f64> {
         self.is_magma()
-            .then(|| f64::from(self.get_size()).mul_add(0.05, 0.22))
+            .then(|| f64::from(self.get_size()) * 0.05 + 0.22)
     }
 
     /// Vanilla `AbstractCubeMob.remove`: a dead cube splits when its body disappears.

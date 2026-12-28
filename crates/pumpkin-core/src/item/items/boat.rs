@@ -115,8 +115,7 @@ impl ItemBehaviour for BoatItem {
 
         // Vanilla: Check for entities in the path that would block placement
         // Get player's rotation vector stretched by 5.0 and expanded by 1.0
-        let rotation_vec =
-            Vector3::rotation_vector(f64::from(pitch), f64::from(yaw)).multiply(5.0, 5.0, 5.0);
+        let rotation_vec = Vector3::view_vector(pitch, yaw).multiply(5.0, 5.0, 5.0);
         let player_entity = player.get_entity().bounding_box.load();
         let search_box = player_entity.stretch(rotation_vec).expand_all(1.0);
 

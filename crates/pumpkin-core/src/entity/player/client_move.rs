@@ -481,7 +481,7 @@ impl Player {
         let error_z = pos.z - server_pos.z;
         let sleeping = self.is_sleeping();
         let moved_wrongly = !self.is_changing_dimension.load(Ordering::Relaxed)
-            && error_x.mul_add(error_x, error_z * error_z) > 0.0625
+            && (error_x * error_x + error_z * error_z) > 0.0625
             && !sleeping
             && !self.is_creative()
             && !self.is_spectator()
@@ -656,7 +656,7 @@ impl Player {
         // As for players, the vertical error never counts.
         let error_x = target.x - server_pos.x;
         let error_z = target.z - server_pos.z;
-        let error = error_x.mul_add(error_x, error_z * error_z);
+        let error = error_x * error_x + error_z * error_z;
         let moved_wrongly = error > 0.0625;
         if moved_wrongly {
             tracing::warn!(

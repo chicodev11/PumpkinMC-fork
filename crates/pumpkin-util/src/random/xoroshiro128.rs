@@ -197,7 +197,8 @@ impl RandomImpl for Xoroshiro {
         let mut m = l.wrapping_mul(bound as u64);
         let mut n = m & 0xFFFF_FFFF;
         if n < bound as u64 {
-            let i = ((!bound).wrapping_add(1) as u64) % (bound as u64);
+            // Java's `Integer.remainderUnsigned`: the negated bound is 32 bits wide.
+            let i = u64::from(bound.wrapping_neg() as u32) % (bound as u64);
             while n < i {
                 l = (self.next_i32() as u64) & 0xFFFF_FFFF;
                 m = l.wrapping_mul(bound as u64);
@@ -284,6 +285,16 @@ mod tests {
     use crate::random::{RandomDeriverImpl, RandomImpl};
 
     use super::{Xoroshiro, mix_stafford_13};
+
+    /// The third draw is rejected and drawn again; values from vanilla.
+    #[test]
+    fn bounded_int_redraws_like_vanilla() {
+        let mut random = Xoroshiro::from_seed(1);
+        assert_eq!(random.next_i32(), 1_734_564_350);
+        assert_eq!(random.next_bounded_i32(1), 0);
+        assert_eq!(random.next_bounded_i32(64), 12);
+        assert_eq!(random.next_bounded_i32(1 << 30 | 5), 191_857_621);
+    }
 
     // Values checked against results from the equivalent Java source
 

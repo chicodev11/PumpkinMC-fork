@@ -55,7 +55,7 @@ impl JavaClient {
         let hit = player.world().clip(&pumpkin_world::clip::ClipContext::new(
             player.eye_position(),
             player.eye_position().add(
-                &(Vector3::rotation_vector(f64::from(use_item.pitch), f64::from(use_item.yaw))
+                &(Vector3::view_vector(use_item.pitch, use_item.yaw)
                     * player.block_interaction_range()),
             ),
             pumpkin_world::clip::ClipBlock::Outline,

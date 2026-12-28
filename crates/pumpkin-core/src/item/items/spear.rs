@@ -211,7 +211,7 @@ impl SpearItem {
                 player.get_attack_cooldown_progress(tps, 0.5, Self::attack_speed(player, stack))
                     as f32;
             magic_bonus *= charge;
-            base_damage *= charge.mul_add(charge * 0.8, 0.2);
+            base_damage *= charge * (charge * 0.8) + 0.2;
         }
 
         if effects.knockback && player.deflect_projectile(target.as_ref()) {
@@ -446,7 +446,7 @@ impl SpearItem {
         let yaw = user
             .get_player()
             .map_or_else(|| entity.head_yaw.load(), |player| player.rotation().0);
-        Vector3::rotation_vector(f64::from(entity.pitch.load()), f64::from(yaw))
+        Vector3::view_vector(entity.pitch.load(), yaw)
     }
 
     /// Vanilla `LivingEntity.stabAttack` (mobs): no attack charge, food or stats.

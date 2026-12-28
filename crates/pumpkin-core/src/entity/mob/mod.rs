@@ -1226,10 +1226,9 @@ impl MobEntity {
                 Some(caller),
                 Some(caller),
             );
-            attack_damage += per_block.mul_add(
-                fall_distance,
-                crate::entity::combat::mace_smash_damage_bonus(fall_distance),
-            ) as f32;
+            attack_damage += (per_block * fall_distance
+                + crate::entity::combat::mace_smash_damage_bonus(fall_distance))
+                as f32;
         }
 
         let damaged = target.damage_with_context(
@@ -3834,9 +3833,9 @@ fn tick_forced_age_particles(ageable: &dyn crate::entity::ageable::AgeableMob) {
         let pos = entity.pos.load();
         let width = f64::from(entity.width());
         let mut rng = rand::rng();
-        let x = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.x);
-        let y = f64::from(entity.height()).mul_add(rng.random::<f64>(), pos.y) + 0.5;
-        let z = width.mul_add(rng.random::<f64>().mul_add(2.0, -1.0), pos.z);
+        let x = width * (rng.random::<f64>() * 2.0 - 1.0) + pos.x;
+        let y = (f64::from(entity.height()) * rng.random::<f64>() + pos.y) + 0.5;
+        let z = width * (rng.random::<f64>() * 2.0 - 1.0) + pos.z;
         entity.world.load().spawn_particle(
             Vector3::new(x, y, z),
             Vector3::new(0.0, 0.0, 0.0),

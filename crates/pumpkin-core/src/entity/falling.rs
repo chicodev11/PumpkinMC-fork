@@ -198,7 +198,7 @@ impl FallingEntity {
             }
         }
         #[expect(clippy::cast_precision_loss, reason = "small fall distances")]
-        let chip_chance = (distance as f32).mul_add(0.05, 0.05);
+        let chip_chance = (distance as f32) * 0.05 + 0.05;
         if block.has_tag(&tag::Block::MINECRAFT_ANVIL)
             && damage > 0.0
             && rand::random::<f32>() < chip_chance

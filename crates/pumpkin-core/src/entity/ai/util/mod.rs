@@ -12,7 +12,7 @@ pub mod random_pos;
 pub trait RandomExt: rand::RngExt {
     /// Triangular distribution centred on `center`.
     fn triangle(&mut self, center: f64, spread: f64) -> f64 {
-        spread.mul_add(self.random::<f64>() - self.random::<f64>(), center)
+        spread * (self.random::<f64>() - self.random::<f64>()) + center
     }
 }
 

@@ -213,8 +213,8 @@ impl DistancePredicate {
         axis(&self.x, dx)
             && axis(&self.y, dy)
             && axis(&self.z, dz)
-            && squared(&self.horizontal, dx.mul_add(dx, dz * dz))
-            && squared(&self.absolute, dx.mul_add(dx, dy.mul_add(dy, dz * dz)))
+            && squared(&self.horizontal, dx * dx + dz * dz)
+            && squared(&self.absolute, dx * dx + dy * dy + dz * dz)
     }
 }
 
@@ -949,9 +949,9 @@ pub(crate) fn looking_at(player: &Player) -> Option<Arc<dyn EntityBase>> {
     let eye = entity.get_eye_pos();
     let view = entity.rotation();
     let end = Vector3::new(
-        f64::from(view.x).mul_add(LOOK_RANGE, eye.x),
-        f64::from(view.y).mul_add(LOOK_RANGE, eye.y),
-        f64::from(view.z).mul_add(LOOK_RANGE, eye.z),
+        f64::from(view.x) * LOOK_RANGE + eye.x,
+        f64::from(view.y) * LOOK_RANGE + eye.y,
+        f64::from(view.z) * LOOK_RANGE + eye.z,
     );
     let search = BoundingBox::new(
         Vector3::new(eye.x.min(end.x), eye.y.min(end.y), eye.z.min(end.z)),

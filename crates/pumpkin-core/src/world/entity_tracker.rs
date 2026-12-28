@@ -791,7 +791,7 @@ impl TrackedEntity {
     ) {
         let dx = player_pos.x - entity_pos.x;
         let dz = player_pos.z - entity_pos.z;
-        let dist_sq = dx.mul_add(dx, dz * dz);
+        let dist_sq = dx * dx + dz * dz;
 
         let visible_range_blocks = f64::from(effective_range_blocks.min(player_vd * 16));
         let range_sq = visible_range_blocks * visible_range_blocks;

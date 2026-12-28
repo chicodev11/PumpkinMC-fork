@@ -160,7 +160,7 @@ impl BlockBehaviour for WetSpongeBlock {
                     *args.position,
                     0,
                 );
-                let pitch = rand::random::<f32>().mul_add(0.2, 1.0) * 0.7;
+                let pitch = (rand::random::<f32>() * 0.2 + 1.0) * 0.7;
                 args.world.play_sound_fine(
                     Sound::BlockWetSpongeDries,
                     SoundCategory::Blocks,

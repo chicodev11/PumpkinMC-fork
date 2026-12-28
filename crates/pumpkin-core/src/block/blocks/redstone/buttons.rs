@@ -187,7 +187,7 @@ impl ButtonBlock {
         let mut props = ButtonLikeProperties::from_state_id(state.id);
         let arrow = set
             .button_activated_by_arrows()
-            .then(|| state.get_block_base_outline_shapes().next())
+            .then(|| state.get_block_outline_shapes().next())
             .flatten()
             .and_then(|shape| {
                 world

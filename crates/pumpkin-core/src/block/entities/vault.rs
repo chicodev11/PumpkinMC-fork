@@ -562,7 +562,7 @@ impl VaultBlockEntity {
                 let dx = f64::from(pos.x - center.x);
                 let dy = f64::from(pos.y - center.y);
                 let dz = f64::from(pos.z - center.z);
-                dx.mul_add(dx, dy.mul_add(dy, dz * dz)) < range * range
+                (dx * dx + dy * dy + dz * dz) < range * range
             })
             .map(|player| player.gameprofile.id)
             .filter(|id| !data.server.has_rewarded_player(id))
@@ -724,7 +724,7 @@ impl VaultBlockEntity {
             world,
             Sound::BlockVaultEjectItem,
             1.0,
-            0.4f32.mul_add(progress, 0.8),
+            0.4f32 * progress + 0.8,
         );
     }
 

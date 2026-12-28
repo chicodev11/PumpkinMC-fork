@@ -51,18 +51,12 @@ impl ApplyEntityImpulse {
         let c = |v: f32| f64::from(v);
         let (x, y, z) = (local.x, local.y, local.z);
         Vector3::new(
-            c((xx - yy - zz + ww) * k).mul_add(
-                x,
-                c(2.0 * (xy - zw) * k).mul_add(y, c(2.0 * (xz + yw) * k) * z),
-            ),
-            c(2.0 * (xy + zw) * k).mul_add(
-                x,
-                c((yy - xx - zz + ww) * k).mul_add(y, c(2.0 * (yz - xw) * k) * z),
-            ),
-            c(2.0 * (xz - yw) * k).mul_add(
-                x,
-                c(2.0 * (yz + xw) * k).mul_add(y, c((zz - xx - yy + ww) * k) * z),
-            ),
+            c((xx - yy - zz + ww) * k) * x
+                + (c(2.0 * (xy - zw) * k) * y + (c(2.0 * (xz + yw) * k) * z)),
+            c(2.0 * (xy + zw) * k) * x
+                + (c((yy - xx - zz + ww) * k) * y + (c(2.0 * (yz - xw) * k) * z)),
+            c(2.0 * (xz - yw) * k) * x
+                + (c(2.0 * (yz + xw) * k) * y + (c((zz - xx - yy + ww) * k) * z)),
         )
     }
 

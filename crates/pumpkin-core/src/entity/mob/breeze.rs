@@ -108,7 +108,7 @@ fn random_point_behind_target(target: &dyn EntityBase) -> Vector3<f64> {
     let mut rng = rand::rng();
     let gaussian = LegacyRand::from_seed(rng.random()).next_gaussian() as f32;
     let yaw = entity.head_yaw.load() + 180.0 + gaussian * 90.0 / 2.0;
-    let radius = f64::from(rng.random::<f32>().mul_add(8.0 - 4.0, 4.0));
+    let radius = f64::from(rng.random::<f32>() * (8.0 - 4.0) + 4.0);
     let yaw_rad = f64::from(yaw).to_radians();
     entity.pos.load() + Vector3::new(-yaw_rad.sin(), 0.0, yaw_rad.cos()) * radius
 }
@@ -464,10 +464,8 @@ impl Slide {
         let to_target = target.get_entity().pos.load() - pos;
         let lerp = breeze.get_random().random::<f64>();
         let distance = to_target.length()
-            - lerp.mul_add(
-                JUMP_CIRCLE_INNER_RADIUS - JUMP_CIRCLE_MIDDLE_RADIUS,
-                JUMP_CIRCLE_MIDDLE_RADIUS,
-            );
+            - (lerp * (JUMP_CIRCLE_INNER_RADIUS - JUMP_CIRCLE_MIDDLE_RADIUS)
+                + JUMP_CIRCLE_MIDDLE_RADIUS);
         to_target.normalize() * distance + pos
     }
 }

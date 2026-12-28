@@ -1894,12 +1894,12 @@ impl TextComponent {
 
             // LERP logic
             color::RGBColor::new(
-                (f32::from(end.red) - f32::from(start.red)).mul_add(local_t, f32::from(start.red))
+                ((f32::from(end.red) - f32::from(start.red)) * local_t + f32::from(start.red))
                     as u8,
-                (f32::from(end.green) - f32::from(start.green))
-                    .mul_add(local_t, f32::from(start.green)) as u8,
-                (f32::from(end.blue) - f32::from(start.blue))
-                    .mul_add(local_t, f32::from(start.blue)) as u8,
+                ((f32::from(end.green) - f32::from(start.green)) * local_t + f32::from(start.green))
+                    as u8,
+                ((f32::from(end.blue) - f32::from(start.blue)) * local_t + f32::from(start.blue))
+                    as u8,
             )
         })
     }

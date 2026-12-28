@@ -62,7 +62,7 @@ impl TurtleEggBlock {
             SoundCategory::Blocks,
             &pos.to_centered_f64(),
             0.7,
-            rand::random::<f32>().mul_add(0.2, 0.9),
+            rand::random::<f32>() * 0.2 + 0.9,
         );
     }
 

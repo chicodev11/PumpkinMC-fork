@@ -1375,7 +1375,7 @@ impl TrialSpawner {
         );
         world.spawn_entity(item_spawner);
 
-        let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
+        let pitch = (rng.random::<f32>() - rng.random::<f32>()) * 0.2 + 1.0;
         let sound_pos = BlockPos::floored_v(pos).to_centered_f64();
         world.play_sound_fine(
             Sound::BlockTrialSpawnerSpawnItemBegin,

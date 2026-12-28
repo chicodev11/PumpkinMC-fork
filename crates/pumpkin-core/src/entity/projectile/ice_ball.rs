@@ -163,7 +163,7 @@ impl EntityBase for IceBallEntity {
         }
         world.send_entity_status(self.get_entity(), EntityStatus::Death, ActorEventID::Death);
         if !self.get_entity().is_silent() {
-            let pitch = 0.4 / rand::rng().random::<f32>().mul_add(0.4, 0.8);
+            let pitch = 0.4 / (rand::rng().random::<f32>() * 0.4 + 0.8);
             world.play_sound_fine(
                 Sound::EntityIceBallBreak,
                 SoundCategory::Neutral,

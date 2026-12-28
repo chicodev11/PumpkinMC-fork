@@ -1156,7 +1156,7 @@ impl Mob for SulfurCubeEntity {
         let bounding_box = entity.bounding_box.load();
         let center = (bounding_box.min + bounding_box.max) * 0.5;
         let eye = source.get_eye_pos();
-        let look = Vector3::from_yaw_pitch(source.yaw.load(), source.pitch.load()).normalize();
+        let look = Vector3::view_vector(source.pitch.load(), source.yaw.load()).normalize();
 
         let (xd, zd) = apply_horizontal_hit_angle_scale(
             HORIZONTAL_HIT_ANGLE_SCALE,

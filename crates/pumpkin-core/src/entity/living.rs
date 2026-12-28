@@ -2751,7 +2751,7 @@ impl LivingEntity {
         let new_speed = self.entity.velocity.load().horizontal_length();
         // `handleFallFlyingCollisions`.
         if self.entity.horizontal_collision.load(SeqCst) {
-            let damage = (last_speed - new_speed).mul_add(10.0, -3.0) as f32;
+            let damage = ((last_speed - new_speed) * 10.0 - 3.0) as f32;
             if damage > 0.0 {
                 self.entity
                     .play_sound(Self::get_fall_damage_sound(caller, damage as i32));
@@ -2768,14 +2768,14 @@ impl LivingEntity {
         movement: Vector3<f64>,
     ) -> Vector3<f64> {
         let pitch = self.entity.pitch.load();
-        let look = Vector3::rotation_vector(f64::from(pitch), f64::from(self.entity.yaw.load()));
+        let look = Vector3::view_vector(pitch, self.entity.yaw.load());
         let pitch_radians = pitch * 0.017_453_292;
         let look_horizontal = look.x.hypot(look.z);
         let speed = movement.horizontal_length();
         let gravity = self.get_effective_gravity(caller);
         let lift = f64::from(pitch_radians).cos().powi(2);
         let mut movement = movement;
-        movement.y += gravity * lift.mul_add(0.75, -1.0);
+        movement.y += gravity * (lift * 0.75 - 1.0);
         if movement.y < 0.0 && look_horizontal > 0.0 {
             let convert = movement.y * -0.1 * lift;
             movement = movement.add(&Vector3::new(
@@ -2793,8 +2793,8 @@ impl LivingEntity {
             ));
         }
         if look_horizontal > 0.0 {
-            movement.x += (look.x / look_horizontal).mul_add(speed, -movement.x) * 0.1;
-            movement.z += (look.z / look_horizontal).mul_add(speed, -movement.z) * 0.1;
+            movement.x += ((look.x / look_horizontal) * speed - movement.x) * 0.1;
+            movement.z += ((look.z / look_horizontal) * speed - movement.z) * 0.1;
         }
         movement.multiply(f64::from(0.99f32), f64::from(0.98f32), f64::from(0.99f32))
     }
@@ -2872,7 +2872,7 @@ impl LivingEntity {
         let levitation = self.get_effect(&StatusEffect::LEVITATION);
 
         if let Some(lev) = levitation {
-            velo.y += 0.05f64.mul_add(f64::from(lev.amplifier + 1), -velo.y) * 0.2;
+            velo.y += (0.05f64 * f64::from(lev.amplifier + 1) - velo.y) * 0.2;
         } else {
             // Vanilla's unloaded-chunk gravity branch is client-side only.
             velo.y -= self.get_effective_gravity(caller);
@@ -5475,7 +5475,7 @@ impl LivingEntity {
         // `getSourcePosition`: the explicit position, else the direct entity's
         let source_pos = position.or_else(|| source.map(|s| s.get_entity().pos.load()));
         let angle = source_pos.map_or(std::f64::consts::PI as f32 as f64, |source_pos| {
-            let view = Vector3::rotation_vector(0.0, f64::from(self.entity.head_yaw.load()));
+            let view = Vector3::view_vector(0.0, self.entity.head_yaw.load());
             let to_source = source_pos - self.entity.pos.load();
             let to_source = Vector3::new(to_source.x, 0.0, to_source.z).normalize();
             to_source.dot(&view).acos()
@@ -6239,7 +6239,7 @@ impl LivingEntity {
         } else {
             (
                 if rng.random::<bool>() { 0.5 } else { 1.0 },
-                0.2f32.mul_add(rng.random::<f32>() - rng.random::<f32>(), 1.0),
+                (0.2f32 * (rng.random::<f32>() - rng.random::<f32>()) + 1.0),
             )
         };
         // 26.4 `Consumable.getConsumingSound`: the mob override, else the optional sound.
@@ -6296,7 +6296,7 @@ impl LivingEntity {
         }
         let mut rng = rand::rng();
         if let Some(sound_event) = &consumable.sound_event {
-            let pitch = 0.4f32.mul_add(rng.random::<f32>() - rng.random::<f32>(), 1.0);
+            let pitch = 0.4f32 * (rng.random::<f32>() - rng.random::<f32>()) + 1.0;
             self.play_entity_sound_event(caller, sound_event, 1.0, pitch);
         }
         if caller.get_player().is_some() {

@@ -88,7 +88,7 @@ fn play_clicking(world: &World, pos: &BlockPos, sound: Sound) {
         SoundCategory::Blocks,
         &pos.to_centered_f64(),
         1.0,
-        rand::random::<f32>().mul_add(0.2, 0.8),
+        rand::random::<f32>() * 0.2 + 0.8,
     );
 }
 

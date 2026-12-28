@@ -80,7 +80,7 @@ impl CrevasseFeature {
                 pos,
                 branch_length,
                 carve_depth,
-                f32::from(direction).mul_add(PI, yaw),
+                f32::from(direction) * PI + yaw,
                 random,
             );
         }

@@ -427,7 +427,7 @@ impl ShulkerBoxBlockEntity {
             SoundCategory::Blocks,
             &position.to_centered_f64(),
             0.5,
-            rand::random::<f32>().mul_add(0.1, 0.9),
+            rand::random::<f32>() * 0.1 + 0.9,
         );
     }
 }

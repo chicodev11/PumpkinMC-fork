@@ -48,14 +48,11 @@ impl Behavior for RandomLookAround {
     fn start(&mut self, tick: &mut BrainTick<'_>) {
         let mut rng = tick.mob.get_random();
         let entity = tick.mob.get_entity();
-        let pitch = rng
-            .random::<f32>()
-            .mul_add(self.pitch_range, self.min_pitch)
-            .clamp(-90.0, 90.0);
+        let pitch = (rng.random::<f32>() * self.pitch_range + self.min_pitch).clamp(-90.0, 90.0);
         let yaw = wrap_degrees(
             entity.yaw.load() + 2.0 * rng.random::<f32>() * self.max_yaw - self.max_yaw,
         );
-        let direction = Vector3::rotation_vector(f64::from(pitch), f64::from(yaw));
+        let direction = Vector3::direction_from_rotation(pitch, yaw);
         tick.state.set(
             types::LOOK_TARGET,
             Arc::new(BlockPosTracker::from_vec(entity.get_eye_pos() + direction))

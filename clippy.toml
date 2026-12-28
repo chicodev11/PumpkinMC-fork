@@ -1,0 +1,5 @@
+# Java never fuses `a * b + c`, so `mul_add` differs from vanilla in the last bit.
+disallowed-methods = [
+    { path = "f32::mul_add", reason = "rounds once, unlike vanilla: write `a * b + c`" },
+    { path = "f64::mul_add", reason = "rounds once, unlike vanilla: write `a * b + c`" },
+]

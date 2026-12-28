@@ -329,7 +329,7 @@ pub(crate) fn to_wit_block_state(
         },
         burnable: state.burnable(),
         tool_required: state.tool_required(),
-        sided_transparency: state.sided_transparency(),
+        sided_transparency: pumpkin_world::lighting::engine::uses_shape_for_light_occlusion(state),
         replaceable: state.replaceable(),
         is_solid_block: state.is_solid_block(),
         block_entity_type: state.block_entity_type,

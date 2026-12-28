@@ -1,6 +1,9 @@
 use num_traits::{Float, One, PrimInt, Zero};
 use std::sync::LazyLock;
 
+use atan2_table::ATAN2_TABLE;
+
+mod atan2_table;
 pub mod atomic_f32;
 pub mod bit_storage;
 pub mod block_box;
@@ -48,17 +51,7 @@ pub fn signum(value: f64) -> f64 {
     if value == 0.0 { value } else { value.signum() }
 }
 
-const FRAC_EXP: u32 = 8;
 const FRAC_BIAS: f64 = f64::from_bits(4_805_340_802_404_319_232);
-const LUT_SIZE: usize = 257;
-
-// Vanilla Mth initializes both lookup tables from the same quantized sine.
-static ATAN2_TABLE: LazyLock<[(f64, f64); LUT_SIZE]> = LazyLock::new(|| {
-    std::array::from_fn(|i| {
-        let angle = (f64::from(i as u32) / f64::from(1u32 << FRAC_EXP)).asin();
-        (angle, angle.cos())
-    })
-});
 
 #[must_use]
 pub fn atan2(mut y: f64, mut x: f64) -> f64 {
@@ -91,6 +84,7 @@ pub fn atan2(mut y: f64, mut x: f64) -> f64 {
     let index = (biased_y.to_bits() & 0xffff_ffff) as usize;
 
     let (angle, cosine) = ATAN2_TABLE[index];
+    let (angle, cosine) = (f64::from_bits(angle), f64::from_bits(cosine));
     let sine = biased_y - FRAC_BIAS;
     let difference = y * cosine - x * sine;
     let correction = (6.0 + difference * difference) * difference * 0.16666666666666666;
@@ -209,7 +203,7 @@ pub fn approach_degrees(current: f32, target: f32, increment: f32) -> f32 {
 
 #[must_use]
 pub const fn squared_magnitude(a: f64, b: f64, c: f64) -> f64 {
-    c.mul_add(c, a.mul_add(a, b * b))
+    a * a + b * b + c * c
 }
 
 #[inline]

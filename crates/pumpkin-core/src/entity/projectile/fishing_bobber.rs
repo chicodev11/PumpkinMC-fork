@@ -487,7 +487,7 @@ impl FishingBobberEntity {
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .next_f32();
                 let mut velocity = self.entity.velocity.load();
-                velocity.y = f64::from(-0.4 * roll.mul_add(0.4, 0.6));
+                velocity.y = f64::from(-0.4 * (roll * 0.4 + 0.6));
                 self.entity.velocity.store(velocity);
             }
         }

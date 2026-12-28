@@ -629,8 +629,8 @@ impl Raid {
             let dx = sound_pos.x - player_pos.x;
             let dz = sound_pos.z - player_pos.z;
             let distance = dx.hypot(dz);
-            let x = (13.0 / distance).mul_add(dx, player_pos.x);
-            let z = (13.0 / distance).mul_add(dz, player_pos.z);
+            let x = (13.0 / distance) * dx + player_pos.x;
+            let z = (13.0 / distance) * dz + player_pos.z;
             if distance <= 64.0 || self.players_in_raid.contains(&player.gameprofile.id) {
                 player.play_sound(
                     Sound::EventRaidHorn as u16,

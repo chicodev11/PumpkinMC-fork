@@ -207,7 +207,7 @@ impl BowItem {
 
     /// Vanilla `releaseUsing`: `ARROW_SHOOT` at the player, for everyone in range.
     fn play_shoot_sound(player: &Player, power: f32) {
-        let pitch = 1.0 / rand::random::<f32>().mul_add(0.4, 1.2) + power * 0.5;
+        let pitch = 1.0 / (rand::random::<f32>() * 0.4 + 1.2) + power * 0.5;
         player.world().play_sound_fine(
             Sound::EntityArrowShoot,
             SoundCategory::Players,

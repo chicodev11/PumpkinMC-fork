@@ -88,11 +88,7 @@ fn set_decoration(style: &mut Style, name: &str, value: bool) {
 }
 
 fn lerp(start: RGBColor, end: RGBColor, t: f32) -> RGBColor {
-    let channel = |a: u8, b: u8| {
-        (f32::from(b) - f32::from(a))
-            .mul_add(t, f32::from(a))
-            .round() as u8
-    };
+    let channel = |a: u8, b: u8| ((f32::from(b) - f32::from(a)) * t + f32::from(a)).round() as u8;
     RGBColor::new(
         channel(start.red, end.red),
         channel(start.green, end.green),

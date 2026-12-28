@@ -159,7 +159,7 @@ impl ThrownItemEntity {
 
     pub fn set_velocity(&self, x: f64, y: f64, z: f64, power: f64, uncertainty: f64) {
         fn next_triangular(mode: f64, deviation: f64) -> f64 {
-            deviation.mul_add(rand::random::<f64>() - rand::random::<f64>(), mode)
+            deviation * (rand::random::<f64>() - rand::random::<f64>()) + mode
         }
         let velocity = Vector3::new(x, y, z)
             .normalize()
@@ -573,8 +573,8 @@ fn rotate_towards_movement(entity: &Entity, speed: f32) {
     let previous_yaw = wrap_towards(entity.yaw.load(), yaw);
     let previous_pitch = wrap_towards(entity.pitch.load(), pitch);
     entity.set_rotation(
-        speed.mul_add(yaw - previous_yaw, previous_yaw),
-        speed.mul_add(pitch - previous_pitch, previous_pitch),
+        speed * (yaw - previous_yaw) + previous_yaw,
+        speed * (pitch - previous_pitch) + previous_pitch,
     );
 }
 
@@ -827,7 +827,7 @@ pub fn update_rotation(entity: &Entity, reversed: bool) {
 
 fn lerp_rotation(previous: f32, rotation: f32) -> f32 {
     let previous = wrap_towards(previous, rotation);
-    0.2f32.mul_add(rotation - previous, previous)
+    0.2f32 * (rotation - previous) + previous
 }
 
 pub enum ProjectileHit {

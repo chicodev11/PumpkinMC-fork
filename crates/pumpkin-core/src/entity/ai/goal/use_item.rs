@@ -56,7 +56,7 @@ impl Goal for UseItemGoal {
         mob_entity.set_item_slot(&EquipmentSlot::MAIN_HAND, ItemStack::EMPTY.clone());
         mob_entity.living_entity.clear_active_hand();
         if let Some(sound) = self.finish_sound {
-            let pitch = mob.get_random().random::<f32>().mul_add(0.2, 0.9);
+            let pitch = mob.get_random().random::<f32>() * 0.2 + 0.9;
             mob.play_entity_sound(sound, 1.0, pitch);
         }
     }

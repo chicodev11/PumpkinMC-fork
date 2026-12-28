@@ -55,7 +55,7 @@ fn enchantment_level_chance(
     params: &LootContextParameters<'_>,
 ) -> f32 {
     let level = params.enchantment_level.unwrap_or(0);
-    per_level_above_first.mul_add((level - 1) as f32, base)
+    per_level_above_first * ((level - 1) as f32) + base
 }
 
 fn attacker_enchantment_level(params: &LootContextParameters<'_>, name: &str) -> i32 {

@@ -110,7 +110,7 @@ impl PhantomEntity {
         }
         let entity = self.get_entity();
         entity.set_synced_data(pumpkin_data::tracked_data::phantom::ID_SIZE, size);
-        let scale = SIZE_SCALE.mul_add(size as f32, 1.0);
+        let scale = SIZE_SCALE * (size as f32) + 1.0;
         let base = Entity::type_dimensions(entity.entity_type);
         entity.set_default_dimensions(EntityDimensions {
             width: base.width * scale,
@@ -463,7 +463,7 @@ impl Goal for PhantomAttackStrategyGoal {
         Self::set_anchor_above_target(phantom);
         let mut rng = phantom.get_random();
         let delay = (8 + rng.random_range(0..4)) * 20;
-        let pitch = rng.random::<f32>().mul_add(0.1, 0.95);
+        let pitch = rng.random::<f32>() * 0.1 + 0.95;
         drop(rng);
         self.next_sweep_tick = self.get_tick_count(delay);
         phantom.play_entity_sound(Sound::EntityPhantomSwoop, SWOOP_SOUND_VOLUME, pitch);
@@ -508,8 +508,8 @@ impl Goal for PhantomCircleAroundAnchorGoal {
             return;
         };
         let mut rng = phantom.get_random();
-        self.distance = rng.random::<f32>().mul_add(10.0, 5.0);
-        self.height = rng.random::<f32>().mul_add(9.0, -4.0);
+        self.distance = rng.random::<f32>() * 10.0 + 5.0;
+        self.height = rng.random::<f32>() * 9.0 - 4.0;
         self.clockwise = if rng.random::<bool>() { 1.0 } else { -1.0 };
         drop(rng);
         self.select_next(phantom);
@@ -522,7 +522,7 @@ impl Goal for PhantomCircleAroundAnchorGoal {
         {
             let mut rng = phantom.get_random();
             if rng.random_range(0..self.get_tick_count(350)) == 0 {
-                self.height = rng.random::<f32>().mul_add(9.0, -4.0);
+                self.height = rng.random::<f32>() * 9.0 - 4.0;
             }
             if rng.random_range(0..self.get_tick_count(250)) == 0 {
                 self.distance += 1.0;

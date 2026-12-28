@@ -83,7 +83,7 @@ impl TntMinecart {
             let velocity = entity.velocity.load();
             self.explode(
                 minecart,
-                velocity.x.mul_add(velocity.x, velocity.z * velocity.z),
+                velocity.x * velocity.x + velocity.z * velocity.z,
                 self.ignition_source(),
             );
             return true;

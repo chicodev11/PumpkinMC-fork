@@ -31,10 +31,10 @@ pub fn generate_random_direction_within_radians(
     max_xz_radians_from_dir: f64,
 ) -> Option<Vector3<i32>> {
     let y_radians_center = z_dir.atan2(x_dir) - std::f64::consts::FRAC_PI_2;
-    let y_radians = f64::from(2.0f32.mul_add(rng.random::<f32>(), -1.0))
-        .mul_add(max_xz_radians_from_dir, y_radians_center);
-    let lerped = (max_horizontal_dist - min_horizontal_dist)
-        .mul_add(rng.random::<f64>().sqrt(), min_horizontal_dist);
+    let y_radians =
+        f64::from(2.0f32 * rng.random::<f32>() - 1.0) * max_xz_radians_from_dir + y_radians_center;
+    let lerped = (max_horizontal_dist - min_horizontal_dist) * (rng.random::<f64>().sqrt())
+        + min_horizontal_dist;
     let dist = lerped * SQRT_OF_TWO;
 
     let xt = -dist * y_radians.sin();

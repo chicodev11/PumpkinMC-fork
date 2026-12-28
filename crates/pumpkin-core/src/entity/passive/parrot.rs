@@ -354,11 +354,8 @@ impl Mob for ParrotEntity {
         } else {
             4.0
         };
-        self.flap_speed.store(
-            flap_change
-                .mul_add(0.3, self.flap_speed.load())
-                .clamp(0.0, 1.0),
-        );
+        self.flap_speed
+            .store((flap_change * 0.3 + self.flap_speed.load()).clamp(0.0, 1.0));
         let velocity = entity.velocity.load();
         if !on_ground && velocity.y < 0.0 {
             entity.set_velocity(velocity.multiply(1.0, 0.6, 1.0));

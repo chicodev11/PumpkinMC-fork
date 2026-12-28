@@ -363,7 +363,7 @@ fn bucket_evaporates(item: &Item, world: &World, pos: &BlockPos) -> bool {
 /// leaves out the user (who predicted it); a dispenser (no user) plays it to everyone.
 fn play_bucket_evaporation(world: &Arc<World>, pos: BlockPos, player: Option<&Player>) {
     let position = pos.to_centered_f64();
-    let pitch = (rand::random::<f32>() - rand::random::<f32>()).mul_add(0.8, 2.6);
+    let pitch = (rand::random::<f32>() - rand::random::<f32>()) * 0.8 + 2.6;
     let sound = Sound::BlockFireExtinguish as u16;
     match player {
         Some(p) => {

@@ -30,6 +30,11 @@ impl WorldgenRandom {
         self.source = Xoroshiro::from_seed(seed);
     }
 
+    /// Vanilla `fork`: a plain source, without the bit-source semantics of this one.
+    pub fn split_source(&mut self) -> Xoroshiro {
+        self.source.split()
+    }
+
     const fn next(&mut self, bits: u64) -> u64 {
         self.source.next(bits)
     }

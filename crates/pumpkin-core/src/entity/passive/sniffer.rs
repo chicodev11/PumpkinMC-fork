@@ -244,8 +244,7 @@ impl SnifferEntity {
     pub fn get_head_position(&self) -> Vector3<f64> {
         let entity = self.get_entity();
         let pos = entity.pos.load();
-        let forward =
-            Vector3::rotation_vector(f64::from(entity.pitch.load()), f64::from(entity.yaw.load()));
+        let forward = Vector3::view_vector(entity.pitch.load(), entity.yaw.load());
         pos + forward * 2.25
     }
 
@@ -429,7 +428,7 @@ impl Animal for SnifferEntity {
             ItemStack::new(1, &Item::SNIFFER_EGG),
         );
         let mut rng = self.get_random();
-        let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 0.5);
+        let pitch = (rng.random::<f32>() - rng.random::<f32>()) * 0.2 + 0.5;
         self.play_entity_sound(Sound::BlockSnifferEggPlop, 1.0, pitch);
         world.spawn_entity(Arc::new(egg));
     }

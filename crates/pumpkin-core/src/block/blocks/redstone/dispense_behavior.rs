@@ -265,7 +265,7 @@ impl SoundFloat {
         let mut rng = rng();
         match self {
             Self::Constant(value) => value,
-            Self::Uniform(min, max) => rng.random::<f32>().mul_add(max - min, min),
+            Self::Uniform(min, max) => rng.random::<f32>() * (max - min) + min,
             Self::Trapezoid { min, max, plateau } => {
                 let range = max - min;
                 let plateau_start = (range - plateau) / 2.0;
@@ -281,7 +281,7 @@ impl SoundFloat {
                 // Box-Muller, the same distribution as `RandomSource.nextGaussian`.
                 let radius = (-2.0 * (1.0 - rng.random::<f64>()).ln()).sqrt();
                 let gaussian = radius * (std::f64::consts::TAU * rng.random::<f64>()).cos();
-                (gaussian as f32).mul_add(deviation, mean).clamp(min, max)
+                ((gaussian as f32) * deviation + mean).clamp(min, max)
             }
         }
     }
@@ -394,7 +394,7 @@ const fn to_rotation16(facing: Facing) -> u8 {
 }
 
 fn triangle<R: Rng>(rng: &mut R, min: f64, max: f64) -> f64 {
-    (rng.random::<f64>() - rng.random::<f64>()).mul_add(max, min)
+    (rng.random::<f64>() - rng.random::<f64>()) * max + min
 }
 
 /// Vanilla `DropItemDispenseBehavior.spawnItem`: an item thrown out of `position` towards
@@ -410,7 +410,7 @@ pub fn spawn_dispensed_item(
     position.y -= if vertical { 0.125 } else { 0.156_25 };
     let entity = Entity::new(world.clone(), position, &EntityType::ITEM);
     let mut rng = rng();
-    let speed = rng.random::<f64>().mul_add(0.1, 0.2);
+    let speed = rng.random::<f64>() * 0.1 + 0.2;
     let step = direction.to_offset();
     let spread = 0.017_227_5 * f64::from(accuracy);
     let velocity = Vector3::new(
@@ -878,7 +878,7 @@ impl DispenseBehavior {
                 SoundCategory::Blocks,
                 &ctx.target().to_centered_f64(),
                 1.0,
-                rng().random::<f32>().mul_add(0.4, 0.8),
+                rng().random::<f32>() * 0.4 + 0.8,
             ),
             _ => ctx.play_default_success_sound(),
         }
@@ -1081,7 +1081,7 @@ fn equip_chest(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResul
                 SoundCategory::Blocks,
                 &ctx.target().to_centered_f64(),
                 1.0,
-                (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0),
+                (rng.random::<f32>() - rng.random::<f32>()) * 0.2 + 1.0,
             );
             item.decrement(1);
             return DispenseResult::Success;
@@ -1239,7 +1239,7 @@ fn place_boat(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResult
     let just_outside = 0.5625 + f64::from(entity_type.dimension[0]) / 2.0;
     let position = ctx.position.to_centered_f64().add_raw(
         normal.x * just_outside,
-        normal.y.mul_add(1.125, y_offset),
+        normal.y * 1.125 + y_offset,
         normal.z * just_outside,
     );
     let boat = Arc::new(BoatEntity::new(Entity::new(
@@ -1301,9 +1301,9 @@ fn place_minecart(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseRe
     let normal = to_normal(ctx.facing);
     let center = ctx.position.to_centered_f64();
     let position = Vector3::new(
-        normal.x.mul_add(1.125, center.x),
+        normal.x * 1.125 + center.x,
         f64::from(ctx.position.0.y) + normal.y + y_offset,
-        normal.z.mul_add(1.125, center.z),
+        normal.z * 1.125 + center.z,
     );
     let minecart = Arc::new(MinecartEntity::new(Entity::new(
         ctx.world.clone(),

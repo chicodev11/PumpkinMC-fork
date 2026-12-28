@@ -392,7 +392,7 @@ pub trait EntityBase: Send + Sync + std::any::Any {
 
     fn get_looking_vector(&self) -> Vector3<f64> {
         let entity = self.get_entity();
-        Vector3::from_yaw_pitch(entity.yaw.load(), entity.pitch.load())
+        Vector3::view_vector(entity.pitch.load(), entity.yaw.load())
     }
 
     fn get_component(
@@ -983,7 +983,7 @@ pub trait EntityBase: Send + Sync + std::any::Any {
     /// The base `Entity.playSwimSound`.
     fn play_default_swim_sound(&self, volume: f32) {
         if let Some(sound) = self.get_swim_sound() {
-            let pitch = (rand::random::<f32>() - rand::random::<f32>()).mul_add(0.4, 1.0);
+            let pitch = (rand::random::<f32>() - rand::random::<f32>()) * 0.4 + 1.0;
             self.play_entity_sound(sound, volume, pitch);
         }
     }
@@ -3296,7 +3296,7 @@ impl Entity {
 
         // This has some vanilla magic
 
-        while x.mul_add(x, z * z) < 1.0E-5 {
+        while (x * x + z * z) < 1.0E-5 {
             x = (rand::random::<f64>() - rand::random::<f64>()) * 0.01;
 
             z = (rand::random::<f64>() - rand::random::<f64>()) * 0.01;
@@ -3920,7 +3920,7 @@ impl Entity {
         let after = velocity + impulse;
         let length = impulse.length();
         // A push that would leave the entity almost still gets the minimum strength.
-        if after.x.mul_add(after.x, after.z * after.z) < 9.0e-6
+        if (after.x * after.x + after.z * after.z) < 9.0e-6
             && length > f64::from(1.0e-5f32)
             && length < 0.0045
         {
@@ -4017,9 +4017,9 @@ impl Entity {
         let cos = yaw.cos();
 
         Vector3::new(
-            input.x.mul_add(cos, -(input.z * sin)),
+            input.x * cos + (-(input.z * sin)),
             input.y,
-            input.z.mul_add(cos, input.x * sin),
+            input.z * cos + input.x * sin,
         )
     }
 
@@ -4325,7 +4325,7 @@ impl Entity {
                 caller.sound_source(),
                 &self.pos.load(),
                 0.7,
-                (rand::random::<f32>() - rand::random::<f32>()).mul_add(0.4, 1.6),
+                (rand::random::<f32>() - rand::random::<f32>()) * 0.4 + 1.6,
             );
         }
     }
@@ -4602,8 +4602,8 @@ impl Entity {
             + 0.07)
             .min(1.0);
         self.crystal_sound_intensity.store(intensity);
-        let pitch = (intensity * rand::random::<f32>()).mul_add(1.2, 0.5);
-        let volume = intensity.mul_add(1.2, 0.1);
+        let pitch = (intensity * rand::random::<f32>()) * 1.2 + 0.5;
+        let volume = intensity * 1.2 + 0.1;
         caller.play_entity_sound(Sound::BlockAmethystBlockChime, volume, pitch);
         self.last_crystal_sound_play_tick
             .store(tick_count, Ordering::Relaxed);
@@ -4656,7 +4656,7 @@ impl Entity {
             caller.get_swim_high_speed_splash_sound()
         };
         if let Some(sound) = sound {
-            let pitch = (rand::random::<f32>() - rand::random::<f32>()).mul_add(0.4, 1.0);
+            let pitch = (rand::random::<f32>() - rand::random::<f32>()) * 0.4 + 1.0;
             caller.play_entity_sound(sound, speed, pitch);
         }
         self.emit_own_game_event(caller, GameEvent::Splash);
@@ -4725,7 +4725,7 @@ impl Entity {
         }
 
         // Note (RNG source, FORK_TODO): vanilla rolls from the entity `random`; same odds, not seed-reproducible.
-        let amplitude = rand::random::<f64>().mul_add(PUSH_OUT_RANDOM_SPEED, PUSH_OUT_MIN_SPEED);
+        let amplitude = rand::random::<f64>() * PUSH_OUT_RANDOM_SPEED + PUSH_OUT_MIN_SPEED;
 
         let axis = direction.to_axis().into();
 
@@ -5508,7 +5508,7 @@ impl Entity {
 
     #[must_use]
     pub fn get_y(&self, height_fraction: f64) -> f64 {
-        f64::from(self.entity_dimension.load().height).mul_add(height_fraction, self.pos.load().y)
+        f64::from(self.entity_dimension.load().height) * height_fraction + self.pos.load().y
     }
 
     #[must_use]
@@ -6116,7 +6116,7 @@ impl Entity {
                 for z in blockpos.0.z..=blockpos1.0.z {
                     let pos = BlockPos::new(x, y, z);
                     let (block, state) = world.get_block_and_state(&pos);
-                    let block_outlines = state.get_block_outline_shapes_at(&pos);
+                    let block_outlines = state.get_block_outline_and_water_shapes_at(&pos);
 
                     if state.outline_shapes.is_empty() {
                         world

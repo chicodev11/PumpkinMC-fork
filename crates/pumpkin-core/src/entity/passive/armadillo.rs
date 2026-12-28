@@ -315,7 +315,7 @@ impl ArmadilloEntity {
             entity.spawn_at_location(stack);
         }) {
             let mut rng = self.get_random();
-            let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
+            let pitch = (rng.random::<f32>() - rng.random::<f32>()) * 0.2 + 1.0;
             self.play_entity_sound(Sound::EntityArmadilloScuteDrop, 1.0, pitch);
             entity
                 .world

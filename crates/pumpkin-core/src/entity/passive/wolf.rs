@@ -362,7 +362,7 @@ impl Mob for WolfEntity {
             let shake_anim = self.shake_anim.load();
             if shake_anim == 0.0 {
                 let mut rng = self.get_random();
-                let pitch = (rng.random::<f32>() - rng.random::<f32>()).mul_add(0.2, 1.0);
+                let pitch = (rng.random::<f32>() - rng.random::<f32>()) * 0.2 + 1.0;
                 self.play_entity_sound(
                     pumpkin_data::sound::Sound::EntityWolfShake,
                     self.sound_volume(),

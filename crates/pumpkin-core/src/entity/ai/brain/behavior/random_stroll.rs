@@ -129,8 +129,7 @@ fn get_target_fly_pos(
     max_vertical_distance: i32,
 ) -> Option<Vector3<f64>> {
     let entity = mob.get_entity();
-    let wander_direction =
-        Vector3::rotation_vector(f64::from(entity.pitch.load()), f64::from(entity.yaw.load()));
+    let wander_direction = Vector3::view_vector(entity.pitch.load(), entity.yaw.load());
     air_and_water_random_pos::get_pos(
         mob,
         max_horizontal_distance,

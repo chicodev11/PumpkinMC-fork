@@ -30,7 +30,7 @@ impl ItemMetadata for FlintAndSteelItem {
 impl FlintAndSteelItem {
     /// Vanilla `FlintAndSteelItem.playSound`; the client no longer predicts it.
     pub fn play_sound(world: &World, pos: &BlockPos, category: SoundCategory) {
-        let pitch = rand::random::<f32>().mul_add(0.4, 0.8);
+        let pitch = rand::random::<f32>() * 0.4 + 0.8;
         world.play_sound_fine(
             Sound::ItemFlintandsteelUse,
             category,

@@ -97,7 +97,7 @@ fn face_mask(shape: OcclusionShape, dir: BlockDirection) -> [u16; 16] {
     let boxes: Vec<_> = if block == BlockId::LECTERN || block == BlockId::SCULK_SHRIEKER {
         state.get_block_collision_shapes().collect()
     } else {
-        state.get_block_base_outline_shapes().collect()
+        state.get_block_outline_shapes().collect()
     };
     let positive = matches!(
         dir,

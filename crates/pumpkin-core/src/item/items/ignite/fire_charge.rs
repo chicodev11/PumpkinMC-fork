@@ -30,7 +30,7 @@ impl ItemMetadata for FireChargeItem {
 impl FireChargeItem {
     /// Vanilla `FireChargeItem.playSound`.
     pub fn play_sound(world: &World, pos: &BlockPos) {
-        let pitch = (rng().random::<f32>() - rng().random::<f32>()).mul_add(0.2, 1.0);
+        let pitch = (rng().random::<f32>() - rng().random::<f32>()) * 0.2 + 1.0;
         world.play_sound_fine(
             Sound::ItemFirechargeUse,
             SoundCategory::Blocks,

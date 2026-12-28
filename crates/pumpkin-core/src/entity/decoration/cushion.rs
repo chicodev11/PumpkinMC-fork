@@ -150,10 +150,7 @@ impl CushionEntity {
         );
         blocks_in(&probe.expand_towards(0.0, -0.125, 0.0)).any(|pos| {
             let state = world.get_block_state(&pos);
-            // Without the waterlogged extra Pumpkin adds to outlines: `getShape` has none
-            let mut shapes = state
-                .get_block_outline_shapes_at(&pos)
-                .take(state.outline_shapes.len());
+            let mut shapes = state.get_block_outline_shapes_at(&pos);
             let Some(first) = shapes.next() else {
                 return false;
             };

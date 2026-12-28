@@ -36,7 +36,7 @@ impl ProjectileDeflection {
                 return;
             }
             Self::Reverse => {
-                let rotation = rand::random::<f32>().mul_add(20.0, 170.0);
+                let rotation = rand::random::<f32>() * 20.0 + 170.0;
                 let velocity = projectile_entity.velocity.load();
                 projectile_entity.velocity.store(Vector3::new(
                     -power.x * 0.5 * velocity.x,

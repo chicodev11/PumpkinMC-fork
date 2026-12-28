@@ -97,9 +97,7 @@ pub struct ShulkerEntity {
 
 /// Vanilla `getPhysicalPeek`: how far the lid is out for a peek amount.
 fn physical_peek(amount: f32) -> f32 {
-    ((0.5 + amount) * std::f32::consts::PI)
-        .sin()
-        .mul_add(-0.5, 0.5)
+    ((0.5 + amount) * std::f32::consts::PI).sin() * (-0.5) + 0.5
 }
 
 /// Vanilla `entityCanStandOnFace`: the collision shape fills this side, so leaves count and
