@@ -1,22 +1,21 @@
 use std::sync::atomic::Ordering;
 
 use pumpkin_data::{
-    data_component::DataComponent,
-    data_component_impl::{EquipmentSlot, read_data},
-    entity::EntityPose,
-    item_stack::ItemStack,
+    data_component::DataComponent, data_component_impl::EquipmentSlot, entity::EntityPose,
+    item::Item, item_stack::ItemStack,
 };
 use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_util::loot_table::LootNumberProvider;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::random::RandomImpl;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::entity::player::advancement::predicate::MobEffectsPredicate;
 
+use super::generation::functions::entity_component;
 use super::slots::{SlotAccess, entity_slot};
 use super::{EntityBase, LootContextParameters, LootEntityTarget, RandomGenerator, Taggable};
-use pumpkin_command::component_predicate::{StackPredicate, json_to_nbt, nbt_predicate};
+use pumpkin_command::component_predicate::{StackPredicate, nbt_predicate};
 
 pub(super) fn matches_entity(
     target: LootEntityTarget,
@@ -278,46 +277,22 @@ fn entity_matches(
                 entity.write_nbt(&mut actual);
                 NbtTag::Compound(actual).holds_all_of(&expected)
             }
-            "components" => expected.as_object().is_some_and(|components| {
-                components.iter().all(|(key, expected)| {
-                    let Some(component) = DataComponent::try_from_name(key) else {
-                        return false;
-                    };
-                    let Some(actual) = entity.get_component(component) else {
-                        return false;
-                    };
-                    let Some(tag) = json_to_nbt(expected) else {
-                        return false;
-                    };
-                    read_data(component, &tag)
-                        .is_some_and(|expected| actual.equal(expected.as_ref()))
-                })
-            }),
-            // Vanilla `EntityPredicate.components`' partial predicates: `villager/variant` holds a
-            // holder set of variants; any other component only asks that the entity has it.
-            "predicates" => expected.as_object().is_some_and(|predicates| {
-                predicates.iter().all(|(key, requirements)| {
-                    let Some(component) = DataComponent::try_from_name(key) else {
-                        return false;
-                    };
-                    let Some(actual) = entity.get_component(component) else {
-                        return false;
-                    };
-                    match key.strip_prefix("minecraft:").unwrap_or(key) {
-                        "villager/variant" => holder_set_matches(requirements, |name| {
-                            let name = if name.contains(':') {
-                                name.to_string()
-                            } else {
-                                format!("minecraft:{name}")
-                            };
-                            actual.equal(&pumpkin_data::data_component_impl::VillagerVariantImpl {
-                                value: name.into(),
-                            })
-                        }),
-                        _ => true,
+            // Vanilla `DataComponentMatchers` on `Entity.get(DataComponentType)`.
+            "components" | "predicates" => {
+                let mut carrier = bare_stack();
+                for name in expected.as_object().into_iter().flat_map(|map| map.keys()) {
+                    if let Some(id) = DataComponent::try_from_name(name)
+                        && let Some(component) = entity_component(entity, id)
+                    {
+                        carrier.patch.retain(|(patched, _)| *patched != id);
+                        carrier.patch.push((id, Some(component)));
                     }
-                })
-            }),
+                }
+                item_matches(
+                    &carrier,
+                    &json!({ key.strip_prefix("minecraft:").unwrap_or(key): expected }),
+                )
+            }
             "type_specific" | "sub_predicate" => expected.as_object().is_some_and(|obj| {
                 let kind = obj
                     .get("type")
@@ -724,9 +699,38 @@ pub(super) fn matches_block(predicate: &Value, params: &LootContextParameters<'_
                 }
                 false
             }
+            // Vanilla `DataComponentMatchers` on `BlockEntity.collectComponents`.
+            "components" | "predicates" => {
+                if expected.as_object().is_some_and(serde_json::Map::is_empty) {
+                    return true;
+                }
+                let Some(block_entity) = &params.block_entity else {
+                    return false;
+                };
+                let mut carrier = bare_stack();
+                if let Some(world) = params.world {
+                    world.collect_kept_components(&block_entity.get_position(), &mut carrier);
+                }
+                block_entity.collect_pick_item_components(&mut carrier);
+                item_matches(
+                    &carrier,
+                    &json!({ key.strip_prefix("minecraft:").unwrap_or(key): expected }),
+                )
+            }
             _ => false,
         },
     )
+}
+
+/// A stack without any component, to test the components of something that is no item.
+fn bare_stack() -> ItemStack {
+    let mut stack = ItemStack::new(1, &Item::STONE);
+    stack.patch = Item::STONE
+        .components
+        .iter()
+        .map(|(id, _)| (*id, None))
+        .collect();
+    stack
 }
 
 pub(super) fn matches_tool(predicate: &Value, params: &LootContextParameters<'_>) -> bool {
@@ -774,6 +778,7 @@ pub(super) fn matches_location(
                         expected,
                         &LootContextParameters {
                             block_state: Some(world.get_block_state(&position)),
+                            block_entity: world.get_block_entity(&position),
                             position: Some(target_pos),
                             ..params.clone()
                         },
@@ -1128,5 +1133,31 @@ pub(super) fn matches_environment_attribute(
                 .is_some_and(|activity| activity == attributes.get_dimension_value_activity(baby))
         }
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod component_tests {
+    use super::*;
+    use pumpkin_data::data_component_impl::CustomNameImpl;
+    use pumpkin_util::text::TextComponent;
+
+    #[test]
+    fn a_bare_stack_has_only_the_components_given_to_it() {
+        let mut stack = bare_stack();
+        let named = json!({"predicates": {"custom_name": {}}});
+        assert!(!item_matches(&stack, &named));
+        assert!(!item_matches(
+            &stack,
+            &json!({"components": {"max_stack_size": 64}})
+        ));
+        stack.set_data_component(CustomNameImpl {
+            name: TextComponent::text("Box"),
+        });
+        assert!(item_matches(&stack, &named));
+        assert!(item_matches(
+            &stack,
+            &json!({"components": {"custom_name": "Box"}})
+        ));
     }
 }

@@ -264,7 +264,7 @@ pub(super) fn generate(
 }
 
 pub(super) mod component_functions;
-mod functions;
+pub(super) mod functions;
 
 struct Generator<'a, 'b> {
     params: &'a LootContextParameters<'b>,
