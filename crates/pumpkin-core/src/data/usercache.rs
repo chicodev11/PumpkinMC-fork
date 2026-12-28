@@ -3,8 +3,7 @@ use std::cmp::Reverse;
 use std::{env, fs};
 
 use serde::{Deserialize, Serialize};
-use time::format_description::well_known::Rfc3339;
-use time::{Duration, OffsetDateTime};
+use time::{Date, Duration, Month, OffsetDateTime};
 use tracing::warn;
 use uuid::Uuid;
 
@@ -68,7 +67,7 @@ impl UserCache {
             .map(|entry| UserCacheEntryDisk {
                 uuid: entry.uuid,
                 name: entry.name,
-                expires_on: format_cache_date(entry.expiration_date),
+                expires_on: super::format_date(entry.expiration_date),
             })
             .collect();
 
@@ -86,7 +85,7 @@ impl UserCache {
     }
 
     pub fn get_by_name(&mut self, name: &str) -> Option<UserCacheEntry> {
-        let lowercase_name = name.to_ascii_lowercase();
+        let lowercase_name = name.to_lowercase();
         let mut profile = self.profiles_by_name.get(&lowercase_name).cloned();
         let mut needs_save = false;
 
@@ -94,8 +93,7 @@ impl UserCache {
             && is_expired(entry.expiration_date)
         {
             self.profiles_by_uuid.remove(&entry.uuid);
-            self.profiles_by_name
-                .remove(&entry.name.to_ascii_lowercase());
+            self.profiles_by_name.remove(&entry.name.to_lowercase());
             needs_save = true;
             profile = None;
         }
@@ -103,7 +101,7 @@ impl UserCache {
         if let Some(mut entry) = profile {
             entry.last_access = self.next_operation();
             self.profiles_by_name
-                .insert(entry.name.to_ascii_lowercase(), entry.clone());
+                .insert(entry.name.to_lowercase(), entry.clone());
             self.profiles_by_uuid.insert(entry.uuid, entry.clone());
             return Some(entry);
         }
@@ -119,7 +117,7 @@ impl UserCache {
         let mut entry = self.profiles_by_uuid.get(&uuid).cloned()?;
         entry.last_access = self.next_operation();
         self.profiles_by_name
-            .insert(entry.name.to_ascii_lowercase(), entry.clone());
+            .insert(entry.name.to_lowercase(), entry.clone());
         self.profiles_by_uuid.insert(entry.uuid, entry.clone());
         Some(entry)
     }
@@ -141,7 +139,7 @@ impl UserCache {
     fn safe_add(&mut self, mut entry: UserCacheEntry) {
         entry.last_access = self.next_operation();
         self.profiles_by_name
-            .insert(entry.name.to_ascii_lowercase(), entry.clone());
+            .insert(entry.name.to_lowercase(), entry.clone());
         self.profiles_by_uuid.insert(entry.uuid, entry);
     }
 
@@ -193,7 +191,7 @@ impl UserCache {
                 continue;
             };
 
-            let Ok(expiration_date) = OffsetDateTime::parse(expires_on, &Rfc3339) else {
+            let Some(expiration_date) = super::parse_date(expires_on) else {
                 continue;
             };
 
@@ -209,14 +207,17 @@ impl UserCache {
     }
 }
 
-fn format_cache_date(date: OffsetDateTime) -> String {
-    date.format(&Rfc3339).unwrap_or_default()
-}
-
 fn is_expired(expiration_date: OffsetDateTime) -> bool {
     OffsetDateTime::now_utc() >= expiration_date
 }
 
+/// Java `Calendar.add(MONTH, 1)`: the same day next month, or that month's last day.
 fn one_month_from_now() -> OffsetDateTime {
-    OffsetDateTime::now_utc() + Duration::days(30)
+    let now = OffsetDateTime::now_utc();
+    let month = now.month().next();
+    let year = now.year() + i32::from(month == Month::January);
+    (1..=now.day())
+        .rev()
+        .find_map(|day| Date::from_calendar_date(year, month, day).ok())
+        .map_or_else(|| now + Duration::days(30), |date| now.replace_date(date))
 }

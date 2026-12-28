@@ -3,6 +3,7 @@ use std::sync::atomic::Ordering;
 use pumpkin_data::{
     data_component::DataComponent,
     data_component_impl::{EquipmentSlot, read_data},
+    entity::EntityPose,
     item_stack::ItemStack,
 };
 use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
@@ -10,6 +11,8 @@ use pumpkin_util::loot_table::LootNumberProvider;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::random::RandomImpl;
 use serde_json::Value;
+
+use crate::entity::player::advancement::predicate::MobEffectsPredicate;
 
 use super::slots::{SlotAccess, entity_slot};
 use super::{EntityBase, LootContextParameters, LootEntityTarget, RandomGenerator, Taggable};
@@ -105,15 +108,26 @@ fn entity_matches(
                         "is_on_fire" => params
                             .is_on_fire
                             .unwrap_or_else(|| entity.get_entity().is_on_fire()),
-                        "is_sneaking" => entity.get_entity().sneaking.load(Ordering::Relaxed),
+                        // Vanilla `isCrouching`: the pose, not the sneak key.
+                        "is_sneaking" => entity.get_entity().pose.load() == EntityPose::Crouching,
                         "is_sprinting" => entity.get_entity().sprinting.load(Ordering::Relaxed),
                         "is_swimming" => entity.get_entity().swimming.load(Ordering::Relaxed),
+                        "is_in_water" => entity.get_entity().is_in_water(),
+                        // The last two only restrict living entities.
+                        "is_fall_flying" => {
+                            if entity.get_living_entity().is_none() {
+                                return true;
+                            }
+                            entity.get_entity().is_fall_flying()
+                        }
                         "is_baby" => {
-                            entity.get_entity().age.load(Ordering::Relaxed) < 0
-                                || entity.get_mob().is_some_and(|m| {
-                                    m.as_ageable()
-                                        .is_some_and(crate::entity::ageable::AgeableMob::is_baby)
-                                })
+                            let Some(living) = entity.get_living_entity() else {
+                                return true;
+                            };
+                            entity.get_mob().map_or_else(
+                                || living.is_baby(),
+                                crate::entity::mob::Mob::is_baby_mob,
+                            )
                         }
                         "is_on_ground" => entity.get_entity().on_ground.load(Ordering::Relaxed),
                         "is_flying" => {
@@ -126,6 +140,38 @@ fn entity_matches(
                     };
                     actual == expected_val
                 })
+            }),
+            // Vanilla `EntityEffectsPredicate`: only a living entity has effects.
+            "effects" => entity.get_living_entity().is_some_and(|living| {
+                let effects: Vec<_> = living
+                    .active_effects
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .values()
+                    .cloned()
+                    .collect();
+                MobEffectsPredicate::from_value(expected).matches(&effects)
+            }),
+            // Vanilla `PeriodicEntityTickPredicate`
+            "periodic_tick" => expected
+                .as_i64()
+                .and_then(|period| i32::try_from(period).ok())
+                .is_some_and(|period| {
+                    period > 0
+                        && entity.get_entity().tick_count.load(Ordering::Relaxed) % period == 0
+                }),
+            // Vanilla `EntityTagPredicate`
+            "entity_tags" => expected.as_object().is_some_and(|lists| {
+                let tags = entity
+                    .get_entity()
+                    .scoreboard_tags
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let list = |key: &str| lists.get(key).and_then(Value::as_array);
+                let has = |tag: &Value| tag.as_str().is_some_and(|tag| tags.contains(tag));
+                list("any_of").is_none_or(|any| any.iter().any(has))
+                    && list("none_of").is_none_or(|none| !none.iter().any(has))
+                    && list("all_of").is_none_or(|all| all.iter().all(has))
             }),
             "equipment" => expected.as_object().is_some_and(|slots| {
                 slots.iter().all(|(slot_name, item_pred)| {
@@ -422,12 +468,7 @@ fn advancement_matches(player: &crate::entity::player::Player, id: &str, expecte
     } else {
         format!("minecraft:{id}")
     };
-    let Some(advancement) = pumpkin_data::ADVANCEMENT_TREE
-        .nodes_vector
-        .iter()
-        .map(|node| node.value)
-        .find(|advancement| advancement.id.to_string() == id)
-    else {
+    let Some(advancement) = pumpkin_data::advancement_data::find_advancement(&id) else {
         return false;
     };
     let Ok(advancements) = player.advancements.try_lock() else {

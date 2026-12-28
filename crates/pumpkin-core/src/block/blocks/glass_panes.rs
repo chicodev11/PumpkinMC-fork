@@ -28,7 +28,7 @@ impl BlockBehaviour for GlassPaneBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        let pane_props = GlassPaneProperties::from_state_id(args.state_id);
+        let mut pane_props = GlassPaneProperties::from_state_id(args.state_id);
         if pane_props.waterlogged {
             args.world.schedule_fluid_tick(
                 &Fluid::WATER,
@@ -37,7 +37,18 @@ impl BlockBehaviour for GlassPaneBlock {
                 TickPriority::Normal,
             );
         }
-        compute_pane_state(pane_props, args.world, args.block, args.position)
+        // Vanilla `IronBarsBlock.updateShape`: only the side towards the changed neighbour.
+        let Some(direction) = args.direction.to_horizontal_facing() else {
+            return args.state_id;
+        };
+        set_side(
+            &mut pane_props,
+            args.world,
+            args.block,
+            args.position,
+            direction,
+        );
+        pane_props.to_state_id(args.block)
     }
 
     fn is_pathfindable(&self, _state: &BlockState, _computation_type: PathComputationType) -> bool {
@@ -52,24 +63,34 @@ pub fn compute_pane_state(
     block_pos: &BlockPos,
 ) -> BlockStateId {
     for direction in BlockDirection::horizontal() {
-        let other_block_pos = block_pos.offset(direction.to_offset());
-        let other_block = world.get_block(&other_block_pos);
-
-        let connected = other_block == block
-            || (!is_exception_for_connection(other_block)
-                && world
-                    .is_face_sturdy(&other_block_pos, direction.opposite().to_block_direction()))
-            || other_block.has_tag(&tag::Block::C_GLASS_PANES)
-            || other_block.has_tag(&tag::Block::MINECRAFT_BARS)
-            || other_block.has_tag(&tag::Block::MINECRAFT_WALLS);
-
-        match direction {
-            HorizontalFacing::North => pane_props.north = connected,
-            HorizontalFacing::South => pane_props.south = connected,
-            HorizontalFacing::West => pane_props.west = connected,
-            HorizontalFacing::East => pane_props.east = connected,
-        }
+        set_side(&mut pane_props, world, block, block_pos, direction);
     }
 
     pane_props.to_state_id(block)
+}
+
+/// Vanilla `IronBarsBlock.attachsTo` for one side.
+fn set_side(
+    pane_props: &mut GlassPaneProperties,
+    world: &World,
+    block: &Block,
+    block_pos: &BlockPos,
+    direction: HorizontalFacing,
+) {
+    let other_block_pos = block_pos.offset(direction.to_offset());
+    let other_block = world.get_block(&other_block_pos);
+
+    let connected = other_block == block
+        || (!is_exception_for_connection(other_block)
+            && world.is_face_sturdy(&other_block_pos, direction.opposite().to_block_direction()))
+        || other_block.has_tag(&tag::Block::C_GLASS_PANES)
+        || other_block.has_tag(&tag::Block::MINECRAFT_BARS)
+        || other_block.has_tag(&tag::Block::MINECRAFT_WALLS);
+
+    match direction {
+        HorizontalFacing::North => pane_props.north = connected,
+        HorizontalFacing::South => pane_props.south = connected,
+        HorizontalFacing::West => pane_props.west = connected,
+        HorizontalFacing::East => pane_props.east = connected,
+    }
 }

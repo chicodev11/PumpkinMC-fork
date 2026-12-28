@@ -1,5 +1,6 @@
 use std::sync::Arc;
 
+use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::translation;
 use pumpkin_util::PermissionLvl;
@@ -16,6 +17,7 @@ use crate::command::errors::command_syntax_error::CommandSyntaxError;
 use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
+use crate::entity::EntityBase;
 use crate::entity::player::Player;
 
 const DESCRIPTION: &str = "Clear your inventory or that of target(s).";
@@ -39,6 +41,8 @@ const ERROR_NOT_PLAYER: CommandErrorType<0> = CommandErrorType::new(
 const MAX_NO_UPPER_LIMIT: i32 = -1;
 const MAX_NO_CLEAR_BUT_SIMULATE: i32 = 0;
 
+/// Vanilla `Inventory.clearOrCountMatchingItems`: the inventory, the 2x2 crafting grid, then the
+/// stack on the cursor.
 fn clear_player(target: &Player, item: &ItemPredicate, max: i32) -> i32 {
     let inventory = target.inventory();
     let mut count: i32 = 0;
@@ -53,23 +57,68 @@ fn clear_player(target: &Player, item: &ItemPredicate, max: i32) -> i32 {
         for slot in main_inv.iter_mut() {
             test_and_clear(&mut count, &mut max, item, slot, &mut is_done);
             if is_done {
-                break;
+                return count;
             }
         }
     }
 
-    if !is_done {
+    {
         let mut entity_equipment_lock = inventory
             .entity_equipment
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        for slot in entity_equipment_lock.equipment.values_mut() {
-            test_and_clear(&mut count, &mut max, item, slot, &mut is_done);
-            if is_done {
-                break;
+        // In the order of the vanilla slots 36 to 40.
+        for slot in [
+            EquipmentSlot::FEET,
+            EquipmentSlot::LEGS,
+            EquipmentSlot::CHEST,
+            EquipmentSlot::HEAD,
+            EquipmentSlot::OFF_HAND,
+        ] {
+            if let Some(stack) = entity_equipment_lock.equipment.get_mut(&slot) {
+                test_and_clear(&mut count, &mut max, item, stack, &mut is_done);
+                if is_done {
+                    return count;
+                }
             }
         }
     }
+
+    let craft_slots: Vec<_> = {
+        let handler = target
+            .player_screen_handler
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        (1..=4).map(|slot| handler.get_slot(slot)).collect()
+    };
+    for slot in craft_slots {
+        let mut stack = slot.get_cloned_stack();
+        let before = stack.item_count;
+        test_and_clear(&mut count, &mut max, item, &mut stack, &mut is_done);
+        if stack.item_count != before {
+            slot.set_stack(stack);
+        }
+        if is_done {
+            return count;
+        }
+    }
+
+    let menu = target
+        .current_screen_handler
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    let cursor_stack = menu
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get_behaviour()
+        .cursor_stack
+        .clone();
+    let mut carried = cursor_stack
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    test_and_clear(&mut count, &mut max, item, &mut carried, &mut is_done);
+    drop(carried);
 
     count
 }
@@ -109,76 +158,50 @@ fn clear_inventory(
     max_count: i32,
 ) -> Result<i32, CommandSyntaxError> {
     let mut total_count = 0;
+    let mut changed_players = Vec::new();
 
     for player in players {
-        total_count += clear_player(player, predicate, max_count);
+        let count = clear_player(player, predicate, max_count);
+        total_count += count;
+        if count != 0 {
+            changed_players.push(player);
+        }
     }
 
     if total_count == 0 {
-        if players.len() == 1 {
-            let player_name = players[0].gameprofile.name.clone();
-            Err(ERROR_SINGLE.create_without_context(TextComponent::text(player_name)))
+        return Err(if let [player] = players {
+            ERROR_SINGLE.create_without_context(player.get_display_name())
         } else {
-            Err(ERROR_MULTIPLE
-                .create_without_context(TextComponent::text(players.len().to_string())))
-        }
-    } else {
-        if max_count == 0 {
-            if players.len() == 1 {
-                let player_name = players[0].gameprofile.name.clone();
-                source.send_feedback(
-                    TextComponent::translate_cross(
-                        translation::java::COMMANDS_CLEAR_TEST_SINGLE,
-                        translation::java::COMMANDS_CLEAR_TEST_SINGLE,
-                        [
-                            TextComponent::text(total_count.to_string()),
-                            TextComponent::text(player_name),
-                        ],
-                    ),
-                    true,
-                );
-            } else {
-                source.send_feedback(
-                    TextComponent::translate_cross(
-                        translation::java::COMMANDS_CLEAR_TEST_MULTIPLE,
-                        translation::java::COMMANDS_CLEAR_TEST_MULTIPLE,
-                        [
-                            TextComponent::text(total_count.to_string()),
-                            TextComponent::text(players.len().to_string()),
-                        ],
-                    ),
-                    true,
-                );
-            }
-        } else if players.len() == 1 {
-            let player_name = players[0].gameprofile.name.clone();
-            source.send_feedback(
-                TextComponent::translate_cross(
-                    translation::java::COMMANDS_CLEAR_SUCCESS_SINGLE,
-                    translation::java::COMMANDS_CLEAR_SUCCESS_SINGLE,
-                    [
-                        TextComponent::text(total_count.to_string()),
-                        TextComponent::text(player_name),
-                    ],
-                ),
-                true,
-            );
-        } else {
-            source.send_feedback(
-                TextComponent::translate_cross(
-                    translation::java::COMMANDS_CLEAR_SUCCESS_MULTIPLE,
-                    translation::java::COMMANDS_CLEAR_SUCCESS_MULTIPLE,
-                    [
-                        TextComponent::text(total_count.to_string()),
-                        TextComponent::text(players.len().to_string()),
-                    ],
-                ),
-                true,
-            );
-        }
-
-        Ok(total_count)
+            ERROR_MULTIPLE.create_without_context(TextComponent::text(players.len().to_string()))
+        });
     }
+
+    // Vanilla `CommandResponseTracker`: only players with matching items are named or counted.
+    let (key, target) = if let [player] = changed_players[..] {
+        let key = if max_count == 0 {
+            translation::java::COMMANDS_CLEAR_TEST_SINGLE
+        } else {
+            translation::java::COMMANDS_CLEAR_SUCCESS_SINGLE
+        };
+        (key, player.get_display_name())
+    } else {
+        let key = if max_count == 0 {
+            translation::java::COMMANDS_CLEAR_TEST_MULTIPLE
+        } else {
+            translation::java::COMMANDS_CLEAR_SUCCESS_MULTIPLE
+        };
+        (key, TextComponent::text(changed_players.len().to_string()))
+    };
+    source.send_feedback(
+        TextComponent::translate_cross(
+            key,
+            key,
+            [TextComponent::text(total_count.to_string()), target],
+        ),
+        true,
+    );
+
+    Ok(total_count)
 }
 
 #[derive(Clone, Copy)]

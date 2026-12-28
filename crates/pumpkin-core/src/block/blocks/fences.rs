@@ -31,7 +31,7 @@ impl BlockBehaviour for FenceBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        let fence_props = FenceProperties::from_state_id(args.state_id);
+        let mut fence_props = FenceProperties::from_state_id(args.state_id);
         if fence_props.waterlogged {
             args.world.schedule_fluid_tick(
                 &Fluid::WATER,
@@ -40,7 +40,18 @@ impl BlockBehaviour for FenceBlock {
                 TickPriority::Normal,
             );
         }
-        compute_fence_state(fence_props, args.world, args.block, args.position)
+        // Vanilla `FenceBlock.updateShape`: only the side towards the changed neighbour.
+        let Some(direction) = args.direction.to_horizontal_facing() else {
+            return args.state_id;
+        };
+        set_side(
+            &mut fence_props,
+            args.world,
+            args.block,
+            args.position,
+            direction,
+        );
+        fence_props.to_state_id(args.block)
     }
 
     fn is_pathfindable(&self, _state: &BlockState, _computation_type: PathComputationType) -> bool {
@@ -59,27 +70,37 @@ pub fn compute_fence_state(
     block_pos: &BlockPos,
 ) -> BlockStateId {
     for direction in BlockDirection::horizontal() {
-        let other_block_pos = block_pos.offset(direction.to_offset());
-        let (other_block, other_block_state) = world.get_block_and_state(&other_block_pos);
-
-        let sturdy =
-            world.is_face_sturdy(&other_block_pos, direction.to_block_direction().opposite());
-        let connected = connects_to(
-            block,
-            other_block,
-            other_block_state,
-            direction.to_block_direction(),
-            sturdy,
-        );
-        match direction {
-            HorizontalFacing::North => fence_props.north = connected,
-            HorizontalFacing::South => fence_props.south = connected,
-            HorizontalFacing::West => fence_props.west = connected,
-            HorizontalFacing::East => fence_props.east = connected,
-        }
+        set_side(&mut fence_props, world, block, block_pos, direction);
     }
 
     fence_props.to_state_id(block)
+}
+
+/// Connects one side to its neighbour, or not.
+fn set_side(
+    fence_props: &mut FenceProperties,
+    world: &World,
+    block: &Block,
+    block_pos: &BlockPos,
+    direction: HorizontalFacing,
+) {
+    let other_block_pos = block_pos.offset(direction.to_offset());
+    let (other_block, other_block_state) = world.get_block_and_state(&other_block_pos);
+
+    let sturdy = world.is_face_sturdy(&other_block_pos, direction.to_block_direction().opposite());
+    let connected = connects_to(
+        block,
+        other_block,
+        other_block_state,
+        direction.to_block_direction(),
+        sturdy,
+    );
+    match direction {
+        HorizontalFacing::North => fence_props.north = connected,
+        HorizontalFacing::South => fence_props.south = connected,
+        HorizontalFacing::West => fence_props.west = connected,
+        HorizontalFacing::East => fence_props.east = connected,
+    }
 }
 
 fn is_same_fence(from: &Block, to: &Block) -> bool {

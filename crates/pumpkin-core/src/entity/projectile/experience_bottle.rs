@@ -10,7 +10,6 @@ use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::world::WorldEvent;
 use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
-use pumpkin_util::math::position::BlockPos;
 use rand::RngExt;
 
 const GRAVITY: f64 = 0.07;
@@ -108,7 +107,7 @@ impl EntityBase for ExperienceBottleEntity {
         let entity = self.get_entity();
         let world = entity.world.load();
         let hit_pos = hit.hit_pos();
-        let block_pos = BlockPos::floored(hit_pos.x, hit_pos.y, hit_pos.z);
+        let block_pos = entity.block_pos.load();
 
         let mut rng = rand::rng();
         let xp_count = 3 + rng.random_range(0..5) + rng.random_range(0..5);
@@ -136,7 +135,17 @@ impl EntityBase for ExperienceBottleEntity {
         }
 
         if event.experience > 0 {
-            ExperienceOrbEntity::spawn(&world, hit_pos, event.experience as _);
+            // The orbs fly off the block face, or back from the entity.
+            let direction = match &hit {
+                ProjectileHit::Block { face, .. } => face.to_offset().to_f64(),
+                ProjectileHit::Entity { .. } => entity.velocity.load() * -1.0,
+            };
+            ExperienceOrbEntity::spawn_with_direction(
+                &world,
+                hit_pos,
+                direction,
+                event.experience as _,
+            );
         }
     }
 

@@ -8,8 +8,8 @@ use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
 use crate::entity::EntityBase;
+use crate::net::GameProfile;
 use crate::net::authentication::{fetch_profile_by_uuid, lookup_profile_by_name};
-use crate::net::{GameProfile, offline_uuid};
 use crate::server::Server;
 use pumpkin_data::translation;
 use pumpkin_nbt::compound::NbtCompound;
@@ -19,7 +19,6 @@ use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry
 use pumpkin_util::text::click::ClickEvent;
 use pumpkin_util::text::{TextComponent, color::NamedColor};
 use std::borrow::Cow;
-use std::sync::Arc;
 use uuid::Uuid;
 
 const DESCRIPTION: &str = "Fetches a player's profile.";
@@ -150,113 +149,47 @@ fn report_resolved_profile_nbt(
     source.send_feedback(msg, false);
 }
 
+/// Vanilla `ProfileResolver.fetchByName`: the id from the user cache or the name lookup, then the
+/// profile the session service has for it. There is no fallback when it has none.
 async fn fetch_profile_by_name_helper(server: &Server, name: &str) -> Option<GameProfile> {
-    if let Some(player) = server.get_player_by_name(name) {
-        return Some(player.gameprofile.clone());
+    // Vanilla `StringUtil.isValidPlayerName`
+    if name.len() > 16 || !name.bytes().all(|b| (33..127).contains(&b)) {
+        return None;
     }
 
-    let cached_entry = server.data.user_cache.write().unwrap().get_by_name(name);
-
-    let auth_config = server
-        .advanced_config
-        .networking
-        .java
-        .authentication
-        .clone();
-    let mojang_res = lookup_profile_by_name(name, &auth_config)
-        .await
-        .ok()
-        .flatten();
-
-    if let Some((uuid, resolved_name)) = mojang_res {
-        server
-            .data
-            .user_cache
-            .write()
-            .unwrap()
-            .upsert(uuid, resolved_name.clone());
-        let auth_config_clone = server
-            .advanced_config
-            .networking
-            .java
-            .authentication
-            .clone();
-        let full_profile = fetch_profile_by_uuid(uuid, &auth_config_clone)
+    let cached_id = server
+        .data
+        .user_cache
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get_by_name(name)
+        .map(|entry| entry.uuid);
+    let id = if let Some(id) = cached_id {
+        id
+    } else {
+        let authentication = &server.advanced_config.networking.java.authentication;
+        let (id, resolved_name) = lookup_profile_by_name(name, authentication)
             .await
             .ok()
-            .flatten();
-
-        return Some(full_profile.unwrap_or_else(|| GameProfile {
-            id: uuid,
-            name: resolved_name,
-            properties: arc_swap::ArcSwap::new(Arc::new(vec![])),
-            profile_actions: None,
-        }));
-    }
-
-    if let Some(entry) = cached_entry {
-        return Some(GameProfile {
-            id: entry.uuid,
-            name: entry.name,
-            properties: arc_swap::ArcSwap::new(Arc::new(vec![])),
-            profile_actions: None,
-        });
-    }
-
-    if !server.advanced_config.networking.java.online_mode {
-        let uuid = offline_uuid(name);
-        let profile = GameProfile {
-            id: uuid,
-            name: name.to_string(),
-            properties: arc_swap::ArcSwap::new(Arc::new(vec![])),
-            profile_actions: None,
-        };
+            .flatten()?;
         server
             .data
             .user_cache
             .write()
-            .unwrap()
-            .upsert(uuid, name.to_string());
-        return Some(profile);
-    }
-
-    None
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .upsert(id, resolved_name);
+        id
+    };
+    fetch_profile_by_id_helper(server, id).await
 }
 
+/// Vanilla `ProfileResolver.fetchById`: only what the session service has.
 async fn fetch_profile_by_id_helper(server: &Server, id: Uuid) -> Option<GameProfile> {
-    if let Some(player) = server.get_player_by_uuid(id) {
-        return Some(player.gameprofile.clone());
-    }
-
-    let auth_config = server
-        .advanced_config
-        .networking
-        .java
-        .authentication
-        .clone();
-    let mojang_res = fetch_profile_by_uuid(id, &auth_config).await.ok().flatten();
-
-    if let Some(profile) = mojang_res {
-        server
-            .data
-            .user_cache
-            .write()
-            .unwrap()
-            .upsert(profile.id, profile.name.clone());
-        return Some(profile);
-    }
-
-    let cached_entry = server.data.user_cache.write().unwrap().get_by_uuid(id);
-    if let Some(entry) = cached_entry {
-        return Some(GameProfile {
-            id: entry.uuid,
-            name: entry.name,
-            properties: arc_swap::ArcSwap::new(Arc::new(vec![])),
-            profile_actions: None,
-        });
-    }
-
-    None
+    let authentication = &server.advanced_config.networking.java.authentication;
+    fetch_profile_by_uuid(id, authentication)
+        .await
+        .ok()
+        .flatten()
 }
 
 struct ResolveNameExecutor;

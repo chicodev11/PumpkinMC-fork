@@ -455,6 +455,21 @@ pub fn self_and_passengers(entity: &Arc<dyn EntityBase>) -> Vec<Arc<dyn EntityBa
     stack
 }
 
+/// Vanilla `BlockAndLightGetter.canSeeSkyFromBelowWater`: the sky seen from the sea surface,
+/// with nothing but liquid between that and `pos`.
+fn can_see_sky_from_below_water(world: &World, pos: &BlockPos) -> bool {
+    let sea_level = world.sea_level;
+    if pos.0.y >= sea_level {
+        return world.can_see_sky(pos);
+    }
+    let at = |y| BlockPos::new(pos.0.x, y, pos.0.z);
+    world.can_see_sky(&at(sea_level))
+        && (pos.0.y + 1..sea_level).all(|y| {
+            let state = world.get_block_state(&at(y));
+            state.opacity == 0 || state.is_liquid()
+        })
+}
+
 #[expect(clippy::too_many_lines)]
 pub fn check_spawn_rules(
     entity_type: &'static EntityType,
@@ -464,6 +479,13 @@ pub fn check_spawn_rules(
     reason: EntitySpawnReason,
 ) -> bool {
     let id = entity_type.id;
+
+    // Vanilla `SpawnPlacements.checkSpawnRules`
+    if world.level_info.load().difficulty == pumpkin_util::Difficulty::Peaceful
+        && !mob::is_allowed_in_peaceful(entity_type)
+    {
+        return false;
+    }
 
     // Monsters (Standard Darkness + Peaceful check)
     if id == EntityType::BOGGED.id
@@ -782,7 +804,7 @@ pub fn check_spawn_rules(
             && world.get_block(pos) == &pumpkin_data::Block::WATER;
     }
     // Vanilla `AbstractNautilus.checkNautilusSpawnRules`.
-    if id == EntityType::NAUTILUS.id || id == EntityType::ZOMBIE_NAUTILUS.id {
+    if id == EntityType::NAUTILUS.id {
         let sea_level = world.sea_level;
         let min_spawn_level = sea_level - 25;
         return pos.0.y >= min_spawn_level
@@ -790,10 +812,7 @@ pub fn check_spawn_rules(
             && world
                 .get_fluid(&pos.down())
                 .has_tag(&pumpkin_data::tag::Fluid::MINECRAFT_WATER)
-            && (world.get_block(&pos.up()) == &pumpkin_data::Block::WATER
-                || world
-                    .get_fluid(&pos.up())
-                    .has_tag(&pumpkin_data::tag::Fluid::MINECRAFT_WATER));
+            && world.get_block(&pos.up()) == &pumpkin_data::Block::WATER;
     }
     if id == EntityType::DROWNED.id {
         let water = |pos: &BlockPos| {
@@ -836,7 +855,7 @@ pub fn check_spawn_rules(
         {
             return false;
         }
-        return rand::random_range(0..20) == 0 || !world.can_see_sky(pos);
+        return rand::random_range(0..20) == 0 || !can_see_sky_from_below_water(world, pos);
     }
 
     // Generic mob spawn rules (Iron Golem, Snow Golem, Villager, Phantom, Shulker, Wandering Trader, Ender Dragon, etc.)

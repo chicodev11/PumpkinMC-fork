@@ -172,12 +172,10 @@ impl PoolAliasLookup {
         }
     }
 
+    /// Vanilla `PoolAliasLookup.lookup`: one step, so an alias may name another alias or itself.
     #[must_use]
-    pub fn lookup<'a>(&'a self, mut id: &'a str, _random: &mut RandomGenerator) -> &'a str {
-        while let Some(target) = self.aliases.get(id) {
-            id = target.as_str();
-        }
-        id
+    pub fn lookup<'a>(&'a self, id: &'a str, _random: &mut RandomGenerator) -> &'a str {
+        self.aliases.get(id).map_or(id, String::as_str)
     }
 }
 
@@ -471,10 +469,11 @@ impl Placer {
                                 };
 
                                 let mut target_piece = Box::new(PoolElementStructurePiece {
+                                    // Vanilla's `PoolElementStructurePiece` always has `genDepth` 0.
                                     piece: StructurePiece::new(
                                         StructurePieceType::Jigsaw,
                                         target_bb,
-                                        depth as u32 + 1,
+                                        0,
                                     ),
                                     element: target_element,
                                     pos: target_box_position,
@@ -549,6 +548,8 @@ impl Placer {
 }
 
 impl JigsawPlacement {
+    /// The pieces of vanilla's `JigsawPlacement.generateJigsaw`, which places them all with
+    /// `position` as their `referencePos`.
     #[expect(clippy::too_many_arguments)]
     pub fn add_pieces(
         context: &mut StructureGeneratorContext,
@@ -563,7 +564,7 @@ impl JigsawPlacement {
         liquid_settings: LiquidSettings,
         pool_alias_lookup: &PoolAliasLookup,
     ) -> Option<StructurePosition> {
-        Self::add_pieces_checked(
+        let start = Self::add_pieces_checked(
             context,
             start_pool_id,
             start_jigsaw,
@@ -576,7 +577,16 @@ impl JigsawPlacement {
             liquid_settings,
             pool_alias_lookup,
             |_| true,
-        )
+        )?;
+        for piece in &mut start
+            .collector
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .pieces
+        {
+            piece.get_structure_piece_mut().reference_pos = position.0;
+        }
+        Some(start)
     }
 
     #[expect(clippy::too_many_arguments)]

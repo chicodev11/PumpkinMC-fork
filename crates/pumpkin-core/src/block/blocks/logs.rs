@@ -31,6 +31,7 @@ impl BlockMetadata for LogBlock {
             BlockId::MUDDY_MANGROVE_ROOTS,
             BlockId::BAMBOO_BLOCK,
             BlockId::STRIPPED_BAMBOO_BLOCK,
+            BlockId::CALCITE_PILLAR,
         ]);
         ids.into_boxed_slice()
     }

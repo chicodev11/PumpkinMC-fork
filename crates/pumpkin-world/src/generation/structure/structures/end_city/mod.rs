@@ -85,7 +85,12 @@ struct EndCityTemplatePiece {
 impl EndCityTemplatePiece {
     fn new(descriptor: PieceDescriptor) -> Self {
         Self {
-            piece: StructurePiece::new(StructurePieceType::EndCity, descriptor.bounding_box, 0),
+            // The layout leaves its random group in vanilla's `genDepth`, which is saved.
+            piece: StructurePiece::new_template(
+                StructurePieceType::EndCity,
+                descriptor.bounding_box,
+                descriptor.generation_group as u32,
+            ),
             place_settings: make_settings(descriptor.overwrite, descriptor.rotation),
             descriptor,
         }
@@ -175,8 +180,10 @@ impl StructurePieceBase for EndCityTemplatePiece {
         crate::generation::structure::structures::put_template_data(
             nbt,
             self.descriptor.template_position,
-            &format!("end_city/{}", self.descriptor.template_name),
+            self.descriptor.template_name,
         );
+        // Vanilla saves `templateName` as the constructor got it, without the directory.
+        nbt.put_string("Template", self.descriptor.template_name.to_string());
         nbt.put_string(
             "Rot",
             crate::generation::structure::structures::rotation_name(self.descriptor.rotation)

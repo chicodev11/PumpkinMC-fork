@@ -12,11 +12,17 @@ use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 use pumpkin_protocol::codec::item_stack_seralizer::ItemStackSerializer;
-use pumpkin_util::math::vector3::Vector3;
+use pumpkin_util::math::boundingbox::EntityDimensions;
 use uuid::Uuid;
 
 const MAX_EGG_HATCH_EVENT_SPAWNS: usize = 16;
 const GRAVITY: f64 = 0.03;
+/// Vanilla `ThrownEgg.ZERO_SIZED_DIMENSIONS`.
+const ZERO_SIZED_DIMENSIONS: EntityDimensions = EntityDimensions {
+    width: 0.0,
+    height: 0.0,
+    eye_height: 0.0,
+};
 
 pub struct EggEntity {
     pub thrown: ThrownItemEntity,
@@ -25,8 +31,6 @@ pub struct EggEntity {
 
 impl EggEntity {
     pub fn new(entity: Entity) -> Self {
-        // Default velocity slightly upward for thrown egg
-        entity.set_velocity(Vector3::new(0.0, 0.1, 0.0));
         let thrown = ThrownItemEntity {
             entity,
             owner: ProjectileOwner::none(),
@@ -41,8 +45,6 @@ impl EggEntity {
 
     pub fn new_shot(entity: Entity, shooter: &Entity) -> Self {
         let thrown = ThrownItemEntity::new(entity, shooter, GRAVITY);
-        // Default slight upward velocity
-        thrown.entity.set_velocity(Vector3::new(0.0, 0.1, 0.0));
 
         Self {
             thrown,
@@ -118,7 +120,6 @@ impl EntityBase for EggEntity {
     fn on_hit(&self, hit: crate::entity::projectile::ProjectileHit) {
         let world = self.get_entity().world.load();
         let hit_pos = hit.hit_pos();
-        let normal = hit.normal();
 
         if let crate::entity::projectile::ProjectileHit::Entity { ref entity, .. } = hit {
             let owner = self.thrown.owner.get(&world);
@@ -131,12 +132,6 @@ impl EntityBase for EggEntity {
                 owner.as_deref(),
             );
         }
-
-        // Chicken spawn position offset slightly from hit position
-        let spawn_pos = hit_pos.add(&normal.multiply(0.5, 0.5, 0.5));
-
-        // Play egg break particles
-        world.send_entity_status(self.get_entity(), EntityStatus::Death, ActorEventID::Death);
 
         // Decide spawn count per probabilities:
         // r == 0 -> spawn 4 (1/256)
@@ -199,22 +194,29 @@ impl EntityBase for EggEntity {
         }
 
         if hatching && to_spawn > 0 {
+            let egg = self.get_entity();
             for _ in 0..to_spawn {
-                let mob = from_type(hatching_type, spawn_pos, &world, Uuid::new_v4());
-
-                let yaw = rand::random::<f32>() * 360.0;
+                let mob = from_type(hatching_type, egg.pos.load(), &world, Uuid::new_v4());
                 let new_entity = mob.get_entity();
-                new_entity.set_rotation(yaw, 0.0);
+                new_entity.set_rotation(egg.yaw.load(), 0.0);
                 if let Some(mob) = mob.get_mob() {
                     mob.spawn_as_baby();
                 }
                 if let Some(name) = &variant_name {
                     mob.set_variant_name(name);
                 }
+                // No room for it: the rest don't hatch either.
+                if !new_entity
+                    .fudge_position_after_size_change_of(mob.as_ref(), ZERO_SIZED_DIMENSIONS)
+                {
+                    break;
+                }
 
                 world.spawn_entity(mob);
             }
         }
+        // The client shows the egg breaking.
+        world.send_entity_status(self.get_entity(), EntityStatus::Death, ActorEventID::Death);
     }
 
     fn cast_any(&self) -> &dyn std::any::Any {

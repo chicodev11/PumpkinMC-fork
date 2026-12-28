@@ -101,7 +101,9 @@ impl RecipeBookIndex {
         index.displays = recipe_book_displays(dynamic);
         for (display_id, display) in index.displays.clone().into_iter().enumerate() {
             let id = match display {
-                RecipeBookDisplay::Crafting(i) => Some(RECIPES_CRAFTING_IDS[i]),
+                RecipeBookDisplay::Crafting(i) | RecipeBookDisplay::Transmute { index: i, .. } => {
+                    Some(RECIPES_CRAFTING_IDS[i])
+                }
                 RecipeBookDisplay::Cooking(i) => Some(cooking_recipe_id(&RECIPES_COOKING[i])),
                 RecipeBookDisplay::Stonecutting(i) => Some(RECIPES_STONECUTTING_IDS[i]),
                 RecipeBookDisplay::SmithingTransform(i) => Some(RECIPES_SMITHING_TRANSFORM_IDS[i]),

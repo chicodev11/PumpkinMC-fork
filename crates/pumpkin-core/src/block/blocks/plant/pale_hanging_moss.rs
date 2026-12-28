@@ -8,8 +8,9 @@ use pumpkin_world::{
     world::{BlockAccessor, BlockFlags},
 };
 
+use crate::block::blocks::vine::is_acceptable_neighbour;
 use crate::block::{
-    BlockBehaviour, BonemealArgs, CanPlaceAtArgs, GetStateForNeighborUpdateArgs, OnPlaceArgs,
+    BlockBehaviour, BonemealArgs, CanPlaceAtArgs, GetStateForNeighborUpdateArgs,
     OnScheduledTickArgs,
 };
 
@@ -17,11 +18,13 @@ use crate::block::{
 pub struct PaleHangingMossBlock;
 
 impl PaleHangingMossBlock {
+    /// Vanilla `HangingMossBlock.canStayAtPosition`: `MultifaceBlock.canAttachTo` the block above,
+    /// which also accepts a full collision face (leaves).
     #[must_use]
     pub fn can_stay_at_position(accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
         let above_pos = pos.up();
         let above_block = accessor.get_block(&above_pos);
-        accessor.is_face_sturdy(&above_pos, BlockDirection::Down)
+        is_acceptable_neighbour(accessor, &above_pos, BlockDirection::Up)
             || above_block == &Block::PALE_HANGING_MOSS
     }
 
@@ -47,12 +50,6 @@ impl PaleHangingMossBlock {
 impl BlockBehaviour for PaleHangingMossBlock {
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
         Self::can_stay_at_position(args.block_accessor, args.position)
-    }
-
-    fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
-        let mut props = PaleHangingMossLikeProperties::default(args.block);
-        props.tip = args.world.get_block(&args.position.down()) != &Block::PALE_HANGING_MOSS;
-        props.to_state_id(args.block)
     }
 
     fn get_state_for_neighbor_update(

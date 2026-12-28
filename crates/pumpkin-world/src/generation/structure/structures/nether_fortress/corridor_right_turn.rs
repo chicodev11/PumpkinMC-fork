@@ -64,6 +64,10 @@ impl StructurePieceBase for CorridorRightTurnPiece {
         &self.piece.piece
     }
 
+    fn chest_positions(&self) -> &'static [(i32, i32, i32)] {
+        &[(1, 2, 3)]
+    }
+
     fn get_structure_piece_mut(&mut self) -> &mut StructurePiece {
         &mut self.piece.piece
     }

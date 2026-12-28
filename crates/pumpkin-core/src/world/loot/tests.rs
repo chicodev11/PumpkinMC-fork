@@ -850,8 +850,6 @@ fn survives_explosion_and_decay_at_or_below_one_radius_preserves_drops() {
 
 #[tokio::test]
 async fn entity_properties_evaluates_flags_distance_and_type_specific() {
-    use std::sync::atomic::Ordering;
-
     let folder = tempfile::tempdir().unwrap();
     let world = world(&folder);
     let sheep = SheepEntity::new(Entity::new(
@@ -871,8 +869,8 @@ async fn entity_properties_evaluates_flags_distance_and_type_specific() {
         .mob_entity
         .living_entity
         .entity
-        .sneaking
-        .store(true, Ordering::Relaxed);
+        .pose
+        .store(pumpkin_data::entity::EntityPose::Crouching);
     let sneaking_json = r#"{"pools":[{"entries":[{"type":"minecraft:item","name":"minecraft:diamond","conditions":[{"condition":"minecraft:entity_properties","entity":"this","predicate":{"flags":{"is_sneaking":true}}}]}]}]}"#;
     let table_sneaking = parse_loot_table(sneaking_json).unwrap();
     let params_sheep = LootContextParameters {
@@ -888,8 +886,8 @@ async fn entity_properties_evaluates_flags_distance_and_type_specific() {
         .mob_entity
         .living_entity
         .entity
-        .sneaking
-        .store(false, Ordering::Relaxed);
+        .pose
+        .store(pumpkin_data::entity::EntityPose::Standing);
     assert!(generate_dynamic_loot_with_context(&table_sneaking, 0, &params_sheep).is_empty());
 
     // Test distance: horizontal

@@ -222,10 +222,9 @@ impl PortalType {
                         .worldborder
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner);
-                    worldborder.clamp_block(
-                        (pos.x * teleportation_scale).floor() as i32,
-                        (pos.z * teleportation_scale).floor() as i32,
-                    )
+                    let (x, z) = worldborder
+                        .clamp_to_bound(pos.x * teleportation_scale, pos.z * teleportation_scale);
+                    (x.floor() as i32, z.floor() as i32)
                 };
 
                 let approximate_exit_pos =
@@ -236,11 +235,15 @@ impl PortalType {
                     NetherPortal::search_for_portal(&dest_world, approximate_exit_pos).await;
 
                 if exit_portal.is_none() {
-                    let center_chunk =
-                        Vector2::new(approximate_exit_pos.0.x >> 4, approximate_exit_pos.0.z >> 4);
-                    for dx in -1..=1 {
-                        for dz in -1..=1 {
-                            let chunk_pos = Vector2::new(center_chunk.x + dx, center_chunk.y + dz);
+                    // Vanilla `getExitPortal`: a spectator never creates a portal.
+                    if caller.is_spectator() {
+                        return None;
+                    }
+                    // The search radius of 16 and the two blocks a frame reaches past it.
+                    let chunks_around = |center: i32| (center - 18) >> 4..=(center + 18) >> 4;
+                    for chunk_x in chunks_around(approximate_exit_pos.0.x) {
+                        for chunk_z in chunks_around(approximate_exit_pos.0.z) {
+                            let chunk_pos = Vector2::new(chunk_x, chunk_z);
                             dest_world.level.get_or_fetch_chunk(chunk_pos, |_| ()).await;
                         }
                     }
@@ -260,35 +263,33 @@ impl PortalType {
                     }
                 }
 
-                let (final_pos, yaw) = exit_portal.map_or_else(
-                    || (approximate_exit_pos.0.to_f64(), None),
-                    |exit_portal| {
-                        let relative_offset = source_portal.map_or_else(
-                            || Vector3::new(0.5, 0.0, 0.0),
-                            |source| {
-                                let source_result = PortalSearchResult {
-                                    lower_corner: source.lower_corner,
-                                    axis: source.axis,
-                                    width: source.width,
-                                    height: source.height,
-                                };
-                                source_result.entity_pos_in_portal(pos, &dimensions)
-                            },
-                        );
-                        let target_pos =
-                            exit_portal.calculate_exit_position(relative_offset, &dimensions);
-                        let collision_free_pos =
-                            exit_portal.find_open_position(&dest_world, target_pos, &dimensions);
-                        let yaw = exit_portal
-                            .calculate_teleport_yaw(current_yaw, source_portal.map(|p| p.axis));
-                        (collision_free_pos, Some(yaw))
+                // Vanilla: no exit portal and no room to create one means no teleport.
+                let exit_portal = exit_portal?;
+                let relative_offset = source_portal.map_or_else(
+                    || Vector3::new(0.5, 0.0, 0.0),
+                    |source| {
+                        let source_result = PortalSearchResult {
+                            lower_corner: source.lower_corner,
+                            axis: source.axis,
+                            width: source.width,
+                            height: source.height,
+                        };
+                        source_result.entity_pos_in_portal(pos, &dimensions)
                     },
                 );
+                let target_pos = exit_portal.calculate_exit_position(relative_offset, &dimensions);
+                let position = PortalSearchResult::find_collision_free_position(
+                    &dest_world,
+                    target_pos,
+                    caller,
+                    &dimensions,
+                );
+                let yaw = exit_portal.calculate_teleport_yaw(current_yaw, Some(source_portal_axis));
 
                 Some(TeleportTransition {
                     new_world: dest_world,
-                    position: final_pos,
-                    yaw,
+                    position,
+                    yaw: Some(yaw),
                     pitch: None,
                 })
             }

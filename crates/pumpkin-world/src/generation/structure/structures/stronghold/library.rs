@@ -76,6 +76,10 @@ impl StructurePieceBase for LibraryPiece {
         &self.piece.piece
     }
 
+    fn chest_positions(&self) -> &'static [(i32, i32, i32)] {
+        &[(3, 3, 5), (12, 8, 1)]
+    }
+
     fn get_structure_piece_mut(&mut self) -> &mut StructurePiece {
         &mut self.piece.piece
     }

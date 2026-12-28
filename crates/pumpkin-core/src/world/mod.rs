@@ -7108,6 +7108,12 @@ impl World {
         if let Some(mob) = entity.get_mob() {
             mob.get_mob_entity().finish_removal(mob);
         }
+        if entity.get_player().is_none() {
+            self.scoreboard
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .entity_removed(self, &base_entity.entity_uuid.to_string());
+        }
         if let Some(registered) = &registered {
             self.fire_entity_remove_from_world(registered);
         }
@@ -7514,8 +7520,7 @@ impl World {
                     replaced_block_state_id,
                     neighbour_update_flags,
                 );
-                self.block_registry
-                    .update_neighbors(self, position, neighbour_update_flags);
+                self.update_neighbour_shapes(position, block_state_id, neighbour_update_flags);
                 self.block_registry.prepare(
                     self,
                     position,
@@ -8947,7 +8952,27 @@ impl World {
         direction: BlockDirection,
         flags: BlockFlags,
     ) {
-        neighbor_updater::update_shape(self, block_pos, direction, flags);
+        let neighbor_state_id = self.get_block_state_id(&block_pos.offset(direction.to_offset()));
+        neighbor_updater::update_shape(self, block_pos, direction, neighbor_state_id, flags);
+    }
+
+    /// Vanilla `BlockStateBase.updateNeighbourShapes`: all six neighbours are told about
+    /// `state_id`, even if one of them changes the block at `position` meanwhile.
+    pub(crate) fn update_neighbour_shapes(
+        self: &Arc<Self>,
+        position: &BlockPos,
+        state_id: BlockStateId,
+        flags: BlockFlags,
+    ) {
+        for direction in BlockDirection::abstract_block_update_order() {
+            neighbor_updater::update_shape(
+                self,
+                &position.offset(direction.to_offset()),
+                direction.opposite(),
+                state_id,
+                flags,
+            );
+        }
     }
 
     fn execute_shape_update(

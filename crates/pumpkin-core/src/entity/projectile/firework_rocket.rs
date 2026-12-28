@@ -46,8 +46,12 @@ impl FireworkRocketEntity {
         10 * flight_count + random.next_bounded_i32(6) as u32 + random.next_bounded_i32(7) as u32
     }
 
+    /// Not launched by anything: it doesn't move, and its time is already up.
     pub fn new(entity: Entity) -> Self {
-        Self::new_with_stack(entity, ItemStack::new(1, &Item::FIREWORK_ROCKET))
+        let rocket = Self::new_with_stack(entity, ItemStack::new(1, &Item::FIREWORK_ROCKET));
+        rocket.get_entity().set_velocity(Vector3::default());
+        rocket.life_time.store(0, Ordering::Relaxed);
+        rocket
     }
 
     pub fn new_with_stack(entity: Entity, stack: ItemStack) -> Self {
@@ -415,9 +419,16 @@ impl EntityBase for FireworkRocketEntity {
         if let ProjectileHit::Block { pos, .. } = &hit {
             let (block, state) = world.get_block_and_state(pos);
             if let Some(server) = world.server.upgrade() {
-                world
-                    .block_registry
-                    .on_entity_collision(block, &world, self, pos, state, &server);
+                world.block_registry.on_entity_collision(
+                    block,
+                    &world,
+                    self,
+                    pos,
+                    state,
+                    &server,
+                    // Vanilla `InsideBlockEffectApplier.NOOP`
+                    &crate::entity::inside_effects::InsideBlockEffects::default(),
+                );
             }
             // A plain rocket just stays until its time is up.
             if self.explosion_count() == 0 {

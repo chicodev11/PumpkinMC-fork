@@ -4,7 +4,7 @@ use crate::block::{
     OnPlaceArgs, OnScheduledTickArgs, RandomTickArgs,
 };
 use crate::world::World;
-use pumpkin_data::block_properties::{KelpProperties, WaterLikeProperties};
+use pumpkin_data::block_properties::KelpProperties;
 use pumpkin_data::fluid::Fluid;
 use pumpkin_data::tag::Taggable;
 use pumpkin_data::{Block, BlockDirection, BlockId, BlockStateId, tag};
@@ -43,6 +43,15 @@ impl KelpBlock {
 
 impl BlockBehaviour for KelpBlock {
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
+        // Vanilla `KelpBlock.getStateForPlacement`: a placed kelp needs full water at its position;
+        // `canSurvive` does not look at the water.
+        if args.player.is_some() {
+            let replaced = args.block_accessor.get_block_state(args.position);
+            let (fluid, fluid_state) = Fluid::fluid_state_of(replaced.id);
+            if !fluid.matches_type(&Fluid::WATER) || fluid_state.level != 8 {
+                return false;
+            }
+        }
         <Self as PlantBlockBase>::can_place_at(self, args.block_accessor, args.position)
     }
 
@@ -170,24 +179,13 @@ impl BlockBehaviour for KelpBlock {
 
 impl PlantBlockBase for KelpBlock {
     fn can_plant_on_top(&self, block_accessor: &dyn BlockAccessor, pos: &BlockPos) -> bool {
-        let support_pos = pos;
-        let (replacing_block, replacing_block_state) =
-            block_accessor.get_block_and_state(&pos.up());
-        let support_block = block_accessor.get_block(support_pos);
-        if replacing_block == &Block::WATER {
-            let water_props = WaterLikeProperties::from_state_id(replacing_block_state.id);
-            if water_props.level != 0 && water_props.level != 8 {
-                return false;
-            }
-        } else if replacing_block != &Block::KELP_PLANT && replacing_block != &Block::KELP {
-            return false;
-        }
+        let support_block = block_accessor.get_block(pos);
         if support_block.has_tag(&tag::Block::MINECRAFT_CANNOT_SUPPORT_KELP) {
             return false;
         }
         if support_block == &Block::KELP || support_block == &Block::KELP_PLANT {
             return true;
         }
-        block_accessor.is_face_sturdy(support_pos, BlockDirection::Up)
+        block_accessor.is_face_sturdy(pos, BlockDirection::Up)
     }
 }

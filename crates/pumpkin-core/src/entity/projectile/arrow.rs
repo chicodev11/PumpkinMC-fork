@@ -72,7 +72,7 @@ pub struct ArrowEntity {
 
 impl ArrowEntity {
     const ARROW_BASE_DAMAGE: f64 = 2.0;
-    const WATER_INERTIA: f64 = 0.6;
+    const WATER_INERTIA: f64 = 0.6f32 as f64;
     const GLOWING_DURATION: i32 = 200;
     /// How long a tipped arrow keeps its potion in the ground.
     const EXPOSED_POTION_DECAY_TIME: u32 = 600;

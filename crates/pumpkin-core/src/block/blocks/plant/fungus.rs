@@ -1,8 +1,16 @@
-use crate::block::GetStateForNeighborUpdateArgs;
-use crate::block::{BlockBehaviour, BlockMetadata, CanPlaceAtArgs};
+use crate::block::{
+    BlockBehaviour, BlockMetadata, BonemealArgs, CanPlaceAtArgs, GetStateForNeighborUpdateArgs,
+};
+use crate::world::generation_cache::WorldGenerationCache;
 use pumpkin_data::BlockStateId;
+use pumpkin_data::configured_feature::ConfiguredFeature as FeatureKey;
+use pumpkin_data::placed_feature::PlacedFeature;
 use pumpkin_data::tag::Taggable;
 use pumpkin_data::{Block, BlockId, tag};
+use pumpkin_util::random::{RandomGenerator, xoroshiro128::Xoroshiro};
+use pumpkin_world::generation::feature::configured_features::CONFIGURED_FEATURES;
+use pumpkin_world::generation::height_limit::HeightLimitView;
+use rand::RngExt;
 
 pub struct FungusBlock;
 
@@ -36,5 +44,54 @@ impl BlockBehaviour for FungusBlock {
             return Block::AIR.default_state.id;
         }
         args.state_id
+    }
+
+    /// Vanilla `NetherFungusBlock.isValidBonemealTarget`: only on the fungus's own nylium.
+    fn is_valid_bonemeal_target(&self, args: BonemealArgs<'_>) -> bool {
+        let required = if args.block == &Block::WARPED_FUNGUS {
+            &Block::WARPED_NYLIUM
+        } else {
+            &Block::CRIMSON_NYLIUM
+        };
+        args.world.get_block(&args.position.down()) == required
+            && args.world.is_in_height_limit(args.position.up().0.y)
+    }
+
+    fn is_bonemeal_success(&self, _args: BonemealArgs<'_>) -> bool {
+        rand::rng().random::<f32>() < 0.4
+    }
+
+    /// Vanilla `NetherFungusBlock.performBonemeal`: places the planted huge fungus feature.
+    fn perform_bonemeal(&self, args: BonemealArgs<'_>) {
+        // Only biome filters read the placed feature name, so the wild fungi stand in for it.
+        let (key, placed) = if args.block == &Block::WARPED_FUNGUS {
+            (FeatureKey::WarpedFungusPlanted, PlacedFeature::WarpedFungi)
+        } else {
+            (
+                FeatureKey::CrimsonFungusPlanted,
+                PlacedFeature::CrimsonFungi,
+            )
+        };
+        let Some(feature) = CONFIGURED_FEATURES.get(&key) else {
+            return;
+        };
+        let portal = args.world.level.world_portal.load_full();
+        let Some(portal) = portal.as_ref() else {
+            return;
+        };
+        let origin = *args.position;
+        let mut cache = WorldGenerationCache::new(args.world.clone(), &origin);
+        let mut random = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(rand::random()));
+        let (min_y, height) = (cache.bottom_y(), cache.height());
+        feature.generate(
+            &mut cache,
+            &**portal,
+            min_y,
+            height,
+            placed,
+            &mut random,
+            origin,
+        );
+        cache.apply();
     }
 }

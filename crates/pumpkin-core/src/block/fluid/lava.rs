@@ -5,7 +5,7 @@ use crate::{
         blocks::fire::{fire::FireBlock, soul_fire::SoulFireBlock},
         fluid::FluidBehaviour,
     },
-    entity::EntityBase,
+    entity::{EntityBase, inside_effects::InsideBlockEffects},
     world::World,
 };
 use pumpkin_data::{
@@ -152,24 +152,13 @@ impl FluidBehaviour for FlowingLava {
         }
     }
 
-    fn on_entity_collision(&self, entity: &dyn EntityBase) {
-        let base_entity = entity.get_entity();
-        // Vanilla `InsideBlockEffectType.CLEAR_FREEZE`, also for fire-immune entities
-        if base_entity.get_frozen_ticks() != 0 {
-            base_entity.set_frozen_ticks(0);
-        }
-        if !base_entity.is_fire_immune() {
-            if let Some(seconds) =
-                crate::entity::combust_by_block(base_entity, 15.0, base_entity.block_pos.load())
-            {
-                entity.set_on_fire_for_cause(
-                    seconds,
-                    crate::plugin::api::events::entity::entity_combust::CombustCause::Lava,
-                );
-            }
-
-            crate::entity::lava_hurt(entity);
-        }
+    fn on_entity_collision(
+        &self,
+        _entity: &dyn EntityBase,
+        position: &BlockPos,
+        effects: &InsideBlockEffects,
+    ) {
+        effects.lava(*position);
     }
 
     fn random_tick(&self, _fluid: &'static Fluid, world: &Arc<World>, block_pos: &BlockPos) {

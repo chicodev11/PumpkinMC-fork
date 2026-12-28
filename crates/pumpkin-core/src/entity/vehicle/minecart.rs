@@ -889,7 +889,7 @@ impl EntityBase for MinecartEntity {
         }
 
         // `updateFluidInteraction`, then the minecart's own lava handling.
-        entity.update_fluid_state(caller);
+        entity.update_fluid_interaction(caller);
         if entity.touching_lava.load(Ordering::SeqCst) && !entity.is_fire_immune() {
             if let Some(seconds) =
                 crate::entity::combust_by_block(entity, 15.0, entity.block_pos.load())

@@ -14,7 +14,7 @@ const PERMISSION: &str = "minecraft:command.banlist";
 struct BanListEntry {
     name: String,
     source: String,
-    reason: String,
+    reason: TextComponent,
 }
 
 struct BanListCommandExecutor {
@@ -34,7 +34,7 @@ impl CommandExecutor for BanListCommandExecutor {
                 entries.push(BanListEntry {
                     name: entry.name.clone(),
                     source: entry.source.clone(),
-                    reason: entry.reason.clone(),
+                    reason: entry.reason_message(),
                 });
             }
         }
@@ -45,7 +45,7 @@ impl CommandExecutor for BanListCommandExecutor {
                 entries.push(BanListEntry {
                     name: entry.ip.to_string(),
                     source: entry.source.clone(),
-                    reason: entry.reason.clone(),
+                    reason: entry.reason_message(),
                 });
             }
         }
@@ -86,7 +86,7 @@ impl CommandExecutor for BanListCommandExecutor {
                         [
                             TextComponent::text(entry.name),
                             TextComponent::text(entry.source),
-                            TextComponent::text(entry.reason),
+                            entry.reason,
                         ],
                     ),
                     false,

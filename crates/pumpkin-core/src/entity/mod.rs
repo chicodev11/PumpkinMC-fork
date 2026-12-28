@@ -1,4 +1,5 @@
 use crate::block::blocks::bubble_column;
+use crate::entity::inside_effects::InsideBlockEffects;
 use crate::plugin::api::events::entity::entity_combust::CombustCause;
 use crate::{
     entity::{
@@ -92,6 +93,7 @@ pub mod effect;
 pub mod experience_orb;
 pub mod falling;
 pub mod hunger;
+pub mod inside_effects;
 pub mod interaction;
 pub mod item;
 pub mod item_steerable;
@@ -3513,6 +3515,7 @@ impl Entity {
         to: Vector3<f64>,
         visited: &mut std::collections::HashSet<BlockPos>,
         max_iterations: i32,
+        effects: &InsideBlockEffects,
     ) -> i32 {
         let delta = to - from;
         // The box at `to` (vanilla `makeBoundingBox(to)`), and where it started from.
@@ -3525,7 +3528,7 @@ impl Entity {
             to,
             &deflated,
             |pos, step| {
-                if !self.is_alive() {
+                if !inside_effects::is_alive(caller) {
                     return false;
                 }
                 if step >= max_iterations {
@@ -3555,8 +3558,21 @@ impl Entity {
                         delta,
                         std::iter::once(collision_shape.at_pos(pos)),
                     );
-                self.visit_water_while_moving(world, &pos, &start_box, delta);
-                if !collides || !visited.insert(pos) {
+                let fluid = Self::fluid_passed_while_moving(world, &pos, &start_box, delta);
+                if !(collides || fluid.is_some()) || !visited.insert(pos) {
+                    return true;
+                }
+                effects.advance_step(step);
+                if let Some(fluid) = fluid {
+                    if fluid.has_tag(&tag::Fluid::MINECRAFT_WATER) {
+                        self.touched_water_while_moving
+                            .store(true, Ordering::Relaxed);
+                    }
+                    world
+                        .block_registry
+                        .on_entity_collision_fluid(fluid, caller, &pos, effects);
+                }
+                if !collides {
                     return true;
                 }
                 // Paper `EntityInsideBlockEvent`
@@ -3577,12 +3593,9 @@ impl Entity {
                         return true;
                     }
                 }
-                if block == &Block::POWDER_SNOW {
-                    self.is_in_powder_snow.store(true, Relaxed);
-                }
                 world
                     .block_registry
-                    .on_entity_collision(block, world, caller, &pos, state, server);
+                    .on_entity_collision(block, world, caller, &pos, state, server, effects);
                 // Vanilla `Entity.onInsideBlock` (`ServerPlayer`: `ENTER_BLOCK`).
                 if (block.has_tag(&tag::Block::MINECRAFT_FALL_DAMAGE_RESETTING)
                     && center_passes_through(&collision_shape.at_pos(pos), from, to))
@@ -3592,6 +3605,17 @@ impl Entity {
                     reset_fall_distance(caller);
                 }
                 if let Some(player) = caller.get_player() {
+                    player.trigger_advancement(
+                        crate::entity::player::advancement::trigger::AdvancementTrigger::EnterBlock {
+                            state,
+                        },
+                    );
+                } else if block == &Block::END_GATEWAY
+                    && self.entity_type == &EntityType::ENDER_PEARL
+                    && let Some(owner) = caller.get_owner_entity()
+                    && let Some(player) = owner.get_player()
+                {
+                    // Vanilla `ThrownEnderpearl.onInsideBlock`: the thrower entered it too.
                     player.trigger_advancement(
                         crate::entity::player::advancement::trigger::AdvancementTrigger::EnterBlock {
                             state,
@@ -3615,6 +3639,7 @@ impl Entity {
     ) {
         let previous_fire_ticks = self.fire_ticks.load(Ordering::Relaxed);
         let was_on_fire = previous_fire_ticks > 0;
+        let was_freezing = self.get_frozen_ticks() > 0;
         // Vanilla `applyEffectsFromBlocks` starts with `stepOn` (living entities do this in
         // their own tick, with the player's client supporting block).
         if caller.get_living_entity().is_none() && self.on_ground.load(Ordering::Relaxed) {
@@ -3627,6 +3652,7 @@ impl Entity {
             return;
         };
         let mut visited = std::collections::HashSet::new();
+        let effects = InsideBlockEffects::default();
         for movement in movements {
             let mut max_iterations = 16;
             let delta = movement.to - movement.from;
@@ -3657,6 +3683,7 @@ impl Entity {
                                 to,
                                 &mut visited,
                                 max_iterations,
+                                &effects,
                             );
                             pos = to;
                         }
@@ -3671,6 +3698,7 @@ impl Entity {
                         movement.to,
                         &mut visited,
                         16,
+                        &effects,
                     );
                 }
             }
@@ -3683,9 +3711,11 @@ impl Entity {
                     movement.to,
                     &mut visited,
                     1,
+                    &effects,
                 );
             }
         }
+        effects.apply_to(caller, world);
         if self.is_removed() {
             return;
         }
@@ -3709,7 +3739,7 @@ impl Entity {
             self.extinguish();
         }
         let fire_ticks = self.fire_ticks.load(Ordering::Relaxed);
-        if was_on_fire && fire_ticks <= 0 {
+        if (was_on_fire && fire_ticks <= 0) || (was_freezing && self.get_frozen_ticks() <= 0) {
             self.play_on_fire_extinguished_sound(caller);
         }
         self.reset_fire_wait(fire_ticks, previous_fire_ticks);
@@ -3767,19 +3797,6 @@ impl Entity {
     }
 
     // updateWaterState() in yarn
-
-    pub(crate) fn update_fluid_state(&self, caller: &dyn EntityBase) {
-        let world = self.world.load();
-        let was_on_fire = self.fire_ticks.load(Ordering::Relaxed) > 0;
-        for fluid in self.update_fluid_interaction(caller) {
-            world
-                .block_registry
-                .on_entity_collision_fluid(fluid, caller);
-        }
-        if was_on_fire && self.fire_ticks.load(Ordering::Relaxed) <= 0 {
-            self.play_on_fire_extinguished_sound(caller);
-        }
-    }
 
     /// Vanilla `Entity.updateFluidInteraction`: fluid flags and current push only, without the
     /// fluid's `entityInside` effects. Returns the fluids the entity is in.
@@ -4278,37 +4295,36 @@ impl Entity {
                 {
                     reset_fall_distance(player);
                 }
-                self.visit_water_while_moving(&world, &pos, &start_box, to - from);
+                if Self::fluid_passed_while_moving(&world, &pos, &start_box, to - from)
+                    .is_some_and(|fluid| fluid.has_tag(&tag::Fluid::MINECRAFT_WATER))
+                {
+                    self.touched_water_while_moving
+                        .store(true, Ordering::Relaxed);
+                }
                 true
             },
         );
     }
 
-    /// Vanilla `EntityFluidInteraction.visitedFluidDuringMovement`, which only matters for water.
-    fn visit_water_while_moving(
-        &self,
+    /// Vanilla `collidedWithFluid`: the fluid at `pos` the box met while moving by `delta`.
+    fn fluid_passed_while_moving(
         world: &World,
         pos: &BlockPos,
         start_box: &BoundingBox,
         delta: Vector3<f64>,
-    ) {
-        if self.touched_water_while_moving.load(Ordering::Relaxed) {
-            return;
-        }
+    ) -> Option<&'static Fluid> {
         let (fluid, state) = world.get_fluid_and_fluid_state(pos);
-        if !fluid.has_tag(&tag::Fluid::MINECRAFT_WATER) {
-            return;
+        if fluid.id == Fluid::EMPTY.id {
+            return None;
         }
         let mut surface = BoundingBox::full_block().at_pos(*pos);
         surface.max.y = f64::from(pos.0.y) + f64::from(world.get_fluid_height(pos, fluid, &state));
-        if pumpkin_util::math::block_traversal::collided_along_vector(
+        pumpkin_util::math::block_traversal::collided_along_vector(
             start_box,
             delta,
             std::iter::once(surface),
-        ) {
-            self.touched_water_while_moving
-                .store(true, Ordering::Relaxed);
-        }
+        )
+        .then_some(fluid)
     }
 
     /// Vanilla `playEntityOnFireExtinguishedSound`, at most once a second.
@@ -5172,8 +5188,7 @@ impl Entity {
     }
 
     /// Ticks the frozen state of the entity.
-    /// In powder snow and freezeable: `frozen_ticks` increases by 1 (up to `MAX_FROZEN_TICKS`)
-    /// Otherwise: `frozen_ticks` decreases by 2 (down to 0)
+    /// Out of powder snow or not freezeable: `frozen_ticks` decreases by 2 (down to 0)
     /// When fully frozen, deals 1 damage every 40 ticks
     pub fn tick_frozen(&self, caller: &dyn EntityBase) {
         let can_freeze = self.can_freeze(caller);
@@ -5187,10 +5202,8 @@ impl Entity {
 
         let new_frozen_ticks = if self.freeze_locked.load(Ordering::Relaxed) {
             old_frozen_ticks
-        } else if in_powder_snow && can_freeze {
-            // Increase frozen ticks when in powder snow
-            (old_frozen_ticks + 1).min(Self::MAX_FROZEN_TICKS)
-        } else if can_freeze && has_freezing_effect {
+        } else if can_freeze && (in_powder_snow || has_freezing_effect) {
+            // The powder snow and the effect add the ticks themselves
             old_frozen_ticks
         } else {
             // Vanilla: thaw whenever not in powder snow OR when freezing is prevented
@@ -6094,55 +6107,6 @@ impl Entity {
     pub fn tick_invulnerable_time(&self) {
         if self.invulnerable_time.load(Relaxed) > 0 {
             self.invulnerable_time.fetch_sub(1, Relaxed);
-        }
-    }
-
-    pub fn check_block_collision(entity: &dyn EntityBase, server: &Server) {
-        let aabb = entity.get_entity().bounding_box.load();
-        let blockpos = BlockPos::new(
-            (aabb.min.x + 0.001).floor() as i32,
-            (aabb.min.y + 0.001).floor() as i32,
-            (aabb.min.z + 0.001).floor() as i32,
-        );
-        let blockpos1 = BlockPos::new(
-            (aabb.max.x - 0.001).floor() as i32,
-            (aabb.max.y - 0.001).floor() as i32,
-            (aabb.max.z - 0.001).floor() as i32,
-        );
-        let world = entity.get_entity().world.load();
-
-        for x in blockpos.0.x..=blockpos1.0.x {
-            for y in blockpos.0.y..=blockpos1.0.y {
-                for z in blockpos.0.z..=blockpos1.0.z {
-                    let pos = BlockPos::new(x, y, z);
-                    let (block, state) = world.get_block_and_state(&pos);
-                    let block_outlines = state.get_block_outline_and_water_shapes_at(&pos);
-
-                    if state.outline_shapes.is_empty() {
-                        world
-                            .block_registry
-                            .on_entity_collision(block, &world, entity, &pos, state, server);
-                        let fluid = world.get_fluid(&pos);
-                        world
-                            .block_registry
-                            .on_entity_collision_fluid(fluid, entity);
-                        continue;
-                    }
-                    for outline in block_outlines {
-                        let outline_aabb = outline.at_pos(pos);
-                        if outline_aabb.intersects(&aabb) {
-                            world
-                                .block_registry
-                                .on_entity_collision(block, &world, entity, &pos, state, server);
-                            let fluid = world.get_fluid(&pos);
-                            world
-                                .block_registry
-                                .on_entity_collision_fluid(fluid, entity);
-                            break;
-                        }
-                    }
-                }
-            }
         }
     }
 
@@ -8320,7 +8284,7 @@ impl Entity {
         self.is_in_powder_snow.store(false, Ordering::Relaxed);
 
         self.tick_portal(caller);
-        self.update_fluid_state(caller);
+        self.update_fluid_interaction(caller);
         self.check_out_of_world(caller);
         let fire_ticks = self.fire_ticks.load(Ordering::Relaxed);
 

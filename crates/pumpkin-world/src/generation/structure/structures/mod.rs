@@ -125,6 +125,12 @@ pub trait StructurePieceBase: Send + Sync {
     /// Vanilla `addAdditionalSaveData`: the piece's own fields, written after the common ones.
     fn save_additional(&self, _nbt: &mut NbtCompound) {}
 
+    /// The local positions of the chests the piece creates with vanilla's `createChest` that can
+    /// touch the chunk's border: their `reorient` reads the neighbouring chunk there.
+    fn chest_positions(&self) -> &'static [(i32, i32, i32)] {
+        &[]
+    }
+
     /// False for pieces that only exist in Pumpkin, which a saved structure leaves out.
     fn is_saved(&self) -> bool {
         true
@@ -220,6 +226,10 @@ pub struct StructurePiece {
     pub mirror: Mirror,
     pub rotation: Rotation,
     pub chain_length: u32,
+    /// The `referencePos` vanilla's `StructureStart.placeInChunk` gives `postProcess`.
+    pub reference_pos: Vector3<i32>,
+    /// The blocks beside the piece's chests that lie outside the chunk being placed.
+    pub outside_blocks: Vec<(Vector3<i32>, pumpkin_data::BlockStateId)>,
 }
 
 impl StructurePiece {
@@ -236,7 +246,21 @@ impl StructurePiece {
             mirror: Mirror::None,
             rotation: Rotation::None,
             chain_length,
+            reference_pos: bounding_box.min,
+            outside_blocks: Vec::new(),
         }
+    }
+
+    /// Vanilla `TemplateStructurePiece`'s constructor, which faces every template piece north.
+    #[must_use]
+    pub const fn new_template(
+        r#type: StructurePieceType,
+        bounding_box: BlockBox,
+        chain_length: u32,
+    ) -> Self {
+        let mut piece = Self::new(r#type, bounding_box, chain_length);
+        piece.set_facing(Some(BlockDirection::North));
+        piece
     }
 
     pub const fn set_facing(&mut self, facing: Option<BlockDirection>) {
@@ -734,7 +758,10 @@ impl StructurePiece {
 
         let state = block_state.unwrap_or_else(|| {
             Self::reorient(&world_pos, Block::CHEST.default_state, |p| {
-                chunk.get_block_state(p)
+                self.outside_blocks
+                    .iter()
+                    .find(|(pos, _)| pos == p)
+                    .map_or_else(|| chunk.get_block_state(p), |(_, state)| *state)
             })
         });
 
@@ -821,6 +848,30 @@ impl StructurePieceBase for StructurePiece {
     }
 }
 
+/// The blocks beside the piece's chests in this chunk that lie in a neighbouring chunk, which
+/// vanilla's `StructurePiece.reorient` reads from the region.
+fn blocks_outside_chunk<T: GenerationCache>(
+    piece: &dyn StructurePieceBase,
+    cache: &T,
+    chunk_box: &BlockBox,
+) -> Vec<(Vector3<i32>, pumpkin_data::BlockStateId)> {
+    let base = piece.get_structure_piece();
+    let mut blocks = Vec::new();
+    for &(x, y, z) in piece.chest_positions() {
+        let pos = base.offset_pos(x, y, z);
+        if !chunk_box.contains_pos(&pos) {
+            continue;
+        }
+        for (dx, dz) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
+            let neighbor = Vector3::new(pos.x + dx, pos.y, pos.z + dz);
+            if !chunk_box.contains_pos(&neighbor) {
+                blocks.push((neighbor, GenerationCache::get_block_state(cache, &neighbor)));
+            }
+        }
+    }
+    blocks
+}
+
 /// Holds all the pieces that make up a generated structure instance.
 #[derive(Default)]
 pub struct StructurePiecesCollector {
@@ -875,8 +926,21 @@ impl StructurePiecesCollector {
             chunk_z + 15,
         );
 
+        // Vanilla `StructureStart.placeInChunk`: the bottom middle of the first piece.
+        let reference_pos = self.pieces.first().map(|piece| {
+            let bounding_box = piece.bounding_box();
+            let center = bounding_box.get_center();
+            Vector3::new(center.x, bounding_box.min.y, center.z)
+        });
+
         for piece in &mut self.pieces {
             if piece.bounding_box().intersects(&chunk_box) {
+                let outside_blocks = blocks_outside_chunk(&**piece, cache, &chunk_box);
+                let base = piece.get_structure_piece_mut();
+                base.outside_blocks = outside_blocks;
+                if let Some(reference_pos) = reference_pos {
+                    base.reference_pos = reference_pos;
+                }
                 piece.place_in_region(cache, block_registry, random, seed, &chunk_box);
                 if let Some(pool_piece) = piece
                     .as_any()

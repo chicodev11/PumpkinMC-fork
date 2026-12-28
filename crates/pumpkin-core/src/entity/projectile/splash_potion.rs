@@ -10,7 +10,6 @@ use pumpkin_data::data_component_impl::{PotionContentsImpl, PotionDurationScaleI
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_util::math::boundingbox::BoundingBox;
 use pumpkin_util::math::position::BlockPos;
-use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::world::BlockFlags;
 
 const GRAVITY: f64 = 0.05;
@@ -59,7 +58,6 @@ pub struct SplashPotionEntity {
 
 impl SplashPotionEntity {
     pub fn new(entity: Entity) -> Self {
-        entity.set_velocity(Vector3::new(0.0, 0.1, 0.0));
         let thrown = ThrownItemEntity {
             entity,
             owner: ProjectileOwner::none(),
@@ -74,7 +72,6 @@ impl SplashPotionEntity {
 
     pub fn new_shot(entity: Entity, shooter: &Entity) -> Self {
         let thrown = ThrownItemEntity::new(entity, shooter, GRAVITY);
-        thrown.entity.set_velocity(Vector3::new(0.0, 0.1, 0.0));
         Self {
             thrown,
             item_stack: RwLock::new(ItemStack::new(1, &pumpkin_data::item::Item::SPLASH_POTION)),
@@ -175,6 +172,10 @@ pub(crate) fn affect_entities_around(
     if extinguishes {
         for other in around {
             if other.get_entity().is_on_fire() && other.get_entity().is_alive() {
+                // Vanilla `extinguishFire`
+                other
+                    .get_entity()
+                    .play_on_fire_extinguished_sound(other.as_ref());
                 other.get_entity().extinguish();
             }
         }
@@ -504,6 +505,7 @@ mod tests {
     use super::*;
     use crate::entity::{ai::test_support::world, passive::axolotl::AxolotlEntity};
     use crate::item::items::glass_bottle::water_bottle;
+    use pumpkin_util::math::vector3::Vector3;
 
     type TestResult = Result<(), Box<dyn std::error::Error>>;
 

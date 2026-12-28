@@ -8,7 +8,7 @@ use pumpkin_nbt::compound::NbtCompound;
 
 use crate::entity::mob::Mob;
 use crate::entity::r#type::from_type;
-use crate::entity::{Entity, EntityBase};
+use crate::entity::{Entity, EntityBase, start_riding};
 
 #[derive(Clone, Copy)]
 pub struct ConversionParams {
@@ -66,8 +66,33 @@ pub fn convert_to_if(
     if let Some(holder) = leash_holder {
         converted.get_entity().attach_leash(&holder);
     }
+    take_over_riding(from_entity, &converted);
     from_entity.remove();
     Some(converted)
+}
+
+/// The converted mob gets the first rider and takes the place in the vehicle.
+fn take_over_riding(from: &Entity, converted: &Arc<dyn EntityBase>) {
+    let riders = |entity: &Entity| {
+        entity
+            .passengers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    };
+    if let Some(rider) = riders(from).first() {
+        rider.get_entity().stop_riding();
+        rider.get_entity().riding_cooldown.store(0, Relaxed);
+        for passenger in riders(converted.get_entity()) {
+            passenger.get_entity().stop_riding();
+            passenger.get_entity().remove();
+        }
+        start_riding(rider, converted, true);
+    }
+    if let Some(vehicle) = from.get_vehicle() {
+        from.stop_riding();
+        start_riding(converted, &vehicle, true);
+    }
 }
 
 /// Spawns one split-off child of a dying mob, run while the parent is removed.
@@ -133,9 +158,6 @@ fn convert_single(from: &dyn Mob, to: &dyn Mob, params: ConversionParams) {
     to_entity
         .fall_flying
         .store(from_entity.fall_flying.load(Relaxed), Relaxed);
-    to_living
-        .last_hurt_by_player
-        .store(from_living.last_hurt_by_player.load());
     to_living.last_hurt_by_player_memory_time.store(
         from_living.last_hurt_by_player_memory_time.load(Relaxed),
         Relaxed,
@@ -237,6 +259,18 @@ fn convert_common(from: &dyn Mob, to: &dyn Mob, params: ConversionParams) {
         .custom_data
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = custom_data;
+
+    // Its own membership goes when it is removed.
+    if let Some(team) = from.get_team_name() {
+        to_entity.join_team(&team);
+    }
+    if from
+        .as_zombie()
+        .is_some_and(crate::entity::mob::zombie::ZombieEntityBase::can_break_doors)
+        && let Some(zombie) = to.as_zombie()
+    {
+        zombie.set_can_break_doors(true, to);
+    }
 }
 
 const NOT_CONVERTING: i32 = -1;

@@ -1438,6 +1438,25 @@ impl Player {
         self.try_send_client_packet(&CItemCooldown::new(group, VarInt(duration)));
     }
 
+    /// Vanilla `ServerItemCooldowns`: the client is told when a cooldown ends.
+    fn tick_item_cooldowns(&self) {
+        let now = self.tick_counter.load(Ordering::Relaxed);
+        let mut ended = Vec::new();
+        self.item_cooldowns
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain(|group, cooldown| {
+                let running = now - cooldown.start_tick < cooldown.duration;
+                if !running {
+                    ended.push(group.clone());
+                }
+                running
+            });
+        for group in ended {
+            self.try_send_client_packet(&CItemCooldown::new(group, VarInt(0)));
+        }
+    }
+
     pub fn get_cooldown(&self, group: &str) -> f32 {
         let cooldowns = self
             .item_cooldowns
@@ -1465,16 +1484,13 @@ impl Player {
     }
 
     pub fn is_on_cooldown(&self, group: &str) -> bool {
-        let mut cooldowns = self
+        let cooldowns = self
             .item_cooldowns
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(cooldown) = cooldowns.get(group) {
             let current_tick = self.tick_counter.load(Ordering::Relaxed);
-            if current_tick - cooldown.start_tick < cooldown.duration {
-                return true;
-            }
-            cooldowns.remove(group);
+            return current_tick - cooldown.start_tick < cooldown.duration;
         }
         false
     }
@@ -3064,7 +3080,8 @@ impl Player {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(RespawnPoint {
             dimension,
             position: final_block_pos,
-            yaw,
+            yaw: pumpkin_util::math::wrap_degrees(yaw),
+            pitch: pitch.clamp(-90.0, 90.0),
             force: forced,
         });
         true
@@ -3192,7 +3209,7 @@ impl Player {
                     f64::from(pos.0.z) + 0.5,
                 ),
                 yaw: respawn_point.yaw,
-                pitch: 0.0,
+                pitch: respawn_point.pitch,
                 dimension: respawn_point.dimension.clone(),
             }
         })
@@ -4145,6 +4162,7 @@ impl Player {
 
         self.try_bedrock_spawn();
         self.tick_counter.fetch_add(1, Ordering::Relaxed);
+        self.tick_item_cooldowns();
         self.living_entity
             .entity
             .tick_count
@@ -10252,7 +10270,8 @@ impl EntityBase for Player {
                     respawn.position.0.z,
                 ]),
             );
-            respawn_compound.put_float("angle", respawn.yaw);
+            respawn_compound.put_float("yaw", respawn.yaw);
+            respawn_compound.put_float("pitch", respawn.pitch);
             respawn_compound.put_bool("forced", respawn.force);
             nbt.put_compound("respawn", respawn_compound);
         }
@@ -10425,7 +10444,12 @@ impl EntityBase for Player {
             } else {
                 BlockPos(Vector3::new(0, 0, 0))
             };
-            let yaw = respawn_compound.get_float("angle").unwrap_or(0.0);
+            // This server used to save the yaw as `angle`.
+            let yaw = respawn_compound
+                .get_float("yaw")
+                .or_else(|| respawn_compound.get_float("angle"))
+                .unwrap_or(0.0);
+            let pitch = respawn_compound.get_float("pitch").unwrap_or(0.0);
             let force = respawn_compound.get_bool("forced").unwrap_or(false);
             *self
                 .respawn_point
@@ -10434,6 +10458,7 @@ impl EntityBase for Player {
                 dimension: dim,
                 position: pos,
                 yaw,
+                pitch,
                 force,
             });
         } else if let (Some(x), Some(y), Some(z)) = (
@@ -10453,6 +10478,7 @@ impl EntityBase for Player {
                 dimension: dim,
                 position: BlockPos(Vector3::new(x, y, z)),
                 yaw: 0.0,
+                pitch: 0.0,
                 force,
             });
         }
@@ -10607,6 +10633,7 @@ pub struct RespawnPoint {
     pub dimension: Dimension,
     pub position: BlockPos,
     pub yaw: f32,
+    pub pitch: f32,
     pub force: bool,
 }
 

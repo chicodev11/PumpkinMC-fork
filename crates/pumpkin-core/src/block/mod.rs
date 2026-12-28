@@ -6,6 +6,7 @@ use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::random::{RandomGenerator, get_seed, xoroshiro128::Xoroshiro};
 
 use crate::entity::experience_orb::ExperienceOrbEntity;
+use crate::entity::inside_effects::InsideBlockEffects;
 use crate::entity::player::Player;
 use crate::world::World;
 use crate::world::loot::LootContextParameters;
@@ -304,6 +305,7 @@ pub struct OnEntityCollisionArgs<'a> {
     pub state: &'a BlockState,
     pub position: &'a BlockPos,
     pub entity: &'a dyn EntityBase,
+    pub effects: &'a InsideBlockEffects,
 }
 
 pub struct OnProjectileHitArgs<'a> {

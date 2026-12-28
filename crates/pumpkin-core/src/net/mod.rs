@@ -415,12 +415,12 @@ pub async fn can_not_join(
         .write()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .get_entry(profile)
-        .map(|entry| (entry.reason.clone(), entry.expires));
+        .map(|entry| (entry.reason_message(), entry.expires));
     if let Some((reason, expires)) = banned {
         let text = TextComponent::translate_cross(
             translation::java::MULTIPLAYER_DISCONNECT_BANNED_REASON,
             translation::java::MULTIPLAYER_DISCONNECT_BANNED_REASON,
-            [TextComponent::text(reason)],
+            [reason],
         );
         return Some(match expires {
             Some(expires) => text.add_child(TextComponent::translate_cross(
@@ -493,7 +493,7 @@ pub async fn can_not_join(
         let text = TextComponent::translate_cross(
             translation::java::MULTIPLAYER_DISCONNECT_BANNED_IP_REASON,
             translation::java::MULTIPLAYER_DISCONNECT_BANNED_IP_REASON,
-            [TextComponent::text(entry.reason.clone())],
+            [entry.reason_message()],
         );
         return Some(match entry.expires {
             Some(expires) => text.add_child(TextComponent::translate_cross(

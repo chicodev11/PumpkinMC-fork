@@ -153,8 +153,8 @@ impl StructurePieceBase for CorridorExitPiece {
                 1,
                 8,
                 i,
-                fence(false, false, true, true), // + west connection
-                fence(false, false, true, true),
+                fence(true, false, true, true), // + west connection
+                fence(true, false, true, true),
             );
             p.fill_with_outline(
                 chunk,
@@ -166,8 +166,8 @@ impl StructurePieceBase for CorridorExitPiece {
                 11,
                 8,
                 i,
-                fence(false, false, true, true), // + east connection
-                fence(false, false, true, true),
+                fence(false, true, true, true), // + east connection
+                fence(false, true, true, true),
             );
             i += 2;
         }

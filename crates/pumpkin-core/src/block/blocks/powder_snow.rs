@@ -11,7 +11,10 @@ use pumpkin_world::world::BlockFlags;
 
 use crate::block::{BlockBehaviour, OnEntityCollisionArgs, OnLandedUponArgs, PathComputationType};
 use crate::entity::EntityBase;
+use crate::entity::inside_effects::{InsideBlockAction, InsideBlockEffect};
+use crate::world::World;
 use rand::RngExt;
+use std::sync::Arc;
 
 #[pumpkin_block("minecraft:powder_snow")]
 pub struct PowderSnowBlock;
@@ -81,6 +84,16 @@ pub(crate) fn inside_collision_shape_for_entity(
     collision_shape_for_entity(entity, position).unwrap_or_else(BoundingBox::full_block)
 }
 
+/// A burning entity destroys the powder snow it is in.
+pub(crate) fn melt_around_burning(entity: &dyn EntityBase, world: &Arc<World>, pos: &BlockPos) {
+    if entity.get_entity().is_on_fire()
+        && (entity.get_player().is_some() || world.level_info.load().game_rules.mob_griefing)
+        && crate::entity::projectile::entity_may_interact(entity, world, pos)
+    {
+        let _ = world.break_block(pos, None, BlockFlags::NOTIFY_ALL | BlockFlags::SKIP_DROPS);
+    }
+}
+
 impl BlockBehaviour for PowderSnowBlock {
     fn on_landed_upon(&self, args: OnLandedUponArgs<'_>) {
         if args.entity.get_living_entity().is_some() && args.fall_distance >= 4.0 {
@@ -119,24 +132,14 @@ impl BlockBehaviour for PowderSnowBlock {
             }
         }
 
-        if entity.is_on_fire() {
-            let can_destroy = (args.entity.get_player().is_some()
-                || args.world.level_info.load().game_rules.mob_griefing)
-                && crate::entity::projectile::entity_may_interact(
-                    args.entity,
-                    args.world,
-                    args.position,
-                );
-            if can_destroy {
-                let _ = args.world.break_block(
-                    args.position,
-                    None,
-                    BlockFlags::NOTIFY_ALL | BlockFlags::SKIP_DROPS,
-                );
-            }
-        }
-
-        entity.extinguish();
+        args.effects.run_before(
+            InsideBlockEffect::Extinguish,
+            InsideBlockAction::MeltPowderSnow(*args.position),
+        );
+        args.effects
+            .apply(InsideBlockEffect::Freeze, *args.position);
+        args.effects
+            .apply(InsideBlockEffect::Extinguish, *args.position);
     }
 
     fn is_pathfindable(&self, _state: &BlockState, _computation_type: PathComputationType) -> bool {

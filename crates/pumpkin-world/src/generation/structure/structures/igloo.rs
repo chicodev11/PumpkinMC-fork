@@ -162,7 +162,7 @@ impl IglooPiece {
         let bounding_box = template.get_bounding_box(&place_settings, template_position);
 
         Self {
-            piece: StructurePiece::new(StructurePieceType::Igloo, bounding_box, 0),
+            piece: StructurePiece::new_template(StructurePieceType::Igloo, bounding_box, 0),
             template,
             template_name,
             place_settings,

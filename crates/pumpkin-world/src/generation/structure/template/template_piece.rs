@@ -61,7 +61,7 @@ impl TemplatePiece {
         let bounding_box = template.get_bounding_box(&place_settings, origin);
 
         Self {
-            piece: StructurePiece::new(piece_type, bounding_box, 0),
+            piece: StructurePiece::new_template(piece_type, bounding_box, 0),
             template_name: String::new(),
             template,
             place_settings,
@@ -81,7 +81,7 @@ impl TemplatePiece {
         let bounding_box = template.get_bounding_box(&place_settings, origin);
 
         Self {
-            piece: StructurePiece::new(piece_type, bounding_box, 0),
+            piece: StructurePiece::new_template(piece_type, bounding_box, 0),
             template_name,
             template,
             place_settings,

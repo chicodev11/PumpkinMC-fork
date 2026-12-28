@@ -2531,14 +2531,6 @@ impl LivingEntity {
             ageable.ageable_ai_step();
         }
 
-        // Vanilla `LivingEntity.aiStep`: water and rain hurt the water sensitive
-        if caller.is_sensitive_to_water()
-            && self.entity.is_alive()
-            && self.entity.is_in_water_or_rain()
-        {
-            caller.damage(caller, 1.0, DamageType::DROWN);
-        }
-
         if let Some(mob) = caller.get_mob() {
             mob.mob_ai_step();
             crate::entity::mob::pick_up_nearby_items(mob);
@@ -4406,8 +4398,8 @@ impl LivingEntity {
                 return;
             }
             let pos = self.entity.pos.load();
-            let dist = border.get_distance_to_border(pos.x, pos.z) + f64::from(border.buffer);
-            let per_block = f64::from(border.damage_per_block);
+            let dist = border.get_distance_to_border(pos.x, pos.z) + border.buffer;
+            let per_block = border.damage_per_block;
             if dist >= 0.0 || per_block <= 0.0 {
                 return;
             }

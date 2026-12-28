@@ -252,7 +252,11 @@ impl MansionTemplatePiece {
             descriptor.position.z + first.z.max(second.z),
         );
         Some(Self {
-            piece: StructurePiece::new(StructurePieceType::WoodlandMansion, bounding_box, 0),
+            piece: StructurePiece::new_template(
+                StructurePieceType::WoodlandMansion,
+                bounding_box,
+                0,
+            ),
             template,
             template_name,
             template_position: descriptor.position,
@@ -388,6 +392,12 @@ impl StructurePieceBase for MansionTemplatePiece {
             self.template_position,
             &self.template_name,
         );
+        // Vanilla saves `templateName` as the constructor got it, without the directory.
+        let raw_name = self
+            .template_name
+            .strip_prefix("woodland_mansion/")
+            .unwrap_or(&self.template_name);
+        nbt.put_string("Template", raw_name.to_string());
         nbt.put_string(
             "Rot",
             crate::generation::structure::structures::rotation_name(self.rotation).to_string(),

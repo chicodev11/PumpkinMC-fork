@@ -50,6 +50,7 @@ impl MushroomPlantBlock {
         world.get_raw_brightness(pos, 0) < 13 && Self::can_survive(world, pos)
     }
 
+    /// Vanilla `MushroomBlock.growMushroom`.
     pub fn grow_mushroom(world: &Arc<World>, pos: &BlockPos, block: &Block) -> bool {
         let species = if block == &Block::BROWN_MUSHROOM {
             TreeType::BrownMushroom
@@ -67,8 +68,32 @@ impl MushroomPlantBlock {
             return false;
         }
 
-        let tree_height = mushroom_tree_height(&mut rand::rng());
+        // The mushroom is gone while the feature looks for room, and comes back if it fails.
+        let state_id = world.get_block_state_id(pos);
+        world.set_block_state(pos, BlockStateId::AIR, BlockFlags::NOTIFY_ALL);
 
+        let tree_height = mushroom_tree_height(&mut rand::rng());
+        if !Self::has_room_for_huge_mushroom(world, pos, block, tree_height) {
+            world.set_block_state(pos, state_id, BlockFlags::NOTIFY_ALL);
+            return false;
+        }
+
+        if block == &Block::BROWN_MUSHROOM {
+            place_huge_brown_mushroom(world, pos, tree_height);
+        } else if block == &Block::RED_MUSHROOM {
+            place_huge_red_mushroom(world, pos, tree_height);
+        }
+
+        true
+    }
+
+    /// Vanilla `AbstractHugeMushroomFeature.isValidPosition`.
+    fn has_room_for_huge_mushroom(
+        world: &World,
+        pos: &BlockPos,
+        block: &Block,
+        tree_height: i32,
+    ) -> bool {
         let min_y = world.get_bottom_y();
         let max_y = world.get_top_y();
         if pos.0.y < min_y + 1 || pos.0.y + tree_height + 1 > max_y {
@@ -96,10 +121,6 @@ impl MushroomPlantBlock {
             for dx in -radius..=radius {
                 for dz in -radius..=radius {
                     let check_pos = pos.add(dx, dy, dz);
-                    // The mushroom itself is only replaced with air after this check.
-                    if check_pos == *pos {
-                        continue;
-                    }
                     if !world.is_loaded(&check_pos) {
                         return false;
                     }
@@ -111,14 +132,6 @@ impl MushroomPlantBlock {
                     }
                 }
             }
-        }
-
-        world.set_block_state(pos, BlockStateId::AIR, BlockFlags::NOTIFY_ALL);
-
-        if block == &Block::BROWN_MUSHROOM {
-            place_huge_brown_mushroom(world, pos, tree_height);
-        } else if block == &Block::RED_MUSHROOM {
-            place_huge_red_mushroom(world, pos, tree_height);
         }
 
         true

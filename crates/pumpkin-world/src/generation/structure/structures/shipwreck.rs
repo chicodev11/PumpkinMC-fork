@@ -17,6 +17,7 @@ use crate::{
             structures::{
                 StructureGenerator, StructureGeneratorContext, StructurePiece, StructurePieceBase,
                 StructurePiecesCollector, StructurePosition, WorldPortalExt, chunk_center_start,
+                get_lowest_y,
             },
             template::{
                 RegionPlacer, StructurePlaceSettings, StructureTemplate, get_template,
@@ -109,20 +110,21 @@ impl StructureGenerator for ShipwreckGenerator {
 
         if piece.is_too_big_to_fit_in_world_gen_region() {
             let bb = piece.piece.bounding_box;
+            let x_span = bb.max.x - bb.min.x + 1;
+            let z_span = bb.max.z - bb.min.z + 1;
             let height = if self.is_beached {
                 let min_y = context.height_sampler.as_deref_mut().map_or(64, |sampler| {
-                    let c0 = sampler.estimate_height(bb.min.x, bb.min.z);
-                    let c1 = sampler.estimate_height(bb.min.x, bb.max.z);
-                    let c2 = sampler.estimate_height(bb.max.x, bb.min.z);
-                    let c3 = sampler.estimate_height(bb.max.x, bb.max.z);
-                    c0.min(c1).min(c2).min(c3)
+                    // Vanilla passes the x span where `getLowestY` takes the min z, and the
+                    // min z where it takes the x size.
+                    get_lowest_y(sampler, bb.min.x, x_span, bb.min.z, z_span)
                 });
                 piece.calculate_beached_position(min_y, &mut context.random)
             } else if let Some(sampler) = context.height_sampler.as_deref_mut() {
-                let c0 = sampler.estimate_height(bb.min.x, bb.min.z);
-                let c1 = sampler.estimate_height(bb.min.x, bb.max.z);
-                let c2 = sampler.estimate_height(bb.max.x, bb.min.z);
-                let c3 = sampler.estimate_height(bb.max.x, bb.max.z);
+                // Vanilla `Structure.getMeanFirstOccupiedHeight`: one below the heightmap value.
+                let c0 = sampler.estimate_height(bb.min.x, bb.min.z) - 1;
+                let c1 = sampler.estimate_height(bb.min.x, bb.min.z + z_span) - 1;
+                let c2 = sampler.estimate_height(bb.min.x + x_span, bb.min.z) - 1;
+                let c3 = sampler.estimate_height(bb.min.x + x_span, bb.min.z + z_span) - 1;
                 (c0 + c1 + c2 + c3) / 4
             } else {
                 context.sea_level
@@ -164,7 +166,7 @@ impl ShipwreckPiece {
         let bounding_box = template.get_bounding_box(&place_settings, position);
 
         Self {
-            piece: StructurePiece::new(StructurePieceType::Shipwreck, bounding_box, 0),
+            piece: StructurePiece::new_template(StructurePieceType::Shipwreck, bounding_box, 0),
             template,
             template_name,
             place_settings,
@@ -185,12 +187,11 @@ impl ShipwreckPiece {
         min_y - self.template.size.y / 2 - random.next_bounded_i32(3)
     }
 
-    pub fn adjust_position_height(&mut self, new_height: i32) {
+    /// Vanilla `ShipwreckPiece.adjustPositionHeight`: the bounding box follows when the piece is
+    /// placed.
+    pub const fn adjust_position_height(&mut self, new_height: i32) {
         self.height_adjusted = true;
         self.template_position.y = new_height;
-        self.piece.bounding_box = self
-            .template
-            .get_bounding_box(&self.place_settings, self.template_position);
     }
 }
 

@@ -3,6 +3,7 @@ pub mod trigger;
 mod visibility_evaluator;
 
 use crate::data::advancement_data::AdvancementManager;
+use crate::data::{format_date, parse_date};
 use crate::entity::EntityBase;
 use crate::entity::player::Player;
 use indexmap::IndexMap;
@@ -29,8 +30,37 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use tracing::error;
 use uuid::Uuid;
 
-#[derive(Clone, Serialize, Deserialize, Debug, Default)]
+/// The key vanilla writes the data version of the file under.
+const DATA_VERSION_KEY: &str = "DataVersion";
+
+#[derive(Clone, Debug, Default)]
 pub struct CriterionProgress(pub Option<SystemTime>);
+
+impl Serialize for CriterionProgress {
+    /// Vanilla `CriterionProgress.CODEC`: the date it was obtained, in whole seconds.
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        self.0
+            .map(|time| format_date(time.into()))
+            .serialize(serializer)
+    }
+}
+
+impl<'de> Deserialize<'de> for CriterionProgress {
+    /// Also reads the time this server wrote before it used vanilla's format.
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        let value = serde_json::Value::deserialize(deserializer)?;
+        Ok(Self(match value.as_str() {
+            Some(date) => parse_date(date).map(SystemTime::from),
+            None => serde_json::from_value(value).unwrap_or_default(),
+        }))
+    }
+}
 
 impl CriterionProgress {
     pub fn grant(&mut self) {
@@ -132,17 +162,21 @@ impl AdvancementProgress {
     }
 }
 
+/// Vanilla `AdvancementProgress.CODEC`: the obtained criteria and whether it is done.
 impl Serialize for AdvancementProgress {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
     {
-        let map: HashMap<&Arc<str>, &CriterionProgress> = self
+        let criteria: HashMap<&Arc<str>, &CriterionProgress> = self
             .criteria
             .iter()
             .filter(|(_key, criteria)| criteria.is_done())
             .collect();
-        map.serialize(serializer)
+        let mut map = serializer.serialize_map(Some(2))?;
+        map.serialize_entry("criteria", &criteria)?;
+        map.serialize_entry("done", &self.is_done())?;
+        map.end()
     }
 }
 
@@ -151,7 +185,15 @@ impl<'de> Deserialize<'de> for AdvancementProgress {
     where
         D: Deserializer<'de>,
     {
-        let criteria = HashMap::<Arc<str>, CriterionProgress>::deserialize(deserializer)?;
+        let mut value = serde_json::Value::deserialize(deserializer)?;
+        // Before vanilla's format, this server wrote the map of criteria alone.
+        if value.get("done").is_some_and(serde_json::Value::is_boolean) {
+            value = value
+                .get_mut("criteria")
+                .map_or_else(|| serde_json::json!({}), serde_json::Value::take);
+        }
+        let criteria = serde_json::from_value::<HashMap<Arc<str>, CriterionProgress>>(value)
+            .map_err(serde::de::Error::custom)?;
         Ok(Self {
             criteria,
             requirements: AdvancementRequirement::default(),
@@ -542,6 +584,11 @@ impl PlayerAdvancement {
         Ok(())
     }
 
+    fn read_file(&self) -> Result<HashMap<String, serde_json::Value>, AdvancementDataError> {
+        let json = read(&self.path).map_err(AdvancementDataError::Io)?;
+        serde_json::from_slice(&json).map_err(AdvancementDataError::Json)
+    }
+
     /// Loads the player's advancement progress from disk.
     pub fn load(&mut self) -> Result<(), AdvancementDataError> {
         if !self.path.exists() || !self.is_save_enabled() {
@@ -549,14 +596,29 @@ impl PlayerAdvancement {
             return Ok(());
         }
 
-        let json = read(&self.path).map_err(AdvancementDataError::Io)?;
-
-        let loaded_data: HashMap<String, AdvancementProgress> =
-            serde_json::from_slice(&json).map_err(AdvancementDataError::Json)?;
+        // Like vanilla, a file that can't be read leaves the player without progress, but still
+        // able to make some.
+        let loaded_data = match self.read_file() {
+            Ok(loaded_data) => loaded_data,
+            Err(err) => {
+                self.register_all_listeners();
+                return Err(err);
+            }
+        };
 
         self.progress.clear();
         self.unknown_progress.clear();
-        for (advancement_id, mut progress) in loaded_data {
+        for (advancement_id, progress) in loaded_data {
+            if advancement_id == DATA_VERSION_KEY {
+                continue;
+            }
+            let mut progress = match serde_json::from_value::<AdvancementProgress>(progress) {
+                Ok(progress) => progress,
+                Err(err) => {
+                    error!("Failed to read progress of advancement {advancement_id}: {err}");
+                    continue;
+                }
+            };
             if let Some(advancement_ref) =
                 pumpkin_data::advancement_data::find_advancement(&advancement_id)
             {
@@ -821,7 +883,13 @@ impl PlayerAdvancement {
                 ],
             );
 
-            player.world().broadcast_editioned(&je_packet, &be_packet);
+            // Vanilla `PlayerList.broadcastSystemMessage`: the console and every world.
+            tracing::info!("{}", je_component.clone().to_pretty_console());
+            if let Some(server) = player.world().server.upgrade() {
+                for world in server.worlds.load().iter() {
+                    world.broadcast_editioned(&je_packet, &be_packet);
+                }
+            }
         }
     }
 
@@ -837,6 +905,12 @@ impl PlayerAdvancement {
         };
 
         if revoked {
+            // Every open criterion is listened to once: `register_listeners` adds them all.
+            for listeners in self.active_listeners.values_mut() {
+                if listeners.iter().any(|l| l.advancement == advancement) {
+                    Arc::make_mut(listeners).retain(|l| l.advancement != advancement);
+                }
+            }
             self.register_listeners(advancement);
             self.progress_changed.insert(advancement);
             result = true;
@@ -920,14 +994,15 @@ impl Serialize for PlayerAdvancement {
             .map(|(&key, val)| (key, val))
             .collect();
         let mut map =
-            serializer.serialize_map(Some(filtered_map.len() + self.unknown_progress.len()))?;
+            serializer.serialize_map(Some(filtered_map.len() + self.unknown_progress.len() + 1))?;
 
         for (advancement, progress) in &filtered_map {
-            map.serialize_entry(&advancement.id, &progress.criteria)?;
+            map.serialize_entry(&advancement.id, progress)?;
         }
         for (id, progress) in &self.unknown_progress {
-            map.serialize_entry(id, &progress.criteria)?;
+            map.serialize_entry(id, progress)?;
         }
+        map.serialize_entry(DATA_VERSION_KEY, &pumpkin_world::CURRENT_MC_DATA_VERSION)?;
         map.end()
     }
 }
@@ -1126,8 +1201,15 @@ mod tests {
         // Content should be valid JSON
         let content = std::fs::read_to_string(&pa.path).unwrap();
         assert!(!content.is_empty(), "Saved file should not be empty");
-        let _: HashMap<String, AdvancementProgress> =
+        let saved: serde_json::Value =
             serde_json::from_str(&content).expect("Saved content should be valid JSON");
+        let saved_progress = &saved[adv.id.to_string()];
+        assert_eq!(saved_progress["done"], true);
+        assert!(saved_progress["criteria"]["crafting_table"].is_string());
+        assert_eq!(
+            saved[DATA_VERSION_KEY],
+            pumpkin_world::CURRENT_MC_DATA_VERSION
+        );
     }
 
     #[tokio::test]
@@ -1194,6 +1276,23 @@ mod tests {
             loaded_progress.is_done(),
             "Loaded advancement should be marked complete"
         );
+    }
+
+    /// Files of a vanilla server, and those this server wrote before it used that format.
+    #[test]
+    fn reads_vanilla_and_old_progress() {
+        for json in [
+            r#"{"criteria":{"a":"2026-01-02 03:04:05 +0900"},"done":true}"#,
+            r#"{"a":{"secs_since_epoch":1767290645,"nanos_since_epoch":0},"b":null}"#,
+        ] {
+            let progress: AdvancementProgress = serde_json::from_str(json).unwrap();
+            assert!(progress.is_criterion_done("a"));
+            assert!(!progress.is_criterion_done("b"));
+            assert_eq!(
+                progress.criteria["a"].0,
+                Some(UNIX_EPOCH + std::time::Duration::from_secs(1_767_290_645))
+            );
+        }
     }
 
     #[tokio::test]
@@ -1288,9 +1387,13 @@ mod tests {
 
         // Verify both were saved
         let content = std::fs::read_to_string(&pa.path).unwrap();
-        let saved_data: HashMap<String, AdvancementProgress> =
+        let saved_data: HashMap<String, serde_json::Value> =
             serde_json::from_str(&content).unwrap();
-        assert_eq!(saved_data.len(), 2, "Should have saved both advancements");
+        assert_eq!(
+            saved_data.len(),
+            3,
+            "Should have saved both advancements and the data version"
+        );
     }
 
     #[tokio::test]

@@ -1,10 +1,13 @@
+use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::recipes::RecipeCategoryTypes;
 use pumpkin_protocol::codec::recipe::{
     DynamicRecipe, OwnedBrewingRecipe, OwnedCookingRecipe, OwnedCookingRecipeType,
     OwnedCraftingRecipe, OwnedRecipeIngredient, OwnedRecipeResult, OwnedSmithingTransformRecipe,
-    OwnedSmithingTrimRecipe, OwnedSpecialCraftingRecipe, OwnedStonecutterRecipe,
+    OwnedSmithingTrimRecipe, OwnedSpecialCraftingRecipe, OwnedStonecutterRecipe, RecipeStack,
 };
 use serde_json::Value;
+
+use super::dynamic_registry_loader::json_to_nbt_tag;
 
 pub fn parse_recipe(namespace: &str, name: &str, json_str: &str) -> Option<DynamicRecipe> {
     let value: Value = serde_json::from_str(json_str).ok()?;
@@ -33,13 +36,13 @@ pub fn parse_recipe(namespace: &str, name: &str, json_str: &str) -> Option<Dynam
                 category,
             }))
         }
-        "smelting" => parse_cooking(recipe_id, &value, 200)
+        "smelting" => parse_cooking(recipe_id, &value)
             .map(|c| DynamicRecipe::Cooking(OwnedCookingRecipeType::Smelting(c))),
-        "blasting" => parse_cooking(recipe_id, &value, 100)
+        "blasting" => parse_cooking(recipe_id, &value)
             .map(|c| DynamicRecipe::Cooking(OwnedCookingRecipeType::Blasting(c))),
-        "smoking" => parse_cooking(recipe_id, &value, 100)
+        "smoking" => parse_cooking(recipe_id, &value)
             .map(|c| DynamicRecipe::Cooking(OwnedCookingRecipeType::Smoking(c))),
-        "campfire_cooking" => parse_cooking(recipe_id, &value, 600)
+        "campfire_cooking" => parse_cooking(recipe_id, &value)
             .map(|c| DynamicRecipe::Cooking(OwnedCookingRecipeType::CampfireCooking(c))),
         "brewing" => parse_brewing(recipe_id, &value).map(DynamicRecipe::Brewing),
         _ => None,
@@ -56,7 +59,11 @@ fn normalize_id(id: &str) -> String {
 
 fn parse_ingredient(value: &Value) -> Option<OwnedRecipeIngredient> {
     match value {
-        Value::String(s) => Some(OwnedRecipeIngredient::Simple(normalize_id(s))),
+        // Vanilla `HolderSetCodec`: `#` starts a tag id.
+        Value::String(s) => Some(s.strip_prefix('#').map_or_else(
+            || OwnedRecipeIngredient::Simple(normalize_id(s)),
+            |tag| OwnedRecipeIngredient::Tagged(normalize_id(tag)),
+        )),
         Value::Object(map) => map
             .get("tag")
             .and_then(Value::as_str)
@@ -97,15 +104,21 @@ fn parse_result(value: &Value) -> Option<OwnedRecipeResult> {
                 .get("id")
                 .or_else(|| map.get("item"))
                 .and_then(Value::as_str)?;
-            let count = map
-                .get("count")
-                .and_then(Value::as_u64)
-                .unwrap_or(1)
-                .min(99) as u8;
+            // Vanilla `ItemStackTemplate.CODEC`: 1 to 99 items.
+            let count = map.get("count").and_then(Value::as_u64).unwrap_or(1);
+            let count = u8::try_from(count)
+                .ok()
+                .filter(|count| (1..=99).contains(count))?;
+            let stack = if map.contains_key("components") {
+                let stack = ItemStack::read_item_stack_template(&json_to_nbt_tag(value))?;
+                Some(RecipeStack(stack))
+            } else {
+                None
+            };
             Some(OwnedRecipeResult {
                 item_id: normalize_id(id),
                 count,
-                stack: None,
+                stack,
             })
         }
         _ => None,
@@ -223,11 +236,8 @@ fn parse_shapeless(recipe_id: String, value: &Value) -> Option<OwnedCraftingReci
     })
 }
 
-fn parse_cooking(
-    recipe_id: String,
-    value: &Value,
-    default_cooking_time: i32,
-) -> Option<OwnedCookingRecipe> {
+/// Vanilla `AbstractCookingRecipe.cookingMapCodec`: `cookingtime` is required.
+fn parse_cooking(recipe_id: String, value: &Value) -> Option<OwnedCookingRecipe> {
     let ingredient = parse_ingredient(value.get("ingredient")?)?;
     let result = parse_result(value.get("result")?)?;
     let category = parse_category(value.get("category"));
@@ -235,10 +245,7 @@ fn parse_cooking(
         .get("group")
         .and_then(Value::as_str)
         .map(ToString::to_string);
-    let cooking_time = value
-        .get("cookingtime")
-        .and_then(Value::as_i64)
-        .map_or(default_cooking_time, |t| t as i32);
+    let cooking_time = value.get("cookingtime")?.as_i64()? as i32;
     let experience = value
         .get("experience")
         .and_then(Value::as_f64)

@@ -341,11 +341,85 @@ fn write_result_slot_display(
 ) -> Result<(), WritingError> {
     let key = result.id.strip_prefix("minecraft:").unwrap_or(result.id);
     if let Some(item) = Item::from_registry_key(key) {
-        write_item_stack_slot_display(write, item, result.count, version)?;
+        write_full_stack_slot_display(write, &result_stack(result, item, result.count), version)?;
     } else {
         write_empty_slot_display(write, version)?;
     }
     Ok(())
+}
+
+/// `count` of `item` with the components of a vanilla recipe result.
+fn result_stack(result: &RecipeResultStruct, item: &'static Item, count: u8) -> ItemStack {
+    let mut stack = ItemStack::new(count, item);
+    for (component, value) in result.components {
+        stack.patch.push((*component, Some(value.clone_dyn())));
+    }
+    stack
+}
+
+/// Vanilla `TransmuteRecipe.display` for one material count: the input and that many
+/// materials. A result without an item keeps the input's (`resultDisplay`).
+fn write_transmute_display(
+    write: &mut impl Write,
+    entry: Option<EntryInfo>,
+    version: JavaMinecraftVersion,
+    crafting_table: &Item,
+    recipe: &CraftingRecipeTypes,
+    materials: u8,
+) -> Result<bool, WritingError> {
+    let CraftingRecipeTypes::CraftingTransmute {
+        category,
+        input,
+        material,
+        material_count,
+        add_material_count_to_result,
+        result,
+        ..
+    } = recipe
+    else {
+        return Ok(false);
+    };
+    write_display_header(write, entry, RECIPE_DISPLAY_SHAPELESS)?;
+    write.write_var_int(&VarInt(1 + i32::from(materials)))?;
+    write_ingredient_slot_display(write, input, version)?;
+    for _ in 0..materials {
+        write_ingredient_slot_display(write, material, version)?;
+    }
+
+    let count = if *add_material_count_to_result {
+        result.count + materials
+    } else {
+        result.count
+    };
+    let key = result.id.strip_prefix("minecraft:").unwrap_or(result.id);
+    match Item::from_registry_key(key) {
+        Some(item) if item.id != Item::AIR.id => {
+            write_full_stack_slot_display(write, &result_stack(result, item, count), version)?;
+        }
+        _ => {
+            let items: Vec<&'static Item> = vanilla_ingredient_items(input)
+                .into_iter()
+                .filter_map(Item::from_id)
+                .collect();
+            write.write_var_int(&VarInt(SLOT_DISPLAY_COMPOSITE as i32))?;
+            write.write_var_int(&VarInt(items.len() as i32))?;
+            for item in items {
+                write_full_stack_slot_display(write, &result_stack(result, item, count), version)?;
+            }
+        }
+    }
+    write_item_slot_display(write, crafting_table, version)?;
+    let Some(entry) = entry else {
+        return Ok(true);
+    };
+    write_optional_var_int(write, entry.group_id)?;
+    write.write_var_int(&VarInt(crafting_category(category)))?;
+    // Vanilla `TransmuteRecipe.createPlacementInfo`: always the most material it takes.
+    let mut slots = vec![input];
+    slots.extend(std::iter::repeat_n(material, usize::from(material_count.1)));
+    write_crafting_requirements(write, &slots)?;
+    write.write_u8(entry.flags)?;
+    Ok(true)
 }
 
 fn write_optional_var_int(write: &mut impl Write, value: Option<i32>) -> Result<(), WritingError> {
@@ -383,6 +457,9 @@ const fn crafting_category(cat: &RecipeCategoryTypes) -> i32 {
 pub enum RecipeBookDisplay {
     /// Index into `RECIPES_CRAFTING`.
     Crafting(usize),
+    /// Index of a transmute recipe in `RECIPES_CRAFTING`, which has a display for every
+    /// material count it takes.
+    Transmute { index: usize, materials: u8 },
     /// Index into `RECIPES_COOKING`.
     Cooking(usize),
     /// Index into `RECIPES_STONECUTTING`.
@@ -421,7 +498,13 @@ pub fn recipe_book_displays(dynamic: &[DynamicRecipe]) -> Vec<RecipeBookDisplay>
         .iter()
         .enumerate()
         .filter(|(_, recipe)| crafting_has_display(recipe))
-        .map(|(index, _)| RecipeBookDisplay::Crafting(index))
+        .flat_map(|(index, recipe)| match recipe {
+            CraftingRecipeTypes::CraftingTransmute { material_count, .. } => (material_count.0
+                ..=material_count.1)
+                .map(|materials| RecipeBookDisplay::Transmute { index, materials })
+                .collect::<Vec<_>>(),
+            _ => vec![RecipeBookDisplay::Crafting(index)],
+        })
         .collect();
     displays.extend((0..RECIPES_COOKING.len()).map(RecipeBookDisplay::Cooking));
     displays.extend((0..RECIPES_STONECUTTING.len()).map(RecipeBookDisplay::Stonecutting));
@@ -450,45 +533,42 @@ fn display_group(
 ) -> (Option<Cow<'_, str>>, bool) {
     use crate::codec::recipe::{OwnedCookingRecipeType, OwnedCraftingRecipe};
     match display {
-        RecipeBookDisplay::Crafting(index) => match &RECIPES_CRAFTING[index] {
-            CraftingRecipeTypes::CraftingShaped {
-                group,
-                show_notification,
-                ..
-            } => (group.map(Cow::Borrowed), *show_notification),
-            CraftingRecipeTypes::CraftingShapeless { group, .. }
-            | CraftingRecipeTypes::CraftingTransmute { group, .. }
-            | CraftingRecipeTypes::CraftingSpecial(
-                SpecialCraftingRecipe::Dye { group, .. }
-                | SpecialCraftingRecipe::Imbue { group, .. },
-            ) => (group.map(Cow::Borrowed), true),
-            CraftingRecipeTypes::CraftingDecoratedPot { .. }
-            | CraftingRecipeTypes::CraftingSpecial(_) => (None, true),
-        },
+        RecipeBookDisplay::Crafting(index) | RecipeBookDisplay::Transmute { index, .. } => {
+            match &RECIPES_CRAFTING[index] {
+                CraftingRecipeTypes::CraftingShaped {
+                    group,
+                    show_notification,
+                    ..
+                } => (group.map(Cow::Borrowed), *show_notification),
+                CraftingRecipeTypes::CraftingShapeless { group, .. }
+                | CraftingRecipeTypes::CraftingTransmute { group, .. }
+                | CraftingRecipeTypes::CraftingSpecial(
+                    SpecialCraftingRecipe::Dye { group, .. }
+                    | SpecialCraftingRecipe::Imbue { group, .. },
+                ) => (group.map(Cow::Borrowed), true),
+                CraftingRecipeTypes::CraftingDecoratedPot { .. }
+                | CraftingRecipeTypes::CraftingSpecial(_) => (None, true),
+            }
+        }
         RecipeBookDisplay::Cooking(index) => match &RECIPES_COOKING[index] {
             CookingRecipeType::Smelting(r)
             | CookingRecipeType::Blasting(r)
             | CookingRecipeType::Smoking(r)
             | CookingRecipeType::CampfireCooking(r) => (r.group.map(Cow::Borrowed), true),
         },
-        RecipeBookDisplay::Stonecutting(index) => {
-            (RECIPES_STONECUTTING[index].group.map(Cow::Borrowed), true)
-        }
-        // Vanilla `SimpleSmithingRecipe.group` is always empty.
-        RecipeBookDisplay::SmithingTransform(_) | RecipeBookDisplay::SmithingTrim(_) => {
-            (None, true)
-        }
+        // Vanilla `StonecutterRecipe.group` and `SimpleSmithingRecipe.group` are always empty.
+        RecipeBookDisplay::Stonecutting(_)
+        | RecipeBookDisplay::SmithingTransform(_)
+        | RecipeBookDisplay::SmithingTrim(_) => (None, true),
         RecipeBookDisplay::Dynamic(index) => match &dynamic[index] {
             DynamicRecipe::Crafting(OwnedCraftingRecipe::Shaped {
                 group,
                 show_notification,
                 ..
             }) => (group.as_deref().map(Cow::Borrowed), *show_notification),
-            DynamicRecipe::Crafting(OwnedCraftingRecipe::Shapeless { group, .. })
-            | DynamicRecipe::Stonecutting(crate::codec::recipe::OwnedStonecutterRecipe {
-                group,
-                ..
-            }) => (group.as_deref().map(Cow::Borrowed), true),
+            DynamicRecipe::Crafting(OwnedCraftingRecipe::Shapeless { group, .. }) => {
+                (group.as_deref().map(Cow::Borrowed), true)
+            }
             DynamicRecipe::Cooking(
                 OwnedCookingRecipeType::Smelting(r)
                 | OwnedCookingRecipeType::Blasting(r)
@@ -800,31 +880,6 @@ fn write_entry(
                 };
                 write.write_u8(entry.flags)?;
             }
-            CraftingRecipeTypes::CraftingTransmute {
-                category,
-                input,
-                material,
-                result,
-                ..
-            } => {
-                // Transmute shown as shapeless with 2 ingredients
-                write_entry_id(write, entry)?;
-                write.write_var_int(&VarInt(RECIPE_DISPLAY_SHAPELESS))?;
-                // 2 ingredients
-                write.write_var_int(&VarInt(2))?;
-                write_ingredient_slot_display(write, input, version)?;
-                write_ingredient_slot_display(write, material, version)?;
-                write_result_slot_display(write, result, version)?;
-                write_item_slot_display(write, crafting_table, version)?;
-                let Some(entry) = entry else {
-                    return Ok(true);
-                };
-                write_optional_var_int(write, entry.group_id)?;
-                write.write_var_int(&VarInt(crafting_category(category)))?;
-                // craftingRequirements: input + material
-                write_crafting_requirements(write, &[input, material])?;
-                write.write_u8(entry.flags)?;
-            }
             // Vanilla `DyeRecipe.display`: shapeless target + dye, the result a dyed demo.
             CraftingRecipeTypes::CraftingSpecial(SpecialCraftingRecipe::Dye {
                 category,
@@ -898,8 +953,10 @@ fn write_entry(
                 )?;
                 write.write_u8(entry.flags)?;
             }
-            // Other special recipes and decorated pots have no display (vanilla `CustomRecipe`)
+            // Other special recipes and decorated pots have no display (vanilla `CustomRecipe`);
+            // transmute recipes are written by `write_transmute_display`.
             CraftingRecipeTypes::CraftingDecoratedPot { .. }
+            | CraftingRecipeTypes::CraftingTransmute { .. }
             | CraftingRecipeTypes::CraftingSpecial(_) => {
                 return Ok(false);
             }
@@ -1008,6 +1065,14 @@ fn write_display(
             campfire,
             Some(&RECIPES_CRAFTING[index]),
             None,
+        )?,
+        RecipeBookDisplay::Transmute { index, materials } => write_transmute_display(
+            write,
+            entry,
+            version,
+            crafting_table,
+            &RECIPES_CRAFTING[index],
+            materials,
         )?,
         RecipeBookDisplay::Cooking(index) => {
             let recipe = &RECIPES_COOKING[index];

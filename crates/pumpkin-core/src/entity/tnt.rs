@@ -242,7 +242,7 @@ impl EntityBase for TNTEntity {
                 );
             }
         } else {
-            entity.update_fluid_state(caller);
+            entity.update_fluid_interaction(caller);
         }
     }
 

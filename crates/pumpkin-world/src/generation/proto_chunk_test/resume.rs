@@ -521,7 +521,13 @@ fn village_start_saves_jigsaw_pieces() {
                 {
                     let location = element.get_string("location").expect("location");
                     assert!(location.starts_with("minecraft:village/"), "{location}");
-                    assert!(element.get_string("processors").is_some());
+                    // A named list, or vanilla's unnamed empty one saved in place.
+                    assert!(
+                        element.get_string("processors").is_some()
+                            || element
+                                .get_compound("processors")
+                                .is_some_and(|list| list.get_list("processors").is_some())
+                    );
                     assert!(element.get_string("projection").is_some());
                 }
             }

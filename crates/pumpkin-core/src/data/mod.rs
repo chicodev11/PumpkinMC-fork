@@ -1,6 +1,11 @@
 use std::{env, fs, path::Path, sync::RwLock};
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
+use time::{
+    OffsetDateTime,
+    format_description::{FormatItem, well_known::Rfc3339},
+    macros::format_description,
+};
 use tracing::{debug, error, warn};
 
 const DATA_FOLDER: &str = "data/";
@@ -15,6 +20,43 @@ pub mod datapack;
 pub mod player_server;
 pub mod usercache;
 pub mod whitelist;
+
+/// The date format of vanilla's JSON files (`yyyy-MM-dd HH:mm:ss Z`).
+const DATE_FORMAT: &[FormatItem<'static>] = format_description!(
+    "[year]-[month]-[day] [hour]:[minute]:[second] [offset_hour sign:mandatory][offset_minute]"
+);
+
+/// The date format this server wrote to its ban lists before.
+const OLD_DATE_FORMAT: &[FormatItem<'static>] = format_description!(
+    "[year]-[month]-[day] [hour]:[minute]:[second][offset_hour sign:mandatory]:[offset_minute]"
+);
+
+/// Writes a date like vanilla's JSON files.
+#[must_use]
+pub fn format_date(date: OffsetDateTime) -> String {
+    date.format(DATE_FORMAT).unwrap_or_default()
+}
+
+/// Reads a date of vanilla's JSON files, or of the formats this server wrote before.
+#[must_use]
+pub fn parse_date(date: &str) -> Option<OffsetDateTime> {
+    OffsetDateTime::parse(date, DATE_FORMAT)
+        .or_else(|_| OffsetDateTime::parse(date, OLD_DATE_FORMAT))
+        .or_else(|_| OffsetDateTime::parse(date, &Rfc3339))
+        .ok()
+}
+
+/// Vanilla `StoredUserList.load`: skips the entries it can't read and keeps the others.
+fn readable_entries<'de, D, T>(deserializer: D) -> Result<Vec<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: DeserializeOwned,
+{
+    Ok(Vec::<serde_json::Value>::deserialize(deserializer)?
+        .into_iter()
+        .filter_map(|entry| serde_json::from_value(entry).ok())
+        .collect())
+}
 
 #[derive(Default)]
 pub struct VanillaData {

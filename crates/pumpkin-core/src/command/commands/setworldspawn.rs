@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
 use pumpkin_data::translation;
+use pumpkin_protocol::java::client::play::CPlayerSpawnPosition;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::math::position::BlockPos;
+use pumpkin_util::math::wrap_degrees;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
 
@@ -33,11 +35,11 @@ impl CommandExecutor for SetWorldSpawnExecutor {
                 (block_pos, (0.0, 0.0))
             }
             SetWorldSpawnMode::PosOnly => {
-                let block_pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
+                let block_pos = BlockPosArgumentType::get_spawnable_pos(context, "pos")?;
                 (block_pos, (0.0, 0.0))
             }
             SetWorldSpawnMode::PosAndRotation => {
-                let block_pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
+                let block_pos = BlockPosArgumentType::get_spawnable_pos(context, "pos")?;
                 let rot = RotationArgumentType::get(context, "rotation")?.rotation(&context.source);
                 (block_pos, (rot.x, rot.y))
             }
@@ -54,8 +56,9 @@ impl CommandExecutor for SetWorldSpawnExecutor {
         let new_position = pos;
         let previous_yaw = current_info.spawn_yaw;
         let previous_pitch = current_info.spawn_pitch;
-        let new_yaw = yaw;
-        let new_pitch = pitch;
+        // Vanilla `RespawnData.of`
+        let new_yaw = wrap_degrees(yaw);
+        let new_pitch = pitch.clamp(-90.0, 90.0);
         let mut event = SpawnChangeEvent::new(
             world.clone(),
             previous_position,
@@ -80,7 +83,21 @@ impl CommandExecutor for SetWorldSpawnExecutor {
         new_info.spawn_pitch = new_pitch;
         new_info.spawn_dimension = world.dimension.minecraft_name.to_string();
 
+        // Vanilla `MinecraftServer.setRespawnData` tells every player, but only about a change.
+        let changed = previous_position != new_position
+            || current_info.spawn_dimension != new_info.spawn_dimension
+            || previous_yaw.to_bits() != new_yaw.to_bits()
+            || previous_pitch.to_bits() != new_pitch.to_bits();
+
         server.level_info.store(Arc::new(new_info));
+        if changed {
+            server.broadcast_packet_all(&CPlayerSpawnPosition::new(
+                new_position,
+                new_yaw,
+                new_pitch,
+                world.dimension.minecraft_name.to_string(),
+            ));
+        }
         // Without this the new spawn point only lives in memory - it looks like it "worked" (the
         // in-session respawn/compass reads the same in-memory value) but silently reverts to the
         // old one on the next restart, since nothing actually reached level.dat.
@@ -96,8 +113,8 @@ impl CommandExecutor for SetWorldSpawnExecutor {
                     TextComponent::text(new_position.0.x.to_string()),
                     TextComponent::text(new_position.0.y.to_string()),
                     TextComponent::text(new_position.0.z.to_string()),
-                    TextComponent::text(new_yaw.to_string()),
-                    TextComponent::text(new_pitch.to_string()),
+                    TextComponent::text(format!("{new_yaw:?}")),
+                    TextComponent::text(format!("{new_pitch:?}")),
                     TextComponent::text(world.dimension.minecraft_name),
                 ],
             ),

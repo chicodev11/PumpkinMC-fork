@@ -12,6 +12,7 @@ pub mod flowing {
 }
 
 use super::{BlockIsReplacing, registry::BlockActionResult};
+use crate::entity::inside_effects::InsideBlockEffects;
 use crate::entity::{EntityBase, player::Player};
 use crate::{server::Server, world::World};
 use pumpkin_data::Block;
@@ -151,7 +152,13 @@ pub trait FluidBehaviour: Send + Sync {
     ) {
     }
 
-    fn on_entity_collision(&self, _entity: &dyn EntityBase) {}
+    fn on_entity_collision(
+        &self,
+        _entity: &dyn EntityBase,
+        _position: &BlockPos,
+        _effects: &InsideBlockEffects,
+    ) {
+    }
 
     fn on_scheduled_tick(
         &self,

@@ -215,7 +215,7 @@ impl BlockBehaviour for FireBlock {
     }
 
     fn on_entity_collision(&self, args: OnEntityCollisionArgs<'_>) {
-        FireBlockBase::apply_fire_collision(&args, false);
+        FireBlockBase::apply_fire_collision(&args, 1.0);
     }
 
     fn get_state_for_neighbor_update(

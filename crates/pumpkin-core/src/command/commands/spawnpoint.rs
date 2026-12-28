@@ -1,6 +1,7 @@
 use pumpkin_data::translation;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::math::position::BlockPos;
+use pumpkin_util::math::wrap_degrees;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
 
@@ -12,6 +13,7 @@ use crate::command::context::command_context::CommandContext;
 use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
+use crate::entity::EntityBase;
 
 const DESCRIPTION: &str = "Sets the spawn point for a player.";
 const PERMISSION: &str = "minecraft:command.spawnpoint";
@@ -50,15 +52,18 @@ impl CommandExecutor for SpawnpointExecutor {
                 (block_pos, (0.0, 0.0))
             }
             SpawnpointMode::TargetsPos => {
-                let block_pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
+                let block_pos = BlockPosArgumentType::get_spawnable_pos(context, "pos")?;
                 (block_pos, (0.0, 0.0))
             }
             SpawnpointMode::TargetsPosRotation => {
-                let block_pos = BlockPosArgumentType::get_block_pos(context, "pos")?;
+                let block_pos = BlockPosArgumentType::get_spawnable_pos(context, "pos")?;
                 let rot = RotationArgumentType::get(context, "rotation")?.rotation(&context.source);
                 (block_pos, (rot.x, rot.y))
             }
         };
+
+        let yaw = wrap_degrees(yaw);
+        let pitch = pitch.clamp(-90.0, 90.0);
 
         let world = context.source.world();
         let dimension = world.dimension.clone();
@@ -77,10 +82,10 @@ impl CommandExecutor for SpawnpointExecutor {
                         TextComponent::text(pos.0.x.to_string()),
                         TextComponent::text(pos.0.y.to_string()),
                         TextComponent::text(pos.0.z.to_string()),
-                        TextComponent::text(yaw.to_string()),
-                        TextComponent::text(pitch.to_string()),
+                        TextComponent::text(format!("{yaw:?}")),
+                        TextComponent::text(format!("{pitch:?}")),
                         TextComponent::text(dimension_name),
-                        TextComponent::text(targets[0].gameprofile.name.clone()),
+                        targets[0].get_display_name(),
                     ],
                 ),
                 true,
@@ -94,8 +99,8 @@ impl CommandExecutor for SpawnpointExecutor {
                         TextComponent::text(pos.0.x.to_string()),
                         TextComponent::text(pos.0.y.to_string()),
                         TextComponent::text(pos.0.z.to_string()),
-                        TextComponent::text(yaw.to_string()),
-                        TextComponent::text(pitch.to_string()),
+                        TextComponent::text(format!("{yaw:?}")),
+                        TextComponent::text(format!("{pitch:?}")),
                         TextComponent::text(dimension_name),
                         TextComponent::text(targets.len().to_string()),
                     ],

@@ -77,6 +77,10 @@ impl StructurePieceBase for SquareRoomPiece {
         &self.piece.piece
     }
 
+    fn chest_positions(&self) -> &'static [(i32, i32, i32)] {
+        &[(3, 4, 8)]
+    }
+
     fn get_structure_piece_mut(&mut self) -> &mut StructurePiece {
         &mut self.piece.piece
     }

@@ -62,6 +62,53 @@ const ERROR_SAME_DAMAGE_AMOUNT: CommandErrorType<0> = CommandErrorType::new(
     translation::java::COMMANDS_WORLDBORDER_DAMAGE_AMOUNT_FAILED,
 );
 
+/// Java `String.format("%.<decimals>f", value)`: rounds the shortest decimal digits half up.
+fn java_fixed(value: f64, decimals: usize) -> String {
+    let digits = value.abs().to_string();
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits.as_str(), ""));
+    let mut result: Vec<u8> = whole
+        .bytes()
+        .chain(
+            fraction
+                .bytes()
+                .chain(std::iter::repeat(b'0'))
+                .take(decimals),
+        )
+        .collect();
+    if fraction
+        .as_bytes()
+        .get(decimals)
+        .is_some_and(|&digit| digit >= b'5')
+    {
+        let mut carry = true;
+        for digit in result.iter_mut().rev() {
+            if *digit == b'9' {
+                *digit = b'0';
+            } else {
+                *digit += 1;
+                carry = false;
+                break;
+            }
+        }
+        if carry {
+            result.insert(0, b'1');
+        }
+    }
+    let mut text = if value.is_sign_negative() {
+        String::from("-")
+    } else {
+        String::new()
+    };
+    let point = result.len() - decimals;
+    for (index, digit) in result.into_iter().enumerate() {
+        if index == point {
+            text.push('.');
+        }
+        text.push(char::from(digit));
+    }
+    text
+}
+
 fn set_size(
     source: &CommandSource,
     distance: f64,
@@ -81,9 +128,8 @@ fn set_size(
         return Err(ERROR_TOO_SMALL.create_without_context());
     }
     if distance > MAX_SIZE {
-        return Err(
-            ERROR_TOO_BIG.create_without_context(TextComponent::text(format!("{MAX_SIZE:.0}")))
-        );
+        // The limit as Java prints the double.
+        return Err(ERROR_TOO_BIG.create_without_context(TextComponent::text("5.9999968E7")));
     }
 
     let mut distance = distance;
@@ -115,9 +161,9 @@ fn set_size(
         .set_diameter(&world, distance, ticks);
     let diff = (distance - current) as i32;
 
-    let formatted_distance = format!("{distance:.1}");
+    let formatted_distance = java_fixed(distance, 1);
     if time_in_ticks > 0 {
-        let seconds_str = format!("{:.2}", time_in_ticks as f64 / 20.0);
+        let seconds_str = java_fixed(time_in_ticks as f64 / 20.0, 2);
         if distance > current {
             source.send_feedback(
                 TextComponent::translate_cross(
@@ -172,8 +218,7 @@ fn set_center(source: &CommandSource, center: Vector2<f64>) -> Result<i32, Comma
     }
 
     if center.x.abs() > MAX_CENTER_COORDINATE || center.y.abs() > MAX_CENTER_COORDINATE {
-        return Err(ERROR_TOO_FAR_OUT
-            .create_without_context(TextComponent::text(format!("{MAX_CENTER_COORDINATE:.0}"))));
+        return Err(ERROR_TOO_FAR_OUT.create_without_context(TextComponent::text("2.9999984E7")));
     }
 
     // Paper `WorldBorderCenterChangeEvent`, fired outside the border lock
@@ -205,8 +250,8 @@ fn set_center(source: &CommandSource, center: Vector2<f64>) -> Result<i32, Comma
             translation::java::COMMANDS_WORLDBORDER_CENTER_SUCCESS,
             translation::java::COMMANDS_WORLDBORDER_CENTER_SUCCESS,
             [
-                TextComponent::text(format!("{:.2}", center.x)),
-                TextComponent::text(format!("{:.2}", center.y)),
+                TextComponent::text(java_fixed(center.x, 2)),
+                TextComponent::text(java_fixed(center.y, 2)),
             ],
         ),
         true,
@@ -228,7 +273,7 @@ fn get_size(source: &CommandSource) -> Result<i32, CommandSyntaxError> {
         TextComponent::translate_cross(
             translation::java::COMMANDS_WORLDBORDER_GET,
             translation::java::COMMANDS_WORLDBORDER_GET,
-            [TextComponent::text(format!("{size:.0}"))],
+            [TextComponent::text(java_fixed(size, 0))],
         ),
         false,
     );
@@ -246,17 +291,20 @@ fn set_damage_amount(
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-    if (border.damage_per_block - damage_per_block).abs() < f32::EPSILON {
+    if border.damage_per_block == f64::from(damage_per_block) {
         return Err(ERROR_SAME_DAMAGE_AMOUNT.create_without_context());
     }
 
-    border.set_damage_per_block(damage_per_block);
+    border.set_damage_per_block(f64::from(damage_per_block));
 
     source.send_feedback(
         TextComponent::translate_cross(
             translation::java::COMMANDS_WORLDBORDER_DAMAGE_AMOUNT_SUCCESS,
             translation::java::COMMANDS_WORLDBORDER_DAMAGE_AMOUNT_SUCCESS,
-            [TextComponent::text(format!("{damage_per_block:.2}"))],
+            [TextComponent::text(java_fixed(
+                f64::from(damage_per_block),
+                2,
+            ))],
         ),
         true,
     );
@@ -271,17 +319,17 @@ fn set_damage_buffer(source: &CommandSource, distance: f32) -> Result<i32, Comma
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
 
-    if (border.buffer - distance).abs() < f32::EPSILON {
+    if border.buffer == f64::from(distance) {
         return Err(ERROR_SAME_DAMAGE_BUFFER.create_without_context());
     }
 
-    border.set_damage_buffer(distance);
+    border.set_damage_buffer(f64::from(distance));
 
     source.send_feedback(
         TextComponent::translate_cross(
             translation::java::COMMANDS_WORLDBORDER_DAMAGE_BUFFER_SUCCESS,
             translation::java::COMMANDS_WORLDBORDER_DAMAGE_BUFFER_SUCCESS,
-            [TextComponent::text(format!("{distance:.2}"))],
+            [TextComponent::text(java_fixed(f64::from(distance), 2))],
         ),
         true,
     );
@@ -331,7 +379,7 @@ fn set_warning_time(source: &CommandSource, ticks: i32) -> Result<i32, CommandSy
         TextComponent::translate_cross(
             translation::java::COMMANDS_WORLDBORDER_WARNING_TIME_SUCCESS,
             translation::java::COMMANDS_WORLDBORDER_WARNING_TIME_SUCCESS,
-            [TextComponent::text(format!("{:.2}", ticks as f64 / 20.0))],
+            [TextComponent::text(java_fixed(f64::from(ticks) / 20.0, 2))],
         ),
         true,
     );
@@ -347,20 +395,26 @@ struct SetSizeExecutor {
 impl CommandExecutor for SetSizeExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let distance = DoubleArgumentType::get(context, "distance")?;
-        let time = if self.has_time {
+        let mut time = if self.has_time {
             i64::from(TimeArgumentType::get(context, "time")?)
         } else {
             0
         };
 
         let target_distance = if self.is_add {
-            let current = context
-                .source
-                .world()
-                .worldborder
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .size();
+            let (current, remaining) = {
+                let border = context
+                    .source
+                    .world()
+                    .worldborder
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                (border.size(), border.lerp_time())
+            };
+            // `add` with a time also keeps the rest of a running change.
+            if self.has_time {
+                time += remaining;
+            }
             current + distance
         } else {
             distance
@@ -375,6 +429,8 @@ struct CenterExecutor;
 impl CommandExecutor for CenterExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let center = Vec2ArgumentType::get_vector2(context, "pos")?;
+        // Vanilla `Vec2` holds floats.
+        let center = Vector2::new(f64::from(center.x as f32), f64::from(center.y as f32));
         set_center(&context.source, center)
     }
 }
@@ -435,38 +491,32 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
             .requires(PERMISSION)
             .then(
                 literal("add").then(
-                    argument(
-                        "distance",
-                        DoubleArgumentType::new(-5.999_997e7, 5.999_997e7),
-                    )
-                    .executes(SetSizeExecutor {
-                        is_add: true,
-                        has_time: false,
-                    })
-                    .then(
-                        argument("time", TimeArgumentType::new(0)).executes(SetSizeExecutor {
+                    argument("distance", DoubleArgumentType::new(-MAX_SIZE, MAX_SIZE))
+                        .executes(SetSizeExecutor {
                             is_add: true,
-                            has_time: true,
-                        }),
-                    ),
+                            has_time: false,
+                        })
+                        .then(argument("time", TimeArgumentType::new(0)).executes(
+                            SetSizeExecutor {
+                                is_add: true,
+                                has_time: true,
+                            },
+                        )),
                 ),
             )
             .then(
                 literal("set").then(
-                    argument(
-                        "distance",
-                        DoubleArgumentType::new(-5.999_997e7, 5.999_997e7),
-                    )
-                    .executes(SetSizeExecutor {
-                        is_add: false,
-                        has_time: false,
-                    })
-                    .then(
-                        argument("time", TimeArgumentType::new(0)).executes(SetSizeExecutor {
+                    argument("distance", DoubleArgumentType::new(-MAX_SIZE, MAX_SIZE))
+                        .executes(SetSizeExecutor {
                             is_add: false,
-                            has_time: true,
-                        }),
-                    ),
+                            has_time: false,
+                        })
+                        .then(argument("time", TimeArgumentType::new(0)).executes(
+                            SetSizeExecutor {
+                                is_add: false,
+                                has_time: true,
+                            },
+                        )),
                 ),
             )
             .then(

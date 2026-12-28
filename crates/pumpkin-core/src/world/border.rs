@@ -42,8 +42,8 @@ pub struct Worldborder {
     pub portal_teleport_boundary: i32,
     pub warning_blocks: i32,
     pub warning_time: i32,
-    pub damage_per_block: f32,
-    pub buffer: f32,
+    pub damage_per_block: f64,
+    pub buffer: f64,
     size: f64,
     previous_size: f64,
     lerp: Option<MovingExtent>,
@@ -89,8 +89,8 @@ impl Worldborder {
             data.warning_blocks,
             data.warning_time,
         );
-        border.damage_per_block = data.damage_per_block as f32;
-        border.buffer = data.safe_zone as f32;
+        border.damage_per_block = data.damage_per_block;
+        border.buffer = data.safe_zone;
         if data.lerp_time > 0 {
             border.start_lerp(data.size, data.lerp_target, data.lerp_time);
         }
@@ -103,8 +103,8 @@ impl Worldborder {
         WorldBorderData {
             center_x: self.center_x,
             center_z: self.center_z,
-            damage_per_block: f64::from(self.damage_per_block),
-            safe_zone: f64::from(self.buffer),
+            damage_per_block: self.damage_per_block,
+            safe_zone: self.buffer,
             warning_blocks: self.warning_blocks,
             warning_time: self.warning_time,
             size: self.size,
@@ -224,11 +224,11 @@ impl Worldborder {
         world.broadcast_packet_all(&CSetBorderWarningDistance::new(self.warning_blocks.into()));
     }
 
-    pub const fn set_damage_buffer(&mut self, buffer: f32) {
+    pub const fn set_damage_buffer(&mut self, buffer: f64) {
         self.buffer = buffer;
     }
 
-    pub const fn set_damage_per_block(&mut self, damage: f32) {
+    pub const fn set_damage_per_block(&mut self, damage: f64) {
         self.damage_per_block = damage;
     }
 

@@ -1,5 +1,6 @@
 use crate::block::blocks::redstone::block_receives_redstone_power;
 use crate::block::entities::skull::SkullBlockEntity;
+use crate::block::registry::can_replace_with_other_block;
 use crate::block::{
     BlockBehaviour, BlockMetadata, OnNeighborUpdateArgs, OnPlaceArgs, PathComputationType,
     PlacedArgs,
@@ -75,11 +76,12 @@ impl BlockBehaviour for SkullBlock {
         // skull (which always survives) and any horizontal direction picks that wall state.
         let directions = args.nearest_looking_directions();
         let wall_facing = directions.iter().copied().find(|dir| {
-            dir.to_horizontal_facing().is_some()
-                && !args
-                    .world
-                    .get_block_state(&args.position.offset(dir.to_block_direction().to_offset()))
-                    .replaceable()
+            dir.to_horizontal_facing().is_some() && {
+                let (block, state) = args.world.get_block_and_state(
+                    &args.position.offset(dir.to_block_direction().to_offset()),
+                );
+                !can_replace_with_other_block(block, state)
+            }
         });
 
         for dir in directions {

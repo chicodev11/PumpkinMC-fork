@@ -26,26 +26,23 @@ fn ban_profile(context: &CommandContext, profile: &GameProfile, reason: Option<S
     let server = context.source.server();
     let mut banned_players = server.data.banned_player_list.write().unwrap();
 
-    let reason = reason.unwrap_or_else(|| "Banned by an operator.".to_string());
-
-    if let Some(entry) = banned_players
+    // Vanilla `UserBanList.isBanned` also counts an expired ban.
+    if banned_players
         .banned_players
-        .iter_mut()
-        .find(|entry| entry.uuid == profile.id)
+        .iter()
+        .any(|entry| entry.uuid == profile.id)
     {
-        if entry.name != profile.name {
-            entry.name.clone_from(&profile.name);
-            banned_players.save();
-        }
         return false;
     }
 
-    banned_players.banned_players.push(BannedPlayerEntry::new(
+    let entry = BannedPlayerEntry::new(
         profile,
         context.source.name.clone(),
         None,
-        reason.clone(),
-    ));
+        reason.unwrap_or_default(),
+    );
+    let reason = entry.reason_message();
+    banned_players.banned_players.push(entry);
 
     banned_players.save();
     drop(banned_players);
@@ -54,10 +51,7 @@ fn ban_profile(context: &CommandContext, profile: &GameProfile, reason: Option<S
         TextComponent::translate_cross(
             translation::java::COMMANDS_BAN_SUCCESS,
             translation::bedrock::COMMANDS_BAN_SUCCESS,
-            [
-                TextComponent::text(profile.name.clone()),
-                TextComponent::text(reason),
-            ],
+            [TextComponent::text(profile.name.clone()), reason],
         ),
         true,
     );

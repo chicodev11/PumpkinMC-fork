@@ -15,11 +15,9 @@ use soul_fire::SoulFireBlock;
 use crate::block::blocks::fire::fire::FireBlock;
 use crate::block::{BlockBehaviour, CanPlaceAtArgs, OnEntityCollisionArgs};
 use crate::entity::EntityBase;
+use crate::entity::inside_effects::{InsideBlockAction, InsideBlockEffect};
 use crate::world::World;
 use crate::world::portal::nether::NetherPortal;
-use pumpkin_data::damage::DamageType;
-use pumpkin_data::entity::EntityType;
-use std::sync::atomic::Ordering;
 
 #[expect(clippy::module_inception)]
 pub mod fire;
@@ -178,41 +176,15 @@ impl FireBlockBase {
         NetherPortal::get_new_portal(world, block_pos, dir).is_some()
     }
 
-    /// Shared fire collision behavior used by `fire` and `soul_fire`.
-    pub fn apply_fire_collision(args: &OnEntityCollisionArgs<'_>, extra_damage_for_living: bool) {
-        let base_entity = args.entity.get_entity();
-        // `InsideBlockEffectType.CLEAR_FREEZE`
-        base_entity.set_frozen_ticks(0);
-        if !base_entity.is_fire_immune() {
-            let ticks = base_entity.fire_ticks.load(Ordering::Relaxed);
-
-            // Timer logic
-            if ticks < 0 {
-                base_entity.fire_ticks.store(ticks + 1, Ordering::Relaxed);
-            } else if base_entity.entity_type == &EntityType::PLAYER {
-                let rnd_ticks = rand::rng().random_range(1..3);
-                base_entity
-                    .fire_ticks
-                    .store(ticks + rnd_ticks, Ordering::Relaxed);
-            }
-
-            // Apply fire ticks
-            if base_entity.fire_ticks.load(Ordering::Relaxed) >= 0
-                && let Some(seconds) =
-                    crate::entity::combust_by_block(base_entity, 8.0, *args.position)
-            {
-                args.entity.set_on_fire_for_cause(
-                    seconds,
-                    crate::plugin::api::events::entity::entity_combust::CombustCause::Fire,
-                );
-            }
-
-            // Regular fire vs soul fire damage
-            if extra_damage_for_living {
-                base_entity.damage(args.entity, 2.0, DamageType::IN_FIRE);
-            } else {
-                base_entity.damage(args.entity, 1.0, DamageType::IN_FIRE);
-            }
-        }
+    /// Vanilla `BaseFireBlock.entityInside`, with the `fireDamage` of the block.
+    pub fn apply_fire_collision(args: &OnEntityCollisionArgs<'_>, damage: f32) {
+        args.effects
+            .apply(InsideBlockEffect::ClearFreeze, *args.position);
+        args.effects
+            .apply(InsideBlockEffect::FireIgnite, *args.position);
+        args.effects.run_after(
+            InsideBlockEffect::FireIgnite,
+            InsideBlockAction::FireHurt(damage),
+        );
     }
 }

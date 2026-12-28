@@ -73,7 +73,7 @@ pub struct FishingBobberEntity {
 }
 
 impl FishingBobberEntity {
-    const GRAVITY: f64 = 0.03;
+    const GRAVITY: f64 = 0.03f32 as f64;
 
     pub fn new(entity: Entity, owner: &Player) -> Self {
         Self::new_with_rod(entity, owner, 0, 0)

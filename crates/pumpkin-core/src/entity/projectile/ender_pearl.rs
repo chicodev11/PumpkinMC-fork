@@ -17,7 +17,6 @@ use pumpkin_data::item_stack::ItemStack;
 use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
-use pumpkin_util::math::vector3::Vector3;
 
 const GRAVITY: f64 = 0.03;
 const ENDERMITE_SPAWN_CHANCE: f32 = 0.05;
@@ -65,8 +64,6 @@ impl EnderPearlEntity {
     }
 
     pub fn new(entity: Entity) -> Self {
-        entity.set_velocity(Vector3::new(0.0, 0.1, 0.0));
-
         let thrown = ThrownItemEntity {
             entity,
             owner: ProjectileOwner::none(),
@@ -82,7 +79,6 @@ impl EnderPearlEntity {
 
     pub fn new_shot(entity: Entity, shooter: &Entity) -> Self {
         let thrown = ThrownItemEntity::new(entity, shooter, GRAVITY);
-        thrown.entity.set_velocity(Vector3::new(0.0, 0.1, 0.0));
         Self {
             thrown,
             item_stack: Self::default_stack(),
@@ -256,7 +252,7 @@ impl EntityBase for EnderPearlEntity {
                 }
             }
 
-            if entity.portal_cooldown.load(Ordering::Relaxed) > 0 {
+            if is_player && entity.portal_cooldown.load(Ordering::Relaxed) > 0 {
                 let owner = owner.get_entity();
                 owner
                     .portal_cooldown

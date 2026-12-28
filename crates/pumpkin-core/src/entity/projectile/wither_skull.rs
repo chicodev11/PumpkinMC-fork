@@ -16,7 +16,7 @@ use crate::{
 };
 
 /// A dangerous skull keeps less of its speed each tick.
-const DANGEROUS_INERTIA: f64 = 0.73;
+const DANGEROUS_INERTIA: f64 = 0.73f32 as f64;
 
 pub struct WitherSkullEntity {
     pub thrown: HurtingProjectile,

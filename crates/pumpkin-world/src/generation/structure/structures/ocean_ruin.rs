@@ -378,7 +378,7 @@ impl OceanRuinPiece {
         let place_settings = make_settings(rotation, integrity, is_warm);
         let bounding_box = template.get_bounding_box(&place_settings, position);
         Self {
-            piece: StructurePiece::new(StructurePieceType::OceanTemple, bounding_box, 0),
+            piece: StructurePiece::new_template(StructurePieceType::OceanTemple, bounding_box, 0),
             template,
             template_name,
             template_position: position,

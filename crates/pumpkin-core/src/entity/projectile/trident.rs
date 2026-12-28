@@ -48,7 +48,7 @@ pub struct TridentEntity {
 
 impl TridentEntity {
     const BASE_DAMAGE: f64 = 8.0;
-    const WATER_INERTIA: f64 = 0.99;
+    const WATER_INERTIA: f64 = 0.99f32 as f64;
     /// Ticks in the ground after which the trident counts as having dealt its damage.
     const DEALT_DAMAGE_GROUND_TICKS: u32 = 4;
     const FLAG_CRIT: u8 = 0x01;
@@ -420,7 +420,8 @@ impl TridentEntity {
             ArrowPickup::CreativeOnly => player.is_creative(),
             ArrowPickup::Allowed => {
                 let mut stack = self.item();
-                player.inventory.insert_stack_anywhere(&mut stack)
+                // A full creative inventory swallows it.
+                player.inventory.insert_stack_anywhere(&mut stack) || player.is_creative()
             }
         };
         allowed

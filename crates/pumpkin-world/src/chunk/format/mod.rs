@@ -467,7 +467,7 @@ where
     let y = nbt.get_int("y")?;
     let z = nbt.get_int("z")?;
     let delay = nbt.get_int("t")?;
-    let priority = TickPriority::try_from(nbt.get_int("p")?).ok()?;
+    let priority = TickPriority::from(nbt.get_int("p")?);
     let res_loc_str = nbt.get_string("i")?;
     let res_loc = ResourceLocation::from_str(res_loc_str).ok()?;
     // 26.4 removed the flowing fluid types (`FluidRenameFix`).
@@ -731,6 +731,7 @@ impl ChunkData {
             for tag in list {
                 if let pumpkin_nbt::tag::NbtTag::Compound(compound) = tag
                     && let Some(tick) = parse_scheduled_tick::<&'static Block>(compound)
+                    && tick.position.chunk_position() == position
                 {
                     block_ticks.push(tick);
                 }
@@ -742,6 +743,7 @@ impl ChunkData {
             for tag in list {
                 if let pumpkin_nbt::tag::NbtTag::Compound(compound) = tag
                     && let Some(tick) = parse_scheduled_tick::<&'static Fluid>(compound)
+                    && tick.position.chunk_position() == position
                 {
                     fluid_ticks.push(tick);
                 }
@@ -1577,12 +1579,10 @@ impl ChunkData {
             } else {
                 custom_blocks.get(&raw_id).copied()
             };
-            if let Ok(priority) = TickPriority::try_from(priority)
-                && let Some(block_id) = block_id
-            {
+            if let Some(block_id) = block_id {
                 block_ticks.push(ScheduledTick {
                     delay,
-                    priority,
+                    priority: TickPriority::from(priority),
                     position: BlockPos::new(x, y, z),
                     value: Block::from_id(block_id),
                 });
@@ -1612,12 +1612,10 @@ impl ChunkData {
             };
             let priority = i32::from(buf.get_i8());
             let raw_id = buf.get_u16();
-            if let Ok(priority) = TickPriority::try_from(priority)
-                && let Some(fluid) = Fluid::from_id(raw_id)
-            {
+            if let Some(fluid) = Fluid::from_id(raw_id) {
                 fluid_ticks.push(ScheduledTick {
                     delay,
-                    priority,
+                    priority: TickPriority::from(priority),
                     position: BlockPos::new(x, y, z),
                     value: fluid,
                 });

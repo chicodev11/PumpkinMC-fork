@@ -112,6 +112,10 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
     }
 
     pub fn schedule_tick(&self, tick: &ScheduledTick<&'a T>, sub_tick_order: u64) {
+        self.schedule_ordered(tick, i64::try_from(sub_tick_order).unwrap_or(i64::MAX));
+    }
+
+    fn schedule_ordered(&self, tick: &ScheduledTick<&'a T>, sub_tick_order: i64) {
         let offset = self.offset.load(Ordering::SeqCst);
         let mut inner_guard = self
             .inner
@@ -203,39 +207,30 @@ impl<'a, T: std::hash::Hash + Eq> ChunkTickScheduler<&'a T> {
             return Vec::new();
         };
 
-        // Overdue ticks first: vanilla saves them with `t <= 0`, and they run on the next tick.
-        let mut res: Vec<_> = inner
-            .overdue
-            .iter()
-            .map(|x| ScheduledTick {
-                delay: 0,
-                priority: x.priority,
-                position: x.position,
-                value: x.value,
-            })
-            .collect();
-
+        let mut res = Vec::with_capacity(inner.queued_ticks.len());
+        // Overdue ticks run on the next tick: vanilla saves them with `t <= 0`.
+        res.extend(inner.overdue.iter().map(|tick| (0, tick)));
         for i in 0..MAX_TICK_DELAY {
-            let index = (offset + i) % MAX_TICK_DELAY;
             // Slot `offset + i` runs on step `i + 1`: vanilla's saved `t`.
-            res.extend(inner.tick_queue[index].iter().map(|x| ScheduledTick {
-                delay: i32::try_from(i + 1).unwrap_or(i32::MAX),
-                priority: x.priority,
-                position: x.position,
-                value: x.value,
-            }));
+            let delay = i32::try_from(i + 1).unwrap_or(i32::MAX);
+            let queue = &inner.tick_queue[(offset + i) % MAX_TICK_DELAY];
+            res.extend(queue.iter().map(|tick| (delay, tick)));
         }
         let step = self.step.load(Ordering::SeqCst);
         for (run_step, queue) in &inner.far {
             let delay = i32::try_from(run_step.saturating_sub(step)).unwrap_or(i32::MAX);
-            res.extend(queue.iter().map(|x| ScheduledTick {
-                delay,
-                priority: x.priority,
-                position: x.position,
-                value: x.value,
-            }));
+            res.extend(queue.iter().map(|tick| (delay, tick)));
         }
-        res
+        // Vanilla `LevelChunkTicks.pack` saves them in the order they were scheduled.
+        res.sort_by_key(|(_, tick)| tick.sub_tick_order);
+        res.into_iter()
+            .map(|(delay, tick)| ScheduledTick {
+                delay,
+                priority: tick.priority,
+                position: tick.position,
+                value: tick.value,
+            })
+            .collect()
     }
 }
 
@@ -244,20 +239,20 @@ impl<'a, T: std::hash::Hash + Eq + 'static> FromIterator<ScheduledTick<&'a T>>
 {
     fn from_iter<I: IntoIterator<Item = ScheduledTick<&'a T>>>(iter: I) -> Self {
         let scheduler = Self::default();
-        let iter = iter.into_iter();
-
-        let (lower, _) = iter.size_hint();
-        if lower > 0 {
+        let ticks: Vec<_> = iter.into_iter().collect();
+        if !ticks.is_empty() {
             let mut inner_guard = scheduler
                 .inner
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             let inner = inner_guard.get_or_insert_with(|| Box::new(ChunkTickSchedulerInner::new()));
-            inner.queued_ticks.reserve(lower);
+            inner.queued_ticks.reserve(ticks.len());
         }
 
-        for tick in iter {
-            scheduler.schedule_tick(&tick, 0);
+        // Vanilla `LevelChunkTicks.unpack`: in their saved order, before anything new.
+        let first_order = -i64::try_from(ticks.len()).unwrap_or(i64::MAX);
+        for (tick, order) in ticks.iter().zip(first_order..) {
+            scheduler.schedule_ordered(tick, order);
         }
         scheduler
     }
@@ -344,6 +339,24 @@ mod tests {
         assert_eq!(scheduler.to_vec()[0].delay, 1);
         assert_eq!(scheduler.step_tick().len(), 1);
         assert!(!scheduler.has_ticks());
+    }
+
+    #[test]
+    fn loaded_ticks_keep_their_saved_order() {
+        let saved = [3, 1, 2].map(|x| ScheduledTick {
+            delay: 1,
+            priority: TickPriority::Normal,
+            position: BlockPos::new(x, 0, 0),
+            value: &VALUE,
+        });
+        let loaded: ChunkTickScheduler<&'static u8> = saved.into_iter().collect();
+        schedule(&loaded, 4, 1);
+        let mut ran = loaded.step_tick();
+        ran.sort();
+        assert_eq!(
+            ran.iter().map(|t| t.position.0.x).collect::<Vec<_>>(),
+            [3, 1, 2, 4]
+        );
     }
 
     #[test]

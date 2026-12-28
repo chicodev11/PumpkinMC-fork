@@ -207,7 +207,10 @@ fn with_start_context<R>(
         _ => None,
     };
     run(StructureGeneratorContext {
-        random_config: None,
+        random_config: match generator {
+            WorldGenerator::Noise(generator) => Some(&generator.random_config),
+            _ => None,
+        },
         seed,
         chunk_x,
         chunk_z,
@@ -308,30 +311,21 @@ pub fn lazily_generate_structure(
 fn generate_with_biome_source(
     key: StructureKeys,
     structure: &Structure,
-    mut context: StructureGeneratorContext,
+    context: StructureGeneratorContext,
     biome_supplier: &dyn BiomeSupplier,
     multi_noise_sampler: &mut MultiNoiseSampler,
     is_valid_biome: impl FnOnce(u16) -> bool,
 ) -> Option<StructurePosition> {
-    if structure.structure_type == StructureType::OceanMonument {
-        let center_x = crate::generation::positions::chunk_pos::get_center_x(context.chunk_x);
-        let center_z = crate::generation::positions::chunk_pos::get_center_z(context.chunk_z);
-        let start_y = context
-            .height_sampler
-            .as_deref_mut()
-            .map_or(context.sea_level, |sampler| {
-                sampler.estimate_ocean_floor_height(center_x, center_z)
-            });
-        if !has_valid_biomes(
+    if structure.structure_type == StructureType::OceanMonument
+        && !has_valid_biomes(
             biome_supplier,
             multi_noise_sampler,
             context.chunk_x,
             context.chunk_z,
             context.sea_level,
-            start_y,
-        ) {
-            return None;
-        }
+        )
+    {
+        return None;
     }
 
     // One lookup serves the structure (a ruined portal's coldness) and the biome test.
@@ -345,7 +339,7 @@ fn generate_with_biome_source(
     });
     let mut biome_at = |x: i32, y: i32, z: i32| (lookup.borrow_mut())(x, y, z);
     let context = StructureGeneratorContext {
-        random_config: None,
+        random_config: context.random_config,
         seed: context.seed,
         chunk_x: context.chunk_x,
         chunk_z: context.chunk_z,

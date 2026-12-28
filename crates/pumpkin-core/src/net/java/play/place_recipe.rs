@@ -49,7 +49,10 @@ impl<'a> Placement<'a> {
                 | CookingRecipeType::CampfireCooking(recipe)) = &RECIPES_COOKING[index];
                 placement.push(Some(GenericIngredient::Vanilla(&recipe.ingredient)));
             }
-            (RecipeBookDisplay::Crafting(index), false) => {
+            (
+                RecipeBookDisplay::Crafting(index) | RecipeBookDisplay::Transmute { index, .. },
+                false,
+            ) => {
                 let recipe = &RECIPES_CRAFTING[index];
                 placement.crafting = Some(GenericRecipe::Vanilla(recipe));
                 placement.push_crafting(recipe)?;

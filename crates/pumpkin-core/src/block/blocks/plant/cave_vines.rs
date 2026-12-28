@@ -182,7 +182,7 @@ impl BlockBehaviour for CaveVinesBlock {
                 args.world.set_block_state(
                     args.position,
                     props.to_state_id(args.block),
-                    BlockFlags::NOTIFY_ALL,
+                    BlockFlags::NOTIFY_LISTENERS,
                 );
                 // Vanilla `CaveVines.use`
                 args.world.emit_game_event_with_context(
@@ -192,7 +192,7 @@ impl BlockBehaviour for CaveVinesBlock {
                         source_entity: Some(args.player.as_ref()),
                     },
                 );
-                return BlockActionResult::SuccessServer;
+                return BlockActionResult::Success;
             }
         } else if args.block == &Block::CAVE_VINES_PLANT {
             let mut props = CaveVinesPlantLikeProperties::from_state_id(state_id);
@@ -210,7 +210,7 @@ impl BlockBehaviour for CaveVinesBlock {
                 args.world.set_block_state(
                     args.position,
                     props.to_state_id(args.block),
-                    BlockFlags::NOTIFY_ALL,
+                    BlockFlags::NOTIFY_LISTENERS,
                 );
                 // Vanilla `CaveVines.use`
                 args.world.emit_game_event_with_context(
@@ -220,7 +220,7 @@ impl BlockBehaviour for CaveVinesBlock {
                         source_entity: Some(args.player.as_ref()),
                     },
                 );
-                return BlockActionResult::SuccessServer;
+                return BlockActionResult::Success;
             }
         }
         BlockActionResult::Pass
@@ -243,7 +243,7 @@ impl BlockBehaviour for CaveVinesBlock {
             args.world.set_block_state(
                 args.position,
                 props.to_state_id(args.block),
-                BlockFlags::NOTIFY_ALL,
+                BlockFlags::NOTIFY_LISTENERS,
             );
         } else if args.block == &Block::CAVE_VINES_PLANT {
             let mut props = CaveVinesPlantLikeProperties::from_state_id(args.state_id);
@@ -251,7 +251,7 @@ impl BlockBehaviour for CaveVinesBlock {
             args.world.set_block_state(
                 args.position,
                 props.to_state_id(args.block),
-                BlockFlags::NOTIFY_ALL,
+                BlockFlags::NOTIFY_LISTENERS,
             );
         }
     }

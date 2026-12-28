@@ -60,25 +60,27 @@ impl<W: Clone> UpdateStack<W> {
         }
     }
 
-    fn stage(&mut self, world: &W, kinds: impl Iterator<Item = UpdateKind>) {
-        for kind in kinds {
-            if self.submitted >= self.limit {
-                if !self.gave_up {
-                    self.gave_up = true;
-                    error!(
-                        "block updates chained beyond {}, updates starting at {} have been skipped",
-                        self.limit,
-                        kind.position()
-                    );
-                }
-                return;
+    /// Vanilla `CollectingNeighborUpdater.addAndRun`: the updates of one call count as one, like
+    /// a `MultiNeighborUpdate`.
+    fn stage(&mut self, world: &W, mut kinds: impl Iterator<Item = UpdateKind>) {
+        if self.submitted >= self.limit {
+            if !self.gave_up
+                && let Some(kind) = kinds.next()
+            {
+                self.gave_up = true;
+                error!(
+                    "block updates chained beyond {}, updates starting at {} have been skipped",
+                    self.limit,
+                    kind.position()
+                );
             }
-            self.submitted += 1;
-            self.staged.push(QueuedUpdate {
-                world: world.clone(),
-                kind,
-            });
+            return;
         }
+        self.submitted += 1;
+        self.staged.extend(kinds.map(|kind| QueuedUpdate {
+            world: world.clone(),
+            kind,
+        }));
     }
 
     fn promote_staged(&mut self) {
@@ -139,11 +141,10 @@ pub(super) fn update_shape(
     world: &Arc<World>,
     position: &BlockPos,
     direction: BlockDirection,
+    neighbor_state_id: BlockStateId,
     flags: BlockFlags,
 ) {
     let neighbor_position = position.offset(direction.to_offset());
-    // captures the source state when an update is submitted
-    let neighbor_state_id = world.get_block_state_id(&neighbor_position);
     submit(
         world,
         std::iter::once(UpdateKind::Shape {
@@ -331,6 +332,8 @@ mod tests {
             &OVERWORLD,
             [neighbor_at(1), neighbor_at(2), neighbor_at(3)].into_iter(),
         );
+        stack.stage(&OVERWORLD, std::iter::once(neighbor_at(5)));
+        assert!(!stack.gave_up);
         stack.stage(
             &OVERWORLD,
             std::iter::once(UpdateKind::Shape {
@@ -344,7 +347,7 @@ mod tests {
         stack.promote_staged();
 
         assert!(stack.gave_up);
-        assert_eq!(remaining_positions(&stack), vec![2, 1]);
+        assert_eq!(remaining_positions(&stack), vec![5, 3, 2, 1]);
     }
 
     #[test]

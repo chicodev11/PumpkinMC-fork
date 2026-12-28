@@ -443,8 +443,8 @@ impl std::ops::Deref for HurtingProjectile {
 impl HurtingProjectile {
     pub const DEFAULT_ACCELERATION_POWER: f64 = 0.1;
     /// Inertia of fireballs and wither skulls that aren't dangerous.
-    pub const INERTIA: f64 = 0.95;
-    pub const LIQUID_INERTIA: f64 = 0.8;
+    pub const INERTIA: f64 = 0.95f32 as f64;
+    pub const LIQUID_INERTIA: f64 = 0.8f32 as f64;
     /// How far above the top of the world it lives.
     const MAX_HEIGHT_ABOVE_WORLD: i32 = 30;
 

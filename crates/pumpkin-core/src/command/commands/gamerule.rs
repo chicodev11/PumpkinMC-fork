@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use pumpkin_data::game_rules::{GameRule, GameRuleRegistry, GameRuleValue};
+use pumpkin_data::translation;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
@@ -10,11 +11,39 @@ use crate::command::argument_builder::{ArgumentBuilder, argument, command, liter
 use crate::command::argument_types::core::bool::BoolArgumentType;
 use crate::command::argument_types::core::integer::IntegerArgumentType;
 use crate::command::context::command_context::CommandContext;
+use crate::command::errors::command_syntax_error::CommandSyntaxError;
+use crate::command::errors::error_types::CommandErrorType;
 use crate::command::node::dispatcher::CommandDispatcher;
 use crate::command::node::{CommandExecutor, CommandExecutorResult};
 
 const DESCRIPTION: &str = "Sets or queries a game rule value.";
 const PERMISSION: &str = "minecraft:command.gamerule";
+
+const ERROR_GAME_RULE_NOT_SET: CommandErrorType<2> = CommandErrorType::new(
+    translation::java::COMMANDS_GAMERULE_NOT_SET,
+    translation::java::COMMANDS_GAMERULE_NOT_SET,
+);
+
+/// Vanilla `GameRuleCommand.setRule`: setting the current value again fails.
+fn check_changed(
+    context: &CommandContext,
+    rule: &GameRule,
+    value: &GameRuleValue<i64, bool>,
+) -> Result<(), CommandSyntaxError> {
+    let level_info = context.server().level_info.load();
+    let unchanged = match (level_info.game_rules.get(rule), value) {
+        (GameRuleValue::Int(current), GameRuleValue::Int(value)) => current == value,
+        (GameRuleValue::Bool(current), GameRuleValue::Bool(value)) => current == value,
+        _ => false,
+    };
+    if unchanged {
+        return Err(ERROR_GAME_RULE_NOT_SET.create_without_context(
+            TextComponent::text(rule.to_string()),
+            TextComponent::text(value.to_string()),
+        ));
+    }
+    Ok(())
+}
 
 struct QueryExecutor(GameRule);
 
@@ -73,6 +102,7 @@ impl CommandExecutor for SetIntExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let key = TextComponent::text(self.0.to_string());
         let arg_value = IntegerArgumentType::get(context, "value")? as i64;
+        check_changed(context, &self.0, &GameRuleValue::Int(arg_value))?;
         let Some(new_value) = game_rule_change_event(context, &self.0, arg_value.to_string())
         else {
             return Ok(0);
@@ -108,6 +138,7 @@ impl CommandExecutor for SetBoolExecutor {
     fn execute(&self, context: &CommandContext) -> CommandExecutorResult {
         let key = TextComponent::text(self.0.to_string());
         let arg_value = BoolArgumentType::get(context, "value")?;
+        check_changed(context, &self.0, &GameRuleValue::Bool(arg_value))?;
         let Some(new_value) = game_rule_change_event(context, &self.0, arg_value.to_string())
         else {
             return Ok(0);

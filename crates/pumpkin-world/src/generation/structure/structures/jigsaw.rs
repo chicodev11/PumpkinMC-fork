@@ -117,6 +117,8 @@ pub enum PoolElementKind {
         resolved_template: Option<Arc<StructureTemplate>>,
         processors: ProcessorListRef,
         legacy: bool,
+        /// Vanilla `SinglePoolElement.overrideLiquidSettings`; no vanilla pool sets one.
+        override_liquid_settings: Option<LiquidSettings>,
     },
     List(Vec<Self>),
     Feature(pumpkin_data::placed_feature::PlacedFeature),
@@ -154,6 +156,7 @@ enum RawPoolElement {
         location: String,
         processors: RawProcessorList,
         projection: RawProjection,
+        override_liquid_settings: Option<RawLiquidSettings>,
     },
     #[serde(
         rename = "minecraft:legacy_single_pool_element",
@@ -163,6 +166,7 @@ enum RawPoolElement {
         location: String,
         processors: RawProcessorList,
         projection: RawProjection,
+        override_liquid_settings: Option<RawLiquidSettings>,
     },
     #[serde(rename = "minecraft:list_pool_element", alias = "list_pool_element")]
     List {
@@ -193,6 +197,22 @@ enum RawProjection {
     TerrainMatching,
 }
 
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum RawLiquidSettings {
+    IgnoreWaterlogging,
+    ApplyWaterlogging,
+}
+
+impl From<RawLiquidSettings> for LiquidSettings {
+    fn from(value: RawLiquidSettings) -> Self {
+        match value {
+            RawLiquidSettings::IgnoreWaterlogging => Self::IgnoreWaterlogDone,
+            RawLiquidSettings::ApplyWaterlogging => Self::ApplyWaterlog,
+        }
+    }
+}
+
 impl From<RawProjection> for JigsawProjection {
     fn from(value: RawProjection) -> Self {
         match value {
@@ -207,6 +227,7 @@ impl RawPoolElement {
         location: String,
         processors: RawProcessorList,
         projection: RawProjection,
+        override_liquid_settings: Option<RawLiquidSettings>,
         legacy: bool,
     ) -> (PoolElementKind, JigsawProjection) {
         let processors = match processors {
@@ -223,6 +244,7 @@ impl RawPoolElement {
                 resolved_template,
                 processors,
                 legacy,
+                override_liquid_settings: override_liquid_settings.map(Into::into),
             },
             projection.into(),
         )
@@ -235,12 +257,26 @@ impl RawPoolElement {
                 location,
                 processors,
                 projection,
-            } => Some(Self::single(location, processors, projection, false)),
+                override_liquid_settings,
+            } => Some(Self::single(
+                location,
+                processors,
+                projection,
+                override_liquid_settings,
+                false,
+            )),
             Self::LegacySingle {
                 location,
                 processors,
                 projection,
-            } => Some(Self::single(location, processors, projection, true)),
+                override_liquid_settings,
+            } => Some(Self::single(
+                location,
+                processors,
+                projection,
+                override_liquid_settings,
+                true,
+            )),
             Self::List {
                 elements,
                 projection,
@@ -289,35 +325,57 @@ impl PoolElement {
         find(&self.kind)
     }
 
+    /// Gives `consumer` each template of the element with its processors, whether it is a legacy
+    /// element and its liquid settings, in vanilla's placement order.
+    ///
+    /// Like vanilla's `ListPoolElement.place`, a list stops at the first element that places
+    /// nothing: the consumer returned `false`, or the template is missing.
     pub fn for_each_template(
         &self,
-        mut consumer: impl FnMut(&str, &ProcessorListRef, bool, Arc<StructureTemplate>),
+        mut consumer: impl FnMut(
+            &str,
+            &ProcessorListRef,
+            bool,
+            Option<LiquidSettings>,
+            Arc<StructureTemplate>,
+        ) -> bool,
     ) {
         fn visit(
             kind: &PoolElementKind,
-            consumer: &mut impl FnMut(&str, &ProcessorListRef, bool, Arc<StructureTemplate>),
-        ) {
+            consumer: &mut impl FnMut(
+                &str,
+                &ProcessorListRef,
+                bool,
+                Option<LiquidSettings>,
+                Arc<StructureTemplate>,
+            ) -> bool,
+        ) -> bool {
             match kind {
                 PoolElementKind::Single {
                     template,
                     resolved_template,
                     processors,
                     legacy,
+                    override_liquid_settings,
                 } => {
                     let st = resolved_template.as_ref().map_or_else(
                         || crate::generation::structure::template::get_template(template),
                         |structure_template| Some(Arc::clone(structure_template)),
                     );
-                    if let Some(structure_template) = st {
-                        consumer(template, processors, *legacy, structure_template);
-                    }
+                    st.is_some_and(|structure_template| {
+                        consumer(
+                            template,
+                            processors,
+                            *legacy,
+                            *override_liquid_settings,
+                            structure_template,
+                        )
+                    })
                 }
                 PoolElementKind::List(elements) => {
-                    for element in elements {
-                        visit(element, consumer);
-                    }
+                    elements.iter().all(|element| visit(element, consumer))
                 }
-                PoolElementKind::Empty | PoolElementKind::Feature(_) => {}
+                PoolElementKind::Empty | PoolElementKind::Feature(_) => true,
             }
         }
 
@@ -490,24 +548,40 @@ impl PoolElement {
         bounding_box: Option<BlockBox>,
         liquid_settings: LiquidSettings,
         processor_list: &ProcessorListRef,
+        legacy: bool,
     ) -> StructurePlaceSettings {
         StructurePlaceSettings {
             rotation,
             bounding_box,
             known_shape: true,
             apply_waterlogging: liquid_settings == LiquidSettings::ApplyWaterlog,
-            processors: pool_element_processors(processor_list, self.projection).into(),
+            processors: pool_element_processors(processor_list, self.projection, legacy).into(),
             finalize_entities: true,
             ..StructurePlaceSettings::default()
         }
     }
 
+    /// The features the element places, also those of a list's elements.
     #[must_use]
-    pub const fn feature(&self) -> Option<pumpkin_data::placed_feature::PlacedFeature> {
-        match self.kind {
-            PoolElementKind::Feature(feature) => Some(feature),
-            _ => None,
+    pub fn features(&self) -> Vec<pumpkin_data::placed_feature::PlacedFeature> {
+        fn visit(
+            kind: &PoolElementKind,
+            features: &mut Vec<pumpkin_data::placed_feature::PlacedFeature>,
+        ) {
+            match kind {
+                PoolElementKind::Feature(feature) => features.push(*feature),
+                PoolElementKind::List(elements) => {
+                    for element in elements {
+                        visit(element, features);
+                    }
+                }
+                PoolElementKind::Empty | PoolElementKind::Single { .. } => {}
+            }
         }
+
+        let mut features = Vec::new();
+        visit(&self.kind, &mut features);
+        features
     }
 
     #[must_use]
@@ -555,10 +629,20 @@ impl TemplatePool {
                 .unwrap_or(0)
         })
     }
+
+    /// Vanilla `StructureTemplatePool.getRandomTemplate`: the empty element for an empty pool.
     pub fn get_random_element(
         &self,
         random: &mut pumpkin_util::random::RandomGenerator,
     ) -> Arc<PoolElement> {
+        if self.elements.is_empty() {
+            return Arc::new(PoolElement {
+                weight: 1,
+                projection: JigsawProjection::TerrainMatching,
+                kind: PoolElementKind::Empty,
+                corner_constraint: None,
+            });
+        }
         let total_weight: u32 = self.elements.iter().map(|e| e.weight).sum();
         if total_weight == 0 {
             return Arc::clone(&self.elements[0]);
@@ -627,6 +711,7 @@ impl TemplatePool {
                     resolved_template: None,
                     processors: proc_ref,
                     legacy: *legacy,
+                    override_liquid_settings: None,
                 }
             }
             pumpkin_data::template_pool::StaticPoolElementKind::List(elements) => {
@@ -875,6 +960,7 @@ fn pool_element_tag(
             template,
             processors,
             legacy,
+            override_liquid_settings,
             ..
         } => {
             let element_type = if *legacy {
@@ -884,13 +970,22 @@ fn pool_element_tag(
             };
             tag.put_string("element_type", element_type.to_string());
             tag.put_string("location", namespaced(template));
-            tag.put_string(
-                "processors",
-                match processors {
-                    ProcessorListRef::Named(name) => namespaced(name),
-                    ProcessorListRef::Empty => "minecraft:empty".to_string(),
-                },
-            );
+            match processors {
+                ProcessorListRef::Named(name) => tag.put_string("processors", namespaced(name)),
+                // Vanilla's pools hold an unnamed empty list, saved in place.
+                ProcessorListRef::Empty => {
+                    let mut list = pumpkin_nbt::compound::NbtCompound::new();
+                    list.put_list("processors", Vec::new());
+                    tag.put_compound("processors", list);
+                }
+            }
+            if let Some(settings) = override_liquid_settings {
+                let name = match settings {
+                    LiquidSettings::IgnoreWaterlogDone => "ignore_waterlogging",
+                    LiquidSettings::ApplyWaterlog => "apply_waterlogging",
+                };
+                tag.put_string("override_liquid_settings", name.to_string());
+            }
         }
         PoolElementKind::List(elements) => {
             tag.put_string("element_type", "minecraft:list_pool_element".to_string());
@@ -985,22 +1080,14 @@ impl StructurePieceBase for PoolElementStructurePiece {
         let origin =
             pumpkin_util::math::vector3::Vector3::new(self.pos.0.x, self.pos.0.y, self.pos.0.z);
 
-        self.element
-            .for_each_template(|_name, processor_list, legacy, template| {
-                let corner = self.rotation.rotate_offset(
-                    template.size.x.saturating_sub(1),
-                    template.size.z.saturating_sub(1),
-                );
-                let placement_origin = pumpkin_util::math::vector3::Vector3::new(
-                    origin.x + corner.0.min(0),
-                    origin.y,
-                    origin.z + corner.1.min(0),
-                );
+        self.element.for_each_template(
+            |_name, processor_list, legacy, liquid_settings, template| {
                 let settings = self.element.template_settings(
                     self.rotation,
                     Some(*chunk_box),
-                    self.liquid_settings,
+                    liquid_settings.unwrap_or(self.liquid_settings),
                     processor_list,
+                    legacy,
                 );
                 place_template_with_options(
                     chunk,
@@ -1009,13 +1096,14 @@ impl StructurePieceBase for PoolElementStructurePiece {
                     &settings,
                     random,
                     TemplatePlacement {
-                        reference: placement_origin,
+                        reference: self.piece.reference_pos,
                         level_seed: seed,
                         skip_air: legacy,
                         keep_jigsaws: false,
                     },
-                );
-            });
+                )
+            },
+        );
     }
 }
 
@@ -1024,6 +1112,7 @@ impl StructurePieceBase for PoolElementStructurePiece {
 fn pool_element_processors(
     processor_list: &ProcessorListRef,
     projection: JigsawProjection,
+    legacy: bool,
 ) -> Vec<crate::generation::structure::template::processor::StructureProcessor> {
     use crate::generation::structure::template::processor::{HeightmapType, StructureProcessor};
     let mut processors = vec![StructureProcessor::ignore_structure_blocks()];
@@ -1039,6 +1128,11 @@ fn pool_element_processors(
             heightmap: HeightmapType::WorldSurfaceWg,
             offset: -1,
         });
+    }
+    // `LegacySinglePoolElement.getSettings` ignores air after all others, before a capped
+    // processor picks among the blocks that are left.
+    if legacy {
+        processors.push(StructureProcessor::ignore_structure_blocks_and_air());
     }
     processors
 }
@@ -1061,21 +1155,13 @@ pub fn place_pool_element_templates(
 
     piece
         .element
-        .for_each_template(|_name, processor_list, legacy, template| {
-            let corner = piece.rotation.rotate_offset(
-                template.size.x.saturating_sub(1),
-                template.size.z.saturating_sub(1),
-            );
-            let placement_origin = Vector3::new(
-                origin.x + corner.0.min(0),
-                origin.y,
-                origin.z + corner.1.min(0),
-            );
+        .for_each_template(|_name, processor_list, legacy, liquid_settings, template| {
             let settings = piece.element.template_settings(
                 piece.rotation,
                 chunk_box.copied(),
-                piece.liquid_settings,
+                liquid_settings.unwrap_or(piece.liquid_settings),
                 processor_list,
+                legacy,
             );
             place_template_with_options(
                 placer,
@@ -1084,12 +1170,12 @@ pub fn place_pool_element_templates(
                 &settings,
                 &mut random,
                 TemplatePlacement {
-                    reference: placement_origin,
+                    reference: piece.piece.reference_pos,
                     level_seed,
                     skip_air: legacy,
                     keep_jigsaws,
                 },
-            );
+            )
         });
 }
 
@@ -1106,9 +1192,10 @@ impl PoolElementStructurePiece {
         block_registry: &dyn crate::world::WorldPortalExt,
         random: &mut pumpkin_util::random::RandomGenerator,
     ) {
-        if let Some(feature) = self.element.feature()
-            && let Some(placed_feature) = PLACED_FEATURES.get(&feature)
-        {
+        for feature in self.element.features() {
+            let Some(placed_feature) = PLACED_FEATURES.get(&feature) else {
+                continue;
+            };
             let chunk = cache.get_center_chunk();
             let min_y = chunk.generation_bottom_y();
             let height = chunk.generation_height();
@@ -1294,6 +1381,7 @@ mod tests {
             resolved_template: None,
             processors: ProcessorListRef::Empty,
             legacy: false,
+            override_liquid_settings: None,
         };
         let feature = PoolElementKind::Feature(pumpkin_data::placed_feature::PlacedFeature::Bamboo);
         let list = PoolElementKind::List(vec![
@@ -1573,9 +1661,10 @@ mod tests {
                     .as_any()
                     .downcast_ref::<PoolElementStructurePiece>()
                     .unwrap();
-                piece.element.for_each_template(|name, _, _, _| {
+                piece.element.for_each_template(|name, _, _, _, _| {
                     feature_plates += usize::from(name.ends_with("/feature_plate"));
                     allay_cages += usize::from(name.ends_with("/feature_cage_with_allays"));
+                    true
                 });
             }
             let bounding_box = collector.get_bounding_box();

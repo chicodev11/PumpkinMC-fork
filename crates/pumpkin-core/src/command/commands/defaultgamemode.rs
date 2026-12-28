@@ -1,3 +1,5 @@
+use std::sync::atomic::Ordering;
+
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
 use pumpkin_util::{GameMode, PermissionLvl};
@@ -22,8 +24,16 @@ impl CommandExecutor for DefaultGamemodeExecutor {
         let gamemode = GameModeArgumentType::get(context, "gamemode")?;
         let server = context.source.server();
 
+        server.set_default_gamemode(gamemode);
+
+        // Vanilla `MinecraftServer.getForcedGameType`
+        let force_gamemode = server
+            .management_hub
+            .settings
+            .force_game_mode
+            .load(Ordering::Relaxed);
         let mut successful_changes: i32 = 0;
-        if server.basic_config.force_gamemode {
+        if force_gamemode {
             for player in server.get_all_players() {
                 if player.gamemode.load() != gamemode {
                     player.set_gamemode(gamemode);
@@ -47,8 +57,6 @@ impl CommandExecutor for DefaultGamemodeExecutor {
             ),
             true,
         );
-
-        server.set_default_gamemode(gamemode);
 
         Ok(successful_changes)
     }

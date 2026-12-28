@@ -180,6 +180,7 @@ use crate::block::{
     OnEntityStepArgs, OnLandedUponArgs, OnProjectileHitArgs, PathComputationType,
 };
 use crate::entity::EntityBase;
+use crate::entity::inside_effects::InsideBlockEffects;
 use crate::entity::player::Player;
 use crate::server::Server;
 use crate::world::World;
@@ -1234,6 +1235,7 @@ impl BlockRegistry {
         false
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn on_entity_collision(
         &self,
         block: &Block,
@@ -1242,6 +1244,7 @@ impl BlockRegistry {
         position: &BlockPos,
         state: &BlockState,
         server: &Server,
+        effects: &InsideBlockEffects,
     ) {
         let pumpkin_block = self.get_pumpkin_block(block.id);
         if let Some(pumpkin_block) = pumpkin_block {
@@ -1252,6 +1255,7 @@ impl BlockRegistry {
                 state,
                 position,
                 entity,
+                effects,
             });
         }
     }
@@ -1303,10 +1307,16 @@ impl BlockRegistry {
         }
     }
 
-    pub fn on_entity_collision_fluid(&self, fluid: &'static Fluid, entity: &dyn EntityBase) {
+    pub fn on_entity_collision_fluid(
+        &self,
+        fluid: &'static Fluid,
+        entity: &dyn EntityBase,
+        position: &BlockPos,
+        effects: &InsideBlockEffects,
+    ) {
         let pumpkin_fluid = self.get_pumpkin_fluid(fluid.id);
         if let Some(pumpkin_fluid) = pumpkin_fluid {
-            pumpkin_fluid.on_entity_collision(entity);
+            pumpkin_fluid.on_entity_collision(entity, position, effects);
         }
     }
 
@@ -1781,11 +1791,7 @@ impl BlockRegistry {
     }
 
     pub fn update_neighbors(&self, world: &Arc<World>, position: &BlockPos, flags: BlockFlags) {
-        for direction in BlockDirection::abstract_block_update_order() {
-            let pos = position.offset(direction.to_offset());
-
-            world.replace_with_state_for_neighbor_update(&pos, direction.opposite(), flags);
-        }
+        world.update_neighbour_shapes(position, world.get_block_state_id(position), flags);
     }
 
     pub fn on_neighbor_update(

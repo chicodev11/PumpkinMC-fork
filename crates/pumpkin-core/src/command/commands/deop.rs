@@ -73,13 +73,12 @@ impl SuggestionProvider for DeopSuggestionProvider {
     fn suggest(
         &self,
         context: &CommandContext,
-        mut builder: SuggestionsBuilder,
+        builder: SuggestionsBuilder,
     ) -> SuggestionProviderResult {
         let ops = context.server().data.operator_config.read().unwrap();
-        for op in &ops.ops {
-            builder = builder.suggest(op.name.clone());
-        }
-        builder.build()
+        builder
+            .filter_and_suggest_iter(ops.ops.iter().map(|op| op.name.clone()))
+            .build()
     }
 }
 

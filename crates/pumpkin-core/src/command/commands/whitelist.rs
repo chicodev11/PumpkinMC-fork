@@ -211,15 +211,18 @@ impl SuggestionProvider for AddSuggestionProvider {
     fn suggest(
         &self,
         context: &CommandContext,
-        mut builder: SuggestionsBuilder,
+        builder: SuggestionsBuilder,
     ) -> SuggestionProviderResult {
         let whitelist = context.server().data.whitelist_config.read().unwrap();
-        for player in context.server().get_all_players() {
-            if !whitelist.is_whitelisted(&player.gameprofile) {
-                builder = builder.suggest(player.gameprofile.name.clone());
-            }
-        }
-        builder.build()
+        let players = context.server().get_all_players();
+        builder
+            .filter_and_suggest_iter(
+                players
+                    .iter()
+                    .filter(|player| !whitelist.is_whitelisted(&player.gameprofile))
+                    .map(|player| player.gameprofile.name.clone()),
+            )
+            .build()
     }
 }
 
@@ -249,21 +252,14 @@ impl CommandExecutor for AddExecutor {
         );
         let mut whitelist = server.data.whitelist_config.write().unwrap();
         let mut successes: i32 = 0;
-        let mut modified = false;
 
         for profile in &targets {
-            if let Some(existing_entry) = whitelist
+            if whitelist
                 .whitelist
-                .iter_mut()
-                .find(|entry| entry.uuid == profile.id)
+                .iter()
+                .any(|entry| entry.uuid == profile.id)
+                || cancelled.contains(&profile.id)
             {
-                if existing_entry.name != profile.name {
-                    existing_entry.name.clone_from(&profile.name);
-                    modified = true;
-                }
-                continue;
-            }
-            if cancelled.contains(&profile.id) {
                 continue;
             }
             whitelist
@@ -278,16 +274,12 @@ impl CommandExecutor for AddExecutor {
                 true,
             );
             successes += 1;
-            modified = true;
-        }
-
-        if modified {
-            whitelist.save();
         }
 
         if successes == 0 {
             Err(ERROR_ADD_FAILED.create_without_context())
         } else {
+            whitelist.save();
             Ok(successes)
         }
     }
@@ -299,13 +291,12 @@ impl SuggestionProvider for RemoveSuggestionProvider {
     fn suggest(
         &self,
         context: &CommandContext,
-        mut builder: SuggestionsBuilder,
+        builder: SuggestionsBuilder,
     ) -> SuggestionProviderResult {
         let whitelist = context.server().data.whitelist_config.read().unwrap();
-        for entry in &whitelist.whitelist {
-            builder = builder.suggest(entry.name.clone());
-        }
-        builder.build()
+        builder
+            .filter_and_suggest_iter(whitelist.whitelist.iter().map(|entry| entry.name.clone()))
+            .build()
     }
 }
 

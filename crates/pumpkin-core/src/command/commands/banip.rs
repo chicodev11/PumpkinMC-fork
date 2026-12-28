@@ -42,23 +42,24 @@ fn parse_ip(target: &str, server: &Server) -> Option<IpAddr> {
 
 fn ban_ip(context: &CommandContext, target: &str, reason: Option<String>) -> CommandExecutorResult {
     let server = context.source.server();
-    let reason = reason.unwrap_or_else(|| "Banned by an operator.".to_string());
-
     let target_ip =
         parse_ip(target, server).ok_or_else(|| ERROR_BANIP_INVALID.create_without_context())?;
 
     let mut banned_ips = server.data.banned_ip_list.write().unwrap();
 
-    if banned_ips.get_entry(&target_ip).is_some() {
+    // Vanilla `IpBanList.isBanned` also counts an expired ban.
+    if banned_ips.banned_ips.iter().any(|ban| ban.ip == target_ip) {
         return Err(ERROR_BANIP_FAILED.create_without_context());
     }
 
-    banned_ips.banned_ips.push(BannedIpEntry::new(
+    let entry = BannedIpEntry::new(
         target_ip,
         context.source.name.clone(),
         None,
-        reason.clone(),
-    ));
+        reason.unwrap_or_default(),
+    );
+    let reason = entry.reason_message();
+    banned_ips.banned_ips.push(entry);
 
     banned_ips.save();
     drop(banned_ips);
@@ -67,10 +68,7 @@ fn ban_ip(context: &CommandContext, target: &str, reason: Option<String>) -> Com
         TextComponent::translate_cross(
             translation::java::COMMANDS_BANIP_SUCCESS,
             translation::bedrock::COMMANDS_BANIP_SUCCESS,
-            [
-                TextComponent::text(target_ip.to_string()),
-                TextComponent::text(reason),
-            ],
+            [TextComponent::text(target_ip.to_string()), reason],
         ),
         true,
     );
@@ -84,13 +82,12 @@ fn ban_ip(context: &CommandContext, target: &str, reason: Option<String>) -> Com
 
     let kick_count = players_to_kick.len();
     if !players_to_kick.is_empty() {
-        let player_names = players_to_kick
-            .iter()
-            .map(|p| p.get_display_name())
-            .reduce(|acc, name| {
-                TextComponent::text(format!("{}, {}", acc.get_text(), name.get_text()))
-            })
-            .unwrap_or_else(TextComponent::empty);
+        let player_names = TextComponent::join_with_comma(
+            players_to_kick
+                .iter()
+                .map(|p| p.get_display_name())
+                .collect(),
+        );
 
         context.source.send_feedback(
             TextComponent::translate_cross(

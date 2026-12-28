@@ -38,21 +38,17 @@ impl TickPriority {
     }
 }
 
-#[derive(Debug)]
-pub struct TickPriorityNotFound;
-
-impl TryFrom<i32> for TickPriority {
-    type Error = TickPriorityNotFound;
-    fn try_from(value: i32) -> Result<Self, Self::Error> {
+impl From<i32> for TickPriority {
+    /// Vanilla `TickPriority.byValue`: values out of range are the nearest priority.
+    fn from(value: i32) -> Self {
         match value {
-            -3 => Ok(Self::ExtremelyHigh),
-            -2 => Ok(Self::VeryHigh),
-            -1 => Ok(Self::High),
-            0 => Ok(Self::Normal),
-            1 => Ok(Self::Low),
-            2 => Ok(Self::VeryLow),
-            3 => Ok(Self::ExtremelyLow),
-            _ => Err(TickPriorityNotFound),
+            ..=-3 => Self::ExtremelyHigh,
+            -2 => Self::VeryHigh,
+            -1 => Self::High,
+            0 => Self::Normal,
+            1 => Self::Low,
+            2 => Self::VeryLow,
+            3.. => Self::ExtremelyLow,
         }
     }
 }
@@ -69,7 +65,8 @@ pub struct ScheduledTick<T> {
 #[derive(Clone)]
 pub struct OrderedTick<T> {
     pub priority: TickPriority,
-    pub sub_tick_order: u64,
+    /// Negative for ticks loaded with their chunk, which run before newly scheduled ones.
+    pub sub_tick_order: i64,
 
     pub position: BlockPos,
     pub value: T,
@@ -135,7 +132,7 @@ where
         let y = nbt.get_int("y")?;
         let z = nbt.get_int("z")?;
         let delay = nbt.get_int("t")?;
-        let priority = TickPriority::try_from(nbt.get_int("p")?).ok()?;
+        let priority = TickPriority::from(nbt.get_int("p")?);
         let res_loc_str = nbt.get_string("i")?;
         let res_loc = ResourceLocation::from_str(res_loc_str).ok()?;
         let value = T::from_resource_location(&res_loc)?;

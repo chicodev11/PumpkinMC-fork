@@ -7,6 +7,7 @@ use crate::block::{
     OnEntityCollisionArgs, OnScheduledTickArgs, PathComputationType, UseWithItemArgs,
 };
 use crate::entity::EntityBase;
+use crate::entity::inside_effects::{InsideBlockAction, InsideBlockEffect};
 use crate::entity::player::Player;
 use crate::item::items::bucket::create_filled_result;
 use crate::item::items::glass_bottle::water_bottle;
@@ -537,6 +538,39 @@ impl CauldronBlock {
     }
 }
 
+/// Vanilla `handleEntityOnFireInside`: extinguishing a burning entity uses up a layer.
+pub(crate) fn extinguish_burning(
+    entity: &dyn EntityBase,
+    world: &Arc<World>,
+    pos: &BlockPos,
+    state: BlockStateId,
+) {
+    let base_entity = entity.get_entity();
+    if !base_entity.is_on_fire()
+        || !crate::entity::projectile::entity_may_interact(entity, world, pos)
+    {
+        return;
+    }
+    let level = WaterCauldronLikeProperties::from_state_id(state).level;
+    let entity_arc = world.get_entity_by_id(base_entity.entity_id).or_else(|| {
+        entity
+            .get_player()
+            .and_then(|p| world.get_player_by_id(p.entity_id()))
+            .map(|p| p as Arc<dyn EntityBase>)
+    });
+    if fire_cauldron_change(
+        world,
+        *pos,
+        i32::from(level),
+        i32::from(level.saturating_sub(1)),
+        CauldronChangeReason::Extinguish,
+        entity_arc,
+    ) {
+        // Powder snow cauldrons melt into a lowered water cauldron when extinguishing fire.
+        lower_fill_level(world, pos, &Block::WATER_CAULDRON, level);
+    }
+}
+
 impl BlockBehaviour for CauldronBlock {
     fn use_with_item(&self, args: UseWithItemArgs<'_>) -> BlockActionResult {
         let item_id = args.item_stack.item.id;
@@ -624,66 +658,16 @@ impl BlockBehaviour for CauldronBlock {
     }
 
     fn on_entity_collision(&self, args: OnEntityCollisionArgs<'_>) {
-        let content_box =
-            content_collision_box(args.block.id, args.state.id).at_pos(*args.position);
-        let base_entity = args.entity.get_entity();
-        if !base_entity.bounding_box.load().intersects(&content_box) {
-            return;
-        }
-
         match args.block.id {
             BlockId::WATER_CAULDRON | BlockId::POWDER_SNOW_CAULDRON => {
-                if base_entity.is_on_fire() {
-                    let may_interact = crate::entity::projectile::entity_may_interact(
-                        args.entity,
-                        args.world,
-                        args.position,
-                    );
-                    if may_interact {
-                        let level = WaterCauldronLikeProperties::from_state_id(args.state.id).level;
-                        let entity_arc = args
-                            .world
-                            .get_entity_by_id(base_entity.entity_id)
-                            .or_else(|| {
-                                args.entity
-                                    .get_player()
-                                    .and_then(|p| args.world.get_player_by_id(p.entity_id()))
-                                    .map(|p| p as Arc<dyn EntityBase>)
-                            });
-                        if fire_cauldron_change(
-                            args.world,
-                            *args.position,
-                            i32::from(level),
-                            i32::from(level.saturating_sub(1)),
-                            CauldronChangeReason::Extinguish,
-                            entity_arc,
-                        ) {
-                            // Powder snow cauldrons melt into a lowered water cauldron when extinguishing fire.
-                            lower_fill_level(
-                                args.world,
-                                args.position,
-                                &Block::WATER_CAULDRON,
-                                level,
-                            );
-                        }
-                    }
-                }
-                base_entity.extinguish();
+                args.effects.run_before(
+                    InsideBlockEffect::Extinguish,
+                    InsideBlockAction::LowerCauldron(*args.position, args.state.id),
+                );
+                args.effects
+                    .apply(InsideBlockEffect::Extinguish, *args.position);
             }
-            BlockId::LAVA_CAULDRON => {
-                base_entity.set_frozen_ticks(0);
-                if !base_entity.is_fire_immune() {
-                    if let Some(seconds) =
-                        crate::entity::combust_by_block(base_entity, 15.0, *args.position)
-                    {
-                        args.entity.set_on_fire_for_cause(
-                            seconds,
-                            crate::plugin::api::events::entity::entity_combust::CombustCause::Lava,
-                        );
-                    }
-                    crate::entity::lava_hurt(args.entity);
-                }
-            }
+            BlockId::LAVA_CAULDRON => args.effects.lava(*args.position),
             _ => {}
         }
     }

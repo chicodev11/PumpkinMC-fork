@@ -31,10 +31,10 @@ impl BlockBehaviour for LeafLitterBlock {
         &self,
         args: GetStateForNeighborUpdateArgs<'_>,
     ) -> BlockStateId {
-        if args.direction == BlockDirection::Down
-            && !args
-                .world
-                .is_face_sturdy(&args.position.down(), BlockDirection::Up)
+        // Vanilla `VegetationBlock.updateShape`: any neighbour change checks `canSurvive`.
+        if !args
+            .world
+            .is_face_sturdy(&args.position.down(), BlockDirection::Up)
         {
             return Block::AIR.default_state.id;
         }

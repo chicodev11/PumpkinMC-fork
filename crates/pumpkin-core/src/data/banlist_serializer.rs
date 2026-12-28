@@ -1,20 +1,42 @@
 use std::net::IpAddr;
 
+use pumpkin_data::translation;
+use pumpkin_util::text::TextComponent;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::net::GameProfile;
 
+/// The source vanilla reads for an entry without one.
+fn unknown_source() -> String {
+    "(Unknown)".to_owned()
+}
+
+fn reason_message(reason: &str) -> TextComponent {
+    if reason.is_empty() {
+        TextComponent::translate_cross(
+            translation::java::MULTIPLAYER_DISCONNECT_BANNED_REASON_DEFAULT,
+            translation::java::MULTIPLAYER_DISCONNECT_BANNED_REASON_DEFAULT,
+            [],
+        )
+    } else {
+        TextComponent::text(reason.to_owned())
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct BannedPlayerEntry {
     pub uuid: Uuid,
     pub name: String,
-    #[serde(with = "format::date")]
+    #[serde(with = "format::date", default = "OffsetDateTime::now_utc")]
     pub created: time::OffsetDateTime,
+    #[serde(default = "unknown_source")]
     pub source: String,
-    #[serde(with = "format::option_date")]
+    #[serde(with = "format::option_date", default)]
     pub expires: Option<time::OffsetDateTime>,
+    /// Empty when the ban has no reason.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
 }
 
@@ -35,16 +57,25 @@ impl BannedPlayerEntry {
             reason,
         }
     }
+
+    /// Vanilla `BanListEntry.getReasonMessage`.
+    #[must_use]
+    pub fn reason_message(&self) -> TextComponent {
+        reason_message(&self.reason)
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct BannedIpEntry {
     pub ip: IpAddr,
-    #[serde(with = "format::date")]
+    #[serde(with = "format::date", default = "OffsetDateTime::now_utc")]
     pub created: time::OffsetDateTime,
+    #[serde(default = "unknown_source")]
     pub source: String,
-    #[serde(with = "format::option_date")]
+    #[serde(with = "format::option_date", default)]
     pub expires: Option<time::OffsetDateTime>,
+    /// Empty when the ban has no reason.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
 }
 
@@ -64,70 +95,60 @@ impl BannedIpEntry {
             reason,
         }
     }
+
+    /// Vanilla `BanListEntry.getReasonMessage`.
+    #[must_use]
+    pub fn reason_message(&self) -> TextComponent {
+        reason_message(&self.reason)
+    }
 }
 
 mod format {
-
-    const DATE_FORMAT: &[time::format_description::FormatItem<'static>] = time::macros::format_description!(
-        "[year]-[month]-[day] [hour]:[minute]:[second][offset_hour sign:mandatory]:[offset_minute]"
-    );
-
     pub mod date {
-        use serde::{self, Deserialize, Deserializer, Serializer};
+        use serde::{Deserialize, Deserializer, Serializer};
         use time::OffsetDateTime;
 
-        use super::DATE_FORMAT;
+        use crate::data::{format_date, parse_date};
 
         pub fn serialize<S: Serializer>(
             date: &OffsetDateTime,
             serializer: S,
         ) -> Result<S::Ok, S::Error> {
-            let s = date
-                .format(DATE_FORMAT)
-                .map_err(serde::ser::Error::custom)?;
-            serializer.serialize_str(&s)
+            serializer.serialize_str(&format_date(*date))
         }
 
+        /// A date vanilla can't read becomes the current time.
         pub fn deserialize<'de, D: Deserializer<'de>>(
             deserializer: D,
         ) -> Result<OffsetDateTime, D::Error> {
-            let s = String::deserialize(deserializer)?;
-            OffsetDateTime::parse(&s, DATE_FORMAT).map_err(serde::de::Error::custom)
+            let date = String::deserialize(deserializer)?;
+            Ok(parse_date(&date).unwrap_or_else(OffsetDateTime::now_utc))
         }
     }
 
     pub mod option_date {
-        use serde::{self, Deserialize, Deserializer, Serializer};
+        use serde::{Deserialize, Deserializer, Serializer};
         use time::OffsetDateTime;
 
-        use crate::data::banlist_serializer::format::DATE_FORMAT;
+        use crate::data::{format_date, parse_date};
 
         #[expect(clippy::ref_option)]
         pub fn serialize<S: Serializer>(
             date: &Option<OffsetDateTime>,
             serializer: S,
         ) -> Result<S::Ok, S::Error> {
-            if let Some(date) = date {
-                let s = date
-                    .format(DATE_FORMAT)
-                    .map_err(serde::ser::Error::custom)?;
-                serializer.serialize_str(&s)
-            } else {
-                serializer.serialize_str("forever")
+            match date {
+                Some(date) => serializer.serialize_str(&format_date(*date)),
+                None => serializer.serialize_str("forever"),
             }
         }
 
+        /// `forever`, like any date vanilla can't read, never expires.
         pub fn deserialize<'de, D: Deserializer<'de>>(
             deserializer: D,
         ) -> Result<Option<OffsetDateTime>, D::Error> {
-            let s = String::deserialize(deserializer)?;
-            if s == "forever" {
-                Ok(None)
-            } else {
-                OffsetDateTime::parse(&s, DATE_FORMAT)
-                    .map(Some)
-                    .map_err(serde::de::Error::custom)
-            }
+            let date = String::deserialize(deserializer)?;
+            Ok(parse_date(&date))
         }
     }
 }

@@ -10,6 +10,7 @@ use super::{LoadJSONConfiguration, SaveJSONConfiguration};
 #[derive(Deserialize, Serialize, Default)]
 #[serde(transparent)]
 pub struct WhitelistConfig {
+    #[serde(deserialize_with = "super::readable_entries")]
     pub whitelist: Vec<WhitelistEntry>,
 }
 

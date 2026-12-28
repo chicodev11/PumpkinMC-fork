@@ -34,19 +34,13 @@ impl CommandExecutor for OpCommandExecutor {
         let new_level = server.basic_config.op_permission_level;
 
         for profile in profiles {
-            let maybe_existing_entry = config.ops.iter_mut().find(|o| o.uuid == profile.id);
-
-            if let Some(op) = maybe_existing_entry {
-                if op.level == new_level {
-                    continue;
-                }
-
-                op.level = new_level;
-                op.name.clone_from(&profile.name);
-            } else {
-                let op_entry = Op::new(profile.id, profile.name.clone(), new_level, false);
-                config.ops.push(op_entry);
+            // Vanilla `PlayerList.isOp`: an operator of any level stays as it is.
+            if config.get_entry(&profile.id).is_some() {
+                continue;
             }
+            config
+                .ops
+                .push(Op::new(profile.id, profile.name.clone(), new_level, false));
 
             if let Some(player) = server.get_player_by_uuid(profile.id) {
                 let command_dispatcher = server.command_dispatcher.load();
@@ -83,16 +77,19 @@ impl SuggestionProvider for OpSuggestionProvider {
     fn suggest(
         &self,
         context: &CommandContext,
-        mut builder: SuggestionsBuilder,
+        builder: SuggestionsBuilder,
     ) -> SuggestionProviderResult {
         // Suggest every non-opped player.
         let ops = context.server().data.operator_config.read().unwrap();
-        for player in context.source.server().get_all_players() {
-            if ops.ops.iter().all(|op| op.uuid != player.gameprofile.id) {
-                builder = builder.suggest(player.gameprofile.name.clone());
-            }
-        }
-        builder.build()
+        let players = context.source.server().get_all_players();
+        builder
+            .filter_and_suggest_iter(
+                players
+                    .iter()
+                    .filter(|player| ops.get_entry(&player.gameprofile.id).is_none())
+                    .map(|player| player.gameprofile.name.clone()),
+            )
+            .build()
     }
 }
 
