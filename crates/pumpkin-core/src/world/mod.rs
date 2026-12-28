@@ -5257,7 +5257,7 @@ impl World {
         // Sends initial scoreboard state
         player.send_scoreboard();
 
-        let (spawn_block_pos, yaw, pitch) = {
+        let (spawn_block_pos, yaw, pitch, spawn_dimension) = {
             let level_info_lock = self.level_info.load();
             (
                 BlockPos::new(
@@ -5267,6 +5267,7 @@ impl World {
                 ),
                 level_info_lock.spawn_yaw,
                 level_info_lock.spawn_pitch,
+                level_info_lock.spawn_dimension.clone(),
             )
         };
 
@@ -5275,7 +5276,7 @@ impl World {
                 spawn_block_pos,
                 yaw,
                 pitch,
-                self.dimension.minecraft_name.to_owned(),
+                spawn_dimension,
             ))
             .await;
 

@@ -1186,6 +1186,11 @@ impl Server {
         id: &uuid::Uuid,
     ) -> Option<(Arc<World>, Option<pumpkin_nbt::compound::NbtCompound>)> {
         let first_world = self.worlds.load().first().cloned()?;
+        // Vanilla `PrepareSpawnTask.start`: without a saved dimension, the one of the world spawn.
+        let first_world = Dimension::from_name(&self.level_info.load().spawn_dimension)
+            .map_or(first_world, |dimension| {
+                self.get_world_from_dimension(dimension)
+            });
         let Ok(Some(data)) = self.player_data_storage.load_data(id) else {
             return Some((first_world, None));
         };
