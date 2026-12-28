@@ -7,7 +7,7 @@ use crate::pumpkin::plugin::recipe::{
 use pumpkin_data::recipes::RecipeCategoryTypes;
 use pumpkin_protocol::codec::recipe::{
     DynamicRecipe, OwnedCookingRecipe, OwnedCookingRecipeType, OwnedCraftingRecipe,
-    OwnedRecipeIngredient, OwnedRecipeResult, OwnedStonecutterRecipe, RecipeStack,
+    OwnedRecipeIngredient, OwnedRecipeResult, OwnedStonecutterRecipe, RecipeStack, ShapelessKind,
 };
 use pumpkin_wasm_host_common::state::PluginHostState;
 use wasmtime::component::Resource;
@@ -56,6 +56,7 @@ impl HostRecipeManager for PluginHostState {
             },
             pattern,
             result: owned_result(&result_stack),
+            imbue: false,
         };
 
         let server = self
@@ -85,6 +86,7 @@ impl HostRecipeManager for PluginHostState {
             recipe_id: Some(id),
             category,
             group: recipe.group,
+            show_notification: true,
             ingredients: {
                 let mut ingredients = Vec::with_capacity(recipe.ingredients.len());
                 for ing in recipe.ingredients {
@@ -93,6 +95,7 @@ impl HostRecipeManager for PluginHostState {
                 ingredients
             },
             result: owned_result(&result_stack),
+            kind: ShapelessKind::Plain,
         };
 
         let server = self
@@ -123,6 +126,7 @@ impl HostRecipeManager for PluginHostState {
             recipe_id: id,
             category,
             group: recipe.group,
+            show_notification: true,
             ingredient: owned_ingredient(self, recipe.ingredient).await?,
             cooking_time: recipe.cooking_time as i32,
             experience: recipe.experience,
@@ -170,6 +174,7 @@ impl HostRecipeManager for PluginHostState {
             .add_recipe(DynamicRecipe::Stonecutting(OwnedStonecutterRecipe {
                 recipe_id: id,
                 group: recipe.group,
+                show_notification: true,
                 ingredient,
                 result: owned_result(&result_stack),
             }));

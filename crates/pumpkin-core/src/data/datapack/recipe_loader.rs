@@ -4,6 +4,7 @@ use pumpkin_protocol::codec::recipe::{
     DynamicRecipe, OwnedBrewingRecipe, OwnedCookingRecipe, OwnedCookingRecipeType,
     OwnedCraftingRecipe, OwnedRecipeIngredient, OwnedRecipeResult, OwnedSmithingTransformRecipe,
     OwnedSmithingTrimRecipe, OwnedSpecialCraftingRecipe, OwnedStonecutterRecipe, RecipeStack,
+    ShapelessKind,
 };
 use serde_json::Value;
 
@@ -174,6 +175,14 @@ pub fn shrink(pattern: &[&str]) -> Option<Vec<String>> {
     )
 }
 
+/// Vanilla `Recipe.CommonInfo`.
+fn show_notification(value: &Value) -> bool {
+    value
+        .get("show_notification")
+        .and_then(Value::as_bool)
+        .unwrap_or(true)
+}
+
 fn parse_shaped(recipe_id: String, value: &Value) -> Option<OwnedCraftingRecipe> {
     let pattern = value
         .get("pattern")?
@@ -197,19 +206,15 @@ fn parse_shaped(recipe_id: String, value: &Value) -> Option<OwnedCraftingRecipe>
         .get("group")
         .and_then(Value::as_str)
         .map(ToString::to_string);
-    let show_notification = value
-        .get("show_notification")
-        .and_then(Value::as_bool)
-        .unwrap_or(true);
-
     Some(OwnedCraftingRecipe::Shaped {
         recipe_id: Some(recipe_id),
         category,
         group,
-        show_notification,
+        show_notification: show_notification(value),
         key,
         pattern,
         result,
+        imbue: false,
     })
 }
 
@@ -231,8 +236,10 @@ fn parse_shapeless(recipe_id: String, value: &Value) -> Option<OwnedCraftingReci
         recipe_id: Some(recipe_id),
         category,
         group,
+        show_notification: show_notification(value),
         ingredients,
         result,
+        kind: ShapelessKind::Plain,
     })
 }
 
@@ -255,6 +262,7 @@ fn parse_cooking(recipe_id: String, value: &Value) -> Option<OwnedCookingRecipe>
         recipe_id,
         category,
         group,
+        show_notification: show_notification(value),
         ingredient,
         cooking_time,
         experience,
@@ -295,6 +303,43 @@ fn parse_brewing(recipe_id: String, value: &Value) -> Option<OwnedBrewingRecipe>
     })
 }
 
+/// Vanilla `TransmuteRecipe.MATERIAL_COUNT_BOUNDS`: a number or `min`/`max`, within 1 to 8.
+fn material_count(value: &Value) -> Option<(u8, u8)> {
+    let bound = |value: Option<&Value>, default: u8| {
+        value.map_or(Some(default), |value| {
+            u8::try_from(value.as_i64()?)
+                .ok()
+                .filter(|count| (1..=8).contains(count))
+        })
+    };
+    let (min, max) = if value.is_number() {
+        (bound(Some(value), 1)?, bound(Some(value), 8)?)
+    } else {
+        let range = value.as_object()?;
+        (bound(range.get("min"), 1)?, bound(range.get("max"), 8)?)
+    };
+    (min <= max).then_some((min, max))
+}
+
+/// Vanilla `TransmuteResult.CODEC`: without an `id` the result keeps the input's item, which an
+/// empty `item_id` stands for.
+fn parse_transmute_result(value: &Value) -> Option<OwnedRecipeResult> {
+    let Value::Object(map) = value else {
+        return parse_result(value);
+    };
+    if map.contains_key("id") || map.contains_key("item") {
+        return parse_result(value);
+    }
+    // The components need an item to be read with.
+    let mut with_item = map.clone();
+    with_item.insert("id".to_string(), Value::from("minecraft:stone"));
+    let result = parse_result(&Value::Object(with_item))?;
+    Some(OwnedRecipeResult {
+        item_id: String::new(),
+        ..result
+    })
+}
+
 fn parse_transmute(recipe_id: String, value: &Value) -> Option<OwnedCraftingRecipe> {
     let category = parse_category(value.get("category"));
     let group = value
@@ -303,17 +348,27 @@ fn parse_transmute(recipe_id: String, value: &Value) -> Option<OwnedCraftingReci
         .map(ToString::to_string);
     let input = parse_ingredient(value.get("input")?)?;
     let material = parse_ingredient(value.get("material")?)?;
-    let result = parse_result(value.get("result")?).unwrap_or(OwnedRecipeResult {
-        item_id: "minecraft:filled_map".to_string(),
-        count: 1,
-        stack: None,
-    });
+    let (min_materials, max_materials) = value
+        .get("material_count")
+        .map_or(Some((1, 1)), material_count)?;
+    let result = parse_transmute_result(value.get("result")?)?;
+    let mut ingredients = vec![input];
+    ingredients.extend(std::iter::repeat_n(material, usize::from(max_materials)));
     Some(OwnedCraftingRecipe::Shapeless {
         recipe_id: Some(recipe_id),
         category,
         group,
-        ingredients: vec![input, material],
+        show_notification: show_notification(value),
+        ingredients,
         result,
+        kind: ShapelessKind::Transmute {
+            min_materials,
+            max_materials,
+            add_material_count_to_result: value
+                .get("add_material_count_to_result")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        },
     })
 }
 
@@ -330,8 +385,10 @@ fn parse_dye(recipe_id: String, value: &Value) -> Option<OwnedCraftingRecipe> {
         recipe_id: Some(recipe_id),
         category,
         group,
+        show_notification: show_notification(value),
         ingredients: vec![target, dye],
         result,
+        kind: ShapelessKind::Dye,
     })
 }
 
@@ -350,10 +407,11 @@ fn parse_decorated_pot(recipe_id: String, value: &Value) -> Option<OwnedCrafting
         recipe_id: Some(recipe_id),
         category,
         group,
-        show_notification: true,
+        show_notification: show_notification(value),
         key: vec![('B', back), ('L', left), ('R', right), ('F', front)],
         pattern: vec![" B ".to_string(), "L R".to_string(), " F ".to_string()],
         result,
+        imbue: false,
     })
 }
 
@@ -370,10 +428,11 @@ fn parse_imbue(recipe_id: String, value: &Value) -> Option<OwnedCraftingRecipe> 
         recipe_id: Some(recipe_id),
         category,
         group,
-        show_notification: true,
+        show_notification: show_notification(value),
         key: vec![('#', material), ('X', source)],
         pattern: vec!["###".to_string(), "#X#".to_string(), "###".to_string()],
         result,
+        imbue: true,
     })
 }
 
@@ -387,6 +446,7 @@ fn parse_stonecutting(recipe_id: String, value: &Value) -> Option<OwnedStonecutt
     Some(OwnedStonecutterRecipe {
         recipe_id,
         group,
+        show_notification: show_notification(value),
         ingredient,
         result,
     })
@@ -396,12 +456,19 @@ fn parse_smithing_transform(
     recipe_id: String,
     value: &Value,
 ) -> Option<OwnedSmithingTransformRecipe> {
-    let template = parse_ingredient(value.get("template")?)?;
+    // Vanilla `optionalFieldOf`: a missing part is fine, one that cannot be read is not.
+    let optional = |key: &str| {
+        value
+            .get(key)
+            .map_or(Some(None), |part| parse_ingredient(part).map(Some))
+    };
+    let template = optional("template")?;
     let base = parse_ingredient(value.get("base")?)?;
-    let addition = parse_ingredient(value.get("addition")?)?;
+    let addition = optional("addition")?;
     let result = parse_result(value.get("result")?)?;
     Some(OwnedSmithingTransformRecipe {
         recipe_id,
+        show_notification: show_notification(value),
         template,
         base,
         addition,
@@ -416,6 +483,7 @@ fn parse_smithing_trim(recipe_id: String, value: &Value) -> Option<OwnedSmithing
     let pattern = value.get("pattern")?.as_str()?.to_string();
     Some(OwnedSmithingTrimRecipe {
         recipe_id,
+        show_notification: show_notification(value),
         template,
         base,
         addition,
@@ -426,6 +494,44 @@ fn parse_smithing_trim(recipe_id: String, value: &Value) -> Option<OwnedSmithing
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transmute_without_an_item_keeps_the_input() {
+        let json = r#"{
+            "type": "minecraft:crafting_transmute",
+            "input": "minecraft:stone_sword",
+            "material": "minecraft:dirt",
+            "material_count": {"min": 2},
+            "result": {"components": {"minecraft:max_damage": 5}},
+            "show_notification": false
+        }"#;
+        let Some(recipe) = parse_recipe("test", "mark", json) else {
+            panic!("the recipe is valid");
+        };
+        assert!(!recipe.show_notification());
+        let DynamicRecipe::Crafting(OwnedCraftingRecipe::Shapeless {
+            ingredients,
+            result,
+            kind,
+            ..
+        }) = recipe
+        else {
+            panic!("a transmute recipe is shapeless");
+        };
+        assert_eq!(ingredients.len(), 9);
+        assert_eq!(
+            kind,
+            ShapelessKind::Transmute {
+                min_materials: 2,
+                max_materials: 8,
+                add_material_count_to_result: false,
+            }
+        );
+        let sword = ItemStack::new(1, &pumpkin_data::item::Item::STONE_SWORD);
+        let marked = result.transmute(&sword, 0);
+        assert_eq!(marked.item, sword.item);
+        assert_eq!(marked.patch.len(), 1);
+    }
 
     #[test]
     fn parse_shaped_recipe() {

@@ -99,6 +99,38 @@ pub struct OwnedRecipeResult {
 }
 
 impl OwnedRecipeResult {
+    /// The item of the result; `None` when a transmute recipe keeps the input's item.
+    #[must_use]
+    pub fn item(&self) -> Option<&'static Item> {
+        Item::from_registry_key(
+            self.item_id
+                .strip_prefix("minecraft:")
+                .unwrap_or(&self.item_id),
+        )
+    }
+
+    /// Vanilla `TransmuteRecipe.createWithOriginalComponents`: the result with the changed
+    /// components of `input`, on which its own go last.
+    #[must_use]
+    pub fn transmute(&self, input: &ItemStack, extra_count: u8) -> ItemStack {
+        let mut result = input.transmute_copy(
+            self.item().unwrap_or(input.item),
+            self.count.saturating_add(extra_count),
+        );
+        self.apply_components(&mut result);
+        result
+    }
+
+    /// Puts the recipe's own components on `stack`.
+    pub fn apply_components(&self, stack: &mut ItemStack) {
+        if let Some(template) = &self.stack {
+            for (component, value) in &template.0.patch {
+                stack.patch.retain(|(existing, _)| existing != component);
+                stack.patch.push((*component, value.clone()));
+            }
+        }
+    }
+
     /// The result as a stack: the plugin's full stack, or `count` of `item_id`.
     #[must_use]
     pub fn to_stack(&self) -> ItemStack {
@@ -127,14 +159,34 @@ pub enum OwnedCraftingRecipe {
         key: Vec<(char, OwnedRecipeIngredient)>,
         pattern: Vec<String>,
         result: OwnedRecipeResult,
+        /// Vanilla `ImbueRecipe`: the result takes the potion of the item in the middle.
+        imbue: bool,
     },
     Shapeless {
         recipe_id: Option<String>,
         category: RecipeCategoryTypes,
         group: Option<String>,
+        show_notification: bool,
+        /// For [`ShapelessKind::Transmute`] the input, then the most material it takes; for
+        /// [`ShapelessKind::Dye`] the target and the dye.
         ingredients: Vec<OwnedRecipeIngredient>,
         result: OwnedRecipeResult,
+        kind: ShapelessKind,
     },
+}
+
+/// What a shapeless recipe does with its ingredients.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShapelessKind {
+    Plain,
+    /// Vanilla `TransmuteRecipe`: the result keeps the input's components.
+    Transmute {
+        min_materials: u8,
+        max_materials: u8,
+        add_material_count_to_result: bool,
+    },
+    /// Vanilla `DyeRecipe`: the result keeps the target's components and mixes in the dyes.
+    Dye,
 }
 
 #[derive(Clone, Debug)]
@@ -142,6 +194,7 @@ pub struct OwnedCookingRecipe {
     pub recipe_id: String,
     pub category: RecipeCategoryTypes,
     pub group: Option<String>,
+    pub show_notification: bool,
     pub ingredient: OwnedRecipeIngredient,
     pub cooking_time: i32,
     pub experience: f32,
@@ -196,6 +249,7 @@ impl OwnedBrewingRecipe {
 pub struct OwnedStonecutterRecipe {
     pub recipe_id: String,
     pub group: Option<String>,
+    pub show_notification: bool,
     pub ingredient: OwnedRecipeIngredient,
     pub result: OwnedRecipeResult,
 }
@@ -203,15 +257,18 @@ pub struct OwnedStonecutterRecipe {
 #[derive(Clone, Debug)]
 pub struct OwnedSmithingTransformRecipe {
     pub recipe_id: String,
-    pub template: OwnedRecipeIngredient,
+    pub show_notification: bool,
+    /// `None` when the slot has to stay empty, like `addition`.
+    pub template: Option<OwnedRecipeIngredient>,
     pub base: OwnedRecipeIngredient,
-    pub addition: OwnedRecipeIngredient,
+    pub addition: Option<OwnedRecipeIngredient>,
     pub result: OwnedRecipeResult,
 }
 
 #[derive(Clone, Debug)]
 pub struct OwnedSmithingTrimRecipe {
     pub recipe_id: String,
+    pub show_notification: bool,
     pub template: OwnedRecipeIngredient,
     pub base: OwnedRecipeIngredient,
     pub addition: OwnedRecipeIngredient,
@@ -236,6 +293,31 @@ pub enum DynamicRecipe {
 }
 
 impl DynamicRecipe {
+    /// Vanilla `Recipe.showNotification`.
+    #[must_use]
+    pub const fn show_notification(&self) -> bool {
+        match self {
+            Self::Crafting(
+                OwnedCraftingRecipe::Shaped {
+                    show_notification, ..
+                }
+                | OwnedCraftingRecipe::Shapeless {
+                    show_notification, ..
+                },
+            ) => *show_notification,
+            Self::Cooking(
+                OwnedCookingRecipeType::Blasting(r)
+                | OwnedCookingRecipeType::Smelting(r)
+                | OwnedCookingRecipeType::Smoking(r)
+                | OwnedCookingRecipeType::CampfireCooking(r),
+            ) => r.show_notification,
+            Self::Stonecutting(r) => r.show_notification,
+            Self::SmithingTransform(r) => r.show_notification,
+            Self::SmithingTrim(r) => r.show_notification,
+            Self::Brewing(_) | Self::SpecialCrafting(_) => true,
+        }
+    }
+
     #[must_use]
     pub fn recipe_id(&self) -> Option<&str> {
         match self {

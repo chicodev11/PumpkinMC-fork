@@ -53,7 +53,7 @@ const CATEGORY_STONECUTTER: i32 = 10;
 const CATEGORY_SMITHING: i32 = 11;
 const CATEGORY_CAMPFIRE: i32 = 12;
 
-use crate::codec::recipe::DynamicRecipe;
+use crate::codec::recipe::{DynamicRecipe, OwnedCraftingRecipe, ShapelessKind};
 
 /// Clientbound packet that adds recipes to the client's recipe book.
 /// `replace = true` means the client replaces its current recipe list.
@@ -470,6 +470,8 @@ pub enum RecipeBookDisplay {
     SmithingTrim(usize),
     /// Index into the dynamic (plugin and datapack) recipes.
     Dynamic(usize),
+    /// Index of a dynamic transmute recipe, which also has a display for every material count.
+    DynamicTransmute { index: usize, materials: u8 },
 }
 
 /// Whether a vanilla crafting recipe has a recipe book display: vanilla `CustomRecipe`s have
@@ -521,7 +523,20 @@ pub fn recipe_book_displays(dynamic: &[DynamicRecipe]) -> Vec<RecipeBookDisplay>
                     DynamicRecipe::Brewing(_) | DynamicRecipe::SpecialCrafting(_)
                 )
             })
-            .map(|(index, _)| RecipeBookDisplay::Dynamic(index)),
+            .flat_map(|(index, recipe)| match recipe {
+                DynamicRecipe::Crafting(OwnedCraftingRecipe::Shapeless {
+                    kind:
+                        ShapelessKind::Transmute {
+                            min_materials,
+                            max_materials,
+                            ..
+                        },
+                    ..
+                }) => (*min_materials..=*max_materials)
+                    .map(|materials| RecipeBookDisplay::DynamicTransmute { index, materials })
+                    .collect::<Vec<_>>(),
+                _ => vec![RecipeBookDisplay::Dynamic(index)],
+            }),
     );
     displays
 }
@@ -531,7 +546,7 @@ fn display_group(
     display: RecipeBookDisplay,
     dynamic: &[DynamicRecipe],
 ) -> (Option<Cow<'_, str>>, bool) {
-    use crate::codec::recipe::{OwnedCookingRecipeType, OwnedCraftingRecipe};
+    use crate::codec::recipe::OwnedCookingRecipeType;
     match display {
         RecipeBookDisplay::Crafting(index) | RecipeBookDisplay::Transmute { index, .. } => {
             match &RECIPES_CRAFTING[index] {
@@ -560,23 +575,23 @@ fn display_group(
         RecipeBookDisplay::Stonecutting(_)
         | RecipeBookDisplay::SmithingTransform(_)
         | RecipeBookDisplay::SmithingTrim(_) => (None, true),
-        RecipeBookDisplay::Dynamic(index) => match &dynamic[index] {
-            DynamicRecipe::Crafting(OwnedCraftingRecipe::Shaped {
-                group,
-                show_notification,
-                ..
-            }) => (group.as_deref().map(Cow::Borrowed), *show_notification),
-            DynamicRecipe::Crafting(OwnedCraftingRecipe::Shapeless { group, .. }) => {
-                (group.as_deref().map(Cow::Borrowed), true)
-            }
-            DynamicRecipe::Cooking(
-                OwnedCookingRecipeType::Smelting(r)
-                | OwnedCookingRecipeType::Blasting(r)
-                | OwnedCookingRecipeType::Smoking(r)
-                | OwnedCookingRecipeType::CampfireCooking(r),
-            ) => (r.group.as_deref().map(Cow::Borrowed), true),
-            _ => (None, true),
-        },
+        RecipeBookDisplay::Dynamic(index) | RecipeBookDisplay::DynamicTransmute { index, .. } => {
+            let recipe = &dynamic[index];
+            let group = match recipe {
+                DynamicRecipe::Crafting(
+                    OwnedCraftingRecipe::Shaped { group, .. }
+                    | OwnedCraftingRecipe::Shapeless { group, .. },
+                ) => group.as_deref(),
+                DynamicRecipe::Cooking(
+                    OwnedCookingRecipeType::Smelting(r)
+                    | OwnedCookingRecipeType::Blasting(r)
+                    | OwnedCookingRecipeType::Smoking(r)
+                    | OwnedCookingRecipeType::CampfireCooking(r),
+                ) => r.group.as_deref(),
+                _ => None,
+            };
+            (group.map(Cow::Borrowed), recipe.show_notification())
+        }
     }
 }
 
@@ -724,9 +739,9 @@ fn write_dynamic_display(
         }
         DynamicRecipe::SmithingTransform(r) => {
             write_display_header(write, entry, RECIPE_DISPLAY_SMITHING)?;
-            write_dynamic_ingredient_slot_display(write, &r.template, version)?;
+            write_optional_dynamic_ingredient(write, r.template.as_ref(), version)?;
             write_dynamic_ingredient_slot_display(write, &r.base, version)?;
-            write_dynamic_ingredient_slot_display(write, &r.addition, version)?;
+            write_optional_dynamic_ingredient(write, r.addition.as_ref(), version)?;
             write_dynamic_result_slot_display(write, &r.result, version)?;
             write_item_slot_display(write, stations.smithing_table, version)?;
             let Some(entry) = entry else {
@@ -735,8 +750,9 @@ fn write_dynamic_display(
             write_optional_var_int(write, entry.group_id)?;
             write.write_var_int(&VarInt(CATEGORY_SMITHING))?;
             write.write_bool(true)?;
-            write.write_var_int(&VarInt(3))?;
-            for ingredient in [&r.template, &r.base, &r.addition] {
+            let parts = [r.template.as_ref(), Some(&r.base), r.addition.as_ref()];
+            write.write_var_int(&VarInt(parts.iter().flatten().count() as i32))?;
+            for ingredient in parts.into_iter().flatten() {
                 write_dynamic_ingredient_holderset(write, ingredient)?;
             }
             write.write_u8(entry.flags)?;
@@ -1166,6 +1182,16 @@ fn write_display(
         RecipeBookDisplay::Dynamic(index) => {
             write_dynamic_display(write, entry, version, &dynamic_recipes[index], stations)?
         }
+        RecipeBookDisplay::DynamicTransmute { index, materials } => {
+            write_dynamic_transmute_display(
+                write,
+                entry,
+                version,
+                crafting_table,
+                &dynamic_recipes[index],
+                materials,
+            )?
+        }
     };
     Ok(written)
 }
@@ -1450,6 +1476,101 @@ fn write_dynamic_result_slot_display(
     Ok(())
 }
 
+/// A slot a smithing recipe leaves out shows nothing.
+fn write_optional_dynamic_ingredient(
+    write: &mut impl Write,
+    ingredient: Option<&crate::codec::recipe::OwnedRecipeIngredient>,
+    version: JavaMinecraftVersion,
+) -> Result<(), WritingError> {
+    match ingredient {
+        Some(ingredient) => write_dynamic_ingredient_slot_display(write, ingredient, version),
+        None => write_empty_slot_display(write, version),
+    }
+}
+
+/// [`write_transmute_display`] for a data pack recipe.
+fn write_dynamic_transmute_display(
+    write: &mut impl Write,
+    entry: Option<EntryInfo>,
+    version: JavaMinecraftVersion,
+    crafting_table: &Item,
+    recipe: &DynamicRecipe,
+    materials: u8,
+) -> Result<bool, WritingError> {
+    let DynamicRecipe::Crafting(OwnedCraftingRecipe::Shapeless {
+        category,
+        ingredients,
+        result,
+        kind:
+            ShapelessKind::Transmute {
+                add_material_count_to_result,
+                ..
+            },
+        ..
+    }) = recipe
+    else {
+        return Ok(false);
+    };
+    let shown = &ingredients[..ingredients.len().min(1 + usize::from(materials))];
+    write_display_header(write, entry, RECIPE_DISPLAY_SHAPELESS)?;
+    write.write_var_int(&VarInt(shown.len() as i32))?;
+    for ingredient in shown {
+        write_dynamic_ingredient_slot_display(write, ingredient, version)?;
+    }
+
+    let extra = if *add_material_count_to_result {
+        materials
+    } else {
+        0
+    };
+    let stack_of = |item: &'static Item| {
+        let mut stack = ItemStack::new(result.count.saturating_add(extra), item);
+        result.apply_components(&mut stack);
+        stack
+    };
+    if let Some(item) = result.item() {
+        write_full_stack_slot_display(write, &stack_of(item), version)?;
+    } else {
+        let items: Vec<&'static Item> = ingredients
+            .first()
+            .map(owned_ingredient_items)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(Item::from_id)
+            .collect();
+        write.write_var_int(&VarInt(SLOT_DISPLAY_COMPOSITE as i32))?;
+        write.write_var_int(&VarInt(items.len() as i32))?;
+        for item in items {
+            write_full_stack_slot_display(write, &stack_of(item), version)?;
+        }
+    }
+    write_item_slot_display(write, crafting_table, version)?;
+    let Some(entry) = entry else {
+        return Ok(true);
+    };
+    write_optional_var_int(write, entry.group_id)?;
+    write.write_var_int(&VarInt(crafting_category(category)))?;
+    write.write_bool(true)?;
+    write.write_var_int(&VarInt(ingredients.len() as i32))?;
+    for ingredient in ingredients {
+        write_dynamic_ingredient_holderset(write, ingredient)?;
+    }
+    write.write_u8(entry.flags)?;
+    Ok(true)
+}
+
+/// [`write_only_with_dye`] for a data pack recipe.
+fn write_dynamic_only_with_dye(
+    write: &mut impl Write,
+    dye: &crate::codec::recipe::OwnedRecipeIngredient,
+    version: JavaMinecraftVersion,
+) -> Result<(), WritingError> {
+    write.write_var_int(&VarInt(SLOT_DISPLAY_ONLY_WITH_COMPONENT as i32))?;
+    write_dynamic_ingredient_slot_display(write, dye, version)?;
+    write.write_var_int(&VarInt(i32::from(DataComponent::Dye.to_id())))?;
+    Ok(())
+}
+
 fn write_dynamic_crafting_entry(
     write: &mut impl Write,
     entry: Option<EntryInfo>,
@@ -1463,8 +1584,10 @@ fn write_dynamic_crafting_entry(
             pattern,
             key,
             result,
+            imbue,
             ..
         } => {
+            let any_potion = *imbue && has_demo_slot_displays(version);
             let height = pattern.len() as i32;
             let width = pattern.first().map_or(0, String::len) as i32;
 
@@ -1473,8 +1596,11 @@ fn write_dynamic_crafting_entry(
             write.write_var_int(&VarInt(width))?;
             write.write_var_int(&VarInt(height))?;
             write.write_var_int(&VarInt(width * height))?;
-            for row in pattern {
-                for ch in row.chars() {
+            for (y, row) in pattern.iter().enumerate() {
+                for (x, ch) in row.chars().enumerate() {
+                    if any_potion && (x, y) == (1, 1) {
+                        write.write_var_int(&VarInt(SLOT_DISPLAY_WITH_ANY_POTION as i32))?;
+                    }
                     if ch == ' ' {
                         write_empty_slot_display(write, version)?;
                     } else if let Some((_, ingredient)) = key.iter().find(|(k, _)| *k == ch) {
@@ -1483,6 +1609,9 @@ fn write_dynamic_crafting_entry(
                         write_empty_slot_display(write, version)?;
                     }
                 }
+            }
+            if any_potion {
+                write.write_var_int(&VarInt(SLOT_DISPLAY_WITH_ANY_POTION as i32))?;
             }
             write_dynamic_result_slot_display(write, result, version)?;
             write_item_slot_display(write, crafting_table, version)?;
@@ -1513,15 +1642,28 @@ fn write_dynamic_crafting_entry(
             category,
             ingredients,
             result,
+            kind,
             ..
         } => {
             write_entry_id(write, entry)?;
             write.write_var_int(&VarInt(RECIPE_DISPLAY_SHAPELESS))?;
             write.write_var_int(&VarInt(ingredients.len() as i32))?;
-            for ing in ingredients {
-                write_dynamic_ingredient_slot_display(write, ing, version)?;
+            if let (ShapelessKind::Dye, true, [target, dye]) = (
+                kind,
+                has_demo_slot_displays(version),
+                ingredients.as_slice(),
+            ) {
+                write_dynamic_ingredient_slot_display(write, target, version)?;
+                write_dynamic_only_with_dye(write, dye, version)?;
+                write.write_var_int(&VarInt(SLOT_DISPLAY_DYED as i32))?;
+                write_dynamic_only_with_dye(write, dye, version)?;
+                write_dynamic_ingredient_slot_display(write, target, version)?;
+            } else {
+                for ing in ingredients {
+                    write_dynamic_ingredient_slot_display(write, ing, version)?;
+                }
+                write_dynamic_result_slot_display(write, result, version)?;
             }
-            write_dynamic_result_slot_display(write, result, version)?;
             write_item_slot_display(write, crafting_table, version)?;
             let Some(entry) = entry else {
                 return Ok(());
@@ -1710,9 +1852,9 @@ pub fn encode_update_recipes(
                 set.extend(owned_ingredient_items(&r.ingredient));
             }
             DynamicRecipe::SmithingTransform(r) => {
-                smithing_template.extend(owned_ingredient_items(&r.template));
+                smithing_template.extend(r.template.iter().flat_map(owned_ingredient_items));
                 smithing_base.extend(owned_ingredient_items(&r.base));
-                smithing_addition.extend(owned_ingredient_items(&r.addition));
+                smithing_addition.extend(r.addition.iter().flat_map(owned_ingredient_items));
             }
             DynamicRecipe::SmithingTrim(r) => {
                 smithing_template.extend(owned_ingredient_items(&r.template));
@@ -1845,6 +1987,7 @@ mod update_recipes_tests {
         let dynamic = vec![DynamicRecipe::Stonecutting(OwnedStonecutterRecipe {
             recipe_id: "test:cut".into(),
             group: None,
+            show_notification: true,
             ingredient: OwnedRecipeIngredient::Simple("minecraft:dirt".into()),
             result: OwnedRecipeResult {
                 item_id: "minecraft:stone".into(),

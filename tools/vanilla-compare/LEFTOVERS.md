@@ -21,8 +21,6 @@
 - 직소 블록 엔티티는 해수면 63 고정, 높이 샘플러와 feature 요소가 없음.
 
 ## 명령, 플레이어 데이터, 데이터팩
-- 데이터팩 `crafting_transmute`, `crafting_dye`, `crafting_imbue`가 일반 제작법으로 바뀌어 재료의 구성 요소가 사라짐.
-- `show_notification`은 모양 있는 제작법에만 적용되고, 대장장이 제작법의 생략 가능한 `template`/`addition`은 거부됨.
 - 인라인 dialog를 바닐라 코덱으로 검증하지 않음. 표지판의 `show_dialog`는 레지스트리 id를 건너뜀.
 - 블록 조건의 `components`/`predicates`를 비교하거나 보내지 않음.
 - `post_effects` 제안 목록이 클라이언트에 등록되지 않음.

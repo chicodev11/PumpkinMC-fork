@@ -184,6 +184,7 @@ mod tests {
             recipe_id: "test:raw_iron_to_gold".into(),
             category: RecipeCategoryTypes::Misc,
             group: None,
+            show_notification: true,
             ingredient: OwnedRecipeIngredient::Simple("minecraft:raw_iron".into()),
             cooking_time: 50,
             experience: 2.0,

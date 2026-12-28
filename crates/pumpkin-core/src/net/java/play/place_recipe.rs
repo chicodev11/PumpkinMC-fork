@@ -57,24 +57,26 @@ impl<'a> Placement<'a> {
                 placement.crafting = Some(GenericRecipe::Vanilla(recipe));
                 placement.push_crafting(recipe)?;
             }
-            (RecipeBookDisplay::Dynamic(index), _) => {
-                match (dynamic_recipes.get(index)?, cooking_menu) {
-                    (
-                        DynamicRecipe::Cooking(
-                            OwnedCookingRecipeType::Smelting(recipe)
-                            | OwnedCookingRecipeType::Blasting(recipe)
-                            | OwnedCookingRecipeType::Smoking(recipe)
-                            | OwnedCookingRecipeType::CampfireCooking(recipe),
-                        ),
-                        true,
-                    ) => placement.push(Some(GenericIngredient::Dynamic(&recipe.ingredient))),
-                    (DynamicRecipe::Crafting(recipe), false) => {
-                        placement.crafting = Some(GenericRecipe::Dynamic(recipe));
-                        placement.push_dynamic_crafting(recipe);
-                    }
-                    _ => return None,
+            (
+                RecipeBookDisplay::Dynamic(index)
+                | RecipeBookDisplay::DynamicTransmute { index, .. },
+                _,
+            ) => match (dynamic_recipes.get(index)?, cooking_menu) {
+                (
+                    DynamicRecipe::Cooking(
+                        OwnedCookingRecipeType::Smelting(recipe)
+                        | OwnedCookingRecipeType::Blasting(recipe)
+                        | OwnedCookingRecipeType::Smoking(recipe)
+                        | OwnedCookingRecipeType::CampfireCooking(recipe),
+                    ),
+                    true,
+                ) => placement.push(Some(GenericIngredient::Dynamic(&recipe.ingredient))),
+                (DynamicRecipe::Crafting(recipe), false) => {
+                    placement.crafting = Some(GenericRecipe::Dynamic(recipe));
+                    placement.push_dynamic_crafting(recipe);
                 }
-            }
+                _ => return None,
+            },
             _ => return None,
         }
         // Vanilla `isImpossibleToPlace`.

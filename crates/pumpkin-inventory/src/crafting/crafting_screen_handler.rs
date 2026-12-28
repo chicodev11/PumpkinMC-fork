@@ -48,7 +48,9 @@ use pumpkin_data::screen::WindowType;
 use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_data::tag;
 use pumpkin_data::tag::Taggable;
-use pumpkin_protocol::codec::recipe::{DynamicRecipe, OwnedCraftingRecipe};
+use pumpkin_protocol::codec::recipe::{
+    DynamicRecipe, OwnedCraftingRecipe, OwnedRecipeIngredient, OwnedRecipeResult, ShapelessKind,
+};
 
 /// The result slot in a crafting screen.
 pub struct ResultSlot {
@@ -939,6 +941,7 @@ fn recipe_matches(
             pattern,
             key,
             result,
+            imbue,
             ..
         }) => {
             #[allow(clippy::redundant_closure_for_method_calls)]
@@ -981,11 +984,20 @@ fn recipe_matches(
                     }
                 }
             }
+            if matched && *imbue {
+                let mut out = result.to_stack();
+                let source = inventory.get_stack(4);
+                if let Some(potion) = source.get_data_component::<PotionContentsImpl>() {
+                    out.set_data_component(potion.clone());
+                }
+                return Some(RecipeResult::from_stack(out, None));
+            }
             matched.then(|| dynamic_recipe_result(result))
         }
         GenericRecipe::Dynamic(OwnedCraftingRecipe::Shapeless {
             ingredients,
             result,
+            kind: ShapelessKind::Plain,
             ..
         }) => {
             if count != ingredients.len() {
@@ -1008,13 +1020,86 @@ fn recipe_matches(
             }
             Some(dynamic_recipe_result(result))
         }
+        GenericRecipe::Dynamic(OwnedCraftingRecipe::Shapeless {
+            ingredients,
+            result,
+            kind,
+            ..
+        }) => match_dynamic_transmute(ingredients, result, *kind, inventory, substitutes),
     }
 }
 
+/// Vanilla `TransmuteRecipe` and `DyeRecipe` of a data pack: one input and its materials (or
+/// dyes) in any order.
+fn match_dynamic_transmute(
+    ingredients: &[OwnedRecipeIngredient],
+    result: &OwnedRecipeResult,
+    kind: ShapelessKind,
+    inventory: &dyn RecipeInputInventory,
+    substitutes: &[RecipeSubstitutes],
+) -> Option<RecipeResult> {
+    let [input, material, ..] = ingredients else {
+        return None;
+    };
+    let mut found_input: Option<ItemStack> = None;
+    let mut materials: u8 = 0;
+    let mut dyes = Vec::new();
+    for (index, substitutes) in substitutes.iter().enumerate() {
+        let slot = inventory.get_stack(index);
+        if slot.is_empty() {
+            continue;
+        }
+        if input.match_stack_or(&slot, substitutes) {
+            if found_input.is_some() {
+                return None;
+            }
+            found_input = Some(slot);
+        } else if material.match_stack_or(&slot, substitutes) {
+            materials = materials.saturating_add(1);
+            if kind == ShapelessKind::Dye {
+                dyes.push(slot.get_data_component::<DyeImpl>()?.color);
+            }
+        } else {
+            return None;
+        }
+    }
+    let found_input = found_input?;
+    let out = match kind {
+        ShapelessKind::Plain => return None,
+        ShapelessKind::Transmute {
+            min_materials,
+            max_materials,
+            add_material_count_to_result,
+        } => {
+            if !(min_materials..=max_materials).contains(&materials) {
+                return None;
+            }
+            let extra = if add_material_count_to_result {
+                materials
+            } else {
+                0
+            };
+            let out = result.transmute(&found_input, extra);
+            if out.item_count == 1 && found_input.are_items_and_components_equal(&out) {
+                return None;
+            }
+            out
+        }
+        ShapelessKind::Dye => {
+            if dyes.is_empty() {
+                return None;
+            }
+            let color = apply_dyes_rgb(found_input.get_data_component::<DyedColorImpl>(), &dyes);
+            let mut out = result.transmute(&found_input, 0);
+            out.set_data_component(color);
+            out
+        }
+    };
+    (!out.is_empty()).then(|| RecipeResult::from_stack(out, None))
+}
+
 /// A plugin or datapack result: the full stack when the recipe carries components.
-fn dynamic_recipe_result(
-    result: &pumpkin_protocol::codec::recipe::OwnedRecipeResult,
-) -> RecipeResult {
+fn dynamic_recipe_result(result: &OwnedRecipeResult) -> RecipeResult {
     result.stack.as_ref().map_or_else(
         || RecipeResult::simple(result.item_id.clone(), result.count, &[]),
         |stack| RecipeResult::from_stack(stack.0.clone(), None),

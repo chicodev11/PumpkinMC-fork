@@ -24,7 +24,7 @@ use pumpkin_data::screen::WindowType;
 use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_data::world::WorldEvent;
 use pumpkin_nbt::tag::NbtTag;
-use pumpkin_protocol::codec::recipe::DynamicRecipe;
+use pumpkin_protocol::codec::recipe::{DynamicRecipe, OwnedRecipeIngredient};
 use pumpkin_protocol::java::server::play::SlotActionType;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -46,9 +46,9 @@ pub fn is_smithing_template_item(stack: &ItemStack, provider: Option<&dyn Recipe
             .any(|r| r.template.match_item_or(item, &substitutes))
         || provider.is_some_and(|p| {
             p.get_dynamic_recipes().iter().any(|d| match d {
-                DynamicRecipe::SmithingTransform(r) => {
-                    r.template.match_item(item) || r.template.match_stack_or(stack, &substitutes)
-                }
+                DynamicRecipe::SmithingTransform(r) => r.template.as_ref().is_some_and(|part| {
+                    part.match_item(item) || part.match_stack_or(stack, &substitutes)
+                }),
                 DynamicRecipe::SmithingTrim(r) => {
                     r.template.match_item(item) || r.template.match_stack_or(stack, &substitutes)
                 }
@@ -92,9 +92,9 @@ pub fn is_smithing_addition_item(stack: &ItemStack, provider: Option<&dyn Recipe
             .any(|r| r.addition.match_item_or(item, &substitutes))
         || provider.is_some_and(|p| {
             p.get_dynamic_recipes().iter().any(|d| match d {
-                DynamicRecipe::SmithingTransform(r) => {
-                    r.addition.match_item(item) || r.addition.match_stack_or(stack, &substitutes)
-                }
+                DynamicRecipe::SmithingTransform(r) => r.addition.as_ref().is_some_and(|part| {
+                    part.match_item(item) || part.match_stack_or(stack, &substitutes)
+                }),
                 DynamicRecipe::SmithingTrim(r) => {
                     r.addition.match_item(item) || r.addition.match_stack_or(stack, &substitutes)
                 }
@@ -185,6 +185,18 @@ pub struct SmithingTableScreenHandler {
     pub recipe_provider: Option<Arc<dyn RecipeProvider>>,
     /// The recipe behind the current result (vanilla `ResultContainer.recipeUsed`).
     pub recipe_used: Arc<std::sync::Mutex<Option<String>>>,
+}
+
+/// Vanilla `Ingredient.testOptionalIngredient`: a part the recipe leaves out has to be empty.
+fn matches_optional(
+    ingredient: Option<&OwnedRecipeIngredient>,
+    stack: &ItemStack,
+    substitutes: &RecipeSubstitutes,
+) -> bool {
+    ingredient.map_or_else(
+        || stack.is_empty(),
+        |ingredient| ingredient.match_stack_or(stack, substitutes),
+    )
 }
 
 /// The vanilla id of a generated smithing recipe, found by its place in the list.
@@ -299,28 +311,13 @@ impl SmithingTableScreenHandler {
         if let Some(provider) = &self.recipe_provider {
             for dynamic in provider.get_dynamic_recipes() {
                 if let DynamicRecipe::SmithingTransform(recipe) = dynamic
-                    && recipe.template.match_stack_or(template, &substitutes[0])
+                    && matches_optional(recipe.template.as_ref(), template, &substitutes[0])
                     && recipe.base.match_stack_or(base, &substitutes[1])
-                    && recipe.addition.match_stack_or(addition, &substitutes[2])
+                    && matches_optional(recipe.addition.as_ref(), addition, &substitutes[2])
                 {
                     self.set_recipe_used(Some(recipe.recipe_id.clone()));
-                    // A plugin result with components: vanilla `SmithingTransformRecipe`
-                    // copies the base's components onto the result, then applies its own.
-                    if let Some(stack) = &recipe.result.stack {
-                        let mut result = base.transmute_copy(stack.0.item, stack.0.item_count);
-                        for (component, value) in &stack.0.patch {
-                            result.patch.retain(|(existing, _)| existing != component);
-                            result.patch.push((*component, value.clone()));
-                        }
-                        return Some(result);
-                    }
-                    let res_key = recipe
-                        .result
-                        .item_id
-                        .strip_prefix("minecraft:")
-                        .unwrap_or(&recipe.result.item_id);
-                    if let Some(target_item) = Item::from_registry_key(res_key) {
-                        return Some(base.transmute_copy(target_item, recipe.result.count));
+                    if recipe.result.item().is_some() {
+                        return Some(recipe.result.transmute(base, 0));
                     }
                 }
             }
@@ -392,7 +389,7 @@ impl SmithingTableScreenHandler {
 
         let all_inputs_present =
             !template_stack.is_empty() && !base_stack.is_empty() && !addition_stack.is_empty();
-        if !all_inputs_present {
+        if base_stack.is_empty() {
             self.output_inventory.set_stack(0, ItemStack::EMPTY.clone());
             self.has_recipe_error.store(0, Ordering::Relaxed);
             return;
@@ -462,7 +459,9 @@ impl SmithingTableScreenHandler {
         }
 
         self.output_inventory.set_stack(0, ItemStack::EMPTY.clone());
-        self.has_recipe_error.store(1, Ordering::Relaxed);
+        // Vanilla `SmithingMenu.hasRecipeError`: only once all three slots are filled.
+        self.has_recipe_error
+            .store(i32::from(all_inputs_present), Ordering::Relaxed);
     }
 }
 

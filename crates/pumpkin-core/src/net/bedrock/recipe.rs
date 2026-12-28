@@ -10,7 +10,7 @@ use pumpkin_protocol::{
     codec::{
         recipe::{
             DynamicRecipe, OwnedCookingRecipe, OwnedCookingRecipeType, OwnedCraftingRecipe,
-            OwnedRecipeIngredient, OwnedRecipeResult, OwnedStonecutterRecipe,
+            OwnedRecipeIngredient, OwnedRecipeResult, OwnedStonecutterRecipe, ShapelessKind,
         },
         var_int::VarInt,
         var_uint::VarUInt,
@@ -271,8 +271,16 @@ fn append_dynamic_crafting_recipe(
             recipe_id,
             ingredients,
             result,
+            kind,
             ..
         } => {
+            // Bedrock gets a transmute recipe with the fewest materials it takes.
+            let ingredients = match kind {
+                ShapelessKind::Transmute { min_materials, .. } => {
+                    &ingredients[..ingredients.len().min(1 + usize::from(*min_materials))]
+                }
+                _ => ingredients.as_slice(),
+            };
             let options = ingredients
                 .iter()
                 .map(owned_ingredient_options)

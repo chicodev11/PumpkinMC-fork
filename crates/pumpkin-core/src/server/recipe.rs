@@ -8,7 +8,6 @@ use pumpkin_data::recipes::{
     RECIPES_CRAFTING_IDS, RECIPES_SMITHING_TRANSFORM_IDS, RECIPES_SMITHING_TRIM_IDS,
     RECIPES_STONECUTTING_IDS,
 };
-use pumpkin_protocol::codec::recipe::OwnedCraftingRecipe;
 use pumpkin_protocol::java::client::play::{
     RecipeBookDisplay, crafting_has_display, recipe_book_displays,
 };
@@ -87,15 +86,12 @@ impl RecipeBookIndex {
             index.insert(id, false, true);
         }
         for recipe in dynamic {
-            let (special, notification) = match recipe {
-                DynamicRecipe::Crafting(OwnedCraftingRecipe::Shaped {
-                    show_notification, ..
-                }) => (false, *show_notification),
-                DynamicRecipe::Brewing(_) | DynamicRecipe::SpecialCrafting(_) => (true, true),
-                _ => (false, true),
-            };
+            let special = matches!(
+                recipe,
+                DynamicRecipe::Brewing(_) | DynamicRecipe::SpecialCrafting(_)
+            );
             if let Some(id) = recipe.recipe_id() {
-                index.insert(id, special, notification);
+                index.insert(id, special, recipe.show_notification());
             }
         }
         index.displays = recipe_book_displays(dynamic);
@@ -108,7 +104,8 @@ impl RecipeBookIndex {
                 RecipeBookDisplay::Stonecutting(i) => Some(RECIPES_STONECUTTING_IDS[i]),
                 RecipeBookDisplay::SmithingTransform(i) => Some(RECIPES_SMITHING_TRANSFORM_IDS[i]),
                 RecipeBookDisplay::SmithingTrim(i) => Some(RECIPES_SMITHING_TRIM_IDS[i]),
-                RecipeBookDisplay::Dynamic(i) => dynamic[i].recipe_id(),
+                RecipeBookDisplay::Dynamic(i)
+                | RecipeBookDisplay::DynamicTransmute { index: i, .. } => dynamic[i].recipe_id(),
             };
             if let Some(id) = id {
                 index.add_display(id, display_id as i32);

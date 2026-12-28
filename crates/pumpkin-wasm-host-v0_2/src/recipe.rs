@@ -13,7 +13,7 @@ use pumpkin_data::recipes::RecipeCategoryTypes;
 use pumpkin_protocol::codec::recipe::{
     DynamicRecipe, OwnedBrewingRecipe, OwnedCookingRecipe, OwnedCookingRecipeType,
     OwnedCraftingRecipe, OwnedRecipeIngredient, OwnedRecipeResult, OwnedSmithingTransformRecipe,
-    OwnedSmithingTrimRecipe, OwnedStonecutterRecipe, RecipeStack,
+    OwnedSmithingTrimRecipe, OwnedStonecutterRecipe, RecipeStack, ShapelessKind,
 };
 use pumpkin_wasm_host_common::state::PluginHostState;
 use wasmtime::component::{Accessor, HasSelf, Resource};
@@ -102,6 +102,7 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
             key,
             pattern,
             result: owned_result(&result),
+            imbue: false,
         };
         accessor
             .server()?
@@ -132,8 +133,10 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
             recipe_id: Some(id),
             category,
             group: recipe.group,
+            show_notification: true,
             ingredients,
             result: owned_result(&result),
+            kind: ShapelessKind::Plain,
         };
         accessor
             .server()?
@@ -161,6 +164,7 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
             recipe_id: id,
             category,
             group: recipe.group,
+            show_notification: true,
             ingredient,
             cooking_time: recipe.cooking_time as i32,
             experience: recipe.experience,
@@ -227,6 +231,7 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
             .add_recipe(DynamicRecipe::Stonecutting(OwnedStonecutterRecipe {
                 recipe_id: id,
                 group: recipe.group,
+                show_notification: true,
                 ingredient,
                 result: owned_result(&result),
             }));
@@ -254,9 +259,10 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
             .add_recipe(DynamicRecipe::SmithingTransform(
                 OwnedSmithingTransformRecipe {
                     recipe_id: id,
-                    template,
+                    show_notification: true,
+                    template: Some(template),
                     base,
-                    addition,
+                    addition: Some(addition),
                     result: owned_result(&result),
                 },
             ));
@@ -287,6 +293,7 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
             .recipe_manager
             .add_recipe(DynamicRecipe::SmithingTrim(OwnedSmithingTrimRecipe {
                 recipe_id: id,
+                show_notification: true,
                 template,
                 base,
                 addition,
