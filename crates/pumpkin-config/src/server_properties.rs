@@ -235,6 +235,29 @@ impl PumpkinConfig {
                 basic.allow_chat_reports = b && net.java.online_mode;
             }),
             "pvp" => parse_bool(value).map(|b| self.advanced.pvp.enabled = b),
+            "allow-flight" => parse_bool(value).map(|b| basic.allow_flight = b),
+            "enable-code-of-conduct" => parse_bool(value).map(|b| basic.enable_code_of_conduct = b),
+            "resource-pack" => {
+                let pack = &mut self.advanced.resource_pack.java;
+                pack.url = value.to_string();
+                pack.enabled = !value.is_empty();
+                Some(())
+            }
+            "resource-pack-id" => {
+                self.advanced.resource_pack.java.id = value.trim().to_string();
+                Some(())
+            }
+            "resource-pack-sha1" => {
+                self.advanced.resource_pack.java.sha1 = value.trim().to_string();
+                Some(())
+            }
+            "resource-pack-prompt" => {
+                self.advanced.resource_pack.java.prompt_message = value.to_string();
+                Some(())
+            }
+            "require-resource-pack" => {
+                parse_bool(value).map(|b| self.advanced.resource_pack.java.force = b)
+            }
             "enable-query" => parse_bool(value).map(|b| net.query.enabled = b),
             "query.port" => value.trim().parse::<u16>().ok().map(|port| {
                 net.query.address.set_port(port);
@@ -279,7 +302,7 @@ mod tests {
     fn rcon_and_gameplay_keys() {
         let mut config = PumpkinConfig::default();
         config.apply_server_properties(
-            "enable-rcon=true\nrcon.port=25580\nrcon.password=secret\ndifficulty=hard\ngamemode=creative\npvp=false\n",
+            "enable-rcon=true\nrcon.port=25580\nrcon.password=secret\ndifficulty=hard\ngamemode=creative\npvp=false\nresource-pack=https\\://example.com/a.zip\nrequire-resource-pack=true\nenable-code-of-conduct=true\n",
         );
         assert!(config.advanced.networking.rcon.enabled);
         assert_eq!(config.advanced.networking.rcon.address.port(), 25580);
@@ -287,5 +310,12 @@ mod tests {
         assert_eq!(config.basic.default_difficulty, Difficulty::Hard);
         assert_eq!(config.basic.default_gamemode, GameMode::Creative);
         assert!(!config.advanced.pvp.enabled);
+        assert!(config.advanced.resource_pack.java.enabled);
+        assert!(config.advanced.resource_pack.java.force);
+        assert_eq!(
+            config.advanced.resource_pack.java.url,
+            "https://example.com/a.zip"
+        );
+        assert!(config.basic.enable_code_of_conduct);
     }
 }

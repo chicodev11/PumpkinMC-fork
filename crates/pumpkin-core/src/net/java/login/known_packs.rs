@@ -12,6 +12,6 @@ impl PendingConnection {
         }
         let tags = server.datapack_manager.network_tags();
         self.send_packet_now(&CUpdateTags::new(&tags)).await;
-        self.send_packet_now(&CFinishConfig).await;
+        self.start_code_of_conduct(server).await;
     }
 }

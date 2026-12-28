@@ -63,6 +63,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 pub mod builtin_game_tests;
+pub mod code_of_conduct;
 mod connection_cache;
 pub(crate) mod debug_profiler;
 pub mod enchantment;
@@ -114,6 +115,8 @@ pub struct Server {
     listing: std::sync::Mutex<CachedStatus>,
     /// Saves server branding information.
     branding: CachedBranding,
+    /// The texts players accept while joining.
+    pub code_of_conduct: code_of_conduct::CodeOfConduct,
     /// Saves and dispatches commands to appropriate handlers.
     pub command_dispatcher: ArcSwap<CommandDispatcher>,
     /// Block behaviour.
@@ -379,6 +382,9 @@ impl Server {
         );
 
         let server = Self {
+            code_of_conduct: code_of_conduct::CodeOfConduct::load(
+                basic_config.enable_code_of_conduct,
+            ),
             basic_config,
             advanced_config,
             telemetry_config,

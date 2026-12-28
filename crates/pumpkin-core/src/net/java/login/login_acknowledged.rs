@@ -84,27 +84,57 @@ impl PendingConnection {
             self.send_packet_now(&CConfigServerLinks::new(&links)).await;
         }
 
-        let resource_config = &server.advanced_config.resource_pack.java;
-        if resource_config.enabled {
-            let uuid = Uuid::new_v3(&uuid::Uuid::NAMESPACE_DNS, resource_config.url.as_bytes());
-            let resource_pack = CConfigAddResourcePack::new(
-                &uuid,
-                &resource_config.url,
-                &resource_config.sha1,
-                resource_config.force,
-                if resource_config.prompt_message.is_empty() {
-                    None
-                } else {
-                    Some(TextComponent::text(resource_config.prompt_message.clone()))
-                },
-            );
-
-            self.send_packet_now(&resource_pack).await;
-        } else {
-            self.start_known_packs(server).await;
-        }
+        self.start_known_packs(server).await;
         debug!("login acknowledged");
         None
+    }
+
+    /// Vanilla `addOptionalTasks`: the code of conduct, then the resource pack.
+    pub async fn start_code_of_conduct(&mut self, server: &Server) {
+        let language = self
+            .config
+            .as_ref()
+            .map_or("en_us", |config| &config.locale);
+        // Clients before 1.21.9 do not know the packet.
+        let text = server
+            .code_of_conduct
+            .text(language)
+            .filter(|_| self.version.load() >= JavaMinecraftVersion::V_1_21_9);
+        if let Some(text) = text {
+            self.configuration_task = ConfigurationTask::CodeOfConduct;
+            self.send_packet_now(&CCodeOfConduct::new(text)).await;
+        } else {
+            self.start_resource_pack(server).await;
+        }
+    }
+
+    pub async fn start_resource_pack(&mut self, server: &Server) {
+        let pack = &server.advanced_config.resource_pack.java;
+        if !pack.enabled {
+            self.join_world().await;
+            return;
+        }
+        // Vanilla `UUID.nameUUIDFromBytes` of the URL when no id is set.
+        let id = Uuid::parse_str(&pack.id).unwrap_or_else(|_| {
+            uuid::Builder::from_md5_bytes(md5::compute(&pack.url).0).into_uuid()
+        });
+        let prompt = (!pack.prompt_message.is_empty()).then(|| {
+            serde_json::from_str(&pack.prompt_message).map_or_else(
+                |_| TextComponent::text(pack.prompt_message.clone()),
+                TextComponent,
+            )
+        });
+        self.configuration_task = ConfigurationTask::ResourcePack;
+        self.send_packet_now(&CConfigAddResourcePack::new(
+            &id, &pack.url, &pack.sha1, pack.force, prompt,
+        ))
+        .await;
+    }
+
+    /// The last task: the client may enter the world.
+    pub async fn join_world(&mut self) {
+        self.configuration_task = ConfigurationTask::JoinWorld;
+        self.send_packet_now(&CFinishConfig).await;
     }
 
     /// Starts the known packs exchange. Clients before 1.20.5 have no known packs, so
@@ -125,6 +155,7 @@ impl PendingConnection {
         let version_str = CURRENT_MC_VERSION.to_string();
         let loaded_packs = server.datapack_manager.get_loaded_packs();
         let known_packs = server.get_known_packs(&version_str, &loaded_packs);
+        self.configuration_task = ConfigurationTask::SynchronizeRegistries;
         self.send_packet_now(&CKnownPacks::new(&known_packs)).await;
     }
 }

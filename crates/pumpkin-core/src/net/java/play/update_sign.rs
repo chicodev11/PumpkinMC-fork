@@ -2,7 +2,7 @@
 use super::*;
 
 /// Vanilla `ChatFormatting.stripFormatting`: removes `§` followed by a format code.
-fn strip_formatting(line: &str) -> String {
+pub(crate) fn strip_formatting(line: &str) -> String {
     let mut stripped = String::with_capacity(line.len());
     let mut chars = line.chars().peekable();
     while let Some(c) = chars.next() {

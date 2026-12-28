@@ -261,6 +261,10 @@ pub struct BasicConfiguration {
     /// row before the rest is skipped. A negative number removes the limit.
     #[serde(alias = "max-chained-neighbor-updates")]
     pub max_chained_neighbor_updates: i32,
+    /// Vanilla `enable-code-of-conduct`: shows joining players the text of
+    /// `codeofconduct/<language>.txt`, which they have to accept.
+    #[serde(alias = "enable-code-of-conduct")]
+    pub enable_code_of_conduct: bool,
 }
 
 impl Default for BasicConfiguration {
@@ -291,6 +295,7 @@ impl Default for BasicConfiguration {
             level_type: "minecraft:normal".to_string(),
             generator_settings: String::new(),
             max_chained_neighbor_updates: 1_000_000,
+            enable_code_of_conduct: false,
         }
     }
 }

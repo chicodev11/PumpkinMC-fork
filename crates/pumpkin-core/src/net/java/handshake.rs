@@ -9,6 +9,9 @@ use tracing::debug;
 use crate::{net::java::pending::PendingConnection, server::Server};
 use std::sync::Arc;
 
+/// Clients from 1.16.4 on are told that they are incompatible instead of outdated.
+const FIRST_INCOMPATIBLE_PROTOCOL: u32 = 754;
+
 /// Vanilla `QueryProperties.unescape` (`URLDecoder`): `+` is a space, `%XX` a byte.
 fn unescape(text: &str) -> String {
     let bytes = text.as_bytes();
@@ -119,16 +122,19 @@ impl PendingConnection {
             {
                 return;
             }
-            if protocol < LOWEST_SUPPORTED_MC_VERSION.protocol_version() as u32 {
+            // Vanilla `ServerHandshakePacketListenerImpl.beginLogin`.
+            if protocol < FIRST_INCOMPATIBLE_PROTOCOL {
                 self.kick(TextComponent::translate_cross(
                     translation::java::MULTIPLAYER_DISCONNECT_OUTDATED_CLIENT,
                     translation::bedrock::DISCONNECTIONSCREEN_OUTDATEDCLIENT,
                     [TextComponent::text(CURRENT_MC_VERSION.to_string())],
                 ))
                 .await;
-            } else if protocol > CURRENT_MC_VERSION.protocol_version() as u32 {
+            } else if protocol < LOWEST_SUPPORTED_MC_VERSION.protocol_version() as u32
+                || protocol > CURRENT_MC_VERSION.protocol_version() as u32
+            {
                 self.kick(TextComponent::translate_cross(
-                    translation::java::MULTIPLAYER_DISCONNECT_OUTDATED_SERVER,
+                    translation::java::MULTIPLAYER_DISCONNECT_INCOMPATIBLE,
                     translation::bedrock::DISCONNECTIONSCREEN_OUTDATEDSERVER,
                     [TextComponent::text(CURRENT_MC_VERSION.to_string())],
                 ))

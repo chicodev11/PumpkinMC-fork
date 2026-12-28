@@ -4,8 +4,8 @@ use pumpkin_protocol::{
     ConnectionState, Label, Link, LinkType,
     java::client::{
         config::{
-            CConfigAddResourcePack, CConfigServerLinks, CFeatureFlags, CFinishConfig, CKnownPacks,
-            CRegistryData, CUpdateTags,
+            CCodeOfConduct, CConfigAddResourcePack, CConfigServerLinks, CFeatureFlags,
+            CFinishConfig, CKnownPacks, CRegistryData, CUpdateTags,
         },
         login::{CLoginSuccess, CSetCompression},
     },
@@ -23,7 +23,7 @@ use crate::{
         EncryptionError, GameProfile, PacketHandlerResult,
         authentication::{self, AuthError},
         is_valid_player_name,
-        java::pending::PendingConnection,
+        java::pending::{ConfigurationTask, PendingConnection},
         offline_uuid,
         proxy::{bungeecord, velocity, vine},
     },

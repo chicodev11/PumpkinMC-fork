@@ -12,7 +12,7 @@ use pumpkin_protocol::{
     ClientPacket, ConnectionState, PacketDecodeError, RawPacket, ServerPacket,
     codec::var_int::VarInt,
     java::{
-        client::config::CConfigDisconnect,
+        client::config::{CConfigDisconnect, CConfigKeepAlive},
         client::login::CLoginDisconnect,
         client::play::CPlayDisconnect,
         packet_decoder::TCPNetworkDecoder,
@@ -59,6 +59,21 @@ const BRAND_CHANNEL_PREFIX: &str = "minecraft:brand";
 const SLOW_LOGIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 const HANDSHAKE_IDLE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
+/// Vanilla `ServerCommonPacketListenerImpl.LATENCY_CHECK_INTERVAL`.
+const KEEP_ALIVE_INTERVAL: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// What the client has to answer before the configuration goes on (vanilla
+/// `ConfigurationTask`).
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub enum ConfigurationTask {
+    #[default]
+    None,
+    SynchronizeRegistries,
+    CodeOfConduct,
+    ResourcePack,
+    JoinWorld,
+}
+
 pub struct PendingConnection {
     pub id: u64,
     pub address: SocketAddr,
@@ -93,6 +108,11 @@ pub struct PendingConnection {
     /// Whether `CLoginSuccess` has been sent, mirroring vanilla's
     /// `State::PROTOCOL_SWITCHING`. Login acknowledgement is only valid after it.
     pub login_success_sent: bool,
+    pub configuration_task: ConfigurationTask,
+    /// When the next keep-alive of the configuration phase is due.
+    keep_alive_due: Option<tokio::time::Instant>,
+    /// The keep-alive the client has not answered yet.
+    pending_keep_alive: Option<i64>,
     /// For the connection packet events.
     server: Weak<Server>,
 }
@@ -144,6 +164,9 @@ impl PendingConnection {
             packet_limiter,
             login_started: false,
             login_success_sent: false,
+            configuration_task: ConfigurationTask::None,
+            keep_alive_due: None,
+            pending_keep_alive: None,
             verify_token: None,
             key_exchange: None,
             pending_session_keys: None,
@@ -220,22 +243,83 @@ impl PendingConnection {
 
     pub async fn get_packet(&mut self) -> Option<RawPacket> {
         let close_token = self.close_token.clone();
-        let packet_result = tokio::select! {
-            () = close_token.cancelled() => {
-                debug!("Canceling pending connection packet processing");
-                return None;
-            },
-            () = tokio::time::sleep(HANDSHAKE_IDLE_TIMEOUT) => {
-                debug!(
-                    "Client {} sent nothing for {}s before finishing login, dropping it",
-                    self.id,
-                    HANDSHAKE_IDLE_TIMEOUT.as_secs()
-                );
-                return None;
-            },
-            res = self.network_reader.get_raw_packet() => res,
+        let translating_server = self.translating_server();
+        // Vanilla `ServerConfigurationPacketListenerImpl.tick` keeps the connection alive, so a
+        // player may take their time with a resource pack or the code of conduct.
+        let keeps_alive = self.connection_state.load() == ConnectionState::Config;
+        let mut due = *self
+            .keep_alive_due
+            .get_or_insert_with(|| tokio::time::Instant::now() + KEEP_ALIVE_INTERVAL);
+        if !keeps_alive {
+            self.keep_alive_due = None;
+        }
+
+        let packet_result = {
+            let idle = tokio::time::sleep(HANDSHAKE_IDLE_TIMEOUT);
+            let read = self.network_reader.get_raw_packet();
+            tokio::pin!(idle, read);
+            loop {
+                tokio::select! {
+                    () = close_token.cancelled() => {
+                        debug!("Canceling pending connection packet processing");
+                        return None;
+                    },
+                    () = &mut idle => {
+                        debug!(
+                            "Client {} sent nothing for {}s before finishing login, dropping it",
+                            self.id,
+                            HANDSHAKE_IDLE_TIMEOUT.as_secs()
+                        );
+                        return None;
+                    },
+                    () = tokio::time::sleep_until(due), if keeps_alive => {
+                        if self.pending_keep_alive.is_some() {
+                            break None;
+                        }
+                        let id = std::time::SystemTime::now()
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map_or(0, |time| time.as_millis() as i64);
+                        self.pending_keep_alive = Some(id);
+                        due += KEEP_ALIVE_INTERVAL;
+                        self.keep_alive_due = Some(due);
+
+                        let mut packet = Vec::new();
+                        if let Err(err) = JavaClient::write_packet_for_version(
+                            &CConfigKeepAlive::new(id),
+                            CURRENT_MC_VERSION,
+                            &mut packet,
+                        ) {
+                            error!("Failed to write packet: {err:?}");
+                            continue;
+                        }
+                        let (packet, extras) = Self::fire_packet_sent(
+                            translating_server.as_ref(),
+                            self.id,
+                            self.version.load(),
+                            ConnectionState::Config,
+                            Bytes::from(packet),
+                        )
+                        .await;
+                        for packet in packet.into_iter().chain(extras) {
+                            if let Err(err) = self.network_writer.write_packet(packet).await {
+                                warn!("Failed to send packet to client {}: {err}", self.id);
+                                return None;
+                            }
+                        }
+                        if let Err(err) = self.network_writer.flush().await {
+                            warn!("Failed to flush packet for client {}: {err}", self.id);
+                            return None;
+                        }
+                    },
+                    res = &mut read => break Some(res),
+                }
+            }
         };
 
+        let Some(packet_result) = packet_result else {
+            self.kick_timed_out().await;
+            return None;
+        };
         match packet_result {
             Ok(packet) => Some(packet),
             Err(err) => {
@@ -296,9 +380,36 @@ impl PendingConnection {
         Some(framed.into())
     }
 
+    /// Vanilla `ServerCommonPacketListenerImpl.TIMEOUT_DISCONNECTION_MESSAGE`.
+    async fn kick_timed_out(&mut self) {
+        self.kick(TextComponent::translate_cross(
+            pumpkin_data::translation::java::DISCONNECT_TIMEOUT,
+            pumpkin_data::translation::bedrock::DISCONNECT_TIMEOUT,
+            [],
+        ))
+        .await;
+    }
+
     /// `JavaConnectionPacketSentEvent` with the 26.3 packet. `(None, extras)` when cancelled.
     async fn translate_outgoing(&self, packet_data: Bytes) -> (Option<Bytes>, Vec<Bytes>) {
-        let Some(server) = self.translating_server() else {
+        Self::fire_packet_sent(
+            self.translating_server().as_ref(),
+            self.id,
+            self.version.load(),
+            self.connection_state.load(),
+            packet_data,
+        )
+        .await
+    }
+
+    async fn fire_packet_sent(
+        server: Option<&Arc<Server>>,
+        connection_id: u64,
+        version: JavaMinecraftVersion,
+        state: ConnectionState,
+        packet_data: Bytes,
+    ) -> (Option<Bytes>, Vec<Bytes>) {
+        let Some(server) = server else {
             return (Some(packet_data), Vec::new());
         };
         if !server
@@ -313,14 +424,9 @@ impl PendingConnection {
             return (Some(packet_data), Vec::new());
         };
         let payload = packet_data.slice(packet_data.len() - reader.len()..);
-        let mut event = JavaConnectionPacketSentEvent::new(
-            self.id,
-            self.version.load(),
-            self.connection_state.load(),
-            packet_id.0,
-            payload,
-        );
-        server.plugin_manager.fire(&server, &mut event).await;
+        let mut event =
+            JavaConnectionPacketSentEvent::new(connection_id, version, state, packet_id.0, payload);
+        server.plugin_manager.fire(server, &mut event).await;
         let extras = event
             .extra_packets
             .iter()
@@ -369,7 +475,7 @@ impl PendingConnection {
 
     pub async fn kick(&mut self, reason: TextComponent) {
         match self.connection_state.load() {
-            ConnectionState::Login => {
+            ConnectionState::Login | ConnectionState::Transfer => {
                 self.send_packet_now(&CLoginDisconnect::new(
                     serde_json::to_string(&reason.0).unwrap_or_else(|_| String::new()),
                 ))
@@ -702,6 +808,7 @@ impl PendingConnection {
                 Ok(None)
             }
             id if id == SAcknowledgeFinishConfig::to_id(version) => {
+                self.finish_configuration_task(ConfigurationTask::JoinWorld)?;
                 let Some(profile) = self.gameprofile.clone() else {
                     return Ok(Some(PacketHandlerResult::Stop));
                 };
@@ -738,6 +845,7 @@ impl PendingConnection {
                 }
             }
             id if id == SKnownPacks::to_id(version) => {
+                self.finish_configuration_task(ConfigurationTask::SynchronizeRegistries)?;
                 // Paper `AsyncPlayerConnectionConfigureEvent`: configuration finishes once the
                 // handlers ran
                 self.connection_event(server, |name, uuid| {
@@ -751,7 +859,11 @@ impl PendingConnection {
                 Ok(None)
             }
             id if id == SKeepAlive::to_id(version) => {
-                let _keep_alive = SKeepAlive::read(&mut payload, &version)?;
+                let keep_alive = SKeepAlive::read(&mut payload, &version)?;
+                // Vanilla `handleKeepAlive`: any other answer is a timeout.
+                if self.pending_keep_alive.take() != Some(keep_alive.keep_alive_id) {
+                    self.kick_timed_out().await;
+                }
                 Ok(None)
             }
             id if id == SConfigResourcePack::to_id(version) => {
@@ -775,6 +887,8 @@ impl PendingConnection {
             }
             id if id == SAcceptCodeOfConduct::to_id(version) => {
                 let _accept = SAcceptCodeOfConduct::read(&mut payload, &version)?;
+                self.finish_configuration_task(ConfigurationTask::CodeOfConduct)?;
+                self.start_resource_pack(server).await;
                 Ok(None)
             }
             _ => Err(ReadingError::Message(format!(
@@ -782,6 +896,18 @@ impl PendingConnection {
                 packet.id
             ))),
         }
+    }
+
+    /// Vanilla `finishCurrentTask`: an answer nothing asked for ends the connection.
+    fn finish_configuration_task(&mut self, task: ConfigurationTask) -> Result<(), ReadingError> {
+        if self.configuration_task != task {
+            return Err(ReadingError::Message(format!(
+                "Unexpected request for task finish, current task: {:?}, requested: {task:?}",
+                self.configuration_task
+            )));
+        }
+        self.configuration_task = ConfigurationTask::None;
+        Ok(())
     }
 
     pub async fn handle_client_information_config(
@@ -835,7 +961,7 @@ impl PendingConnection {
         packet: SConfigResourcePack,
     ) {
         let resource_config = &server.advanced_config.resource_pack.java;
-        if resource_config.enabled {
+        if self.configuration_task == ConfigurationTask::ResourcePack {
             use pumpkin_protocol::java::server::config::ResourcePackResponseResult;
             // Vanilla `handleResourcePackResponse`: only a declined required pack disconnects;
             // every other final answer goes on (the client itself leaves when a required pack
@@ -850,7 +976,7 @@ impl PendingConnection {
                     ))
                     .await;
                 }
-                _ => self.start_known_packs(server).await,
+                _ => self.join_world().await,
             }
         }
     }
