@@ -14,7 +14,6 @@
 - `redstone_experiments`의 레드스톤 가루와 `Orientation`이 없음.
 
 ## 구조물
-- 생성 데이터에 `locate_offset`이 없음.
 - 직소 풀의 섞인 목록 안에서 feature는 템플릿보다 뒤에 놓임 (바닐라는 목록 순서대로).
 
 ## 명령, 플레이어 데이터, 데이터팩

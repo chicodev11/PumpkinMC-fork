@@ -458,6 +458,14 @@ fn compile_set(v: &Value, context: &mut Context<'_>) -> Result<StructureSet> {
                     })
                 })
                 .transpose()?,
+            locate_offset: placement
+                .get("locate_offset")
+                .map(|offset| {
+                    serde_json::from_value(offset.clone())
+                        .map_err(|error| format!("invalid locate_offset: {error}"))
+                })
+                .transpose()?
+                .unwrap_or_default(),
             placement_type,
         },
         structures: leak_slice(structures),
@@ -635,13 +643,14 @@ mod test {
             ),
         };
         format!(
-            "{:?} {:?} {} {:?} {kind} {:?}",
+            "{:?} {:?} {} {:?} {:?} {kind} {:?}",
             p.frequency_reduction_method.map(|m| m as u8),
             p.frequency,
             p.salt,
             p.exclusion_zone
                 .as_ref()
                 .map(|z| (z.other_set, z.chunk_count)),
+            p.locate_offset,
             s.structures
                 .iter()
                 .map(|e| (e.structure, e.weight))

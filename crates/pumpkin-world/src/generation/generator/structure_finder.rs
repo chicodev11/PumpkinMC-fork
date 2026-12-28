@@ -313,14 +313,13 @@ fn search_structure_starts(
                         continue;
                     }
                     // Vanilla `StructurePlacement.getLocatePos`: the chunk's min block plus the
-                    // placement's `locateOffset`, which only `buried_treasures` sets.
-                    let offset = if key == pumpkin_data::structures::StructureKeys::BuriedTreasure {
-                        9
-                    } else {
-                        0
-                    };
-                    let position =
-                        BlockPos::new((chunk_x << 4) + offset, 0, (chunk_z << 4) + offset);
+                    // placement's `locateOffset`.
+                    let [offset_x, offset_y, offset_z] = structure_set.placement.locate_offset;
+                    let position = BlockPos::new(
+                        (chunk_x << 4) + offset_x,
+                        offset_y,
+                        (chunk_z << 4) + offset_z,
+                    );
                     let dx = f64::from(position.0.x - origin.0.x);
                     let dz = f64::from(position.0.z - origin.0.z);
                     let found = FoundStructure {
