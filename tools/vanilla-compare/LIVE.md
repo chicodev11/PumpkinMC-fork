@@ -7,9 +7,9 @@
 
 | 구분 | 클래스 | 코드 줄 |
 |---|---|---|
-| 대조 완료 (checked.txt) | 1138 | 91080 |
+| 대조 완료 (checked.txt) | 1141 | 91424 |
 | 1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음 | 175 | 6236 |
-| 2. 플레이 중 실행, Rust에 이름이 있음 | 676 | 39019 |
+| 2. 플레이 중 실행, Rust에 이름이 있음 | 673 | 38675 |
 | 3. 서버 시작 때만 실행 | 55 | 2310 |
 | 4. 로드됐지만 의미 있는 메서드는 실행 안 됨 | 230 | 4939 |
 | 5. 로드되지 않음 | 105 | 1936 |
@@ -215,7 +215,6 @@
 - [ ] world/entity/item/ItemEntity (36): getOwner, getMovementEmission, defineSynchedData, getDefaultGravity, tick, getBlockPosBelowThatAffectsMyMovement, setUnderwaterMovement, setFluidMovement
 - [ ] world/level/block/entity/BlockEntity (36): validateBlockState, isValidBlockState, getPosFromTag, getLevel, setLevel, hasLevel, loadAdditional, loadWithComponents
 - [ ] world/level/lighting/LightEngine (35): hasDifferentLightProperties, getLightDampeningInto, getOcclusionShape, isEmptyShape, getState, getOpacity, shapeOccludes, getChunk
-- [ ] world/scores/Scoreboard (31): forAllObjectives, resetAllPlayerScores, getDisplayObjective, removePlayerFromTeam, getPlayerTeams, getPlayersTeam, entityRemoved, getObjective
 - [ ] world/entity/ai/navigation/PathNavigation (31): updatePathfinderMaxVisitedNodes, setRequiredPathLength, getMaxPathLength, setSpeedModifier, recomputePath, createPath, moveTo, getPath
 - [ ] core/SectionPos (30): of, bottomOf, offset, posToSectionCoord, blockToSectionCoord, sectionRelative, sectionRelativePos, sectionRelativeX
 - [ ] world/phys/AABB (30): of, min, max, contract, expandTowards, inflate, move, intersects
@@ -409,7 +408,6 @@
 - [ ] world/level/block/SnowLayerBlock (5): canSurvive, isPathfindable, getCollisionShape, updateShape, randomTick
 - [ ] world/level/pathfinder/PathTypeCache (5): getOrCompute, get, compute, invalidate, index
 - [ ] world/level/storage/LevelData (5): RespawnData.dimension, RespawnData.pos, RespawnData.globalPos, RespawnData.yaw, RespawnData.pitch
-- [ ] world/scores/criteria/ObjectiveCriteria (5): getName, byName, isReadOnly, getDefaultRenderType, RenderType.getId
 - [ ] world/entity/ai/attributes/AttributeModifier (5): Operation.id, Operation.getSerializedName, id, amount, operation
 - [ ] world/entity/ai/attributes/AttributeSupplier (5): getAttributeInstance, getValue, getBaseValue, createInstance, hasAttribute
 - [ ] world/entity/ai/behavior/AcquirePoi (5): create, findPathToPois, JitteredLinearRetry.markAttempt, JitteredLinearRetry.isStillValid, JitteredLinearRetry.shouldRetry
@@ -504,7 +502,6 @@
 - [ ] commands/arguments/EntityAnchorArgument (3): Anchor.apply, Anchor.$values, anchor
 - [ ] commands/arguments/GameProfileArgument (3): getGameProfiles, parse, gameProfile
 - [ ] commands/arguments/IdentifierArgument (3): getId, parse, id
-- [ ] commands/arguments/ObjectiveCriteriaArgument (3): criteria, getCriteria, parse
 - [ ] commands/arguments/ScoreboardSlotArgument (3): displaySlot, getDisplaySlot, parse
 - [ ] commands/arguments/TeamArgument (3): team, getTeam, parse
 - [ ] commands/arguments/TeamColorArgument (3): teamColor, getTeamColor, parse

@@ -703,6 +703,8 @@ NormalCraftingRecipe b5eb6460d63d
 NoteBlock ea7e9deb0c3a
 Npc 0e3c083b67e7
 NumberDispatcher 85d634edc9df
+ObjectiveCriteria 2a51cd67b815
+ObjectiveCriteriaArgument cdfad0d0ff8c
 ObserverBlock 06129a0db199
 Ocelot 0c1cf03e9ecb
 OldMinecartBehavior 8849427d53ec
@@ -847,6 +849,7 @@ SavedTick 2824b60fd1c8
 ScaffoldingBlock f234a9721e5e
 ScaffoldingBlockItem a3d78004f544
 ScaleExponentially 8ba037905d84
+Scoreboard 0ef1b111fc64
 ScoreboardValue fc6201d90e74
 SculkBehaviour 608e7a73f12a
 SculkBlock b93177498807
