@@ -3793,7 +3793,7 @@ impl World {
                 && source.is_none_or(|source| source.get_entity().entity_id != other.entity_id)
                 && (entity.can_be_collided_with(source)
                     || (entity.is_pushable()
-                        && source.is_some_and(|source| source.collides_with_pushables())))
+                        && source.is_some_and(EntityBase::collides_with_pushables)))
                 && !source
                     .is_some_and(|source| source.get_entity().is_passenger_of_same_vehicle(other))
         })

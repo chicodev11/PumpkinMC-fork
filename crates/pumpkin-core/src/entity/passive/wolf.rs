@@ -680,8 +680,7 @@ impl Mob for WolfEntity {
             if owned {
                 // Shearing the armor is `Mob.attemptToShearEquipment`, which triggers
                 // `PLAYER_SHEARED_EQUIPMENT` itself.
-                let parent_interaction = self.animal_interact(player, item_stack);
-                if !parent_interaction {
+                if !self.animal_interact(player, item_stack) {
                     if self.order_to_sit(!self.is_ordered_to_sit()) {
                         self.mob_entity
                             .living_entity
@@ -693,9 +692,8 @@ impl Mob for WolfEntity {
                     player
                         .interaction_without_item
                         .store(true, std::sync::atomic::Ordering::Relaxed);
-                    return true;
                 }
-                return parent_interaction;
+                return true;
             }
         } else if item == &Item::BONE && !self.is_angry() {
             item_stack.decrement_unless_creative(player.gamemode.load(), 1);

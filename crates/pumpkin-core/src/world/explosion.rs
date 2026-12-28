@@ -782,13 +782,12 @@ impl<'a> Explosion<'a> {
             } else {
                 Some(knockback)
             };
-            if let Some(knockback) = knockback {
-                if entity_base
+            if let Some(knockback) = knockback
+                && entity_base
                     .get_mob()
                     .is_none_or(crate::entity::mob::Mob::accepts_push)
-                {
-                    self.push_entity(entity_base.as_ref(), knockback);
-                }
+            {
+                self.push_entity(entity_base.as_ref(), knockback);
             }
             // Vanilla `REDIRECTABLE_PROJECTILE`s now belong to the explosion's attacker.
             if entity
