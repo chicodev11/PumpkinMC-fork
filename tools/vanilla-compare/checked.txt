@@ -33,6 +33,8 @@ AllayAi 2954d91bf335
 AngerManagement 3a171813727f
 Animal eef0d574cfaa
 AnimalPanic 585faf74881e
+ApplyBonusCount f2118de061bc
+ApplyExplosionDecay 5410a0011003
 AreaEffectCloud cbc84905194b
 Armadillo 484a23d76893
 ArmadilloAi b2f8721d7ef1
@@ -84,6 +86,7 @@ Boat 89d16c3d7e18
 BoatItem 1fa914db02f7
 Bogged 69edda9999c5
 BoneMealItem a2a8b8c3a1d3
+BonusLevelTableCondition 11e6b1a458d7
 BossBarCommands 42f0d6bdab6d
 BottleItem 021aea945a4a
 BreakDoorGoal f1ed919dc7ff
@@ -216,6 +219,7 @@ EatBlockGoal 5f8710c132ac
 EffectCommands c0a8130788e6
 EffectsChangedTrigger 339eec3b5c1a
 ElderGuardian a0ecba01171c
+EnchantedCountIncreaseFunction 5f6dffe6106a
 EnchantingTableBlock 98f37bfc02b1
 EnchantingTableBlockEntity 1ef2445c9975
 EnchantmentMenu fea7acbc558a
@@ -249,6 +253,7 @@ Evoker 51d8e18fedff
 EvokerFangs 7fd5d6521919
 ExecuteCommand 57bb284fe6ac
 ExperienceOrb 315de07e526f
+ExplosionCondition e75d17df13ee
 EyeOfEnder 6e692da0a3bf
 EyeblossomBlock 6f19eff35197
 FaceAttachedHorizontalDirectionalBlock 73e1c15a420f
@@ -326,6 +331,7 @@ InkSacItem ff74aa81ab72
 InsideBlockEffectApplier 232a3e7b4214
 InstantaneousMobEffect e83c3f303c2e
 InstrumentItem 40a9b6c34cb4
+IntLimit 4c25a7dcb744
 Interaction a83036812eaa
 InventoryMenu 5eed3f1062c4
 IpBanList d5a61e2261f1
@@ -337,6 +343,7 @@ ItemCooldowns 3d45ae133a61
 ItemFrame 8c48d726358c
 ItemUtils cf8f37967473
 JigsawBlockEntity e63e26dae232
+JoinWorldTask 0a3ad0689a34
 JukeboxBlock 3abf12a549e5
 JukeboxBlockEntity cec8f843a6b9
 JukeboxPlayable bdc60a97f234
@@ -373,6 +380,8 @@ LongJumpToRandomPos 840a7a56c5bb
 LongJumpUtil fcc185b9dc49
 LookAtPlayerGoal 3e479536023e
 LootCommand ad12201da24f
+LootItemKilledByPlayerCondition 6e77bb6352b1
+LootItemRandomChanceWithEnchantedBonusCondition 72859a666b4f
 MaceItem 07e68e20b639
 MagmaBlock 363943578c48
 MagmaCube ea2d0271ffd0
@@ -443,6 +452,7 @@ PistonStructureResolver aedf77e71f44
 PitcherCropBlock 9bad974766c7
 Player 7c39e0c0c2d3
 PlayerAdvancements bed6022bd5c2
+PlayerChunkSender 76335493f4be
 PlayerList 0dbfe91bc823
 PlayerSpawnFinder 0d0162c591c7
 PointedDripstoneBlock 8743fa16448e
@@ -518,7 +528,9 @@ SegmentableBlock 8fb6f37b1dda
 ServerBossEvent 9e9593924e9a
 ServerChunkCache 1405e12fbf98
 ServerCommonPacketListenerImpl 982e50f28a75
+ServerConfigurationPacketListenerImpl 93c2db453cd9
 ServerGamePacketListenerImpl 0f3554c9bfdf
+ServerHandshakePacketListenerImpl 13893cf29036
 ServerItemCooldowns c73724c5b880
 ServerLevel e560e42d4cfb
 ServerLoginPacketListenerImpl 136b16b11de5
@@ -530,6 +542,7 @@ SetBlockCommand 100b5d1bc82f
 SetPlayerIdleTimeoutCommand 3bde1e8ddecc
 SetRaidStatus fe2a3da8245f
 SetSpawnCommand 65f9a126f027
+SetStewEffectFunction c6edff00bf8a
 SetWorldSpawnCommand 8e73885d897a
 ShapedCraftingRecipeDisplay ddfc2f945546
 ShapelessCraftingRecipeDisplay 375c2b093210
@@ -603,6 +616,7 @@ SummonCommand 56b537525a1e
 SwampHutStructure f374766d4f6c
 SweetBerryBushBlock 88b2067f5306
 SwellGoal df44b37cd3da
+SynchronizeRegistriesTask 6fe15db7557a
 Tadpole 1a6c7174a9c3
 TadpoleAi 95417ed275fc
 TallFlowerBlock e83aba0e5537

@@ -600,22 +600,14 @@ impl Generator<'_, '_> {
                         let min = min.map(|value| self.number_int(value));
                         let max = max.map(|value| self.number_int(value));
                         stack.count = match (min, max) {
-                            (Some(min), Some(max)) => {
-                                if count < min {
-                                    min
-                                } else {
-                                    count.min(max)
-                                }
-                            }
+                            (Some(min), Some(max)) => count.clamp(min, max.max(min)),
                             (Some(min), None) => count.max(min),
                             (None, Some(max)) => count.min(max),
                             (None, None) => count,
                         };
                     }
                     LootFunctionKind::ExplosionDecay => {
-                        if let Some(radius) = self.params.explosion_radius
-                            && radius > 1.0
-                        {
+                        if let Some(radius) = self.params.explosion_radius {
                             stack.count = (0..stack.count.max(0))
                                 .filter(|_| self.rng.next_f32() <= 1.0 / radius)
                                 .count() as i32;
