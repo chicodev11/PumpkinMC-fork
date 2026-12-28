@@ -355,7 +355,7 @@ impl CustomModelDataImpl {
         let colors = if let Some(arr) = compound.get_int_array("colors") {
             arr.to_vec()
         } else if let Some(l) = compound.get_list("colors") {
-            l.iter().filter_map(NbtTag::extract_int).collect()
+            l.iter().filter_map(super::read_rgb_color).collect()
         } else {
             Vec::new()
         };

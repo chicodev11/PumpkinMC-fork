@@ -1,3 +1,4 @@
+use crate::entity::boss::ender_dragon::part::EnderDragonPart;
 use crate::entity::mob::Mob;
 use std::any::Any;
 use std::sync::Arc;
@@ -381,6 +382,12 @@ impl SpearItem {
         let mut affected = false;
 
         for target in Self::targets_in_range(user, &server, stack) {
+            // A part of a dragon stands for the dragon.
+            let target = target
+                .cast_any()
+                .downcast_ref::<EnderDragonPart>()
+                .and_then(EnderDragonPart::dragon)
+                .unwrap_or(target);
             let target_entity = target.get_entity();
             if living.was_recently_stabbed(
                 target_entity.entity_id,
@@ -661,6 +668,7 @@ impl SpearItem {
         world
             .get_all_at_box(&search_box)
             .into_iter()
+            .flat_map(|entity| crate::entity::boss::ender_dragon::projectile_targets(&entity))
             .filter(|target| {
                 Self::can_hit(user, server, target.as_ref())
                     && Self::hits_entity(
@@ -801,12 +809,13 @@ impl SpearItem {
         if !target.can_be_hit_by_projectile() {
             return false;
         }
-        if user.get_player().is_some()
+        if let Some(player) = user.get_player()
             && let Some(other) = target.get_player()
         {
             let config = &server.advanced_config.pvp;
             if !config.enabled
                 || (config.protect_creative && other.gamemode.load() == GameMode::Creative)
+                || !player.can_harm_player(other)
             {
                 return false;
             }

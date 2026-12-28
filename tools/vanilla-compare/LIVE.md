@@ -7,15 +7,15 @@
 
 | 구분 | 클래스 | 코드 줄 |
 |---|---|---|
-| 대조 완료 (checked.txt) | 848 | 80108 |
-| 1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음 | 203 | 7006 |
-| 2. 플레이 중 실행, Rust에 이름이 있음 | 775 | 43840 |
-| 3. 서버 시작 때만 실행 | 79 | 3082 |
-| 4. 로드됐지만 의미 있는 메서드는 실행 안 됨 | 340 | 9213 |
-| 5. 로드되지 않음 | 134 | 2271 |
+| 대조 완료 (checked.txt) | 1138 | 91080 |
+| 1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음 | 175 | 6236 |
+| 2. 플레이 중 실행, Rust에 이름이 있음 | 676 | 39019 |
+| 3. 서버 시작 때만 실행 | 55 | 2310 |
+| 4. 로드됐지만 의미 있는 메서드는 실행 안 됨 | 230 | 4939 |
+| 5. 로드되지 않음 | 105 | 1936 |
 | 6. 월드 생성 (생성된 청크로 비교) | 503 | 27298 |
-| 7. 데이터 (생성된 데이터에서 옴) | 137 | 12330 |
-| 8. 내부 구현 (비교 안 함) | 1095 | 44154 |
+| 7. 데이터 (생성된 데이터에서 옴) | 110 | 7207 |
+| 8. 내부 구현 (비교 안 함) | 1088 | 43863 |
 
 ## 1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음
 
@@ -28,7 +28,6 @@
 - [ ] world/level/lighting/ChunkSkyLightSources (13): fillFrom, findLowestSourceY, update, updateEdge, findLowestSourceBelow, isEdgeOccluded, getLowestSourceY, getHighestLowestSourceY
 - [ ] world/level/lighting/LevelLightEngine (13): checkBlock, hasLightWork, runLightUpdates, updateSectionStatus, setLightEnabled, propagateLightSources, getLayerListener, queueSectionData
 - [ ] server/players/CachedUserNameToIdResolver (12): safeAdd, add, addInternal, getNextOperation, get, createDateFormat, save, getTopMRUProfiles
-- [ ] world/item/context/UseOnContext (12): getHitResult, getClickedPos, getClickedBlockState, getClickedFluidState, getClickedFace, getClickLocation, getItemInHand, getPlayer
 - [ ] world/phys/shapes/BitSetDiscreteVoxelShape (12): getIndex, isFull, fillUpdateBounds, fill, isEmpty, firstFull, lastFull, join
 - [ ] commands/arguments/selector/options/InvertableSetOptionState (12): canLimitToSingle, canLimitToMultiple, canParsePositiveElement, canParseNegativeElement, canParseAny, canParseElement, markParsedSingle, markParsedMultiple
 - [ ] server/level/ThreadedLevelLightEngine (11): close, checkBlock, updateChunkStatus, updateSectionStatus, queueSectionData, addTask, retainData, initializeLight
@@ -40,7 +39,6 @@
 - [ ] world/level/PathNavigationRegion (8): getChunk, getWorldBorder, getChunkForCollisions, getEntityCollisions, getBlockState, getFluidState, getMinY, getHeight
 - [ ] commands/arguments/blocks/BlockStateParser (8): parseForBlock, parse, readBlock, readProperties, setValue, BlockResult.blockState, BlockResult.properties, BlockResult.nbt
 - [ ] commands/arguments/coordinates/WorldCoordinates (8): getPosition, getRotation, isXRelative, isYRelative, isZRelative, parseXYZ, parseXZ, absolute
-- [ ] world/item/crafting/SelectableRecipe (8): SingleInputSet.noRecipeCodec, SingleInputSet.entries, SingleInputEntry.noRecipeCodec, SingleInputEntry.input, SingleInputEntry.recipe, noRecipeCodec, optionDisplay, SingleInputSet.empty
 - [ ] world/phys/shapes/EntityCollisionContext (8): alwaysCollideWithFluid, canStandOnFluid, getCollisionShape, isAbove, getEntity, isDescending, isPlacement, Empty.isAbove
 - [ ] server/dialog/CommonDialogData (7): title, externalTitle, canCloseWithEscape, pause, afterAction, body, inputs
 - [ ] world/entity/PositionMoveRotation (7): of, calculateAbsolute, calculateDelta, position, deltaMovement, yRot, xRot
@@ -61,7 +59,6 @@
 - [ ] server/level/Ticket (5): getType, getTicketLevel, resetTicksLeft, decreaseTicksLeft, isTimedOut
 - [ ] util/valueproviders/ConstantInt (5): sample, minInclusive, maxInclusive, value, of
 - [ ] world/entity/Avatar (5): defineSynchedData, getMainArm, setMainArm, isModelPartShown, getDefaultDimensions
-- [ ] world/item/ArrayItemProvider (5): hasNext, restart, next, computeNextItem, setPosition
 - [ ] world/entity/variant/SpawnContext (5): create, pos, level, environmentAttributes, biome
 - [ ] world/level/entity/EntityTickList (5): ensureActiveIsNotIterated, add, remove, forEach, contains
 - [ ] world/level/gameevent/EuclideanGameEventListenerRegistry (5): register, sendDebugInfo, unregister, visitInRangeListeners, getPostableListenerPosition
@@ -78,12 +75,9 @@
 - [ ] util/valueproviders/ConstantFloat (4): sample, min, max, value
 - [ ] world/attribute/AttributeRange (4): 2.validate, 2.sanitize, 1.validate, 1.sanitize
 - [ ] world/entity/InterpolationHandler (4): interpolationTracker, NoOpInterpolationHandler.target, NoOpInterpolationHandler.applyPredictedMovement, NoOpInterpolationHandler.hasActiveInterpolation
-- [ ] world/inventory/RemoteSlot (4): 1.matches, Synchronized.force, Synchronized.matches, Synchronized.copyFrom
 - [ ] world/level/BlockEventData (4): pos, block, paramA, paramB
 - [ ] world/level/CommonLevelAccessor (4): getBlockEntity, getEntityCollisions, isUnobstructed, getHeightmapPos
 - [ ] world/scores/PlayerScoreEntry (4): owner, value, display, numberFormatOverride
-- [ ] world/item/crafting/NormalCraftingRecipe (4): showNotification, group, category, placementInfo
-- [ ] world/item/crafting/SingleItemRecipe (4): showNotification, input, result, placementInfo
 - [ ] world/level/gameevent/DynamicGameEventListener (4): add, remove, move, ifChunkExists
 - [ ] world/level/timers/TimerQueue (4): createComparator, tick, pack, Packed.events
 - [ ] world/entity/ai/sensing/NearestVisibleLivingEntitySensor (4): requires, doTick, getNearestEntity, getVisibleEntities
@@ -99,17 +93,10 @@
 - [ ] server/players/NameAndId (3): appendTo, id, name
 - [ ] util/valueproviders/ClampedInt (3): sample, minInclusive, maxInclusive
 - [ ] world/clock/ClockNetworkState (3): totalTicks, partialTick, rate
-- [ ] world/inventory/TransientCraftingContainer (3): getContainerSize, getItem, removeItemNoUpdate
 - [ ] world/level/ClipBlockStateContext (3): getTo, getFrom, isTargetBlock
 - [ ] world/timeline/AttributeTrack (3): validatePeriod, modifier, argumentTrack
 - [ ] server/rcon/thread/RconThread (3): clearClients, stop, closeSocket
 - [ ] world/entity/player/PlayerEquipment (3): set, get, isEmpty
-- [ ] world/item/crafting/BlastingRecipe (3): furnaceIcon, getType, recipeBookCategory
-- [ ] world/item/crafting/CampfireCookingRecipe (3): furnaceIcon, getType, recipeBookCategory
-- [ ] world/item/crafting/SmeltingRecipe (3): furnaceIcon, getType, recipeBookCategory
-- [ ] world/item/crafting/SmokingRecipe (3): furnaceIcon, getType, recipeBookCategory
-- [ ] world/item/enchantment/EnchantmentInstance (3): weight, enchantment, level
-- [ ] world/item/slot/RangeSlotSource (3): getRequiredParams, provide, slotRange
 - [ ] world/level/storage/DerivedLevelData (3): getGameTime, getLevelName, getDifficulty
 - [ ] world/entity/ai/memory/ExpirableValue (3): of, value, timeToLive
 - [ ] world/level/block/entity/BannerPatternLayers (3): layers, Layer.pattern, Layer.color
@@ -127,8 +114,6 @@
 - [ ] server/permissions/PermissionProviderCheck (2): test, cast
 - [ ] world/entity/PostSpawnProcessor (2): andThen, nop
 - [ ] world/flag/FeatureFlagRegistry (2): toNames, fromNames
-- [ ] world/inventory/AbstractCraftingMenu (2): addResultSlot, addCraftingGridSlots
-- [ ] world/inventory/ContainerInput (2): id, $values
 - [ ] world/level/EntityBasedExplosionDamageCalculator (2): getBlockExplosionResistance, shouldBlockExplode
 - [ ] world/phys/EntityHitResult (2): getEntity, getType
 - [ ] world/phys/HitResult (2): getLocation, Type.$values
@@ -136,10 +121,6 @@
 - [ ] server/commands/item/EntityItemAccessor (2): setItems, getReplaceSuccess
 - [ ] world/attribute/modifier/FloatWithAlpha (2): value, alpha
 - [ ] world/entity/variant/ModelAndTexture (2): model, asset
-- [ ] world/item/component/BlockItemStateProperties (2): isEmpty, with
-- [ ] world/item/component/ItemAttributeModifiers (2): forEach, compute
-- [ ] world/item/crafting/RecipeMap (2): byKey, create
-- [ ] world/item/slot/TrackingSlotSelector (2): trySelectSlot, selectedCount
 - [ ] world/level/block/HorizontalDirectionalBlock (2): rotate, mirror
 - [ ] world/level/block/WeatheringCopperBarsBlock (2): randomTick, getAge
 - [ ] world/level/block/WeatheringCopperBulbBlock (2): randomTick, getAge
@@ -190,11 +171,6 @@
 - [ ] world/entity/SpawnPlacementType (1): adjustSpawnPosition
 - [ ] world/entity/SteppedInterpolationHandler (1): create
 - [ ] world/flag/FeatureElement (1): isEnabled
-- [ ] world/inventory/PlayerEnderChestContainer (1): storeAsSlots
-- [ ] world/inventory/SlotRange (1): 1.slots
-- [ ] world/item/AirItem (1): getName
-- [ ] world/item/PlayerHeadItem (1): getName
-- [ ] world/item/TippedArrowItem (1): getName
 - [ ] world/level/CardinalLighting (1): Type.getSerializedName
 - [ ] world/level/DataPackConfig (1): getDisabled
 - [ ] world/level/ScheduledTickAccess (1): scheduleTick
@@ -207,7 +183,6 @@
 - [ ] world/entity/variant/BiomeCheck (1): test
 - [ ] world/entity/variant/MoonBrightnessCheck (1): test
 - [ ] world/entity/variant/SpawnPrioritySelectors (1): selectors
-- [ ] world/item/crafting/RecipeCache (1): get
 - [ ] world/level/block/BonemealSource (1): $values
 - [ ] world/level/block/DropExperienceEntityBlock (1): spawnAfterBreak
 - [ ] world/level/chunk/ChunkSource (1): onSectionEmptinessChanged
@@ -218,9 +193,6 @@
 - [ ] world/phys/shapes/ArrayVoxelShape (1): getCoords
 - [ ] commands/arguments/selector/options/EntitySelectorOptions (1): get
 - [ ] world/entity/ai/attributes/DefaultAttributes (1): getSupplier
-- [ ] world/entity/npc/villager/VillagerDataHolder (1): finalizeVillagerType
-- [ ] world/item/enchantment/providers/SingleEnchantment (1): enchant
-- [ ] world/item/enchantment/providers/VanillaEnchantmentProviders (1): create
 - [ ] world/level/block/entity/BeaconBeamOwner (1): Section.increaseHeight
 - [ ] world/level/block/entity/SignTextSlot (1): $values
 - [ ] world/level/saveddata/maps/MapIndex (1): getNextMapId
@@ -230,7 +202,6 @@
 - [ ] world/level/block/state/BlockBehaviour (106): updateIndirectNeighbourShapes, isPathfindable, updateShape, neighborChanged, onPlace, affectNeighborsAfterRemoval, onExplosionHit, useWithoutItem
 - [ ] server/MinecraftServer (99): getDefaultGameType, isHardcore, saveAllChunks, saveEverything, stopServer, isRunning, halt, logFullTickTime
 - [ ] world/level/Level (70): isClientSide, isInWorldBounds, isInValidBounds, isInSpawnableBounds, isInWorldBoundsHorizontal, isInValidBoundsHorizontal, isOutsideSpawnableHeight, getChunkAt
-- [ ] world/item/ItemStack (69): validateStrict, validatedStreamCodec, getComponents, getPrototype, getComponentsPatch, validateComponents, validateContainedItemSizes, isEmpty
 - [ ] util/Mth (57): sin, cos, sqrt, floor, lfloor, abs, ceil, ceilLong
 - [ ] world/level/chunk/ChunkAccess (54): replaceMissingSections, getHighestFilledSectionIndex, getHighestSectionPosition, getBlockEntitiesPos, getSections, getSection, getHeightmaps, setHeightmap
 - [ ] core/BlockPos (49): offset, getX, getY, getZ, of, containing, asLong, getFlatIndex
@@ -239,13 +210,11 @@
 - [ ] world/entity/ai/Brain (44): provider, registerMemory, pack, getMemorySlotIfPresent, getMemorySlot, hasMemoryValue, clearMemories, eraseMemory
 - [ ] world/level/chunk/LevelChunk (44): setUnsavedListener, markUnsaved, getTicksForSerialization, getListenerRegistry, getBlockState, getFluidState, setBlockState, createBlockEntity
 - [ ] core/Direction (41): orderedByNearest, makeDirectionArray, allShuffled, stream, getRotation, get2DDataValue, getAxisDirection, getOpposite
-- [ ] world/item/enchantment/EnchantmentHelper (41): getItemEnchantmentLevel, updateEnchantments, getComponentType, processMobExperience, runIterationOnItem, runIterationOnEquipment, isImmuneToDamage, getDamageProtection
 - [ ] world/level/block/Block (41): getId, pushEntitiesUp, box, column, updateFromNeighbourShapes, updateOrDestroy, isExceptionForConnection, canSupportCenter
 - [ ] world/entity/ai/behavior/declarative/BehaviorBuilder (38): Instance.tryGet, Instance.get, Instance.registered, Instance.present, Instance.absent, Instance.ifTriggered, Instance.point, Instance.lift1
 - [ ] world/entity/item/ItemEntity (36): getOwner, getMovementEmission, defineSynchedData, getDefaultGravity, tick, getBlockPosBelowThatAffectsMyMovement, setUnderwaterMovement, setFluidMovement
 - [ ] world/level/block/entity/BlockEntity (36): validateBlockState, isValidBlockState, getPosFromTag, getLevel, setLevel, hasLevel, loadAdditional, loadWithComponents
 - [ ] world/level/lighting/LightEngine (35): hasDifferentLightProperties, getLightDampeningInto, getOcclusionShape, isEmptyShape, getState, getOpacity, shapeOccludes, getChunk
-- [ ] world/item/enchantment/Enchantment (32): matchingSlot, getMinLevel, getMaxLevel, getEffects, tick, entityContext, applyEffects, runLocationChangedEffects
 - [ ] world/scores/Scoreboard (31): forAllObjectives, resetAllPlayerScores, getDisplayObjective, removePlayerFromTeam, getPlayerTeams, getPlayersTeam, entityRemoved, getObjective
 - [ ] world/entity/ai/navigation/PathNavigation (31): updatePathfinderMaxVisitedNodes, setRequiredPathLength, getMaxPathLength, setSpeedModifier, recomputePath, createPath, moveTo, getPath
 - [ ] core/SectionPos (30): of, bottomOf, offset, posToSectionCoord, blockToSectionCoord, sectionRelative, sectionRelativePos, sectionRelativeX
@@ -276,12 +245,10 @@
 - [ ] world/ticks/LevelTicks (19): addContainer, removeContainer, schedule, tick, collectTicks, sortContainersToTick, drainContainers, rescheduleLeftoverContainers
 - [ ] world/entity/player/Inventory (19): getSelectedSlot, setSelectedSlot, getSelectedItem, setSelectedItem, getSelectionSize, getNonEquipmentItems, hasRemainingSpaceForItem, getFreeSlot
 - [ ] world/level/ServerExplosion (18): makeDamageCalculator, getSeenPercent, radius, center, calculateExplodedPositions, hurtEntities, interactWithBlocks, createFire
-- [ ] world/item/alchemy/PotionContents (18): createItemStack, getAllEffects, forEachEffect, withEffectAdded, getColor, getColorOr, getName, getColorOptional
 - [ ] world/phys/shapes/VoxelShape (18): min, max, bounds, get, isEmpty, move, optimize, forAllBoxes
 - [ ] server/bossevents/CustomBossEvent (17): Packed.name, Packed.visible, Packed.value, Packed.max, Packed.color, Packed.overlay, Packed.darkenScreen, Packed.playBossMusic
 - [ ] world/level/pathfinder/Path (17): advance, notStarted, isDone, getEndNode, getNode, getNodeCount, getNextNodeIndex, getEntityPosAtNode
 - [ ] commands/arguments/selector/EntitySelectorParser (16): getSelector, finalizePredicates, parseSelector, parseNameOrUUID, parseOptions, shouldInvertValue, isTag, getReader
-- [ ] world/item/equipment/Equippable (16): swapWithEquipmentSlot, canBeEquippedBy, slot, equipSound, swappable, saddle, harness, builder
 - [ ] world/scores/Objective (15): pack, getName, getCriteria, getDisplayName, displayAutoUpdate, numberFormat, createFormattedDisplayName, getFormattedDisplayName
 - [ ] world/entity/animal/sniffer/SnifferAi (15): getActivities, initCoreActivity, initSniffingActivity, initDigActivity, initIdleActivity, updateActivity, Sniffing.checkExtraStartConditions, Sniffing.canStillUse
 - [ ] commands/Commands (14): performPrefixedCommand, trimOptionalPrefix, performCommand, finishParsing, executeCommandInContext, sendCommands, validateParseResults, getParseException
@@ -304,13 +271,11 @@
 - [ ] server/level/ServerEntity (12): sendChanges, createMovePacket, isFullPrecisionEncodingRequired, removePairing, addPairing, sendPairingData, getPositionBase, getLastSentMovement
 - [ ] util/random/WeightedList (12): of, builder, isEmpty, getRandom, getRandomOrThrow, unwrap, streamCodec, contains
 - [ ] world/entity/monster/Monster (12): getSoundSource, aiStep, updateNoActionTime, getDeathSound, getWalkTargetValue, isDarkEnoughToSpawn, checkMonsterSpawnRules, shouldDropLoot
-- [ ] world/item/crafting/RecipeManager (12): byKey, getSynchronizedItemProperties, getSynchronizedStonecutterRecipes, getLearnableRecipes, listDisplaysForRecipe, createCheck, finalizeRecipeLoading, filterDisabled
 - [ ] world/level/pathfinder/FlyNodeEvaluator (12): prepare, done, getStart, canStartAt, getTarget, getNeighbors, hasMalus, isOpen
 - [ ] world/entity/ai/goal/Goal (12): canContinueToUse, isInterruptable, start, stop, requiresUpdateEveryTick, tick, setFlags, getFlags
 - [ ] world/entity/ai/goal/MeleeAttackGoal (12): canUse, canContinueToUse, start, stop, requiresUpdateEveryTick, tick, checkAndPerformAttack, resetAttackCooldown
 - [ ] world/entity/animal/equine/ZombieHorse (12): isMobControlled, randomizeAttributes, generateZombieHorseJumpStrength, generateZombieHorseSpeed, getDeathSound, getHurtSound, addBehaviourGoals, finalizeSpawn
 - [ ] world/entity/monster/piglin/PiglinBrute (12): finalizeSpawn, populateDefaultEquipmentSlots, makeBrain, getBrain, customServerAiStep, hurtServer, getAmbientSound, getDeathSound
-- [ ] world/item/enchantment/effects/ExplodeEffect (12): attributeToUser, damageType, knockbackMultiplier, immuneBlocks, offset, radius, createFire, blockInteraction
 - [ ] advancements/AdvancementNode (11): advancement, holder, parent, root, getRoot, children, x, y
 - [ ] advancements/TreeNodePosition (11): addChild, firstWalk, secondWalk, executeShifts, previousOrThread, nextOrThread, apportion, moveSubtree
 - [ ] world/BossEvent (11): getId, shouldDarkenScreen, setDarkenScreen, shouldPlayBossMusic, shouldCreateWorldFog, getName, getProgress, setProgress
@@ -319,7 +284,6 @@
 - [ ] world/entity/EntityDimensions (11): defaultEyeHeight, makeBoundingBox, scale, scalable, fixed, withEyeHeight, withAttachments, width
 - [ ] world/entity/EntityReference (11): of, getUUID, getEntity, resolve, store, get, getLivingEntity, getPlayer
 - [ ] world/entity/item/PrimedTnt (11): defineSynchedData, getMovementEmission, getDefaultGravity, tick, readAdditionalSaveData, setFuse, getFuse, setBlockState
-- [ ] world/item/enchantment/LevelBasedValue (11): Constant.value, Clamped.value, Clamped.min, Clamped.max, Fraction.numerator, Fraction.denominator, LevelsSquared.added, Linear.base
 - [ ] world/level/pathfinder/SwimNodeEvaluator (11): prepare, done, getStart, getTarget, getNeighbors, isNodeValid, hasMalus, findAcceptedNode
 - [ ] world/level/portal/TeleportTransition (11): createDefault, findAdjustedSharedSpawnPos, newLevel, position, deltaMovement, yRot, xRot, missingRespawnBlock
 - [ ] world/entity/ai/attributes/AttributeMap (11): onAttributeModified, getAttributesToSync, getAttributesToUpdate, getSyncableAttributes, getInstance, getValue, getBaseValue, assignBaseValues
@@ -327,7 +291,6 @@
 - [ ] world/entity/ai/gossip/GossipContainer (11): unpack, clear, putAll, getOrCreate, add, mergeValuesForAddition, GossipEntry.target, GossipEntry.value
 - [ ] world/entity/ai/navigation/GroundPathNavigation (11): createPathFinder, canUpdatePath, getTempMobPos, createPath, findSurfacePosition, getSurfaceY, trimPath, canNavigateGround
 - [ ] world/entity/monster/piglin/PiglinBruteAi (11): getActivities, initMemories, initCoreActivity, initIdleActivity, initFightActivity, createIdleLookBehaviors, createIdleMovementBehaviors, updateActivity
-- [ ] world/item/enchantment/effects/SpawnParticlesEffect (11): particle, horizontalPosition, verticalPosition, horizontalVelocity, verticalVelocity, speed, PositionSource.offset, PositionSource.scale
 - [ ] world/level/chunk/storage/SerializableChunkData (11): parse, read, copyOf, write, saveTicks, postLoadChunk, packStructureData, unpackStructureStart
 - [ ] util/ARGB (10): red, green, blue, color, opaque, transparent, colorFromFloat, colorFromVector3f
 - [ ] commands/arguments/EntityArgument (10): getEntity, getEntities, getOptionalEntities, getPlayers, parse, 1.encode, entity, entities
@@ -361,8 +324,6 @@
 - [ ] world/level/ClipContext (8): Fluid.canPick, Fluid.$values, getTo, getFrom, getBlockShape, getFluidShape, Block.get, Block.$values
 - [ ] world/scores/Score (8): Packed.value, Packed.locked, Packed.display, Packed.numberFormat, pack, value, display, numberFormat
 - [ ] advancements/predicates/entity/PlayerPredicate (8): level, food, gameType, stats, recipes, advancements, lookingAt, input
-- [ ] world/item/component/ResolvableProfile (8): createPartialProfile, Partial.createProfile, create, skinPatch, Static.unpack, Partial.name, Partial.id, Partial.properties
-- [ ] world/item/crafting/ShapedRecipePattern (8): of, unpack, shrink, firstNonEmpty, lastNonEmpty, width, height, ingredients
 - [ ] world/level/gameevent/GameEvent (8): notificationRadius, Context.of, Context.sourceEntity, Context.affectedState, ListenerInfo.gameEvent, ListenerInfo.source, ListenerInfo.context, ListenerInfo.recipient
 - [ ] world/level/pathfinder/AmphibiousNodeEvaluator (8): prepare, done, getStart, getTarget, getNeighbors, isVerticalNeighborValid, isAmphibious, getPathType
 - [ ] world/entity/ai/goal/RangedBowAttackGoal (8): setMinAttackInterval, canUse, isHoldingBow, canContinueToUse, start, requiresUpdateEveryTick, tick, stop
@@ -380,12 +341,8 @@
 - [ ] server/waypoints/ServerWaypointManager (7): trackWaypoint, updateWaypoint, untrackWaypoint, addPlayer, updatePlayer, removePlayer, createConnection
 - [ ] world/attribute/EnvironmentAttributeMap (7): filterSyncable, get, applyModifier, keySet, Entry.applyModifier, Entry.argument, Entry.modifier
 - [ ] world/entity/Relative (7): union, rotation, position, direction, getMask, pack, $values
-- [ ] world/item/ItemStackTemplate (7): fromNonEmptyStack, fromStack, item, count, components, create, validate
 - [ ] advancements/predicates/entity/MovementPredicate (7): x, y, z, speed, horizontalSpeed, verticalSpeed, fallDistance
 - [ ] world/entity/variant/PriorityProvider (7): select, pick, SelectorCondition.alwaysTrue, Selector.condition, Selector.priority, UnpackedEntry.entry, UnpackedEntry.priority
-- [ ] world/item/component/Consumable (7): startConsuming, canConsume, consumeTicks, shouldEmitParticlesAndSounds, onConsume, emitParticlesAndSounds, getConsumingSound
-- [ ] world/item/component/TypedEntityData (7): of, stripId, getType, loadInto, getUnsafe, 1.encode, 1.asNbtOps
-- [ ] world/item/crafting/TransmuteRecipe (7): computeResultSize, display, resultDisplay, stackDisplay, minMaterialCount, maxMaterialCount, createPlacementInfo
 - [ ] world/level/pathfinder/BinaryHeap (7): insert, clear, pop, changeCost, upHeap, downHeap, isEmpty
 - [ ] world/entity/ai/goal/PanicGoal (7): canUse, shouldPanic, findRandomPosition, start, stop, canContinueToUse, lookForWater
 - [ ] world/entity/ai/navigation/AmphibiousPathNavigation (7): createPathFinder, canUpdatePath, getTempMobPos, getGroundY, canMoveDirectly, isStableDestination, canNavigateGround
@@ -410,8 +367,6 @@
 - [ ] server/commands/data/DataCommands (6): register, decorateModification, manipulateData, getSingleTag, getData, mergeData
 - [ ] server/commands/item/ItemCommands (6): replaceItemProvider, setItems, setItem, getSlotsFromProvider, register, wrapSetItems
 - [ ] world/entity/ai/ActivityData (6): create, createPriorityPairs, activityType, behaviorPriorityPairs, conditions, memoriesToEraseWhenStopped
-- [ ] world/item/component/ItemContainerContents (6): createStackFromSlot, copyInto, nonEmptyItemsStream, nonEmptyItems, fromItems, findLastNonEmptySlot
-- [ ] world/item/enchantment/ItemEnchantments (6): getLevel, entrySet, isEmpty, Mutable.upgrade, Mutable.toImmutable, Mutable.set
 - [ ] world/level/block/FallingBlock (6): onPlace, updateShape, tick, falling, getDelayAfterPlace, isFree
 - [ ] world/level/block/JigsawBlock (6): rotate, canAttach, getFrontFacing, getTopFacing, mirror, newBlockEntity
 - [ ] world/level/block/LadderBlock (6): getShape, canAttachTo, canSurvive, updateShape, rotate, mirror
@@ -428,8 +383,6 @@
 - [ ] world/entity/monster/breeze/Shoot (6): checkExtraStartConditions, canStillUse, start, stop, tick, isTargetWithinRange
 - [ ] world/entity/monster/creaking/CreakingAi (6): initCoreActivity, initIdleActivity, initFightActivity, getActivities, updateActivity, 1.checkExtraStartConditions
 - [ ] world/entity/monster/warden/AngerLevel (6): getMinimumAnger, getAmbientSound, byAnger, isAngry, $values, getListeningSound
-- [ ] world/item/enchantment/effects/EnchantmentAttributeEffect (6): id, attribute, amount, operation, idForSlot, getModifier
-- [ ] world/item/enchantment/effects/ReplaceDisk (6): radius, height, offset, predicate, blockState, triggerGameEvent
 - [ ] world/entity/ai/behavior/warden/SonicBoom (6): checkExtraStartConditions, canStillUse, start, tick, stop, setCooldown
 - [ ] world/entity/ai/goal/target/TargetGoal (6): canContinueToUse, getFollowDistance, start, stop, canAttack, setUnseenMemoryTicks
 - [ ] advancements/AdvancementRequirements (5): test, anyMatch, names, requirements, validate
@@ -450,12 +403,6 @@
 - [ ] server/commands/data/StorageDataAccessor (5): getGlobalTags, setData, getData, getModifiedSuccess, getPrintSuccess
 - [ ] world/entity/animal/AgeableWaterCreature (5): getAmbientSoundInterval, handleAirSupply, baseTick, isPushedByFluid, checkSurfaceAgeableWaterCreatureSpawnRules
 - [ ] world/entity/variant/VariantUtils (5): getDefaultOrAny, getAny, writeVariant, readVariant, selectVariantToSpawn
-- [ ] world/item/component/MapDecorations (5): withDecoration, decorations, Entry.x, Entry.z, Entry.rotation
-- [ ] world/item/crafting/BrewingRecipe (5): getInput, getReagent, getType, isSpecial, group
-- [ ] world/item/crafting/SmithingTransformRecipe (5): templateIngredient, baseIngredient, additionIngredient, createPlacementInfo, display
-- [ ] world/item/crafting/SmithingTrimRecipe (5): templateIngredient, baseIngredient, additionIngredient, createPlacementInfo, display
-- [ ] world/item/crafting/StonecutterRecipe (5): getType, group, display, resultDisplay, recipeBookCategory
-- [ ] world/item/enchantment/TargetedConditionalEffect (5): validate, enchanted, affected, effect, requirements
 - [ ] world/level/block/BarrelBlock (5): affectNeighborsAfterRemoval, newBlockEntity, hasAnalogOutputSignal, rotate, mirror
 - [ ] world/level/block/FenceBlock (5): connectsTo, isSameFence, useWithoutItem, getStateForPlacement, updateShape
 - [ ] world/level/block/LanternBlock (5): getShape, canSurvive, getConnectedDirection, updateShape, isPathfindable
@@ -478,8 +425,6 @@
 - [ ] world/entity/ai/sensing/VillagerBabiesSensor (5): requires, doTick, getNearestVillagerBabies, getVisibleEntities, isVillagerBaby
 - [ ] world/entity/animal/nautilus/ZombieNautilusAi (5): getActivities, initCoreActivity, initIdleActivity, initFightActivity, updateActivity
 - [ ] world/entity/monster/skeleton/Stray (5): getHurtSound, getDeathSound, getAmbientSound, getStepSound, getArrow
-- [ ] world/entity/npc/villager/VillagerProfession (5): name, heldJobSite, acquirableJobSite, secondaryPoi, requestedItems
-- [ ] world/item/enchantment/effects/ApplyMobEffect (5): toApply, minDuration, maxDuration, minAmplifier, maxAmplifier
 - [ ] world/level/block/entity/PotDecorations (5): back, left, right, front, allBrick
 - [ ] world/level/gameevent/vibrations/VibrationInfo (5): getProjectileOwner, getEntity, gameEvent, distance, pos
 - [ ] world/level/block/state/pattern/BlockPattern (5): matches, find, createLevelCache, translateAndRotate, BlockCacheLoader.load
@@ -514,11 +459,6 @@
 - [ ] commands/arguments/coordinates/Vec3Argument (4): getVec3, getCoordinates, parse, vec3
 - [ ] commands/arguments/item/ItemArgument (4): getItem, getParser, parse, item
 - [ ] server/rcon/thread/RconClient (4): send, sendCmdResponse, stop, closeSocket
-- [ ] world/item/component/ChargedProjectiles (4): items, ofNonEmpty, itemCopies, isEmpty
-- [ ] world/item/component/SuspiciousStewEffects (4): effects, Entry.effect, Entry.duration, withEffectAdded
-- [ ] world/item/crafting/CraftingRecipe (4): getType, recipeBookCategory, CraftingBookInfo.category, CraftingBookInfo.group
-- [ ] world/item/crafting/Ingredient (4): items, isEmpty, display, optionalIngredientToDisplay
-- [ ] world/item/crafting/PlacementInfo (4): create, createFromOptionals, ingredients, isImpossibleToPlace
 - [ ] world/level/block/BrewingStandBlock (4): newBlockEntity, getTicker, affectNeighborsAfterRemoval, hasAnalogOutputSignal
 - [ ] world/level/block/CocoaBlock (4): randomTick, getShape, updateShape, canSurvive
 - [ ] world/level/block/GrindstoneBlock (4): canSurvive, rotate, mirror, isPathfindable
@@ -544,7 +484,6 @@
 - [ ] world/entity/animal/fish/WaterAnimal (4): getAmbientSoundInterval, handleAirSupply, baseTick, isPushedByFluid
 - [ ] world/entity/animal/happyghast/HappyGhastAi (4): getActivities, initCoreActivity, initIdleActivity, initPanicActivity
 - [ ] world/entity/monster/illager/AbstractIllager (4): registerGoals, RaiderOpenDoorGoal.canUse, canAttack, considersEntityAsAlly
-- [ ] world/entity/npc/villager/VillagerData (4): withType, withProfession, profession, level
 - [ ] world/level/saveddata/maps/MapItemSavedData (4): createFresh, addTargetDecoration, setColorsDirty, setColor
 - [ ] world/entity/ai/behavior/warden/Roar (4): start, canStillUse, tick, stop
 - [ ] advancements/AdvancementHolder (3): id, value, wrap
@@ -590,8 +529,6 @@
 - [ ] world/effect/MobEffectUtil (3): hasDigSpeed, hasWaterBreathing, addEffectToPlayersAround
 - [ ] world/entity/InterpolationTracker (3): NoOpInterpolationTracker.updateTracking, NoOpInterpolationTracker.getPositionPath, NoOpInterpolationTracker.clear
 - [ ] world/entity/UpdateInterval (3): periodic, 1.test, 2.test
-- [ ] world/item/BowItem (3): getPowerForTime, getUseDuration, getAllSupportedProjectiles
-- [ ] world/item/CompassItem (3): inventoryTick, useOn, getName
 - [ ] world/level/BlockAndLightGetter (3): getBrightness, getRawBrightness, canSeeSky
 - [ ] world/level/Explosion (3): BlockInteraction.$values, getDefaultDamageSource, getIndirectSourceEntity
 - [ ] world/level/LevelWriter (3): setBlockAndUpdate, setBlock, destroyBlock
@@ -610,17 +547,6 @@
 - [ ] server/commands/data/EntityDataAccessor (3): setData, getData, getModifiedSuccess
 - [ ] world/attribute/modifier/AttributeModifier (3): override, OperationId.getSerializedName, OverrideModifier.apply
 - [ ] world/entity/player/Input (3): forward, backward, 1.decode
-- [ ] world/item/component/Tool (3): Rule.minesAndDrops, Rule.deniesDrops, Rule.overrideSpeed
-- [ ] world/item/component/TooltipDisplay (3): splitLines, hideTooltip, hiddenComponents
-- [ ] world/item/component/UseCooldown (3): ticks, apply, cooldownGroup
-- [ ] world/item/context/BlockPlaceContext (3): getClickedPos, canPlace, getNearestLookingDirections
-- [ ] world/item/crafting/AbstractCookingRecipe (3): category, group, display
-- [ ] world/item/crafting/CraftingInput (3): ofPositioned, isEmpty, Positioned.input
-- [ ] world/item/crafting/Recipe (3): isSpecial, CommonInfo.showNotification, display
-- [ ] world/item/crafting/SimpleSmithingRecipe (3): showNotification, placementInfo, group
-- [ ] world/item/crafting/TransmuteResult (3): resolve, item, count
-- [ ] world/item/enchantment/ConditionalEffect (3): validate, effect, requirements
-- [ ] world/item/slot/SlotCollection (3): of, 2.replaceSlotItems, 1.replaceSlotItems
 - [ ] world/level/block/AbstractCrystalClusterBlock (3): getShape, updateShape, canSurvive
 - [ ] world/level/block/BeaconBlock (3): getColor, newBlockEntity, getTicker
 - [ ] world/level/block/CarpetBlock (3): getShape, updateShape, canSurvive
@@ -654,9 +580,6 @@
 - [ ] world/entity/ai/sensing/WardenEntitySensor (3): requires, doTick, getClosest
 - [ ] world/entity/monster/breeze/BreezeUtil (3): randomPointBehindTarget, hasLineOfSight, getMaxLineOfSightTestRange
 - [ ] world/entity/monster/breeze/Slide (3): checkExtraStartConditions, start, randomPointInMiddleCircle
-- [ ] world/item/enchantment/effects/ApplyEntityImpulse (3): direction, coordinateScale, magnitude
-- [ ] world/item/enchantment/effects/DamageEntity (3): minDamage, maxDamage, damageType
-- [ ] world/item/enchantment/effects/PlaySoundEffect (3): soundEvents, volume, pitch
 - [ ] world/entity/ai/behavior/warden/Sniffing (3): canStillUse, start, stop
 - [ ] world/entity/ai/goal/target/NearestHealableRaiderTargetGoal (3): getCooldown, decrementCooldown, canUse
 - [ ] server/ServerFunctionLibrary (2): getTag, reload
@@ -705,11 +628,6 @@
 - [ ] world/entity/Crackiness (2): byFraction, Level.$values
 - [ ] world/entity/InsideBlockEffectType (2): effect, $values
 - [ ] world/entity/PositionStep (2): position, tickOffset
-- [ ] world/inventory/CraftingContainer (2): asCraftInput, asPositionedCraftInput
-- [ ] world/inventory/ResultContainer (2): getItem, clearContent
-- [ ] world/inventory/SlotRanges (2): nameToIds, tryRead
-- [ ] world/item/CushionItem (2): useOn, recalculateContextForSpecialCollisionShapes
-- [ ] world/item/PlaceOnFluidBlockItem (2): useOn, use
 - [ ] world/level/BlockCollisions (2): getChunk, computeNext
 - [ ] world/level/MoonPhase (2): index, getSerializedName
 - [ ] world/level/WorldDataConfiguration (2): dataPacks, enabledFeatures
@@ -718,16 +636,7 @@
 - [ ] advancements/predicates/entity/EntityTypePredicate (2): matches, types
 - [ ] advancements/predicates/entity/VehiclePredicate (2): matches, vehicle
 - [ ] commands/execution/tasks/ContinuationTask (2): schedule, execute
-- [ ] world/entity/npc/InventoryCarrier (2): readInventoryFromTag, writeInventoryToTag
 - [ ] world/entity/raid/Raids (2): tick, getNearbyRaid
-- [ ] world/item/context/DirectionalPlaceContext (2): getClickedPos, isSecondaryUseActive
-- [ ] world/item/crafting/CustomRecipe (2): isSpecial, group
-- [ ] world/item/crafting/DyeRecipe (2): createPlacementInfo, display
-- [ ] world/item/crafting/ImbueRecipe (2): createPlacementInfo, display
-- [ ] world/item/crafting/RecipeHolder (2): id, value
-- [ ] world/item/crafting/ShapedRecipe (2): createPlacementInfo, display
-- [ ] world/item/crafting/ShapelessRecipe (2): createPlacementInfo, display
-- [ ] world/item/crafting/SmithingRecipe (2): getType, recipeBookCategory
 - [ ] world/level/block/AttachedStemBlock (2): updateShape, mayPlaceOn
 - [ ] world/level/block/AzaleaBlock (2): getShape, mayPlaceOn
 - [ ] world/level/block/CaveVinesBlock (2): canGrowInto, getBodyBlock
@@ -780,8 +689,6 @@
 - [ ] world/entity/ai/util/AirAndWaterRandomPos (2): getPos, generateRandomPos
 - [ ] world/entity/animal/golem/AbstractGolem (2): getAmbientSound, getAmbientSoundInterval
 - [ ] world/entity/monster/hoglin/HoglinBase (2): hurtAndThrowTarget, throwTarget
-- [ ] world/item/enchantment/effects/AllOf (2): EntityEffects.effects, LocationBasedEffects.effects
-- [ ] world/item/enchantment/effects/SummonEntityEffect (2): entityTypes, joinTeam
 - [ ] world/level/block/entity/BannerPattern (2): assetId, translationKey
 - [ ] world/level/block/entity/ComparatorBlockEntity (2): saveAdditional, getOutputSignal
 - [ ] world/level/block/entity/ListBackedContainer (2): getContainerSize, getItem
@@ -850,18 +757,6 @@
 - [ ] world/entity/OwnableEntity (1): getOwner
 - [ ] world/entity/SlotProvider (1): getSlotsFromRange
 - [ ] world/food/FoodProperties (1): canAlwaysEat
-- [ ] world/item/ArmorStandItem (1): useOn
-- [ ] world/item/ArrowItem (1): createArrow
-- [ ] world/item/EggItem (1): use
-- [ ] world/item/EndCrystalItem (1): useOn
-- [ ] world/item/ExperienceBottleItem (1): use
-- [ ] world/item/FireworkRocketItem (1): use
-- [ ] world/item/ItemFrameItem (1): mayPlace
-- [ ] world/item/ItemInstance (1): getMaxStackSize
-- [ ] world/item/ItemProvider (1): of
-- [ ] world/item/LeadItem (1): bindPlayerMobs
-- [ ] world/item/ShearsItem (1): createToolProperties
-- [ ] world/item/ShieldItem (1): getName
 - [ ] world/level/PotentialCalculator (1): addCharge
 - [ ] world/level/SpawnData (1): getEntityToSpawn
 - [ ] advancements/predicates/entity/CubeMobPredicate (1): matches
@@ -875,21 +770,7 @@
 - [ ] commands/arguments/item/ItemPredicateArgument (1): itemPredicate
 - [ ] core/component/predicates/AnyValue (1): matches
 - [ ] world/entity/monster/RangedAttackMob (1): rangedAttackUncertainty
-- [ ] world/entity/npc/CatSpawner (1): tick
 - [ ] world/entity/variant/StructureCheck (1): test
-- [ ] world/item/component/CustomData (1): isEmpty
-- [ ] world/item/component/DamageResistant (1): isResistantTo
-- [ ] world/item/component/FireworkExplosion (1): Shape.getSerializedName
-- [ ] world/item/component/Fireworks (1): explosions
-- [ ] world/item/component/SwingAnimation (1): duration
-- [ ] world/item/component/UseEffects (1): interactVibrations
-- [ ] world/item/component/UseRemainder (1): convertIntoRemainder
-- [ ] world/item/crafting/PotionIngredient (1): ingredient
-- [ ] world/item/crafting/RecipePropertySet (1): create
-- [ ] world/item/enchantment/Enchantable (1): value
-- [ ] world/item/enchantment/EnchantedItemInUse (1): inSlot
-- [ ] world/item/enchantment/EnchantmentTarget (1): getSerializedName
-- [ ] world/item/trading/ItemCost (1): createStack
 - [ ] world/level/block/AnvilBlock (1): rotate
 - [ ] world/level/block/CactusFlowerBlock (1): mayPlaceOn
 - [ ] world/level/block/CaveVines (1): hasGlowBerries
@@ -981,14 +862,6 @@
 - [ ] world/entity/monster/piglin/StopAdmiringIfTiredOfTryingToReachItem (1): create
 - [ ] world/entity/monster/piglin/StopHoldingItemIfNoLongerAdmiring (1): create
 - [ ] world/entity/monster/warden/WardenSpawnTracker (1): tick
-- [ ] world/entity/npc/villager/VillagerType (1): byBiome
-- [ ] world/item/crafting/display/RecipeDisplayId (1): index
-- [ ] world/item/enchantment/effects/AddValue (1): value
-- [ ] world/item/enchantment/effects/ApplyExhaustion (1): amount
-- [ ] world/item/enchantment/effects/MultiplyValue (1): factor
-- [ ] world/item/enchantment/effects/RemoveBinomial (1): chance
-- [ ] world/item/enchantment/effects/SetValue (1): value
-- [ ] world/item/enchantment/providers/EnchantmentsByCostWithDifficulty (1): enchant
 - [ ] world/level/block/entity/DecoratedPotPattern (1): assetId
 - [ ] world/level/block/entity/Hopper (1): getSuckAabb
 - [ ] world/level/block/piston/PistonMath (1): getMovementArea
@@ -1026,16 +899,6 @@
 - **world/entity/schedule** (1): Activity
 - **world/entity/variant** (1): SpawnConditions
 - **world/food** (1): FoodConstants
-- **world/inventory** (1): MenuType
-- **world/item** (3): ItemStackLinkedSet, ItemUseAnimation, SmithingTemplateItem
-- **world/item/component** (5): BlockTransformers, Consumables, KineticWeapon, MapPostProcessing, WrittenBookContent
-- **world/item/consume_effects** (1): ConsumeEffect
-- **world/item/crafting** (3): RecipeBookCategories, RecipeSerializers, RecipeType
-- **world/item/enchantment** (1): EnchantmentEffectComponents
-- **world/item/enchantment/effects** (3): EnchantmentEntityEffect, EnchantmentLocationBasedEffect, EnchantmentValueEffect
-- **world/item/equipment** (2): ArmorType, EquipmentAssets
-- **world/item/slot** (3): CompositeSlotSource, SlotSources, TransformedSlotSource
-- **world/item/trading** (2): TradeCost, VillagerTrade
 - **world/level** (1): LightLayer
 - **world/level/block** (14): BaseCoralPlantBlock, BeetrootBlock, EndRodBlock, InfestedRotatedPillarBlock, LoomBlock, PiglinWallSkullBlock, PipeBlock, RedStoneOreBlock, SkullBlock, StonecutterBlock, StructureVoidBlock, TransparentBlock, WallSkullBlock, WeatheringCopperDoorBlock
 - **world/level/block/state/predicate** (1): BlockPredicate
@@ -1093,16 +956,6 @@
 - **world/entity/vehicle/minecart** (1): NewMinecartBehavior
 - **world/flag** (3): FeatureFlag, FeatureFlagUniverse, FeatureFlags
 - **world/food** (1): VillagerFood
-- **world/inventory** (28): AbstractFurnaceMenu, AnvilMenu, ArmorSlot, BlastFurnaceMenu, ChestMenu, CrafterSlot, CraftingMenu, DispenserMenu, FurnaceFuelSlot, FurnaceMenu, FurnaceResultSlot, GrindstoneMenu, HopperMenu, HorseInventoryMenu, ItemCombinerMenu, JukeboxMenu, LecternMenu, LoomMenu, NautilusInventoryMenu, NonInteractiveResultSlot, RecipeBookMenu, RecipeBookType, RecipeCraftingHolder, ShulkerBoxMenu, ShulkerBoxSlot, SmithingMenu, SmokerMenu, StonecutterMenu
-- **world/item** (25): AdventureModePredicate, BannerItem, DiscFragmentItem, DispensibleContainerItem, DoubleHighBlockItem, EmptyMapItem, FishingRodItem, FoodOnAStickItem, GlowInkSacItem, IceBallItem, KnowledgeBookItem, LingeringPotionItem, MinecartItem, MobBucketItem, ProjectileItem, ScaffoldingBlockItem, SignApplicator, SnowballItem, SolidBucketItem, SpectralArrowItem, SplashPotionItem, SpyglassItem, ThrowablePotionItem, WritableBookItem, WrittenBookItem
-- **world/item/component** (20): AttackRange, Bees, BlocksAttacks, BrewingFuel, Compostable, CookingFuel, CustomModelData, DeathProtection, DebugStickState, DyedItemColor, InstrumentComponent, ItemLore, LodestoneTracker, MobVisibility, OminousBottleAmplifier, PiercingWeapon, SeededContainerLoot, SulfurCubeContent, Weapon, WritableBookContent
-- **world/item/consume_effects** (5): ApplyStatusEffectsConsumeEffect, ClearAllStatusEffectsConsumeEffect, PlaySoundConsumeEffect, RemoveStatusEffectsConsumeEffect, TeleportRandomlyConsumeEffect
-- **world/item/crafting** (11): BannerDuplicateRecipe, BookCloningRecipe, DecoratedPotRecipe, FireworkRocketRecipe, FireworkStarFadeRecipe, FireworkStarRecipe, MapExtendingRecipe, RecipeInput, RecipeSerializer, RepairItemRecipe, ShieldDecorationRecipe
-- **world/item/enchantment** (1): Repairable
-- **world/item/enchantment/effects** (7): ChangeItemDamage, DamageImmunity, Ignite, ReplaceBlock, RunFunction, ScaleExponentially, SetBlockProperties
-- **world/item/enchantment/providers** (2): EnchantmentProvider, EnchantmentsByCost
-- **world/item/slot** (6): ContentsSlotSource, EmptySlotSource, FilteredSlotSource, GroupSlotSource, LimitSlotSource, SlotSelector
-- **world/item/trading** (5): Merchant, MerchantOffer, MerchantOffers, TradeSet, VillagerTrades
 - **world/level** (1): Spawner
 - **world/level/block** (41): AbstractChestBlock, AmethystBlock, AmethystClusterBlock, BonemealableBlock, BonemealableFeaturePlacerBlock, BushBlock, CarrotBlock, CartographyTableBlock, ColoredFallingBlock, CraftingTableBlock, CryingObsidianBlock, DirectionalBlock, FallingParticlesLeavesBlock, FireflyBushBlock, HalfTransparentBlock, HangingSignBlock, HayBlock, IceCrystalBlock, MangroveLeavesBlock, MyceliumBlock, NetherrackBlock, PlainSignBlock, PlayerHeadBlock, PlayerWallHeadBlock, Portal, PotatoBlock, RootedDirtBlock, SandBlock, SelectableSlotContainer, ShortDryGrassBlock, SmithingTableBlock, StainedGlassBlock, StainedGlassPaneBlock, SuspiciousEffectHolder, TallDryGrassBlock, TintedParticleLeavesBlock, TorchBlock, UntintedParticleLeavesBlock, WitherSkullBlock, WitherWallSkullBlock, WoolCarpetBlock
 - **world/level/block/entity** (7): BlastFurnaceBlockEntity, BlockEntityTicker, DaylightDetectorBlockEntity, DropperBlockEntity, FurnaceBlockEntity, SmokerBlockEntity, TheEndPortalBlockEntity
@@ -1153,15 +1006,8 @@
 - **world/entity/ai/util** (1): AirRandomPos
 - **world/entity/monster** (1): Enemy
 - **world/entity/monster/piglin** (1): PiglinArmPose
-- **world/entity/npc** (1): Npc
 - **world/entity/player** (1): ProfileKeyPair
 - **world/entity/projectile** (1): ItemSupplier
-- **world/inventory** (11): ClickAction, ContainerData, ContainerLevelAccess, ContainerListener, ContainerSynchronizer, DataSlot, ItemCombinerMenuSlotDefinition, MenuConstructor, MerchantContainer, SimpleContainerData, StackedContentsCompatible
-- **world/item/component** (7): BookContent, ConsumableListener, ContainerComponent, GrowableMutableContainer, ProvidesTrimMaterial, SimpleMutableContainer, TooltipProvider
-- **world/item/crafting** (4): BrewingInput, RecipeAccess, SingleRecipeInput, SmithingRecipeInput
-- **world/item/crafting/display** (2): DisplayContentsFactory, SlotDisplayContext
-- **world/item/equipment** (2): AllowedEntitiesProvider, EquipmentAsset
-- **world/item/slot** (2): CountingModifier, SlotSource
 - **world/level** (4): CustomSpawner, ItemLike, LevelSimulatedRW, LevelSimulatedReader
 - **world/level/block** (6): AmethystSoundUtils, BucketPickup, DoubleBlockCombiner, GameMasterBlock, Group, LiquidBlockContainer
 - **world/level/block/entity** (2): LidBlockEntity, TickingBlockEntity
@@ -1244,13 +1090,6 @@
 - **world/entity/decoration/painting** (2): PaintingVariant, PaintingVariants
 - **world/entity/player** (3): ChatVisiblity, PlayerModelPart, PlayerSkin
 - **world/food** (1): Foods
-- **world/item** (12): CreativeModeTab, CreativeModeTabs, DyeColor, Instrument, Instruments, ItemDisplayContext, Items, JukeboxSong, JukeboxSongs, Rarity, SwingAnimationType, ToolMaterial
-- **world/item/alchemy** (2): Potion, Potions
-- **world/item/crafting** (4): CookingBookCategory, CraftingBookCategory, ExtendedRecipeBookCategory, RecipeBookCategory
-- **world/item/enchantment** (1): Enchantments
-- **world/item/equipment** (2): ArmorMaterial, ArmorMaterials
-- **world/item/equipment/trim** (5): ArmorTrim, TrimMaterial, TrimMaterials, TrimPattern, TrimPatterns
-- **world/item/trading** (1): TradeSets
 - **world/level/block** (7): AirBlock, Blocks, ColorCollection, LevelEvent, RenderShape, SupportType, WeatheringCopperCollection
 - **world/level/block/entity** (2): BannerPatterns, DecoratedPotPatterns
 - **world/level/block/entity/trialspawner** (1): TrialSpawnerConfigs
@@ -1339,12 +1178,6 @@
 - **world/effect** (1): MobEffectIds
 - **world/entity** (3): EntityTypeIds, EntityTypes, WalkAnimationState
 - **world/entity/ai/village/poi** (1): PoiTypeIds
-- **world/entity/npc** (1): ClientSideMerchant
-- **world/inventory/tooltip** (2): BundleTooltip, TooltipComponent
-- **world/item** (1): TooltipFlag
-- **world/item/alchemy** (1): PotionIds
-- **world/item/enchantment/providers** (1): EnchantmentProviderTypes
-- **world/item/trading** (1): TradeRebalanceVillagerTrades
 - **world/level** (7): ColorMapColorUtil, ColorResolver, DryFoliageColor, EmptyBlockGetter, EmptyStructureManager, FoliageColor, GrassColor
 - **world/level/block** (2): BeaconBeamBlock, EntityBlock
 - **world/level/block/entity** (4): BlockEntityTypeIds, BlockEntityTypes, BoundingBoxRenderable, ChestLidController

@@ -5,6 +5,7 @@ use pumpkin_data::item::JavaToBedrockItemMapping;
 use pumpkin_data::item_stack::ItemStack;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
+use pumpkin_protocol::java::client::play::MerchantOffer;
 use std::sync::{Mutex, PoisonError};
 
 use super::villager::INVENTORY_SIZE;
@@ -40,15 +41,26 @@ pub fn saved_buy_b(cost_b: Option<&ItemStack>) -> Option<Option<NbtCompound>> {
     cost_b.map_or(Some(None), |cost| cost.to_nbt().map(Some))
 }
 
-/// `buyB` read back: a present but invalid entry rejects the recipe (`None`), like a failed
-/// vanilla codec decode.
+/// Vanilla `MerchantOffer.CODEC`: a broken optional field reads as its default.
 #[must_use]
-pub fn read_buy_b(recipe: &NbtCompound) -> Option<Option<ItemStack>> {
-    recipe.get("buyB").map_or(Some(None), |cost_b| {
-        cost_b
-            .extract_compound()
+pub fn read_offer(recipe: &NbtCompound) -> Option<MerchantOffer> {
+    let stack = |key| {
+        recipe
+            .get_compound(key)
             .and_then(ItemStack::read_item_stack)
-            .map(Some)
+            .filter(|stack| !stack.is_empty())
+    };
+    Some(MerchantOffer {
+        base_cost_a: stack("buy")?.into(),
+        output: stack("sell")?.into(),
+        cost_b: stack("buyB").map(Into::into),
+        reward_exp: recipe.get_bool("rewardExp").unwrap_or(true),
+        uses: recipe.get_int("uses").unwrap_or(0),
+        max_uses: recipe.get_int("maxUses").unwrap_or(4),
+        xp: recipe.get_int("xp").unwrap_or(1),
+        special_price: recipe.get_int("specialPrice").unwrap_or(0),
+        price_multiplier: recipe.get_float("priceMultiplier").unwrap_or(0.0),
+        demand: recipe.get_int("demand").unwrap_or(0),
     })
 }
 

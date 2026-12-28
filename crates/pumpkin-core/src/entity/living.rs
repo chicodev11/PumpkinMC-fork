@@ -1305,6 +1305,125 @@ impl LivingEntity {
         self.entity.send_bedrock_actor_data(&meta);
     }
 
+    /// Vanilla `updateUsingItem`: counts the use down and completes it at the end.
+    fn tick_item_use(&self, caller: &dyn EntityBase) {
+        if self.item_use_time.load(Ordering::Relaxed) > 0
+            && self.item_use_time.fetch_sub(1, Ordering::Relaxed) <= 1
+        {
+            let item_in_use = self
+                .item_in_use
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone();
+            if let Some(item) = item_in_use.as_ref() {
+                // Paper `PlayerItemConsumeEvent`, just before the item is consumed.
+                if item.get_data_component::<ConsumableImpl>().is_some()
+                    && let Some(player) = caller.get_player()
+                    && player
+                        .plugin_event(|player| {
+                            crate::plugin::api::events::player::player_item_consume::PlayerItemConsumeEvent::new(
+                                player,
+                                item.item.registry_key.to_string(),
+                            )
+                        })
+                        .is_some_and(|event| event.cancelled)
+                {
+                    self.clear_active_hand();
+                    player.sync_inventory_to_client();
+                    return;
+                }
+                // Vanilla `ServerPlayer.completeUsingItem`: tells the player's client the use
+                // finished (entity event 9) before the item is consumed.
+                if let Some(player) = caller.get_player() {
+                    player.try_send_client_packet(
+                        &pumpkin_protocol::java::client::play::CEntityStatus::new(
+                            self.entity.entity_id,
+                            pumpkin_data::entity::EntityStatus::UseItemComplete as i8,
+                        ),
+                    );
+                }
+                self.consume(caller, item);
+
+                if let Some(player) = caller.get_player() {
+                    // Vanilla `ItemStack.finishUsingItem`: consume one, then apply `use_remainder`.
+                    let finish_using = |mut stack: ItemStack| {
+                        let stack_count_before_using = stack.item_count;
+                        let gamemode = player.gamemode.load();
+                        stack.decrement_unless_creative(gamemode, 1);
+                        match item.get_data_component::<UseRemainderImpl>() {
+                            Some(use_remainder) => use_remainder.convert_into_remainder(
+                                stack,
+                                stack_count_before_using,
+                                gamemode == GameMode::Creative,
+                                |mut extra| {
+                                    if !player.inventory.insert_stack_anywhere(&mut extra)
+                                        && !extra.is_empty()
+                                    {
+                                        player.spawn_dropped_item(extra);
+                                    }
+                                },
+                            ),
+                            None => stack,
+                        }
+                    };
+
+                    let hand = self
+                        .active_hand
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .unwrap_or(Hand::Right);
+                    let stack = player.inventory.get_stack_in_hand(hand);
+                    player
+                        .inventory
+                        .set_stack_in_hand(hand, finish_using(stack));
+
+                    if let Some(cooldown) = item.get_use_cooldown() {
+                        let group = cooldown
+                            .cooldown_group
+                            .clone()
+                            .unwrap_or_else(|| item.item.registry_key.to_string());
+                        player.start_item_cooldown(item, group, (cooldown.seconds * 20.0) as i32);
+                    }
+                }
+
+                self.clear_active_hand();
+            }
+        }
+    }
+
+    /// Vanilla `updatingUsingItem`: a player goes on using the stack that is in the hand now, and
+    /// stops when another item took its place.
+    fn refresh_item_in_use(&self, caller: &dyn EntityBase) {
+        if self.item_use_time.load(Ordering::Relaxed) <= 0 || caller.get_player().is_none() {
+            return;
+        }
+        let active_hand = *self
+            .active_hand
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let Some(hand) = active_hand else {
+            return;
+        };
+        let in_hand = self.get_stack_in_hand(caller, hand);
+        let same_item = {
+            let mut item_in_use = self
+                .item_in_use
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let same_item = !in_hand.is_empty()
+                && item_in_use
+                    .as_ref()
+                    .is_some_and(|item| item.item == in_hand.item);
+            if same_item {
+                *item_in_use = Some(in_hand);
+            }
+            same_item
+        };
+        if !same_item {
+            self.clear_active_hand();
+        }
+    }
+
     pub fn clear_active_hand(&self) {
         let prev = self
             .item_in_use
@@ -5907,6 +6026,8 @@ impl EntityBase for LivingEntity {
 
         self.tick_effects();
 
+        self.refresh_item_in_use(caller);
+
         let remaining_use_ticks = self.item_use_time.load(Ordering::Relaxed);
         if remaining_use_ticks > 0 {
             let item_in_use = self
@@ -5953,100 +6074,7 @@ impl EntityBase for LivingEntity {
             }
         }
 
-        // Current active item
-        if self.item_use_time.load(Ordering::Relaxed) > 0
-            && self.item_use_time.fetch_sub(1, Ordering::Relaxed) <= 1
-        {
-            let item_in_use = self
-                .item_in_use
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .clone();
-            if let Some(item) = item_in_use.as_ref() {
-                // Vanilla `ServerPlayer.completeUsingItem`: tells the player's client the use
-                // finished (entity event 9) before the item is consumed.
-                if let Some(player) = caller.get_player() {
-                    player.try_send_client_packet(
-                        &pumpkin_protocol::java::client::play::CEntityStatus::new(
-                            self.entity.entity_id,
-                            pumpkin_data::entity::EntityStatus::UseItemComplete as i8,
-                        ),
-                    );
-                }
-                self.consume(caller, item);
-
-                if let Some(player) = caller.get_player() {
-                    // Vanilla `ItemStack.finishUsingItem`: consume one, then apply `use_remainder`.
-                    let finish_using = |mut stack: ItemStack| {
-                        let stack_count_before_using = stack.item_count;
-                        let gamemode = player.gamemode.load();
-                        stack.decrement_unless_creative(gamemode, 1);
-                        match item.get_data_component::<UseRemainderImpl>() {
-                            Some(use_remainder) => use_remainder.convert_into_remainder(
-                                stack,
-                                stack_count_before_using,
-                                gamemode == GameMode::Creative,
-                                |mut extra| {
-                                    if !player.inventory.insert_stack_anywhere(&mut extra)
-                                        && !extra.is_empty()
-                                    {
-                                        player.drop_item(extra);
-                                    }
-                                },
-                            ),
-                            None => stack,
-                        }
-                    };
-
-                    // Prefer modifying the exact stack that matches the consumed item:
-                    // 1) selected hotbar (held_item)
-                    // 2) off-hand
-                    // 3) fallback to active_hand if the above didn't match
-                    let mut handled = false;
-
-                    // Check main hand (hotbar selected)
-                    let held = player.inventory.held_item();
-                    if held.are_items_and_components_equal(item) {
-                        player.inventory.set_held_item(finish_using(held));
-                        handled = true;
-                    }
-
-                    if !handled {
-                        // Check off-hand
-                        let off_hand = player.inventory.off_hand_item();
-                        if off_hand.are_items_and_components_equal(item) {
-                            player
-                                .inventory
-                                .set_stack_in_hand(Hand::Left, finish_using(off_hand));
-                            handled = true;
-                        }
-                    }
-
-                    if !handled {
-                        // Use stored active_hand (as a fallback)
-                        let active_hand = *self
-                            .active_hand
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
-                        let hand_to_modify = active_hand.unwrap_or(Hand::Right);
-                        let item_stack = self.get_stack_in_hand(caller, hand_to_modify);
-                        player
-                            .inventory
-                            .set_stack_in_hand(hand_to_modify, finish_using(item_stack));
-                    }
-
-                    if let Some(cooldown) = item.get_use_cooldown() {
-                        let group = cooldown
-                            .cooldown_group
-                            .clone()
-                            .unwrap_or_else(|| item.item.registry_key.to_string());
-                        player.start_item_cooldown(item, group, (cooldown.seconds * 20.0) as i32);
-                    }
-                }
-
-                self.clear_active_hand();
-            }
-        }
+        self.tick_item_use(caller);
 
         if self.hurt_time.load(Relaxed) > 0 {
             self.hurt_time.fetch_sub(1, Relaxed);

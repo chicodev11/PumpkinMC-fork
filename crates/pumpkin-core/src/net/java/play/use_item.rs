@@ -37,18 +37,6 @@ impl JavaClient {
 
         let mut item_in_hand = inventory.get_stack_in_hand(hand);
 
-        let mut consume_event =
-            crate::plugin::api::events::player::player_item_consume::PlayerItemConsumeEvent::new(
-                player.clone(),
-                item_in_hand.item.registry_key.to_string(),
-            );
-        server
-            .plugin_manager
-            .fire_blocking(server, &mut consume_event);
-        if consume_event.cancelled {
-            return;
-        }
-
         // `ITEM_USED` is counted by each item's own use (and by consuming or equipping it),
         // like vanilla, not for every right click.
 
@@ -118,13 +106,23 @@ impl JavaClient {
                     player.living_entity.set_active_hand(
                         hand,
                         held.clone(),
-                        held.get_max_use_time(),
+                        held.get_max_use_time().max(1),
                     );
                 }
-            } else {
-                player
-                    .living_entity
-                    .set_active_hand(hand, held.clone(), held.get_max_use_time());
+            } else if held.get_data_component::<ConsumableImpl>().is_some()
+                || !held
+                    .get_data_component::<EquippableImpl>()
+                    .is_some_and(|equippable| equippable.swappable)
+            {
+                player.living_entity.set_active_hand(
+                    hand,
+                    held.clone(),
+                    held.get_max_use_time().max(1),
+                );
+            }
+            // Vanilla `Item.use`: a consumable is never equipped.
+            if held.get_data_component::<ConsumableImpl>().is_some() {
+                return;
             }
         }
         let equipment_slot = held

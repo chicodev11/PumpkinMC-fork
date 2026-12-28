@@ -644,41 +644,11 @@ impl Mob for WanderingTraderEntity {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             offers.clear();
             for tag in recipes {
-                if let Some(recipe) = tag.extract_compound() {
-                    let buy = recipe
-                        .get_compound("buy")
-                        .and_then(ItemStack::read_item_stack);
-                    let buy_b = super::trade_codec::read_buy_b(recipe);
-                    let sell_item = recipe
-                        .get_compound("sell")
-                        .and_then(ItemStack::read_item_stack);
-
-                    if let (Some(buy), Some(sell_item), Some(buy_b)) = (buy, sell_item, buy_b)
-                        && !buy.is_empty()
-                        && !sell_item.is_empty()
-                        && buy_b.as_ref().is_none_or(|stack| !stack.is_empty())
-                    {
-                        let uses = recipe.get_int("uses").unwrap_or(0);
-                        let max_uses = recipe.get_int("maxUses").unwrap_or(12);
-                        let reward_exp = recipe.get_bool("rewardExp").unwrap_or(true);
-                        let xp = recipe.get_int("xp").unwrap_or(2);
-                        let price_multiplier = recipe.get_float("priceMultiplier").unwrap_or(0.05);
-                        let special_price = recipe.get_int("specialPrice").unwrap_or(0);
-                        let demand = recipe.get_int("demand").unwrap_or(0);
-
-                        offers.push(pumpkin_protocol::java::client::play::MerchantOffer {
-                            base_cost_a: buy.into(),
-                            output: sell_item.into(),
-                            cost_b: buy_b.map(Into::into),
-                            reward_exp,
-                            uses,
-                            max_uses,
-                            xp,
-                            special_price,
-                            price_multiplier,
-                            demand,
-                        });
-                    }
+                if let Some(offer) = tag
+                    .extract_compound()
+                    .and_then(super::trade_codec::read_offer)
+                {
+                    offers.push(offer);
                 }
             }
         }

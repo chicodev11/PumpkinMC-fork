@@ -1038,6 +1038,20 @@ impl ProfileImpl {
                             });
                         }
                     }
+                } else if let Some(props) = compound.get_compound("properties") {
+                    // Vanilla also reads `{textures: ["..."]}`.
+                    for (prop_name, values) in &props.child_tags {
+                        let NbtTag::List(values) = values else {
+                            continue;
+                        };
+                        properties.extend(values.iter().filter_map(|value| {
+                            Some(ProfileProperty {
+                                name: prop_name.to_string(),
+                                value: value.extract_string()?.to_string(),
+                                signature: None,
+                            })
+                        }));
+                    }
                 }
                 let texture = compound.get_string("texture").map(String::from);
                 let cape = compound.get_string("cape").map(String::from);

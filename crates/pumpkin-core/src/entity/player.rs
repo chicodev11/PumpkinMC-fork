@@ -6470,7 +6470,7 @@ impl Player {
                 gamemode == GameMode::Creative,
                 |mut extra| {
                     if !self.inventory.insert_stack_anywhere(&mut extra) && !extra.is_empty() {
-                        self.drop_item(extra);
+                        self.spawn_dropped_item(extra);
                     }
                 },
             );
@@ -6756,6 +6756,13 @@ impl Player {
         self.damage_with_context(caller, amount, damage_type, None, None, None)
     }
 
+    /// Vanilla `ServerPlayer.canHarmPlayer`.
+    #[must_use]
+    pub fn can_harm_player(&self, other: &Self) -> bool {
+        self.world().level_info.load().game_rules.pvp
+            && (self as &dyn crate::entity::EntityBase).do_teams_allow_damage(other)
+    }
+
     pub fn damage_with_context(
         &self,
         caller: &dyn crate::entity::EntityBase,
@@ -6788,6 +6795,14 @@ impl Player {
             .invulnerable
             && !damage_type
                 .has_tag(&pumpkin_data::tag::DamageType::MINECRAFT_BYPASSES_INVULNERABILITY)
+        {
+            return false;
+        }
+        // Vanilla `ServerPlayer.hurtServer`: the `pvp` game rule and the teams, also for players
+        // hurting themselves.
+        if cause
+            .and_then(crate::entity::EntityBase::get_player)
+            .is_some_and(|attacker| !self.can_harm_player(attacker))
         {
             return false;
         }
@@ -10942,8 +10957,13 @@ impl InventoryPlayer for Player {
         !self.living_entity.entity.is_alive() || self.client.closed()
     }
 
-    fn drop_item(&self, item: ItemStack, _retain_ownership: bool) {
-        self.drop_item(item);
+    /// Vanilla `ServerPlayer.drop(stack, thrownFromHand)`: only a thrown stack counts as dropped.
+    fn drop_item(&self, item: ItemStack, retain_ownership: bool) {
+        if retain_ownership {
+            self.drop_item(item);
+        } else {
+            self.spawn_dropped_item(item);
+        }
     }
 
     fn has_infinite_materials(&self) -> bool {

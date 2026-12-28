@@ -131,7 +131,7 @@ pub fn get_offer(session: &mut LootSession<'_, '_>, trade: &Value) -> Option<Mer
     }
     .max(0);
     let price_multiplier = match trade.get("reputation_discount") {
-        Some(value) => session.float(value)?,
+        Some(value) => session.float(value)?.max(0.0),
         None => 0.0,
     };
     Some(MerchantOffer {
@@ -148,18 +148,21 @@ pub fn get_offer(session: &mut LootSession<'_, '_>, trade: &Value) -> Option<Mer
     })
 }
 
-/// `TradeSet.calculateNumberOfTrades` offers, trades picked at random without repeats; a trade
-/// whose `getOffer` is null does not count.
+/// `TradeSet.calculateNumberOfTrades` offers, trades picked at random, with repeats only if the
+/// set allows duplicates; a trade whose `getOffer` is null does not count.
 fn roll(session: &mut LootSession<'_, '_>, set: &ResolvedTradeSet) -> Vec<MerchantOffer> {
     let amount = session.int(&set.amount).unwrap_or(0);
     let mut remaining: Vec<&Value> = set.trades.iter().collect();
     let mut rolled = Vec::new();
     while (rolled.len() as i32) < amount && !remaining.is_empty() {
         let index = session.next_int(remaining.len() as i32) as usize;
-        let trade = remaining.remove(index);
-        if let Some(offer) = get_offer(session, trade) {
+        if let Some(offer) = get_offer(session, remaining[index]) {
             rolled.push(offer);
+            if set.allow_duplicates {
+                continue;
+            }
         }
+        remaining.remove(index);
     }
     rolled
 }

@@ -46,7 +46,8 @@ impl EnderDragonPart {
         }
     }
 
-    fn dragon(&self) -> Option<Arc<dyn EntityBase>> {
+    #[must_use]
+    pub fn dragon(&self) -> Option<Arc<dyn EntityBase>> {
         self.entity
             .world
             .load()
