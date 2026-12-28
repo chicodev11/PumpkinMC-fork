@@ -1,7 +1,9 @@
 use pumpkin_data::recipes::RecipeCategoryTypes;
 
+use pumpkin_data::data_component_impl::PotionContentsImpl;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::ItemStack;
+use pumpkin_data::potion::Potion;
 use pumpkin_data::tag::Taggable;
 
 #[derive(Clone, Debug)]
@@ -208,40 +210,43 @@ pub enum OwnedCookingRecipeType {
     CampfireCooking(OwnedCookingRecipe),
 }
 
+/// Vanilla `BrewingRecipe`: `input` and `reagent` are its `PotionIngredient`s.
 #[derive(Clone, Debug)]
 pub struct OwnedBrewingRecipe {
     pub recipe_id: String,
-    pub input_item: String,
-    pub input_potion: Option<String>,
-    pub reagent: String,
-    pub output_item: String,
-    pub output_potion: Option<String>,
-    /// Plugin recipes: the bottle input must equal this stack (item and components).
-    pub input_exact: Option<RecipeStack>,
-    /// Plugin recipes: the reagent must equal this stack (item and components, e.g. custom data).
-    pub reagent_exact: Option<RecipeStack>,
-    /// Plugin recipes: the full output stack, replacing `output_item`/`output_potion`.
-    pub output_stack: Option<RecipeStack>,
+    pub input: OwnedRecipeIngredient,
+    /// The potions the input may hold; anything goes without them.
+    pub input_potions: Option<Vec<String>>,
+    pub reagent: OwnedRecipeIngredient,
+    pub reagent_potions: Option<Vec<String>>,
+    pub output: OwnedRecipeResult,
 }
 
 impl OwnedBrewingRecipe {
-    /// Whether `stack` is this recipe's reagent.
     #[must_use]
-    pub fn matches_reagent(&self, stack: &ItemStack) -> bool {
-        self.reagent_exact.as_ref().map_or_else(
-            || format!("minecraft:{}", stack.item.registry_key) == self.reagent,
-            |exact| exact.0.are_items_and_components_equal(stack),
-        )
+    pub fn matches(&self, input: &ItemStack, reagent: &ItemStack) -> bool {
+        self.input.match_stack(input)
+            && holds_potion(input, self.input_potions.as_deref())
+            && self.reagent.match_stack(reagent)
+            && holds_potion(reagent, self.reagent_potions.as_deref())
     }
+}
 
-    /// Whether `stack` is this recipe's bottle input (ignoring the potion, checked separately).
-    #[must_use]
-    pub fn matches_input(&self, stack: &ItemStack) -> bool {
-        self.input_exact.as_ref().map_or_else(
-            || format!("minecraft:{}", stack.item.registry_key) == self.input_item,
-            |exact| exact.0.are_items_and_components_equal(stack),
-        )
-    }
+/// Vanilla `PotionsPredicate`.
+fn holds_potion(stack: &ItemStack, potions: Option<&[String]>) -> bool {
+    let Some(potions) = potions else {
+        return true;
+    };
+    stack
+        .get_data_component::<PotionContentsImpl>()
+        .and_then(|contents| contents.potion_id)
+        .and_then(|id| u8::try_from(id).ok())
+        .and_then(Potion::from_id)
+        .is_some_and(|potion| {
+            potions
+                .iter()
+                .any(|name| name.strip_prefix("minecraft:").unwrap_or(name) == potion.name)
+        })
 }
 
 #[derive(Clone, Debug)]
@@ -289,6 +294,26 @@ pub enum DynamicRecipe {
     SmithingTransform(OwnedSmithingTransformRecipe),
     SmithingTrim(OwnedSmithingTrimRecipe),
     SpecialCrafting(OwnedSpecialCraftingRecipe),
+    /// A datapack file that is no valid recipe: vanilla drops it, and with it the recipe of that id
+    /// in the packs below.
+    Removed(String),
+}
+
+/// Where a recipe comes in vanilla's recipe registry (`Identifier.compareTo`: the path, then the
+/// namespace). The first recipe that matches is used.
+#[must_use]
+pub fn recipe_order(id: &str) -> (&str, &str) {
+    id.split_once(':')
+        .map_or((id, "minecraft"), |(namespace, path)| (path, namespace))
+}
+
+/// Whether a datapack or plugin recipe takes the place of the vanilla recipe `id`.
+#[must_use]
+pub fn replaces_vanilla(dynamic: &[DynamicRecipe], id: &str) -> bool {
+    dynamic.iter().any(|recipe| {
+        // Those are only known by name, so the vanilla recipe keeps doing the work.
+        !matches!(recipe, DynamicRecipe::SpecialCrafting(_)) && recipe.recipe_id() == Some(id)
+    })
 }
 
 impl DynamicRecipe {
@@ -313,7 +338,8 @@ impl DynamicRecipe {
             Self::Stonecutting(r) => r.show_notification,
             Self::SmithingTransform(r) => r.show_notification,
             Self::SmithingTrim(r) => r.show_notification,
-            Self::Brewing(_) | Self::SpecialCrafting(_) => true,
+            Self::SpecialCrafting(_) => true,
+            Self::Brewing(_) | Self::Removed(_) => false,
         }
     }
 
@@ -335,6 +361,7 @@ impl DynamicRecipe {
             Self::SmithingTransform(r) => Some(&r.recipe_id),
             Self::SmithingTrim(r) => Some(&r.recipe_id),
             Self::SpecialCrafting(r) => Some(&r.recipe_id),
+            Self::Removed(id) => Some(id),
         }
     }
 }

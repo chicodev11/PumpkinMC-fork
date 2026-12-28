@@ -19,5 +19,6 @@
 
 ## 끝까지 비교하지 않은 클래스
 - BlockBehaviour, Block, BlockEntity, TestInstanceBlockEntity.
-- 풍화 구리 블록, DropExperienceBlock, SelectableRecipe, SingleItemRecipe, NormalCraftingRecipe, TransmuteResult, DataComponentMatchers.
+- 풍화 구리 블록, DropExperienceBlock, DataComponentMatchers.
 - Loot (datapacks only): `inputs` of a number provider and `value` of a `loot_table` entry do not take a `#tag`; a `min`/`max` state predicate compares only integer properties; loot tables are not validated against their context (`ValidationContext`); stacks of items behind a disabled feature flag are not dropped from the result.
+- Recipes (datapacks only): `crafting_special_*` recipes with changed ingredients or results keep vanilla's; `filter` blocks of a `pack.mcmeta` do not remove recipes; recipes with items behind a disabled feature flag are not dropped; a `count` over the result's stack size is not rejected.

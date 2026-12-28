@@ -114,8 +114,18 @@ pub fn build() -> TokenStream {
                 .to_uppercase()
         );
 
+        let id = format!(
+            "minecraft:brewing/{}",
+            entry
+                .path()
+                .file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+        );
+
         brewing_tokens.push(quote! {
             BrewingRecipe {
+                id: #id,
                 from_item: &Item::#from_item,
                 from_potion: &Potion::#from_potion,
                 ingredient: &Item::#ingredient,
@@ -132,6 +142,7 @@ pub fn build() -> TokenStream {
         use crate::item::Item;
 
         pub struct BrewingRecipe {
+            pub id: &'static str,
             pub from_item: &'static Item,
             pub from_potion: &'static Potion,
             pub ingredient: &'static Item,

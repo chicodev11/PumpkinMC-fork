@@ -21,7 +21,7 @@ use pumpkin_data::screen::WindowType;
 use pumpkin_data::sound::Sound;
 use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_protocol::codec::recipe::DynamicRecipe;
-use pumpkin_protocol::codec::recipe::OwnedRecipeIngredient;
+use pumpkin_protocol::codec::recipe::{OwnedRecipeIngredient, recipe_order, replaces_vanilla};
 use pumpkin_protocol::java::server::play::SlotActionType;
 
 pub struct StonecutterRecipeChoice {
@@ -78,42 +78,47 @@ pub fn get_stonecutter_recipes(
         return Vec::new();
     }
     let item = input.item;
-    let mut results = Vec::new();
-    for (index, r) in RECIPES_STONECUTTING.iter().enumerate() {
-        if r.ingredient.match_item(item) {
+    let dynamic = provider.map_or_else(Vec::new, RecipeProvider::get_dynamic_recipes);
+    let mut results: Vec<StonecutterRecipeChoice> = RECIPES_STONECUTTING
+        .iter()
+        .zip(RECIPES_STONECUTTING_IDS)
+        .filter(|(recipe, id)| {
+            recipe.ingredient.match_item(item) && !replaces_vanilla(&dynamic, id)
+        })
+        .map(|(recipe, id)| StonecutterRecipeChoice {
+            result_id: recipe.result.id.to_string(),
+            count: recipe.result.count,
+            components: recipe.result.components,
+            stack: None,
+            exact_input: None,
+            recipe_id: Some((*id).to_string()),
+        })
+        .collect();
+    for recipe in dynamic {
+        if let DynamicRecipe::Stonecutting(r) = recipe
+            && r.ingredient.match_item(item)
+        {
+            // The client lists options by item; a stack it does not fit gets no result.
+            let exact_input = matches!(
+                r.ingredient,
+                OwnedRecipeIngredient::Exact(_) | OwnedRecipeIngredient::Custom(_)
+            )
+            .then(|| r.ingredient.clone());
             results.push(StonecutterRecipeChoice {
-                result_id: r.result.id.to_string(),
+                recipe_id: Some(r.recipe_id),
+                stack: r.result.stack.map(|stack| stack.0),
+                result_id: r.result.item_id,
                 count: r.result.count,
-                components: r.result.components,
-                stack: None,
-                exact_input: None,
-                recipe_id: RECIPES_STONECUTTING_IDS
-                    .get(index)
-                    .map(|id| (*id).to_string()),
+                components: &[],
+                exact_input,
             });
         }
     }
-    if let Some(provider) = provider {
-        for dynamic in provider.get_dynamic_recipes() {
-            if let DynamicRecipe::Stonecutting(r) = dynamic
-                && r.ingredient.match_item(item)
-            {
-                let exact_input = matches!(
-                    r.ingredient,
-                    OwnedRecipeIngredient::Exact(_) | OwnedRecipeIngredient::Custom(_)
-                )
-                .then(|| r.ingredient.clone());
-                results.push(StonecutterRecipeChoice {
-                    recipe_id: Some(r.recipe_id),
-                    stack: r.result.stack.map(|stack| stack.0),
-                    result_id: r.result.item_id,
-                    count: r.result.count,
-                    components: &[],
-                    exact_input,
-                });
-            }
-        }
-    }
+    // The order of vanilla's recipe registry, which the client's options have too.
+    results.sort_by(|a, b| {
+        let order = |choice: &StonecutterRecipeChoice| choice.recipe_id.clone().unwrap_or_default();
+        recipe_order(&order(a)).cmp(&recipe_order(&order(b)))
+    });
     results
 }
 

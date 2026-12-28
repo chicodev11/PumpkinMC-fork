@@ -222,6 +222,14 @@ impl RecipeProvider for PlayerRecipeProvider {
         self.manager.get_dynamic_recipes()
     }
 
+    fn plugin_recipe_count(&self) -> usize {
+        self.manager.plugin_recipe_count()
+    }
+
+    fn map_scale(&self, map_id: i32) -> Option<i8> {
+        self.manager.map_scale(map_id)
+    }
+
     fn can_craft(&self, recipe_id: Option<&str>, special: bool) -> bool {
         if special || !self.level_info.load().game_rules.limited_crafting {
             return true;

@@ -309,44 +309,21 @@ impl HostRecipeManagerWithStore<PluginHostState> for HasSelf<PluginHostState> {
         recipe: WitBrewingRecipe,
     ) -> wasmtime::Result<Result<(), String>> {
         let output = take_stack(accessor, recipe.output).await?;
-        let (input_item, input_exact) = match owned_ingredient(accessor, recipe.input).await? {
-            OwnedRecipeIngredient::Simple(id) => (id, None),
-            OwnedRecipeIngredient::Exact(stack) => (item_key(&stack.0), Some(stack)),
-            _ => {
-                return Ok(Err(
-                    "brewing input must be an item or exact stack".to_string()
-                ));
-            }
-        };
-        let (reagent, reagent_exact) = match owned_ingredient(accessor, recipe.reagent).await? {
-            OwnedRecipeIngredient::Simple(id) => (id, None),
-            OwnedRecipeIngredient::Exact(stack) => (item_key(&stack.0), Some(stack)),
-            _ => {
-                return Ok(Err(
-                    "brewing reagent must be an item or exact stack".to_string()
-                ));
-            }
-        };
-        let normalize = |id: String| {
-            if id.contains(':') {
-                id
-            } else {
-                format!("minecraft:{id}")
-            }
-        };
+        let input = owned_ingredient(accessor, recipe.input).await?;
+        let reagent = owned_ingredient(accessor, recipe.reagent).await?;
+        if let Err(error) = check_ingredient(&input).and_then(|()| check_ingredient(&reagent)) {
+            return Ok(Err(error));
+        }
         accessor
             .server()?
             .recipe_manager
             .add_recipe(DynamicRecipe::Brewing(OwnedBrewingRecipe {
                 recipe_id: id,
-                input_item: normalize(input_item),
-                input_potion: recipe.input_potion.map(normalize),
-                reagent: normalize(reagent),
-                output_item: item_key(&output),
-                output_potion: None,
-                input_exact,
-                reagent_exact,
-                output_stack: Some(RecipeStack(output)),
+                input,
+                input_potions: recipe.input_potion.map(|potion| vec![potion]),
+                reagent,
+                reagent_potions: None,
+                output: owned_result(&output),
             }));
         Ok(Ok(()))
     }

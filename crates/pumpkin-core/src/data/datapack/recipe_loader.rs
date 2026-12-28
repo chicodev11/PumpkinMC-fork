@@ -195,9 +195,21 @@ fn parse_shaped(recipe_id: String, value: &Value) -> Option<OwnedCraftingRecipe>
     let key_map = value.get("key")?.as_object()?;
     let mut key = Vec::new();
     for (k, v) in key_map {
-        let ch = k.chars().next()?;
-        let ingredient = parse_ingredient(v)?;
-        key.push((ch, ingredient));
+        // Vanilla `ShapedRecipePattern.Data.SYMBOL_CODEC`: one character that is no space.
+        let mut chars = k.chars();
+        let ch = chars.next().filter(|ch| *ch != ' ')?;
+        if chars.next().is_some() {
+            return None;
+        }
+        key.push((ch, parse_ingredient(v)?));
+    }
+    // Every symbol needs an ingredient and every ingredient has to be used.
+    let used = |symbol: char| pattern.iter().any(|row| row.contains(symbol));
+    let known = |symbol: char| symbol == ' ' || key.iter().any(|(k, _)| *k == symbol);
+    if !key.iter().all(|(symbol, _)| used(*symbol))
+        || !pattern.iter().all(|row| row.chars().all(known))
+    {
+        return None;
     }
 
     let result = parse_result(value.get("result")?)?;
@@ -220,6 +232,10 @@ fn parse_shaped(recipe_id: String, value: &Value) -> Option<OwnedCraftingRecipe>
 
 fn parse_shapeless(recipe_id: String, value: &Value) -> Option<OwnedCraftingRecipe> {
     let ingredients_arr = value.get("ingredients")?.as_array()?;
+    // Vanilla `ShapelessRecipe.MAP_CODEC`: 1 to 9 ingredients.
+    if !(1..=9).contains(&ingredients_arr.len()) {
+        return None;
+    }
     let mut ingredients = Vec::new();
     for ing_val in ingredients_arr {
         ingredients.push(parse_ingredient(ing_val)?);
@@ -270,36 +286,41 @@ fn parse_cooking(recipe_id: String, value: &Value) -> Option<OwnedCookingRecipe>
     })
 }
 
+/// Vanilla `PotionIngredient.MAP_CODEC`.
+fn parse_potion_ingredient(value: &Value) -> Option<(OwnedRecipeIngredient, Option<Vec<String>>)> {
+    let potions = match value.get("potion_contents") {
+        None => None,
+        Some(predicate) => Some(match predicate.get("potions")? {
+            Value::String(id) => match id.strip_prefix('#') {
+                Some(tag) => pumpkin_data::tag::get_tag_values(
+                    pumpkin_data::tag::RegistryKey::Potion,
+                    &normalize_id(tag),
+                )?
+                .iter()
+                .map(|id| normalize_id(id))
+                .collect(),
+                None => vec![normalize_id(id)],
+            },
+            Value::Array(ids) => ids
+                .iter()
+                .map(|id| id.as_str().map(normalize_id))
+                .collect::<Option<Vec<_>>>()?,
+            _ => return None,
+        }),
+    };
+    Some((parse_ingredient(value.get("item")?)?, potions))
+}
+
 fn parse_brewing(recipe_id: String, value: &Value) -> Option<OwnedBrewingRecipe> {
-    let input = value.get("input")?;
-    let input_item = normalize_id(input.get("item")?.as_str()?);
-    let input_potion = input
-        .get("potion_contents")
-        .and_then(|pc| pc.get("potions").or_else(|| pc.get("potion")))
-        .and_then(Value::as_str)
-        .map(normalize_id);
-
-    let reagent = normalize_id(value.get("reagent")?.get("item")?.as_str()?);
-
-    let output = value.get("output")?;
-    let output_item = normalize_id(output.get("id").or_else(|| output.get("item"))?.as_str()?);
-    let output_potion = output
-        .get("components")
-        .and_then(|c| c.get("minecraft:potion_contents"))
-        .and_then(|pc| pc.get("potion"))
-        .and_then(Value::as_str)
-        .map(normalize_id);
-
+    let (input, input_potions) = parse_potion_ingredient(value.get("input")?)?;
+    let (reagent, reagent_potions) = parse_potion_ingredient(value.get("reagent")?)?;
     Some(OwnedBrewingRecipe {
         recipe_id,
-        input_item,
-        input_potion,
+        input,
+        input_potions,
         reagent,
-        output_item,
-        output_potion,
-        input_exact: None,
-        reagent_exact: None,
-        output_stack: None,
+        reagent_potions,
+        output: parse_result(value.get("output")?)?,
     })
 }
 
@@ -588,6 +609,25 @@ mod tests {
     }
 
     #[test]
+    fn shaped_symbols_have_to_match_the_key() {
+        let shaped = |key: &str| {
+            parse_recipe(
+                "test",
+                "shaped",
+                &format!(
+                    r#"{{"type": "crafting_shaped", "pattern": ["XY"], "key": {{{key}}},
+                    "result": "minecraft:stick"}}"#
+                ),
+            )
+            .is_some()
+        };
+        assert!(shaped(r#""X": "dirt", "Y": "stone""#));
+        assert!(!shaped(r#""X": "dirt""#));
+        assert!(!shaped(r#""X": "dirt", "Y": "stone", "Z": "stone""#));
+        assert!(!shaped(r#""X": "dirt", "YY": "stone""#));
+    }
+
+    #[test]
     fn parse_shapeless_recipe() {
         let json = r#"{
             "type": "minecraft:crafting_shapeless",
@@ -675,11 +715,21 @@ mod tests {
                 brewing.recipe_id,
                 "minecraft:brewing/potion_water_nether_wart"
             );
-            assert_eq!(brewing.input_item, "minecraft:potion");
-            assert_eq!(brewing.input_potion.as_deref(), Some("minecraft:water"));
-            assert_eq!(brewing.reagent, "minecraft:nether_wart");
-            assert_eq!(brewing.output_item, "minecraft:potion");
-            assert_eq!(brewing.output_potion.as_deref(), Some("minecraft:awkward"));
+            assert!(matches!(
+                &brewing.input,
+                OwnedRecipeIngredient::Simple(id) if id == "minecraft:potion"
+            ));
+            assert_eq!(
+                brewing.input_potions,
+                Some(vec!["minecraft:water".to_string()])
+            );
+            assert!(matches!(
+                &brewing.reagent,
+                OwnedRecipeIngredient::Simple(id) if id == "minecraft:nether_wart"
+            ));
+            let output = brewing.output.to_stack();
+            assert_eq!(output.item.id, pumpkin_data::item::Item::POTION.id);
+            assert_eq!(output.patch.len(), 1);
         } else {
             panic!("Expected brewing recipe");
         }

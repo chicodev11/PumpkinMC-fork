@@ -446,6 +446,7 @@ impl Server {
             management_hub,
         };
         let server = Arc::new(server);
+        server.recipe_manager.set_server(Arc::downgrade(&server));
 
         // Fetch / generate keys in background tasks to avoid blocking startup
         let server_clone = server.clone();

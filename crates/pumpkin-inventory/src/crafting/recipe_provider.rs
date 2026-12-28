@@ -1,7 +1,18 @@
-use pumpkin_protocol::codec::recipe::DynamicRecipe;
+use pumpkin_protocol::codec::recipe::{DynamicRecipe, recipe_order};
 
 pub trait RecipeProvider: Send + Sync {
+    /// The plugins' recipes ([`Self::plugin_recipe_count`] of them), then the datapacks' in
+    /// vanilla's order.
     fn get_dynamic_recipes(&self) -> Vec<DynamicRecipe>;
+
+    fn plugin_recipe_count(&self) -> usize {
+        0
+    }
+
+    /// The scale of a map, or none when there is no such map.
+    fn map_scale(&self, _map_id: i32) -> Option<i8> {
+        None
+    }
 
     /// Vanilla `RecipeCraftingHolder.setRecipeUsed(ServerPlayer, recipe)`: whether the crafter
     /// may use this recipe. A player's provider refuses recipes they do not know while the
@@ -43,4 +54,16 @@ impl IngredientRef<'_> {
             Self::Dynamic(d) => d.match_item(item),
         }
     }
+}
+
+/// Whether the datapack or plugin recipe at `index` is used before the vanilla recipe
+/// `vanilla_id` when both match: plugins' always (like Paper), datapacks' by vanilla's order.
+#[must_use]
+pub fn comes_before_vanilla(
+    index: usize,
+    recipe_id: Option<&str>,
+    plugin_recipes: usize,
+    vanilla_id: &str,
+) -> bool {
+    index < plugin_recipes || recipe_order(recipe_id.unwrap_or_default()) < recipe_order(vanilla_id)
 }

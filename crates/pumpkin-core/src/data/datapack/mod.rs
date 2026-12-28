@@ -2176,16 +2176,9 @@ fn load_pack_contents(
             let namespace = ns_entry.file_name().to_string_lossy().to_string();
 
             // Load recipes
-            for recipe_sub in ["recipe", "recipes"] {
-                let recipe_dir = ns_path.join(recipe_sub);
-                if recipe_dir.is_dir() {
-                    load_recipes_from_dir(
-                        &namespace,
-                        &recipe_dir,
-                        acc.recipes,
-                        &mut counts.recipes,
-                    );
-                }
+            let recipe_dir = ns_path.join("recipe");
+            if recipe_dir.is_dir() {
+                load_recipes_from_dir(&namespace, &recipe_dir, acc.recipes, &mut counts.recipes);
             }
 
             // Load functions
@@ -2956,11 +2949,16 @@ fn load_recipes_recursive(
                 .to_string_lossy()
                 .replace('\\', "/");
 
-            if let Ok(content) = read_json_file(&path)
-                && let Some(recipe) = recipe_loader::parse_recipe(namespace, &recipe_name, &content)
-            {
+            let Ok(content) = read_json_file(&path) else {
+                continue;
+            };
+            if let Some(recipe) = recipe_loader::parse_recipe(namespace, &recipe_name, &content) {
                 all_recipes.push(recipe);
                 *count += 1;
+            } else {
+                let id = format!("{namespace}:{recipe_name}");
+                tracing::error!("Couldn't parse data file '{id}' from recipe/{recipe_name}.json");
+                all_recipes.push(DynamicRecipe::Removed(id));
             }
         }
     }
