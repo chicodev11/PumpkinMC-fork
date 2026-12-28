@@ -16,6 +16,7 @@ use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::bedrock::server::ActorEventID;
 use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_util::math::position::BlockPos;
+use rand::RngExt;
 
 use crate::entity::{
     Entity, EntityBase,
@@ -583,10 +584,18 @@ impl Mob for NautilusEntity {
         group_data: Option<SpawnGroupData>,
     ) -> Option<SpawnGroupData> {
         if self.zombie {
-            let biome = world.get_biome(&self.get_entity().block_pos.load());
-            self.set_variant_id(i32::from(
-                ZombieNautilusVariant::select_for_biome(biome.registry_id).id(),
-            ));
+            let pos = self.get_entity().block_pos.load();
+            let variant = crate::entity::variant_spawn::select_variant_to_spawn(
+                world,
+                "minecraft:zombie_nautilus_variant",
+                &pos,
+                |count| self.get_random().random_range(0..count),
+            )
+            .unwrap_or_else(|| {
+                let biome = world.get_biome(&pos).registry_id;
+                u32::from(ZombieNautilusVariant::select_for_biome(biome).id())
+            });
+            self.set_variant_id(variant as i32);
         }
         self.mob_entity
             .with_brain_tick(self, nautilus_ai::init_memories);

@@ -13,6 +13,7 @@ use pumpkin_data::tag::{self, Taggable};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_util::math::position::BlockPos;
+use rand::RngExt;
 
 use crate::entity::{
     Entity, EntityBase,
@@ -137,8 +138,19 @@ impl FrogEntity {
         }
     }
 
-    fn select_variant_for_biome(&self, biome_name: &str) {
-        self.set_variant(FrogVariant::select_for_biome(biome_name));
+    fn select_spawn_variant(&self, world: &World) {
+        let pos = self.get_entity().block_pos.load();
+        match crate::entity::variant_spawn::select_variant_to_spawn(
+            world,
+            "minecraft:frog_variant",
+            &pos,
+            |count| self.get_random().random_range(0..count),
+        ) {
+            Some(id) => self.set_variant_id(id as i32),
+            None => self.set_variant(FrogVariant::select_for_biome(
+                world.get_biome(&pos).registry_id,
+            )),
+        }
     }
 }
 
@@ -257,8 +269,7 @@ impl Mob for FrogEntity {
         _reason: crate::entity::mob::spawn::EntitySpawnReason,
         group_data: Option<crate::entity::mob::spawn::SpawnGroupData>,
     ) -> Option<crate::entity::mob::spawn::SpawnGroupData> {
-        let biome = world.get_biome(&self.get_entity().block_pos.load());
-        self.select_variant_for_biome(biome.registry_id);
+        self.select_spawn_variant(world);
         self.mob_entity
             .with_brain(self, |brain| ai::init_memories(brain, self));
         self.finalize_spawn_super(group_data)

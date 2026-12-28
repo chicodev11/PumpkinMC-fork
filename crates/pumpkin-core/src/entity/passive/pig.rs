@@ -4,7 +4,6 @@ use std::sync::{
 };
 
 use pumpkin_data::BlockState;
-use pumpkin_data::chunk::Biome;
 use pumpkin_data::data_component::DataComponent;
 use pumpkin_data::data_component_impl::{
     DataComponentImpl, EquipmentSlot, PigSoundVariantImpl, PigVariantImpl,
@@ -133,8 +132,21 @@ impl PigEntity {
         );
     }
 
-    fn select_spawn_variants(&self, biome: &'static Biome) {
-        self.set_variant(PigVariant::select_for_biome(biome.registry_id));
+    fn select_spawn_variants(&self, world: &World) {
+        let pos = self.get_entity().block_pos.load();
+        match crate::entity::variant_spawn::select_variant_to_spawn(
+            world,
+            "minecraft:pig_variant",
+            &pos,
+            |count| self.get_random().random_range(0..count),
+        )
+        .and_then(|id| u8::try_from(id).ok())
+        {
+            Some(id) => self.set_variant_id(id),
+            None => self.set_variant(PigVariant::select_for_biome(
+                world.get_biome(&pos).registry_id,
+            )),
+        }
         let sound_variants = PigSoundVariant::ALL;
         self.set_sound_variant(
             sound_variants[self.get_random().random_range(0..sound_variants.len())],
@@ -267,8 +279,7 @@ impl Mob for PigEntity {
         _reason: EntitySpawnReason,
         group_data: Option<SpawnGroupData>,
     ) -> Option<SpawnGroupData> {
-        let biome = world.get_biome(&self.get_entity().block_pos.load());
-        self.select_spawn_variants(biome);
+        self.select_spawn_variants(world);
         self.finalize_spawn_super(group_data)
     }
 

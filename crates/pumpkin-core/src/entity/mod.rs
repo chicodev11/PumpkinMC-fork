@@ -112,6 +112,7 @@ pub mod spawn_util;
 pub mod synched_entity_data;
 pub mod tnt;
 pub mod r#type;
+pub mod variant_spawn;
 pub mod vehicle;
 pub mod vibration;
 pub mod weak_slot;

@@ -369,8 +369,17 @@ impl Mob for CatEntity {
         group_data: Option<SpawnGroupData>,
     ) -> Option<SpawnGroupData> {
         let group_data = self.finalize_spawn_super(group_data);
-        if let Some(variant) = self.select_variant_to_spawn(world) {
-            self.set_variant(variant.id());
+        let pos = self.get_entity().block_pos.load();
+        let variant = crate::entity::variant_spawn::select_variant_to_spawn(
+            world,
+            "minecraft:cat_variant",
+            &pos,
+            |count| self.get_random().random_range(0..count),
+        )
+        .and_then(|id| u8::try_from(id).ok())
+        .or_else(|| self.select_variant_to_spawn(world).map(|v| v.id()));
+        if let Some(variant) = variant {
+            self.set_variant(variant);
         }
         let sound_variants = CatSoundVariant::ALL;
         self.set_sound_variant(

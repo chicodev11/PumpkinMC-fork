@@ -248,8 +248,20 @@ impl Mob for ChickenEntity {
         _reason: crate::entity::mob::spawn::EntitySpawnReason,
         group_data: Option<SpawnGroupData>,
     ) -> Option<SpawnGroupData> {
-        let biome = world.get_biome(&self.get_entity().block_pos.load());
-        self.set_variant(ChickenVariant::select_for_biome(biome.registry_id));
+        let pos = self.get_entity().block_pos.load();
+        match crate::entity::variant_spawn::select_variant_to_spawn(
+            world,
+            "minecraft:chicken_variant",
+            &pos,
+            |count| self.get_random().random_range(0..count),
+        )
+        .and_then(|id| u8::try_from(id).ok())
+        {
+            Some(id) => self.set_variant_id(id),
+            None => self.set_variant(ChickenVariant::select_for_biome(
+                world.get_biome(&pos).registry_id,
+            )),
+        }
         let sound_variants = ChickenSoundVariant::ALL;
         self.set_sound_variant(
             sound_variants[self.get_random().random_range(0..sound_variants.len())],
