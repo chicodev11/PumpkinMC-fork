@@ -17,9 +17,7 @@ use pumpkin_util::text::TextComponent;
 use pumpkin_world::generation::feature::configured_features::CONFIGURED_FEATURES;
 use pumpkin_world::generation::height_limit::HeightLimitView;
 use pumpkin_world::generation::proto_chunk::ProtoChunk;
-use pumpkin_world::generation::structure::structures::jigsaw::{
-    PoolElementStructurePiece, place_pool_element_templates,
-};
+use pumpkin_world::generation::structure::structures::jigsaw::PoolElementStructurePiece;
 use pumpkin_world::generation::structure::template::{
     RegionPlacer, StructurePlaceSettings, StructureProcessor, TemplatePlacement,
     place_template_with_options,
@@ -217,16 +215,14 @@ pub fn generate_jigsaw(
             .iter()
             .filter_map(|piece| piece.as_any().downcast_ref::<PoolElementStructurePiece>())
         {
-            place_pool_element_templates(
-                piece,
-                &mut RegionPlacer(&mut cache),
+            piece.place_element(
+                &mut cache,
+                portal.as_deref(),
+                &mut random,
                 None,
                 keep_jigsaws,
                 seed,
             );
-            if let Some(portal) = portal.as_ref() {
-                piece.place_feature(&mut cache, &**portal, &mut random);
-            }
         }
     }
     cache.apply_structure(true, false);

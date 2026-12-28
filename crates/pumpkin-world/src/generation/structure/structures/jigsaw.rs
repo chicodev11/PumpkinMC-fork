@@ -8,7 +8,7 @@ use crate::generation::structure::structures::{
     StructureGenerator, StructureGeneratorContext, StructurePieceBase, StructurePosition,
 };
 use crate::generation::structure::template::{
-    BlockMirror, BlockPlacer, BlockRotation, PaletteEntry, StructurePlaceSettings,
+    BlockMirror, BlockPlacer, BlockRotation, PaletteEntry, RegionPlacer, StructurePlaceSettings,
     StructureTemplate, TemplatePlacement, place_template_with_options,
 };
 use pumpkin_util::math::block_box::BlockBox;
@@ -343,30 +343,14 @@ impl PoolElement {
         find(&self.kind)
     }
 
-    /// Gives `consumer` each template of the element with its processors, whether it is a legacy
-    /// element and its liquid settings, in vanilla's placement order.
+    /// Gives `consumer` each template and feature of the element, in vanilla's placement order.
     ///
     /// Like vanilla's `ListPoolElement.place`, a list stops at the first element that places
     /// nothing: the consumer returned `false`, or the template is missing.
-    pub fn for_each_template(
-        &self,
-        mut consumer: impl FnMut(
-            &str,
-            &ProcessorListRef,
-            bool,
-            Option<LiquidSettings>,
-            Arc<StructureTemplate>,
-        ) -> bool,
-    ) {
+    pub fn for_each_part(&self, mut consumer: impl FnMut(PoolElementPart<'_>) -> bool) {
         fn visit(
             kind: &PoolElementKind,
-            consumer: &mut impl FnMut(
-                &str,
-                &ProcessorListRef,
-                bool,
-                Option<LiquidSettings>,
-                Arc<StructureTemplate>,
-            ) -> bool,
+            consumer: &mut impl FnMut(PoolElementPart<'_>) -> bool,
         ) -> bool {
             match kind {
                 PoolElementKind::Single {
@@ -376,29 +360,45 @@ impl PoolElement {
                     legacy,
                     override_liquid_settings,
                 } => {
-                    let st = resolved_template.as_ref().map_or_else(
+                    let loaded = resolved_template.as_ref().map_or_else(
                         || crate::generation::structure::template::get_template(template),
                         |structure_template| Some(Arc::clone(structure_template)),
                     );
-                    st.is_some_and(|structure_template| {
-                        consumer(
-                            template,
+                    loaded.is_some_and(|loaded| {
+                        consumer(PoolElementPart::Template(PoolElementTemplate {
+                            name: template,
                             processors,
-                            *legacy,
-                            *override_liquid_settings,
-                            structure_template,
-                        )
+                            legacy: *legacy,
+                            liquid_settings: *override_liquid_settings,
+                            template: loaded,
+                        }))
                     })
                 }
                 PoolElementKind::List(elements) => {
                     elements.iter().all(|element| visit(element, consumer))
                 }
-                PoolElementKind::Empty | PoolElementKind::Feature(_) => true,
+                PoolElementKind::Feature(feature) => consumer(PoolElementPart::Feature(*feature)),
+                PoolElementKind::Empty => true,
             }
         }
 
         visit(&self.kind, &mut consumer);
     }
+}
+
+/// What a pool element places.
+pub enum PoolElementPart<'a> {
+    Template(PoolElementTemplate<'a>),
+    Feature(pumpkin_data::placed_feature::PlacedFeature),
+}
+
+pub struct PoolElementTemplate<'a> {
+    pub name: &'a str,
+    pub processors: &'a ProcessorListRef,
+    pub legacy: bool,
+    /// The element's own liquid settings, which win over the piece's.
+    pub liquid_settings: Option<LiquidSettings>,
+    pub template: Arc<StructureTemplate>,
 }
 
 impl PoolElementKind {
@@ -577,29 +577,6 @@ impl PoolElement {
             finalize_entities: true,
             ..StructurePlaceSettings::default()
         }
-    }
-
-    /// The features the element places, also those of a list's elements.
-    #[must_use]
-    pub fn features(&self) -> Vec<pumpkin_data::placed_feature::PlacedFeature> {
-        fn visit(
-            kind: &PoolElementKind,
-            features: &mut Vec<pumpkin_data::placed_feature::PlacedFeature>,
-        ) {
-            match kind {
-                PoolElementKind::Feature(feature) => features.push(*feature),
-                PoolElementKind::List(elements) => {
-                    for element in elements {
-                        visit(element, features);
-                    }
-                }
-                PoolElementKind::Empty | PoolElementKind::Single { .. } => {}
-            }
-        }
-
-        let mut features = Vec::new();
-        visit(&self.kind, &mut features);
-        features
     }
 
     #[must_use]
@@ -1099,33 +1076,13 @@ impl StructurePieceBase for PoolElementStructurePiece {
         seed: i64,
         chunk_box: &pumpkin_util::math::block_box::BlockBox,
     ) {
-        let origin =
-            pumpkin_util::math::vector3::Vector3::new(self.pos.0.x, self.pos.0.y, self.pos.0.z);
-
-        self.element.for_each_template(
-            |_name, processor_list, legacy, liquid_settings, template| {
-                let settings = self.element.template_settings(
-                    self.rotation,
-                    Some(*chunk_box),
-                    liquid_settings.unwrap_or(self.liquid_settings),
-                    processor_list,
-                    legacy,
-                );
-                place_template_with_options(
-                    chunk,
-                    &template,
-                    origin,
-                    &settings,
-                    random,
-                    TemplatePlacement {
-                        reference: self.piece.reference_pos,
-                        level_seed: seed,
-                        skip_air: legacy,
-                        keep_jigsaws: false,
-                    },
-                )
-            },
-        );
+        self.element.for_each_part(|part| match part {
+            PoolElementPart::Template(template) => {
+                self.place_template(&template, chunk, random, Some(*chunk_box), false, seed)
+            }
+            // Placed by `place_element`: a feature needs the region.
+            PoolElementPart::Feature(_) => true,
+        });
     }
 }
 
@@ -1161,78 +1118,95 @@ fn pool_element_processors(
     processors
 }
 
-pub fn place_pool_element_templates(
-    piece: &PoolElementStructurePiece,
-    placer: &mut impl BlockPlacer,
-    chunk_box: Option<&BlockBox>,
-    keep_jigsaws: bool,
-    level_seed: i64,
-) {
-    let origin = Vector3::new(piece.pos.0.x, piece.pos.0.y, piece.pos.0.z);
-    // Outside of world generation there is no piece random: one of the seed and the position.
-    let mut random = pumpkin_util::random::RandomGenerator::Legacy(
-        pumpkin_util::random::legacy_rand::LegacyRand::from_seed(
-            (level_seed ^ pumpkin_util::random::hash_block_pos(origin.x, origin.y, origin.z))
-                as u64,
-        ),
-    );
-
-    piece
-        .element
-        .for_each_template(|_name, processor_list, legacy, liquid_settings, template| {
-            let settings = piece.element.template_settings(
-                piece.rotation,
-                chunk_box.copied(),
-                liquid_settings.unwrap_or(piece.liquid_settings),
-                processor_list,
-                legacy,
-            );
-            place_template_with_options(
-                placer,
-                &template,
-                origin,
-                &settings,
-                &mut random,
-                TemplatePlacement {
-                    reference: piece.piece.reference_pos,
-                    level_seed,
-                    skip_air: legacy,
-                    keep_jigsaws,
-                },
-            )
-        });
-}
-
 impl PoolElementStructurePiece {
     pub fn add_junction(&mut self, junction: JigsawJunction) {
         self.junctions.push(junction);
     }
 
-    /// Places the piece's feature, which vanilla's `FeaturePoolElement` puts into the whole
-    /// generation region, not only into the chunk it is placed for.
-    pub fn place_feature<T: GenerationCache>(
+    fn place_template(
+        &self,
+        part: &PoolElementTemplate<'_>,
+        placer: &mut impl BlockPlacer,
+        random: &mut pumpkin_util::random::RandomGenerator,
+        chunk_box: Option<BlockBox>,
+        keep_jigsaws: bool,
+        level_seed: i64,
+    ) -> bool {
+        let settings = self.element.template_settings(
+            self.rotation,
+            chunk_box,
+            part.liquid_settings.unwrap_or(self.liquid_settings),
+            part.processors,
+            part.legacy,
+        );
+        place_template_with_options(
+            placer,
+            &part.template,
+            self.pos.0,
+            &settings,
+            random,
+            TemplatePlacement {
+                reference: self.piece.reference_pos,
+                level_seed,
+                skip_air: part.legacy,
+                keep_jigsaws,
+            },
+        )
+    }
+
+    /// Vanilla `PoolElementStructurePiece.place`. Templates are kept to `chunk_box` and the
+    /// center chunk if there is one; features may write into the whole region.
+    pub fn place_element<T: GenerationCache>(
         &self,
         cache: &mut T,
-        block_registry: &dyn crate::world::WorldPortalExt,
+        block_registry: Option<&dyn crate::world::WorldPortalExt>,
         random: &mut pumpkin_util::random::RandomGenerator,
+        chunk_box: Option<&BlockBox>,
+        keep_jigsaws: bool,
+        level_seed: i64,
     ) {
-        for feature in self.element.features() {
-            let Some(placed_feature) = PLACED_FEATURES.get(&feature) else {
-                continue;
-            };
-            let chunk = cache.get_center_chunk();
-            let min_y = chunk.generation_bottom_y();
-            let height = chunk.generation_height();
-            placed_feature.generate(
-                cache,
-                block_registry,
-                min_y,
-                height,
-                feature,
-                random,
-                self.pos,
-            );
-        }
+        self.element.for_each_part(|part| match part {
+            PoolElementPart::Template(template) => {
+                if let Some(chunk_box) = chunk_box {
+                    self.place_template(
+                        &template,
+                        cache.get_center_chunk_mut(),
+                        random,
+                        Some(*chunk_box),
+                        keep_jigsaws,
+                        level_seed,
+                    )
+                } else {
+                    self.place_template(
+                        &template,
+                        &mut RegionPlacer(cache),
+                        random,
+                        None,
+                        keep_jigsaws,
+                        level_seed,
+                    )
+                }
+            }
+            PoolElementPart::Feature(feature) => {
+                let (Some(block_registry), Some(placed_feature)) =
+                    (block_registry, PLACED_FEATURES.get(&feature))
+                else {
+                    return false;
+                };
+                let chunk = cache.get_center_chunk();
+                let min_y = chunk.generation_bottom_y();
+                let height = chunk.generation_height();
+                placed_feature.generate(
+                    cache,
+                    block_registry,
+                    min_y,
+                    height,
+                    feature,
+                    random,
+                    self.pos,
+                )
+            }
+        });
     }
 }
 
@@ -1700,9 +1674,11 @@ mod tests {
                     .as_any()
                     .downcast_ref::<PoolElementStructurePiece>()
                     .unwrap();
-                piece.element.for_each_template(|name, _, _, _, _| {
-                    feature_plates += usize::from(name.ends_with("/feature_plate"));
-                    allay_cages += usize::from(name.ends_with("/feature_cage_with_allays"));
+                piece.element.for_each_part(|part| {
+                    if let PoolElementPart::Template(PoolElementTemplate { name, .. }) = part {
+                        feature_plates += usize::from(name.ends_with("/feature_plate"));
+                        allay_cages += usize::from(name.ends_with("/feature_cage_with_allays"));
+                    }
                     true
                 });
             }

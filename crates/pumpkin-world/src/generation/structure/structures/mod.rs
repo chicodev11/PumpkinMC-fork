@@ -941,12 +941,20 @@ impl StructurePiecesCollector {
                 if let Some(reference_pos) = reference_pos {
                     base.reference_pos = reference_pos;
                 }
-                piece.place_in_region(cache, block_registry, random, seed, &chunk_box);
                 if let Some(pool_piece) = piece
                     .as_any()
                     .downcast_ref::<jigsaw::PoolElementStructurePiece>()
                 {
-                    pool_piece.place_feature(cache, block_registry, random);
+                    pool_piece.place_element(
+                        cache,
+                        Some(block_registry),
+                        random,
+                        Some(&chunk_box),
+                        false,
+                        seed,
+                    );
+                } else {
+                    piece.place_in_region(cache, block_registry, random, seed, &chunk_box);
                 }
             }
         }
