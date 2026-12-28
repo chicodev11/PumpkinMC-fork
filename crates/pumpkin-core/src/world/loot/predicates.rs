@@ -901,12 +901,7 @@ pub(super) fn matches_location(
                     })
                     .filter_map(pumpkin_data::structures::StructureKeys::from_name)
                     .collect();
-                !wanted.is_empty()
-                    && world
-                        .level
-                        .world_gen
-                        .load()
-                        .has_structure_piece_at(position, &wanted)
+                !wanted.is_empty() && world.has_piece_of_structures_at(position, &wanted)
             }
             "dimension" => expected.as_str().is_some_and(|name| {
                 let dim_name = &world.dimension.minecraft_name;

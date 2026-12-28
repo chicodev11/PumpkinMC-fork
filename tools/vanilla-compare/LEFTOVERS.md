@@ -15,7 +15,6 @@
 - `redstone_experiments`의 레드스톤 가루와 `Orientation`이 없음.
 
 ## 구조물
-- 저장된 구조물 시작점이 재시작 뒤 조각으로 복원되지 않음.
 - 생성 데이터에 `locate_offset`이 없음.
 - 직소 데이터팩 옵션 일부가 없음: 인라인 processor 목록, `project_start_to_heightmap`, 세로 최대 거리, 섞인 목록 안의 feature 순서.
 - 직소 블록 엔티티는 해수면 63 고정, 높이 샘플러와 feature 요소가 없음.

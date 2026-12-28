@@ -8602,10 +8602,40 @@ impl World {
             .iter()
             .filter_map(|name| pumpkin_data::structures::StructureKeys::from_name(name))
             .collect();
-        self.level
-            .world_gen
-            .load()
-            .has_structure_piece_at(pos, &wanted)
+        self.has_piece_of_structures_at(pos, &wanted)
+    }
+
+    /// Vanilla `StructureManager.getStructureWithPieceAt(pos, structures).isValid()`.
+    #[must_use]
+    pub fn has_piece_of_structures_at(
+        &self,
+        pos: BlockPos,
+        wanted: &[pumpkin_data::structures::StructureKeys],
+    ) -> bool {
+        let saved = structure_spawns::SavedStructures::read(
+            &self.level,
+            pos.0.x >> 4,
+            pos.0.z >> 4,
+            |key| wanted.contains(&key),
+        );
+        let unloaded: Vec<_> = match saved {
+            Some(saved) => {
+                if saved.structures.iter().any(|structure| {
+                    structure.contains(&pos, pumpkin_data::structures::BoundingBoxType::Piece)
+                }) {
+                    return true;
+                }
+                saved.unloaded.into_iter().map(|(key, _)| key).collect()
+            }
+            None => wanted.to_vec(),
+        };
+        // Starts in unloaded chunks are rebuilt from the seed.
+        !unloaded.is_empty()
+            && self
+                .level
+                .world_gen
+                .load()
+                .has_structure_piece_at(pos, &unloaded)
     }
 
     /// A random living player in this world.

@@ -1,10 +1,11 @@
 //! Structure-dependent mob spawn lists, vanilla `NaturalSpawner.mobsAt` and
 //! `ChunkGenerator.getMobsAt`.
 //!
-//! Pumpkin does not keep structure starts on full chunks, so the starts that reference a
-//! chunk are rebuilt from the seed (through the generator's structure start cache) and
-//! remembered per chunk. A chunk load starts that in the background; a spawn check that
-//! comes first computes it on the spot, so it always sees the same lists vanilla does.
+//! The starts that reference a chunk come from the `structures` tags of the chunk and of the
+//! chunks holding the starts, so a world made by another version or generator keeps its
+//! structures. While a start's chunk is not loaded, that start is rebuilt from the seed. The
+//! result is remembered per chunk. A chunk load starts that in the background; a spawn check
+//! that comes first computes it on the spot, so it always sees the same lists vanilla does.
 
 use std::sync::{Arc, LazyLock};
 
@@ -12,10 +13,13 @@ use dashmap::DashMap;
 use pumpkin_data::Block;
 use pumpkin_data::biome::Spawner;
 use pumpkin_data::entity::MobCategory;
-use pumpkin_data::structures::{BoundingBoxType, Structure, StructureKeys};
+use pumpkin_data::structures::{BoundingBoxType, Structure, StructureKeys, TerrainAdaptation};
 use pumpkin_util::math::block_box::BlockBox;
 use pumpkin_util::math::position::BlockPos;
+use pumpkin_util::math::vector2::Vector2;
+use pumpkin_world::chunk::ChunkData;
 use pumpkin_world::generation::generator::WorldGenerator;
+use pumpkin_world::level::Level;
 use rustc_hash::{FxBuildHasher, FxHashMap};
 
 use super::World;
@@ -44,6 +48,109 @@ impl StructureBounds {
 
 type ChunkStructures = Arc<[StructureBounds]>;
 
+/// A chunk's structures, and the unloaded chunks whose starts had to be rebuilt from the seed.
+#[derive(Clone)]
+struct CachedStructures {
+    structures: ChunkStructures,
+    unloaded: Arc<[Vector2<i32>]>,
+}
+
+impl CachedStructures {
+    /// Whether nothing changes by reading the chunks again.
+    fn is_current(&self, level: &Level) -> bool {
+        !self
+            .unloaded
+            .iter()
+            .any(|pos| level.loaded_chunks.contains_key(pos))
+    }
+}
+
+/// What the saved tags say about the structures reaching into a chunk.
+pub struct SavedStructures {
+    pub structures: Vec<StructureBounds>,
+    /// Referenced starts whose chunk is not loaded.
+    pub unloaded: Vec<(StructureKeys, Vector2<i32>)>,
+}
+
+impl SavedStructures {
+    /// Vanilla `StructureManager.startsForStructure`: the starts the chunk's `References` name.
+    /// `None` when the chunk is not loaded or was saved without them.
+    #[must_use]
+    pub fn read(
+        level: &Level,
+        chunk_x: i32,
+        chunk_z: i32,
+        wanted: impl Fn(StructureKeys) -> bool,
+    ) -> Option<Self> {
+        let loaded = |pos: Vector2<i32>| level.loaded_chunks.get(&pos).map(|chunk| chunk.clone());
+        let chunk = loaded(Vector2::new(chunk_x, chunk_z))?;
+        let references: Vec<(StructureKeys, Vec<i64>)> = {
+            let tag = chunk
+                .structures
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            tag.get_compound("References")?
+                .child_tags
+                .iter()
+                .filter_map(|(id, chunks)| {
+                    let key = StructureKeys::from_name(id).filter(|key| wanted(*key))?;
+                    Some((key, chunks.extract_long_array()?.to_vec()))
+                })
+                .collect()
+        };
+        let mut saved = Self {
+            structures: Vec::new(),
+            unloaded: Vec::new(),
+        };
+        for (key, chunks) in references {
+            for packed in chunks {
+                let pos = Vector2::new(packed as i32, (packed >> 32) as i32);
+                match loaded(pos) {
+                    Some(start) => saved.structures.extend(saved_start(&start, key)),
+                    None => saved.unloaded.push((key, pos)),
+                }
+            }
+        }
+        Some(saved)
+    }
+}
+
+/// The start of `key` in the chunk's `structures` tag; `None` without pieces, vanilla's
+/// `StructureStart.isValid`.
+fn saved_start(chunk: &ChunkData, key: StructureKeys) -> Option<StructureBounds> {
+    let tag = chunk
+        .structures
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let pieces: Box<[BlockBox]> = tag
+        .get_compound("starts")?
+        .get_compound(&key.full_name())?
+        .get_list("Children")?
+        .iter()
+        .filter_map(
+            |piece| match piece.extract_compound()?.get_int_array("BB")? {
+                &[min_x, min_y, min_z, max_x, max_y, max_z] => {
+                    Some(BlockBox::new(min_x, min_y, min_z, max_x, max_y, max_z))
+                }
+                _ => None,
+            },
+        )
+        .collect();
+    let mut full = *pieces.first()?;
+    for piece in &pieces {
+        full.min.x = full.min.x.min(piece.min.x);
+        full.min.y = full.min.y.min(piece.min.y);
+        full.min.z = full.min.z.min(piece.min.z);
+        full.max.x = full.max.x.max(piece.max.x);
+        full.max.y = full.max.y.max(piece.max.y);
+        full.max.z = full.max.z.max(piece.max.z);
+    }
+    if Structure::get(&key).terrain_adaptation != TerrainAdaptation::None {
+        full = full.expand(12, 12, 12);
+    }
+    Some(StructureBounds { key, full, pieces })
+}
+
 /// Per-world cache of the structures with spawn overrides that reference each chunk.
 ///
 /// Rebuilding a start can mean generating the whole structure, so chunk loads queue it on the
@@ -52,7 +159,7 @@ type ChunkStructures = Arc<[StructureBounds]>;
 #[derive(Default)]
 pub struct StructureSpawnCache {
     /// `None` while the chunk's structures are being computed.
-    chunks: Arc<DashMap<(i32, i32), Option<ChunkStructures>, FxBuildHasher>>,
+    chunks: Arc<DashMap<(i32, i32), Option<CachedStructures>, FxBuildHasher>>,
 }
 
 impl StructureSpawnCache {
@@ -60,24 +167,29 @@ impl StructureSpawnCache {
     /// they are computed in the background.
     pub fn structures_at(&self, world: &World, chunk_x: i32, chunk_z: i32) -> ChunkStructures {
         let key = (chunk_x, chunk_z);
+        let known = |cached: &Option<CachedStructures>| {
+            cached
+                .as_ref()
+                .map_or_else(|| Arc::from([]), |cached| cached.structures.clone())
+        };
         if let Some(cached) = self.chunks.get(&key) {
-            return cached.clone().unwrap_or_else(|| Arc::from([]));
+            return known(&cached);
         }
         if self.chunks.len() >= MAX_CACHED_CHUNKS {
             self.chunks.retain(|_, structures| structures.is_none());
         }
         match self.chunks.entry(key) {
             dashmap::Entry::Occupied(entry) => {
-                return entry.get().clone().unwrap_or_else(|| Arc::from([]));
+                return known(entry.get());
             }
             dashmap::Entry::Vacant(entry) => {
                 entry.insert(None);
             }
         }
-        let generator = world.level.world_gen.load_full();
+        let level = world.level.clone();
         let chunks = self.chunks.clone();
         rayon::spawn(move || {
-            let structures = compute_structures(&generator, chunk_x, chunk_z);
+            let structures = compute_structures(&level, chunk_x, chunk_z);
             chunks.insert(key, Some(structures));
         });
         Arc::from([])
@@ -90,12 +202,18 @@ impl StructureSpawnCache {
         chunk_x: i32,
         chunk_z: i32,
     ) -> ChunkStructures {
-        if let Some(Some(cached)) = self.chunks.get(&(chunk_x, chunk_z)).as_deref() {
-            return cached.clone();
+        let cached = self
+            .chunks
+            .get(&(chunk_x, chunk_z))
+            .and_then(|cached| cached.clone());
+        if let Some(cached) = cached
+            && cached.is_current(&world.level)
+        {
+            return cached.structures;
         }
-        let structures = compute_structures(&world.level.world_gen.load(), chunk_x, chunk_z);
-        self.chunks
-            .insert((chunk_x, chunk_z), Some(structures.clone()));
+        let computed = compute_structures(&world.level, chunk_x, chunk_z);
+        let structures = computed.structures.clone();
+        self.chunks.insert((chunk_x, chunk_z), Some(computed));
         structures
     }
 
@@ -113,33 +231,71 @@ impl StructureSpawnCache {
     }
 }
 
-fn compute_structures(generator: &WorldGenerator, chunk_x: i32, chunk_z: i32) -> ChunkStructures {
-    match generator {
-        WorldGenerator::Noise(generator) => generator
-            .structure_references_at(chunk_x, chunk_z, &|key| {
-                !Structure::get(&key).spawn_overrides.is_empty()
-            })
-            .into_iter()
-            .filter_map(|(key, start)| {
-                let mut collector = start
-                    .collector
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                // StructureStart.isValid: a start without pieces does not count.
-                if collector.is_empty() {
-                    return None;
-                }
-                let full = collector.get_adjusted_bounding_box(&key);
-                let pieces = collector
-                    .pieces
-                    .iter()
-                    .map(|piece| piece.get_structure_piece().bounding_box)
-                    .collect();
-                Some(StructureBounds { key, full, pieces })
-            })
-            .collect(),
-        WorldGenerator::Flat(_) | WorldGenerator::Custom(_) => Arc::from([]),
+fn compute_structures(level: &Level, chunk_x: i32, chunk_z: i32) -> CachedStructures {
+    let has_spawns = |key: StructureKeys| !Structure::get(&key).spawn_overrides.is_empty();
+    let generator = level.world_gen.load();
+    let Some(saved) = SavedStructures::read(level, chunk_x, chunk_z, has_spawns) else {
+        let own = Vector2::new(chunk_x, chunk_z);
+        let unloaded: Arc<[Vector2<i32>]> = if level.loaded_chunks.contains_key(&own) {
+            Arc::from([])
+        } else {
+            Arc::from([own])
+        };
+        return CachedStructures {
+            structures: rebuild_structures(&generator, chunk_x, chunk_z, &has_spawns, &|_, _| true)
+                .into(),
+            unloaded,
+        };
+    };
+    let mut structures = saved.structures;
+    if !saved.unloaded.is_empty() {
+        structures.extend(rebuild_structures(
+            &generator,
+            chunk_x,
+            chunk_z,
+            &has_spawns,
+            &|key, pos| saved.unloaded.contains(&(key, pos)),
+        ));
     }
+    CachedStructures {
+        structures: structures.into(),
+        unloaded: saved.unloaded.into_iter().map(|(_, pos)| pos).collect(),
+    }
+}
+
+/// The starts referencing a chunk as the seed gives them.
+fn rebuild_structures(
+    generator: &WorldGenerator,
+    chunk_x: i32,
+    chunk_z: i32,
+    wanted: &dyn Fn(StructureKeys) -> bool,
+    wanted_start: &dyn Fn(StructureKeys, Vector2<i32>) -> bool,
+) -> Vec<StructureBounds> {
+    let WorldGenerator::Noise(generator) = generator else {
+        return Vec::new();
+    };
+    generator
+        .structure_starts_referencing(chunk_x, chunk_z, wanted)
+        .into_iter()
+        .filter(|(key, _, (x, z))| wanted_start(*key, Vector2::new(*x, *z)))
+        .filter_map(|(key, start, _)| {
+            let mut collector = start
+                .collector
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            // StructureStart.isValid: a start without pieces does not count.
+            if collector.is_empty() {
+                return None;
+            }
+            let full = collector.get_adjusted_bounding_box(&key);
+            let pieces = collector
+                .pieces
+                .iter()
+                .map(|piece| piece.get_structure_piece().bounding_box)
+                .collect();
+            Some(StructureBounds { key, full, pieces })
+        })
+        .collect()
 }
 
 /// Registry name of a mob category, as structure spawn overrides key them.
@@ -162,14 +318,11 @@ type OverrideSpawns = (BoundingBoxType, &'static [Spawner]);
 static OVERRIDE_SPAWNS: LazyLock<FxHashMap<(StructureKeys, &'static str), OverrideSpawns>> =
     LazyLock::new(|| {
         let mut map = FxHashMap::default();
-        for key in [
-            StructureKeys::AncientCity,
-            StructureKeys::Fortress,
-            StructureKeys::Monument,
-            StructureKeys::PillagerOutpost,
-            StructureKeys::SwampHut,
-            StructureKeys::TrialChambers,
-        ] {
+        // Data pack structures have their own overrides.
+        for key in StructureKeys::all_names()
+            .iter()
+            .filter_map(|name| StructureKeys::from_name(name))
+        {
             for spawn_override in Structure::get(&key).spawn_overrides {
                 let spawners: Vec<Spawner> = spawn_override
                     .spawns
