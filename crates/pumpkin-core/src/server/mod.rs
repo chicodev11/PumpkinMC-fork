@@ -214,6 +214,7 @@ impl Server {
         vanilla_data: VanillaData,
         plugin_loaders: Vec<Arc<dyn PluginLoader>>,
     ) -> Result<Arc<Self>, WorldInfoError> {
+        crate::command::component_predicate::install_snbt_reader();
         let permission_manager = Arc::new(PermissionManager::new());
         // Plugin-set player permissions and metadata, kept across restarts.
         if let Ok(text) = std::fs::read_to_string(PERMISSIONS_FILE)

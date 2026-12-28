@@ -12,9 +12,9 @@ pub fn hover_name(stack: &ItemStack) -> TextComponent {
         return name.clone();
     }
     if let Some(book) = stack.get_data_component::<WrittenBookContentImpl>()
-        && !book.title.trim().is_empty()
+        && !book.title.raw.trim().is_empty()
     {
-        return TextComponent::text(book.title.clone());
+        return TextComponent::text(book.title.raw.clone());
     }
     stack
         .get_data_component::<ItemNameImpl>()

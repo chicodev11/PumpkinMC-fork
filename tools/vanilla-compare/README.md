@@ -49,7 +49,6 @@ all differences. To add a function: one `line(...)` in `Golden.java`, one arm in
 
 Known differences:
 
-- `component_hash`, `component_saved`: the `filtered` texts of books and the string form of `nbt` in
-  `can_break` and `can_place_on`. A potion effect's `hidden_effect` is not kept either.
+- Not in the samples: a potion effect's `hidden_effect` is not kept.
 - `random_*`: `nextGaussian` can differ in the last bit, about once in some thousand draws. Java's
   `Math.log` is its own implementation, Rust uses the platform's.

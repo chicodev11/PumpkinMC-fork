@@ -819,7 +819,7 @@ fn written_book(stack: &ItemStack) -> WrittenBookContentImpl {
         .get_data_component::<WrittenBookContentImpl>()
         .cloned()
         .unwrap_or(WrittenBookContentImpl {
-            title: String::new(),
+            title: String::new().into(),
             author: String::new(),
             generation: 0,
             pages: Vec::new(),

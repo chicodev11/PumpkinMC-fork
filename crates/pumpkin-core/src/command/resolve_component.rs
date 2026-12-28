@@ -88,13 +88,13 @@ pub(crate) fn resolve_for_entity(
 /// Vanilla `WrittenBookContent.resolveForItem`: resolves an unresolved written book once.
 ///
 /// Called when a player opens it, it marks the book resolved. A page that fails to resolve stays as
-/// it was; a page that becomes too long leaves the whole book unresolved. Returns whether the
+/// it was; if one becomes too long, no page changes. Returns whether the
 /// stack changed.
 pub fn resolve_written_book(
     context: &ResolutionContext<'_>,
     stack: &mut pumpkin_data::item_stack::ItemStack,
 ) -> bool {
-    use pumpkin_data::data_component_impl::WrittenBookContentImpl;
+    use pumpkin_data::data_component_impl::{Filterable, WrittenBookContentImpl};
     /// Vanilla `WrittenBookContent.isPageTooLarge`: JSON longer than `Short.MAX_VALUE`.
     const MAX_PAGE_JSON_LENGTH: usize = 32767;
 
@@ -104,23 +104,34 @@ pub fn resolve_written_book(
     if content.resolved {
         return false;
     }
-    let mut pages = Vec::with_capacity(content.pages.len());
-    for page in &content.pages {
-        let Ok(resolved) = resolve_component(context, page) else {
-            pages.push(page.clone());
-            continue;
+    // `None` for a text that became too long.
+    let resolve = |text: &TextComponent| {
+        let Ok(resolved) = resolve_component(context, text) else {
+            return Some(text.clone());
         };
-        if serde_json::to_string(&resolved).map_or(true, |json| json.len() > MAX_PAGE_JSON_LENGTH) {
-            return false;
-        }
-        pages.push(resolved);
-    }
-    let resolved = WrittenBookContentImpl {
-        pages,
-        resolved: true,
-        ..content.clone()
+        serde_json::to_string(&resolved)
+            .is_ok_and(|json| json.len() <= MAX_PAGE_JSON_LENGTH)
+            .then_some(resolved)
     };
-    stack.set_data_component(resolved);
+    let pages: Option<Vec<_>> = content
+        .pages
+        .iter()
+        .map(|page| {
+            Some(Filterable {
+                raw: resolve(&page.raw)?,
+                filtered: match &page.filtered {
+                    Some(filtered) => Some(resolve(filtered)?),
+                    None => None,
+                },
+            })
+        })
+        .collect();
+    let mut content = content.clone();
+    content.resolved = true;
+    if let Some(pages) = pages {
+        content.pages = pages;
+    }
+    stack.set_data_component(content);
     true
 }
 
@@ -457,10 +468,10 @@ mod tests {
         let context = ResolutionContext::new(&source);
         let mut book = ItemStack::new(1, &Item::WRITTEN_BOOK);
         book.set_data_component(WrittenBookContentImpl {
-            title: "t".to_string(),
+            title: "t".to_string().into(),
             author: "a".to_string(),
             generation: 0,
-            pages: vec![score("Alex", "coins")],
+            pages: vec![score("Alex", "coins").into()],
             resolved: false,
         });
 
@@ -475,7 +486,7 @@ mod tests {
         assert!(changed);
         assert!(content.resolved);
         assert_eq!(
-            content.pages[0].0.content,
+            content.pages[0].raw.0.content,
             TextComponent::text("3").0.content
         );
         assert!(!again);

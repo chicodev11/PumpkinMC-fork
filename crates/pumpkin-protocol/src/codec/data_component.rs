@@ -2618,12 +2618,37 @@ impl DataComponentCodec<Self> for PotionDurationScaleImpl {
     }
 }
 
+/// Vanilla `Filterable.streamCodec`: the text, then what it is filtered to if it is.
+fn write_filterable<T, W: NetworkWriteExt>(
+    text: &Filterable<T>,
+    seq: &mut W,
+    write: impl Fn(&T, &mut W) -> Result<(), WritingError>,
+) -> Result<(), WritingError> {
+    write(&text.raw, seq)?;
+    seq.write_bool(text.filtered.is_some())?;
+    text.filtered
+        .as_ref()
+        .map_or(Ok(()), |filtered| write(filtered, seq))
+}
+
+fn read_filterable<T, R: NetworkReadExt>(
+    seq: &mut R,
+    read: impl Fn(&mut R) -> Result<T, ReadingError>,
+) -> Result<Filterable<T>, ReadingError> {
+    let raw = read(seq)?;
+    let filtered = if seq.get_bool()? {
+        Some(read(seq)?)
+    } else {
+        None
+    };
+    Ok(Filterable { raw, filtered })
+}
+
 impl DataComponentCodec<Self> for WritableBookContentImpl {
     fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
         seq.write_var_int(&VarInt::from(self.pages.len() as i32))?;
         for page in &self.pages {
-            seq.write_string(page)?;
-            seq.write_bool(false)?;
+            write_filterable(page, seq, |text, seq| seq.write_string(text))?;
         }
         Ok(())
     }
@@ -2633,12 +2658,7 @@ impl DataComponentCodec<Self> for WritableBookContentImpl {
         let len = read_count(seq, MAX_PAGES)?;
         let mut pages = Vec::with_capacity(len);
         for _ in 0..len {
-            let raw = seq.get_str()?.to_string();
-            let has_filtered = seq.get_bool()?;
-            if has_filtered {
-                let _ = seq.get_str()?;
-            }
-            pages.push(raw);
+            pages.push(read_filterable(seq, |seq| Ok(seq.get_str()?.to_string()))?);
         }
         Ok(Self { pages })
     }
@@ -2646,38 +2666,33 @@ impl DataComponentCodec<Self> for WritableBookContentImpl {
 
 impl DataComponentCodec<Self> for WrittenBookContentImpl {
     fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
-        seq.write_string(&self.title)?;
-        seq.write_bool(false)?;
+        write_filterable(&self.title, seq, |text, seq| seq.write_string(text))?;
         seq.write_string(&self.author)?;
         seq.write_var_int(&VarInt(self.generation))?;
         seq.write_var_int(&VarInt::from(self.pages.len() as i32))?;
         for page in &self.pages {
-            seq.write_slice(&page.encode_for_version(&JavaMinecraftVersion::V_26_3))?;
-            seq.write_bool(false)?;
+            write_filterable(page, seq, |text, seq| {
+                seq.write_slice(&text.encode_for_version(&JavaMinecraftVersion::V_26_3))
+            })?;
         }
         seq.write_bool(self.resolved)
     }
 
     fn deserialize(seq: &mut impl NetworkReadExt) -> Result<Self, ReadingError> {
         const MAX_BOOK_PAGES: usize = 100;
-        let title = seq.get_str()?.to_string();
-        if seq.get_bool()? {
-            let _ = seq.get_str()?;
-        }
+        let title = read_filterable(seq, |seq| Ok(seq.get_str()?.to_string()))?;
         let author = seq.get_str()?.to_string();
         let generation = seq.get_var_int()?.0.clamp(0, 3);
         let pages_len = read_count(seq, MAX_BOOK_PAGES)?;
         let mut pages = Vec::with_capacity(pages_len.min(MAX_INITIAL_COLLECTION_SIZE));
         for _ in 0..pages_len {
-            let tag = seq.get_nbt_with_version(&JavaMinecraftVersion::V_26_3)?;
-            let comp = tag.as_ref().map_or_else(
-                pumpkin_util::text::TextComponent::empty,
-                pumpkin_util::text::TextComponent::from_nbt,
-            );
-            if seq.get_bool()? {
-                let _ = seq.get_nbt_with_version(&JavaMinecraftVersion::V_26_3)?;
-            }
-            pages.push(comp);
+            pages.push(read_filterable(seq, |seq| {
+                let tag = seq.get_nbt_with_version(&JavaMinecraftVersion::V_26_3)?;
+                Ok(tag.as_ref().map_or_else(
+                    pumpkin_util::text::TextComponent::empty,
+                    pumpkin_util::text::TextComponent::from_nbt,
+                ))
+            })?);
         }
         let resolved = seq.get_bool()?;
         Ok(Self {
@@ -4056,10 +4071,13 @@ mod tests {
         roundtrip(disc.get_data_component::<JukeboxPlayableImpl>().unwrap());
 
         roundtrip(&WrittenBookContentImpl {
-            title: "Chronicle".to_string(),
+            title: "Chronicle".to_string().into(),
             author: "Alex".to_string(),
             generation: 2,
-            pages: vec![pumpkin_util::text::TextComponent::text("Page 1")],
+            pages: vec![Filterable {
+                raw: pumpkin_util::text::TextComponent::text("Page 1"),
+                filtered: Some(pumpkin_util::text::TextComponent::text("****")),
+            }],
             resolved: true,
         });
     }

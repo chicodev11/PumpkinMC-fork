@@ -13,6 +13,7 @@ use crate::item_stack::ItemStack;
 use crate::sound::Sound;
 use crate::tag::Taggable;
 use pumpkin_nbt::compound::NbtCompound;
+use pumpkin_nbt::snbt::{read_snbt, write_snbt};
 use pumpkin_nbt::tag::NbtTag;
 use std::borrow::Cow;
 use std::hash::Hash;
@@ -376,7 +377,7 @@ pub struct CanPlaceOnImpl {
     pub predicate: NbtTag,
 }
 /// Vanilla `AdventureModePredicate.CODEC`: a single predicate is written without a list, and so
-/// is a single block. (`nbt` stays a compound where vanilla writes it as a string.)
+/// is a single block; `nbt` is written as a string.
 fn write_block_predicates(predicates: &NbtTag) -> NbtTag {
     match predicates {
         NbtTag::List(list) if list.len() == 1 => write_block_predicates(&list[0]),
@@ -386,17 +387,40 @@ fn write_block_predicates(predicates: &NbtTag) -> NbtTag {
             if let Some(blocks) = predicate.get("blocks").and_then(IDSet::<Block>::read) {
                 blocks.write(&mut predicate, "blocks");
             }
+            if let Some(nbt @ NbtTag::Compound(_)) = predicate.get("nbt") {
+                let text = write_snbt(nbt);
+                predicate.put_string("nbt", text);
+            }
             NbtTag::Compound(predicate)
         }
         other => other.clone(),
     }
 }
 
+/// The predicates as they are kept: like the saved form, with `nbt` always a compound. `None` if
+/// a string there is not a compound's SNBT, which vanilla refuses too.
+fn read_block_predicates(predicates: &NbtTag) -> Option<NbtTag> {
+    match predicates {
+        NbtTag::List(list) => list
+            .iter()
+            .map(read_block_predicates)
+            .collect::<Option<_>>()
+            .map(NbtTag::List),
+        NbtTag::Compound(predicate) => {
+            let mut predicate = predicate.clone();
+            if let Some(text) = predicate.get_string("nbt") {
+                let nbt = read_snbt(text).filter(|nbt| matches!(nbt, NbtTag::Compound(_)))?;
+                predicate.put("nbt", nbt);
+            }
+            Some(NbtTag::Compound(predicate))
+        }
+        other => Some(other.clone()),
+    }
+}
+
 impl CanPlaceOnImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {
-        Some(Self {
-            predicate: data.clone(),
-        })
+        read_block_predicates(data).map(|predicate| Self { predicate })
     }
 
     #[must_use]
@@ -424,9 +448,7 @@ pub struct CanBreakImpl {
 }
 impl CanBreakImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {
-        Some(Self {
-            predicate: data.clone(),
-        })
+        read_block_predicates(data).map(|predicate| Self { predicate })
     }
 
     #[must_use]

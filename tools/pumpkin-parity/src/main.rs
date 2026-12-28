@@ -92,6 +92,7 @@ fn main() -> ExitCode {
     reason = "a command line tool"
 )]
 fn compare() -> ExitCode {
+    pumpkin_command::component_predicate::install_snbt_reader();
     let mut args = std::env::args().skip(1);
     let Some(path) = args.next() else {
         eprintln!("usage: pumpkin-parity <golden file> [name filter]");

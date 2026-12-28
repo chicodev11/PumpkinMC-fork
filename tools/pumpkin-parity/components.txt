@@ -27,6 +27,8 @@ enchantments|{"minecraft:sharpness":5,"minecraft:mending":1,"minecraft:unbreakin
 can_place_on|[{blocks:"minecraft:stone"}]
 can_break|[{blocks:["minecraft:stone","minecraft:dirt"]},{blocks:"#minecraft:logs",state:{axis:"x"}}]
 can_break|{blocks:"minecraft:chest",nbt:{Lock:"x"}}
+can_break|{nbt:{b:[1.0d,1.5f,1.0E10d,1.0E-4f,0.1f,123456789.0f],"x y":"it's \"q\"\n\\","true":1b,s:-3s,l:5L,ba:[B;1B,-2B],ia:[I;1,2],la:[L;3L],"1a":{},"a-b":[]}}
+can_break|{nbt:"{ b : 2 , a:'x' }"}
 can_break|[{state:{level:{min:"1",max:"3"}}}]
 attribute_modifiers|[{type:"minecraft:attack_damage",id:"minecraft:base_attack_damage",amount:5.0d,operation:"add_value",slot:"mainhand"}]
 attribute_modifiers|[{type:"minecraft:armor",id:"a:b",amount:0.25d,operation:"add_multiplied_total"},{type:"minecraft:scale",id:"a:c",amount:1.0d,operation:"add_multiplied_base",slot:"armor",display:{type:"hidden"}}]

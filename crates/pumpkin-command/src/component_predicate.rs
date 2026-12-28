@@ -561,6 +561,11 @@ pub fn nbt_predicate<D: PredicateData>(data: &D) -> Result<NbtTag, DecodeError> 
     tag.filter(NbtTag::is_map).ok_or("Not a map".into())
 }
 
+/// Lets components read the NBT they keep as text; call it before anything is loaded.
+pub fn install_snbt_reader() {
+    pumpkin_nbt::snbt::set_snbt_reader(parse_snbt);
+}
+
 /// The tag a whole string of SNBT stands for.
 #[must_use]
 pub fn parse_snbt(text: &str) -> Option<NbtTag> {
@@ -715,7 +720,7 @@ impl ComponentPredicate {
             Kind::WritableBook(pages) => with(stack, |value: &WritableBookContentImpl| {
                 pages
                     .as_ref()
-                    .is_none_or(|pages| pages.test(&value.pages, |page, value| page == value))
+                    .is_none_or(|pages| pages.test(&value.pages, |page, value| *page == value.raw))
             }),
             Kind::WrittenBook {
                 pages,
@@ -725,12 +730,12 @@ impl ComponentPredicate {
                 resolved,
             } => with(stack, |value: &WrittenBookContentImpl| {
                 author.as_ref().is_none_or(|author| *author == value.author)
-                    && title.as_ref().is_none_or(|title| *title == value.title)
+                    && title.as_ref().is_none_or(|title| *title == value.title.raw)
                     && in_bounds(generation.as_ref(), value.generation)
                     && resolved.is_none_or(|resolved| resolved == value.resolved)
-                    && pages
-                        .as_ref()
-                        .is_none_or(|pages| pages.test(&value.pages, |page, value| page == value))
+                    && pages.as_ref().is_none_or(|pages| {
+                        pages.test(&value.pages, |page, value| *page == value.raw)
+                    })
             }),
             Kind::AttributeModifiers(modifiers) => with(stack, |value: &AttributeModifiersImpl| {
                 modifiers.as_ref().is_none_or(|modifiers| {

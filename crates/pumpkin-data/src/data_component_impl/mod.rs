@@ -1293,10 +1293,10 @@ mod tests {
 
         assert_round_trip(
             WrittenBookContentImpl {
-                title: "Chronicle".to_string(),
+                title: "Chronicle".to_string().into(),
                 author: "Alex".to_string(),
                 generation: 2,
-                pages: vec![TextComponent::text("Page 1")],
+                pages: vec![TextComponent::text("Page 1").into()],
                 resolved: true,
             },
             WrittenBookContentImpl::read_data,
