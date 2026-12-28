@@ -1,15 +1,18 @@
 use std::sync::atomic::Ordering;
 
+use pumpkin_data::fluid::{Fluid, FluidState};
 use pumpkin_data::{
     data_component::DataComponent, data_component_impl::EquipmentSlot, entity::EntityPose,
     item::Item, item_stack::ItemStack,
 };
 use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
-use pumpkin_util::loot_table::LootNumberProvider;
+use pumpkin_util::loot_table::{LootNumberProvider, parser::provider};
 use pumpkin_util::math::position::BlockPos;
 use serde_json::{Value, json};
 
+use crate::block::blocks::campfire::CampfireBlock;
 use crate::entity::player::advancement::predicate::MobEffectsPredicate;
+use crate::world::{World, time::default_clock};
 
 use super::generation::functions::entity_component;
 use super::slots::{SlotAccess, entity_slot};
@@ -696,7 +699,12 @@ pub(super) fn matches_block(predicate: &Value, params: &LootContextParameters<'_
             "nbt" => {
                 if let (Some(world), Some(pos)) = (params.world, params.position) {
                     let block_pos = BlockPos::containing(pos.x, pos.y, pos.z);
-                    if let Some(actual_nbt) = world.get_block_entity_nbt(&block_pos)
+                    // A broken block's entity is only in the parameters.
+                    let actual_nbt = params.block_entity.as_ref().map_or_else(
+                        || world.get_block_entity_nbt(&block_pos),
+                        |block_entity| Some(world.full_block_entity_nbt(block_entity.as_ref())),
+                    );
+                    if let Some(actual_nbt) = actual_nbt
                         && let Ok(expected) = nbt_predicate(expected)
                     {
                         return NbtTag::Compound(actual_nbt).holds_all_of(&expected);
@@ -722,9 +730,32 @@ pub(super) fn matches_block(predicate: &Value, params: &LootContextParameters<'_
                     &json!({ key.strip_prefix("minecraft:").unwrap_or(key): expected }),
                 )
             }
-            _ => false,
+            // Vanilla's codecs skip fields they don't know.
+            _ => true,
         },
     )
+}
+
+/// Vanilla `StatePropertiesPredicate.matches(FluidState)`: flowing fluids have `falling` and
+/// `level`, sources only `falling`.
+fn fluid_state_matches(expected: &Value, fluid: &Fluid, state: &FluidState) -> bool {
+    let flowing = fluid.name.starts_with("flowing_");
+    expected.as_object().is_some_and(|expected| {
+        expected.iter().all(|(name, expected)| match name.as_str() {
+            "falling" if !state.is_empty => expected.as_str() == Some(&state.falling.to_string()),
+            "level" if flowing => {
+                let level = i32::from(state.level);
+                let parse = |value: &Value| value.as_str().and_then(|value| value.parse().ok());
+                if expected.is_string() {
+                    return parse(expected) == Some(level);
+                }
+                let bound = |name: &str| expected.get(name).map(parse);
+                bound("min").is_none_or(|min| min.is_some_and(|min: i32| level >= min))
+                    && bound("max").is_none_or(|max| max.is_some_and(|max: i32| level <= max))
+            }
+            _ => false,
+        })
+    })
 }
 
 /// A stack without any component, to test the components of something that is no item.
@@ -811,43 +842,28 @@ pub(super) fn matches_location(
                 if !loaded {
                     return false;
                 }
-                let state = world.get_block_state(&position);
-                let block = state.id.to_block();
-                expected.as_object().is_some_and(|fpred| {
-                    fpred
-                        .iter()
-                        .all(|(k, v)| match k.strip_prefix("minecraft:").unwrap_or(k) {
-                            "fluids" | "fluid" => holder_set_matches(v, |name| {
-                                let name = name.strip_prefix("minecraft:").unwrap_or(name);
-                                block.name == name || block.is_tagged_with(name) == Some(true)
-                            }),
-                            _ => true,
-                        })
+                let (fluid, state) = world.get_fluid_and_fluid_state(&position);
+                expected.as_object().is_some_and(|predicate| {
+                    predicate.iter().all(|(key, value)| match key.as_str() {
+                        "fluids" => holder_set_matches(value, |name| {
+                            name.strip_prefix('#').map_or_else(
+                                || fluid.name == name.trim_start_matches("minecraft:"),
+                                |tag| fluid.is_tagged_with(tag) == Some(true),
+                            )
+                        }),
+                        "state" => fluid_state_matches(value, fluid, &state),
+                        _ => true,
+                    })
                 })
             }
             "light" => {
                 if !loaded {
                     return false;
                 }
-                let block_light = i32::from(world.get_block_light_level(&position).unwrap_or(0));
-                let sky_light = i32::from(world.get_sky_light_level(&position));
-                let total = block_light.max(sky_light);
-                if expected.is_number()
-                    || expected.get("min").is_some()
-                    || expected.get("max").is_some()
-                {
-                    integer_matches(total, expected)
-                } else if let Some(map) = expected.as_object() {
-                    map.iter()
-                        .all(|(k, v)| match k.strip_prefix("minecraft:").unwrap_or(k) {
-                            "light" | "composite" => integer_matches(total, v),
-                            "block" => integer_matches(block_light, v),
-                            "sky" => integer_matches(sky_light, v),
-                            _ => true,
-                        })
-                } else {
-                    false
-                }
+                let light = i32::from(world.get_max_local_raw_brightness(&position));
+                expected
+                    .get("light")
+                    .is_none_or(|range| integer_matches(light, range))
             }
             "position" => expected.as_object().is_some_and(|pos_pred| {
                 pos_pred
@@ -871,16 +887,9 @@ pub(super) fn matches_location(
                 if !loaded {
                     return false;
                 }
-                let is_smokey = (1..=5).any(|dy| {
-                    let check_pos = BlockPos::new(position.0.x, position.0.y - dy, position.0.z);
-                    let state = world.get_block_state(&check_pos);
-                    let block = state.id.to_block();
-                    (block == &pumpkin_data::Block::CAMPFIRE
-                        || block == &pumpkin_data::Block::SOUL_CAMPFIRE)
-                        && block.get_property(state.id, pumpkin_data::PropertyKey::Lit)
-                            == Some(pumpkin_data::Property::Lit(true))
-                });
-                expected.as_bool().is_some_and(|exp| is_smokey == exp)
+                expected.as_bool().is_some_and(|expected| {
+                    CampfireBlock::is_smokey_pos(world, &position) == expected
+                })
             }
             // Vanilla `getStructureWithPieceAt(pos, structures).isValid()`: a piece of one of
             // the structures covers the position.
@@ -918,13 +927,17 @@ pub(super) fn matches_location(
                 name.strip_prefix("minecraft:").unwrap_or(name)
                     == dim_name.strip_prefix("minecraft:").unwrap_or(dim_name)
             }),
-            _ => false,
+            // Vanilla's codecs skip fields they don't know.
+            _ => true,
         },
     )
 }
 
 pub(super) fn matches_damage_source(predicate: &Value, params: &LootContextParameters<'_>) -> bool {
-    let Some(predicate) = predicate.as_object() else {
+    let Some(predicate) = predicate
+        .as_object()
+        .filter(|_| params.damage_type.is_some())
+    else {
         return false;
     };
     predicate.iter().all(
@@ -985,17 +998,91 @@ pub(super) fn matches_damage_source(predicate: &Value, params: &LootContextParam
     )
 }
 
-pub(super) fn matches_time(
-    value: &Value,
-    period: Option<u64>,
+/// Vanilla `IntRangePredicate.test`: one provider for the exact value, or `min` and `max`.
+fn int_range_matches(
+    range: &Value,
+    input: i32,
     params: &LootContextParameters<'_>,
+    rng: &mut RandomGenerator,
 ) -> bool {
-    let time = params.world_time;
-    let effective_time = match period {
-        Some(p) if p > 0 => time % p,
-        _ => time,
+    let mut bound = |value: &Value| provider(value).map(|value| provider_int(value, params, rng));
+    match range
+        .as_object()
+        .filter(|range| !range.contains_key("type"))
+    {
+        None => bound(range) == Some(input),
+        Some(range) => {
+            range
+                .get("min")
+                .is_none_or(|min| bound(min).is_some_and(|min| input >= min))
+                && range
+                    .get("max")
+                    .is_none_or(|max| bound(max).is_some_and(|max| input <= max))
+        }
+    }
+}
+
+/// Vanilla `FloatRangePredicate.test`.
+#[expect(clippy::float_cmp, reason = "vanilla compares exactly")]
+fn float_range_matches(
+    range: &Value,
+    input: f32,
+    params: &LootContextParameters<'_>,
+    rng: &mut RandomGenerator,
+) -> bool {
+    let mut bound = |value: &Value| provider(value).map(|value| provider_float(value, params, rng));
+    match range
+        .as_object()
+        .filter(|range| !range.contains_key("type"))
+    {
+        None => bound(range) == Some(input),
+        Some(range) => {
+            range
+                .get("min")
+                .is_none_or(|min| bound(min).is_some_and(|min| input >= min))
+                && range
+                    .get("max")
+                    .is_none_or(|max| bound(max).is_some_and(|max| input <= max))
+        }
+    }
+}
+
+/// The ticks of a world clock (vanilla `ServerClockManager`), `None` for an unknown clock.
+fn clock_ticks(world: &World, clock: &str) -> Option<i64> {
+    let is_clock = |world: &World| {
+        default_clock(world.dimension.minecraft_name).is_some_and(|id| {
+            id.trim_start_matches("minecraft:") == clock.trim_start_matches("minecraft:")
+        })
     };
-    integer_matches(effective_time as i32, value)
+    if is_clock(world) {
+        return Some(world.get_time_of_day());
+    }
+    let server = world.server.upgrade()?;
+    let worlds = server.worlds.load();
+    worlds
+        .iter()
+        .find(|world| is_clock(world))
+        .map(|world| world.get_time_of_day())
+}
+
+/// Vanilla `TimeCheck.test`.
+pub(super) fn matches_time(
+    clock: &str,
+    value: &Value,
+    period: Option<i64>,
+    params: &LootContextParameters<'_>,
+    rng: &mut RandomGenerator,
+) -> bool {
+    let time = match params.world {
+        Some(world) => clock_ticks(world, clock),
+        None => Some(params.world_time as i64),
+    };
+    time.is_some_and(|time| {
+        let time = period
+            .filter(|period| *period != 0)
+            .map_or(time, |period| time.wrapping_rem(period));
+        int_range_matches(value, time as i32, params, rng)
+    })
 }
 
 pub(super) fn matches_value(
@@ -1005,7 +1092,7 @@ pub(super) fn matches_value(
     rng: &mut RandomGenerator,
 ) -> bool {
     let num = provider_float(value, params, rng);
-    float_matches(f64::from(num), range)
+    float_range_matches(range, num, params, rng)
 }
 
 /// Vanilla `LootContextArg` entity names (`LootContext.EntityTarget`).
@@ -1035,7 +1122,7 @@ pub(super) fn matches_int_value(
     rng: &mut RandomGenerator,
 ) -> bool {
     let num = provider_int(value, params, rng);
-    float_matches(f64::from(num), range)
+    int_range_matches(range, num, params, rng)
 }
 
 /// Vanilla `EntityHasScoreCondition.test`: false without the entity, a missing objective or a
@@ -1044,6 +1131,7 @@ pub(super) fn matches_scores(
     entity: &str,
     scores: &Value,
     params: &LootContextParameters<'_>,
+    rng: &mut RandomGenerator,
 ) -> bool {
     let (Some(entity), Some(world)) = (context_entity(params, entity), params.world) else {
         return false;
@@ -1052,15 +1140,18 @@ pub(super) fn matches_scores(
         return false;
     };
     let name = entity.get_scoreboard_name();
-    let scoreboard = world
-        .scoreboard
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // A range may read scores itself, so the lock ends first.
+    let score = |objective: &str| {
+        let scoreboard = world
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        scoreboard
+            .get_objective(objective)
+            .and_then(|_| scoreboard.get_score_value(&name, objective))
+    };
     scores.iter().all(|(objective, range)| {
-        scoreboard.get_objective(objective).is_some()
-            && scoreboard
-                .get_score_value(&name, objective)
-                .is_some_and(|score| float_matches(f64::from(score), range))
+        score(objective).is_some_and(|score| int_range_matches(range, score, params, rng))
     })
 }
 

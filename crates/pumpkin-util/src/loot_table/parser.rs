@@ -271,6 +271,12 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
                 None => Some(Vec::new()),
             }
         };
+        let expand = |value: &Value| {
+            value
+                .get("expand")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+        };
         let kind = match kind(value) {
             "item" => EntryKind::Item(value.get("name")?.as_str()?.to_owned()),
             "dynamic" => EntryKind::Dynamic(value.get("name")?.as_str()?.to_owned()),
@@ -278,25 +284,47 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
             "alternatives" => EntryKind::Alternatives(children()?),
             "group" => EntryKind::Group(children()?),
             "sequence" => EntryKind::Sequence(children()?),
-            "tag" => EntryKind::Tag {
-                name: value
-                    .get("items")
-                    .or_else(|| value.get("name"))?
-                    .as_str()?
-                    .to_owned(),
-                expand: value
-                    .get("expand")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false),
-            },
-            "loot_table" => {
-                let table = value.get("value").or_else(|| value.get("name"))?;
-                if let Some(name) = table.as_str() {
-                    EntryKind::Table(name.to_owned())
-                } else {
-                    EntryKind::InlineTable(Box::new(self.table(table)?))
+            "tag" => {
+                let expand = expand(value);
+                match value.get("items").or_else(|| value.get("name"))? {
+                    Value::String(name)
+                        if name.starts_with('#') || value.get("items").is_none() =>
+                    {
+                        EntryKind::Tag {
+                            name: name.clone(),
+                            expand,
+                        }
+                    }
+                    Value::String(name) => EntryKind::Items {
+                        names: vec![name.clone()],
+                        expand,
+                    },
+                    Value::Array(names) => EntryKind::Items {
+                        names: names
+                            .iter()
+                            .map(|name| name.as_str().map(str::to_owned))
+                            .collect::<Option<_>>()?,
+                        expand,
+                    },
+                    _ => return None,
                 }
             }
+            "loot_table" => {
+                let table = |table: &Value| {
+                    Some(match table {
+                        Value::String(name) => EntryKind::Table(name.clone()),
+                        table => EntryKind::InlineTable(Box::new(self.table(table)?)),
+                    })
+                };
+                match value.get("value").or_else(|| value.get("name"))? {
+                    Value::Array(tables) => EntryKind::Tables {
+                        tables: tables.iter().map(table).collect::<Option<_>>()?,
+                        expand: expand(value),
+                    },
+                    single => table(single)?,
+                }
+            }
+            "slots" => EntryKind::Slots(value.get("slot_source")?.clone()),
             _ => return None,
         };
         Some(Entry {
@@ -458,21 +486,19 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
                 raining: value.get("raining").and_then(Value::as_bool),
                 thundering: value.get("thundering").and_then(Value::as_bool),
             },
-            "time_check" => {
-                let period = value.get("period").and_then(Value::as_u64);
-                let value = value.get("value").cloned().unwrap_or(Value::Null);
-                Condition::TimeCheck { value, period }
-            }
-            "value_check" | "float_value_check" => {
-                let val = value.get("value").and_then(provider)?;
-                let range = value.get("range").cloned().unwrap_or(Value::Null);
-                Condition::ValueCheck { value: val, range }
-            }
-            "int_value_check" => {
-                let val = value.get("value").and_then(provider)?;
-                let range = value.get("range").cloned().unwrap_or(Value::Null);
-                Condition::IntValueCheck { value: val, range }
-            }
+            "time_check" => Condition::TimeCheck {
+                clock: value.get("clock")?.as_str()?.to_owned(),
+                value: value.get("value")?.clone(),
+                period: value.get("period").and_then(Value::as_i64),
+            },
+            "float_value_check" => Condition::ValueCheck {
+                value: value.get("value").and_then(provider)?,
+                range: value.get("test")?.clone(),
+            },
+            "int_value_check" => Condition::IntValueCheck {
+                value: value.get("value").and_then(provider)?,
+                range: value.get("test")?.clone(),
+            },
             "entity_scores" => Condition::EntityScores {
                 entity: value.get("entity")?.as_str()?.to_owned(),
                 scores: value.get("scores")?.clone(),
@@ -562,7 +588,8 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
 
     fn damage_source_properties(value: &Value) -> Condition {
         let Some(predicate) = value.get("predicate") else {
-            return Condition::Never;
+            // Any damage source.
+            return Condition::DamageSourceProperties(serde_json::json!({}));
         };
         let mut conditions = Vec::new();
         for (field, target) in [

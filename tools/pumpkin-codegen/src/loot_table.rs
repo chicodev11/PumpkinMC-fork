@@ -222,20 +222,12 @@ impl Generator {
                 let predicate = self.predicate(predicate);
                 quote! { LootCondition::DamageSourceProperties(#predicate) }
             }
-            DynamicLootCondition::TimeCheck { value, period } => {
-                let v = self.predicate(value);
-                let period = period.map_or_else(|| quote! {None}, |p| quote! {Some(#p)});
-                quote! { LootCondition::TimeCheck { value: #v, period: #period } }
-            }
-            DynamicLootCondition::ValueCheck { value, range } => {
-                let val = number_tokens(*value);
-                let r = self.predicate(range);
-                quote! { LootCondition::ValueCheck { value: #val, range: #r } }
-            }
             DynamicLootCondition::Reference(name) => {
                 quote! { LootCondition::Reference(#name) }
             }
             DynamicLootCondition::RandomChanceNumber { .. }
+            | DynamicLootCondition::TimeCheck { .. }
+            | DynamicLootCondition::ValueCheck { .. }
             | DynamicLootCondition::IntValueCheck { .. }
             | DynamicLootCondition::EntityScores { .. }
             | DynamicLootCondition::EnvironmentAttributeCheck { .. } => {
@@ -295,6 +287,11 @@ impl Generator {
                 DynamicLootEntryKind::Tag { name, expand } => quote! { LootEntryKind::Tag { name: #name, expand: #expand } },
                 DynamicLootEntryKind::Table(key) => quote! { LootEntryKind::Table(#key) },
                 DynamicLootEntryKind::InlineTable(table) => { let table = self.table(table); quote! { LootEntryKind::InlineTable(&#table) } }
+                DynamicLootEntryKind::Items { .. }
+                | DynamicLootEntryKind::Tables { .. }
+                | DynamicLootEntryKind::Slots(_) => {
+                    unimplemented!("datapack-only loot entry in a vanilla table: {:?}", entry.kind)
+                }
                 DynamicLootEntryKind::Group(children) => {let children = self.entries(children); quote! {LootEntryKind::Group(#children)}}
                 DynamicLootEntryKind::Sequence(children) => {let children = self.entries(children); quote! {LootEntryKind::Sequence(#children)}}
                 DynamicLootEntryKind::Alternatives(children) => { let children = self.entries(children); quote! { LootEntryKind::Alternatives(#children) } }

@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use super::numbers::{provider_float, provider_int};
+use super::slots::provide_slots;
 use super::{
     DynamicLootCondition, DynamicLootEntry, DynamicLootEntryKind, DynamicLootFunction,
     DynamicLootPool, DynamicLootTable, Item, ItemStack, LootCondition, LootContextParameters,
@@ -54,6 +55,9 @@ enum Kind<'a> {
     Sequence(Entries<'a>),
     Table(&'a str),
     InlineTable(Table<'a>),
+    Items(&'a [String], bool),
+    Tables(&'a [DynamicLootEntryKind], bool),
+    Slots(&'a serde_json::Value),
 }
 
 impl<'a> Table<'a> {
@@ -148,6 +152,9 @@ impl<'a> Entry<'a> {
                 DynamicLootEntryKind::InlineTable(table) => {
                     Kind::InlineTable(Table::Dynamic(table))
                 }
+                DynamicLootEntryKind::Items { names, expand } => Kind::Items(names, *expand),
+                DynamicLootEntryKind::Tables { tables, expand } => Kind::Tables(tables, *expand),
+                DynamicLootEntryKind::Slots(source) => Kind::Slots(source),
             },
         }
     }
@@ -213,12 +220,35 @@ impl<'a> Functions<'a> {
 struct Candidate<'a> {
     entry: Entry<'a>,
     item: Option<&'static Item>,
+    /// One table of an expanded table list.
+    table: Option<&'a DynamicLootEntryKind>,
     parents: Vec<Functions<'a>>,
 }
 struct Stack {
     item: &'static Item,
     count: i32,
     patch: Vec<(DataComponent, Option<Box<dyn DataComponentImpl>>)>,
+}
+
+impl Stack {
+    const fn one(item: &'static Item) -> Self {
+        Self {
+            item,
+            count: 1,
+            patch: Vec::new(),
+        }
+    }
+}
+
+fn item_by_name(name: &str) -> Option<&'static Item> {
+    Item::from_registry_key(name.trim_start_matches("minecraft:"))
+}
+
+fn tag_items(tag: &str) -> impl Iterator<Item = &'static Item> {
+    Item::get_tag_values(tag)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|name| item_by_name(name))
 }
 
 pub(super) fn generate(
@@ -245,18 +275,15 @@ pub(super) fn generate(
     generator.table(table, &[], &mut stacks);
     let mut result = Vec::new();
     for stack in stacks {
-        let max_count = i32::from(ItemStack::new(1, stack.item).get_max_stack_size());
+        let mut template = ItemStack::new(1, stack.item);
+        template.patch = stack.patch;
+        // The limit counts a `max_stack_size` that a function set.
+        let max_count = i32::from(template.get_max_stack_size()).max(1);
         let mut count = stack.count;
         while count > 0 {
             let split = count.min(max_count);
-            let mut item_stack = ItemStack::new(split as u8, stack.item);
-            item_stack.patch = stack
-                .patch
-                .iter()
-                .map(|(component, value)| {
-                    (*component, value.as_ref().map(|value| value.clone_dyn()))
-                })
-                .collect();
+            let mut item_stack = template.clone();
+            item_stack.item_count = split as u8;
             result.push(item_stack);
             count -= split;
         }
@@ -400,22 +427,31 @@ impl Generator<'_, '_> {
             }
             return result;
         }
-        if let Kind::Tag(name, true) = entry.kind() {
-            for name in Item::get_tag_values(name).unwrap_or_default() {
-                if let Some(item) = Item::from_registry_key(name.trim_start_matches("minecraft:")) {
-                    output.push(Candidate {
-                        entry,
-                        item: Some(item),
-                        parents: parents.clone(),
-                    });
-                }
-            }
-        } else {
+        let mut push = |item, table| {
             output.push(Candidate {
                 entry,
-                item: None,
+                item,
+                table,
                 parents: parents.clone(),
             });
+        };
+        match entry.kind() {
+            Kind::Tag(name, true) => {
+                for item in tag_items(name) {
+                    push(Some(item), None);
+                }
+            }
+            Kind::Items(names, true) => {
+                for item in names.iter().filter_map(|name| item_by_name(name)) {
+                    push(Some(item), None);
+                }
+            }
+            Kind::Tables(tables, true) => {
+                for table in tables {
+                    push(None, Some(table));
+                }
+            }
+            _ => push(None, None),
         }
         true
     }
@@ -426,29 +462,17 @@ impl Generator<'_, '_> {
         output: &mut Vec<Stack>,
     ) {
         if let Some(item) = candidate.item {
-            self.emit(
-                Stack {
-                    item,
-                    count: 1,
-                    patch: Vec::new(),
-                },
-                functions,
-                output,
-            );
+            self.emit(Stack::one(item), functions, output);
+            return;
+        }
+        if let Some(table) = candidate.table {
+            self.nested_table(table, functions, output);
             return;
         }
         match candidate.entry.kind() {
             Kind::Item(name) => {
-                if let Some(item) = Item::from_registry_key(name.trim_start_matches("minecraft:")) {
-                    self.emit(
-                        Stack {
-                            item,
-                            count: 1,
-                            patch: Vec::new(),
-                        },
-                        functions,
-                        output,
-                    );
+                if let Some(item) = item_by_name(name) {
+                    self.emit(Stack::one(item), functions, output);
                 }
             }
             Kind::Dynamic(name) => {
@@ -486,42 +510,66 @@ impl Generator<'_, '_> {
                 }
             }
             Kind::Tag(name, _) => {
-                for name in Item::get_tag_values(name).unwrap_or_default() {
-                    if let Some(item) =
-                        Item::from_registry_key(name.trim_start_matches("minecraft:"))
-                    {
-                        self.emit(
-                            Stack {
-                                item,
-                                count: 1,
-                                patch: Vec::new(),
-                            },
-                            functions,
-                            output,
-                        );
-                    }
+                for item in tag_items(name) {
+                    self.emit(Stack::one(item), functions, output);
                 }
             }
-            Kind::Table(key) => {
-                let handle = self
-                    .params
-                    .world
-                    .map_or_else(|| get_loot_table(key), |world| world.get_loot_table(key));
-                if let Some(handle) = handle {
-                    match &handle {
-                        LootTableHandle::Static(table, _) => {
-                            self.table(Table::Static(table), functions, output);
-                        }
-                        LootTableHandle::Dynamic(table) => {
-                            self.table(Table::Dynamic(table), functions, output);
-                        }
+            Kind::Items(names, _) => {
+                for item in names.iter().filter_map(|name| item_by_name(name)) {
+                    self.emit(Stack::one(item), functions, output);
+                }
+            }
+            Kind::Slots(source) => {
+                for item in provide_slots(source, None, self.params).item_copies() {
+                    if item.is_empty() {
+                        continue;
                     }
-                } else {
-                    tracing::warn!("Unknown loot table {key}");
+                    let stack = Stack {
+                        item: item.item,
+                        count: i32::from(item.item_count),
+                        patch: item.patch,
+                    };
+                    self.emit(stack, functions, output);
+                }
+            }
+            Kind::Table(key) => self.named_table(key, functions, output),
+            Kind::Tables(tables, _) => {
+                for table in tables {
+                    self.nested_table(table, functions, output);
                 }
             }
             Kind::InlineTable(table) => self.table(table, functions, output),
             Kind::Empty | Kind::Alternatives(_) | Kind::Group(_) | Kind::Sequence(_) => {}
+        }
+    }
+    fn named_table(&mut self, key: &str, functions: &[Functions<'_>], output: &mut Vec<Stack>) {
+        let handle = self
+            .params
+            .world
+            .map_or_else(|| get_loot_table(key), |world| world.get_loot_table(key));
+        match &handle {
+            Some(LootTableHandle::Static(table, _)) => {
+                self.table(Table::Static(table), functions, output);
+            }
+            Some(LootTableHandle::Dynamic(table)) => {
+                self.table(Table::Dynamic(table), functions, output);
+            }
+            None => tracing::warn!("Unknown loot table {key}"),
+        }
+    }
+    /// One table of a `loot_table` entry with a list.
+    fn nested_table(
+        &mut self,
+        table: &DynamicLootEntryKind,
+        functions: &[Functions<'_>],
+        output: &mut Vec<Stack>,
+    ) {
+        match table {
+            DynamicLootEntryKind::Table(key) => self.named_table(key, functions, output),
+            DynamicLootEntryKind::InlineTable(table) => {
+                self.table(Table::Dynamic(table), functions, output);
+            }
+            _ => {}
         }
     }
     /// Runs a JSON function on the full `ItemStack` the stack stands for.

@@ -250,9 +250,11 @@ fn check_dynamic_condition(
         DynamicLootCondition::DamageSourceProperties(predicate) => {
             predicates::matches_damage_source(predicate, params)
         }
-        DynamicLootCondition::TimeCheck { value, period } => {
-            predicates::matches_time(value, *period, params)
-        }
+        DynamicLootCondition::TimeCheck {
+            clock,
+            value,
+            period,
+        } => predicates::matches_time(clock, value, *period, params, rng),
         DynamicLootCondition::ValueCheck { value, range } => {
             predicates::matches_value(*value, range, params, rng)
         }
@@ -260,7 +262,7 @@ fn check_dynamic_condition(
             predicates::matches_int_value(*value, range, params, rng)
         }
         DynamicLootCondition::EntityScores { entity, scores } => {
-            predicates::matches_scores(entity, scores, params)
+            predicates::matches_scores(entity, scores, params, rng)
         }
         DynamicLootCondition::EnvironmentAttributeCheck { attribute, value } => {
             predicates::matches_environment_attribute(attribute, value, params)
@@ -362,12 +364,6 @@ fn check_condition(
         }
         LootCondition::DamageSourceProperties(predicate) => {
             predicates::matches_damage_source(predicate, params)
-        }
-        LootCondition::TimeCheck { value, period } => {
-            predicates::matches_time(value, period, params)
-        }
-        LootCondition::ValueCheck { value, range } => {
-            predicates::matches_value(value, range, params, rng)
         }
         LootCondition::Reference(name) => evaluate_predicate(name, params),
     }

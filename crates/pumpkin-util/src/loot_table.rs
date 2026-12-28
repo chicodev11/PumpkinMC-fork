@@ -65,14 +65,6 @@ pub enum LootCondition {
         expected: bool,
     },
     DamageSourceProperties(&'static std::sync::LazyLock<serde_json::Value>),
-    TimeCheck {
-        value: &'static std::sync::LazyLock<serde_json::Value>,
-        period: Option<u64>,
-    },
-    ValueCheck {
-        value: LootNumberProvider,
-        range: &'static std::sync::LazyLock<serde_json::Value>,
-    },
     Reference(&'static str),
 }
 
@@ -97,8 +89,14 @@ pub enum LootBonusFormula {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum LootNumberProvider {
     Constant(f64),
-    Uniform { min: f64, max: f64 },
-    Binomial { n: i32, probability: f32 },
+    Uniform {
+        min: f64,
+        max: f64,
+    },
+    Binomial {
+        n: i32,
+        probability: f32,
+    },
     /// Any other vanilla provider type, or the id of one, calculated from its JSON.
     Json(&'static serde_json::Value),
 }
@@ -249,9 +247,11 @@ pub enum DynamicLootCondition {
         expected: bool,
     },
     DamageSourceProperties(serde_json::Value),
+    /// Vanilla `TimeCheck`: the ticks of the world clock `clock`, within `period`.
     TimeCheck {
+        clock: String,
         value: serde_json::Value,
-        period: Option<u64>,
+        period: Option<i64>,
     },
     ValueCheck {
         value: LootNumberProvider,
@@ -359,14 +359,6 @@ impl From<LootCondition> for DynamicLootCondition {
             LootCondition::DamageSourceProperties(predicate) => {
                 Self::DamageSourceProperties((**predicate).clone())
             }
-            LootCondition::TimeCheck { value, period } => Self::TimeCheck {
-                value: (**value).clone(),
-                period,
-            },
-            LootCondition::ValueCheck { value, range } => Self::ValueCheck {
-                value,
-                range: (**range).clone(),
-            },
             LootCondition::Reference(name) => Self::Reference(name.to_string()),
         }
     }
@@ -397,12 +389,27 @@ pub enum DynamicLootEntryKind {
     Item(String),
     Dynamic(String),
     Empty,
-    Tag { name: String, expand: bool },
+    Tag {
+        name: String,
+        expand: bool,
+    },
     Alternatives(Vec<DynamicLootEntry>),
     Group(Vec<DynamicLootEntry>),
     Sequence(Vec<DynamicLootEntry>),
     Table(String),
     InlineTable(Box<DynamicLootTable>),
+    /// `tag` with items given by their ids.
+    Items {
+        names: Vec<String>,
+        expand: bool,
+    },
+    /// `loot_table` with a list of `Table` and `InlineTable`.
+    Tables {
+        tables: Vec<Self>,
+        expand: bool,
+    },
+    /// Vanilla `SlotLoot`: copies of the items in a slot source.
+    Slots(serde_json::Value),
 }
 
 #[derive(Clone, Debug)]

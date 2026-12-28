@@ -945,8 +945,38 @@ fn match_tool_evaluates_damage_durability_and_enchantments() {
 }
 
 #[test]
+fn lists_of_items_and_tables_and_value_checks() {
+    let count = |entry: &str| {
+        let json = format!(r#"{{"pools":[{{"rolls":1,"entries":[{entry}]}}]}}"#);
+        let table = parse_loot_table(&json).unwrap();
+        generate_dynamic_loot_with_context(&table, 0, &LootContextParameters::default()).len()
+    };
+    let items = r#"{"type":"tag","items":["minecraft:stone","minecraft:dirt"]"#;
+    assert_eq!(count(&format!("{items}}}")), 2);
+    assert_eq!(count(&format!(r#"{items},"expand":true}}"#)), 1);
+    assert_eq!(count(r#"{"type":"tag","items":"minecraft:stone"}"#), 1);
+    let one = r#"{"pools":[{"rolls":1,"entries":[{"type":"item","name":"stone"}]}]}"#;
+    let tables = format!(r#"{{"type":"loot_table","value":[{one},{one}]"#);
+    assert_eq!(count(&format!("{tables}}}")), 2);
+    assert_eq!(count(&format!(r#"{tables},"expand":true}}"#)), 1);
+    let checked = |test: &str| {
+        count(&format!(
+            r#"{{"type":"item","name":"stone","condition":{{"type":"int_value_check",
+            "value":{{"type":"add","inputs":[2,3]}},"test":{test}}}}}"#
+        ))
+    };
+    assert_eq!(checked("5"), 1);
+    assert_eq!(checked(r#"{"min":6}"#), 0);
+    assert_eq!(checked(r#"{"max":{"type":"mul","inputs":[2,3]}}"#), 1);
+    // The splitter uses the stack size a function set.
+    let small = r#"{"type":"item","name":"stone","modifier":[{"type":"set_count","count":6},
+        {"type":"set_components","components":{"max_stack_size":4}}]}"#;
+    assert_eq!(count(small), 2);
+}
+
+#[test]
 fn time_check_and_predicate_reference_evaluation() {
-    let time_json = r#"{"pools":[{"entries":[{"type":"minecraft:item","name":"minecraft:diamond","conditions":[{"condition":"minecraft:time_check","period":24000,"value":{"min":6000,"max":18000}}]}]}]}"#;
+    let time_json = r#"{"pools":[{"entries":[{"type":"minecraft:item","name":"minecraft:diamond","conditions":[{"condition":"minecraft:time_check","clock":"minecraft:overworld","period":24000,"value":{"min":6000,"max":18000}}]}]}]}"#;
     let table_time = parse_loot_table(time_json).unwrap();
 
     let day_params = LootContextParameters {
