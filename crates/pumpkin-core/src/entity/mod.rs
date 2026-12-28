@@ -23,7 +23,7 @@ use projectile_deflection::ProjectileDeflection;
 use pumpkin_data::BlockState;
 use pumpkin_data::biome::Biome;
 use pumpkin_data::block_properties::blocks_movement;
-use pumpkin_data::data_component_impl::EquipmentSlot;
+use pumpkin_data::data_component_impl::{CustomDataImpl, CustomNameImpl, EquipmentSlot};
 use pumpkin_data::dimension::Dimension;
 use pumpkin_data::entity::{EntityAttachments, EntityStatus};
 use pumpkin_data::fluid::Fluid;
@@ -2596,6 +2596,20 @@ impl Entity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .remove(tag)
+    }
+
+    /// Vanilla `Entity.applyImplicitComponents`: the name and custom data of the item the entity
+    /// is made from.
+    pub fn apply_item_components(&self, stack: &ItemStack) {
+        if let Some(custom_name) = stack.get_data_component::<CustomNameImpl>() {
+            self.set_custom_name(custom_name.name.clone());
+        }
+        if let Some(custom_data) = stack.get_data_component::<CustomDataImpl>() {
+            *self
+                .custom_data
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = custom_data.data.clone();
+        }
     }
 
     /// Sets a custom name for the entity, typically used with nametags

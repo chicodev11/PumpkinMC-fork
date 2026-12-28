@@ -109,14 +109,15 @@ impl SkeletonEntityBase {
     }
 }
 
-/// The part of vanilla `AbstractSkeleton.finalizeSpawn` the equipment registry does not cover.
-pub fn finalize_skeleton_spawn<M: Mob + ?Sized>(
+/// Vanilla `AbstractSkeleton.finalizeSpawn`.
+pub fn finalize_skeleton_spawn<M: Mob>(
     mob: &M,
     world: &Arc<World>,
     group_data: Option<SpawnGroupData>,
 ) -> Option<SpawnGroupData> {
     let group_data = mob.default_finalize_spawn(world, group_data);
-    // A helmet rolled later by the registry replaces the pumpkin.
+    // The pumpkin only goes on a head the equipment left bare.
+    super::equipment::equip_mob_on_spawn(mob, world);
     super::zombie::roll_halloween_head(mob.get_mob_entity());
     group_data
 }

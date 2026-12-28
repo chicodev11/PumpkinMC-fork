@@ -7410,6 +7410,7 @@ impl World {
         block_state_id: BlockStateId,
         flags: BlockFlags,
     ) -> BlockStateId {
+        let update_limit = neighbor_updater::take_change_limit();
         if !flags.contains(BlockFlags::FORCE_STATE) && replaced_block_state_id == block_state_id {
             return block_state_id;
         }
@@ -7509,25 +7510,27 @@ impl World {
 
             // Vanilla `Level.setBlock`: only `UPDATE_KNOWN_SHAPE` skips the shape updates;
             // blocks moved by pistons get them too (a wall fan on a moving slime pops).
-            if !flags.contains(BlockFlags::UPDATE_KNOWN_SHAPE) {
+            if !flags.contains(BlockFlags::UPDATE_KNOWN_SHAPE) && update_limit > 0 {
                 let mut neighbour_update_flags = flags;
                 neighbour_update_flags.remove(BlockFlags::NOTIFY_NEIGHBORS);
                 neighbour_update_flags.remove(BlockFlags::SKIP_DROPS);
-                self.block_registry.prepare(
-                    self,
-                    position,
-                    old_block,
-                    replaced_block_state_id,
-                    neighbour_update_flags,
-                );
-                self.update_neighbour_shapes(position, block_state_id, neighbour_update_flags);
-                self.block_registry.prepare(
-                    self,
-                    position,
-                    new_block,
-                    block_state_id,
-                    neighbour_update_flags,
-                );
+                neighbor_updater::with_shape_limit(update_limit - 1, || {
+                    self.block_registry.prepare(
+                        self,
+                        position,
+                        old_block,
+                        replaced_block_state_id,
+                        neighbour_update_flags,
+                    );
+                    self.update_neighbour_shapes(position, block_state_id, neighbour_update_flags);
+                    self.block_registry.prepare(
+                        self,
+                        position,
+                        new_block,
+                        block_state_id,
+                        neighbour_update_flags,
+                    );
+                });
             }
 
             self.update_poi(position, replaced_block_state_id, block_state_id);
@@ -8982,6 +8985,7 @@ impl World {
         neighbor_pos: &BlockPos,
         neighbor_state_id: BlockStateId,
         flags: BlockFlags,
+        update_limit: u16,
     ) {
         let (block, block_state_id) = self.get_block_and_state_id(block_pos);
 
@@ -9006,9 +9010,13 @@ impl World {
                 // Vanilla `updateOrDestroy` -> `destroyBlock`, which sets with flag 3.
                 let mut break_flags = flags | BlockFlags::NOTIFY_ALL;
                 break_flags.remove(BlockFlags::MOVED);
-                self.break_block(block_pos, None, break_flags);
+                neighbor_updater::with_change_limit(update_limit, || {
+                    self.break_block(block_pos, None, break_flags);
+                });
             } else {
-                self.set_block_state(block_pos, new_state_id, flags);
+                neighbor_updater::with_change_limit(update_limit, || {
+                    self.set_block_state(block_pos, new_state_id, flags);
+                });
             }
         }
     }

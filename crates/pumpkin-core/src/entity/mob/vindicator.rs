@@ -65,17 +65,17 @@ impl VindicatorEntity {
 
             // Vanilla `Vindicator.registerGoals` with the `Raider` and `PatrollingMonster`
             // goals it inherits.
-            goal_selector.add_goal(0, Box::new(SwimGoal::default()));
+            goal_selector.add_goal(4, Box::new(LongDistancePatrolGoal::new(0.7, 0.595)));
             goal_selector.add_goal(1, Box::new(ObtainRaidLeaderBannerGoal::default()));
+            goal_selector.add_goal(3, Box::new(PathfindToRaidGoal::default()));
+            goal_selector.add_goal(4, Box::new(RaiderMoveThroughVillageGoal::new(1.05)));
+            goal_selector.add_goal(5, Box::new(RaiderCelebrationGoal));
+            goal_selector.add_goal(0, Box::new(SwimGoal::default()));
             fleeing::apply(goal_selector, VINDICATOR_FLEES);
             goal_selector.add_goal(2, Box::new(VindicatorBreakDoorGoal::new()));
             goal_selector.add_goal(3, Box::new(raider::RaiderOpenDoorGoal::new()));
-            goal_selector.add_goal(3, Box::new(PathfindToRaidGoal::default()));
             goal_selector.add_goal(4, Box::new(HoldGroundAttackGoal::new(10.0)));
-            goal_selector.add_goal(4, Box::new(LongDistancePatrolGoal::new(0.7, 0.595)));
-            goal_selector.add_goal(4, Box::new(RaiderMoveThroughVillageGoal::new(1.05)));
             goal_selector.add_goal(5, Box::new(MeleeAttackGoal::new(1.0, false)));
-            goal_selector.add_goal(5, Box::new(RaiderCelebrationGoal));
             goal_selector.add_goal(8, Box::new(WanderAroundGoal::new(0.6)));
             goal_selector.add_goal(
                 9,

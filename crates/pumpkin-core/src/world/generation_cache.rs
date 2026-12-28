@@ -37,6 +37,8 @@ pub struct WorldGenerationCache {
     /// Positions that take the shape their neighbours give them once everything is placed.
     marks: Vec<BlockPos>,
     pending: Vec<(BlockPos, BlockStateId)>,
+    /// The entries of `pending` that break the block there and drop it.
+    destroyed: FxHashSet<usize>,
     overlay: FxHashMap<BlockPos, BlockStateId>,
     block_entities: Vec<NbtCompound>,
 }
@@ -52,6 +54,7 @@ impl WorldGenerationCache {
             copied: None,
             marks: Vec::new(),
             pending: Vec::new(),
+            destroyed: FxHashSet::default(),
             overlay: FxHashMap::default(),
             block_entities: Vec::new(),
         }
@@ -80,6 +83,7 @@ impl WorldGenerationCache {
             copied: Some(copied),
             marks: Vec::new(),
             pending: Vec::new(),
+            destroyed: FxHashSet::default(),
             overlay: FxHashMap::default(),
             block_entities: Vec::new(),
         })
@@ -147,9 +151,14 @@ impl WorldGenerationCache {
     /// `UPDATE_ALL`.
     pub fn apply(mut self) {
         let mut last: FxHashMap<BlockPos, BlockStateId> = FxHashMap::default();
-        for (pos, state_id) in std::mem::take(&mut self.pending) {
-            self.world
-                .set_block_state(&pos, state_id, BlockFlags::NOTIFY_ALL);
+        let pending = std::mem::take(&mut self.pending);
+        for (index, (pos, state_id)) in pending.into_iter().enumerate() {
+            if self.destroyed.contains(&index) {
+                self.world.break_block(&pos, None, BlockFlags::NOTIFY_ALL);
+            } else {
+                self.world
+                    .set_block_state(&pos, state_id, BlockFlags::NOTIFY_ALL);
+            }
             last.insert(pos, state_id);
         }
         for (pos, state_id) in self.center_changes() {
@@ -385,6 +394,15 @@ impl GenerationCache for WorldGenerationCache {
             self.overlay.insert(position, block_state.id);
         }
         self.pending.push((position, block_state.id));
+    }
+
+    fn destroy_block(&mut self, pos: &Vector3<i32>) {
+        let state_id = self.read(&BlockPos(*pos));
+        if !state_id.to_state().is_air() {
+            let left = Fluid::fluid_state_of(state_id).1.block_state_id;
+            self.destroyed.insert(self.pending.len());
+            self.set_block_state_raw(pos, left.to_state());
+        }
     }
 
     fn add_block_entity(&mut self, pos: &Vector3<i32>, mut nbt: NbtCompound) {

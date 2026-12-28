@@ -253,8 +253,8 @@ impl PandaEntity {
             );
             fleeing::apply(goal_selector, PANDA_FLEES);
             goal_selector.add_goal(7, Box::new(PandaSitGoal::default()));
-            goal_selector.add_goal(8, Box::new(PandaSneezeGoal));
             goal_selector.add_goal(8, Box::new(PandaLieOnBackGoal::default()));
+            goal_selector.add_goal(8, Box::new(PandaSneezeGoal));
             goal_selector.add_goal(
                 9,
                 Box::new(PandaGoal::new(

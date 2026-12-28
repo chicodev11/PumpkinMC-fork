@@ -257,6 +257,10 @@ pub struct BasicConfiguration {
     /// Vanilla `generator-settings`: flat world settings (JSON) for the `minecraft:flat` preset.
     #[serde(alias = "generator-settings")]
     pub generator_settings: String,
+    /// Vanilla `max-chained-neighbor-updates`: how many block updates one change may cause in a
+    /// row before the rest is skipped. A negative number removes the limit.
+    #[serde(alias = "max-chained-neighbor-updates")]
+    pub max_chained_neighbor_updates: i32,
 }
 
 impl Default for BasicConfiguration {
@@ -286,6 +290,7 @@ impl Default for BasicConfiguration {
             initial_disabled_packs: Vec::new(),
             level_type: "minecraft:normal".to_string(),
             generator_settings: String::new(),
+            max_chained_neighbor_updates: 1_000_000,
         }
     }
 }

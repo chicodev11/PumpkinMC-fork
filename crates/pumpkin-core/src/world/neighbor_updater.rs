@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 
 use pumpkin_data::{Block, BlockDirection, BlockId, BlockStateId};
@@ -8,8 +8,12 @@ use tracing::error;
 
 use super::World;
 
-/// Default limit for Vanilla for updating neighbors
+/// Vanilla's default `max-chained-neighbor-updates`.
+#[cfg(test)]
 const MAX_CHAINED_UPDATES: usize = 1_000_000;
+
+/// Vanilla `Block.UPDATE_LIMIT`: how many shape updates in a row one block change may cause.
+const UPDATE_LIMIT: u16 = 512;
 
 #[derive(Clone, Copy)]
 enum UpdateKind {
@@ -25,6 +29,8 @@ enum UpdateKind {
         neighbor_position: BlockPos,
         neighbor_state_id: BlockStateId,
         flags: BlockFlags,
+        /// Vanilla `updateLimit`: what is left for the block change this update causes.
+        limit: u16,
     },
 }
 
@@ -93,6 +99,30 @@ impl<W: Clone> UpdateStack<W> {
 thread_local! {
     static PENDING_UPDATES: RefCell<Option<UpdateStack<Arc<World>>>> =
         const { RefCell::new(None) };
+    /// The `updateLimit` of the next block change.
+    static CHANGE_LIMIT: Cell<u16> = const { Cell::new(UPDATE_LIMIT) };
+    /// The `updateLimit` the shape updates sent now carry.
+    static SHAPE_LIMIT: Cell<u16> = const { Cell::new(UPDATE_LIMIT) };
+}
+
+/// The `updateLimit` of the block change that starts here; later changes get the full limit.
+pub(super) fn take_change_limit() -> u16 {
+    CHANGE_LIMIT.replace(UPDATE_LIMIT)
+}
+
+/// Runs `change`, whose block change continues a chain of shape updates.
+pub(super) fn with_change_limit<R>(limit: u16, change: impl FnOnce() -> R) -> R {
+    CHANGE_LIMIT.set(limit);
+    let result = change();
+    CHANGE_LIMIT.set(UPDATE_LIMIT);
+    result
+}
+
+/// Sends shape updates that carry `limit`.
+pub(super) fn with_shape_limit(limit: u16, send: impl FnOnce()) {
+    let outer = SHAPE_LIMIT.replace(limit);
+    send();
+    SHAPE_LIMIT.set(outer);
 }
 
 struct CascadeGuard;
@@ -153,6 +183,7 @@ pub(super) fn update_shape(
             neighbor_position,
             neighbor_state_id,
             flags,
+            limit: SHAPE_LIMIT.get(),
         }),
     );
 }
@@ -171,7 +202,7 @@ fn submit(world: &Arc<World>, updates: impl Iterator<Item = UpdateKind>) {
         return;
     }
 
-    let mut stack = UpdateStack::new(MAX_CHAINED_UPDATES);
+    let mut stack = UpdateStack::new(max_chained_updates(world));
     stack.stage(world, updates);
     stack.promote_staged();
 
@@ -181,6 +212,13 @@ fn submit(world: &Arc<World>, updates: impl Iterator<Item = UpdateKind>) {
 
     let _guard = CascadeGuard;
     run_cascade();
+}
+
+/// `max-chained-neighbor-updates`; a negative number means no limit.
+fn max_chained_updates(world: &World) -> usize {
+    world.server.upgrade().map_or(usize::MAX, |server| {
+        usize::try_from(server.basic_config.max_chained_neighbor_updates).unwrap_or(usize::MAX)
+    })
 }
 
 fn run_cascade() {
@@ -205,7 +243,7 @@ fn pop_update() -> Option<QueuedUpdate<Arc<World>>> {
 
 fn execute(update: QueuedUpdate<Arc<World>>) {
     let QueuedUpdate { world, kind } = update;
-    match kind {
+    with_shape_limit(UPDATE_LIMIT, || match kind {
         UpdateKind::Neighbor {
             position,
             source_position,
@@ -225,6 +263,7 @@ fn execute(update: QueuedUpdate<Arc<World>>) {
             neighbor_position,
             neighbor_state_id,
             flags,
+            limit,
         } => {
             world.execute_shape_update(
                 &position,
@@ -232,9 +271,10 @@ fn execute(update: QueuedUpdate<Arc<World>>) {
                 &neighbor_position,
                 neighbor_state_id,
                 flags,
+                limit,
             );
         }
-    }
+    });
 }
 
 #[cfg(test)]
@@ -342,6 +382,7 @@ mod tests {
                 neighbor_position: BlockPos(Vector3::new(4, 1, 0)),
                 neighbor_state_id: pumpkin_data::BlockStateId::AIR,
                 flags: BlockFlags::NOTIFY_ALL,
+                limit: super::UPDATE_LIMIT,
             }),
         );
         stack.promote_staged();

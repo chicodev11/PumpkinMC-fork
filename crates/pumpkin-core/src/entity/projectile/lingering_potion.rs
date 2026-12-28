@@ -188,6 +188,7 @@ impl EntityBase for LingeringPotionEntity {
                 ..CloudSettings::default()
             },
         );
+        cloud.get_entity().apply_item_components(&stack);
         world.spawn_entity(cloud);
     }
 }

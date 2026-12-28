@@ -129,6 +129,16 @@ pub trait GenerationCache: HeightLimitView + BlockAccessor {
         }
     }
 
+    /// Vanilla `LevelWriter.destroyBlock(pos, true)`: a chunk that still generates only loses the
+    /// block; the running world also drops it.
+    fn destroy_block(&mut self, pos: &Vector3<i32>) {
+        let state_id = GenerationCache::get_block_state(self, pos);
+        if !state_id.to_state().is_air() {
+            let left = Fluid::fluid_state_of(state_id).1.block_state_id;
+            self.set_block_state(pos, left.to_state());
+        }
+    }
+
     fn add_block_entity(&mut self, pos: &Vector3<i32>, nbt: NbtCompound);
     fn top_motion_blocking_block_height_exclusive(&self, x: i32, z: i32) -> i32;
     fn top_motion_blocking_block_no_leaves_height_exclusive(&self, x: i32, z: i32) -> i32;

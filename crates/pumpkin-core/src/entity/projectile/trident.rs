@@ -136,6 +136,7 @@ impl TridentEntity {
         mut pickup: ArrowPickup,
     ) -> Self {
         let clean_stack = Self::sanitize_pickup_stack(item_stack, &mut pickup);
+        entity.apply_item_components(&clean_stack);
         let loyalty = Self::loyalty_from_item(&clean_stack, &entity);
         let foil = clean_stack.has_foil();
         Self {

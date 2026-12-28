@@ -76,6 +76,16 @@ impl HugeFungusFeature {
         }
     }
 
+    /// A planted fungus breaks what it grows into, unless that hangs above air.
+    fn destroy_supported<T: GenerationCache>(chunk: &mut T, pos: BlockPos) {
+        if !GenerationCache::get_block_state(chunk, &pos.down().0)
+            .to_state()
+            .is_air()
+        {
+            chunk.destroy_block(&pos.0);
+        }
+    }
+
     fn place_stem<T: GenerationCache>(
         &self,
         chunk: &mut T,
@@ -96,6 +106,7 @@ impl HugeFungusFeature {
                     let block_pos = pos.add(dx, dy, dz);
                     if self.is_replaceable(chunk, block_registry, block_pos, true) {
                         if self.planted {
+                            Self::destroy_supported(chunk, block_pos);
                             chunk.set_block_state(&block_pos.0, self.stem_state);
                         } else if corner_of_huge_stem {
                             if random.next_f32() < 0.1 {
@@ -146,6 +157,9 @@ impl HugeFungusFeature {
                     let block_pos = pos.add(dx, dy, dz);
 
                     if self.is_replaceable(chunk, block_registry, block_pos, false) {
+                        if self.planted {
+                            Self::destroy_supported(chunk, block_pos);
+                        }
                         if is_hat_bottom {
                             if !inside {
                                 self.place_hat_drop_block(chunk, random, block_pos, place_vines);

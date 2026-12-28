@@ -93,6 +93,7 @@ impl ArrowEntity {
         item_stack: &ItemStack,
         pickup: ArrowPickup,
     ) -> Self {
+        entity.apply_item_components(item_stack);
         Self {
             entity,
             owner: ProjectileOwner::with_item(owner, item_stack),
@@ -140,6 +141,7 @@ impl ArrowEntity {
                 .fire_blocking(&server, &mut launch_event);
         }
 
+        entity.apply_item_components(item_stack);
         Self {
             entity,
             owner: ProjectileOwner::with_item(Some(shooter), item_stack),

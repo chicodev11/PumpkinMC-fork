@@ -198,6 +198,11 @@ impl PumpkinConfig {
                 basic.generator_settings = value.to_string();
                 Some(())
             }
+            "max-chained-neighbor-updates" => value
+                .trim()
+                .parse()
+                .ok()
+                .map(|n| basic.max_chained_neighbor_updates = n),
             "allow-nether" => parse_bool(value).map(|b| basic.allow_nether = b),
             "white-list" => parse_bool(value).map(|b| basic.white_list = b),
             "enforce-whitelist" => parse_bool(value).map(|b| basic.enforce_whitelist = b),

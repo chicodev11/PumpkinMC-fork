@@ -140,7 +140,10 @@ impl Spell for BlindnessSpell {
         if let Some(target) = caster.get_mob_entity().get_target()
             && let Some(living) = target.get_living_entity()
         {
-            living.add_effect(effect(&StatusEffect::BLINDNESS, 400));
+            living.add_effect_with_source(
+                effect(&StatusEffect::BLINDNESS, 400),
+                Some(caster as &dyn EntityBase),
+            );
         }
     }
 }
