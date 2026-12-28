@@ -21,6 +21,7 @@ use serde_json::Value;
 use super::WorldgenData;
 use super::density_function::full_id;
 use super::feature::value_to_y_offset;
+use crate::generation::structure::structures::jigsaw_placement::{DimensionPadding, MaxDistance};
 use crate::generation::structure::structures::ruined_portal::{
     RuinedPortalSetup, VerticalPlacement,
 };
@@ -258,20 +259,51 @@ fn structure_type(name: &str) -> Result<StructureType> {
     })
 }
 
-/// An int, or vanilla's `{horizontal, vertical}` / `{bottom, top}` pair when both are the same
-/// (this server keeps one number).
-fn symmetric_int(v: &Value, key: &str, a: &str, b: &str) -> Result<Option<i32>> {
+/// Vanilla `DimensionType.Y_SIZE`, the vertical distance when only a horizontal one is given.
+const DIMENSION_Y_SIZE: i32 = 4064;
+
+/// The limits of a jigsaw structure that have two sides; the structure itself keeps the first
+/// one of each pair.
+#[derive(Clone, Copy)]
+pub struct JigsawLimits {
+    pub max_distance: MaxDistance,
+    pub dimension_padding: DimensionPadding,
+}
+
+/// An int for both, or an object with `a` and `b`.
+fn int_pair(v: &Value, key: &str, a: &str, b: (&str, i32)) -> Result<Option<(i32, i32)>> {
     match v.get(key) {
-        Some(Value::Object(pair)) => {
-            let get = |k: &str| pair.get(k).and_then(Value::as_i64).unwrap_or(0) as i32;
-            if get(a) == get(b) {
-                Ok(Some(get(a)))
-            } else {
-                Err(format!("different {a} and {b} {key} are not supported"))
-            }
-        }
-        _ => int(v, key),
+        Some(pair @ Value::Object(_)) => Ok(Some((
+            int(pair, a)?.unwrap_or(0),
+            int(pair, b.0)?.unwrap_or(b.1),
+        ))),
+        _ => Ok(int(v, key)?.map(|value| (value, value))),
     }
+}
+
+fn max_distance(v: &Value) -> Result<Option<(i32, i32)>> {
+    int_pair(
+        v,
+        "max_distance_from_center",
+        "horizontal",
+        ("vertical", DIMENSION_Y_SIZE),
+    )
+}
+
+fn dimension_padding(v: &Value) -> Result<Option<(i32, i32)>> {
+    int_pair(v, "dimension_padding", "bottom", ("top", 0))
+}
+
+fn parse_jigsaw_limits(v: &Value) -> Result<JigsawLimits> {
+    let (horizontal, vertical) = max_distance(v)?.unwrap_or((80, 80));
+    let (bottom, top) = dimension_padding(v)?.unwrap_or((0, 0));
+    Ok(JigsawLimits {
+        max_distance: MaxDistance {
+            horizontal,
+            vertical,
+        },
+        dimension_padding: DimensionPadding { bottom, top },
+    })
 }
 
 fn compile_structure(v: &Value, context: &mut Context<'_>) -> Result<Structure> {
@@ -307,14 +339,9 @@ fn compile_structure(v: &Value, context: &mut Context<'_>) -> Result<Structure> 
         },
         start_height: height.map(height_provider).transpose()?,
         project_start_to_heightmap: string(v, "project_start_to_heightmap"),
-        max_distance_from_center: symmetric_int(
-            v,
-            "max_distance_from_center",
-            "horizontal",
-            "vertical",
-        )?,
+        max_distance_from_center: max_distance(v)?.map(|(horizontal, _)| horizontal),
         liquid_settings: string(v, "liquid_settings"),
-        dimension_padding: symmetric_int(v, "dimension_padding", "bottom", "top")?,
+        dimension_padding: dimension_padding(v)?.map(|(bottom, _)| bottom),
         use_expansion_hack: v.get("use_expansion_hack").and_then(Value::as_bool),
         pool_aliases: leak_slice(list(&v["pool_aliases"], pool_alias)?),
         spawn_overrides: leak_slice(spawn_overrides),
@@ -440,6 +467,14 @@ fn compile_set(v: &Value, context: &mut Context<'_>) -> Result<StructureSet> {
 static RUINED_PORTAL_SETUPS: OnceLock<HashMap<StructureKeys, &'static [RuinedPortalSetup]>> =
     OnceLock::new();
 
+static JIGSAW_LIMITS: OnceLock<HashMap<StructureKeys, JigsawLimits>> = OnceLock::new();
+
+/// The limits of a jigsaw structure a data pack defines or changes.
+#[must_use]
+pub fn jigsaw_limits(key: StructureKeys) -> Option<JigsawLimits> {
+    JIGSAW_LIMITS.get()?.get(&key).copied()
+}
+
 /// The setups of a ruined portal a data pack defines or changes.
 #[must_use]
 pub fn ruined_portal_setups(key: StructureKeys) -> Option<&'static [RuinedPortalSetup]> {
@@ -482,6 +517,7 @@ pub(super) fn install(data: &WorldgenData) {
         biome_lists: &mut installed.biome_lists,
     };
     let mut setups = HashMap::new();
+    let mut limits = HashMap::new();
     let mut compiled = 0;
     for id in &all_names {
         let key = context.keys[*id];
@@ -492,6 +528,9 @@ pub(super) fn install(data: &WorldgenData) {
         let structure = compile_structure(json, &mut context).and_then(|structure| {
             if structure.structure_type == StructureType::RuinedPortal {
                 setups.insert(key, leak_slice(parse_ruined_portal_setups(json)?));
+            }
+            if structure.structure_type == StructureType::Jigsaw {
+                limits.insert(key, parse_jigsaw_limits(json)?);
             }
             Ok(structure)
         });
@@ -538,6 +577,7 @@ pub(super) fn install(data: &WorldgenData) {
     installed.all_names = all_names.iter().map(|id| leak_str(id)).collect();
     tracing::info!("Compiled {compiled} structures and structure sets from data packs");
     let _ = RUINED_PORTAL_SETUPS.set(setups);
+    let _ = JIGSAW_LIMITS.set(limits);
     pumpkin_data::structure_registry::install(installed);
 }
 
@@ -607,6 +647,19 @@ mod test {
                 .map(|e| (e.structure, e.weight))
                 .collect::<Vec<_>>()
         )
+    }
+
+    #[test]
+    fn jigsaw_limits_keep_both_sides() {
+        let limits = super::parse_jigsaw_limits(&serde_json::json!({
+            "max_distance_from_center": {"horizontal": 116},
+            "dimension_padding": {"top": 4},
+        }))
+        .expect("valid limits");
+        assert_eq!(limits.max_distance.horizontal, 116);
+        assert_eq!(limits.max_distance.vertical, super::DIMENSION_Y_SIZE);
+        assert_eq!(limits.dimension_padding.bottom, 0);
+        assert_eq!(limits.dimension_padding.top, 4);
     }
 
     /// Vanilla's structure and structure set JSON compile to the generated ones.

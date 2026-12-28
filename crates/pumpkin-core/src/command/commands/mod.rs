@@ -50,7 +50,7 @@ mod pardon;
 mod pardonip;
 mod particle;
 mod perf;
-mod place;
+pub mod place;
 mod playsound;
 mod plugin;
 mod plugins;

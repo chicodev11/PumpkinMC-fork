@@ -182,6 +182,57 @@ impl CommandExecutor for PlaceFeatureExecutor {
     }
 }
 
+/// Vanilla `JigsawPlacement.generateJigsaw`, for `/place jigsaw` and the jigsaw block's button:
+/// whether a structure started at `pos`.
+pub fn generate_jigsaw(
+    world: &Arc<World>,
+    pool: &str,
+    target: &str,
+    max_depth: i32,
+    pos: BlockPos,
+    keep_jigsaws: bool,
+) -> Result<bool, CommandSyntaxError> {
+    let seed = world.level.seed.0 as i64;
+    let Some(start) = generate_jigsaw_at(
+        &world.level.world_gen.load(),
+        seed,
+        pool,
+        target,
+        max_depth,
+        pos,
+    ) else {
+        return Ok(false);
+    };
+
+    let portal = world.level.world_portal.load_full();
+    let mut random = level_random();
+    let mut cache = generation_cache(world, pos.chunk_position())?;
+    {
+        let collector = start
+            .collector
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for piece in collector
+            .pieces
+            .iter()
+            .filter_map(|piece| piece.as_any().downcast_ref::<PoolElementStructurePiece>())
+        {
+            place_pool_element_templates(
+                piece,
+                &mut RegionPlacer(&mut cache),
+                None,
+                keep_jigsaws,
+                seed,
+            );
+            if let Some(portal) = portal.as_ref() {
+                piece.place_feature(&mut cache, &**portal, &mut random);
+            }
+        }
+    }
+    cache.apply_structure(true, false);
+    Ok(true)
+}
+
 struct PlaceJigsawExecutor(Option<&'static str>);
 
 impl CommandExecutor for PlaceJigsawExecutor {
@@ -195,43 +246,9 @@ impl CommandExecutor for PlaceJigsawExecutor {
         let chunk = pos.chunk_position();
         check_loaded(world, chunk, chunk)?;
 
-        let seed = world.level.seed.0 as i64;
-        let start = generate_jigsaw_at(
-            &world.level.world_gen.load(),
-            seed,
-            &pool,
-            &target,
-            max_depth,
-            pos,
-        )
-        .ok_or_else(|| JIGSAW_FAILED.create_without_context())?;
-
-        let portal = world.level.world_portal.load_full();
-        let mut random = level_random();
-        let mut cache = generation_cache(world, chunk)?;
-        {
-            let collector = start
-                .collector
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            for piece in collector
-                .pieces
-                .iter()
-                .filter_map(|piece| piece.as_any().downcast_ref::<PoolElementStructurePiece>())
-            {
-                place_pool_element_templates(
-                    piece,
-                    &mut RegionPlacer(&mut cache),
-                    None,
-                    false,
-                    seed,
-                );
-                if let Some(portal) = portal.as_ref() {
-                    piece.place_feature(&mut cache, &**portal, &mut random);
-                }
-            }
+        if !generate_jigsaw(world, &pool, &target, max_depth, pos, false)? {
+            return Err(JIGSAW_FAILED.create_without_context());
         }
-        cache.apply_structure(true, false);
 
         context.source.send_feedback(
             pumpkin_macros::translate_cross!(

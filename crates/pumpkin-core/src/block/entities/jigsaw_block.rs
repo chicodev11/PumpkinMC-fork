@@ -1,4 +1,3 @@
-use rand::Rng;
 use std::sync::{
     Arc, Mutex,
     atomic::{AtomicBool, AtomicI32, Ordering},
@@ -6,17 +5,8 @@ use std::sync::{
 
 use pumpkin_data::block_properties::{BlockProperties, JigsawLikeProperties, Orientation};
 use pumpkin_nbt::compound::NbtCompound;
-use pumpkin_util::{
-    math::position::BlockPos,
-    random::{RandomGenerator, xoroshiro128::Xoroshiro},
-};
-use pumpkin_world::generation::structure::structures::{
-    StructureGeneratorContext, StructurePosition,
-    jigsaw::{JigsawJointType, PoolElementStructurePiece},
-    jigsaw_placement::{
-        DimensionPadding, JigsawPlacement, LiquidSettings, MaxDistance, PoolAliasLookup,
-    },
-};
+use pumpkin_util::math::position::BlockPos;
+use pumpkin_world::generation::structure::structures::jigsaw::JigsawJointType;
 
 use crate::block::blocks::jigsaw::JigsawBlock;
 use crate::world::World;
@@ -95,65 +85,16 @@ impl JigsawBlockEntity {
 
         let position = self.position.offset(front.to_offset());
 
-        let structure = {
-            let mut context = StructureGeneratorContext {
-                random_config: None,
-                seed: world.level_info.load().world_gen_settings.seed,
-                chunk_x: position.chunk_position().x,
-                chunk_z: position.chunk_position().y,
-                random: RandomGenerator::Xoroshiro(Xoroshiro::from_seed(rand::rng().next_u64())),
-                sea_level: 63,
-                min_y: world.dimension.min_y,
-                height: world.dimension.height as u16,
-                height_sampler: None,
-                structure_key: None,
-                biome_at: None,
-            };
-
-            JigsawPlacement::add_pieces(
-                &mut context,
-                &pool,
-                Some(&target),
-                levels,
-                position,
-                false,
-                false,
-                &MaxDistance::new(128),
-                DimensionPadding::ZERO,
-                LiquidSettings::ApplyWaterlog,
-                &PoolAliasLookup::default(),
-            )
-        };
-
-        if let Some(structure) = structure {
-            Self::place_structure(world, &structure, keep_jigsaws);
+        if let Err(error) = crate::command::commands::place::generate_jigsaw(
+            world,
+            &pool,
+            &target,
+            levels,
+            position,
+            keep_jigsaws,
+        ) {
+            tracing::debug!("Jigsaw block could not generate: {error:?}");
         }
-    }
-
-    fn place_structure(world: &Arc<World>, structure: &StructurePosition, keep_jigsaws: bool) {
-        let mut pieces = std::mem::take(
-            &mut structure
-                .collector
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .pieces,
-        );
-        let mut placer = crate::world::block_placer::WorldBlockPlacer::new(world);
-        for piece in &mut pieces {
-            if let Some(pool_piece) = piece.as_any().downcast_ref::<PoolElementStructurePiece>() {
-                pumpkin_world::generation::structure::structures::jigsaw::place_pool_element_templates(
-                    pool_piece,
-                    &mut placer,
-                    None,
-                    keep_jigsaws,
-                    world.level.seed.0 as i64,
-                );
-            }
-        }
-        placer.finalize();
-        world.queue_block_updates(&placer.changed_positions);
-        world.flush_block_updates();
-        placer.spawn_entities(world);
     }
 }
 

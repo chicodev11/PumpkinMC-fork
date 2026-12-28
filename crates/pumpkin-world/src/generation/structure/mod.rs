@@ -280,7 +280,7 @@ pub fn generate_jigsaw_at(
             max_depth,
             position,
             false,
-            false,
+            None,
             &MaxDistance::new(128),
             DimensionPadding::ZERO,
             LiquidSettings::ApplyWaterlog,

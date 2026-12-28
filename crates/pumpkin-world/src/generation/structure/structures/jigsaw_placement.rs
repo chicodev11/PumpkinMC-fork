@@ -38,6 +38,26 @@ pub enum LiquidSettings {
     ApplyWaterlog,
 }
 
+/// The heightmap a structure's start is put on (`project_start_to_heightmap`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StartHeightmap {
+    /// Counts fluids: `WORLD_SURFACE` and `MOTION_BLOCKING`, which agree on bare terrain.
+    Surface,
+    /// `OCEAN_FLOOR`: the ground below the water.
+    OceanFloor,
+}
+
+impl StartHeightmap {
+    #[must_use]
+    pub fn from_name(name: &str) -> Self {
+        match name {
+            "OCEAN_FLOOR" | "OCEAN_FLOOR_WG" => Self::OceanFloor,
+            _ => Self::Surface,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
 pub struct MaxDistance {
     pub horizontal: i32,
     pub vertical: i32,
@@ -558,7 +578,7 @@ impl JigsawPlacement {
         max_depth: i32,
         position: BlockPos,
         do_expansion_hack: bool,
-        project_start_to_heightmap: bool,
+        project_start_to_heightmap: Option<StartHeightmap>,
         max_distance_from_center: &MaxDistance,
         dimension_padding: DimensionPadding,
         liquid_settings: LiquidSettings,
@@ -598,7 +618,7 @@ impl JigsawPlacement {
         max_depth: i32,
         position: BlockPos,
         do_expansion_hack: bool,
-        project_start_to_heightmap: bool,
+        project_start_to_heightmap: Option<StartHeightmap>,
         max_distance_from_center: &MaxDistance,
         dimension_padding: DimensionPadding,
         liquid_settings: LiquidSettings,
@@ -653,15 +673,18 @@ impl JigsawPlacement {
         let center_x = i32::midpoint(box_.max.x, box_.min.x);
         let center_z = i32::midpoint(box_.max.z, box_.min.z);
 
-        let bottom_y = if project_start_to_heightmap {
+        let bottom_y = project_start_to_heightmap.map_or(adjusted_position.0.y, |heightmap| {
             position.0.y
                 + context
                     .height_sampler
                     .as_mut()
-                    .map_or(0, |sampler| sampler.estimate_height(center_x, center_z))
-        } else {
-            adjusted_position.0.y
-        };
+                    .map_or(0, |sampler| match heightmap {
+                        StartHeightmap::Surface => sampler.estimate_height(center_x, center_z),
+                        StartHeightmap::OceanFloor => {
+                            sampler.estimate_ocean_floor_height(center_x, center_z)
+                        }
+                    })
+        });
 
         let ground_level_delta = center_element.get_ground_level_delta();
         let old_absolute_ground_y = box_.min.y + ground_level_delta;

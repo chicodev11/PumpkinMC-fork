@@ -1,5 +1,5 @@
 use super::jigsaw_placement::{
-    DimensionPadding, JigsawPlacement, LiquidSettings, MaxDistance, PoolAliasLookup,
+    DimensionPadding, JigsawPlacement, LiquidSettings, MaxDistance, PoolAliasLookup, StartHeightmap,
 };
 use crate::generation::feature::placed_features::PLACED_FEATURES;
 use crate::generation::proto_chunk::GenerationCache;
@@ -129,6 +129,11 @@ pub enum ProcessorListRef {
     Named(String),
     #[default]
     Empty,
+    /// Written in place of a registry name; the JSON is saved with the piece.
+    Inline {
+        list: Arc<[crate::generation::structure::template::processor::StructureProcessor]>,
+        json: Arc<serde_json::Value>,
+    },
 }
 
 #[derive(Deserialize)]
@@ -187,7 +192,11 @@ enum RawPoolElement {
 #[serde(untagged)]
 enum RawProcessorList {
     Named(String),
-    Inline { processors: Vec<serde_json::Value> },
+    Inline {
+        processors: Vec<serde_json::Value>,
+    },
+    /// Vanilla's processor list codec also takes the bare list.
+    List(Vec<serde_json::Value>),
 }
 
 #[derive(Clone, Copy, Deserialize)]
@@ -232,9 +241,18 @@ impl RawPoolElement {
     ) -> (PoolElementKind, JigsawProjection) {
         let processors = match processors {
             RawProcessorList::Named(name) => ProcessorListRef::Named(name),
-            RawProcessorList::Inline { processors } => {
-                debug_assert!(processors.is_empty());
-                ProcessorListRef::Empty
+            RawProcessorList::Inline { processors } | RawProcessorList::List(processors) => {
+                if processors.is_empty() {
+                    ProcessorListRef::Empty
+                } else {
+                    let json = serde_json::json!({ "processors": processors });
+                    ProcessorListRef::Inline {
+                        list: crate::generation::structure::template::inline_processor_list(
+                            &json.to_string(),
+                        ),
+                        json: Arc::new(json),
+                    }
+                }
             }
         };
         let resolved_template = crate::generation::structure::template::get_template(&location);
@@ -978,6 +996,10 @@ fn pool_element_tag(
                     list.put_list("processors", Vec::new());
                     tag.put_compound("processors", list);
                 }
+                ProcessorListRef::Inline { json, .. } => tag.put(
+                    "processors",
+                    crate::world_info::data_files::json_to_nbt_tag(json),
+                ),
             }
             if let Some(settings) = override_liquid_settings {
                 let name = match settings {
@@ -1116,12 +1138,14 @@ fn pool_element_processors(
 ) -> Vec<crate::generation::structure::template::processor::StructureProcessor> {
     use crate::generation::structure::template::processor::{HeightmapType, StructureProcessor};
     let mut processors = vec![StructureProcessor::ignore_structure_blocks()];
-    if let ProcessorListRef::Named(name) = processor_list {
-        processors.extend(
+    match processor_list {
+        ProcessorListRef::Named(name) => processors.extend(
             crate::generation::structure::template::processor::load_processor_list(name)
                 .iter()
                 .cloned(),
-        );
+        ),
+        ProcessorListRef::Inline { list, .. } => processors.extend(list.iter().cloned()),
+        ProcessorListRef::Empty => {}
     }
     if projection == JigsawProjection::TerrainMatching {
         processors.push(StructureProcessor::Gravity {
@@ -1290,11 +1314,22 @@ impl JigsawGenerator {
 
         let project_start_to_heightmap = structure
             .and_then(|s| s.project_start_to_heightmap)
-            .is_some();
+            .map(StartHeightmap::from_name);
 
-        let max_distance = structure
-            .and_then(|s| s.max_distance_from_center)
-            .unwrap_or(80); // Vanilla default is 80
+        let limits = context
+            .structure_key
+            .and_then(crate::generation::datapack::structure::jigsaw_limits);
+        let max_distance = limits.map_or_else(
+            || {
+                // Vanilla default is 80
+                MaxDistance::new(
+                    structure
+                        .and_then(|s| s.max_distance_from_center)
+                        .unwrap_or(80),
+                )
+            },
+            |limits| limits.max_distance,
+        );
 
         let liquid_settings =
             structure
@@ -1304,13 +1339,17 @@ impl JigsawGenerator {
                     _ => LiquidSettings::ApplyWaterlog,
                 });
 
-        let dimension_padding =
-            structure
-                .and_then(|s| s.dimension_padding)
-                .map_or(DimensionPadding::ZERO, |dp| DimensionPadding {
-                    top: dp,
-                    bottom: dp,
-                });
+        let dimension_padding = limits.map_or_else(
+            || {
+                structure
+                    .and_then(|s| s.dimension_padding)
+                    .map_or(DimensionPadding::ZERO, |dp| DimensionPadding {
+                        top: dp,
+                        bottom: dp,
+                    })
+            },
+            |limits| limits.dimension_padding,
+        );
 
         let use_expansion_hack = self.use_expansion_hack
             || structure
@@ -1352,7 +1391,7 @@ impl JigsawGenerator {
             start_pos,
             use_expansion_hack,
             project_start_to_heightmap,
-            &MaxDistance::new(max_distance),
+            &max_distance,
             dimension_padding,
             liquid_settings,
             &pool_alias_lookup,
