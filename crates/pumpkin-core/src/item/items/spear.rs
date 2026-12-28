@@ -91,9 +91,9 @@ impl ItemBehaviour for SpearItem {
         }
 
         let damage = Self::attack_damage(player, stack) as f32;
-        let mut hit_count = 0;
+        let mut hit_something = false;
         for target in Self::targets_in_range(player, &server, stack) {
-            if Self::stab_attack(
+            hit_something |= Self::stab_attack(
                 player,
                 &server,
                 Hand::Right,
@@ -104,16 +104,6 @@ impl ItemBehaviour for SpearItem {
                     damage: true,
                     knockback: piercing.deals_knockback,
                     dismount: piercing.dismounts,
-                },
-            ) {
-                hit_count += 1;
-            }
-        }
-        let hit_something = hit_count > 0;
-        if hit_something {
-            player.trigger_advancement(
-                crate::entity::player::advancement::trigger::AdvancementTrigger::SpearMobs {
-                    count: hit_count,
                 },
             );
         }
@@ -399,7 +389,11 @@ impl SpearItem {
             ) {
                 continue;
             }
-            living.remember_stabbed_entity(target_entity.entity_id, now);
+            living.remember_stabbed_entity(
+                target_entity.entity_id,
+                target.get_living_entity().is_some(),
+                now,
+            );
 
             let target_speed = look.dot(&Self::known_speed(target_entity));
             let relative_speed = (attacker_speed - target_speed).max(0.0);
@@ -438,6 +432,13 @@ impl SpearItem {
                 EntityStatus::KineticHit,
                 ActorEventID::KineticDamageDealt,
             );
+            if let Some(player) = user.get_player() {
+                player.trigger_advancement(
+                    crate::entity::player::advancement::trigger::AdvancementTrigger::SpearMobs {
+                        count: living.stabbed_living_entities(),
+                    },
+                );
+            }
         }
     }
 

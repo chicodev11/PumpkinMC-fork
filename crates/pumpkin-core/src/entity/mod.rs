@@ -7347,7 +7347,7 @@ impl Entity {
         );
     }
 
-    /// The end of vanilla `startRiding`: every player on the vehicle triggers
+    /// The end of vanilla `startRiding`: every direct or indirect player passenger triggers
     /// `START_RIDING_TRIGGER`. Its predicates read the passengers, so their lock must be free.
     fn trigger_started_riding(&self) {
         let passengers = self
@@ -7355,7 +7355,7 @@ impl Entity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
-        for passenger in &passengers {
+        for passenger in passengers.iter().flat_map(r#type::self_and_passengers) {
             let Some(player) = passenger.get_player() else {
                 continue;
             };

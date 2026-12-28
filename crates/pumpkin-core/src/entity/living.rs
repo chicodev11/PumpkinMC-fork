@@ -119,7 +119,7 @@ pub struct LivingEntity {
     pub active_hand: std::sync::Mutex<Option<Hand>>,
     /// Vanilla `LivingEntity.swingState`: the swing in progress, which gates new ones.
     swing_state: std::sync::Mutex<SwingState>,
-    pub recent_kinetic_enemies: std::sync::Mutex<FxHashMap<i32, i32>>,
+    pub recent_kinetic_enemies: std::sync::Mutex<FxHashMap<i32, (i32, bool)>>,
     pub death_time: AtomicU8,
     /// Indicates whether the entity is dead. (`on_death` called)
     pub dead: AtomicBool,
@@ -1320,14 +1320,24 @@ impl LivingEntity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(&target_id)
-            .is_some_and(|stabbed_at| now - stabbed_at < allowed_ticks)
+            .is_some_and(|(stabbed_at, _)| now - stabbed_at < allowed_ticks)
     }
 
-    pub fn remember_stabbed_entity(&self, target_id: i32, now: i32) {
+    /// How many living entities the used kinetic weapon has touched.
+    pub fn stabbed_living_entities(&self) -> i32 {
         self.recent_kinetic_enemies
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(target_id, now);
+            .values()
+            .filter(|(_, living)| *living)
+            .count() as i32
+    }
+
+    pub fn remember_stabbed_entity(&self, target_id: i32, living: bool, now: i32) {
+        self.recent_kinetic_enemies
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(target_id, (now, living));
     }
 
     pub fn is_blocking(&self) -> bool {
@@ -5938,84 +5948,9 @@ impl EntityBase for LivingEntity {
                         ),
                     );
                 }
-                // Consume item
-                self.on_consume_food(caller, item);
-
-                // Vanilla `Consumable.onConsume`: `emitParticlesAndSounds` (16 particles),
-                // then `FoodProperties.onConsume` sounds for food.
-                if item.get_data_component::<ConsumableImpl>().is_some() {
-                    self.play_consume_sound(caller, item);
-                    self.play_food_consume_sounds(caller, item);
-                }
-                // Vanilla `Consumable.onConsume`
-                if let Some(player) = caller.get_player()
-                    && item.get_data_component::<ConsumableImpl>().is_some()
-                {
-                    player.increment_stat(StatisticCategory::Used, i32::from(item.item.id), 1);
-                }
-                self.apply_consumable_effects(caller, item);
-
-                // Handle potion consumption
-                if item
-                    .get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
-                    .is_some()
-                {
-                    let scale = item
-                        .get_data_component::<pumpkin_data::data_component_impl::PotionDurationScaleImpl>()
-                        .map_or(1.0, |component| component.scale);
-                    let effects = crate::item::potion::PotionContents::read_potion_effects(item);
-                    crate::item::potion::PotionContents::apply_effects_to(
-                        self,
-                        effects,
-                        scale,
-                        crate::item::potion::PotionApplicationSource::Normal,
-                        None,
-                        None,
-                    );
-                }
-
-                if let Some(ominous) = item
-                    .get_data_component::<pumpkin_data::data_component_impl::OminousBottleAmplifierImpl>()
-                {
-                    self.add_effect(Effect {
-                        effect_type: &StatusEffect::BAD_OMEN,
-                        duration: 120_000,
-                        amplifier: ominous.amplifier.clamp(0, 4) as u8,
-                        ambient: false,
-                        show_particles: false,
-                        show_icon: true,
-                        blend: false,
-                    });
-                }
-
-                if let Some(stew) = item
-                    .get_data_component::<pumpkin_data::data_component_impl::SuspiciousStewEffectsImpl>()
-                {
-                    for entry in stew.effects.iter() {
-                        if let Some(effect_type) = StatusEffect::from_minecraft_name(&entry.effect)
-                        {
-                            self.add_effect(Effect {
-                                effect_type,
-                                duration: entry.duration,
-                                amplifier: 0,
-                                ambient: false,
-                                show_particles: true,
-                                show_icon: true,
-                                blend: false,
-                            });
-                        }
-                    }
-                }
+                self.consume(caller, item);
 
                 if let Some(player) = caller.get_player() {
-                    player.trigger_advancement(
-                        crate::entity::player::advancement::trigger::AdvancementTrigger::ConsumeItem {
-                            item: crate::entity::player::advancement::trigger::TriggerStack(
-                                item.clone(),
-                            ),
-                        },
-                    );
-
                     // Vanilla `ItemStack.finishUsingItem`: consume one, then apply `use_remainder`.
                     let finish_using = |mut stack: ItemStack| {
                         let stack_count_before_using = stack.item_count;
@@ -6295,6 +6230,81 @@ impl LivingEntity {
             let pitch = 0.9 + rng.random::<f32>() * 0.1;
             caller.play_entity_sound(Sound::EntityPlayerBurp, 0.5, pitch);
         }
+    }
+
+    /// Vanilla `Consumable.onConsume`, up to taking the item: an item without the component does
+    /// nothing.
+    fn consume(&self, caller: &dyn EntityBase, item: &ItemStack) {
+        if item.get_data_component::<ConsumableImpl>().is_none() {
+            return;
+        }
+        // `emitParticlesAndSounds` (16 particles)
+        self.play_consume_sound(caller, item);
+        if let Some(player) = caller.get_player() {
+            player.increment_stat(StatisticCategory::Used, i32::from(item.item.id), 1);
+            player.trigger_advancement(
+                crate::entity::player::advancement::trigger::AdvancementTrigger::ConsumeItem {
+                    item: crate::entity::player::advancement::trigger::TriggerStack(item.clone()),
+                },
+            );
+        }
+
+        // The components that listen to it, then the consumable's own effects.
+        self.on_consume_food(caller, item);
+        self.play_food_consume_sounds(caller, item);
+
+        // Handle potion consumption
+        if item
+            .get_data_component::<pumpkin_data::data_component_impl::PotionContentsImpl>()
+            .is_some()
+        {
+            let scale = item
+                .get_data_component::<pumpkin_data::data_component_impl::PotionDurationScaleImpl>()
+                .map_or(1.0, |component| component.scale);
+            let effects = crate::item::potion::PotionContents::read_potion_effects(item);
+            crate::item::potion::PotionContents::apply_effects_to(
+                self,
+                effects,
+                scale,
+                crate::item::potion::PotionApplicationSource::Normal,
+                None,
+                None,
+            );
+        }
+
+        if let Some(ominous) = item
+            .get_data_component::<pumpkin_data::data_component_impl::OminousBottleAmplifierImpl>()
+        {
+            self.add_effect(Effect {
+                effect_type: &StatusEffect::BAD_OMEN,
+                duration: 120_000,
+                amplifier: ominous.amplifier.clamp(0, 4) as u8,
+                ambient: false,
+                show_particles: false,
+                show_icon: true,
+                blend: false,
+            });
+        }
+
+        if let Some(stew) = item
+            .get_data_component::<pumpkin_data::data_component_impl::SuspiciousStewEffectsImpl>()
+        {
+            for entry in stew.effects.iter() {
+                if let Some(effect_type) = StatusEffect::from_minecraft_name(&entry.effect) {
+                    self.add_effect(Effect {
+                        effect_type,
+                        duration: entry.duration,
+                        amplifier: 0,
+                        ambient: false,
+                        show_particles: true,
+                        show_icon: true,
+                        blend: false,
+                    });
+                }
+            }
+        }
+
+        self.apply_consumable_effects(caller, item);
     }
 
     /// Vanilla `FoodProperties.onConsume` for a player: the food is eaten. The eat and burp
